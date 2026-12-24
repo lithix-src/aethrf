@@ -93,7 +93,7 @@ func pretend(tool, dir string) int {
 	if err != nil {
 		return 99
 	}
-	fmt.Fprintf(log, "env=%v args=%s\n", os.Environ(), strings.Join(os.Args[1:], " "))
+	_, _ = fmt.Fprintf(log, "env=%v args=%s\n", os.Environ(), strings.Join(os.Args[1:], " "))
 	_ = log.Close()
 	if tool == "hackrf_info" {
 		if swept && f.InfoAfter != "" {

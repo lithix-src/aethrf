@@ -188,7 +188,7 @@ func TestToolMissing(t *testing.T) {
 			t.Fatal(err)
 		}
 		_, err := host(t, dir, nil).Observe(context.Background(), fm())
-		wantFault(t, err, evidence.ReceiverUnavailable, "tool_missing", tool)
+		_ = wantFault(t, err, evidence.ReceiverUnavailable, "tool_missing", tool)
 	}
 }
 
@@ -214,7 +214,7 @@ func TestSweepFailures(t *testing.T) {
 			dir := install(t, c.f)
 			a := host(t, dir, nil)
 			e, err := a.Observe(context.Background(), req)
-			wantFault(t, err, c.kind, c.reason)
+			_ = wantFault(t, err, c.kind, c.reason)
 			if e.Spectrum != nil || e.Summary != nil {
 				t.Errorf("a failed sweep returned evidence %+v", e)
 			}

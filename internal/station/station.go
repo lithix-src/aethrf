@@ -49,6 +49,7 @@ type Station struct {
 	stale        bool             // The last reload failed. Try again soon.
 	held         bool
 	keep         config.Retention
+	expected     string // The only receiver that is accepted. Empty until one has worked.
 	flight       *flight
 	results      chan result
 	lastWall     time.Time
@@ -143,6 +144,10 @@ func (s *Station) begin(ctx context.Context) error {
 		return fmt.Errorf("load retention: %w", err)
 	}
 	s.live.keep = s.keep
+	if s.expected, err = s.journal.Reader().ExpectedSerial(ctx); err != nil {
+		return fmt.Errorf("load expected receiver: %w", err)
+	}
+	s.live.receiver.Expected = s.expected
 	s.offlineUntil, s.lastWall, s.lastMono = offlineUntil, now, time.Now()
 	s.live.receiver.State = "unknown"
 	s.newSession(now)

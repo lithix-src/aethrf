@@ -27,6 +27,9 @@ type Control interface {
 	RetireDuty(ctx context.Context, p authority.Principal, dutyID string) error
 	// SetRetention changes how long records are kept, but not how often that is checked.
 	SetRetention(ctx context.Context, p authority.Principal, keep config.Retention) error
+	// ExpectReceiver names the only HackRF that is accepted from now on.
+	ExpectReceiver(ctx context.Context, p authority.Principal, serial string) error
+	SetHardwareDefaults(ctx context.Context, p authority.Principal, g profile.Gains) error
 	Hold(ctx context.Context, p authority.Principal) error
 	Release(ctx context.Context, p authority.Principal) error
 }

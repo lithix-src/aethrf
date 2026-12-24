@@ -3,6 +3,7 @@ package scenario
 import (
 	"context"
 	"net/url"
+	"slices"
 	"testing"
 	"time"
 
@@ -90,7 +91,7 @@ func TestSpectra_AWaterfallInOneCall(t *testing.T) {
 		first := testkit.Get[page](w, "/v1/spectra", q)
 		q.Set("page_token", first.Next)
 		second := testkit.Get[page](w, "/v1/spectra", q)
-		all := append(first.Spectra, second.Spectra...)
+		all := slices.Concat(first.Spectra, second.Spectra)
 		if len(first.Spectra) != 3 || len(all) != 5 || second.Next != "" {
 			t.Fatalf("%d and %d spectra", len(first.Spectra), len(second.Spectra))
 		}

@@ -42,7 +42,13 @@ func (s *Server) station(r *http.Request) (any, error) {
 	set(rx, "reason", l.Receiver.Reason)
 	set(rx, "detail", l.Receiver.Detail)
 	set(rx, "hardware_serial", l.Receiver.Serial)
+	set(rx, "expected_serial", l.Receiver.Expected)
+	set(rx, "found_serial", l.Receiver.Found)
 	set(rx, "active_job_id", l.Receiver.ActiveJobID)
+	set(rx, "stop_requested", l.Receiver.StopRequested)
+	if l.Receiver.SweepsTotal > 0 {
+		rx["progress"] = object{"sweeps_done": l.Receiver.SweepsDone, "sweeps_total": l.Receiver.SweepsTotal}
+	}
 	if l.Receiver.SinceMS != 0 {
 		rx["since"] = journal.Stamp(l.Receiver.SinceMS)
 	}

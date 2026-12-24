@@ -38,6 +38,12 @@ type Receiver struct {
 	SinceMS     int64
 	Serial      string
 	ActiveJobID string
+	// Expected is the only serial that is accepted, and Found the one that was refused.
+	Expected, Found string
+	// SweepsTotal is zero unless a job is running.
+	SweepsDone, SweepsTotal int
+	// StopRequested is true until a receiver that was told to stop has returned.
+	StopRequested bool
 }
 
 // Source provides live state. Asking for it never touches hardware.
@@ -58,16 +64,19 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 	s := &Server{cfg: cfg, version: version, journal: r, source: src, log: log}
 	o := operations{s, ctl}
 	s.routes = map[string]map[string]route{
-		"/v1/health":                        {"GET": {authority.Public, anyone(s.health)}},
-		"/v1/station":                       {"GET": {authority.Read, anyone(s.station)}},
-		"/v1/capabilities":                  {"GET": {authority.Read, anyone(s.capabilities)}},
-		"/v1/profiles":                      {"GET": {authority.Read, anyone(s.profiles)}},
-		"/v1/duties":                        {"GET": {authority.Read, anyone(s.duties)}},
-		"/v1/coverage":                      {"GET": {authority.Read, anyone(s.coverage)}},
-		"/v1/observations":                  {"GET": {authority.Read, anyone(s.observations)}},
-		"/v1/observations/{observation_id}": {"GET": {authority.Read, anyone(s.observation)}},
+		"/v1/health":                         {"GET": {authority.Public, anyone(s.health)}},
+		"/v1/station":                        {"GET": {authority.Read, anyone(s.station)}},
+		"/v1/capabilities":                   {"GET": {authority.Read, anyone(s.capabilities)}},
+		"/v1/profiles":                       {"GET": {authority.Read, anyone(s.profiles)}},
+		"/v1/profiles/{profile_id}/estimate": {"GET": {authority.Read, anyone(s.estimate)}},
+		"/v1/spectra":                        {"GET": {authority.Read, anyone(s.spectra)}},
+		"/v1/admin/receiver":                 {"PUT": {authority.ManageStation, o.putReceiver}},
+		"/v1/duties":                         {"GET": {authority.Read, anyone(s.duties)}},
+		"/v1/coverage":                       {"GET": {authority.Read, anyone(s.coverage)}},
+		"/v1/observations":                   {"GET": {authority.Read, anyone(s.observations)}},
+		"/v1/observations/{observation_id}":  {"GET": {authority.Read, anyone(s.observation)}},
 		"/v1/observations/{observation_id}/spectrum": {"GET": {authority.Read, anyone(s.spectrum)}},
-		"/v1/observations/{observation_id}/diff":     {"GET": {authority.Read, later("WP3")}},
+		"/v1/observations/{observation_id}/diff":     {"GET": {authority.Read, anyone(s.diff)}},
 		"/v1/events":                                 {"GET": {authority.Read, s.events}},
 		"/v1/jobs":                                   {"GET": {authority.Read, s.jobs}, "POST": {authority.SubmitJob, o.submit}},
 		"/v1/jobs/{job_id}":                          {"GET": {authority.Read, s.job}},
@@ -81,7 +90,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/admin/configuration":                    {"GET": {authority.Inspect, anyone(s.configuration)}},
 		"/v1/admin/clients":                          {"GET": {authority.Inspect, anyone(s.clients)}, "POST": {authority.Administer, o.enroll}},
 		"/v1/admin/clients/{client_id}/revoke":       {"POST": {authority.Administer, o.revokeClient}},
-		"/v1/admin/hardware-defaults":                {"PUT": {authority.ManageStation, later("WP3")}},
+		"/v1/admin/hardware-defaults":                {"GET": {authority.Inspect, anyone(s.hardwareDefaults)}, "PUT": {authority.ManageStation, o.putHardwareDefaults}},
 		"/v1/admin/emergency-stop":                   {"POST": {authority.Administer, o.hold}, "DELETE": {authority.Administer, o.release}},
 	}
 	return s

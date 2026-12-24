@@ -71,19 +71,23 @@ func (p *params) slug(name string) string {
 	return s
 }
 
-func (p *params) limit() int {
-	if !p.values.Has("limit") {
-		return 100
+func (p *params) integer(name string, fallback, low, high int) int {
+	if !p.values.Has(name) {
+		return fallback
 	}
-	n, err := strconv.Atoi(p.values.Get("limit"))
-	if err != nil || n < 1 || n > 1000 {
-		p.fail("limit must be 1 to 1000")
+	n, err := strconv.Atoi(p.values.Get(name))
+	if err != nil || n < low || n > high {
+		p.fail("%s must be %d to %d", name, low, high)
 	}
 	return n
 }
 
-func (p *params) page() journal.Page {
-	page := journal.Page{Limit: p.limit()}
+func (p *params) limit() int { return p.integer("limit", 100, 1, 1000) }
+
+func (p *params) page() journal.Page { return p.pageOf(p.limit()) }
+
+func (p *params) pageOf(limit int) journal.Page {
+	page := journal.Page{Limit: limit}
 	if !p.values.Has("page_token") {
 		return page
 	}
