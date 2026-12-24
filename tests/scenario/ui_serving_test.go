@@ -10,7 +10,12 @@ import (
 	"github.com/lithix-src/aetherrf/internal/config"
 )
 
-func fetch(t *testing.T, method, url string) (*http.Response, string) {
+type answer struct {
+	StatusCode int
+	Header     http.Header
+}
+
+func fetch(t *testing.T, method, url string) (answer, string) {
 	t.Helper()
 	req, err := http.NewRequest(method, url, http.NoBody)
 	if err != nil {
@@ -25,7 +30,7 @@ func fetch(t *testing.T, method, url string) (*http.Response, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return resp, string(body)
+	return answer{resp.StatusCode, resp.Header}, string(body)
 }
 
 func TestUI_IsServedOnTheNetworkPort(t *testing.T) {

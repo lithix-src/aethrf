@@ -141,12 +141,6 @@ func anyone(f func(r *http.Request) (any, error)) handler {
 	return func(r *http.Request, _ authority.Principal) (any, error) { return f(r) }
 }
 
-func later(pkg string) handler {
-	return func(*http.Request, authority.Principal) (any, error) {
-		return nil, &problem{Status: http.StatusNotImplemented, Code: "not_implemented", Detail: "arrives with work package " + pkg}
-	}
-}
-
 func (s *Server) dispatch(methods map[string]route, who identify) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		method := r.Method

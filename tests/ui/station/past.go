@@ -38,7 +38,8 @@ func measure(mode evidence.Mode, sw profile.Sweep, at time.Time, age, took time.
 		db := floor + rng.NormFloat64()*1.4
 		for _, s := range signals {
 			if age.Hours() <= s.sinceHours {
-				db = max(db, s.db-6*math.Pow((mhz-s.mhz)/s.width, 2)+rng.NormFloat64())
+				off := (mhz - s.mhz) / s.width
+				db = max(db, s.db-6*off*off+rng.NormFloat64())
 			}
 		}
 		code := min(254, max(0, math.Round((db+gain-offset)/scale)))

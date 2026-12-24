@@ -91,7 +91,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	control, err := net.Listen("tcp", "127.0.0.1:0")
+	control, err := new(net.ListenConfig).Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		return err
 	}
@@ -126,7 +126,7 @@ func controls(rx *testkit.Receiver) http.Handler {
 }
 
 func freeAddress() (string, error) {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	ln, err := new(net.ListenConfig).Listen(context.Background(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		return "", err
 	}
@@ -140,7 +140,11 @@ func enroll(socket string) (string, error) {
 	}}}
 	var last error
 	for range 200 {
-		resp, err := c.Post("http://localhost/v1/admin/clients", "application/json", strings.NewReader(`{"name":"test-browser","kind":"owner"}`))
+		req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, "http://localhost/v1/admin/clients", strings.NewReader(`{"name":"test-browser","kind":"owner"}`))
+		if err != nil {
+			return "", err
+		}
+		resp, err := c.Do(req)
 		if last = err; err != nil {
 			time.Sleep(50 * time.Millisecond)
 			continue
