@@ -7,6 +7,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
 )
 
@@ -17,7 +18,7 @@ const (
 
 // Hold records an emergency stop and marks the running job as stopping. It returns when
 // the hold began, which is earlier than now if there already was one.
-func (j *Journal) Hold(ctx context.Context, now time.Time) (int64, error) {
+func (j *Journal) Hold(ctx context.Context, now time.Time, by authority.Attribution) (int64, error) {
 	var since int64
 	err := j.write(ctx, now, func(w writer) error {
 		n, err := w.changed(`INSERT INTO station_meta (key, value) VALUES (?, ?) ON CONFLICT DO NOTHING`, keyHeldSince, itoa(w.now))
@@ -25,7 +26,7 @@ func (j *Journal) Hold(ctx context.Context, now time.Time) (int64, error) {
 			return err
 		}
 		if n > 0 {
-			if err := w.event("station.held", ref{}, map[string]any{}); err != nil {
+			if err := w.event("station.held", ref{who: by}, map[string]any{}); err != nil {
 				return err
 			}
 		}
@@ -38,13 +39,13 @@ func (j *Journal) Hold(ctx context.Context, now time.Time) (int64, error) {
 }
 
 // Release ends an emergency stop.
-func (j *Journal) Release(ctx context.Context, now time.Time) error {
+func (j *Journal) Release(ctx context.Context, now time.Time, by authority.Attribution) error {
 	return j.write(ctx, now, func(w writer) error {
 		n, err := w.changed(`DELETE FROM station_meta WHERE key = ?`, keyHeldSince)
 		if err != nil || n == 0 {
 			return err
 		}
-		return w.event("station.released", ref{}, map[string]any{})
+		return w.event("station.released", ref{who: by}, map[string]any{})
 	})
 }
 
@@ -58,14 +59,14 @@ func (r *Reader) HeldSince(ctx context.Context) (int64, error) {
 type storedRetention struct{ Configured, Policy config.Retention }
 
 // SetRetention replaces the configured retention policy.
-func (j *Journal) SetRetention(ctx context.Context, now time.Time, configured, policy config.Retention) error {
+func (j *Journal) SetRetention(ctx context.Context, now time.Time, by authority.Attribution, configured, policy config.Retention) error {
 	return j.write(ctx, now, func(w writer) error {
 		err := w.exec(`INSERT INTO station_meta (key, value) VALUES (?, ?) ON CONFLICT DO UPDATE SET value = excluded.value`,
 			keyRetention, marshal(storedRetention{configured, policy}))
 		if err != nil {
 			return err
 		}
-		return w.event("retention.changed", ref{}, map[string]any{
+		return w.event("retention.changed", ref{who: by}, map[string]any{
 			"spectra_seconds": int64(policy.Spectra / time.Second), "observations_seconds": int64(policy.Observations / time.Second),
 			"events_seconds": int64(policy.Events / time.Second),
 		})
@@ -90,19 +91,19 @@ func (r *Reader) Retention(ctx context.Context, configured config.Retention) (co
 }
 
 // PutDuty creates or replaces a duty that the API manages, and returns when it is due.
-func (j *Journal) PutDuty(ctx context.Context, now time.Time, d config.Duty) (time.Time, error) {
+func (j *Journal) PutDuty(ctx context.Context, now time.Time, by authority.Attribution, d config.Duty) (time.Time, error) {
 	var next int64
-	err := j.write(ctx, now, func(w writer) (err error) { next, err = w.syncDuty(d, "api"); return err })
+	err := j.write(ctx, now, func(w writer) (err error) { next, err = w.syncDuty(d, "api", by); return err })
 	return time.UnixMilli(next), err
 }
 
 // RetireDuty ends a duty. Its history stays.
-func (j *Journal) RetireDuty(ctx context.Context, now time.Time, d config.Duty) error {
+func (j *Journal) RetireDuty(ctx context.Context, now time.Time, by authority.Attribution, d config.Duty) error {
 	return j.write(ctx, now, func(w writer) error {
 		n, err := w.changed(`UPDATE duties SET state = 'retired' WHERE id = ? AND state = 'active'`, d.ID)
 		if err != nil || n == 0 {
 			return err
 		}
-		return w.dutyEvent("duty.retired", d)
+		return w.dutyEvent("duty.retired", d, by)
 	})
 }

@@ -70,7 +70,7 @@ image:check ───> image:build
 | `task check` | Everything that must pass before a change is done |
 | `task code:test -- -run TestG ./tests/scenario` | Pass options through to `go test` |
 | `task usb:check` | Ask the HackRF who it is |
-| `task access:enroll -- --name x --kind standalone --scopes observe` | Create a [login](CLIENTS.md) |
+| `task access:enroll -- --name x --kind standalone --level read` | Create a [login](CLIENTS.md) |
 | `task station:hold`, `task station:release` | Emergency stop, and its end |
 
 To add a task, put it in the file for the thing it manages. If it manages something new,

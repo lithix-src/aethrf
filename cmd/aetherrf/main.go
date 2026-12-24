@@ -32,7 +32,8 @@ Commands for the owner, through the running station's local socket:
   status        how the station is
   health        exit 0 if the station answers (for health checks)
   clients       list everyone who can log in over the network
-  enroll        --name NAME --kind broker|standalone|owner [--scopes A,B] [--profiles A,B]
+  enroll        --name NAME --kind broker|standalone|owner [--level read|operate|manage|full]
+                [--scopes A,B] [--profiles A,B]
                 add a client and print its secret, once
   revoke-client ID
                 end a client, its grants and its work

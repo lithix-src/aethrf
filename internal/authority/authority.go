@@ -20,31 +20,39 @@ const (
 	Agent      Kind = "agent"
 )
 
-// Scope is a right that an enrollment or a grant can carry. No scope is administrative.
+// Scope is a right that an enrollment can carry, and in most cases a grant too.
 type Scope string
 
-// Every scope there is.
+// Every scope there is. Audit and Manage cannot be delegated in a grant.
 const (
 	Observe          Scope = "observe"
 	Submit           Scope = "submit"
 	Cancel           Scope = "cancel"
 	OverrideRFParams Scope = "override_rf_params"
+	Audit            Scope = "audit"
+	Manage           Scope = "manage"
 )
 
-// Scopes lists every scope in the contract.
-var Scopes = []Scope{Observe, Submit, Cancel, OverrideRFParams}
+// GrantScopes are the scopes a grant can carry, and ClientScopes those an enrolled
+// client can.
+var (
+	GrantScopes  = []Scope{Observe, Submit, Cancel, OverrideRFParams}
+	ClientScopes = append([]Scope{Audit, Manage}, GrantScopes...)
+)
 
 // Action is what an operation needs. Each operation in the contract has exactly one.
 type Action int
 
 // Actions, by tier.
 const (
-	Public     Action = iota // Anyone, without a credential.
-	Read                     // observe
-	SubmitJob                // operate
-	CancelJob                // operate
-	Delegate                 // operate: mint, read and revoke grants
-	Administer               // admin
+	Public        Action = iota // Anyone, without a credential.
+	Read                        // observe
+	SubmitJob                   // operate
+	CancelJob                   // operate
+	Delegate                    // operate: mint, read and revoke grants
+	Inspect                     // admin, with audit
+	ManageStation               // admin, with manage
+	Administer                  // admin, owners only
 )
 
 // SocketClientID stands for the owner's local socket where a client ID is needed.
@@ -92,28 +100,29 @@ func (p Principal) May(a Action) bool {
 		return p.Kind == Broker || p.Has(Cancel)
 	case Delegate:
 		return p.Kind == Owner || p.Kind == Broker
+	case Inspect:
+		return p.Has(Audit)
+	case ManageStation:
+		return p.Has(Manage)
 	default:
 		return p.Kind == Owner
 	}
 }
 
+// SeesAll reports whether p may know about everyone's work.
+func (p Principal) SeesAll() bool { return p.Has(Audit) }
+
 // Sees reports whether p may know about work done on behalf of a: everything for an
-// owner, its own run for an agent, and its own clients' work for the others.
+// owner or an auditor, its own run for an agent, and its own work for the others.
 func (p Principal) Sees(a Attribution) bool {
-	switch p.Kind {
-	case Owner:
-		return true
-	case Agent:
-		return a.ClientID == p.ClientID && a.RunID == p.RunID
-	default:
-		return a.ClientID == p.ClientID
-	}
+	return p.SeesAll() || a.ClientID == p.ClientID && (p.Kind != Agent || a.RunID == p.RunID)
 }
 
 // Owns reports whether p may stop work done on behalf of a. A broker owns what its
-// grants do, but one agent does not own the work of another in the same run.
+// grants do, but one agent does not own the work of another in the same run. Seeing
+// everything does not make it one's own.
 func (p Principal) Owns(a Attribution) bool {
-	return p.Sees(a) && (p.Kind != Agent || a.GrantID == p.GrantID)
+	return p.Kind == Owner || a.ClientID == p.ClientID && (p.Kind != Agent || a.GrantID == p.GrantID)
 }
 
 // ID separates one principal's idempotency keys from another's.

@@ -75,12 +75,13 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/grants":                                 {"POST": {authority.Delegate, o.mint}},
 		"/v1/grants/{grant_id}":                      {"GET": {authority.Delegate, s.grant}},
 		"/v1/grants/{grant_id}/revoke":               {"POST": {authority.Delegate, o.revokeGrant}},
-		"/v1/admin/duties/{duty_id}":                 {"PUT": {authority.Administer, o.putDuty}, "DELETE": {authority.Administer, o.deleteDuty}},
-		"/v1/admin/profiles/{profile_id}":            {"PUT": {authority.Administer, later("WP4")}},
-		"/v1/admin/retention":                        {"GET": {authority.Administer, anyone(s.retention)}, "PUT": {authority.Administer, o.putRetention}},
-		"/v1/admin/clients":                          {"GET": {authority.Administer, anyone(s.clients)}, "POST": {authority.Administer, o.enroll}},
+		"/v1/admin/duties/{duty_id}":                 {"PUT": {authority.ManageStation, o.putDuty}, "DELETE": {authority.ManageStation, o.deleteDuty}},
+		"/v1/admin/profiles/{profile_id}":            {"PUT": {authority.ManageStation, later("WP4")}},
+		"/v1/admin/retention":                        {"GET": {authority.Inspect, anyone(s.retention)}, "PUT": {authority.ManageStation, o.putRetention}},
+		"/v1/admin/configuration":                    {"GET": {authority.Inspect, anyone(s.configuration)}},
+		"/v1/admin/clients":                          {"GET": {authority.Inspect, anyone(s.clients)}, "POST": {authority.Administer, o.enroll}},
 		"/v1/admin/clients/{client_id}/revoke":       {"POST": {authority.Administer, o.revokeClient}},
-		"/v1/admin/hardware-defaults":                {"PUT": {authority.Administer, later("WP3")}},
+		"/v1/admin/hardware-defaults":                {"PUT": {authority.ManageStation, later("WP3")}},
 		"/v1/admin/emergency-stop":                   {"POST": {authority.Administer, o.hold}, "DELETE": {authority.Administer, o.release}},
 	}
 	return s

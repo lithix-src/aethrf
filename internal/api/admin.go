@@ -16,7 +16,32 @@ func clientJSON(c journal.Client) object {
 	if c.Revoked {
 		o["state"] = "revoked"
 	}
+	set(o, "level", authority.LevelOf(c.Scopes))
 	return o
+}
+
+func (s *Server) everyProfile() *[]string {
+	ids := []string{}
+	for _, p := range s.cfg.Profiles {
+		ids = append(ids, p.ID)
+	}
+	return &ids
+}
+
+// configuration shows the settings that no other operation does. Secrets and file paths
+// are left out by listing what is shown, not what is hidden.
+func (s *Server) configuration(r *http.Request) (any, error) {
+	if p := query(r); p.err != nil {
+		return nil, p.err
+	}
+	n := s.cfg.Network
+	network := object{"open": n.Listen != "", "tls": n.TLSCert != ""}
+	set(network, "listen", n.Listen)
+	return object{
+		"station_id": s.cfg.StationID, "mode": s.cfg.Mode, "log_level": s.cfg.LogLevel,
+		"heartbeat_seconds": s.cfg.Heartbeat.Seconds(), "retention_interval_seconds": s.cfg.Retention.Interval.Seconds(),
+		"network": network, "policy": object{"allow_manual_overrides": s.cfg.Policy.AllowManualOverrides},
+	}, nil
 }
 
 func (s *Server) clients(r *http.Request) (any, error) {
@@ -35,6 +60,7 @@ func (o operations) enroll(r *http.Request, p authority.Principal) (any, error) 
 	var b struct {
 		Name     *string            `json:"name"`
 		Kind     *authority.Kind    `json:"kind"`
+		Level    *string            `json:"level"`
 		Scopes   *[]authority.Scope `json:"scopes"`
 		Profiles *[]string          `json:"profiles"`
 	}
@@ -42,13 +68,24 @@ func (o operations) enroll(r *http.Request, p authority.Principal) (any, error) 
 		return nil, err
 	}
 	f := &fields{}
-	c := journal.Client{
-		Name: f.slug("name", b.Name), Kind: given(f, "kind", b.Kind), Scopes: f.scopes(b.Scopes), Profiles: f.profiles(b.Profiles),
-	}
+	c := journal.Client{Name: f.slug("name", b.Name), Kind: given(f, "kind", b.Kind), Scopes: []authority.Scope{}, Profiles: []string{}}
 	switch c.Kind {
 	case authority.Broker, authority.Standalone:
+		f.check((b.Level == nil) != (b.Scopes == nil), "give either level or scopes")
+		if b.Level == nil {
+			c.Scopes, c.Profiles = f.scopes(b.Scopes, authority.ClientScopes), f.profiles(b.Profiles)
+			break
+		}
+		var known bool
+		c.Scopes, known = authority.LevelScopes(*b.Level)
+		f.check(known, "there is no level %q", *b.Level)
+		if b.Profiles == nil {
+			b.Profiles = o.everyProfile()
+		}
+		c.Profiles = f.profiles(b.Profiles)
 	case authority.Owner:
-		f.check(len(c.Scopes) == 0 && len(c.Profiles) == 0, "an owner has no scopes or profiles: nothing limits it")
+		f.check(b.Level == nil && (b.Scopes == nil || len(*b.Scopes) == 0) && (b.Profiles == nil || len(*b.Profiles) == 0),
+			"an owner has no level, scopes or profiles: nothing limits it")
 	default:
 		f.check(false, "kind must be broker, standalone or owner")
 	}

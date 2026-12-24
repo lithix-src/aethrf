@@ -47,8 +47,9 @@ func plain(method, path string) func(*flag.FlagSet) func([]string) (request, err
 func enroll(flags *flag.FlagSet) func([]string) (request, error) {
 	name := flags.String("name", "", "a lowercase name for the client")
 	kind := flags.String("kind", "", "broker, standalone or owner")
-	scopes := flags.String("scopes", "", "comma-separated: observe, submit, cancel, override_rf_params")
-	profiles := flags.String("profiles", "", "comma-separated profile IDs")
+	level := flags.String("level", "", "read, operate, manage or full")
+	scopes := flags.String("scopes", "", "instead of a level, comma-separated: observe, submit, cancel, override_rf_params, audit, manage")
+	profiles := flags.String("profiles", "", "comma-separated profile IDs; with --level the default is all of them")
 	return func(args []string) (request, error) {
 		if len(args) > 0 {
 			return request{}, fmt.Errorf("unexpected argument %q", args[0])
@@ -56,9 +57,17 @@ func enroll(flags *flag.FlagSet) func([]string) (request, error) {
 		if *name == "" || *kind == "" {
 			return request{}, errors.New("enroll needs --name and --kind")
 		}
-		return request{http.MethodPost, "/v1/admin/clients", map[string]any{
-			"name": *name, "kind": *kind, "scopes": split(*scopes), "profiles": split(*profiles),
-		}}, nil
+		body := map[string]any{"name": *name, "kind": *kind}
+		if *level != "" {
+			body["level"] = *level
+		}
+		if *scopes != "" || *level == "" {
+			body["scopes"] = split(*scopes)
+		}
+		if *profiles != "" || *level == "" {
+			body["profiles"] = split(*profiles)
+		}
+		return request{http.MethodPost, "/v1/admin/clients", body}, nil
 	}
 }
 

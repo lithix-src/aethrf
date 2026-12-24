@@ -5,6 +5,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -75,7 +76,11 @@ func (s *Server) capabilities(r *http.Request) (any, error) {
 		}
 		classes = append(classes, o)
 	}
-	return object{"receive_only": true, "profile_classes": classes}, nil
+	levels := []object{}
+	for _, l := range authority.Levels {
+		levels = append(levels, object{"level": l.Name, "scopes": l.Scopes})
+	}
+	return object{"receive_only": true, "profile_classes": classes, "permission_levels": levels}, nil
 }
 
 func (s *Server) profiles(r *http.Request) (any, error) {

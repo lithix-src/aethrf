@@ -75,11 +75,12 @@ func (f *fields) profiles(v *[]string) []string {
 	return out
 }
 
-func (f *fields) scopes(v *[]authority.Scope) []authority.Scope {
+// scopes returns a sorted copy, of which every member is one of the allowed.
+func (f *fields) scopes(v *[]authority.Scope, allowed []authority.Scope) []authority.Scope {
 	out := append([]authority.Scope{}, given(f, "scopes", v)...)
 	slices.Sort(out)
 	for i, s := range out {
-		f.check(slices.Contains(authority.Scopes, s), "scopes: there is no scope %q", s)
+		f.check(slices.Contains(allowed, s), "scopes: %q is not a scope that can be given here", s)
 		f.check(i == 0 || out[i-1] != s, "scopes: %q is given twice", s)
 	}
 	return out

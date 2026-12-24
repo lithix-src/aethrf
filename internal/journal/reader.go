@@ -231,10 +231,10 @@ func scanJob(row interface{ Scan(...any) error }) (Job, error) {
 
 // seenBy keeps the rows whose attribution a caller may see. It is Principal.Sees in SQL.
 func seenBy(p authority.Principal) (cond string, args []any) {
-	switch p.Kind {
-	case authority.Owner:
+	switch {
+	case p.SeesAll():
 		return "TRUE", nil
-	case authority.Agent:
+	case p.Kind == authority.Agent:
 		return "(client_id = ? AND run_id = ?)", []any{p.ClientID, p.RunID}
 	default:
 		return "client_id = ?", []any{p.ClientID}

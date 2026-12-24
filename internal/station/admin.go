@@ -79,7 +79,7 @@ func (s *Station) PutDuty(ctx context.Context, p authority.Principal, d config.D
 		} else if err != nil && !errors.Is(err, journal.ErrNotFound) {
 			return err
 		}
-		next, err := s.journal.PutDuty(disk, now, d)
+		next, err := s.journal.PutDuty(disk, now, p.Attribution, d)
 		if err != nil {
 			return err
 		}
@@ -113,7 +113,7 @@ func (s *Station) RetireDuty(ctx context.Context, p authority.Principal, id stri
 		if d.Source == "config" {
 			return errConfigDuty
 		}
-		if err := s.journal.RetireDuty(disk, now, configDuty(d)); err != nil {
+		if err := s.journal.RetireDuty(disk, now, p.Attribution, configDuty(d)); err != nil {
 			return err
 		}
 		s.dropDuty(id)
@@ -139,7 +139,7 @@ func (s *Station) loadAPIDuties(ctx context.Context, now time.Time) error {
 		c := configDuty(d)
 		if why := s.checkDuty(c); why != nil {
 			s.log.Warn("retiring a duty that no longer fits the config", "duty", d.ID, "err", why)
-			if err := s.journal.RetireDuty(ctx, now, c); err != nil {
+			if err := s.journal.RetireDuty(ctx, now, authority.Attribution{}, c); err != nil {
 				return err
 			}
 			continue
@@ -154,7 +154,7 @@ func (s *Station) SetRetention(ctx context.Context, p authority.Principal, keep 
 	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
 		configured := s.opts.Config.Retention
 		keep.Interval = configured.Interval
-		if err := s.journal.SetRetention(disk, now, configured, keep); err != nil {
+		if err := s.journal.SetRetention(disk, now, p.Attribution, configured, keep); err != nil {
 			return err
 		}
 		s.keep = keep
@@ -174,7 +174,7 @@ func (s *Station) Hold(ctx context.Context, p authority.Principal) error {
 			s.update(func(l *liveState) { l.heldSinceMS = now.UnixMilli() })
 			s.log.Warn("emergency stop: the receiver is held")
 		}
-		since, err := s.journal.Hold(disk, now)
+		since, err := s.journal.Hold(disk, now, p.Attribution)
 		if err != nil {
 			return fmt.Errorf("the receiver is held, but this could not be recorded: %w", err)
 		}
@@ -186,7 +186,7 @@ func (s *Station) Hold(ctx context.Context, p authority.Principal) error {
 // Release implements api.Control.
 func (s *Station) Release(ctx context.Context, p authority.Principal) error {
 	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
-		if err := s.journal.Release(disk, now); err != nil {
+		if err := s.journal.Release(disk, now, p.Attribution); err != nil {
 			return err
 		}
 		if s.held {

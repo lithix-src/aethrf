@@ -98,7 +98,7 @@ func (o operations) mint(r *http.Request, p authority.Principal) (any, error) {
 	f := &fields{}
 	req := GrantRequest{
 		AgentID: f.label("agent_id", b.AgentID), TeamID: f.label("team_id", b.TeamID), RunID: f.label("run_id", b.RunID),
-		Scopes: f.scopes(b.Scopes), Profiles: f.profiles(b.Profiles),
+		Scopes: f.scopes(b.Scopes, authority.GrantScopes), Profiles: f.profiles(b.Profiles),
 		TTL:     time.Duration(f.integer("ttl_seconds", b.TTL, 1, 86400)) * time.Second,
 		MaxJobs: f.integer("max_jobs", b.MaxJobs, 0, 1000),
 	}

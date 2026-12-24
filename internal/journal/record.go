@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/coverage"
 	"github.com/lithix-src/aetherrf/internal/evidence"
@@ -25,7 +26,7 @@ func (j *Journal) SyncDuties(ctx context.Context, now time.Time, cfg []config.Du
 		keep := map[string]bool{}
 		for _, d := range cfg {
 			keep[d.ID] = true
-			next, err := w.syncDuty(d, "config")
+			next, err := w.syncDuty(d, "config", configFile)
 			if err != nil {
 				return err
 			}
@@ -49,7 +50,7 @@ func (j *Journal) SyncDuties(ctx context.Context, now time.Time, cfg []config.Du
 			if err := w.exec(`UPDATE duties SET state = 'retired' WHERE id = ?`, d.ID); err != nil {
 				return err
 			}
-			if err := w.dutyEvent("duty.retired", d); err != nil {
+			if err := w.dutyEvent("duty.retired", d, configFile); err != nil {
 				return err
 			}
 		}
@@ -58,12 +59,15 @@ func (j *Journal) SyncDuties(ctx context.Context, now time.Time, cfg []config.Du
 	return due, err
 }
 
-func (w writer) dutyEvent(kind string, d config.Duty) error {
-	return w.event(kind, ref{duty: d.ID}, map[string]any{"profile_id": d.ProfileID, "cadence_seconds": d.Cadence.Seconds()})
+// configFile attributes a change to nobody: it came from the config file.
+var configFile = authority.Attribution{}
+
+func (w writer) dutyEvent(kind string, d config.Duty, by authority.Attribution) error {
+	return w.event(kind, ref{duty: d.ID, who: by}, map[string]any{"profile_id": d.ProfileID, "cadence_seconds": d.Cadence.Seconds()})
 }
 
 // syncDuty makes a duty active as d describes it, owned by the config or by the API.
-func (w writer) syncDuty(d config.Duty, owner string) (int64, error) {
+func (w writer) syncDuty(d config.Duty, owner string, by authority.Attribution) (int64, error) {
 	var profileID, state, source string
 	var cadence, next int64
 	err := w.tx.QueryRowContext(w.ctx, `SELECT profile_id, cadence_ms, state, source, next_due_at FROM duties WHERE id = ?`, d.ID).
@@ -74,7 +78,7 @@ func (w writer) syncDuty(d config.Duty, owner string) (int64, error) {
 		if err != nil {
 			return 0, err
 		}
-		return w.now, w.dutyEvent("duty.registered", d)
+		return w.now, w.dutyEvent("duty.registered", d, by)
 	}
 	if err != nil {
 		return 0, err
@@ -90,7 +94,7 @@ func (w writer) syncDuty(d config.Duty, owner string) (int64, error) {
 	if err != nil {
 		return 0, err
 	}
-	return next, w.dutyEvent("duty.updated", d)
+	return next, w.dutyEvent("duty.updated", d, by)
 }
 
 // Slot is one run of a standing duty.

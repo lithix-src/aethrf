@@ -156,7 +156,7 @@ func (s *Station) Cancel(ctx context.Context, p authority.Principal, id string) 
 			return journal.ErrNotFound
 		}
 		if !p.Owns(j.Who) {
-			return authority.Forbidden("this job belongs to another agent of the same run")
+			return authority.Forbidden("this job belongs to someone else")
 		}
 		switch j.State {
 		case "queued", "running":
@@ -233,6 +233,9 @@ func (s *Station) RevokeGrant(ctx context.Context, p authority.Principal, id str
 		}
 		if !p.Sees(g.Who) {
 			return journal.ErrNotFound
+		}
+		if !p.Owns(g.Who) {
+			return authority.Forbidden("this grant belongs to another client")
 		}
 		if g, err = s.journal.RevokeGrant(disk, now, id); err != nil {
 			return err
