@@ -2,8 +2,20 @@
 version: "3"
 
 tasks:
+  engine:
+    internal: true
+    preconditions:
+      - sh: docker info
+        msg: >-
+          No container engine answers. Start Docker or Rancher Desktop. With Rancher Desktop,
+          choose the engine "dockerd (moby)" and turn on the WSL integration for this
+          distribution. See docs/WINDOWS_WSL.md.
+      - sh: docker compose version
+        msg: Docker Compose is missing. See docs/DEPLOYMENT.md.
+
   build:
-    desc: Build aetherrf:local for this machine
+    desc: Build aetherrf:local for this machine, with your configuration in it
+    deps: [engine]
     env: { AETHERRF_VERSION: "{{.VERSION}}" }
     cmd: docker compose build {{.CLI_ARGS}}
 

@@ -40,7 +40,7 @@ settles it. Simulation has no identity to check.
 
 | Class | Tool | v1 |
 | --- | --- | --- |
-| `spectrum_sweep` | `hackrf_sweep` | ships in WP3 |
+| `spectrum_sweep` | `hackrf_sweep` | works |
 | `narrowband_iq` | `hackrf_transfer -r` | seam only |
 | `maritime_ais` | `AIS-catcher` through SoapySDR | seam only |
 | `ism_sensors` | `rtl_433` through SoapySDR | seam only |
@@ -65,6 +65,8 @@ seam is listed by `/v1/capabilities` as `available: false`, and config refuses i
 ## `hackrf_sweep` facts
 
 Read from the upstream source (`greatscottgadgets/hackrf`, tag `v2026.01.3`, 2026-12-24).
+What the programs print and how they exit was also checked by running Ubuntu's build of
+them against a stand-in for `libhackrf`, in [`tests/hackrf-tools`](../../tests/hackrf-tools/capture.sh).
 None of this has been checked on hardware here.
 
 - Sample rate is fixed at 20 MS/s and the baseband filter at 15 MHz. The sample rate
@@ -89,7 +91,6 @@ None of this has been checked on hardware here.
 - The number of FFT bins is rounded up to 4 more than a multiple of 8. A requested width of
   100 kHz becomes 20 MHz / 204 = 98.04 kHz. Each row holds a quarter of them, for 5 MHz.
 - `SIGTERM` ends it cleanly.
-
 - Needs device firmware with USB API 1.04, first released in 2021.03.1. libhackrf
   refuses `hackrf_start_rx_sweep` on anything older, while `hackrf_info` still works.
 
@@ -99,9 +100,8 @@ Filter bandwidths the MAX2837 supports, in MHz: 1.75, 2.5, 3.5, 5, 5.5, 6, 7, 8,
 ## Pre-flight checks
 
 The adapter runs `hackrf_info` before its first observation, and again after any fault or
-failed sweep,
-and turns what it finds into a fault that says what to do. `detail` is one or two plain
-sentences. Clients branch on `reason`.
+failed sweep. It turns what it finds into a fault that says what to do. `detail` is a few
+plain sentences. Clients branch on `reason`.
 
 | Condition | Kind and reason | What `detail` must tell the user |
 | --- | --- | --- |
@@ -115,12 +115,12 @@ sentences. Clients branch on `reason`.
 | Serial differs from the expected one | `hardware_fault`, `device_identity_mismatch` | Which serial was expected and found |
 
 - WSL is recognized by `microsoft` in `/proc/version`, which also works in a container.
-- These `receiver_unavailable` reasons are not hardware failures:
-  the board is fine and the station cannot use it.
-- A refused open looks different per tool: `hackrf_info` reports `HACKRF_ERROR_LIBUSB`
-  (-1000) for a denied and for a busy board alike, so the adapter tells them apart by
-  whether it may open the device file itself. `hackrf_sweep` reports `HACKRF_ERROR_NOT_FOUND` (-5), the same as for a
-  missing board. Check for the device in `/sys/bus/usb/devices` before saying it is absent.
+- The `receiver_unavailable` reasons are not hardware failures: the board is fine and the
+  station cannot use it.
+- `hackrf_info` reports the same error (-1000) for a denied and for a busy board. Only the
+  denied one has no `Serial number` line, and that is how the adapter tells them apart.
+- `hackrf_sweep` reports a refused open like a missing board (-5). So its message alone
+  never decides the fault: the adapter asks `hackrf_info` again.
 - USB IDs: HackRF One `1d50:6089`; DFU recovery mode `1fc9:000c`. `1d50:604b` is the
   older Jawbreaker board, not a mode of the HackRF One.
 - The station never writes firmware.
