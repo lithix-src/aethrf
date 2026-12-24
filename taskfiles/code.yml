@@ -1,0 +1,43 @@
+# The Go code: format, lint, test, compile. Needs Go, and golangci-lint for lint.
+version: "3"
+
+vars:
+  LDFLAGS: -s -w -X main.version={{.VERSION}}
+
+tasks:
+  check:
+    desc: Lint, then run all tests with the race detector
+    deps: [lint, race]
+
+  fmt:
+    desc: Format the code
+    cmd: gofmt -w .
+
+  lint:
+    desc: Check formatting and run the linters
+    cmd: golangci-lint run
+
+  test:
+    desc: Run all tests
+    cmd: go test ./... {{.CLI_ARGS}}
+
+  race:
+    desc: Run all tests, uncached, with the race detector
+    cmd: go test -race -count=1 ./... {{.CLI_ARGS}}
+
+  build:
+    desc: Compile bin/aetherrf for this machine
+    cmd: { task: compile, vars: { OUT: bin/aetherrf } }
+
+  build-pi:
+    desc: Compile bin/aetherrf-linux-arm64 for a Raspberry Pi 4 or 5
+    cmd: { task: compile, vars: { OUT: bin/aetherrf-linux-arm64, GOOS: linux, GOARCH: arm64 } }
+
+  compile:
+    internal: true
+    requires: { vars: [OUT] }
+    env:
+      CGO_ENABLED: "0"
+      GOOS: "{{.GOOS}}"
+      GOARCH: "{{.GOARCH}}"
+    cmd: go build -trimpath -ldflags '{{.LDFLAGS}}' -o {{.OUT}} ./cmd/aetherrf

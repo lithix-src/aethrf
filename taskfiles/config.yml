@@ -1,0 +1,27 @@
+# The station's own settings: config/station.yaml, and .env, which points Compose at it.
+# Neither is committed.
+version: "3"
+
+tasks:
+  init:
+    desc: Create config/station.yaml and .env from the examples, if they are missing
+    cmds:
+      - task: copy
+        vars: { FROM: deploy/aetherrf.example.yaml, TO: config/station.yaml }
+      - task: copy
+        vars: { FROM: deploy/env.example, TO: .env }
+
+  copy:
+    internal: true
+    requires: { vars: [FROM, TO] }
+    status: ['test -f {{.TO}}']
+    cmds:
+      - mkdir -p {{dir .TO}}
+      - cp {{.FROM}} {{.TO}}
+
+  check:
+    desc: Validate config/station.yaml, or the example if there is none
+    vars:
+      FILE:
+        sh: test -f config/station.yaml && echo config/station.yaml || echo deploy/aetherrf.example.yaml
+    cmd: go run ./cmd/aetherrf check-config --config {{.FILE}}

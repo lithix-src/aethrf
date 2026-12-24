@@ -1,0 +1,40 @@
+# The whole station. Start it with `task up` or `docker compose up -d --build`.
+# Every choice below is explained in docs/DEPLOYMENT.md.
+name: aetherrf
+
+services:
+  station:
+    image: aetherrf:local
+    build:
+      context: .
+      args:
+        VERSION: ${AETHERRF_VERSION:-dev}
+    restart: unless-stopped
+    stop_grace_period: 15s
+    environment:
+      AETHERRF_MODE: ${AETHERRF_MODE:-}
+      AETHERRF_STATION_ID: ${AETHERRF_STATION_ID:-}
+      AETHERRF_LOG_LEVEL: ${AETHERRF_LOG_LEVEL:-}
+      TZ: UTC
+    volumes:
+      - ${AETHERRF_CONFIG_FILE:-./deploy/aetherrf.example.yaml}:/etc/aetherrf/aetherrf.yaml:ro
+      - journal:/var/lib/aetherrf
+      # The directory, not one device: a HackRF gets a new device file on every replug.
+      - /dev/bus/usb:/dev/bus/usb
+    device_cgroup_rules:
+      - "c 189:* rmw" # USB devices, and no other kind.
+    # Root in the container owns the USB device files, so the host needs no udev rule.
+    # It has no capabilities, no network and no writable system files.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /run/aetherrf:mode=0750
+      - /tmp
+    network_mode: none # WP2 adds the authenticated API port.
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+volumes:
+  journal:

@@ -44,7 +44,10 @@ actuation for Mycelis, its agents, and standalone clients. Go, single static bin
 ## Commands
 
 ```sh
-go test -race ./...    # everything, including contract, scenario and docs checks
-golangci-lint run      # lint and formatting
-go build -o bin/aetherrf ./cmd/aetherrf
+task                 # list everything, grouped by what it manages
+task check           # lint, all tests with the race detector, config: before every handoff
+task code:test -- -run TestG ./tests/scenario
+task up              # build the image and run the station in Docker
 ```
+
+New chores go in `taskfiles/`, in the file for the thing they manage.

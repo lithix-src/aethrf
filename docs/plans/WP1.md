@@ -72,12 +72,19 @@ drive the station with a scripted receiver that lives only in test code.
 17. Two duties due together: earliest due first, then config order. Deterministic.
 18. Journal write fails: logged and surfaced in `/v1/station`; nothing claims success.
 
+## Added during the work, at Erik's request
+
+- A container that needs nothing but Docker and reaches the HackRF without `privileged`.
+- Windows through WSL 2 and usbipd as a supported way to run it.
+- [Task](../TASKS.md) as the one runner, split by what each file manages.
+- A README that links every document, and a 400-line limit for every file.
+
 ## Verification
 
 ```sh
-golangci-lint run
-go test -race -count=1 ./...
+task check
+task image:check
 systemd-analyze verify deploy/aetherrf.service
-go build -o bin/aetherrf ./cmd/aetherrf
-# Real binary: start, query the socket, kill -9, restart, read the gap.
+task code:build code:build-pi && file bin/*
+# Container: task up, kill -9 the process, see it restart, read the gap.
 ```
