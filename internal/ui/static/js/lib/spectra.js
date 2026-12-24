@@ -44,6 +44,9 @@ const gainKey = (g) => [g.lna_gain_db, g.vga_gain_db, g.amp_enabled, g.bias_tee_
 // comparable says whether two spectra were measured alike.
 export const comparable = (a, b) => a.startHz === b.startHz && a.binHz === b.binHz && a.levels.length === b.levels.length && gainKey(a.gains) === gainKey(b.gains);
 
+// sameRange says whether two spectra can share a frequency axis, whatever their bins.
+export const sameRange = (a, b) => a.startHz === b.startHz && Math.abs(stopHz(a) - stopHz(b)) < Math.max(a.binHz, b.binHz);
+
 export function quantile(values, q) {
   const v = values.filter((x) => !Number.isNaN(x)).sort((a, b) => a - b);
   if (!v.length) return NaN;
@@ -108,4 +111,14 @@ export function snap(spectrum, hz) {
     if (Number.isNaN(spectrum.levels[best]) || spectrum.levels[i] > spectrum.levels[best]) best = i;
   }
   return { bin: best, hz: center(spectrum, best) || hzOf(spectrum, best), db: spectrum.levels[best] };
+}
+
+// notable finds what deserves the first look: the peak that differs most from its usual
+// level, or the strongest one if none does.
+export function notable(spectrum, typical) {
+  const peaks = strongest(spectrum, 12);
+  if (!typical) return peaks[0] || null;
+  const off = (p) => Math.abs(p.db - levelAt(spectrum, p.hz, typical));
+  const best = [...peaks].sort((a, b) => off(b) - off(a))[0];
+  return best && off(best) >= 6 ? best : peaks[0] || null;
 }

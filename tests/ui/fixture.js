@@ -27,9 +27,14 @@ async function boot(options) {
     link: (view = '') => `${ready.url}/#sign-in=${ready.token}${view && `&to=${view}`}`,
     fail: (reason) => fetch(`${ready.control}/fail/${reason}`, { method: 'POST' }),
     heal: (ms = 300) => fetch(`${ready.control}/heal/${ms}`, { method: 'POST' }),
+    // The duties run once at every start. idle waits until that is over.
+    idle: () => base.expect.poll(async () => {
+      const [{ duties }, { receiver }] = await Promise.all([call('GET', '/v1/duties'), call('GET', '/v1/station')]);
+      return !receiver.active_job_id && duties.every((d) => Date.parse(d.next_due_at) > Date.now());
+    }).toBe(true),
     // An agent system that runs one agent with a grant of its own.
     async agent(run, scopes = ['observe', 'submit']) {
-      const broker = await call('POST', '/v1/admin/clients', { name: `system-${run}`, kind: 'broker', level: 'operate' });
+      const broker = await call('POST', '/v1/admin/clients', { name: `system-${run.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40)}`, kind: 'broker', level: 'operate' });
       const grant = await call('POST', '/v1/grants', {
         agent_id: 'scout', team_id: 'rf', run_id: run, scopes, profiles: ['fm_baseline'], ttl_seconds: 900, max_jobs: 3,
       }, { token: broker.secret, key: `mint-${run}` });

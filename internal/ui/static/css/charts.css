@@ -1,0 +1,55 @@
+/* Charts. The color of a state is the same everywhere, and a pattern or a word repeats it. */
+.chart { position: relative; min-height: 60px; }
+.chart svg { display: block; }
+.chart text { font: 11px Mono, monospace; fill: var(--dim); }
+.chart .grid { stroke: #1b272e; stroke-width: 1; }
+.chart .line { fill: none; stroke-width: 1.5; stroke-linejoin: round; }
+.line.latest { stroke: var(--teal); }
+.line.usual { stroke: var(--slate); stroke-dasharray: 4 4; stroke-width: 1.2; }
+.line.other { stroke: var(--lime); stroke-dasharray: 5 3; }
+.line.delta { stroke: var(--teal); }
+.spectrum svg { cursor: crosshair; }
+.hover line { stroke: var(--soft); stroke-dasharray: 2 3; }
+.hover circle { fill: var(--ground); stroke: var(--ink); stroke-width: 1.5; }
+.hover text { fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 5; }
+.lock line { stroke: var(--lime); stroke-dasharray: 3 3; }
+.lock circle { fill: var(--lime); }
+.lock rect { fill: var(--lime); }
+.lock text { fill: #11180b; font-weight: 700; font-size: 12px; white-space: pre; }
+.lock-line { stroke: var(--lime); stroke-dasharray: 3 3; }
+.waterfall canvas { position: absolute; left: 52px; top: 0; }
+.waterfall svg { position: relative; }
+.band-label { fill: var(--ink) !important; paint-order: stroke; stroke: var(--ground); stroke-width: 4; }
+.legend { display: inline-flex; align-items: center; gap: 8px; color: var(--soft); font-size: 12px; }
+.legend canvas { border-radius: 2px; }
+.keys { display: flex; gap: 18px; color: var(--soft); font-size: 12.5px; flex-wrap: wrap; }
+.keys span { display: inline-flex; align-items: center; gap: 7px; }
+.keys i { width: 18px; border-top: 2px solid var(--teal); }
+.keys i.usual { border-top: 2px dashed var(--slate); }
+.keys i.other { border-top: 2px dashed var(--lime); }
+.keys i.typical { height: 10px; border: 0; background: #2a3c47; }
+
+.span.observed { fill: #2dd4bf; }
+.span.idle { fill: #17303a; }
+.span.no_record { fill: #12181c; }
+.under.hardware_fault { fill: #33240c; }
+.under.receiver_unavailable { fill: #1f1a10; }
+.under.station_offline { fill: #1a2129; }
+.under.simulation { fill: #2a1840; }
+.ink.hardware_fault { fill: #f59e0b; }
+.ink.station_offline { fill: #94a3b8; }
+.ink.simulation { fill: #a855f7; }
+.under-chart, .under { display: flex; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; margin: 0; padding: 0; color: var(--soft); font-size: 12.5px; }
+.key li { display: flex; align-items: center; gap: 7px; }
+.tip { color: var(--ink); font-size: 12.5px; min-height: 19px; }
+.trend .typical { fill: #22323c; }
+.trend .dot { fill: var(--teal); width: auto; }
+.trend .band { opacity: .75; }
+.trend .gap-label { fill: var(--amber-ink); }
+.rise line { stroke: var(--lime); stroke-dasharray: 3 3; }
+.sweeps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.sweeps svg { width: 100%; height: 26px; }
+.signals { display: flex; flex-wrap: wrap; gap: 8px; }
+.signals button { font: 500 12px Mono, monospace; padding: 5px 10px; border-radius: 5px; border: 1px solid var(--line-2); background: var(--raised); color: var(--soft); cursor: pointer; }
+.signals button[aria-pressed="true"] { border-color: var(--lime); color: var(--lime); }

@@ -55,7 +55,10 @@ test('advanced controls snap to the hardware and mark what they made', async ({ 
   await expect(drawer.getByRole('radio', { name: '8 MS/s' })).toBeDisabled();
   await expect(drawer.getByRole('radio', { name: '20 MS/s' })).toBeChecked();
   await drawer.getByRole('radio', { name: '50 kHz' }).check();
-  await expect(drawer.getByTestId('impact')).toContainText('400 B');
+  // The HackRF cannot make bins of exactly 50 kHz. The drawer shows what it will apply.
+  const cost = await station.call('GET', '/v1/profiles/fm_baseline/estimate?bin_width_hz=50000');
+  expect(cost.spectrum_bytes).toBe(404);
+  await expect(drawer.getByTestId('impact')).toContainText('404 B');
 
   await drawer.getByRole('button', { name: 'Run one-off scan' }).click();
   await expect(drawer.getByTestId('applied')).toContainText('LNA 24 dB', { timeout: 15_000 });

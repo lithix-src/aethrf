@@ -1,0 +1,161 @@
+// What the radio measured last, the sweeps before it, and one selected frequency.
+import { h, icon, region, swap, ticking } from '../lib/dom.js';
+import { fault } from '../lib/faults.js';
+import { change, db, every, megahertz, range, span, tail, when, zone } from '../lib/format.js';
+import { get } from '../lib/api.js';
+import { comparable, ENOUGH, levelAt, notable, sameRange, spectraOf, strongest, usual, snap } from '../lib/spectra.js';
+import { activeDuties, advanced, mayScan, now, profile, simulated, state, title, waiting, working } from '../lib/store.js';
+import { badge, button, card, choice, facts, link, page } from '../parts/fields.js';
+import { spectrumChart } from '../parts/spectrum.js';
+import { blind, parse } from '../parts/timeline.js';
+import { tuning } from '../parts/tuning.js';
+import { legend, waterfall } from '../parts/waterfall.js';
+
+const ROWS = 48;
+
+export async function render({ query }) {
+  const duties = activeDuties();
+  let recipe = profile(query.get('recipe')) || profile(duties[0]?.profile_id) || state.profiles[0];
+  let data = await load(recipe);
+  let picked = data.latest && notable(data.latest, data.typical);
+  let drawer = null;
+
+  const chart = spectrumChart(() => ({
+    spectrum: data.latest, picked,
+    lines: data.latest ? [data.typical && { levels: data.typical, kind: 'usual' }, { levels: data.latest.levels, kind: 'latest' }].filter(Boolean) : [],
+  }), pick, () => (picked ? `Latest sweep. Selected: ${megahertz(picked.hz)} MHz at ${db(picked.db)}` : 'Latest sweep'));
+  const map = waterfall(() => ({ spectra: data.rows, gaps: data.gaps, picked }));
+  const signals = h('div', { class: 'signals', 'data-testid': 'signals' });
+  const banner = h('div', {});
+  const left = h('div', { class: 'stack' });
+  const side = h('div', { class: 'stack' });
+
+  function pick(peak) {
+    if (Number.isNaN(peak.db)) return;
+    picked = peak;
+    drawPicked();
+  }
+
+  const selected = h('div', {});
+  function drawPicked() {
+    chart.redraw();
+    map.redraw();
+    swap(signals, data.latest && strongest(data.latest, 10).sort((a, b) => a.hz - b.hz).map((p) => h('button', {
+      type: 'button', 'aria-pressed': String(picked && Math.abs(p.hz - picked.hz) < 2 * data.latest.binHz), onclick: () => pick(p),
+    }, `${megahertz(p.hz, data.latest.binHz)} MHz ${db(p.db)}`)));
+    swap(selected, picked && frequency());
+  }
+
+  function frequency() {
+    const typical = data.typical ? levelAt(data.latest, picked.hz, data.typical) : NaN;
+    const off = picked.db - typical;
+    return card({}, h('p', { class: 'label' }, 'Selected frequency'), h('p', { class: 'big' }, megahertz(picked.hz, data.latest.binHz), h('small', {}, ' MHz')),
+      facts([['Latest level', db(picked.db)], ['Typical level', data.typical ? db(typical) : 'Not known yet'], data.typical && ['Difference', change(off), Math.abs(off) >= 6 ? 'data' : '']]),
+      h('hr'), link(`#/history?recipe=${recipe.id}&hz=${picked.hz}&span=6h`, 'Inspect change', 'wide', 'arrow'),
+      h('p', { class: 'dim small' }, 'Opens stored history. It does not use the receiver.'));
+  }
+
+  function drawSide() {
+    if (drawer) return swap(side, drawer.el);
+    return swap(side, about, selected);
+  }
+  const duty = () => activeDuties().find((d) => d.profile_id === recipe?.id);
+  const about = region({ class: 'card' }, () => [state.station.receiver, state.station.hold, duty(), waiting().length], () => {
+    const rx = state.station.receiver;
+    const mine = duty();
+    const tone = state.station.hold ? ['bad', 'Held'] : !working() ? ['warn', fault(rx.reason).title] : rx.active_job_id ? ['data', 'Scanning'] : rx.state === 'unknown' ? ['', 'Not used yet'] : ['good', 'Monitoring'];
+    return [h('header', {}, h('h2', {}, 'Receiver'), badge(...tone)), facts([
+      ['Device', simulated() ? 'Simulated' : 'HackRF One'], ['Serial ending', tail(rx.hardware_serial || rx.expected_serial)],
+      ['Standing duty', mine ? mine.id : 'None'], mine && ['Sweeps', every(mine.cadence_seconds)],
+      ['Last reading', data.latest ? ticking(() => `${span(now() - data.latest.to)} ago`) : 'None yet', mine?.freshness === 'stale' ? 'warn' : ''],
+      mine && ['Next sweep', when(mine.next_due_at, true)],
+    ])];
+  });
+
+  function tune() {
+    if (drawer) return shut();
+    drawer = tuning(recipe, { close: shut, dirty: showBanner });
+    return drawSide();
+  }
+  function shut() {
+    drawer = null;
+    showBanner(false);
+    drawSide();
+  }
+  const latestIsManual = () => data.latest?.source === 'manual_override';
+  function showBanner(dirty = drawer?.dirty()) {
+    swap(banner, (dirty || latestIsManual()) && h('div', { class: 'override', 'data-testid': 'override-banner', role: 'status' }, icon('warn'),
+      h('strong', {}, 'Ephemeral Manual Override'), h('span', {}, dirty ? 'These settings apply to one scan only. No standing duty changes.' : 'The sweep shown used manual settings.'),
+      h('code', {}, 'config_source: manual_override')));
+  }
+
+  function draw() {
+    const sweep = recipe?.spectrum_sweep;
+    showBanner();
+    drawSide();
+    if (!data.latest) {
+      swap(left, card({}, h('h2', {}, 'No reading yet'), h('p', { class: 'soft' }, working()
+        ? 'The first sweep of this recipe will appear here as soon as it is saved.' : `${fault(state.station.receiver.reason).title}. Nothing has been measured.`),
+      h('hr'), h('div', { class: 'actions' }, link('#/setup', 'Set up this station', 'primary'), link('#/health', 'Station health'))));
+      return;
+    }
+    const older = data.rows[0];
+    swap(left, card({}, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, recipe.title || recipe.id), badge('', range(sweep))),
+      h('div', { class: 'keys' }, h('span', {}, h('i'), latestIsManual() ? 'Latest sweep (override)' : 'Latest sweep'), data.typical && h('span', {}, h('i', { class: 'usual' }), 'Typical level'))),
+    h('div', { class: 'under-chart label' }, h('span', {}, 'Relative power · dB'), h('span', {}, `${when(data.latest.to, true)} ${zone()}`)), chart,
+    h('div', { class: 'under-chart dim small' }, h('span', {}, data.typical ? `Typical: the middle level of ${data.reference} earlier sweeps with the same settings` : `Building a baseline: ${data.reference} of ${ENOUGH} comparable sweeps`), h('span', {}, 'Frequency (MHz)')),
+    h('hr'), h('header', {}, h('div', { class: 'actions' }, h('h2', {}, 'Waterfall'), h('span', { class: 'dim' }, `${data.rows.length} stored sweeps since ${when(older.from)}`)), legend()), map,
+    h('p', { class: 'dim small' }, 'Newest sweep at the top. A labeled band is time when nothing was measured.')),
+    card({}, h('header', {}, h('h2', {}, 'Strongest signals'), h('span', { class: 'dim small' }, 'Pick one to follow it')), signals));
+    drawPicked();
+  }
+
+  let busy = false;
+  let seen = state.latest?.id;
+  async function reload() {
+    busy = true;
+    try {
+      data = await load(recipe);
+      if (data.latest) picked = picked ? snap(data.latest, picked.hz) : notable(data.latest, data.typical);
+      draw();
+    } finally { busy = false; }
+  }
+
+  const head = h('div', {});
+  const drawHead = () => swap(head, page(`${state.station.station_id} / ${recipe?.id || 'no recipe'}`, 'Station monitor',
+    duties.length > 1 && choice('Recipe shown', duties.map((d) => ({ value: d.profile_id, label: title(d.profile_id) })), recipe.id, async (id) => {
+      recipe = profile(id);
+      picked = null;
+      if (drawer) shut();
+      await reload();
+    }),
+    advanced() && recipe?.spectrum_sweep && button('Tune', tune, { mark: 'tune' }),
+    link('#/history', 'View history', '', 'history'), link('#/plan', 'New observation', mayScan() ? 'primary' : '', 'plus')));
+  drawHead();
+  draw();
+  return {
+    el: h('div', {}, head, banner, h('div', { class: 'split' }, left, side)),
+    update() {
+      about.update();
+      drawer?.update();
+      if (!busy && !state.silentSince && seen !== state.latest?.id) {
+        seen = state.latest?.id;
+        reload().catch(() => { seen = null; });
+      }
+    },
+    close: () => drawer?.close(),
+  };
+}
+
+async function load(recipe) {
+  if (!recipe) return { rows: [], gaps: [] };
+  const spectra = await spectraOf(recipe.id, {});
+  const latest = spectra.at(-1);
+  if (!latest) return { rows: [], gaps: [], reference: 0 };
+  const alike = spectra.slice(0, -1).filter((s) => comparable(s, latest));
+  const rows = spectra.filter((s) => sameRange(s, latest)).slice(-ROWS);
+  const from = rows[0].from;
+  const to = Math.max(from + 1000, latest.to);
+  const coverage = parse(await get('/v1/coverage', { from: new Date(from).toISOString(), to: new Date(to).toISOString() }));
+  return { latest, rows, typical: usual(alike), reference: alike.length, gaps: coverage.segments.filter((g) => blind.includes(g.state)) };
+}

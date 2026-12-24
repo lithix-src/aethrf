@@ -19,7 +19,7 @@ export function color(share) {
   return ramp[i].map((c, k) => Math.round(c + (ramp[i + 1][k] - c) * (at - i)));
 }
 
-// waterfall draws `data()`: { spectra (oldest first, all with one axis), gaps, picked }.
+// waterfall draws `data()`: { spectra (oldest first, all of one range), gaps, picked }.
 export function waterfall(data) {
   const box = h('div', { class: 'chart waterfall', 'data-testid': 'waterfall' });
   const redraw = sized(box, (width) => {
@@ -40,8 +40,6 @@ export function waterfall(data) {
     c.imageSmoothingEnabled = false;
     const sample = spectra.flatMap((sp) => [...sp.levels.filter((_, i) => i % 3 === 0)]);
     const [low, high] = [quantile(sample, 0.2), quantile(sample, 0.995)];
-    const strip = new OffscreenCanvas(spectra[0].levels.length, 1);
-    const pen = strip.getContext('2d');
     let y = 0;
     const over = [];
     let labeled = -100;
@@ -52,6 +50,9 @@ export function waterfall(data) {
         y += BAND;
         continue;
       }
+      // Rows can have bins of different widths, so each is drawn at its own and stretched.
+      const strip = new OffscreenCanvas(row.sp.levels.length, 1);
+      const pen = strip.getContext('2d');
       const image = pen.createImageData(strip.width, 1);
       row.sp.levels.forEach((v, i) => {
         if (Number.isNaN(v)) return; // Stays transparent.
@@ -59,6 +60,7 @@ export function waterfall(data) {
       });
       pen.putImageData(image, 0, 0);
       c.drawImage(strip, 0, y, inner, each);
+      if (row.sp.source === 'manual_override') over.push(s('rect', { x: LEFT - 5, y, width: 4, height: each, class: 'ink hardware_fault' }));
       if (y - labeled > 34) {
         over.push(s('text', { x: LEFT - 8, y: y + 10, class: 'tick', 'text-anchor': 'end' }, clock(row.sp.from)));
         labeled = y;

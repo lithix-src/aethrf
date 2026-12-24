@@ -2,6 +2,7 @@ const { test, expect, open, go, ready } = require('../fixture');
 
 // Acceptance criterion 3: who is using the radio, and the owner's way to stop it.
 test('an agent is named, can be stopped, and the standing duty stays', async ({ page, station, traffic }) => {
+  await station.idle();
   await station.heal(20_000);
   const agent = await station.agent('run-84f');
   await open(page, station, 'queue');
