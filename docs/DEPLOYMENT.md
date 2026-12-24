@@ -81,7 +81,7 @@ task station:release
 | Host | Supported | What it needs |
 | --- | --- | --- |
 | Linux PC or Raspberry Pi 4/5 | Yes, and the target for an always-on station | Docker Engine |
-| Windows with WSL 2 | Designed for, not yet tried with a radio | Rancher Desktop or Docker Engine, and [usbipd](WINDOWS_WSL.md) to hand over the HackRF |
+| Windows with WSL 2 | Yes, tried with Rancher Desktop | Rancher Desktop or Docker Engine, and [usbipd](WINDOWS_WSL.md) to hand over the HackRF |
 | macOS | Not planned: Docker there has no direct USB access | |
 
 Windows is not recommended for a permanent station. The HackRF must be attached to WSL

@@ -26,13 +26,14 @@ It never transmits.
 | API on a local socket, and on a network port if you open it | Works |
 | Logins, grants, requested scans, queue, emergency stop | Works |
 | Simulation mode, diffs, scan estimates, spectra for a waterfall | Works |
-| Sweeps with a HackRF, fault messages, recognizing the board | Built, and tested with the real HackRF programs but **not yet with a radio** |
-| Container that restarts itself and is given the USB bus | Works on Linux; not yet tried on WSL with Rancher Desktop, or with a HackRF attached |
-| [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data |
+| Sweeps with a HackRF, recognizing the board | Works: a HackRF One recorded its first sweep on 2026-12-24. Its measurements have not been compared with a known signal yet |
+| Fault messages, such as for an unplugged or busy board | Built, and tested with the real HackRF programs but **not yet with a radio** |
+| Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
+| [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data. Not yet opened on a station with a radio |
 | Optional connections to agent systems (such as Mycelis) and self-hosted models | Not yet: work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
-Nothing has been verified on a physical HackRF yet. Without one, the station keeps running
-and its timeline shows a `hardware_fault` with what to check, never invented data.
+The [handoff](HANDOFF.md#verified) says exactly what was verified on a physical HackRF.
+Without one, the station keeps running and its timeline shows a `hardware_fault` with what to check, never invented data.
 
 ## Quick start
 
