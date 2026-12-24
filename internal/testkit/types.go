@@ -98,7 +98,14 @@ type StationStatus struct {
 	Receiver  struct {
 		State, Reason string
 		Serial        string `json:"hardware_serial"`
+		Expected      string `json:"expected_serial"`
+		Found         string `json:"found_serial"`
 		ActiveJobID   string `json:"active_job_id"`
+		Progress      *struct {
+			Done  int `json:"sweeps_done"`
+			Total int `json:"sweeps_total"`
+		}
+		StopRequested bool `json:"stop_requested"`
 	}
 	Journal struct{ State, Detail string }
 	Hold    *struct{ Since time.Time }

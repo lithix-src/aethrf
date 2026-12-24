@@ -1,6 +1,7 @@
 package testkit
 
 import (
+	"cmp"
 	"context"
 	"sync"
 	"time"
@@ -18,6 +19,7 @@ type Call struct {
 	ProfileID string
 	JobID     string
 	Sweep     profile.Sweep
+	Expected  string // The serial that the station asked for.
 	At        time.Time
 }
 
@@ -28,6 +30,8 @@ type Receiver struct {
 	Now    func() time.Time
 	// Took is how long a successful observation lasts.
 	Took time.Duration
+	// Board is the serial of the connected HackRF. Empty means Serial.
+	Board string
 
 	mu     sync.Mutex
 	script func(ctx context.Context, req receiver.Request) (evidence.Evidence, error)
@@ -73,7 +77,7 @@ func (r *Receiver) Peak() int {
 // Observe implements receiver.Receiver.
 func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
 	r.mu.Lock()
-	r.calls = append(r.calls, Call{ProfileID: req.Profile.ID, JobID: req.JobID, Sweep: *req.Profile.Sweep, At: r.Now()})
+	r.calls = append(r.calls, Call{ProfileID: req.Profile.ID, JobID: req.JobID, Sweep: *req.Profile.Sweep, Expected: req.Serial, At: r.Now()})
 	r.active++
 	r.peak = max(r.peak, r.active)
 	script := r.script
@@ -106,7 +110,7 @@ func (r *Receiver) Healthy(ctx context.Context, req receiver.Request) (evidence.
 	data[bins/2] = 120
 	return evidence.Evidence{
 		Mode:           r.AsMode,
-		HardwareSerial: Serial,
+		HardwareSerial: cmp.Or(r.Board, Serial),
 		StartedAt:      start,
 		EndedAt:        r.Now(),
 		AppliedGains:   sw.Gains,
