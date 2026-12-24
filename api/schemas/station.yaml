@@ -37,7 +37,25 @@ Station:
         detail: { type: string }
         since: { $ref: "./common.yaml#/Timestamp" }
         hardware_serial: { type: string }
+        expected_serial:
+          type: string
+          description: The HackRF this station accepts; absent until one has worked
+        found_serial:
+          type: string
+          description: Present with device_identity_mismatch; pass it to PUT /v1/admin/receiver to accept it
         active_job_id: { type: string }
+        progress:
+          type: object
+          additionalProperties: false
+          description: Present while a job runs. Counts sweeps only; evidence appears when the job ends
+          required: [sweeps_done, sweeps_total]
+          properties:
+            sweeps_done: { type: integer, minimum: 0 }
+            sweeps_total: { type: integer, minimum: 1 }
+        stop_requested:
+          type: boolean
+          const: true
+          description: The receiver was told to stop and has not returned yet
     journal:
       type: object
       additionalProperties: false
@@ -115,6 +133,49 @@ Profile:
     class: { $ref: "./common.yaml#/ProfileClass" }
     max_duration_seconds: { type: number, exclusiveMinimum: 0 }
     spectrum_sweep: { $ref: "#/SpectrumSweep" }
+
+ExpectedReceiver:
+  type: object
+  additionalProperties: false
+  required: [expected_serial]
+  properties:
+    expected_serial: { type: string, pattern: "^[0-9a-f]{32}$" }
+
+Estimate:
+  type: object
+  additionalProperties: false
+  required:
+    - profile_id
+    - duration_ms
+    - duration_basis
+    - max_duration_ms
+    - sweeps
+    - bin_width_hz
+    - bin_count
+    - spectrum_bytes
+    - receiver_busy
+  properties:
+    profile_id: { $ref: "./common.yaml#/Slug" }
+    duration_ms: { type: integer, minimum: 1, description: How long the receiver is in use }
+    duration_basis:
+      type: string
+      enum: [measured, modelled]
+      description: measured is the last finished run with the same settings
+    max_duration_ms: { type: integer, minimum: 1, description: The scan is stopped after this }
+    sweeps: { type: integer, minimum: 1 }
+    bin_width_hz: { type: number, exclusiveMinimum: 0, description: What the receiver will apply }
+    bin_count: { type: integer, minimum: 1 }
+    spectrum_bytes: { type: integer, minimum: 1, description: Stored per observation }
+    receiver_busy: { type: boolean, description: True if a scan would have to wait now }
+    next_duty:
+      type: object
+      additionalProperties: false
+      description: The standing duty that is due first; absent if there is none
+      required: [duty_id, due_at, delayed_by_ms]
+      properties:
+        duty_id: { $ref: "./common.yaml#/Slug" }
+        due_at: { $ref: "./common.yaml#/Timestamp" }
+        delayed_by_ms: { type: integer, minimum: 0, description: 0 if the scan ends in time }
 
 DutyRequest:
   type: object

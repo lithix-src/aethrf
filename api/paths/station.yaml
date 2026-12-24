@@ -67,6 +67,33 @@ profiles:
                   items: { $ref: "../schemas/station.yaml#/Profile" }
       default: { $ref: "./shared.yaml#/Problem" }
 
+profiles_profile_id_estimate:
+  parameters:
+    - { name: profile_id, in: path, required: true, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+  get:
+    operationId: estimateScan
+    summary: What one scan with this profile would cost, if it started now
+    description: >-
+      Calculated from the profile and from past runs. Never touches the receiver. Gains are
+      not a parameter, because they change neither time nor storage.
+    tags: [station]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP3
+    parameters:
+      - name: bin_width_hz
+        in: query
+        description: As in a job request; the profile's own if left out
+        schema: { type: integer, minimum: 10000, maximum: 1000000 }
+    responses:
+      "200":
+        description: The estimate
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/Estimate" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
 duties:
   get:
     operationId: listDuties

@@ -169,10 +169,57 @@ admin_clients_client_id_revoke:
       "404": { $ref: "./shared.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }
 
+admin_receiver:
+  put:
+    operationId: putReceiver
+    summary: Accept a different HackRF as this station's receiver
+    description: >-
+      The station remembers the serial of the first HackRF that worked and refuses any
+      other. This names the one to expect from now on. It takes effect at the next
+      observation and does not touch the hardware.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
+    x-aetherrf-package: WP3
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/station.yaml#/ExpectedReceiver" }
+    responses:
+      "200":
+        description: Saved
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/ExpectedReceiver" }
+      "409":
+        description: The station is in simulation mode (code invalid_state)
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
 admin_hardware_defaults:
+  get:
+    operationId: getHardwareDefaults
+    summary: Default gain tuple for new profiles
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: audit
+    x-aetherrf-package: WP3
+    responses:
+      "200":
+        description: The defaults in force
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/Gains" }
+      default: { $ref: "./shared.yaml#/Problem" }
   put:
     operationId: putHardwareDefaults
-    summary: Default gain tuple for new profiles
+    summary: Change the default gain tuple for new profiles
+    description: >-
+      Existing profiles keep their gains. The amplifier and the bias-tee must be false: they
+      are always a decision about one profile or one scan.
     tags: [admin]
     x-aetherrf-tier: admin
     x-aetherrf-scope: manage

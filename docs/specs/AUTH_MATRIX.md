@@ -62,15 +62,15 @@ moment. `GET /v1/capabilities` lists the levels for user interfaces.
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
 | Station, capabilities, duties, profiles | observe | yes | `observe` | `observe` | `observe` |
-| Coverage, observations, events | observe | yes | `observe` | `observe` | `observe` |
+| Coverage, observations, spectra, diffs, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |
 | Cancel job | operate | any | own grants | own, `cancel` | own, `cancel` |
 | Mint or revoke grant | operate | yes | own grants | no | no |
 | Read a grant | operate | any | own, or any with `audit` | no | no |
-| Read retention, configuration and clients | admin | yes | `audit` | no | `audit` |
-| Change duties, retention, recipes, hardware defaults | admin | yes | `manage` | no | `manage` |
+| Read retention, configuration, hardware defaults and clients | admin | yes | `audit` | no | `audit` |
+| Change duties, retention, recipes, hardware defaults, the expected HackRF | admin | yes | `manage` | no | `manage` |
 | Enroll or revoke a client | admin | yes | no | no | no |
 | Enroll an owner credential | admin | socket only | no | no | no |
 | Emergency stop and release | admin | yes | no | no | no |

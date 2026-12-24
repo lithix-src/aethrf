@@ -53,7 +53,11 @@ Observation:
     profile:
       description: The profile exactly as it was used
       $ref: "./station.yaml#/Profile"
-    applied_gains: { $ref: "./station.yaml#/Gains" }
+    applied_gains:
+      description: >-
+        What the station set, including the amplifier and bias-tee. The HackRF tools cannot
+        read gains back, so this is not a confirmation from the hardware
+      $ref: "./station.yaml#/Gains"
     config_source: { $ref: "./common.yaml#/ConfigSource" }
     started_at: { $ref: "./common.yaml#/Timestamp" }
     ended_at: { $ref: "./common.yaml#/Timestamp" }
@@ -82,8 +86,41 @@ Spectrum:
     scale_db: { type: number, exclusiveMinimum: 0 }
     data: { type: string, contentEncoding: base64, description: One byte per bin }
 
+TimedSpectrum:
+  type: object
+  additionalProperties: false
+  required:
+    - observation_id
+    - started_at
+    - ended_at
+    - applied_gains
+    - config_source
+    - start_hz
+    - bin_width_hz
+    - bin_count
+    - encoding
+    - offset_db
+    - scale_db
+    - data
+  properties:
+    observation_id: { type: string }
+    started_at: { $ref: "./common.yaml#/Timestamp" }
+    ended_at: { $ref: "./common.yaml#/Timestamp" }
+    applied_gains: { $ref: "./station.yaml#/Gains" }
+    config_source: { $ref: "./common.yaml#/ConfigSource" }
+    start_hz: { type: integer }
+    bin_width_hz: { type: number, exclusiveMinimum: 0 }
+    bin_count: { type: integer, minimum: 1 }
+    encoding: { type: string, const: q8_linear_v1 }
+    offset_db: { type: number }
+    scale_db: { type: number, exclusiveMinimum: 0 }
+    data: { type: string, contentEncoding: base64, description: One byte per bin }
+
 Diff:
   type: object
+  description: >-
+    Observation minus baseline, over the frequencies both cover, on the wider of the two
+    bin widths. Narrower bins are added up, never interpolated.
   additionalProperties: false
   required: [observation_id, baseline_id, start_hz, bin_width_hz, delta_db, warnings]
   properties:
@@ -97,7 +134,7 @@ Diff:
       items: { type: [number, "null"] }
     warnings:
       type: array
-      items: { type: string, enum: [gain_mismatch, config_source_mismatch] }
+      items: { type: string, enum: [gain_mismatch, config_source_mismatch, bin_width_mismatch, range_mismatch, receiver_mismatch] }
 
 Event:
   type: object
