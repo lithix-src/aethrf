@@ -41,7 +41,7 @@ func TestG_AnotherBoardIsRefused(t *testing.T) {
 		w.Start()
 		defer w.Stop()
 		w.Sleep(30 * time.Second)
-		w.Rx.Board = otherBoard // The adapter is supposed to notice. If it does not, the station must.
+		w.Rx.Connect(otherBoard) // The adapter is supposed to notice. If it does not, the station must.
 		w.Sleep(time.Minute)
 		r := w.Status().Receiver
 		if r.State != "error" || r.Reason != "device_identity_mismatch" || r.Expected != testkit.Serial || r.Found != otherBoard {
@@ -50,7 +50,7 @@ func TestG_AnotherBoardIsRefused(t *testing.T) {
 		if n := len(w.Observations()); n != 1 {
 			t.Errorf("%d observations, want only the one from the first board", n)
 		}
-		w.Rx.Board = ""
+		w.Rx.Connect(testkit.Serial)
 		w.Sleep(time.Minute)
 		if r := w.Status().Receiver; r.State != "ok" || r.Found != "" {
 			t.Errorf("receiver %+v after the original board came back", r)
@@ -66,7 +66,7 @@ func TestG_AnOwnerCanAcceptAnotherBoard(t *testing.T) {
 		w.Start()
 		defer w.Stop()
 		w.Sleep(30 * time.Second)
-		w.Rx.Board = otherBoard
+		w.Rx.Connect(otherBoard)
 		w.Sleep(time.Minute)
 		calls := len(w.Rx.Calls())
 		owner := w.Owner()

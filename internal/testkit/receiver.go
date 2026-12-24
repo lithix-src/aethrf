@@ -24,16 +24,15 @@ type Call struct {
 }
 
 // Receiver is a scripted receiver. It stands in for hardware in tests, so it can claim
-// either mode. It is not the product's simulation mode, which is WP3.
+// either mode. It is not the product's simulation mode, internal/receiver/simulated.
 type Receiver struct {
 	AsMode evidence.Mode
 	Now    func() time.Time
 	// Took is how long a successful observation lasts.
 	Took time.Duration
-	// Board is the serial of the connected HackRF. Empty means Serial.
-	Board string
 
 	mu     sync.Mutex
+	board  string
 	script func(ctx context.Context, req receiver.Request) (evidence.Evidence, error)
 	calls  []Call
 	active int
@@ -51,6 +50,19 @@ func (r *Receiver) Script(f func(ctx context.Context, req receiver.Request) (evi
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	r.script = f
+}
+
+// Connect replaces the connected HackRF by one with this serial.
+func (r *Receiver) Connect(serial string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.board = serial
+}
+
+func (r *Receiver) connected() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return cmp.Or(r.board, Serial)
 }
 
 // Fail makes later calls return a fault.
@@ -110,7 +122,7 @@ func (r *Receiver) Healthy(ctx context.Context, req receiver.Request) (evidence.
 	data[bins/2] = 120
 	return evidence.Evidence{
 		Mode:           r.AsMode,
-		HardwareSerial: cmp.Or(r.Board, Serial),
+		HardwareSerial: r.connected(),
 		StartedAt:      start,
 		EndedAt:        r.Now(),
 		AppliedGains:   sw.Gains,

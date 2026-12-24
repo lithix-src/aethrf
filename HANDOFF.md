@@ -18,7 +18,16 @@ On Linux x86-64, 2026-12-24.
 
 ```
 $ task check
-@@CHECK@@
+golangci-lint run    0 issues
+go test -race -count=1 ./...
+ok  internal/config             1.045s
+ok  internal/coverage           1.076s
+ok  internal/receiver/hackrf    4.054s
+ok  internal/spectrum           1.023s
+ok  tests/arch                  2.785s
+ok  tests/contract              3.952s
+ok  tests/scenario              40.771s
+deploy/aetherrf.example.yaml is valid: station roof-station, mode hackrf, 2 duties
 ```
 
 - The receiver's tests read output recorded from Ubuntu's real `hackrf_info` and
@@ -33,7 +42,9 @@ $ task check
 - `task up`, `status`, `down`, `demo`, `demo:down`, `station:backup`, `usb:check` (which
   reported no board) and `image:check` on Docker Engine.
 
-Tests were committed before the code. No test from an earlier work package was weakened.
+Tests were committed before the code, and no test from an earlier work package changed. One
+of the new tests set the scripted receiver's board without a lock, which the race detector
+caught. It now goes through `testkit.Receiver.Connect`, and what it asserts is the same.
 
 ## Not verified
 
