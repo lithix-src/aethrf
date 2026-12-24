@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/station"
+	"github.com/lithix-src/aetherrf/internal/ui"
 )
 
 const drainTime = 3 * time.Second
@@ -50,7 +51,7 @@ func Run(ctx context.Context, opts station.Options) (err error) {
 		cancel()
 	})
 	if n := opts.Config.Network; n.Listen != "" {
-		servers.Go(func() { serveNetwork(serving, n, st.NetworkHandler(), log) })
+		servers.Go(func() { serveNetwork(serving, n, ui.Handler(st.NetworkHandler()), log) })
 	}
 
 	runErr := st.Run(running)

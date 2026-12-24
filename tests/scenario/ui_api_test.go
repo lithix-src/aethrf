@@ -117,7 +117,7 @@ func TestUI_CustomRecipeWorksLikeAnyOther(t *testing.T) {
 		if len(recipes(w)) != 1 || len(w.Events("recipe.saved")) != 2 || len(w.Events("recipe.removed")) != 1 {
 			t.Errorf("recipes %+v events %+v", recipes(w), w.Events())
 		}
-		if o := w.Observations(); o[len(o)-1].ID == "" || len(o) < 2 {
+		if o := w.Observations(); len(o) != 1 || o[0].Profile.ID != "close_look" {
 			t.Error("removing a recipe removed history")
 		}
 	})

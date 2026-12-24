@@ -87,7 +87,7 @@ func (s *Server) profiles(r *http.Request) (any, error) {
 	if p := query(r); p.err != nil {
 		return nil, p.err
 	}
-	return object{"profiles": append([]profile.Profile{}, s.cfg.Profiles...)}, nil
+	return object{"profiles": s.allProfiles()}, nil
 }
 
 func (s *Server) duties(r *http.Request) (any, error) {

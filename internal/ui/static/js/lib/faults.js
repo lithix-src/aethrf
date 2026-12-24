@@ -1,0 +1,41 @@
+// What each reason for not observing means to someone who has never used a radio.
+
+const plugged = 'Check the USB cable and power. On a PortaPack, choose HackRF mode. On Windows, the HackRF must be attached to WSL again after each replug: run "task usb:attach".';
+
+const reasons = {
+  usb_disconnected: ['Receiver disconnected', 'USB connection lost', plugged],
+  device_not_found: ['Receiver disconnected', 'No HackRF found', plugged],
+  device_identity_mismatch: ['Different receiver connected', 'A different HackRF was connected', 'Connect the original receiver, or accept the new one below if you replaced it on purpose.'],
+  timeout: ['Receiver too slow', 'The receiver did not finish in time', 'Unplug the HackRF, wait a few seconds and plug it in again.'],
+  unresponsive: ['Receiver stuck', 'The receiver stopped responding', 'Unplug the HackRF, wait a few seconds and plug it in again.'],
+  tool_failure: ['Receiver failed', 'The scan program reported a failure', 'Unplug the HackRF and plug it in again. If this returns, read the station log.'],
+  adapter_unavailable: ['No receiver software', 'This build cannot use a receiver', 'Install a station version that includes the HackRF receiver.'],
+  tool_missing: ['Receiver software missing', 'A HackRF program is not installed', 'Install the HackRF tools, or use the container, which has them.'],
+  adapter_error: ['Receiver software failed', 'The receiver software failed', 'Read the station log. The radio itself is not known to be at fault.'],
+  access_denied: ['No permission to use the receiver', 'The station may not open the USB device', 'Give the station\'s user access to the HackRF: see "Without Docker" in the deployment guide.'],
+  device_busy: ['Receiver in use elsewhere', 'Another program is using the HackRF', 'Close the other program that uses the HackRF.'],
+  firmware_too_old: ['Receiver needs an update', 'The HackRF firmware is too old to sweep', 'Update the HackRF firmware to 2021.03.1 or newer. The guide is in the documentation.'],
+  device_ambiguous: ['More than one receiver', 'Several HackRFs are connected', 'Leave only the one this station should use connected.'],
+};
+
+export function fault(reason) {
+  const [title, short, fix] = reasons[reason] || ['Receiver not available', reason ? reason.replaceAll('_', ' ') : 'Unknown cause', 'Read the station log for the cause.'];
+  return { title, short, fix };
+}
+
+const gaps = {
+  unclean_shutdown: 'The station lost power or crashed', planned_shutdown: 'The station was switched off',
+  time_discontinuity: 'The computer slept or its clock was set', before_first_start: 'Before this station first ran',
+  retention_expired: 'Older than the station keeps', future: 'Not yet',
+};
+export const gap = (segment) => gaps[segment.reason] || fault(segment.reason).short;
+
+const refusals = {
+  emergency_stop: 'The emergency stop is in force.', adapter_unavailable: 'This station has no receiver software yet, so it cannot scan.',
+  queue_full: 'Too many scans are already waiting.', receiver_busy: 'The receiver is busy right now.',
+  start_deadline_passed: 'It could not start in time.', cancel_requested: 'It was stopped on request.', grant_expired: 'Its permission ran out.',
+  grant_revoked: 'Its permission was revoked.', client_revoked: 'Its login was revoked.', invalid_evidence: 'The receiver returned readings that cannot be true, so none were kept.',
+  journal_write_failed: 'The readings could not be saved.', profile_unavailable: 'Its recipe no longer exists.', override_not_allowed: 'Manual settings are no longer allowed.',
+  unclean_shutdown: 'The station stopped during it.', planned_shutdown: 'The station was switched off during it.',
+};
+export const why = (reason) => refusals[reason] || `${fault(reason).short}.`;

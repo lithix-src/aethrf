@@ -57,6 +57,9 @@ type file struct {
 	Policy struct {
 		AllowManualOverrides bool `yaml:"allow_manual_overrides"`
 	} `yaml:"policy"`
+	UI struct {
+		AdvancedRFControls bool `yaml:"advanced_rf_controls"`
+	} `yaml:"ui"`
 	Profiles []struct {
 		ID          string        `yaml:"id"`
 		Title       string        `yaml:"title"`
@@ -132,6 +135,7 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		},
 		Network: Network(f.Network),
 		Policy:  Policy(f.Policy),
+		UI:      UI(f.UI),
 	}
 	if c.Socket == "" {
 		c.Socket = filepath.Join(c.DataDir, "aetherrf.sock")

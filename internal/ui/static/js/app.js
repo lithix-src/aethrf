@@ -1,0 +1,111 @@
+// Starts the page: sign-in, the frame around every screen, and which screen to show.
+import { h, icon, region, swap, ticking } from './lib/dom.js';
+import { NoAnswer, signedIn, signIn, signOut, whenLoginEnds } from './lib/api.js';
+import { fault } from './lib/faults.js';
+import { span, zone } from './lib/format.js';
+import { now, simulated, start, state, stop, subscribe, working } from './lib/store.js';
+import { alarm, button } from './parts/fields.js';
+import { strip } from './parts/strip.js';
+import { signInPage } from './views/signin.js';
+
+const menu = [['station', 'Station', 'pulse'], ['history', 'History', 'history'], ['queue', 'Queue', 'queue'], ['records', 'Records', 'records'], ['recipes', 'Recipes', 'recipes'], ['settings', 'Settings', 'settings']];
+const under = { plan: 'station', health: 'health', record: 'records', setup: 'settings' };
+const names = [...menu.map(([name]) => name), 'plan', 'health', 'record', 'setup'];
+
+let frame = null;
+let view = null;
+let turn = 0;
+
+function route() {
+  const [path, query] = location.hash.replace(/^#\/?/, '').split('?');
+  const [name, ...rest] = path.split('/').map(decodeURIComponent);
+  return { name: names.includes(name) ? name : 'station', rest, query: new URLSearchParams(query) };
+}
+
+// A sign-in link has the login after the #, which browsers never send. Take it out of the
+// address at once.
+function takeLink() {
+  const found = new URLSearchParams(location.hash.slice(1));
+  if (!found.has('sign-in')) return;
+  signIn(found.get('sign-in'), true);
+  history.replaceState(null, '', `/#/${found.get('to') || 'station'}`);
+}
+
+function health() {
+  if (simulated()) return ['simulated', 'Simulation'];
+  if (state.station.hold) return ['fault', 'Held'];
+  return working() ? ['', 'Station online'] : ['fault', fault(state.station.receiver.reason).title];
+}
+
+function header() {
+  const nav = h('nav', { 'aria-label': 'Screens' }, menu.map(([name, text, mark]) => h('a', { href: `#/${name}` }, icon(mark), text)),
+    region({ class: 'state' }, health, () => { const [tone, text] = health(); return h('a', { href: '#/health', class: tone }, h('span', { class: `dot ${tone === 'fault' ? 'fault' : tone}` }), text); }));
+  return h('header', { class: 'top' }, h('a', { class: 'brand', href: '#/station' }, h('img', { src: '/assets/icon.svg', alt: '', width: 28, height: 28 }), 'AetherRF'), nav,
+    h('span', { class: 'station-name' }, state.station.station_id), button('Sign out', () => { signOut(); leave(); }, { tone: 'quiet' }));
+}
+
+function build() {
+  const bar = strip();
+  const main = h('main', { tabindex: '-1' });
+  const stale = region({}, () => state.silentSince !== 0, () => state.silentSince !== 0 && h('div', { class: 'banner fault', 'data-testid': 'stale', role: 'alert' },
+    'The station does not answer. This is what it said ', ticking(() => span(Date.now() - state.silentSince)), ' ago, not what is happening now. Trying again.'));
+  const top = header();
+  frame = { bar, main, stale, top };
+  swap(document.body, top, bar, stale,
+    simulated() && h('div', { class: 'banner simulated', 'data-testid': 'simulation' }, 'Simulation mode. Nothing here was measured by a radio. It is kept apart from real observations.'),
+    main, h('footer', {}, h('span', {}, `${simulated() ? 'Simulated receiver' : 'HackRF One'} / Receive only / Stored on this station`), h('span', { class: 'mono' }, ticking(() => `${new Date(now()).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'medium', hour12: false })} ${zone()}`))));
+}
+
+async function show() {
+  if (!signedIn() || !frame) return;
+  const mine = ++turn;
+  const { name, rest, query } = route();
+  view?.close?.();
+  view = null;
+  const { main, top } = frame;
+  main.dataset.ready = 'false';
+  main.dataset.view = name;
+  for (const a of top.querySelectorAll('nav a')) a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${under[name] || name}`);
+  try {
+    const { render } = await import(`./views/${name}.js`);
+    const next = await render({ rest, query, go: (hash) => { location.hash = hash; }, again: show });
+    if (mine !== turn) { next.close?.(); return; }
+    view = next;
+    swap(main, next.el);
+    main.dataset.ready = 'true';
+  } catch (err) {
+    if (mine !== turn) return;
+    if (!(err instanceof NoAnswer)) console.error(err);
+    swap(main, alarm(err.message), button('Try again', show));
+  }
+}
+
+function leave(message) {
+  stop();
+  view?.close?.();
+  [view, frame] = [null, null];
+  turn++;
+  swap(document.body, signInPage(enter, message));
+}
+
+async function enter() {
+  await start();
+  build();
+  await show();
+}
+
+subscribe(() => {
+  if (!frame) return;
+  frame.bar.update();
+  frame.stale.update();
+  frame.top.querySelector('.state').update();
+  view?.update?.();
+});
+whenLoginEnds(() => { signOut(); leave('This login has ended. Ask the owner for a new one.'); });
+addEventListener('hashchange', () => {
+  if (location.hash.includes('sign-in=')) { takeLink(); enter().catch((err) => leave(err.message)); } else show();
+});
+
+takeLink();
+if (signedIn()) enter().catch((err) => { if (signedIn()) leave(err.message); });
+else leave();

@@ -28,6 +28,8 @@ type Live struct {
 	Classes       []profile.Class
 	HeldSinceMS   int64 // Zero unless an emergency stop is in force.
 	Retention     config.Retention
+	Recipes       []profile.Profile // Custom ones only.
+	UI            config.UI
 }
 
 // Receiver is the receiver's part of Live.
@@ -60,6 +62,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 	s.routes = map[string]map[string]route{
 		"/v1/health":                        {"GET": {authority.Public, anyone(s.health)}},
 		"/v1/station":                       {"GET": {authority.Read, anyone(s.station)}},
+		"/v1/me":                            {"GET": {authority.Read, s.me}},
 		"/v1/capabilities":                  {"GET": {authority.Read, anyone(s.capabilities)}},
 		"/v1/profiles":                      {"GET": {authority.Read, anyone(s.profiles)}},
 		"/v1/duties":                        {"GET": {authority.Read, anyone(s.duties)}},
@@ -76,7 +79,9 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/grants/{grant_id}":                      {"GET": {authority.Delegate, s.grant}},
 		"/v1/grants/{grant_id}/revoke":               {"POST": {authority.Delegate, o.revokeGrant}},
 		"/v1/admin/duties/{duty_id}":                 {"PUT": {authority.ManageStation, o.putDuty}, "DELETE": {authority.ManageStation, o.deleteDuty}},
-		"/v1/admin/profiles/{profile_id}":            {"PUT": {authority.ManageStation, later("WP4")}},
+		"/v1/admin/profiles/{profile_id}":            {"PUT": {authority.ManageStation, o.putProfile}, "DELETE": {authority.ManageStation, o.deleteProfile}},
+		"/v1/admin/grants":                           {"GET": {authority.Inspect, anyone(s.grants)}},
+		"/v1/admin/ui-settings":                      {"PUT": {authority.ManageStation, o.putUI}},
 		"/v1/admin/retention":                        {"GET": {authority.Inspect, anyone(s.retention)}, "PUT": {authority.ManageStation, o.putRetention}},
 		"/v1/admin/configuration":                    {"GET": {authority.Inspect, anyone(s.configuration)}},
 		"/v1/admin/clients":                          {"GET": {authority.Inspect, anyone(s.clients)}, "POST": {authority.Administer, o.enroll}},

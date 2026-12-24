@@ -86,6 +86,20 @@ func revokeClient(*flag.FlagSet) func([]string) (request, error) {
 
 // ask sends one request to the running station and prints the answer.
 func ask(socket string, r request, out io.Writer) error {
+	body, err := call(socket, r)
+	if err != nil {
+		return err
+	}
+	pretty, err := json.MarshalIndent(body, "", "  ")
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintln(out, string(pretty))
+	return err
+}
+
+// call sends one request to the running station and returns the decoded answer.
+func call(socket string, r request) (any, error) {
 	client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 			return new(net.Dialer).DialContext(ctx, "unix", socket)
@@ -95,30 +109,26 @@ func ask(socket string, r request, out io.Writer) error {
 	if r.body != nil {
 		raw, err := json.Marshal(r.body)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		payload = bytes.NewReader(raw)
 	}
 	req, err := http.NewRequestWithContext(context.Background(), r.method, "http://localhost"+r.path, payload)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	resp, err := client.Do(req)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
 	var body any
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
-		return err
-	}
-	pretty, err := json.MarshalIndent(body, "", "  ")
-	if err != nil {
-		return err
+		return nil, err
 	}
 	if resp.StatusCode >= http.StatusMultipleChoices {
-		return fmt.Errorf("station answered %s: %s", resp.Status, pretty)
+		pretty, _ := json.MarshalIndent(body, "", "  ")
+		return nil, fmt.Errorf("station answered %s: %s", resp.Status, pretty)
 	}
-	_, err = fmt.Fprintln(out, string(pretty))
-	return err
+	return body, nil
 }
