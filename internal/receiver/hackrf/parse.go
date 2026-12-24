@@ -1,0 +1,112 @@
+package hackrf
+
+import (
+	"bufio"
+	"errors"
+	"fmt"
+	"io"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/spectrum"
+)
+
+const (
+	rowHz       = 5_000_000  // What one row covers.
+	sampleRate  = 20_000_000 // Fixed in hackrf_sweep.
+	maxRowBytes = 1 << 20
+	stampLayout = "2006-01-02, 15:04:05.000000"
+)
+
+// rows adds up what hackrf_sweep prints:
+//
+//	date, time, hz_low, hz_high, hz_bin_width, num_samples, dB, dB, ...
+//
+// Rows are not in order of frequency. A sweep begins with the row of the lowest one.
+type rows struct {
+	sweep    profile.Sweep
+	skip     int // Sweeps to leave out at the start.
+	progress func(int)
+
+	fft         int // Bins per 20 MHz, from the first row.
+	begun       int // Sweeps that have begun.
+	bins        *spectrum.Bins
+	first, last time.Time
+}
+
+func newRows(s profile.Sweep, skip int, progress func(int)) *rows {
+	return &rows{sweep: s, skip: skip, progress: progress}
+}
+
+func (r *rows) read(from io.Reader) error {
+	lines := bufio.NewScanner(from)
+	lines.Buffer(nil, maxRowBytes)
+	for lines.Scan() {
+		if err := r.add(lines.Text()); err != nil {
+			return err
+		}
+	}
+	return lines.Err()
+}
+
+func (r *rows) add(line string) error {
+	f := strings.Split(line, ", ")
+	if len(f) < 7 {
+		return fmt.Errorf("a row has only %d fields", len(f))
+	}
+	at, err1 := time.Parse(stampLayout, f[0]+", "+f[1])
+	low, err2 := strconv.ParseInt(f[2], 10, 64)
+	high, err3 := strconv.ParseInt(f[3], 10, 64)
+	fft, err4 := strconv.Atoi(f[5])
+	if err := errors.Join(err1, err2, err3, err4); err != nil {
+		return err
+	}
+	values := f[6:]
+	offset := low - r.sweep.StartHz
+	switch {
+	case high-low != rowHz || offset < 0 || offset%rowHz != 0 || offset >= r.sweep.StopHz-r.sweep.StartHz+sampleRate:
+		return fmt.Errorf("a row covers %d to %d Hz, which was not asked for", low, high)
+	case fft <= 0 || len(values) != fft/4:
+		return fmt.Errorf("a row has %d bins where %d/4 were announced", len(values), fft)
+	case r.fft != 0 && r.fft != fft:
+		return fmt.Errorf("the bin width changed from 1/%d to 1/%d", r.fft, fft)
+	}
+	if r.fft == 0 {
+		r.fft = fft
+		width := float64(sampleRate) / float64(fft)
+		r.bins = spectrum.NewBins(r.sweep.StartHz, width, spectrum.BinsIn(r.sweep, width))
+	}
+	if offset == 0 {
+		r.begun++
+		if done := r.begun - 1 - r.skip; done > 0 && r.progress != nil {
+			r.progress(done)
+		}
+	}
+	base := int(offset / rowHz * int64(fft/4))
+	for i, v := range values {
+		db, err := strconv.ParseFloat(v, 64)
+		if err != nil {
+			return err
+		}
+		if r.begun > r.skip {
+			r.bins.Add(base+i, db)
+		}
+	}
+	if r.begun > r.skip {
+		if r.first.IsZero() {
+			r.first = at
+		}
+		r.last = at
+	}
+	return nil
+}
+
+func (r *rows) pack() (*evidence.Summary, *evidence.Spectrum) {
+	if r.bins == nil {
+		return nil, nil
+	}
+	return r.bins.Pack()
+}

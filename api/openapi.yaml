@@ -29,12 +29,14 @@ paths:
   /v1/me: { $ref: "./paths/station.yaml#/me" }
   /v1/capabilities: { $ref: "./paths/station.yaml#/capabilities" }
   /v1/profiles: { $ref: "./paths/station.yaml#/profiles" }
+  /v1/profiles/{profile_id}/estimate: { $ref: "./paths/station.yaml#/profiles_profile_id_estimate" }
   /v1/duties: { $ref: "./paths/station.yaml#/duties" }
   /v1/coverage: { $ref: "./paths/evidence.yaml#/coverage" }
   /v1/observations: { $ref: "./paths/evidence.yaml#/observations" }
   /v1/observations/{observation_id}: { $ref: "./paths/evidence.yaml#/observations_observation_id" }
   /v1/observations/{observation_id}/spectrum: { $ref: "./paths/evidence.yaml#/observations_observation_id_spectrum" }
   /v1/observations/{observation_id}/diff: { $ref: "./paths/evidence.yaml#/observations_observation_id_diff" }
+  /v1/spectra: { $ref: "./paths/evidence.yaml#/spectra" }
   /v1/events: { $ref: "./paths/evidence.yaml#/events" }
   /v1/jobs: { $ref: "./paths/work.yaml#/jobs" }
   /v1/jobs/{job_id}: { $ref: "./paths/work.yaml#/jobs_job_id" }
@@ -51,6 +53,7 @@ paths:
   /v1/admin/clients: { $ref: "./paths/admin.yaml#/admin_clients" }
   /v1/admin/clients/{client_id}/revoke: { $ref: "./paths/admin.yaml#/admin_clients_client_id_revoke" }
   /v1/admin/hardware-defaults: { $ref: "./paths/admin.yaml#/admin_hardware_defaults" }
+  /v1/admin/receiver: { $ref: "./paths/admin.yaml#/admin_receiver" }
   /v1/admin/emergency-stop: { $ref: "./paths/admin.yaml#/admin_emergency_stop" }
 
 components:

@@ -14,6 +14,10 @@ import (
 type Request struct {
 	JobID   string
 	Profile profile.Profile
+	// Serial is the only device that may be used. Empty means none is expected yet.
+	Serial string
+	// Progress, if set, is told how many sweeps are done. It must return at once.
+	Progress func(done int)
 }
 
 // Receiver makes observations.

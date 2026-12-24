@@ -1,0 +1,15 @@
+call hackrf_sample_rate_set(20.000 MHz)
+call hackrf_baseband_filter_bandwidth_set(15.000 MHz)
+Sweeping from 88 MHz to 108 MHz
+call hackrf_set_amp_enable(0)
+call hackrf_set_antenna_enable(0)
+Stop with Ctrl-C
+0 total sweeps completed, 0.00 sweeps/second
+
+Couldn't transfer any data for one second.
+
+Exiting... hackrf_is_streaming() result: HACKRF_TRUE (1)
+Total sweeps: 0 in 1.00297 seconds (0.00 sweeps/second)
+hackrf_close() done
+hackrf_exit() done
+exit

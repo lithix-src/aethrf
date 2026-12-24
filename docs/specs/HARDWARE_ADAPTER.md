@@ -1,6 +1,7 @@
 # Hardware adapter
 
-WP1 defines the interface. WP3 implements it.
+The interface is from WP1 and the adapters are from [WP3](../plans/WP3.md):
+`internal/receiver/hackrf` for the radio and `internal/receiver/simulated` for simulation.
 
 ## Receiver interface
 
@@ -19,10 +20,21 @@ WP1 defines the interface. WP3 implements it.
 | Fault kind | Reasons |
 | --- | --- |
 | `hardware_fault` | `device_not_found`, `usb_disconnected`, `device_identity_mismatch`, `timeout`, `unresponsive`, `tool_failure` |
-| `receiver_unavailable` | `adapter_unavailable`, `tool_missing`, `adapter_error` |
+| `receiver_unavailable` | `adapter_unavailable`, `tool_missing`, `adapter_error`, `access_denied`, `device_busy`, `firmware_too_old`, `device_ambiguous` |
 
 An error that is not a `*Fault` is recorded as `receiver_unavailable` / `adapter_error`.
 We do not blame hardware without evidence.
+
+## Device identity
+
+The station remembers the serial of the first HackRF that produced evidence, in the live
+journal, and passes it to the receiver with every request. Any other board is refused with
+`device_identity_mismatch`, and `GET /v1/station` shows both serials. To accept a new board,
+an owner or a client with `manage` names it with `PUT /v1/admin/receiver`.
+
+Until a board has worked there is nothing to compare with. If exactly one is connected, it
+is used. If several are, the fault is `device_ambiguous`, and `PUT /v1/admin/receiver`
+settles it. Simulation has no identity to check.
 
 ## Profile classes
 
@@ -50,10 +62,10 @@ seam is listed by `/v1/capabilities` as `available: false`, and config refuses i
 | `amp_enabled` | | false |
 | `bias_tee_enabled` | | false |
 
-## `hackrf_sweep` facts for WP3
+## `hackrf_sweep` facts
 
-Read from the upstream source (`greatscottgadgets/hackrf`, main, 2026-12-24). None of
-this has been checked on hardware here.
+Read from the upstream source (`greatscottgadgets/hackrf`, tag `v2026.01.3`, 2026-12-24).
+None of this has been checked on hardware here.
 
 - Sample rate is fixed at 20 MS/s and the baseband filter at 15 MHz. The sample rate
   and filter control in the UI spec therefore cannot apply to a sweep. It applies to
@@ -66,6 +78,17 @@ this has been checked on hardware here.
 - Row timestamps are local time with no zone. Run it with `TZ=UTC`.
 - Pass `-a 0` and `-p 0` explicitly. Do not rely on the tool's defaults.
 - Always pass `-d <serial>`, `-N <sweeps>` and a deadline.
+- **The exit code cannot be trusted.** If the board disappears during a sweep, the tool
+  prints `hackrf_is_streaming() result:` and still exits with 0. Success is the line
+  `Total sweeps: N` with the number that was asked for.
+- If no data arrives for a second, it prints `Couldn't transfer any data` and exits with 1.
+- The amplifier and bias-tee are switched **after** sweeping starts, so with either of them
+  on, the first sweep is partly measured without it. The adapter asks for one more and
+  throws the first away.
+- A failure to set the LNA or VGA gain is not reported. The tool also cannot read them back.
+- The number of FFT bins is rounded up to 4 more than a multiple of 8. A requested width of
+  100 kHz becomes 20 MHz / 204 = 98.04 kHz. Each row holds a quarter of them, for 5 MHz.
+- `SIGTERM` ends it cleanly.
 
 - Needs device firmware with USB API 1.04, first released in 2021.03.1. libhackrf
   refuses `hackrf_start_rx_sweep` on anything older, while `hackrf_info` still works.
@@ -73,9 +96,10 @@ this has been checked on hardware here.
 Filter bandwidths the MAX2837 supports, in MHz: 1.75, 2.5, 3.5, 5, 5.5, 6, 7, 8, 9,
 10, 12, 14, 15, 20, 24, 28.
 
-## Pre-flight checks (WP3)
+## Pre-flight checks
 
-The adapter runs `hackrf_info` before its first observation, and again after any fault,
+The adapter runs `hackrf_info` before its first observation, and again after any fault or
+failed sweep,
 and turns what it finds into a fault that says what to do. `detail` is one or two plain
 sentences. Clients branch on `reason`.
 
@@ -87,13 +111,15 @@ sentences. Clients branch on `reason`.
 | Board found, opening it is denied | `receiver_unavailable`, `access_denied` | Fix the udev rule and `plugdev` group. Never advise running as root |
 | Board is in use by another program | `receiver_unavailable`, `device_busy` | Close the other program |
 | USB API below 1.04 | `receiver_unavailable`, `firmware_too_old` | The installed and the required version, and where the update guide is |
+| Several boards, and none is expected yet | `receiver_unavailable`, `device_ambiguous` | Their serials, and how to choose |
 | Serial differs from the expected one | `hardware_fault`, `device_identity_mismatch` | Which serial was expected and found |
 
 - WSL is recognized by `microsoft` in `/proc/version`, which also works in a container.
-- The three `receiver_unavailable` reasons that are new here are not hardware failures:
+- These `receiver_unavailable` reasons are not hardware failures:
   the board is fine and the station cannot use it.
 - A refused open looks different per tool: `hackrf_info` reports `HACKRF_ERROR_LIBUSB`
-  (-1000), but `hackrf_sweep` reports `HACKRF_ERROR_NOT_FOUND` (-5), the same as for a
+  (-1000) for a denied and for a busy board alike, so the adapter tells them apart by
+  whether it may open the device file itself. `hackrf_sweep` reports `HACKRF_ERROR_NOT_FOUND` (-5), the same as for a
   missing board. Check for the device in `/sys/bus/usb/devices` before saying it is absent.
 - USB IDs: HackRF One `1d50:6089`; DFU recovery mode `1fc9:000c`. `1d50:604b` is the
   older Jawbreaker board, not a mode of the HackRF One.

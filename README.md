@@ -130,6 +130,7 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | [Agent connections](docs/specs/CONNECTIONS.md) | See the plan for optional agent systems and self-hosted models | Everyone |
 | [Scenarios](docs/specs/SCENARIOS.md) | See what has to be proven, and by which work package | Developers, agents |
 | [Work package 1 plan](docs/plans/WP1.md) | See why the core station is built the way it is | Developers, agents |
+| [Work package 3 plan](docs/plans/WP3.md) | See why the receiver works the way it does | Developers, agents |
 | [Work package 2 plan](docs/plans/WP2.md) | See why logins, grants and the queue work the way they do | Developers, agents |
 | [Work package 4 plan](docs/plans/WP4.md) | See why the web UI works the way it does | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |

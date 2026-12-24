@@ -78,6 +78,10 @@ const (
 	ReasonAdapterUnavailable = "adapter_unavailable"
 	ReasonToolMissing        = "tool_missing"
 	ReasonAdapterError       = "adapter_error"
+	ReasonAccessDenied       = "access_denied"
+	ReasonDeviceBusy         = "device_busy"
+	ReasonFirmwareTooOld     = "firmware_too_old"
+	ReasonDeviceAmbiguous    = "device_ambiguous"
 )
 
 // Fault is the error a receiver returns when it could not observe.
@@ -85,6 +89,8 @@ type Fault struct {
 	Kind   FaultKind
 	Reason string
 	Detail string
+	// Found is the serial of the wrong device, for ReasonIdentityMismatch.
+	Found string
 }
 
 func (f *Fault) Error() string {

@@ -116,6 +116,51 @@ observations_observation_id_diff:
           application/json:
             schema: { $ref: "../schemas/evidence.yaml#/Diff" }
       "404": { $ref: "./shared.yaml#/Problem" }
+      "409":
+        description: The two have no frequencies in common (code invalid_state)
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      "410":
+        description: Retention removed one of the spectra (code spectrum_expired)
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+spectra:
+  get:
+    operationId: listSpectra
+    summary: Retained spectra of one profile, newest first, for a waterfall
+    description: >-
+      Observations without a retained spectrum are left out. Overrides can change the bin
+      width, so each spectrum carries its own axis and gains.
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP3
+    parameters:
+      - { name: profile_id, in: query, required: true, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+      - { name: from, in: query, schema: { $ref: "../schemas/common.yaml#/Timestamp" } }
+      - { name: to, in: query, schema: { $ref: "../schemas/common.yaml#/Timestamp" } }
+      - name: limit
+        in: query
+        schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      - { $ref: "./shared.yaml#/PageToken" }
+    responses:
+      "200":
+        description: One page
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [spectra]
+              properties:
+                spectra:
+                  type: array
+                  items: { $ref: "../schemas/evidence.yaml#/TimedSpectrum" }
+                next_page_token: { type: string }
+      "400": { $ref: "./shared.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }
 
 events:

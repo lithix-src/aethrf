@@ -11,10 +11,14 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/daemon"
+	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/receiver"
+	"github.com/lithix-src/aetherrf/internal/receiver/hackrf"
+	"github.com/lithix-src/aetherrf/internal/receiver/simulated"
 	"github.com/lithix-src/aetherrf/internal/station"
 )
 
@@ -128,8 +132,13 @@ func serve(cfg config.Config) error {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	// WP3 chooses the hackrf_sweep or simulation adapter here.
-	return daemon.Run(ctx, station.Options{
-		Config: cfg, Version: version, Logger: log, Receiver: receiver.Unavailable{StationMode: cfg.Mode},
-	})
+	return daemon.Run(ctx, station.Options{Config: cfg, Version: version, Logger: log, Receiver: receiverFor(cfg.Mode)})
+}
+
+// receiverFor returns the one receiver for a mode. There is no fallback between them.
+func receiverFor(m evidence.Mode) receiver.Receiver {
+	if m == evidence.ModeSimulation {
+		return simulated.New(time.Now)
+	}
+	return hackrf.New(hackrf.Options{})
 }

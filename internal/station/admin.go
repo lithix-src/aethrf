@@ -9,7 +9,9 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
 // Enroll implements api.Control.
@@ -160,6 +162,28 @@ func (s *Station) SetRetention(ctx context.Context, p authority.Principal, keep 
 		s.keep = keep
 		s.update(func(l *liveState) { l.keep = keep })
 		return nil
+	})
+}
+
+// ExpectReceiver implements api.Control.
+func (s *Station) ExpectReceiver(ctx context.Context, p authority.Principal, serial string) error {
+	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		if s.opts.Config.Mode != evidence.ModeHackRF {
+			return authority.WrongState("a simulated station has no receiver to choose")
+		}
+		if err := s.journal.ExpectSerial(disk, now, p.Attribution, serial); err != nil {
+			return err
+		}
+		s.expected = serial
+		s.update(func(l *liveState) { l.receiver.Expected = serial })
+		return nil
+	})
+}
+
+// SetHardwareDefaults implements api.Control.
+func (s *Station) SetHardwareDefaults(ctx context.Context, p authority.Principal, g profile.Gains) error {
+	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		return s.journal.SetHardwareDefaults(disk, now, p.Attribution, g)
 	})
 }
 

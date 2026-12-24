@@ -83,6 +83,7 @@ func (s *Station) stopFlight(reason string) {
 		f.stopping = reason
 		f.cancel()
 		f.overdue.Reset(receiverGrace)
+		s.update(func(l *liveState) { l.receiver.StopRequested = true })
 	}
 }
 
@@ -214,10 +215,22 @@ func (s *Station) launch(ctx context.Context, now time.Time, f *flight) {
 	attempt, cancel := context.WithTimeout(ctx, f.profile.MaxDuration)
 	f.cancel = cancel
 	s.flight = f
-	s.update(func(l *liveState) { l.receiver.ActiveJobID = f.jobID })
+	s.update(func(l *liveState) {
+		l.receiver.ActiveJobID, l.receiver.SweepsDone = f.jobID, 0
+		if f.profile.Sweep != nil {
+			l.receiver.SweepsTotal = f.profile.Sweep.Sweeps
+		}
+	})
+	req := receiver.Request{JobID: f.jobID, Profile: f.profile, Serial: s.expected, Progress: func(done int) {
+		s.update(func(l *liveState) {
+			if l.receiver.ActiveJobID == f.jobID {
+				l.receiver.SweepsDone = min(done, l.receiver.SweepsTotal)
+			}
+		})
+	}}
 	go func() {
 		defer cancel()
-		e, err := s.opts.Receiver.Observe(attempt, receiver.Request{JobID: f.jobID, Profile: f.profile})
+		e, err := s.opts.Receiver.Observe(attempt, req)
 		s.results <- result{e, err, errors.Is(attempt.Err(), context.DeadlineExceeded)}
 	}()
 }
