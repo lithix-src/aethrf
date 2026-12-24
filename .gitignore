@@ -1,4 +1,8 @@
 bin/
+data/
+config/
+backups/
+.env
 *.db
 *.db-*
 *.sock

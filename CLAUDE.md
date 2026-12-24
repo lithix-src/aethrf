@@ -44,8 +44,7 @@ actuation for Mycelis, its agents, and standalone clients. Go, single static bin
 ## Commands
 
 ```sh
-make check      # format, vet, lint, race tests: run before every handoff
-make test       # tests only
-make build      # bin/aetherrf for this machine
-make build-pi   # linux/arm64 for Raspberry Pi 4/5
+go test -race ./...    # everything, including contract, scenario and docs checks
+golangci-lint run      # lint and formatting
+go build -o bin/aetherrf ./cmd/aetherrf
 ```
