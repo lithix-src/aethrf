@@ -75,9 +75,9 @@ drive the station with a scripted receiver that lives only in test code.
 ## Verification
 
 ```sh
-make check
+golangci-lint run
 go test -race -count=1 ./...
 systemd-analyze verify deploy/aetherrf.service
-make build build-pi && file bin/*
+go build -o bin/aetherrf ./cmd/aetherrf
 # Real binary: start, query the socket, kill -9, restart, read the gap.
 ```
