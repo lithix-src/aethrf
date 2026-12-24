@@ -55,6 +55,15 @@ If the port cannot open, the station logs why, keeps trying and keeps observing.
 | --- | --- | --- |
 | `policy.allow_manual_overrides` | `false` | Lets clients and agents that hold `override_rf_params` change gains or bin width for one job. The owner always can |
 
+## Web page
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `ui.advanced_rf_controls` | `false` | Shows manual tuning in the [web page](UI.md#rf-engineer-mode). It permits nothing: `policy` does |
+
+It can also be switched in the page. That lasts until you next edit it here: the latest
+change wins.
+
 ## Retention
 
 | Setting | Default | What is removed |
@@ -76,7 +85,7 @@ A spectrum takes one byte per bin. The two example duties, 200 and 1,000 bins ev
 
 ## Profiles
 
-A profile is a recipe for one observation. Only `spectrum_sweep` can be used in this
+A profile is a recipe for one observation. The web page calls it a recipe. Only `spectrum_sweep` can be used in this
 version.
 
 ```yaml
@@ -101,6 +110,9 @@ profiles:
 | `vga_gain_db` | `20` | 0 to 62 in steps of 2 |
 | `amp_enabled` | `false` | Can overload near strong transmitters |
 | `bias_tee_enabled` | `false` | Puts 3.3 V on the antenna port. Can damage some antennas |
+
+Custom recipes can also be saved over the API or in the page. The API cannot change the ones
+in this file. If both use an ID, this file wins.
 
 ## Duties
 

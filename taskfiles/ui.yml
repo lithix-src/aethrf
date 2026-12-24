@@ -1,0 +1,38 @@
+# The web page: signing in to it, and its browser tests. The page itself is part of the
+# station and needs none of the tools here. See docs/UI.md.
+version: "3"
+
+vars:
+  # Outside the repository: a check there treats every document inside it as ours.
+  DEPS: '{{.HOME | default .USERPROFILE}}/.cache/aetherrf/ui-tests'
+
+tasks:
+  sign-in:
+    desc: Print a link that signs you in to the web page as the owner
+    cmd: docker compose exec station aetherrf sign-in
+
+  install:
+    desc: Install the browser tests' tools and a browser. Needs Node.js
+    sources: [tests/ui/package.json, tests/ui/package-lock.json]
+    status: ['test -d "{{.DEPS}}/node_modules"']
+    cmds:
+      - mkdir -p "{{.DEPS}}"
+      - cp tests/ui/package.json tests/ui/package-lock.json "{{.DEPS}}/"
+      - npm ci --prefix "{{.DEPS}}" --no-audit --no-fund
+      - '"{{.DEPS}}/node_modules/.bin/playwright" install chromium'
+
+  test:
+    desc: Test the web page in a browser, against a station with made-up data
+    deps: [install]
+    cmd: { task: playwright, vars: { ARGS: "{{.CLI_ARGS}}" } }
+
+  shots:
+    desc: Save a picture of every screen, with made-up data, to tests/ui/test-results/shots
+    deps: [install]
+    cmd: { task: playwright, vars: { ARGS: "--config shots.config.js" } }
+
+  playwright:
+    internal: true
+    dir: tests/ui
+    env: { NODE_PATH: "{{.DEPS}}/node_modules" }
+    cmd: '"{{.DEPS}}/node_modules/.bin/playwright" test {{.ARGS}}'

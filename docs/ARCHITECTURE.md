@@ -13,6 +13,7 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | `internal/receiver` | The only path to hardware, and the only package that may start a process | Invent data |
 | `internal/journal` | All SQL. One writer, and a separate read-only `Reader` | Decide policy |
 | `internal/api` | The HTTP contract. Reads use `Reader` and a status snapshot; changes go through `Control` | Import the receiver or station |
+| `internal/ui` | The web page's files, embedded, with a strict content policy | Know anything about the station |
 | `internal/coverage` | Turn overlapping facts into one timeline; pure | Do I/O |
 | `internal/profile` | Typed profiles and HackRF limits | |
 | `internal/evidence` | What a receiver may report: evidence or a fault | |
@@ -39,6 +40,21 @@ in the journal. Each route names the one action it needs, and
 `authority.Principal.May` answers. What depends on the request, such as the profile, is
 decided in the station. The [authority matrix](specs/AUTH_MATRIX.md) is tested for every
 operation and kind of caller in `tests/contract`.
+
+## The web page
+
+`internal/ui` serves plain JavaScript modules and CSS from the binary. There is no build
+step and no framework. The page is one more API client with its own credential, so it can do
+nothing that the [authority matrix](specs/AUTH_MATRIX.md) does not allow. In `static/js`:
+
+| Folder | Holds |
+| --- | --- |
+| `lib` | API calls, the shared state, and working out what is typical. No page elements |
+| `parts` | Charts, the bar that shows who has the receiver, the tuning drawer |
+| `views` | One file per screen, loaded when it is opened |
+
+Only `lib/store.js` polls. It asks once a second, with reads. Only `lib/scan.js` starts a
+scan, and it makes one idempotency key per intention.
 
 ## Waiting and stopping
 

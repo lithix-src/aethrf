@@ -46,6 +46,7 @@ by itself.
 | `image:` | Build and check the container image | Docker |
 | `station:` | Start, stop, hold, watch and back up the station | Docker |
 | `access:` | List, enroll and revoke network clients | Docker, and a running station |
+| `ui:` | Sign in to the web page, and test it in a browser | Docker for `sign-in`; Go and Node.js for the rest |
 | `usb:` | Connect the HackRF, and check the connection | Docker for `check`, usbipd for the rest |
 
 Tasks name what they depend on, and Task runs independent ones at the same time:
@@ -58,6 +59,8 @@ check ──┬──> code:check ──┬──> code:lint
         │                 └──> code:race
         └──> config:check
 
+ui:test, ui:shots ──> ui:install      (skipped if it is there)
+
 usb:check ─────> image:build
 image:check ───> image:build
 ```
@@ -67,7 +70,9 @@ image:check ───> image:build
 | Task | Does |
 | --- | --- |
 | `task up`, `task down`, `task status` | Run the station |
+| `task ui` | Print the link that opens the [web page](UI.md) |
 | `task check` | Everything that must pass before a change is done |
+| `task ui:test` | The browser tests. Also run them after a change to the page or the API |
 | `task code:test -- -run TestG ./tests/scenario` | Pass options through to `go test` |
 | `task usb:check` | Ask the HackRF who it is |
 | `task access:enroll -- --name x --kind standalone --level read` | Create a [login](CLIENTS.md) |
