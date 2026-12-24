@@ -1,0 +1,129 @@
+# Schemas: evidence. Entry point: ../openapi.yaml
+Coverage:
+  type: object
+  additionalProperties: false
+  required: [mode, from, to, segments, totals_ms]
+  properties:
+    mode: { $ref: "./common.yaml#/Mode" }
+    from: { $ref: "./common.yaml#/Timestamp" }
+    to: { $ref: "./common.yaml#/Timestamp" }
+    segments:
+      type: array
+      minItems: 1
+      items:
+        type: object
+        additionalProperties: false
+        required: [state, from, to]
+        properties:
+          state: { $ref: "./common.yaml#/CoverageState" }
+          from: { $ref: "./common.yaml#/Timestamp" }
+          to: { $ref: "./common.yaml#/Timestamp" }
+          reason: { type: string }
+          detail: { type: string }
+          observation_id: { type: string }
+    totals_ms:
+      type: object
+      description: Milliseconds per state; states with none are omitted
+      propertyNames: { $ref: "./common.yaml#/CoverageState" }
+      additionalProperties: { type: integer, minimum: 1 }
+
+Observation:
+  type: object
+  additionalProperties: false
+  required:
+    - id
+    - job_id
+    - station_id
+    - hardware_serial
+    - mode
+    - profile
+    - applied_gains
+    - config_source
+    - started_at
+    - ended_at
+    - recorded_at
+    - spectrum_state
+  properties:
+    id: { type: string }
+    job_id: { type: string }
+    duty_id: { $ref: "./common.yaml#/Slug" }
+    station_id: { $ref: "./common.yaml#/Slug" }
+    hardware_serial: { type: string, minLength: 1 }
+    mode: { $ref: "./common.yaml#/Mode" }
+    profile:
+      description: The profile exactly as it was used
+      $ref: "./station.yaml#/Profile"
+    applied_gains: { $ref: "./station.yaml#/Gains" }
+    config_source: { $ref: "./common.yaml#/ConfigSource" }
+    started_at: { $ref: "./common.yaml#/Timestamp" }
+    ended_at: { $ref: "./common.yaml#/Timestamp" }
+    recorded_at: { $ref: "./common.yaml#/Timestamp" }
+    summary:
+      type: object
+      additionalProperties: false
+      required: [peak_db, peak_hz, median_db]
+      properties:
+        peak_db: { type: number }
+        peak_hz: { type: integer }
+        median_db: { type: number }
+    spectrum_state: { type: string, enum: [available, expired, none] }
+
+Spectrum:
+  type: object
+  additionalProperties: false
+  required: [observation_id, start_hz, bin_width_hz, bin_count, encoding, offset_db, scale_db, data]
+  properties:
+    observation_id: { type: string }
+    start_hz: { type: integer }
+    bin_width_hz: { type: number, exclusiveMinimum: 0 }
+    bin_count: { type: integer, minimum: 1 }
+    encoding: { type: string, const: q8_linear_v1 }
+    offset_db: { type: number }
+    scale_db: { type: number, exclusiveMinimum: 0 }
+    data: { type: string, contentEncoding: base64, description: One byte per bin }
+
+Diff:
+  type: object
+  additionalProperties: false
+  required: [observation_id, baseline_id, start_hz, bin_width_hz, delta_db, warnings]
+  properties:
+    observation_id: { type: string }
+    baseline_id: { type: string }
+    start_hz: { type: integer }
+    bin_width_hz: { type: number, exclusiveMinimum: 0 }
+    delta_db:
+      type: array
+      description: null where either side has no data
+      items: { type: [number, "null"] }
+    warnings:
+      type: array
+      items: { type: string, enum: [gain_mismatch, config_source_mismatch] }
+
+Event:
+  type: object
+  additionalProperties: false
+  required: [cursor, type, occurred_at, data]
+  properties:
+    cursor: { $ref: "./common.yaml#/Cursor" }
+    type:
+      type: string
+      pattern: "^[a-z_]+\\.[a-z_]+$"
+      description: New types may be added; ignore the ones you do not know
+    occurred_at: { $ref: "./common.yaml#/Timestamp" }
+    job_id: { type: string }
+    observation_id: { type: string }
+    duty_id: { $ref: "./common.yaml#/Slug" }
+    data: { type: object }
+
+EventPage:
+  type: object
+  additionalProperties: false
+  required: [events, next_cursor, has_more]
+  properties:
+    events:
+      type: array
+      items: { $ref: "#/Event" }
+    next_cursor:
+      description: Pass as `after` next time, also when this page is empty
+      $ref: "./common.yaml#/Cursor"
+    has_more: { type: boolean }

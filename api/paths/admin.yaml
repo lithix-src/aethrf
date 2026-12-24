@@ -1,0 +1,196 @@
+# Operations: admin. Entry point: ../openapi.yaml
+admin_duties_duty_id:
+  parameters:
+    - { name: duty_id, in: path, required: true, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+  put:
+    operationId: putDuty
+    summary: Create or replace an API-managed duty
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP2
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/station.yaml#/DutyRequest" }
+    responses:
+      "200":
+        description: Saved
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/Duty" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: deleteDuty
+    summary: Retire an API-managed duty; its history stays
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP2
+    responses:
+      "204": { description: Retired }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_profiles_profile_id:
+  parameters:
+    - { name: profile_id, in: path, required: true, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+  put:
+    operationId: putProfile
+    summary: Create or replace a custom recipe
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP4
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/station.yaml#/Profile" }
+    responses:
+      "200":
+        description: Saved
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/Profile" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_retention:
+  get:
+    operationId: getRetention
+    summary: Retention policy
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP1
+    responses:
+      "200":
+        description: The policy in force
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/Retention" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  put:
+    operationId: putRetention
+    summary: Change the retention policy
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP2
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/station.yaml#/Retention" }
+    responses:
+      "200":
+        description: Saved
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/Retention" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_clients:
+  get:
+    operationId: listClients
+    summary: Enrolled brokers and standalone clients
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP2
+    responses:
+      "200":
+        description: Clients
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [clients]
+              properties:
+                clients:
+                  type: array
+                  items: { $ref: "../schemas/jobs.yaml#/Client" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  post:
+    operationId: enrollClient
+    summary: Enroll a broker or standalone client
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP2
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/jobs.yaml#/ClientRequest" }
+    responses:
+      "201":
+        description: Enrolled; the only response that contains the secret
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jobs.yaml#/EnrolledClient" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_clients_client_id_revoke:
+  parameters:
+    - { name: client_id, in: path, required: true, schema: { type: string } }
+  post:
+    operationId: revokeClient
+    summary: Revoke a client and everything it minted
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP2
+    responses:
+      "200":
+        description: Revoked
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jobs.yaml#/Client" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_hardware_defaults:
+  put:
+    operationId: putHardwareDefaults
+    summary: Default gain tuple for new profiles
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP3
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/station.yaml#/Gains" }
+    responses:
+      "200":
+        description: Saved
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/Gains" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_emergency_stop:
+  post:
+    operationId: emergencyStop
+    summary: Stop the receiver and hold all duties and jobs
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP2
+    responses:
+      "200":
+        description: Held
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/Station" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: releaseEmergencyStop
+    summary: Release the hold and resume standing duties
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP2
+    responses:
+      "200":
+        description: Released
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/Station" }
+      default: { $ref: "./shared.yaml#/Problem" }

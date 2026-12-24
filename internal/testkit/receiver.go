@@ -1,0 +1,121 @@
+package testkit
+
+import (
+	"context"
+	"sync"
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/receiver"
+)
+
+// Serial is the hardware serial the scripted receiver reports.
+const Serial = "0000000000000000fake0000testonly"
+
+// Call records one use of the receiver.
+type Call struct {
+	ProfileID string
+	At        time.Time
+}
+
+// Receiver is a scripted receiver. It stands in for hardware in tests, so it can claim
+// either mode. It is not the product's simulation mode, which is WP3.
+type Receiver struct {
+	AsMode evidence.Mode
+	Now    func() time.Time
+	// Took is how long a successful observation lasts.
+	Took time.Duration
+
+	mu     sync.Mutex
+	script func(ctx context.Context, req receiver.Request) (evidence.Evidence, error)
+	calls  []Call
+	active int
+	peak   int
+}
+
+// Mode implements receiver.Receiver.
+func (r *Receiver) Mode() evidence.Mode { return r.AsMode }
+
+// Classes implements receiver.Receiver.
+func (r *Receiver) Classes() []profile.Class { return []profile.Class{profile.SpectrumSweep} }
+
+// Script replaces the behavior of later calls. Nil restores the healthy default.
+func (r *Receiver) Script(f func(ctx context.Context, req receiver.Request) (evidence.Evidence, error)) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.script = f
+}
+
+// Fail makes later calls return a fault.
+func (r *Receiver) Fail(kind evidence.FaultKind, reason string) {
+	r.Script(func(context.Context, receiver.Request) (evidence.Evidence, error) {
+		return evidence.Evidence{}, &evidence.Fault{Kind: kind, Reason: reason, Detail: "scripted"}
+	})
+}
+
+// Calls returns every call so far.
+func (r *Receiver) Calls() []Call {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]Call(nil), r.calls...)
+}
+
+// Peak returns the largest number of calls that were ever in flight together.
+func (r *Receiver) Peak() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.peak
+}
+
+// Observe implements receiver.Receiver.
+func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
+	r.mu.Lock()
+	r.calls = append(r.calls, Call{ProfileID: req.Profile.ID, At: r.Now()})
+	r.active++
+	r.peak = max(r.peak, r.active)
+	script := r.script
+	r.mu.Unlock()
+	defer func() {
+		r.mu.Lock()
+		r.active--
+		r.mu.Unlock()
+	}()
+	if script != nil {
+		return script(ctx, req)
+	}
+	return r.Healthy(ctx, req)
+}
+
+// Healthy produces a plausible observation that lasts Took.
+func (r *Receiver) Healthy(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
+	start := r.Now()
+	select {
+	case <-ctx.Done():
+		return evidence.Evidence{}, ctx.Err()
+	case <-time.After(r.Took):
+	}
+	sw := req.Profile.Sweep
+	bins := int((sw.StopHz - sw.StartHz) / sw.BinWidthHz)
+	data := make([]byte, bins)
+	for i := range data {
+		data[i] = byte(20 + i%7)
+	}
+	data[bins/2] = 120
+	return evidence.Evidence{
+		Mode:           r.AsMode,
+		HardwareSerial: Serial,
+		StartedAt:      start,
+		EndedAt:        r.Now(),
+		AppliedGains:   sw.Gains,
+		Summary: &evidence.Summary{
+			PeakDB:   -110 + 0.5*120,
+			PeakHz:   sw.StartHz + int64(bins/2)*sw.BinWidthHz,
+			MedianDB: -110 + 0.5*23,
+		},
+		Spectrum: &evidence.Spectrum{
+			StartHz: sw.StartHz, BinWidthHz: float64(sw.BinWidthHz),
+			OffsetDB: -110, ScaleDB: 0.5, Data: data,
+		},
+	}, nil
+}

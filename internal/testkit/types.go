@@ -1,0 +1,159 @@
+package testkit
+
+import (
+	"encoding/json"
+	"net/url"
+	"time"
+)
+
+// These mirror the contract from a client's point of view. They are deliberately
+// separate from the server's types.
+
+// Segment is one piece of a coverage timeline.
+type Segment struct {
+	State         string
+	From, To      time.Time
+	Reason        string
+	ObservationID string `json:"observation_id"`
+}
+
+// Coverage is a coverage response.
+type Coverage struct {
+	Mode     string
+	From, To time.Time
+	Segments []Segment
+	TotalsMS map[string]int64 `json:"totals_ms"`
+}
+
+// Observation is a recorded observation.
+type Observation struct {
+	ID             string
+	JobID          string `json:"job_id"`
+	DutyID         string `json:"duty_id"`
+	StationID      string `json:"station_id"`
+	HardwareSerial string `json:"hardware_serial"`
+	Mode           string
+	Profile        struct{ ID string }
+	AppliedGains   struct {
+		LNA     int  `json:"lna_gain_db"`
+		VGA     int  `json:"vga_gain_db"`
+		Amp     bool `json:"amp_enabled"`
+		BiasTee bool `json:"bias_tee_enabled"`
+	} `json:"applied_gains"`
+	ConfigSource  string    `json:"config_source"`
+	StartedAt     time.Time `json:"started_at"`
+	EndedAt       time.Time `json:"ended_at"`
+	SpectrumState string    `json:"spectrum_state"`
+}
+
+// Job is a unit of receiver work.
+type Job struct {
+	ID            string
+	State         string
+	Reason        string
+	DutyID        string    `json:"duty_id"`
+	ScheduledFor  time.Time `json:"scheduled_for"`
+	StartedAt     time.Time `json:"started_at"`
+	EndedAt       time.Time `json:"ended_at"`
+	ObservationID string    `json:"observation_id"`
+}
+
+// Event is one durable event.
+type Event struct {
+	Cursor        string
+	Type          string
+	OccurredAt    time.Time `json:"occurred_at"`
+	JobID         string    `json:"job_id"`
+	ObservationID string    `json:"observation_id"`
+	DutyID        string    `json:"duty_id"`
+	Data          json.RawMessage
+}
+
+// EventPage is a page of events.
+type EventPage struct {
+	Events     []Event
+	NextCursor string `json:"next_cursor"`
+	HasMore    bool   `json:"has_more"`
+}
+
+// StationStatus is the station resource.
+type StationStatus struct {
+	StationID string `json:"station_id"`
+	Mode      string
+	Receiver  struct {
+		State, Reason string
+		Serial        string `json:"hardware_serial"`
+		ActiveJobID   string `json:"active_job_id"`
+	}
+	Journal struct{ State, Detail string }
+}
+
+// Duty is a standing duty.
+type Duty struct {
+	ID, State, Freshness string
+	NextDueAt            time.Time `json:"next_due_at"`
+	LastObservedAt       time.Time `json:"last_observed_at"`
+}
+
+// Problem is an error response.
+type Problem struct {
+	Code         string
+	OldestCursor string `json:"oldest_cursor"`
+	MissedEvents int64  `json:"missed_events"`
+}
+
+// Stamp formats a time for a query.
+func Stamp(t time.Time) string { return t.UTC().Format("2006-01-02T15:04:05.000Z") }
+
+// Window reads coverage for [from, to).
+func (w *World) Window(from, to time.Time) Coverage {
+	w.T.Helper()
+	return Get[Coverage](w, "/v1/coverage", url.Values{"from": {Stamp(from)}, "to": {Stamp(to)}})
+}
+
+// Observations returns all observations, newest first.
+func (w *World) Observations() []Observation {
+	w.T.Helper()
+	return Get[struct{ Observations []Observation }](w, "/v1/observations", url.Values{"limit": {"1000"}}).Observations
+}
+
+// Jobs returns all jobs, newest first.
+func (w *World) Jobs() []Job {
+	w.T.Helper()
+	return Get[struct{ Jobs []Job }](w, "/v1/jobs", url.Values{"limit": {"1000"}}).Jobs
+}
+
+// Duties returns every duty.
+func (w *World) Duties() []Duty {
+	w.T.Helper()
+	return Get[struct{ Duties []Duty }](w, "/v1/duties", nil).Duties
+}
+
+// Status returns the station resource.
+func (w *World) Status() StationStatus {
+	w.T.Helper()
+	return Get[StationStatus](w, "/v1/station", nil)
+}
+
+// Events replays everything that is retained, optionally only some types.
+func (w *World) Events(types ...string) []Event {
+	w.T.Helper()
+	var out []Event
+	q := url.Values{"limit": {"1000"}}
+	for {
+		page := Get[EventPage](w, "/v1/events", q)
+		for _, e := range page.Events {
+			keep := len(types) == 0
+			for _, t := range types {
+				keep = keep || t == e.Type
+			}
+			if keep {
+				out = append(out, e)
+			}
+		}
+		if !page.HasMore {
+			return out
+		}
+		q.Set("after", page.NextCursor)
+	}
+}

@@ -1,0 +1,240 @@
+package journal
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"math"
+	"strconv"
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/coverage"
+	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/profile"
+)
+
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+// SyncDuties makes the active config duties match cfg and returns when each is next
+// due. History of removed duties stays. Duties managed through the API are left alone.
+func (j *Journal) SyncDuties(ctx context.Context, now time.Time, cfg []config.Duty) (map[string]time.Time, error) {
+	due := map[string]time.Time{}
+	err := j.write(ctx, now, func(w writer) error {
+		keep := map[string]bool{}
+		for _, d := range cfg {
+			keep[d.ID] = true
+			next, err := w.syncDuty(d)
+			if err != nil {
+				return err
+			}
+			due[d.ID] = time.UnixMilli(next)
+		}
+		active, _, err := list(ctx, w.tx, `SELECT id, profile_id, cadence_ms FROM duties WHERE source = 'config' AND state = 'active' ORDER BY id LIMIT ?`, nil, math.MaxInt32,
+			func(rows *sql.Rows) (config.Duty, error) {
+				var d config.Duty
+				var ms int64
+				err := rows.Scan(&d.ID, &d.ProfileID, &ms)
+				d.Cadence = time.Duration(ms) * time.Millisecond
+				return d, err
+			})
+		if err != nil {
+			return err
+		}
+		for _, d := range active {
+			if keep[d.ID] {
+				continue
+			}
+			if err := w.exec(`UPDATE duties SET state = 'retired' WHERE id = ?`, d.ID); err != nil {
+				return err
+			}
+			if err := w.dutyEvent("duty.retired", d); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return due, err
+}
+
+func (w writer) dutyEvent(kind string, d config.Duty) error {
+	return w.event(kind, ref{duty: d.ID}, map[string]any{"profile_id": d.ProfileID, "cadence_seconds": d.Cadence.Seconds()})
+}
+
+func (w writer) syncDuty(d config.Duty) (int64, error) {
+	var profileID, state, source string
+	var cadence, next int64
+	err := w.tx.QueryRowContext(w.ctx, `SELECT profile_id, cadence_ms, state, source, next_due_at FROM duties WHERE id = ?`, d.ID).
+		Scan(&profileID, &cadence, &state, &source, &next)
+	if errors.Is(err, sql.ErrNoRows) {
+		err := w.exec(`INSERT INTO duties (id, profile_id, cadence_ms, source, state, next_due_at) VALUES (?, ?, ?, 'config', 'active', ?)`,
+			d.ID, d.ProfileID, d.Cadence.Milliseconds(), w.now)
+		if err != nil {
+			return 0, err
+		}
+		return w.now, w.dutyEvent("duty.registered", d)
+	}
+	if err != nil {
+		return 0, err
+	}
+	if state == "retired" {
+		next = w.now // Coming back is a fresh start, not a run of missed slots.
+	}
+	if profileID == d.ProfileID && cadence == d.Cadence.Milliseconds() && state == "active" && source == "config" {
+		return next, nil
+	}
+	err = w.exec(`UPDATE duties SET profile_id = ?, cadence_ms = ?, source = 'config', state = 'active', next_due_at = ? WHERE id = ?`,
+		d.ProfileID, d.Cadence.Milliseconds(), next, d.ID)
+	if err != nil {
+		return 0, err
+	}
+	return next, w.dutyEvent("duty.updated", d)
+}
+
+// Slot is one run of a standing duty.
+type Slot struct {
+	Duty         config.Duty
+	ScheduledFor time.Time
+	Next         time.Time
+	Missed       int64
+	MissedReason string
+}
+
+// StartJob records that the receiver is about to be used, before it is.
+func (j *Journal) StartJob(ctx context.Context, now time.Time, s Slot) (string, error) {
+	id := newID("job")
+	err := j.write(ctx, now, func(w writer) error {
+		// Only a failed write can leave an older job running. Never leave it that way.
+		if err := w.exec(`UPDATE jobs SET state = 'failed', reason = 'journal_write_failed', ended_at = MAX(started_at, ?) WHERE state = 'running'`, w.now); err != nil {
+			return err
+		}
+		if s.Missed > 0 {
+			err := w.event("duty.slots_missed", ref{duty: s.Duty.ID}, map[string]any{
+				"count": s.Missed, "reason": s.MissedReason,
+				"first_slot": Stamp(s.ScheduledFor.Add(-time.Duration(s.Missed) * s.Duty.Cadence).UnixMilli()),
+			})
+			if err != nil {
+				return err
+			}
+		}
+		err := w.exec(`INSERT INTO jobs (id, kind, state, duty_id, profile_id, requested_at, scheduled_for, started_at) VALUES (?, 'standing_duty', 'running', ?, ?, ?, ?, ?)`,
+			id, s.Duty.ID, s.Duty.ProfileID, w.now, s.ScheduledFor.UnixMilli(), w.now)
+		if err != nil {
+			return err
+		}
+		return w.exec(`UPDATE duties SET next_due_at = ? WHERE id = ?`, s.Next.UnixMilli(), s.Duty.ID)
+	})
+	return id, err
+}
+
+// Record stores evidence, marks its job done and ends any open fault, all at once.
+func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, dutyID string, p profile.Profile, src evidence.ConfigSource, e evidence.Evidence) error {
+	snapshot, err := json.Marshal(p)
+	if err != nil {
+		return err
+	}
+	id, state := newID("obs"), coverage.Observed
+	if j.mode == evidence.ModeSimulation {
+		state = coverage.Simulation
+	}
+	start, end := e.StartedAt.UnixMilli(), e.EndedAt.UnixMilli()
+	var peakDB, peakHz, medianDB any
+	if e.Summary != nil {
+		peakDB, peakHz, medianDB = e.Summary.PeakDB, e.Summary.PeakHz, e.Summary.MedianDB
+	}
+	spectrum := "none"
+	if e.Spectrum != nil {
+		spectrum = "available"
+	}
+	g := e.AppliedGains
+	return j.write(ctx, now, func(w writer) error {
+		err := w.exec(`INSERT INTO observations (id, job_id, duty_id, station_id, hardware_serial, mode, profile_id, profile_json,
+				lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, config_source, started_at, ended_at, recorded_at,
+				peak_db, peak_hz, median_db, spectrum_state)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, jobID, null(dutyID), stationID, e.HardwareSerial, e.Mode, p.ID, string(snapshot),
+			g.LNAGainDB, g.VGAGainDB, g.AmpEnabled, g.BiasTeeEnabled, src, start, end, w.now,
+			peakDB, peakHz, medianDB, spectrum)
+		if err != nil {
+			return err
+		}
+		if s := e.Spectrum; s != nil {
+			err := w.exec(`INSERT INTO observation_spectra (observation_id, start_hz, bin_width_hz, encoding, offset_db, scale_db, data) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+				id, s.StartHz, s.BinWidthHz, evidence.EncodingQ8, s.OffsetDB, s.ScaleDB, s.Data)
+			if err != nil {
+				return err
+			}
+		}
+		err = w.exec(`INSERT INTO coverage_intervals (state, duty_id, observation_id, started_at, ended_at) VALUES (?, ?, ?, ?, ?)`,
+			state, null(dutyID), id, start, end)
+		if err != nil {
+			return err
+		}
+		if err := w.exec(`UPDATE jobs SET state = 'succeeded', observation_id = ?, ended_at = ? WHERE id = ?`, id, w.now, jobID); err != nil {
+			return err
+		}
+		if err := w.exec(`UPDATE duties SET last_observed_at = ? WHERE id = ?`, end, dutyID); err != nil {
+			return err
+		}
+		about := ref{job: jobID, observation: id, duty: dutyID}
+		n, err := w.changed(closeFaultSQL, start)
+		if err != nil {
+			return err
+		}
+		if n > 0 {
+			if err := w.event("receiver.recovered", about, map[string]any{"hardware_serial": e.HardwareSerial}); err != nil {
+				return err
+			}
+		}
+		return w.event("observation.recorded", about, map[string]any{"profile_id": p.ID})
+	})
+}
+
+const closeFaultSQL = `UPDATE coverage_intervals SET ended_at = MAX(started_at, ?) WHERE ended_at IS NULL`
+
+func (w writer) closeFault(at int64) error { return w.exec(closeFaultSQL, at) }
+
+// Fail ends a job with a receiver fault. The fault begins at since, the start of the
+// failed attempt. An identical fault that is already open simply continues.
+func (j *Journal) Fail(ctx context.Context, now, since time.Time, jobID, dutyID string, f *evidence.Fault) error {
+	return j.write(ctx, now, func(w writer) error {
+		if err := w.endJob(jobID, f.Reason, f.Detail); err != nil {
+			return err
+		}
+		var same int
+		err := w.tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM coverage_intervals WHERE ended_at IS NULL AND state = ? AND reason = ?`, f.Kind, f.Reason).Scan(&same)
+		if err != nil || same > 0 {
+			return err
+		}
+		if err := w.closeFault(since.UnixMilli()); err != nil {
+			return err
+		}
+		err = w.exec(`INSERT INTO coverage_intervals (state, reason, detail, started_at) VALUES (?, ?, ?, ?)`,
+			f.Kind, f.Reason, null(f.Detail), since.UnixMilli())
+		if err != nil {
+			return err
+		}
+		return w.event("receiver.fault", ref{job: jobID, duty: dutyID}, map[string]any{"state": f.Kind, "reason": f.Reason, "detail": f.Detail})
+	})
+}
+
+func (w writer) endJob(id, reason, detail string) error {
+	return w.exec(`UPDATE jobs SET state = 'failed', reason = ?, detail = ?, ended_at = MAX(started_at, ?) WHERE id = ?`, reason, null(detail), w.now, id)
+}
+
+// Reject ends a job whose evidence is inconsistent. Nothing of the evidence is kept,
+// and the receiver is not blamed.
+func (j *Journal) Reject(ctx context.Context, now time.Time, jobID, dutyID, detail string) error {
+	return j.write(ctx, now, func(w writer) error {
+		if err := w.endJob(jobID, "invalid_evidence", detail); err != nil {
+			return err
+		}
+		return w.event("observation.rejected", ref{job: jobID, duty: dutyID}, map[string]any{"detail": detail})
+	})
+}
+
+// Abandon ends a job whose evidence could not be written.
+func (j *Journal) Abandon(ctx context.Context, now time.Time, jobID, detail string) error {
+	return j.write(ctx, now, func(w writer) error { return w.endJob(jobID, "journal_write_failed", detail) })
+}

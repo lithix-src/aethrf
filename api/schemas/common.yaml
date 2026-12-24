@@ -1,0 +1,83 @@
+# Schemas: common. Entry point: ../openapi.yaml
+Timestamp:
+  type: string
+  format: date-time
+  examples: ["2026-12-24T19:32:05.000Z"]
+
+Slug:
+  type: string
+  pattern: "^[a-z][a-z0-9_-]{0,62}$"
+
+Cursor:
+  type: string
+  minLength: 1
+  description: Opaque
+
+Mode:
+  type: string
+  enum: [hackrf, simulation]
+
+ProfileClass:
+  type: string
+  enum: [spectrum_sweep, narrowband_iq, maritime_ais, ism_sensors, aviation_adsb]
+
+ConfigSource:
+  type: string
+  enum: [profile_default, manual_override]
+
+CoverageState:
+  type: string
+  enum:
+    - observed
+    - simulation
+    - idle
+    - hardware_fault
+    - receiver_unavailable
+    - station_offline
+    - no_record
+
+JobState:
+  type: string
+  enum: [queued, running, stopping, succeeded, failed, cancelled, expired, interrupted, declined]
+
+Problem:
+  type: object
+  required: [type, title, status, code]
+  properties:
+    type: { type: string }
+    title: { type: string }
+    status: { type: integer }
+    code:
+      type: string
+      enum:
+        - invalid_parameter
+        - window_too_large
+        - unauthenticated
+        - forbidden
+        - not_found
+        - method_not_allowed
+        - idempotency_conflict
+        - invalid_state
+        - cursor_expired
+        - cursor_unknown_journal
+        - spectrum_expired
+        - declined
+        - budget_exhausted
+        - internal
+        - not_implemented
+    detail: { type: string }
+    reason: { type: string }
+
+CursorProblem:
+  allOf:
+    - $ref: "#/Problem"
+    - type: object
+      required: [oldest_cursor]
+      properties:
+        oldest_cursor:
+          description: Pass as `after` to resume with the oldest retained event
+          $ref: "#/Cursor"
+        missed_events:
+          type: integer
+          minimum: 1
+          description: Events removed after the given cursor; absent if unknowable

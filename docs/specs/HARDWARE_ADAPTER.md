@@ -9,6 +9,8 @@ WP1 defines the interface. WP3 implements it.
 - Receive-only by shape: a request has no transmit field, command string or path.
 - `Observe` returns soon after its context ends. The station never starts a second
   observation while one is still in flight.
+- A receiver that ignores its deadline by 5 s is `unresponsive`. Its late result is
+  discarded, and it gets 30 s to settle before the next observation.
 - Evidence states what was *applied*, read back or passed on the command line, not
   what was asked for.
 - A `*receiver.Fault` says why there is no evidence. An adapter never substitutes

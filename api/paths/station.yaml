@@ -1,0 +1,90 @@
+# Operations: station. Entry point: ../openapi.yaml
+health:
+  get:
+    operationId: getHealth
+    summary: The daemon answers and can read its journal
+    tags: [station]
+    x-aetherrf-tier: public
+    x-aetherrf-package: WP1
+    security: []
+    responses:
+      "200":
+        description: Healthy
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/Health" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+station:
+  get:
+    operationId: getStation
+    summary: Station identity, receiver state and current session
+    tags: [station]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP1
+    responses:
+      "200":
+        description: Station status
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/Station" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+capabilities:
+  get:
+    operationId: getCapabilities
+    summary: Profile classes and their bounds
+    tags: [station]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP1
+    responses:
+      "200":
+        description: Capabilities
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/Capabilities" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+profiles:
+  get:
+    operationId: listProfiles
+    summary: Station-owned observation profiles
+    tags: [station]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP1
+    responses:
+      "200":
+        description: Profiles
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [profiles]
+              properties:
+                profiles:
+                  type: array
+                  items: { $ref: "../schemas/station.yaml#/Profile" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+duties:
+  get:
+    operationId: listDuties
+    summary: Standing duties, their schedule and freshness
+    tags: [station]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP1
+    responses:
+      "200":
+        description: Duties
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [duties]
+              properties:
+                duties:
+                  type: array
+                  items: { $ref: "../schemas/station.yaml#/Duty" }
+      default: { $ref: "./shared.yaml#/Problem" }

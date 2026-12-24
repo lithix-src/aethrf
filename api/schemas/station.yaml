@@ -1,0 +1,131 @@
+# Schemas: station. Entry point: ../openapi.yaml
+Health:
+  type: object
+  additionalProperties: false
+  required: [status, version]
+  properties:
+    status: { type: string, const: ok }
+    version: { type: string }
+
+Station:
+  type: object
+  additionalProperties: false
+  required: [station_id, mode, version, now, session, receiver, journal]
+  properties:
+    station_id: { $ref: "./common.yaml#/Slug" }
+    mode: { $ref: "./common.yaml#/Mode" }
+    version: { type: string }
+    now: { $ref: "./common.yaml#/Timestamp" }
+    session:
+      type: object
+      additionalProperties: false
+      required: [id, started_at, last_heartbeat_at]
+      properties:
+        id: { type: string }
+        started_at: { $ref: "./common.yaml#/Timestamp" }
+        last_heartbeat_at: { $ref: "./common.yaml#/Timestamp" }
+    receiver:
+      type: object
+      additionalProperties: false
+      required: [state]
+      properties:
+        state:
+          type: string
+          enum: [unknown, ok, error, unavailable]
+          description: unknown until the first attempt of this session ends
+        reason: { type: string }
+        detail: { type: string }
+        since: { $ref: "./common.yaml#/Timestamp" }
+        hardware_serial: { type: string }
+        active_job_id: { type: string }
+    journal:
+      type: object
+      additionalProperties: false
+      required: [state, size_bytes]
+      properties:
+        state:
+          type: string
+          enum: [ok, degraded]
+          description: degraded from a failed write until the same kind of write succeeds
+        detail: { type: string }
+        size_bytes: { type: integer, minimum: 0 }
+
+Capabilities:
+  type: object
+  additionalProperties: false
+  required: [receive_only, profile_classes]
+  properties:
+    receive_only: { type: boolean, const: true }
+    profile_classes:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [class, available]
+        properties:
+          class: { $ref: "./common.yaml#/ProfileClass" }
+          available: { type: boolean }
+          reason: { type: string }
+
+Gains:
+  type: object
+  additionalProperties: false
+  required: [lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled]
+  properties:
+    lna_gain_db: { type: integer, minimum: 0, maximum: 40, multipleOf: 8 }
+    vga_gain_db: { type: integer, minimum: 0, maximum: 62, multipleOf: 2 }
+    amp_enabled: { type: boolean }
+    bias_tee_enabled: { type: boolean }
+
+SpectrumSweep:
+  type: object
+  additionalProperties: false
+  required: [start_hz, stop_hz, bin_width_hz, sweeps, gains]
+  properties:
+    start_hz: { type: integer, minimum: 1000000, maximum: 6000000000, multipleOf: 1000000 }
+    stop_hz: { type: integer, minimum: 1000000, maximum: 6000000000, multipleOf: 1000000 }
+    bin_width_hz: { type: integer, minimum: 10000, maximum: 1000000 }
+    sweeps: { type: integer, minimum: 1, maximum: 1000 }
+    gains: { $ref: "#/Gains" }
+
+Profile:
+  type: object
+  additionalProperties: false
+  required: [id, class]
+  properties:
+    id: { $ref: "./common.yaml#/Slug" }
+    title: { type: string }
+    class: { $ref: "./common.yaml#/ProfileClass" }
+    max_duration_seconds: { type: number, exclusiveMinimum: 0 }
+    spectrum_sweep: { $ref: "#/SpectrumSweep" }
+
+DutyRequest:
+  type: object
+  additionalProperties: false
+  required: [profile_id, cadence_seconds]
+  properties:
+    profile_id: { $ref: "./common.yaml#/Slug" }
+    cadence_seconds: { type: number, exclusiveMinimum: 0 }
+
+Duty:
+  type: object
+  additionalProperties: false
+  required: [id, profile_id, cadence_seconds, source, state, freshness]
+  properties:
+    id: { $ref: "./common.yaml#/Slug" }
+    profile_id: { $ref: "./common.yaml#/Slug" }
+    cadence_seconds: { type: number, exclusiveMinimum: 0 }
+    source: { type: string, enum: [config, api] }
+    state: { type: string, enum: [active, retired] }
+    freshness: { type: string, enum: [never, fresh, stale] }
+    next_due_at: { $ref: "./common.yaml#/Timestamp" }
+    last_observed_at: { $ref: "./common.yaml#/Timestamp" }
+
+Retention:
+  type: object
+  additionalProperties: false
+  required: [spectra_seconds, observations_seconds, events_seconds]
+  properties:
+    spectra_seconds: { type: integer, minimum: 1 }
+    observations_seconds: { type: integer, minimum: 1 }
+    events_seconds: { type: integer, minimum: 1 }

@@ -1,0 +1,267 @@
+package journal
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"os"
+	"strings"
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/profile"
+)
+
+// ErrNotFound means there is no such record.
+var ErrNotFound = errors.New("not found")
+
+// ErrSpectrumExpired means retention removed the spectrum but kept the observation.
+var ErrSpectrumExpired = errors.New("spectrum removed by retention")
+
+// Reader answers questions about the past. It cannot write.
+type Reader struct {
+	db   *sql.DB
+	path string
+	id   string
+}
+
+// Ping checks that the journal can be read.
+func (r *Reader) Ping(ctx context.Context) error {
+	var one int
+	return r.db.QueryRowContext(ctx, `SELECT 1 FROM station_meta LIMIT 1`).Scan(&one)
+}
+
+// SizeBytes returns the space the journal takes on disk.
+func (r *Reader) SizeBytes() int64 {
+	var total int64
+	for _, suffix := range []string{"", "-wal"} {
+		if info, err := os.Stat(r.path + suffix); err == nil {
+			total += info.Size()
+		}
+	}
+	return total
+}
+
+// Page selects part of a newest-first list. Before is where the last page ended.
+type Page struct {
+	Limit  int
+	Before *Position
+}
+
+// Position identifies a row by time and insertion order.
+type Position struct{ Time, Seq int64 }
+
+// Observation is one stored observation with its provenance.
+type Observation struct {
+	Position       Position
+	ID             string
+	JobID          string
+	DutyID         string
+	StationID      string
+	HardwareSerial string
+	Mode           evidence.Mode
+	Profile        json.RawMessage
+	Gains          profile.Gains
+	ConfigSource   evidence.ConfigSource
+	StartedAt      int64
+	EndedAt        int64
+	RecordedAt     int64
+	Summary        *evidence.Summary
+	SpectrumState  string
+}
+
+// ObservationFilter narrows a list. Zero values do not filter. An observation is in
+// the window if any part of it is.
+type ObservationFilter struct {
+	From, To          *time.Time
+	DutyID, ProfileID string
+}
+
+const observationColumns = `seq, id, job_id, COALESCE(duty_id, ''), station_id, hardware_serial, mode, profile_json,
+	lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, config_source, started_at, ended_at, recorded_at,
+	peak_db, peak_hz, median_db, spectrum_state`
+
+func scanObservation(row interface{ Scan(...any) error }) (Observation, error) {
+	var o Observation
+	var profileJSON string
+	var peakDB, medianDB sql.NullFloat64
+	var peakHz sql.NullInt64
+	err := row.Scan(&o.Position.Seq, &o.ID, &o.JobID, &o.DutyID, &o.StationID, &o.HardwareSerial, &o.Mode, &profileJSON,
+		&o.Gains.LNAGainDB, &o.Gains.VGAGainDB, &o.Gains.AmpEnabled, &o.Gains.BiasTeeEnabled, &o.ConfigSource,
+		&o.StartedAt, &o.EndedAt, &o.RecordedAt, &peakDB, &peakHz, &medianDB, &o.SpectrumState)
+	o.Position.Time = o.StartedAt
+	o.Profile = json.RawMessage(profileJSON)
+	if peakDB.Valid {
+		o.Summary = &evidence.Summary{PeakDB: peakDB.Float64, PeakHz: peakHz.Int64, MedianDB: medianDB.Float64}
+	}
+	return o, err
+}
+
+// where collects conditions that are joined with AND.
+type where struct {
+	conds []string
+	args  []any
+}
+
+func (w *where) add(cond string, args ...any) {
+	w.conds = append(w.conds, cond)
+	w.args = append(w.args, args...)
+}
+
+func (w *where) String() string {
+	if len(w.conds) == 0 {
+		return ""
+	}
+	return " WHERE " + strings.Join(w.conds, " AND ")
+}
+
+// Observations lists observations, newest first, and whether there are more.
+func (r *Reader) Observations(ctx context.Context, f ObservationFilter, p Page) ([]Observation, bool, error) {
+	var w where
+	if f.From != nil {
+		w.add("ended_at > ?", f.From.UnixMilli())
+	}
+	if f.To != nil {
+		w.add("started_at < ?", f.To.UnixMilli())
+	}
+	if f.DutyID != "" {
+		w.add("duty_id = ?", f.DutyID)
+	}
+	if f.ProfileID != "" {
+		w.add("profile_id = ?", f.ProfileID)
+	}
+	if p.Before != nil {
+		w.add("(started_at, seq) < (?, ?)", p.Before.Time, p.Before.Seq)
+	}
+	return list(ctx, r.db, `SELECT `+observationColumns+` FROM observations`+w.String()+` ORDER BY started_at DESC, seq DESC LIMIT ?`,
+		w.args, p.Limit, func(rows *sql.Rows) (Observation, error) { return scanObservation(rows) })
+}
+
+type querier interface {
+	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+}
+
+// list runs a query whose last parameter is a limit, and reports whether it was hit.
+func list[T any](ctx context.Context, q querier, query string, args []any, limit int, scan func(*sql.Rows) (T, error)) ([]T, bool, error) {
+	rows, err := q.QueryContext(ctx, query, append(args, limit+1)...)
+	if err != nil {
+		return nil, false, err
+	}
+	defer func() { _ = rows.Close() }()
+	out := []T{}
+	for rows.Next() {
+		v, err := scan(rows)
+		if err != nil {
+			return nil, false, err
+		}
+		out = append(out, v)
+	}
+	if len(out) > limit {
+		return out[:limit], true, rows.Err()
+	}
+	return out, false, rows.Err()
+}
+
+// Observation returns one observation.
+func (r *Reader) Observation(ctx context.Context, id string) (Observation, error) {
+	o, err := scanObservation(r.db.QueryRowContext(ctx, `SELECT `+observationColumns+` FROM observations WHERE id = ?`, id))
+	return o, missing(err)
+}
+
+func missing(err error) error {
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrNotFound
+	}
+	return err
+}
+
+// Spectrum returns an observation's power array.
+func (r *Reader) Spectrum(ctx context.Context, id string) (evidence.Spectrum, error) {
+	var s evidence.Spectrum
+	err := r.db.QueryRowContext(ctx, `SELECT start_hz, bin_width_hz, offset_db, scale_db, data FROM observation_spectra WHERE observation_id = ?`, id).
+		Scan(&s.StartHz, &s.BinWidthHz, &s.OffsetDB, &s.ScaleDB, &s.Data)
+	if !errors.Is(err, sql.ErrNoRows) {
+		return s, err
+	}
+	o, err := r.Observation(ctx, id)
+	if err != nil {
+		return s, err
+	}
+	if o.SpectrumState == "none" {
+		return s, ErrNotFound
+	}
+	return s, ErrSpectrumExpired
+}
+
+// Job is one stored job.
+type Job struct {
+	Position      Position
+	ID            string
+	Kind          string
+	State         string
+	DutyID        string
+	ProfileID     string
+	RequestedAt   int64
+	ScheduledFor  *int64
+	StartedAt     *int64
+	EndedAt       *int64
+	Reason        string
+	Detail        string
+	ObservationID string
+}
+
+const jobColumns = `seq, id, kind, state, COALESCE(duty_id, ''), profile_id, requested_at, scheduled_for, started_at, ended_at,
+	COALESCE(reason, ''), COALESCE(detail, ''), COALESCE(observation_id, '')`
+
+func scanJob(row interface{ Scan(...any) error }) (Job, error) {
+	var j Job
+	err := row.Scan(&j.Position.Seq, &j.ID, &j.Kind, &j.State, &j.DutyID, &j.ProfileID, &j.RequestedAt,
+		&j.ScheduledFor, &j.StartedAt, &j.EndedAt, &j.Reason, &j.Detail, &j.ObservationID)
+	j.Position.Time = j.RequestedAt
+	return j, err
+}
+
+// Jobs lists jobs, newest first, and whether there are more.
+func (r *Reader) Jobs(ctx context.Context, state, dutyID string, p Page) ([]Job, bool, error) {
+	var w where
+	if state != "" {
+		w.add("state = ?", state)
+	}
+	if dutyID != "" {
+		w.add("duty_id = ?", dutyID)
+	}
+	if p.Before != nil {
+		w.add("(requested_at, seq) < (?, ?)", p.Before.Time, p.Before.Seq)
+	}
+	return list(ctx, r.db, `SELECT `+jobColumns+` FROM jobs`+w.String()+` ORDER BY requested_at DESC, seq DESC LIMIT ?`,
+		w.args, p.Limit, func(rows *sql.Rows) (Job, error) { return scanJob(rows) })
+}
+
+// Job returns one job.
+func (r *Reader) Job(ctx context.Context, id string) (Job, error) {
+	j, err := scanJob(r.db.QueryRowContext(ctx, `SELECT `+jobColumns+` FROM jobs WHERE id = ?`, id))
+	return j, missing(err)
+}
+
+// Duty is one stored standing duty.
+type Duty struct {
+	ID             string
+	ProfileID      string
+	CadenceMS      int64
+	Source         string
+	State          string
+	NextDueAt      int64
+	LastObservedAt *int64
+}
+
+// Duties lists every duty, active ones first.
+func (r *Reader) Duties(ctx context.Context) ([]Duty, error) {
+	out, _, err := list(ctx, r.db, `SELECT id, profile_id, cadence_ms, source, state, next_due_at, last_observed_at FROM duties ORDER BY state, id LIMIT ?`,
+		nil, 1_000_000, func(rows *sql.Rows) (Duty, error) {
+			var d Duty
+			err := rows.Scan(&d.ID, &d.ProfileID, &d.CadenceMS, &d.Source, &d.State, &d.NextDueAt, &d.LastObservedAt)
+			return d, err
+		})
+	return out, err
+}

@@ -1,7 +1,9 @@
 # Contract
 
-`api/openapi.yaml` (OpenAPI 3.1) is the contract. This file explains the semantics
-a schema cannot carry.
+[`api/openapi.yaml`](../../api/openapi.yaml) (OpenAPI 3.1) is the contract. It
+references `api/paths/` and `api/schemas/`. This file explains the semantics a schema
+cannot carry. See also the [authority matrix](AUTH_MATRIX.md), the
+[hardware adapter](HARDWARE_ADAPTER.md) and the [scenarios](SCENARIOS.md).
 
 ## Transports
 
@@ -65,6 +67,10 @@ Rules:
 - `idle` is not "no signal". No signal is an observation whose power is at the floor.
 - A fault runs from the start of the first failed attempt to the start of the next
   successful one.
+- `reason` says why. Offline: `planned_shutdown`, `unclean_shutdown`,
+  `time_discontinuity`. No record: `before_first_start`, `retention_expired`, `future`.
+- When the wall clock goes back, the station starts a new session at the new time and
+  keeps observing. It does not guess how long the outage was.
 - An offline gap starts at the last proof of life. After a crash that is the last
   heartbeat, so a gap can start up to one heartbeat early and never late.
 
@@ -99,6 +105,20 @@ the journal and the position.
 
 The station flushes each event to disk before serving it, so a power cut cannot make
 a cursor point at a different event.
+
+| Type | When | `data` |
+| --- | --- | --- |
+| `station.started`, `station.stopped` | Session begins, ends cleanly | `version`, `mode` |
+| `coverage.gap` | Offline time was found | `reason`, `from`, `to` |
+| `clock.regressed` | Wall clock went back; the outage length is unknown | `before`, `after` |
+| `duty.registered`, `duty.updated`, `duty.retired` | Config changed a duty | `profile_id`, `cadence_seconds` |
+| `duty.slots_missed` | A duty skipped slots | `count`, `first_slot`, `reason`: `station_offline` or `receiver_busy` |
+| `observation.recorded` | Evidence was stored | `profile_id` |
+| `observation.rejected` | Evidence was refused as inconsistent | `detail` |
+| `job.interrupted` | Station stopped during a job | `reason` |
+| `receiver.fault` | A fault began or changed, not each retry | `state`, `reason`, `detail` |
+| `receiver.recovered` | First success after a fault | `hardware_serial` |
+| `retention.pruned` | Retention removed records | counts per kind |
 
 ## Idempotency (WP2)
 
