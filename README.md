@@ -119,6 +119,7 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | [Configuration](docs/CONFIGURATION.md) | Set up a station, profiles, duties and retention | Operators |
 | [Deployment](docs/DEPLOYMENT.md) | Run, back up and upgrade a station | Operators |
 | [Windows and WSL](docs/WINDOWS_WSL.md) | Connect a HackRF through usbipd, update its firmware, fix problems | Operators |
+| [Connecting clients](docs/CLIENTS.md) | Log in, mint grants, request scans and handle refusals | Client authors, agents, operators |
 | [Tasks](docs/TASKS.md) | Install and use the task runner | Everyone |
 | [Architecture](docs/ARCHITECTURE.md) | Understand the parts before changing them | Developers, agents |
 | [Contract](docs/specs/CONTRACT.md) | Call the API, or interpret what it returns | Client authors, agents |
@@ -126,6 +127,7 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | [Hardware adapter](docs/specs/HARDWARE_ADAPTER.md) | See profile limits, HackRF facts and fault meanings | Developers, agents |
 | [Scenarios](docs/specs/SCENARIOS.md) | See what has to be proven, and by which work package | Developers, agents |
 | [Work package 1 plan](docs/plans/WP1.md) | See why the core station is built the way it is | Developers, agents |
+| [Work package 2 plan](docs/plans/WP2.md) | See why logins, grants and the queue work the way they do | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |
 

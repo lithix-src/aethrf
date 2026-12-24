@@ -6,7 +6,7 @@ JobRequest:
   properties:
     profile_id: { $ref: "./common.yaml#/Slug" }
     start_within_seconds: { type: integer, minimum: 0, maximum: 3600 }
-    parent_job_id: { type: string }
+    parent_job_id: { type: string, minLength: 1, maxLength: 200 }
     gain_overrides: { $ref: "./station.yaml#/Gains" }
     bin_width_hz: { type: integer, minimum: 10000, maximum: 1000000 }
 
@@ -43,9 +43,9 @@ GrantRequest:
   additionalProperties: false
   required: [agent_id, team_id, run_id, scopes, profiles, ttl_seconds, max_jobs]
   properties:
-    agent_id: { type: string, minLength: 1 }
-    team_id: { type: string, minLength: 1 }
-    run_id: { type: string, minLength: 1 }
+    agent_id: { type: string, minLength: 1, maxLength: 200 }
+    team_id: { type: string, minLength: 1, maxLength: 200 }
+    run_id: { type: string, minLength: 1, maxLength: 200 }
     scopes: { type: array, minItems: 1, uniqueItems: true, items: { $ref: "#/Scope" } }
     profiles: { type: array, uniqueItems: true, items: { $ref: "./common.yaml#/Slug" } }
     ttl_seconds: { type: integer, minimum: 1, maximum: 86400 }
@@ -75,13 +75,18 @@ MintedGrant:
       properties:
         token: { type: string }
 
+ClientKind:
+  type: string
+  enum: [broker, standalone, owner]
+  description: owner can be enrolled only through the local socket, with no scopes or profiles
+
 ClientRequest:
   type: object
   additionalProperties: false
   required: [name, kind, scopes, profiles]
   properties:
     name: { $ref: "./common.yaml#/Slug" }
-    kind: { type: string, enum: [broker, standalone] }
+    kind: { $ref: "#/ClientKind" }
     scopes: { type: array, uniqueItems: true, items: { $ref: "#/Scope" } }
     profiles: { type: array, uniqueItems: true, items: { $ref: "./common.yaml#/Slug" } }
 
@@ -91,7 +96,7 @@ Client:
   properties:
     id: { type: string }
     name: { $ref: "./common.yaml#/Slug" }
-    kind: { type: string, enum: [broker, standalone] }
+    kind: { $ref: "#/ClientKind" }
     scopes: { type: array, items: { $ref: "#/Scope" } }
     profiles: { type: array, items: { $ref: "./common.yaml#/Slug" } }
     state: { type: string, enum: [active, revoked] }

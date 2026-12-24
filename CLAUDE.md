@@ -15,7 +15,8 @@ actuation for Mycelis, its agents, and standalone clients. Go, single static bin
 - **Epistemic honesty:** never conflate no signal, no coverage, stale data,
   simulation, hardware fault and unavailable software. Simulated data lives in its
   own directory and never enters a live journal. Never interpolate a gap.
-- **Reads never actuate:** `internal/api` has no path to a receiver.
+- **Reads never actuate:** `internal/api` cannot import a receiver. Only `operate` and
+  `admin` operations may reach `api.Control`.
 - **RF amp and bias-tee default OFF.**
 - **Contract first:** tests and `api/openapi.yaml` are committed before the code.
   Never weaken, skip or edit an existing contract or scenario test to make code pass.

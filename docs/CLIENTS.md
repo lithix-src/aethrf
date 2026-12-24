@@ -1,0 +1,92 @@
+# Connecting clients
+
+How a program, an agent or a person on another machine talks to the station. Back to the
+[README](../README.md). The rules behind it are in the
+[authority matrix](specs/AUTH_MATRIX.md) and the [contract](specs/CONTRACT.md).
+
+## 1. Open the port
+
+The station listens on no network port until you say so. The owner's socket always works.
+
+| Setup | Do this |
+| --- | --- |
+| Docker, programs on the same host | Add `COMPOSE_FILE=compose.yaml:compose.network.yaml` to `.env`, then `task up`. The API is on `http://127.0.0.1:8437` |
+| Without Docker, same host | Set `network.listen: 127.0.0.1:8437` in the config |
+| From another machine | An SSH tunnel to either of the above: `ssh -L 8437:127.0.0.1:8437 station-host`. Or [TLS](CONFIGURATION.md#network) |
+
+## 2. Enroll the client
+
+On the station's host. The secret is printed once.
+
+```sh
+task access:enroll -- --name mycelis --kind broker --scopes observe,submit,cancel --profiles fm_baseline
+```
+
+Without Docker, the same options go to `aetherrf enroll`.
+
+| Kind | For | Can |
+| --- | --- | --- |
+| `broker` | A system that runs agents, such as Mycelis | Mint grants up to its own scopes and profiles. Not submit jobs itself |
+| `standalone` | One program | Use its scopes and profiles directly |
+| `owner` | You, over the network, for example from the web UI | Everything except enrolling another owner. Takes no scopes or profiles |
+
+| Scope | Allows |
+| --- | --- |
+| `observe` | Read status, coverage, observations and events, and its own jobs |
+| `submit` | Request an observation with one of its profiles |
+| `cancel` | Cancel its own jobs |
+| `override_rf_params` | Change gains or bin width for one job, if the station's [policy](CONFIGURATION.md#policy) allows that too |
+
+`task access:list` shows every client. `task access:revoke -- cli_…` ends one at once,
+with its grants and its work.
+
+## 3. Mint a grant (brokers only)
+
+```sh
+export AETHERRF=http://127.0.0.1:8437
+curl -s $AETHERRF/v1/grants \
+  -H "Authorization: Bearer $BROKER_SECRET" -H "Idempotency-Key: run-42-scout" \
+  -d '{"agent_id":"scout","team_id":"rf","run_id":"run-42","scopes":["observe","submit"],
+       "profiles":["fm_baseline"],"ttl_seconds":900,"max_jobs":1}'
+```
+
+Give the `token` to the agent. When the run ends, revoke it:
+`POST /v1/grants/{grant_id}/revoke`. That cancels its waiting jobs and stops a running one.
+
+## 4. Request an observation
+
+```sh
+curl -s $AETHERRF/v1/jobs \
+  -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: run-42-scan-1" \
+  -d '{"profile_id":"fm_baseline","start_within_seconds":120}'
+```
+
+The answer is `202` with a job. Follow it with `GET /v1/jobs/{id}`, or read
+`GET /v1/events?after=<cursor>`. A `succeeded` job names its `observation_id`.
+
+Rules for a well-behaved client:
+
+1. Make one key per intention, and store it before you send the request.
+2. No reply? Send the same request with the same key. It never scans twice.
+3. Branch on `code`, never on `detail`.
+
+| You get | It means | Do |
+| --- | --- | --- |
+| `401` | The credential is unknown, expired or revoked | Ask your broker. Do not retry |
+| `403` | Not allowed for this scope, profile or policy | Do not retry |
+| `409 idempotency_conflict` | This key was used for something else | Fix the bug that reused it |
+| `422 declined` | Refused, with a `reason` | Try later, with a new key |
+| `429 budget_exhausted` | The grant has no jobs left | Ask your broker for a new grant |
+| `503`, or no answer | The station is restarting | Retry with the same key |
+
+`queued` is not a promise. If the receiver is busy for longer than
+`start_within_seconds`, the job becomes `expired`, and no scan happens.
+
+## Stop everything
+
+```sh
+task station:hold       # stop the receiver now, and keep it stopped
+task station:release    # resume
+```
+
+Both use the local socket, so they work when the network and Mycelis do not.

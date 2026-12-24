@@ -49,6 +49,13 @@ Station:
           description: degraded from a failed write until the same kind of write succeeds
         detail: { type: string }
         size_bytes: { type: integer, minimum: 0 }
+    hold:
+      type: object
+      additionalProperties: false
+      description: Present while an emergency stop is in force
+      required: [since]
+      properties:
+        since: { $ref: "./common.yaml#/Timestamp" }
 
 Capabilities:
   type: object
@@ -105,7 +112,7 @@ DutyRequest:
   required: [profile_id, cadence_seconds]
   properties:
     profile_id: { $ref: "./common.yaml#/Slug" }
-    cadence_seconds: { type: number, exclusiveMinimum: 0 }
+    cadence_seconds: { type: number, minimum: 1, maximum: 31536000 }
 
 Duty:
   type: object
@@ -126,6 +133,6 @@ Retention:
   additionalProperties: false
   required: [spectra_seconds, observations_seconds, events_seconds]
   properties:
-    spectra_seconds: { type: integer, minimum: 1 }
-    observations_seconds: { type: integer, minimum: 1 }
-    events_seconds: { type: integer, minimum: 1 }
+    spectra_seconds: { type: integer, minimum: 1, maximum: 3153600000 }
+    observations_seconds: { type: integer, minimum: 1, maximum: 3153600000 }
+    events_seconds: { type: integer, minimum: 1, maximum: 3153600000 }

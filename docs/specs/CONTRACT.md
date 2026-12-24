@@ -9,11 +9,12 @@ cannot carry. See also the [authority matrix](AUTH_MATRIX.md), the
 
 | Transport | Who | Authentication | Package |
 | --- | --- | --- | --- |
-| Unix socket | Owner, on the station | File permissions | WP1 |
+| Unix socket | Owner, on the station | File permissions. An `Authorization` header is ignored | WP1 |
 | TCP | Brokers, agents, standalone clients, UI | Bearer credential | WP2 |
 
-There is no unauthenticated TCP listener, on loopback or anywhere else. Until WP2
-lands, the station opens no TCP port.
+There is no unauthenticated TCP listener, on loopback or anywhere else. Only
+`GET /v1/health` answers without a credential. The TCP port is closed unless the
+[configuration](../CONFIGURATION.md#network) opens it.
 
 Every operation carries `x-aetherrf-tier` (`public`, `observe`, `operate`, `admin`)
 and `x-aetherrf-package`. Operations owned by a later package answer `501` with code
@@ -40,6 +41,7 @@ All errors are `application/problem+json` with a stable `code`. Clients branch o
 | 422 | `declined` | Understood and refused, with `reason` |
 | 429 | `budget_exhausted` | Grant has no jobs left |
 | 500 | `internal` | Station failure |
+| 503 | `shutting_down` | The station is stopping and did not act on the request |
 | 501 | `not_implemented` | Owned by a later work package |
 
 ## Time
@@ -112,22 +114,40 @@ a cursor point at a different event.
 | `coverage.gap` | Offline time was found | `reason`, `from`, `to` |
 | `clock.regressed` | Wall clock went back; the outage length is unknown | `before`, `after` |
 | `duty.registered`, `duty.updated`, `duty.retired` | Config changed a duty | `profile_id`, `cadence_seconds` |
-| `duty.slots_missed` | A duty skipped slots | `count`, `first_slot`, `reason`: `station_offline` or `receiver_busy` |
+| `duty.slots_missed` | A duty skipped slots | `count`, `first_slot`, `reason`: `station_offline`, `receiver_busy` or `emergency_stop` |
 | `observation.recorded` | Evidence was stored | `profile_id` |
 | `observation.rejected` | Evidence was refused as inconsistent | `detail` |
+| `job.queued` | A commissioned job was accepted | `profile_id` |
+| `job.declined`, `job.expired`, `job.failed` | A commissioned job ended that way | `reason` |
+| `job.stopping`, `job.cancelled` | Any job was told to stop, or ended that way | `reason` |
 | `job.interrupted` | Station stopped during a job | `reason` |
+| `grant.minted`, `grant.revoked` | | `grant_id`, `scopes`, `profiles`, `max_jobs` |
+| `client.enrolled`, `client.revoked` | | `name`, `kind` |
+| `station.held`, `station.released` | Emergency stop, and its release | |
+| `retention.changed` | The owner changed the policy | the policy |
 | `receiver.fault` | A fault began or changed, not each retry | `state`, `reason`, `detail` |
 | `receiver.recovered` | First success after a fault | `hardware_serial` |
 | `retention.pruned` | Retention removed records | counts per kind |
 
-## Idempotency (WP2)
+A successful commissioned job has no event of its own: `observation.recorded` names it.
+
+An event about a commissioned job, a grant or a client carries `client_id`, `grant_id`,
+`agent_id`, `team_id` and `run_id` where they apply. Callers who may not see that job get
+the evidence and station events without these fields, and do not get its `job.*`,
+`grant.*` or `client.*` events. `missed_events` counts every removed event.
+
+## Idempotency
 
 `POST /v1/jobs` and `POST /v1/grants` require `Idempotency-Key`, scoped to the
 authenticated principal.
 
 - Same key, same canonical request: `200` with the original resource.
 - Same key, different request: `409 idempotency_conflict`.
-- Keys are kept at least as long as the job they created.
+- Same key, a request that was declined: `422` again, with the same reason.
+- Keys are kept at least as long as the job or grant they created.
+- Refusals that create nothing (`400`, `401`, `403`, `429`) do not use up the key.
+- A repeated mint does not repeat the token. If the first reply was lost, revoke the grant
+  and mint another under a new key.
 
 ## Jobs
 
@@ -142,8 +162,42 @@ declined                                 (never queued; carries a reason)
 Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a
 running job silently.
 
+- One observation runs at a time. The next is whoever has waited longest: a duty since its
+  slot, a commissioned job since its request. A tie goes to the duty, in config order, and
+  then to the job that was accepted first.
+- `start_within_seconds: 0` means now or not at all.
+- Queued jobs survive a restart. Their deadline does not move.
+- Jobs of another caller answer `404`, not `403`.
+- Cancelling a job that is already `stopping` or `cancelled` returns it unchanged. Any
+  other finished job answers `409 invalid_state`.
+
+| Reason | On a job that is | Meaning |
+| --- | --- | --- |
+| `receiver_busy` | `declined` | `start_within_seconds` was 0 and something else is running or first in line |
+| `queue_full` | `declined` | 16 jobs of this caller, or 64 in total, are already waiting |
+| `emergency_stop` | `declined`, `cancelled` | The owner is holding the receiver |
+| `adapter_unavailable` | `declined` | No receiver on this station can run the profile's class |
+| `start_deadline_passed` | `expired` | It could not start within `start_within_seconds` |
+| `cancel_requested` | `cancelled` | Someone who may cancel it did |
+| `grant_revoked`, `client_revoked`, `grant_expired` | `cancelled` | The permission behind it ended |
+| `profile_unavailable`, `override_not_allowed` | `cancelled` | The config changed while it waited |
+
+## Emergency stop
+
+`POST /v1/admin/emergency-stop` stops the running job, holds every duty and waiting job,
+and declines new ones. `hold` in `GET /v1/station` shows it. It survives a restart and ends
+only with `DELETE`. Waiting jobs keep their deadlines, so most expire. Both calls can be
+repeated safely. If the journal cannot record the stop, the receiver stops anyway and the
+call answers `500`.
+
 ## Duties
 
 `source: config` duties belong to the config file, and the API cannot change them.
-`source: api` duties are managed through the admin operations. After an outage a duty
+`source: api` duties are managed through the admin operations,
+survive restarts, and are retired at startup if their profile has left the config. After an outage a duty
 runs once and reports how many slots it missed. It does not catch up.
+
+## Retention
+
+`PUT /v1/admin/retention` applies from the next cleanup and survives a restart. It ends
+when someone changes `retention` in the config file: the latest change wins.
