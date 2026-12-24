@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"math"
 	"time"
 )
 
@@ -41,6 +40,9 @@ func (j *Journal) Begin(ctx context.Context, now time.Time, version string) (tim
 			}
 			switch {
 			case w.now < last:
+				if err := w.turnBack(last - w.now); err != nil {
+					return err
+				}
 				if err := w.event("clock.regressed", ref{}, map[string]any{"before": Stamp(last), "after": Stamp(w.now)}); err != nil {
 					return err
 				}
@@ -72,8 +74,7 @@ func (j *Journal) insertSession(w writer, version string) error {
 
 // settle ends a session at a known time and leaves nothing of it open.
 func (w writer) settle(session, at int64, reason string) error {
-	cut, _, err := list(w.ctx, w.tx, `SELECT id, COALESCE(duty_id, '') FROM jobs WHERE state IN ('running', 'stopping') LIMIT ?`, nil, math.MaxInt32,
-		func(rows *sql.Rows) (r ref, err error) { return r, rows.Scan(&r.job, &r.duty) })
+	cut, err := w.jobRefs(`state IN ('running', 'stopping')`)
 	if err != nil {
 		return err
 	}
@@ -121,10 +122,22 @@ func (j *Journal) Discontinuity(ctx context.Context, since, now time.Time) error
 	return j.write(ctx, now, func(w writer) error { return w.gap(since.UnixMilli(), TimeDiscontinuity) })
 }
 
-// Regressed starts a new session after the wall clock went back. Rows from before and
-// after may now overlap, and the length of the step is not an outage.
-func (j *Journal) Regressed(ctx context.Context, before, now time.Time, version string) error {
+// turnBack moves everything that lies ahead by as much as the clock went back, so that
+// no permission or deadline lasts longer than it was given.
+func (w writer) turnBack(ms int64) error {
+	if err := w.exec(`UPDATE grants SET expires_at = expires_at - ? WHERE revoked_at IS NULL`, ms); err != nil {
+		return err
+	}
+	return w.exec(`UPDATE jobs SET start_by = start_by - ?1, waiting_since = waiting_since - ?1 WHERE state = 'queued'`, ms)
+}
+
+// Regressed starts a new session after the wall clock went back by step. Rows from before
+// and after may now overlap, and the length of the step is not an outage.
+func (j *Journal) Regressed(ctx context.Context, before, now time.Time, step time.Duration, version string) error {
 	return j.write(ctx, now, func(w writer) error {
+		if err := w.turnBack(step.Milliseconds()); err != nil {
+			return err
+		}
 		// A fault that is still open goes on in the new session.
 		if err := w.exec(`CREATE TEMP TABLE IF NOT EXISTS open_fault AS SELECT state, reason, detail, duty_id FROM coverage_intervals WHERE ended_at IS NULL`); err != nil {
 			return err

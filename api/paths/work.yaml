@@ -85,7 +85,7 @@ jobs_job_id_cancel:
     x-aetherrf-package: WP2
     responses:
       "200":
-        description: Cancelled, or stopping if it was running
+        description: Cancelled, or stopping if it was running; repeating the call is harmless
         content:
           application/json:
             schema: { $ref: "../schemas/jobs.yaml#/Job" }

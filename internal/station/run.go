@@ -16,10 +16,14 @@ const (
 	receiverSettle = 30 * time.Second
 	// Sleep for this long when nothing is due. The heartbeat always comes sooner.
 	farAway = time.Hour
+	// Wait this long after the journal refused a write before trying the same one again.
+	writeRetry = 5 * time.Second
 )
 
-// Run performs standing duties until ctx ends, then closes the session cleanly.
+// Run performs standing duties and commissioned jobs until ctx ends, then closes the
+// session cleanly. It can be called once.
 func (s *Station) Run(ctx context.Context) error {
+	defer close(s.done)
 	// Writes must finish even while the station is shutting down.
 	disk := context.WithoutCancel(ctx)
 	heartbeat := time.NewTicker(s.opts.Config.Heartbeat)
@@ -32,6 +36,7 @@ func (s *Station) Run(ctx context.Context) error {
 	s.prune(disk)
 	for {
 		s.checkClock(disk)
+		s.expire(disk)
 		s.startDue(ctx, disk)
 		due.Reset(s.untilDue())
 		var overdue <-chan time.Time
@@ -48,6 +53,9 @@ func (s *Station) Run(ctx context.Context) error {
 			s.prune(disk)
 		case r := <-s.results:
 			s.land(disk, r)
+		case do := <-s.commands:
+			s.checkClock(disk)
+			do(disk)
 		case <-overdue:
 			s.giveUp(disk)
 		case <-due.C:
@@ -69,7 +77,7 @@ func (s *Station) beat(ctx context.Context) {
 }
 
 func (s *Station) prune(ctx context.Context) {
-	if err := s.journal.Prune(ctx, s.wall(), s.opts.Config.Retention); err != nil {
+	if err := s.journal.Prune(ctx, s.wall(), s.keep); err != nil {
 		s.log.Error("retention failed, will retry", "err", err)
 	}
 }
@@ -84,12 +92,13 @@ func (s *Station) checkClock(ctx context.Context) {
 	switch {
 	case moved < -regressTolerance:
 		s.log.Warn("wall clock went back", "before", last, "after", now)
-		if err := s.journal.Regressed(ctx, last, now, s.opts.Version); err != nil {
+		if err := s.journal.Regressed(ctx, last, now, passed-moved, s.opts.Version); err != nil {
 			s.log.Error("could not record the clock step", "err", err)
 			return
 		}
 		s.newSession(now)
-		s.offlineUntil = time.Time{}
+		s.offlineUntil, s.heldUntil = time.Time{}, time.Time{}
+		s.reload(ctx) // Deadlines moved back with the clock.
 	case moved-passed > skipTolerance, moved > 3*s.opts.Config.Heartbeat:
 		s.log.Warn("time passed that nobody observed", "from", last, "to", now)
 		if err := s.journal.Discontinuity(ctx, last, now); err != nil {
@@ -105,7 +114,7 @@ func (s *Station) shutdown(ctx context.Context) error {
 	if s.flight != nil {
 		select {
 		case r := <-s.results:
-			if r.err == nil {
+			if r.err == nil || s.flight.stopping != "" {
 				s.land(ctx, r)
 			}
 		case <-time.After(receiverGrace):

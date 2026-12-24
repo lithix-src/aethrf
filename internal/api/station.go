@@ -5,6 +5,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -49,13 +50,17 @@ func (s *Server) station(r *http.Request) (any, error) {
 	if l.JournalDetail != "" {
 		j["state"], j["detail"] = "degraded", l.JournalDetail
 	}
-	return object{
+	out := object{
 		"station_id": s.cfg.StationID, "mode": s.cfg.Mode, "version": s.version, "now": journal.Stamp(l.NowMS),
 		"session": object{
 			"id": l.SessionID, "started_at": journal.Stamp(l.StartedMS), "last_heartbeat_at": journal.Stamp(l.HeartbeatMS),
 		},
 		"receiver": rx, "journal": j,
-	}, nil
+	}
+	if l.HeldSinceMS != 0 {
+		out["hold"] = object{"since": journal.Stamp(l.HeldSinceMS)}
+	}
+	return out, nil
 }
 
 func (s *Server) capabilities(r *http.Request) (any, error) {
@@ -71,7 +76,11 @@ func (s *Server) capabilities(r *http.Request) (any, error) {
 		}
 		classes = append(classes, o)
 	}
-	return object{"receive_only": true, "profile_classes": classes}, nil
+	levels := []object{}
+	for _, l := range authority.Levels {
+		levels = append(levels, object{"level": l.Name, "scopes": l.Scopes})
+	}
+	return object{"receive_only": true, "profile_classes": classes, "permission_levels": levels}, nil
 }
 
 func (s *Server) profiles(r *http.Request) (any, error) {
@@ -92,31 +101,35 @@ func (s *Server) duties(r *http.Request) (any, error) {
 	now := s.source.Live().NowMS
 	out := []object{}
 	for _, d := range stored {
-		o := object{
-			"id": d.ID, "profile_id": d.ProfileID, "cadence_seconds": float64(d.CadenceMS) / 1000,
-			"source": d.Source, "state": d.State, "freshness": "never",
-		}
-		if d.State == "active" {
-			setTime(o, "next_due_at", &d.NextDueAt)
-		}
-		if d.LastObservedAt != nil {
-			setTime(o, "last_observed_at", d.LastObservedAt)
-			o["freshness"] = "fresh"
-			// Evidence from "the future" was taken before the clock went back. Its age is unknown.
-			if age := now - *d.LastObservedAt; age > 2*d.CadenceMS || age < 0 {
-				o["freshness"] = "stale"
-			}
-		}
-		out = append(out, o)
+		out = append(out, dutyJSON(d, now))
 	}
 	return object{"duties": out}, nil
+}
+
+func dutyJSON(d journal.Duty, now int64) object {
+	o := object{
+		"id": d.ID, "profile_id": d.ProfileID, "cadence_seconds": float64(d.CadenceMS) / 1000,
+		"source": d.Source, "state": d.State, "freshness": "never",
+	}
+	if d.State == "active" {
+		setTime(o, "next_due_at", &d.NextDueAt)
+	}
+	if d.LastObservedAt != nil {
+		setTime(o, "last_observed_at", d.LastObservedAt)
+		o["freshness"] = "fresh"
+		// Evidence from "the future" was taken before the clock went back. Its age is unknown.
+		if age := now - *d.LastObservedAt; age > 2*d.CadenceMS || age < 0 {
+			o["freshness"] = "stale"
+		}
+	}
+	return o
 }
 
 func (s *Server) retention(r *http.Request) (any, error) {
 	if p := query(r); p.err != nil {
 		return nil, p.err
 	}
-	k := s.cfg.Retention
+	k := s.source.Live().Retention
 	return object{
 		"spectra_seconds": int64(k.Spectra / time.Second), "observations_seconds": int64(k.Observations / time.Second),
 		"events_seconds": int64(k.Events / time.Second),

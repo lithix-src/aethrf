@@ -31,6 +31,7 @@ RestrictSUIDSGID=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes
 SystemCallArchitectures=native
+# Add AF_INET AF_INET6 here if you set network.listen.
 RestrictAddressFamilies=AF_UNIX AF_NETLINK
 DevicePolicy=closed
 DeviceAllow=char-usb_device rw

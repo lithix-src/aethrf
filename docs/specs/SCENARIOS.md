@@ -1,20 +1,20 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. "Station side" means the part that can
-be proven without the later package.
+The owning package writes it before the code. WP1 and WP2 are done: the last column says
+what their tests in `tests/scenario` prove today.
 
-| Scenario | Package | WP1 proves |
+| Scenario | Package | Proven today |
 | --- | --- | --- |
 | A. Station only online | WP1 | all of it |
-| B. Historical query | WP1 | all but the analyst's credential (WP2) |
-| C. Commissioned scan | WP2, diff in WP3 | |
-| D. Contention | WP2 | two standing duties, deterministic order |
-| E. Lost reply, retry | WP2 | |
-| F. Parent run ends | WP2, process exit in WP3 | |
+| B. Historical query | WP1 | all of it |
+| C. Commissioned scan | WP2, diff in WP3 | all but the diff |
+| D. Contention | WP2 | all of it |
+| E. Lost reply, retry | WP2 | all of it |
+| F. Parent run ends | WP2, process exit in WP3 | all but the end of a real process |
 | G. USB disconnect | WP3 | fault gap, `error` state, no fallback |
 | H. Long disconnect | WP5 | cursor replay and `410` |
-| I. Standalone client | WP2 | |
+| I. Standalone client | WP2 | all of it |
 | J. Follow-up automation | WP5, UI split in WP4 | |
 
 ## A. Station only online

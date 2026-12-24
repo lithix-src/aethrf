@@ -1,7 +1,7 @@
 # AetherRF
 
 Receive-only HackRF One observation station: environmental memory and governed
-actuation for Mycelis, its agents, and standalone clients. Go, single static binary.
+actuation with its own UI and API. Agent systems (Mycelis is one) and models are optional. Go, single static binary.
 
 ## Invariants (never trade these away)
 
@@ -11,11 +11,12 @@ actuation for Mycelis, its agents, and standalone clients. Go, single static bin
   or arbitrary shell/OS execution. Hardware runs only station-owned, parameterized
   profiles. Only `internal/receiver` may start a process.
 - **Independent:** the station cold-starts, observes, records, detects faults and
-  survives reboots with no Mycelis, cloud or desktop session.
+  survives reboots with no agent system, model, cloud or desktop session.
 - **Epistemic honesty:** never conflate no signal, no coverage, stale data,
   simulation, hardware fault and unavailable software. Simulated data lives in its
   own directory and never enters a live journal. Never interpolate a gap.
-- **Reads never actuate:** `internal/api` has no path to a receiver.
+- **Reads never actuate:** `internal/api` cannot import a receiver. Only `operate` and
+  `admin` operations may reach `api.Control`.
 - **RF amp and bias-tee default OFF.**
 - **Contract first:** tests and `api/openapi.yaml` are committed before the code.
   Never weaken, skip or edit an existing contract or scenario test to make code pass.
@@ -32,7 +33,8 @@ actuation for Mycelis, its agents, and standalone clients. Go, single static bin
 ## Working rules
 
 - Work packages run in order, one fresh session each: WP1 core station and journal,
-  WP2 auth, grants and contention, WP3 receiver adapter, WP4 operator UI, WP5 Mycelis.
+  WP2 auth, grants and contention, WP3 receiver adapter, WP4 operator UI, WP5
+  optional agent and model connections (`docs/specs/CONNECTIONS.md`), Mycelis first.
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.

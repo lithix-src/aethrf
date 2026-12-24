@@ -185,3 +185,28 @@ func TestB_RetentionNeverTurnsIntoIdle(t *testing.T) {
 		}
 	})
 }
+
+// The same questions from an analyst who logs in over the network and may only look.
+func TestB_AnalystWithAnObserveOnlyLogin(t *testing.T) {
+	world(t, func(w *testkit.World) {
+		boot := w.Now()
+		w.Start()
+		defer w.Stop()
+		analyst := w.As(w.Enroll("analyst", "standalone", []string{"observe"}, nil).Secret)
+		w.Sleep(30 * time.Second)
+		calls, before := len(w.Rx.Calls()), len(w.Events())
+		window := "/v1/coverage?from=" + testkit.Stamp(boot) + "&to=" + testkit.Stamp(w.Now())
+		wantSegments(t, testkit.Want[testkit.Coverage](analyst, 200, "GET", window, "", nil),
+			seg{"observed", "", 5 * time.Second}, seg{"idle", "", 25 * time.Second})
+		o := testkit.Want[struct{ Observations []testkit.Observation }](analyst, 200, "GET", "/v1/observations", "", nil).Observations
+		if len(o) != 1 {
+			t.Fatalf("%d observations, want 1", len(o))
+		}
+		testkit.Want[any](analyst, 200, "GET", "/v1/observations/"+o[0].ID+"/spectrum", "", nil)
+		testkit.Want[any](analyst, 200, "GET", "/v1/events", "", nil)
+		analyst.Refused(403, "forbidden", "POST", "/v1/jobs", "scan-0001", fm)
+		if len(w.Rx.Calls()) != calls || len(w.Events()) != before {
+			t.Error("reading used the receiver or wrote an event")
+		}
+	})
+}

@@ -2,7 +2,7 @@
 
 AetherRF is a receive-only radio observation station for the HackRF One. It watches the
 bands you choose on a schedule, remembers what it measured, and is explicit about every
-moment it was not watching. People, Mycelis agents and other authorized programs can ask
+moment it was not watching. People, agents and other authorized programs can ask
 it what happened, and later, within limits you set, ask it to look again.
 
 It never transmits.
@@ -23,12 +23,12 @@ It never transmits.
 | Part | State |
 | --- | --- |
 | Schedule, journal, coverage timeline, restart recovery, retention | Works |
-| Read API on a local socket | Works |
+| API on a local socket, and on a network port if you open it | Works |
+| Logins, grants, requested scans, queue, emergency stop | Works, but every scan is `declined` until there is a receiver |
 | Container that restarts itself and is given the USB bus | Works; not yet tried with a HackRF attached |
 | Observing with a real HackRF, and simulation mode | Not yet: work package 3 |
-| Network API, logins, grants, requested scans, emergency stop | Not yet: work package 2 |
 | Web UI | Not yet: work package 4 |
-| Mycelis and Soma integration | Not yet: work package 5 |
+| Optional connections to agent systems (such as Mycelis) and self-hosted models | Not yet: work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
 Until work package 3, a running station has no way to use the radio. It says so: its
 timeline shows `receiver_unavailable`, never invented data and never a hardware fault.
@@ -63,13 +63,15 @@ To work on the code you also need Go 1.27. `task check` runs every test and lint
 - The **receiver** is the only part that may touch hardware.
 - The **journal** keeps evidence, gaps, jobs and events on disk. It survives a power cut.
 - The **API** can read the journal and has no path to the receiver, so a question can
-  never cause a scan.
+  never cause a scan. Only an explicit, authorized request can.
 
 [Architecture](docs/ARCHITECTURE.md) explains the parts and why they are split this way.
 
 ## Asking the station
 
-The API answers on a Unix socket that only the station's owner can open.
+The API answers on a Unix socket that only the station's owner can open. Other programs
+use a network port, which is closed until you open it, and each needs its own login:
+[Connecting clients](docs/CLIENTS.md) shows how.
 
 `task status` uses it for you. To send requests yourself, run the station without Docker:
 
@@ -92,7 +94,7 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 ## Rules that never change
 
 1. Receive only. No transmitting, replaying, jamming or intercepting private messages.
-2. The station works alone: no cloud, no Mycelis and no desktop session needed.
+2. The station works alone: no cloud, no agent system, no model and no desktop session needed.
 3. No signal, no coverage, stale data, simulation and faults are never confused.
 4. Simulated data has its own directory and never mixes with real observations.
 5. Reading never uses the hardware.
@@ -103,13 +105,13 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | Path | What is there |
 | --- | --- |
 | [`api/openapi.yaml`](api/openapi.yaml) | The API contract, split into `api/paths` and `api/schemas` |
-| `cmd/aetherrf` | The command: `serve`, `status`, `health`, `check-config`, `version` |
+| `cmd/aetherrf` | The command: `serve`, and the owner's `status`, `enroll`, `hold` and others; see `aetherrf help` |
 | `internal/` | The station itself; [Architecture](docs/ARCHITECTURE.md) describes each package |
 | `tests/scenario` | Acceptance scenarios run against a whole station |
 | `tests/contract` | Checks of the server against the API contract |
 | `tests/arch` | Checks of the rules above, file sizes and these documents |
 | `Taskfile.yml`, `taskfiles/` | Every chore, grouped by what it manages; see [Tasks](docs/TASKS.md) |
-| `Dockerfile`, `compose.yaml` | The container; see [Deployment](docs/DEPLOYMENT.md) |
+| `Dockerfile`, `compose.yaml`, `compose.network.yaml` | The container; see [Deployment](docs/DEPLOYMENT.md) |
 | [`deploy/`](deploy/aetherrf.example.yaml) | Example configuration and a systemd unit |
 
 ## Documentation
@@ -119,13 +121,16 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | [Configuration](docs/CONFIGURATION.md) | Set up a station, profiles, duties and retention | Operators |
 | [Deployment](docs/DEPLOYMENT.md) | Run, back up and upgrade a station | Operators |
 | [Windows and WSL](docs/WINDOWS_WSL.md) | Connect a HackRF through usbipd, update its firmware, fix problems | Operators |
+| [Connecting clients](docs/CLIENTS.md) | Log in, mint grants, request scans and handle refusals | Client authors, agents, operators |
 | [Tasks](docs/TASKS.md) | Install and use the task runner | Everyone |
 | [Architecture](docs/ARCHITECTURE.md) | Understand the parts before changing them | Developers, agents |
 | [Contract](docs/specs/CONTRACT.md) | Call the API, or interpret what it returns | Client authors, agents |
-| [Authority matrix](docs/specs/AUTH_MATRIX.md) | See who may do what (work package 2) | Client authors, agents |
+| [Authority matrix](docs/specs/AUTH_MATRIX.md) | See who may do what | Client authors, agents |
 | [Hardware adapter](docs/specs/HARDWARE_ADAPTER.md) | See profile limits, HackRF facts and fault meanings | Developers, agents |
+| [Agent connections](docs/specs/CONNECTIONS.md) | See the plan for optional agent systems and self-hosted models | Everyone |
 | [Scenarios](docs/specs/SCENARIOS.md) | See what has to be proven, and by which work package | Developers, agents |
 | [Work package 1 plan](docs/plans/WP1.md) | See why the core station is built the way it is | Developers, agents |
+| [Work package 2 plan](docs/plans/WP2.md) | See why logins, grants and the queue work the way they do | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |
 

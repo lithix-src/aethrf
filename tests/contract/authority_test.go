@@ -1,0 +1,144 @@
+package contract
+
+import (
+	"net/http"
+	"slices"
+	"strings"
+	"testing"
+	"testing/synctest"
+
+	"github.com/lithix-src/aetherrf/internal/testkit"
+)
+
+// The authority matrix in docs/specs/AUTH_MATRIX.md, for every operation in the contract
+// and every kind of caller. Only the answer to "may you?" is checked here.
+func TestAuthorityMatrix(t *testing.T) {
+	ops := operations(t)
+	testkit.Validator(t)
+	synctest.Test(t, func(t *testing.T) {
+		w := testkit.NewWorld(t)
+		w.Start()
+		defer w.Stop()
+		_, broker := w.Broker("broker")
+		grant := func(name string, scopes ...string) testkit.Caller {
+			return w.As(broker.Mint("mint-"+name, testkit.ForRun(name, scopes...)).Token)
+		}
+		every := []string{"fm_baseline"}
+		callers := map[string]testkit.Caller{
+			"anonymous":       w.As(""),
+			"impostor":        w.As("not-a-credential"),
+			"socket owner":    w.Owner(),
+			"remote owner":    w.As(w.Enroll("remote", "owner", nil, nil).Secret),
+			"broker":          broker,
+			"blind broker":    w.As(w.Enroll("blind", "broker", []string{"submit"}, every).Secret),
+			"observing agent": grant("observing", "observe"),
+			"working agent":   grant("working", "submit"),
+			"stopping agent":  grant("stopping", "cancel"),
+			"standalone":      w.As(w.Enroll("alone", "standalone", testkit.AllScopes, every).Secret),
+			"auditor":         w.As(w.Enroll("auditor", "standalone", []string{"audit"}, nil).Secret),
+			"manager":         w.As(w.Enroll("manager", "broker", []string{"manage"}, nil).Secret),
+			"idle standalone": w.As(w.Enroll("idle", "standalone", nil, nil).Secret),
+		}
+		owners := []string{"socket owner", "remote owner"}
+		observers := append([]string{"broker", "observing agent", "standalone"}, owners...)
+		brokers := append([]string{"broker", "blind broker", "manager"}, owners...)
+		delegated := map[string]string{"audit": "auditor", "manage": "manager"}
+		operate := map[string][]string{
+			"submitJob":   append([]string{"working agent", "standalone"}, owners...),
+			"cancelJob":   append([]string{"stopping agent", "standalone"}, brokers...),
+			"mintGrant":   brokers,
+			"getGrant":    brokers,
+			"revokeGrant": brokers,
+		}
+		for _, o := range ops {
+			path := o.path
+			for strings.Contains(path, "{") {
+				i, j := strings.Index(path, "{"), strings.Index(path, "}")
+				path = path[:i] + "unknown" + path[j+1:]
+			}
+			for name, c := range callers {
+				may := true
+				switch o.tier {
+				case "observe":
+					may = slices.Contains(observers, name)
+				case "operate":
+					allowed, known := operate[o.op.OperationId]
+					if !known {
+						t.Fatalf("%s is not in the authority matrix", o.op.OperationId)
+					}
+					may = slices.Contains(allowed, name)
+				case "admin":
+					may = slices.Contains(owners, name) || o.scope != "" && delegated[o.scope] == name
+				}
+				code, _ := c.Call(o.method, path, "", nil)
+				stranger := (name == "anonymous" || name == "impostor") && o.tier != "public"
+				switch {
+				case stranger && code != http.StatusUnauthorized:
+					t.Errorf("%s: %s got %d, want 401", o.op.OperationId, name, code)
+				case !stranger && may && (code == http.StatusUnauthorized || code == http.StatusForbidden):
+					t.Errorf("%s: %s got %d, but it is allowed", o.op.OperationId, name, code)
+				case !stranger && !may && code != http.StatusForbidden:
+					t.Errorf("%s: %s got %d, want 403", o.op.OperationId, name, code)
+				}
+				if o.pkg == "WP2" && code == http.StatusNotImplemented {
+					t.Errorf("%s belongs to WP2 but answers 501", o.op.OperationId)
+				}
+			}
+		}
+	})
+}
+
+// The server refuses what the contract's request schemas refuse.
+func TestRequestBodiesAreStrict(t *testing.T) {
+	testkit.Validator(t)
+	synctest.Test(t, func(t *testing.T) {
+		w := testkit.NewWorld(t)
+		w.Start()
+		defer w.Stop()
+		const (
+			jobs, grants = "/v1/jobs", "/v1/grants"
+			clients      = "/v1/admin/clients"
+			grant        = `{"agent_id":"a","team_id":"t","run_id":"r","profiles":["fm_baseline"],"max_jobs":1,`
+		)
+		for _, c := range []struct{ name, method, path, key, body string }{
+			{"no key", "POST", jobs, "", `{"profile_id":"fm_baseline","start_within_seconds":1}`},
+			{"short key", "POST", jobs, "seven77", `{"profile_id":"fm_baseline","start_within_seconds":1}`},
+			{"long key", "POST", jobs, strings.Repeat("k", 129), `{"profile_id":"fm_baseline","start_within_seconds":1}`},
+			{"no body", "POST", jobs, "key-00001", ``},
+			{"not JSON", "POST", jobs, "key-00001", `profile`},
+			{"two values", "POST", jobs, "key-00001", `{"profile_id":"fm_baseline","start_within_seconds":1}{}`},
+			{"missing field", "POST", jobs, "key-00001", `{"profile_id":"fm_baseline"}`},
+			{"unknown field", "POST", jobs, "key-00001", `{"profile_id":"fm_baseline","start_within_seconds":1,"tx":true}`},
+			{"unknown profile", "POST", jobs, "key-00001", `{"profile_id":"nope","start_within_seconds":1}`},
+			{"too patient", "POST", jobs, "key-00001", `{"profile_id":"fm_baseline","start_within_seconds":3601}`},
+			{"half a gain tuple", "POST", jobs, "key-00001", `{"profile_id":"fm_baseline","start_within_seconds":1,"gain_overrides":{"lna_gain_db":8}}`},
+			{"bin width", "POST", jobs, "key-00001", `{"profile_id":"fm_baseline","start_within_seconds":1,"bin_width_hz":5}`},
+			{"enormous", "POST", jobs, "key-00001", `{"profile_id":"` + strings.Repeat("a", 1<<17) + `","start_within_seconds":1}`},
+			{"no scopes", "POST", grants, "key-00002", grant + `"scopes":[],"ttl_seconds":1}`},
+			{"admin scope", "POST", grants, "key-00002", grant + `"scopes":["admin"],"ttl_seconds":1}`},
+			{"audit in a grant", "POST", grants, "key-00002", grant + `"scopes":["audit"],"ttl_seconds":1}`},
+			{"manage in a grant", "POST", grants, "key-00002", grant + `"scopes":["manage"],"ttl_seconds":1}`},
+			{"scope twice", "POST", grants, "key-00002", grant + `"scopes":["observe","observe"],"ttl_seconds":1}`},
+			{"endless", "POST", grants, "key-00002", grant + `"scopes":["observe"],"ttl_seconds":86401}`},
+			{"no ttl", "POST", grants, "key-00002", grant + `"scopes":["observe"]}`},
+			{"bad name", "POST", clients, "", `{"name":"No Spaces","kind":"broker","scopes":[],"profiles":[]}`},
+			{"bad kind", "POST", clients, "", `{"name":"x","kind":"god","scopes":[],"profiles":[]}`},
+			{"level and scopes", "POST", clients, "", `{"name":"x","kind":"broker","level":"read","scopes":["observe"]}`},
+			{"neither", "POST", clients, "", `{"name":"x","kind":"broker"}`},
+			{"scopes alone", "POST", clients, "", `{"name":"x","kind":"broker","scopes":["observe"]}`},
+			{"bad level", "POST", clients, "", `{"name":"x","kind":"broker","level":"root"}`},
+			{"owner with a level", "POST", clients, "", `{"name":"x","kind":"owner","level":"full"}`},
+			{"fast duty", "PUT", "/v1/admin/duties/x", "", `{"profile_id":"fm_baseline","cadence_seconds":0}`},
+			{"bad duty ID", "PUT", "/v1/admin/duties/X", "", `{"profile_id":"fm_baseline","cadence_seconds":60}`},
+			{"zero retention", "PUT", "/v1/admin/retention", "", `{"spectra_seconds":0,"observations_seconds":1,"events_seconds":1}`},
+		} {
+			code, body := w.Owner().Call(c.method, c.path, c.key, c.body)
+			if code != http.StatusBadRequest || !strings.Contains(string(body), `"invalid_parameter"`) {
+				t.Errorf("%s: got %d %s", c.name, code, body)
+			}
+		}
+		if n := len(w.Jobs()); n != 1 { // Only the standing duty's.
+			t.Errorf("%d jobs, want 1", n)
+		}
+	})
+}

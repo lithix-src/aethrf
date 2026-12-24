@@ -49,13 +49,30 @@ Station:
           description: degraded from a failed write until the same kind of write succeeds
         detail: { type: string }
         size_bytes: { type: integer, minimum: 0 }
+    hold:
+      type: object
+      additionalProperties: false
+      description: Present while an emergency stop is in force
+      required: [since]
+      properties:
+        since: { $ref: "./common.yaml#/Timestamp" }
 
 Capabilities:
   type: object
   additionalProperties: false
-  required: [receive_only, profile_classes]
+  required: [receive_only, profile_classes, permission_levels]
   properties:
     receive_only: { type: boolean, const: true }
+    permission_levels:
+      type: array
+      description: Named sets of scopes that an owner can give a client, from least to most
+      items:
+        type: object
+        additionalProperties: false
+        required: [level, scopes]
+        properties:
+          level: { $ref: "./jobs.yaml#/PermissionLevel" }
+          scopes: { type: array, items: { $ref: "./jobs.yaml#/ClientScope" } }
     profile_classes:
       type: array
       items:
@@ -105,7 +122,7 @@ DutyRequest:
   required: [profile_id, cadence_seconds]
   properties:
     profile_id: { $ref: "./common.yaml#/Slug" }
-    cadence_seconds: { type: number, exclusiveMinimum: 0 }
+    cadence_seconds: { type: number, minimum: 1, maximum: 31536000 }
 
 Duty:
   type: object
@@ -126,6 +143,32 @@ Retention:
   additionalProperties: false
   required: [spectra_seconds, observations_seconds, events_seconds]
   properties:
-    spectra_seconds: { type: integer, minimum: 1 }
-    observations_seconds: { type: integer, minimum: 1 }
-    events_seconds: { type: integer, minimum: 1 }
+    spectra_seconds: { type: integer, minimum: 1, maximum: 3153600000 }
+    observations_seconds: { type: integer, minimum: 1, maximum: 3153600000 }
+    events_seconds: { type: integer, minimum: 1, maximum: 3153600000 }
+
+Configuration:
+  type: object
+  additionalProperties: false
+  description: Settings in force that no other operation shows. Holds no secret and no file path
+  required: [station_id, mode, log_level, heartbeat_seconds, retention_interval_seconds, network, policy]
+  properties:
+    station_id: { $ref: "./common.yaml#/Slug" }
+    mode: { $ref: "./common.yaml#/Mode" }
+    log_level: { type: string, enum: [debug, info, warn, error] }
+    heartbeat_seconds: { type: number, exclusiveMinimum: 0 }
+    retention_interval_seconds: { type: number, exclusiveMinimum: 0 }
+    network:
+      type: object
+      additionalProperties: false
+      required: [open, tls]
+      properties:
+        open: { type: boolean }
+        listen: { type: string }
+        tls: { type: boolean }
+    policy:
+      type: object
+      additionalProperties: false
+      required: [allow_manual_overrides]
+      properties:
+        allow_manual_overrides: { type: boolean }

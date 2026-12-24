@@ -1,0 +1,223 @@
+package station
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/receiver"
+)
+
+// nextDuty returns the duty that is due first. Ties go to the one listed first in the
+// config, so the order is always the same.
+func (s *Station) nextDuty() *duty {
+	var first *duty
+	for _, d := range s.duties {
+		if first == nil || d.next.Before(first.next) {
+			first = d
+		}
+	}
+	return first
+}
+
+// deadline is when a waiting job must be given up, and why.
+func deadline(q journal.Queued) (time.Time, string) {
+	if !q.Expires.IsZero() && q.Expires.Before(q.StartBy) {
+		return q.Expires, "grant_expired"
+	}
+	return q.StartBy, "start_deadline_passed"
+}
+
+// untilDue is how long the station can sleep before something has to be decided.
+func (s *Station) untilDue() time.Duration {
+	wait, now := farAway, s.wall()
+	if s.stale {
+		wait = max(0, time.Until(s.retryAt))
+	}
+	if d := s.nextDuty(); s.flight == nil && !s.held && (d != nil || len(s.queue) > 0) {
+		start := time.Duration(0)
+		if len(s.queue) == 0 {
+			start = d.next.Sub(now)
+		}
+		wait = min(wait, max(0, start, time.Until(s.settledAt)))
+	}
+	for _, q := range s.queue {
+		at, _ := deadline(q)
+		wait = min(wait, max(0, at.Sub(now), time.Until(s.retryAt)))
+	}
+	return wait
+}
+
+// reload reads the queue again after something changed it, and stops the observation in
+// flight if the journal now says so. The journal is the only truth about permissions.
+func (s *Station) reload(ctx context.Context) {
+	s.stale = true
+	queue, err := s.journal.Reader().Queue(ctx)
+	if err != nil {
+		s.log.Error("could not read the queue", "err", err)
+		return
+	}
+	s.queue = queue
+	if s.flight == nil || s.flight.abandoned || s.flight.stopping != "" {
+		s.stale = false
+		return
+	}
+	j, err := s.journal.Reader().Job(ctx, s.flight.jobID)
+	if err != nil {
+		s.log.Error("could not read the running job", "err", err)
+		return
+	}
+	s.stale = false
+	if j.State == "stopping" {
+		s.stopFlight(j.Reason)
+	}
+}
+
+// stopFlight tells the receiver to stop. The job ends when it has.
+func (s *Station) stopFlight(reason string) {
+	if f := s.flight; f != nil && !f.abandoned && f.stopping == "" {
+		f.stopping = reason
+		f.cancel()
+		f.overdue.Reset(receiverGrace)
+	}
+}
+
+// expire gives up waiting jobs whose time or permission has run out.
+func (s *Station) expire(ctx context.Context) {
+	if time.Now().Before(s.retryAt) {
+		return
+	}
+	if s.stale {
+		s.retryAt = time.Now().Add(writeRetry)
+		s.reload(ctx)
+	}
+	now, changed := s.wall(), false
+	for _, q := range s.queue {
+		at, why := deadline(q)
+		if now.Before(at) {
+			continue
+		}
+		end := s.journal.Expire
+		if why == "grant_expired" {
+			end = s.journal.Withdraw
+		}
+		if err := end(ctx, now, q.ID, why); err != nil {
+			s.log.Error("could not expire a job, will retry", "job", q.ID, "err", err)
+			s.retryAt = time.Now().Add(writeRetry)
+			break
+		}
+		changed = true
+	}
+	if changed {
+		s.reload(ctx)
+	}
+}
+
+// startDue starts whoever has waited longest, if the receiver is free. A duty waits
+// since its slot, and a job since it was requested. A tie goes to the duty.
+func (s *Station) startDue(ctx, disk context.Context) {
+	now := s.wall()
+	for _, d := range s.duties {
+		// The clock went back. Waiting for it to catch up could take years.
+		if d.next.Sub(now) > d.Cadence {
+			d.next = now
+		}
+	}
+	for s.flight == nil && !s.held && ctx.Err() == nil && !time.Now().Before(s.settledAt) {
+		d := s.nextDuty()
+		if len(s.queue) > 0 && (d == nil || d.next.After(s.queue[0].Since)) {
+			if s.startJob(ctx, disk, now, s.queue[0]) {
+				continue // That job could not run after all. Look at the next one.
+			}
+			return
+		}
+		if d != nil && !d.next.After(now) {
+			s.startDuty(ctx, disk, now, d)
+		}
+		return
+	}
+}
+
+func (s *Station) startDuty(ctx, disk context.Context, now time.Time, d *duty) {
+	// Slots stay on their grid. Run the latest one and count the others: a station that
+	// was away for a week must not observe a week's worth at once.
+	slot := journal.Slot{Duty: d.Duty, Missed: int64(now.Sub(d.next) / d.Cadence), MissedReason: "receiver_busy"}
+	switch {
+	case d.next.Before(s.heldUntil):
+		slot.MissedReason = "emergency_stop"
+	case d.next.Before(s.offlineUntil):
+		slot.MissedReason = "station_offline"
+	}
+	slot.ScheduledFor = d.next.Add(time.Duration(slot.Missed) * d.Cadence)
+	slot.Next = slot.ScheduledFor.Add(d.Cadence)
+	d.next = slot.Next
+
+	id, err := s.journal.StartJob(disk, now, slot)
+	if err != nil {
+		// Without a journal there is no point in observing. Try again at the next slot.
+		s.evidenceWritten(fmt.Errorf("start job: %w", err))
+		return
+	}
+	s.launch(ctx, now, &flight{jobID: id, dutyID: d.ID, profile: d.profile, source: evidence.ProfileDefault})
+}
+
+// startJob starts a waiting job. It returns true if the job was cancelled instead,
+// because the config changed while it waited.
+func (s *Station) startJob(ctx, disk context.Context, now time.Time, q journal.Queued) (cancelled bool) {
+	p, source, why := s.recipe(q)
+	var err error
+	if why != "" {
+		err = s.journal.Withdraw(disk, now, q.ID, why)
+	} else {
+		err = s.journal.StartQueued(disk, now, q.ID)
+	}
+	if err != nil {
+		s.evidenceWritten(fmt.Errorf("start job: %w", err))
+		s.settledAt, s.stale = time.Now().Add(writeRetry), true
+		return false
+	}
+	s.queue = s.queue[1:]
+	if why != "" {
+		return true
+	}
+	s.launch(ctx, now, &flight{jobID: q.ID, profile: p, source: source})
+	return false
+}
+
+// recipe builds what a waiting job will run from the profiles the station has now.
+func (s *Station) recipe(q journal.Queued) (p profile.Profile, source evidence.ConfigSource, why string) {
+	p, ok := s.profiles[q.ProfileID]
+	if !ok {
+		return p, "", "profile_unavailable"
+	}
+	if q.Overrides == nil {
+		return p, evidence.ProfileDefault, ""
+	}
+	if !q.ByOwner && !s.opts.Config.Policy.AllowManualOverrides {
+		return p, "", "override_not_allowed"
+	}
+	p, err := p.With(*q.Overrides)
+	if err != nil {
+		return p, "", "profile_unavailable"
+	}
+	return p, evidence.ManualOverride, ""
+}
+
+// launch hands the receiver to a job that the journal already calls running.
+func (s *Station) launch(ctx context.Context, now time.Time, f *flight) {
+	f.started, f.mono = now, time.Now()
+	f.overdue = time.NewTimer(f.profile.MaxDuration + receiverGrace)
+	attempt, cancel := context.WithTimeout(ctx, f.profile.MaxDuration)
+	f.cancel = cancel
+	s.flight = f
+	s.update(func(l *liveState) { l.receiver.ActiveJobID = f.jobID })
+	go func() {
+		defer cancel()
+		e, err := s.opts.Receiver.Observe(attempt, receiver.Request{JobID: f.jobID, Profile: f.profile})
+		s.results <- result{e, err, errors.Is(attempt.Err(), context.DeadlineExceeded)}
+	}()
+}

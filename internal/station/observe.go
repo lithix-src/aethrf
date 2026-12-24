@@ -8,88 +8,27 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/api"
 	"github.com/lithix-src/aetherrf/internal/evidence"
-	"github.com/lithix-src/aetherrf/internal/journal"
-	"github.com/lithix-src/aetherrf/internal/receiver"
+	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
 // flight is the one observation that may be using the receiver.
 type flight struct {
 	jobID     string
-	duty      *duty
+	profile   profile.Profile
+	dutyID    string // Empty for a commissioned job.
+	source    evidence.ConfigSource
 	started   time.Time // Wall clock.
 	mono      time.Time
 	overdue   *time.Timer
-	abandoned bool // The job has already been failed, and a late result is ignored.
+	cancel    context.CancelFunc
+	stopping  string // Why the receiver was told to stop. Its output no longer counts.
+	abandoned bool   // The job has already been ended, and a late result is ignored.
 }
 
 type result struct {
 	evidence evidence.Evidence
 	err      error
 	timedOut bool
-}
-
-// nextDuty returns the duty that is due first. Ties go to the one listed first in the
-// config, so the order is always the same.
-func (s *Station) nextDuty() *duty {
-	var first *duty
-	for _, d := range s.duties {
-		if first == nil || d.next.Before(first.next) {
-			first = d
-		}
-	}
-	return first
-}
-
-func (s *Station) untilDue() time.Duration {
-	if d := s.nextDuty(); d != nil && s.flight == nil {
-		return max(0, d.next.Sub(s.wall()), time.Until(s.settledAt))
-	}
-	return farAway
-}
-
-// startDue starts the next duty if it is due and the receiver is free.
-func (s *Station) startDue(ctx, disk context.Context) {
-	if s.flight != nil || ctx.Err() != nil || time.Now().Before(s.settledAt) {
-		return
-	}
-	now := s.wall()
-	for _, d := range s.duties {
-		// The clock went back. Waiting for it to catch up could take years.
-		if d.next.Sub(now) > d.Cadence {
-			d.next = now
-		}
-	}
-	d := s.nextDuty()
-	if d == nil || d.next.After(now) {
-		return
-	}
-	// Slots stay on their grid. Run the latest one and count the others: a station that
-	// was away for a week must not observe a week's worth at once.
-	slot := journal.Slot{Duty: d.Duty, Missed: int64(now.Sub(d.next) / d.Cadence), MissedReason: "receiver_busy"}
-	if d.next.Before(s.offlineUntil) {
-		slot.MissedReason = "station_offline"
-	}
-	slot.ScheduledFor = d.next.Add(time.Duration(slot.Missed) * d.Cadence)
-	slot.Next = slot.ScheduledFor.Add(d.Cadence)
-	d.next = slot.Next
-
-	id, err := s.journal.StartJob(disk, now, slot)
-	if err != nil {
-		// Without a journal there is no point in observing. Try again at the next slot.
-		s.evidenceWritten(fmt.Errorf("start job: %w", err))
-		return
-	}
-	s.flight = &flight{
-		jobID: id, duty: d, started: now, mono: time.Now(),
-		overdue: time.NewTimer(d.profile.MaxDuration + receiverGrace),
-	}
-	s.update(func(l *liveState) { l.receiver.ActiveJobID = id })
-	go func() {
-		attempt, cancel := context.WithTimeout(ctx, d.profile.MaxDuration)
-		defer cancel()
-		e, err := s.opts.Receiver.Observe(attempt, receiver.Request{JobID: id, Profile: d.profile})
-		s.results <- result{e, err, errors.Is(attempt.Err(), context.DeadlineExceeded)}
-	}()
 }
 
 // land records how the observation in flight ended.
@@ -103,6 +42,13 @@ func (s *Station) land(ctx context.Context, r result) {
 		s.log.Warn("receiver returned long after its deadline, result ignored", "job", f.jobID)
 		return
 	}
+	if f.stopping != "" {
+		// Whatever it returned came after the permission ended, so it is not looked at.
+		if err := s.journal.Stopped(ctx, s.wall(), f.jobID, f.stopping); err != nil {
+			s.evidenceWritten(fmt.Errorf("record the end of a stopped job: %w", err))
+		}
+		return
+	}
 	if r.err != nil {
 		s.fault(ctx, f, classify(r))
 		return
@@ -110,7 +56,7 @@ func (s *Station) land(ctx context.Context, r result) {
 	now := s.wall()
 	if err := s.checkEvidence(f, r.evidence, now); err != nil {
 		s.log.Error("evidence rejected", "job", f.jobID, "err", err)
-		if err := s.journal.Reject(ctx, now, f.jobID, f.duty.ID, err.Error()); err != nil {
+		if err := s.journal.Reject(ctx, now, f.jobID, err.Error()); err != nil {
 			s.evidenceWritten(fmt.Errorf("record rejected evidence: %w", err))
 		}
 		return
@@ -121,7 +67,7 @@ func (s *Station) land(ctx context.Context, r result) {
 		}
 		l.receiver = api.Receiver{State: "ok", SinceMS: l.receiver.SinceMS, Serial: r.evidence.HardwareSerial}
 	})
-	err := s.journal.Record(ctx, now, s.opts.Config.StationID, f.jobID, f.duty.ID, f.duty.profile, evidence.ProfileDefault, r.evidence)
+	err := s.journal.Record(ctx, now, s.opts.Config.StationID, f.jobID, f.dutyID, f.profile, f.source, r.evidence)
 	s.evidenceWritten(err)
 	if err != nil {
 		if err := s.journal.Abandon(ctx, now, f.jobID, err.Error()); err != nil {
@@ -130,13 +76,13 @@ func (s *Station) land(ctx context.Context, r result) {
 	}
 }
 
-// giveUp fails an observation whose receiver ignored its deadline. The receiver still
+// giveUp fails an observation whose receiver ignored its deadline or a stop. The receiver still
 // counts as busy, because it is: nothing else may start until it returns.
 func (s *Station) giveUp(ctx context.Context) {
 	s.flight.abandoned = true
 	s.fault(ctx, s.flight, &evidence.Fault{
 		Kind: evidence.HardwareFault, Reason: evidence.ReasonUnresponsive,
-		Detail: "receiver did not return after its deadline",
+		Detail: "receiver did not return after its deadline or after it was told to stop",
 	})
 }
 
@@ -153,7 +99,7 @@ func (s *Station) fault(ctx context.Context, f *flight, fault *evidence.Fault) {
 		}
 		r.State, r.Reason, r.Detail = state, fault.Reason, fault.Detail
 	})
-	if err := s.journal.Fail(ctx, s.wall(), f.started, f.jobID, f.duty.ID, fault); err != nil {
+	if err := s.journal.Fail(ctx, s.wall(), f.started, f.jobID, f.stopping != "", fault); err != nil {
 		s.evidenceWritten(fmt.Errorf("record fault: %w", err))
 	}
 }

@@ -31,7 +31,7 @@ services:
     tmpfs:
       - /run/aetherrf:mode=0750
       - /tmp
-    network_mode: none # WP2 adds the authenticated API port.
+    network_mode: none # compose.network.yaml opens the API port, if you want it.
     logging:
       driver: json-file
       options: { max-size: 10m, max-file: "3" }

@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/coverage"
 )
 
@@ -95,6 +96,7 @@ type Event struct {
 	ObservationID string
 	DutyID        string
 	Data          json.RawMessage
+	Who           authority.Attribution
 }
 
 // ErrBadCursor means a cursor is not one that any station issued.
@@ -131,9 +133,9 @@ func parseCursor(s string) (journal string, seq int64, err error) {
 	return parts[1], seq, nil
 }
 
-// Events returns the events after a cursor, oldest first, the cursor to continue from,
+// Events returns the events a caller may see after a cursor, oldest first, the cursor to continue from,
 // and whether there are more. An empty cursor means from the oldest retained event.
-func (r *Reader) Events(ctx context.Context, after string, limit int) ([]Event, string, bool, error) {
+func (r *Reader) Events(ctx context.Context, caller authority.Principal, after string, limit int) ([]Event, string, bool, error) {
 	// One transaction, so that retention cannot run between the check and the read.
 	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
@@ -161,12 +163,19 @@ func (r *Reader) Events(ctx context.Context, after string, limit int) ([]Event, 
 			return nil, "", false, &CursorGapError{Missed: pruned - seq, Oldest: r.cursor(pruned)}
 		}
 	}
-	events, more, err := list(ctx, tx, `SELECT seq, type, occurred_at, COALESCE(job_id, ''), COALESCE(observation_id, ''), COALESCE(duty_id, ''), data
-		FROM events WHERE seq > ? ORDER BY seq LIMIT ?`, []any{seq}, limit, func(rows *sql.Rows) (Event, error) {
+	// Evidence and station events are for every observer. What other callers do is not.
+	seen, args := seenBy(caller)
+	events, more, err := list(ctx, tx, `SELECT seq, type, occurred_at, COALESCE(job_id, ''), COALESCE(observation_id, ''), COALESCE(duty_id, ''), data, `+whoColumns+`
+		FROM events WHERE seq > ? AND (substr(type, 1, instr(type, '.')) NOT IN ('job.', 'grant.', 'client.') OR `+seen+`)
+		ORDER BY seq LIMIT ?`, append([]any{seq}, args...), limit, func(rows *sql.Rows) (Event, error) {
 		var e Event
 		var data string
 		var n int64
-		err := rows.Scan(&n, &e.Type, &e.OccurredAt, &e.JobID, &e.ObservationID, &e.DutyID, &data)
+		err := rows.Scan(&n, &e.Type, &e.OccurredAt, &e.JobID, &e.ObservationID, &e.DutyID, &data,
+			&e.Who.ClientID, &e.Who.GrantID, &e.Who.AgentID, &e.Who.TeamID, &e.Who.RunID)
+		if !caller.Sees(e.Who) {
+			e.Who = authority.Attribution{}
+		}
 		e.Cursor, e.Data = r.cursor(n), json.RawMessage(data)
 		return e, err
 	})

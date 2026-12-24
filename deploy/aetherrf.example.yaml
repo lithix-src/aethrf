@@ -13,6 +13,13 @@ retention:
   observations: 365d         # summaries, provenance and coverage
   events: 90d                # clients that stay away longer get an explicit gap
 
+# No network port is open unless you uncomment this. See docs/CLIENTS.md.
+# network:
+#   listen: 127.0.0.1:8437
+
+policy:
+  allow_manual_overrides: false # true lets clients with override_rf_params change gains
+
 profiles:
   - id: fm_baseline
     title: FM broadcast baseline

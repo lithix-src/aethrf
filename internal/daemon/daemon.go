@@ -1,4 +1,5 @@
-// Package daemon runs a station as a long-lived process with its owner socket.
+// Package daemon runs a station as a long-lived process with its owner socket and,
+// if configured, a network port.
 package daemon
 
 import (
@@ -6,10 +7,11 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log/slog"
 	"net"
-	"net/http"
 	"os"
 	"path/filepath"
+	"sync"
 	"syscall"
 	"time"
 
@@ -32,26 +34,30 @@ func Run(ctx context.Context, opts station.Options) (err error) {
 	if err != nil {
 		return fmt.Errorf("owner socket: %w", err)
 	}
-	srv := &http.Server{
-		Handler: st.Handler(), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
-		WriteTimeout: 30 * time.Second, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 16 << 10,
+	log := opts.Logger
+	if log == nil {
+		log = slog.Default()
 	}
-	ctx, cancel := context.WithCancel(ctx)
+	// The servers outlive the station by a moment, so that it can answer until it stops.
+	serving, stopServing := context.WithCancel(context.WithoutCancel(ctx))
+	defer stopServing()
+	running, cancel := context.WithCancel(ctx)
 	defer cancel()
-	served := make(chan error, 1)
-	go func() {
-		served <- srv.Serve(ln)
+	var servers sync.WaitGroup
+	var socketErr error
+	servers.Go(func() {
+		socketErr = serveUntil(serving, newServer(st.Handler(), log), ln)
 		cancel()
-	}()
-
-	runErr := st.Run(ctx)
-	drain, stop := context.WithTimeout(context.WithoutCancel(ctx), drainTime)
-	defer stop()
-	if srv.Shutdown(drain) != nil {
-		_ = srv.Close()
+	})
+	if n := opts.Config.Network; n.Listen != "" {
+		servers.Go(func() { serveNetwork(serving, n, st.NetworkHandler(), log) })
 	}
-	if err := <-served; !errors.Is(err, http.ErrServerClosed) {
-		runErr = errors.Join(runErr, fmt.Errorf("owner socket: %w", err))
+
+	runErr := st.Run(running)
+	stopServing()
+	servers.Wait()
+	if socketErr != nil {
+		runErr = errors.Join(runErr, fmt.Errorf("owner socket: %w", socketErr))
 	}
 	return runErr
 }

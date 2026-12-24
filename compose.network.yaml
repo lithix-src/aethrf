@@ -1,0 +1,14 @@
+# Opt-in: publishes the API on this computer's loopback, port 8437. Every call needs a
+# login. Turn it on in .env, then run `task up`:
+#   COMPOSE_FILE=compose.yaml:compose.network.yaml
+# See docs/CLIENTS.md, and docs/DEPLOYMENT.md for access from other machines.
+services:
+  station:
+    network_mode: bridge
+    ports:
+      - "127.0.0.1:8437:8437"
+    environment:
+      # Inside the container the port has to be open to Docker's bridge. Only the line
+      # above decides who can reach it from outside, and it says: this computer.
+      AETHERRF_LISTEN: 0.0.0.0:8437
+      AETHERRF_ALLOW_PLAINTEXT: "true"

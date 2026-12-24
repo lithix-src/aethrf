@@ -16,6 +16,7 @@ import (
 
 type operation struct {
 	method, path, tier, pkg string
+	scope                   string // Set if an owner may delegate this admin operation.
 	op                      *v3.Operation
 }
 
@@ -40,8 +41,12 @@ func operations(t *testing.T) []operation {
 				}
 				return node.Value
 			}
+			scope := ""
+			if node, ok := op.Extensions.Get("x-aetherrf-scope"); ok {
+				scope = node.Value
+			}
 			out = append(out, operation{
-				method: strings.ToUpper(method), path: path, op: op,
+				scope: scope, method: strings.ToUpper(method), path: path, op: op,
 				tier: ext("x-aetherrf-tier"), pkg: ext("x-aetherrf-package"),
 			})
 		}

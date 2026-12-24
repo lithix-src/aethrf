@@ -26,7 +26,34 @@ then `AETHERRF_CONFIG`, then `/etc/aetherrf/aetherrf.yaml`. Changes take effect 
 Durations are written like `30s`, `5m`, `36h` or `90d`.
 
 These environment variables override the file: `AETHERRF_STATION_ID`, `AETHERRF_MODE`,
-`AETHERRF_DATA_DIR`, `AETHERRF_SOCKET`, `AETHERRF_LOG_LEVEL`.
+`AETHERRF_DATA_DIR`, `AETHERRF_SOCKET`, `AETHERRF_LOG_LEVEL`, `AETHERRF_LISTEN`,
+`AETHERRF_ALLOW_PLAINTEXT`.
+
+## Network
+
+No port is open unless `listen` is set. Every call but the health check then needs a
+login: see [Connecting clients](CLIENTS.md).
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `network.listen` | none | Address and port, such as `127.0.0.1:8437` |
+| `network.tls_cert`, `network.tls_key` | none | Absolute paths of PEM files. Required for any address that other machines can reach. Read when the port opens, so restart after renewing them |
+| `network.allow_plaintext` | `false` | Accepts such an address without TLS. Only for a port that something else protects, because credentials can be read on the way |
+
+```yaml
+network:
+  listen: 0.0.0.0:8437
+  tls_cert: /etc/aetherrf/tls/cert.pem
+  tls_key: /etc/aetherrf/tls/key.pem
+```
+
+If the port cannot open, the station logs why, keeps trying and keeps observing.
+
+## Policy
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `policy.allow_manual_overrides` | `false` | Lets clients and agents that hold `override_rf_params` change gains or bin width for one job. The owner always can |
 
 ## Retention
 
@@ -37,7 +64,12 @@ These environment variables override the file: `AETHERRF_STATION_ID`, `AETHERRF_
 | `retention.events` | `90d` | Events. A client that was away longer is told how many it missed |
 | `retention.interval` | `1h` | How often this runs |
 
+Grants that have ended and idempotency keys go with the jobs they belong to.
+
 Removed time reads as `no_record`, never as `idle`.
+
+The owner can also change the first three over the API. That lasts until you next edit
+`retention` in this file: the latest change wins.
 
 A spectrum takes one byte per bin. The two example duties, 200 and 1,000 bins every
 5 minutes, produce about 350 KB of spectra a day, plus some overhead per record.
@@ -84,3 +116,6 @@ two are due together, the one listed first goes first. After an outage a duty ru
 and reports how many slots it missed.
 
 Removing or renaming a duty retires the old one. Its history stays.
+
+Duties can also be added over the API (`PUT /v1/admin/duties/{id}`). The API cannot change
+the ones in this file. If you remove the profile that an API duty uses, it is retired.

@@ -7,11 +7,12 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | Package | Responsibility | Must not |
 | --- | --- | --- |
 | `cmd/aetherrf` | Parse arguments, pick a receiver, start the daemon | Hold logic |
-| `internal/daemon` | Owner socket, start and stop order | Know about schedules |
-| `internal/station` | Schedule, clock checks, recovery, judging evidence | Speak SQL or HTTP |
+| `internal/daemon` | Owner socket, optional network port, start and stop order | Know about schedules |
+| `internal/authority` | Who may do what, and credentials; pure | Do I/O |
+| `internal/station` | Schedule, queue, admission, stopping, clock checks, judging evidence | Speak SQL or HTTP |
 | `internal/receiver` | The only path to hardware, and the only package that may start a process | Invent data |
 | `internal/journal` | All SQL. One writer, and a separate read-only `Reader` | Decide policy |
-| `internal/api` | The HTTP contract over `Reader` and a status snapshot | Import the receiver or station |
+| `internal/api` | The HTTP contract. Reads use `Reader` and a status snapshot; changes go through `Control` | Import the receiver or station |
 | `internal/coverage` | Turn overlapping facts into one timeline; pure | Do I/O |
 | `internal/profile` | Typed profiles and HackRF limits | |
 | `internal/evidence` | What a receiver may report: evidence or a fault | |
@@ -26,9 +27,36 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 journal write. The receiver runs in a second goroutine and returns its result on a
 channel. So there is never more than one observation at a time, and two writes never race.
 
+An API call that changes something is a command sent to that goroutine
+(`station.do`). There the caller's credential is checked a second time, so a permission
+that ended a moment ago cannot slip through. Reads never enter the loop.
+
+## Who is asking
+
+`daemon` serves two handlers with the same operations. The owner's socket treats every
+caller as the owner. The network port looks up the SHA-256 hash of the bearer credential
+in the journal. Each route names the one action it needs, and
+`authority.Principal.May` answers. What depends on the request, such as the profile, is
+decided in the station. The [authority matrix](specs/AUTH_MATRIX.md) is tested for every
+operation and kind of caller in `tests/contract`.
+
+## Waiting and stopping
+
+The queue is the `queued` rows of the `jobs` table. The station keeps a copy and reads it
+again after each change, so the journal is the only truth.
+
+Whoever has waited longest goes first: a duty since its slot, a job since its request.
+[The contract](specs/CONTRACT.md#jobs) has the details.
+
+Withdrawing a permission is one transaction: the permission ends, waiting jobs become
+`cancelled`, and a running one becomes `stopping`. Then the station cancels the receiver's
+context. From that point the result is ignored, whatever it is. A receiver that does not
+return within 5 s is reported as `unresponsive`. An emergency stop reverses the order: it
+stops the receiver first, so that a broken disk cannot prevent it.
+
 ## The life of an observation
 
-1. A duty is due and the receiver is free. The earliest due duty wins, then config order.
+1. A duty is due or a job is waiting, and the receiver is free.
 2. The job is written as `running` **before** the receiver starts. A crash from here on
    leaves a visible interrupted job.
 3. The receiver works under the profile's `max_duration`.
@@ -65,5 +93,5 @@ rejects simulated rows in a live journal and any edit to evidence, through trigg
 Add the next numbered file in `internal/journal/migrations`. Never edit one that has been
 merged. A station refuses to open a journal that is newer than itself.
 
-Related: the [contract](specs/CONTRACT.md), the [hardware adapter](specs/HARDWARE_ADAPTER.md)
+Related: [connecting clients](CLIENTS.md), the [contract](specs/CONTRACT.md), the [hardware adapter](specs/HARDWARE_ADAPTER.md)
 and the [scenarios](specs/SCENARIOS.md).

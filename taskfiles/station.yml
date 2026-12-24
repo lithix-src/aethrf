@@ -19,6 +19,14 @@ tasks:
     desc: Print the station's status
     cmd: docker compose exec station aetherrf status
 
+  hold:
+    desc: "Emergency stop: stop the receiver and keep it stopped, also after a restart"
+    cmd: docker compose exec station aetherrf hold
+
+  release:
+    desc: End the emergency stop
+    cmd: docker compose exec station aetherrf release
+
   logs:
     desc: Follow the log
     cmd: docker compose logs --follow --tail 100 station

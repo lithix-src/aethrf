@@ -64,6 +64,7 @@ Problem:
         - declined
         - budget_exhausted
         - internal
+        - shutting_down
         - not_implemented
     detail: { type: string }
     reason: { type: string }

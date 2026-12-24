@@ -179,3 +179,16 @@ func (w *World) SQL(stmt string, args ...any) error {
 	_, err = db.Exec(stmt, args...)
 	return err
 }
+
+// Dump returns the raw bytes of the journal and its write-ahead log.
+func (w *World) Dump() (string, error) {
+	var out []byte
+	for _, suffix := range []string{"", "-wal"} {
+		b, err := os.ReadFile(w.JournalPath() + suffix)
+		if err != nil {
+			return "", err
+		}
+		out = append(out, b...)
+	}
+	return string(out), nil
+}

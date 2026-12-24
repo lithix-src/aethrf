@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/coverage"
 	"github.com/lithix-src/aetherrf/internal/evidence"
@@ -25,7 +26,7 @@ func (j *Journal) SyncDuties(ctx context.Context, now time.Time, cfg []config.Du
 		keep := map[string]bool{}
 		for _, d := range cfg {
 			keep[d.ID] = true
-			next, err := w.syncDuty(d)
+			next, err := w.syncDuty(d, "config", configFile)
 			if err != nil {
 				return err
 			}
@@ -49,7 +50,7 @@ func (j *Journal) SyncDuties(ctx context.Context, now time.Time, cfg []config.Du
 			if err := w.exec(`UPDATE duties SET state = 'retired' WHERE id = ?`, d.ID); err != nil {
 				return err
 			}
-			if err := w.dutyEvent("duty.retired", d); err != nil {
+			if err := w.dutyEvent("duty.retired", d, configFile); err != nil {
 				return err
 			}
 		}
@@ -58,22 +59,26 @@ func (j *Journal) SyncDuties(ctx context.Context, now time.Time, cfg []config.Du
 	return due, err
 }
 
-func (w writer) dutyEvent(kind string, d config.Duty) error {
-	return w.event(kind, ref{duty: d.ID}, map[string]any{"profile_id": d.ProfileID, "cadence_seconds": d.Cadence.Seconds()})
+// configFile attributes a change to nobody: it came from the config file.
+var configFile = authority.Attribution{}
+
+func (w writer) dutyEvent(kind string, d config.Duty, by authority.Attribution) error {
+	return w.event(kind, ref{duty: d.ID, who: by}, map[string]any{"profile_id": d.ProfileID, "cadence_seconds": d.Cadence.Seconds()})
 }
 
-func (w writer) syncDuty(d config.Duty) (int64, error) {
+// syncDuty makes a duty active as d describes it, owned by the config or by the API.
+func (w writer) syncDuty(d config.Duty, owner string, by authority.Attribution) (int64, error) {
 	var profileID, state, source string
 	var cadence, next int64
 	err := w.tx.QueryRowContext(w.ctx, `SELECT profile_id, cadence_ms, state, source, next_due_at FROM duties WHERE id = ?`, d.ID).
 		Scan(&profileID, &cadence, &state, &source, &next)
 	if errors.Is(err, sql.ErrNoRows) {
-		err := w.exec(`INSERT INTO duties (id, profile_id, cadence_ms, source, state, next_due_at) VALUES (?, ?, ?, 'config', 'active', ?)`,
-			d.ID, d.ProfileID, d.Cadence.Milliseconds(), w.now)
+		err := w.exec(`INSERT INTO duties (id, profile_id, cadence_ms, source, state, next_due_at) VALUES (?, ?, ?, ?, 'active', ?)`,
+			d.ID, d.ProfileID, d.Cadence.Milliseconds(), owner, w.now)
 		if err != nil {
 			return 0, err
 		}
-		return w.now, w.dutyEvent("duty.registered", d)
+		return w.now, w.dutyEvent("duty.registered", d, by)
 	}
 	if err != nil {
 		return 0, err
@@ -81,15 +86,15 @@ func (w writer) syncDuty(d config.Duty) (int64, error) {
 	if state == "retired" {
 		next = w.now // Coming back is a fresh start, not a run of missed slots.
 	}
-	if profileID == d.ProfileID && cadence == d.Cadence.Milliseconds() && state == "active" && source == "config" {
+	if profileID == d.ProfileID && cadence == d.Cadence.Milliseconds() && state == "active" && source == owner {
 		return next, nil
 	}
-	err = w.exec(`UPDATE duties SET profile_id = ?, cadence_ms = ?, source = 'config', state = 'active', next_due_at = ? WHERE id = ?`,
-		d.ProfileID, d.Cadence.Milliseconds(), next, d.ID)
+	err = w.exec(`UPDATE duties SET profile_id = ?, cadence_ms = ?, source = ?, state = 'active', next_due_at = ? WHERE id = ?`,
+		d.ProfileID, d.Cadence.Milliseconds(), owner, next, d.ID)
 	if err != nil {
 		return 0, err
 	}
-	return next, w.dutyEvent("duty.updated", d)
+	return next, w.dutyEvent("duty.updated", d, by)
 }
 
 // Slot is one run of a standing duty.
@@ -101,12 +106,18 @@ type Slot struct {
 	MissedReason string
 }
 
-// StartJob records that the receiver is about to be used, before it is.
+// closeLeftovers ends a job that a failed write left open. Only one can be running, so
+// whatever still says so when the next one starts is not.
+func (w writer) closeLeftovers() error {
+	return w.exec(`UPDATE jobs SET state = CASE state WHEN 'stopping' THEN 'cancelled' ELSE 'failed' END,
+		reason = COALESCE(reason, 'journal_write_failed'), ended_at = MAX(started_at, ?) WHERE state IN ('running', 'stopping')`, w.now)
+}
+
+// StartJob records that the receiver is about to be used for a duty, before it is.
 func (j *Journal) StartJob(ctx context.Context, now time.Time, s Slot) (string, error) {
 	id := newID("job")
 	err := j.write(ctx, now, func(w writer) error {
-		// Only a failed write can leave an older job running. Never leave it that way.
-		if err := w.exec(`UPDATE jobs SET state = 'failed', reason = 'journal_write_failed', ended_at = MAX(started_at, ?) WHERE state = 'running'`, w.now); err != nil {
+		if err := w.closeLeftovers(); err != nil {
 			return err
 		}
 		if s.Missed > 0 {
@@ -177,7 +188,11 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 		if err := w.exec(`UPDATE duties SET last_observed_at = ? WHERE id = ?`, end, dutyID); err != nil {
 			return err
 		}
-		about := ref{job: jobID, observation: id, duty: dutyID}
+		about, err := w.jobRef(jobID)
+		if err != nil {
+			return err
+		}
+		about.observation = id
 		n, err := w.changed(closeFaultSQL, start)
 		if err != nil {
 			return err
@@ -196,14 +211,23 @@ const closeFaultSQL = `UPDATE coverage_intervals SET ended_at = MAX(started_at, 
 func (w writer) closeFault(at int64) error { return w.exec(closeFaultSQL, at) }
 
 // Fail ends a job with a receiver fault. The fault begins at since, the start of the
-// failed attempt. An identical fault that is already open simply continues.
-func (j *Journal) Fail(ctx context.Context, now, since time.Time, jobID, dutyID string, f *evidence.Fault) error {
+// failed attempt. An identical fault that is already open simply continues. A job that
+// was told to stop ends as cancelled: the fault is the receiver's, not the job's.
+func (j *Journal) Fail(ctx context.Context, now, since time.Time, jobID string, stopped bool, f *evidence.Fault) error {
 	return j.write(ctx, now, func(w writer) error {
-		if err := w.endJob(jobID, f.Reason, f.Detail); err != nil {
+		end := func() error { return w.endJob(jobID, f.Reason, f.Detail) }
+		if stopped {
+			end = func() error { return w.endStopped(jobID, "", f.Detail) }
+		}
+		if err := end(); err != nil {
+			return err
+		}
+		about, err := w.jobRef(jobID)
+		if err != nil {
 			return err
 		}
 		var same int
-		err := w.tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM coverage_intervals WHERE ended_at IS NULL AND state = ? AND reason = ?`, f.Kind, f.Reason).Scan(&same)
+		err = w.tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM coverage_intervals WHERE ended_at IS NULL AND state = ? AND reason = ?`, f.Kind, f.Reason).Scan(&same)
 		if err != nil || same > 0 {
 			return err
 		}
@@ -215,22 +239,35 @@ func (j *Journal) Fail(ctx context.Context, now, since time.Time, jobID, dutyID 
 		if err != nil {
 			return err
 		}
-		return w.event("receiver.fault", ref{job: jobID, duty: dutyID}, map[string]any{"state": f.Kind, "reason": f.Reason, "detail": f.Detail})
+		return w.event("receiver.fault", about, map[string]any{"state": f.Kind, "reason": f.Reason, "detail": f.Detail})
 	})
 }
 
+// endJob fails a job. Whoever commissioned it gets an event; a duty has its own.
 func (w writer) endJob(id, reason, detail string) error {
-	return w.exec(`UPDATE jobs SET state = 'failed', reason = ?, detail = ?, ended_at = MAX(started_at, ?) WHERE id = ?`, reason, null(detail), w.now, id)
+	err := w.exec(`UPDATE jobs SET state = 'failed', reason = ?, detail = ?, ended_at = MAX(started_at, ?) WHERE id = ?`, reason, null(detail), w.now, id)
+	if err != nil {
+		return err
+	}
+	about, err := w.jobRef(id)
+	if err != nil || about.duty != "" {
+		return err
+	}
+	return w.event("job.failed", about, map[string]any{"reason": reason})
 }
 
 // Reject ends a job whose evidence is inconsistent. Nothing of the evidence is kept,
 // and the receiver is not blamed.
-func (j *Journal) Reject(ctx context.Context, now time.Time, jobID, dutyID, detail string) error {
+func (j *Journal) Reject(ctx context.Context, now time.Time, jobID, detail string) error {
 	return j.write(ctx, now, func(w writer) error {
 		if err := w.endJob(jobID, "invalid_evidence", detail); err != nil {
 			return err
 		}
-		return w.event("observation.rejected", ref{job: jobID, duty: dutyID}, map[string]any{"detail": detail})
+		about, err := w.jobRef(jobID)
+		if err != nil {
+			return err
+		}
+		return w.event("observation.rejected", about, map[string]any{"detail": detail})
 	})
 }
 

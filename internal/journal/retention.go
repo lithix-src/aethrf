@@ -62,6 +62,23 @@ func (j *Journal) Prune(ctx context.Context, now time.Time, keep config.Retentio
 		}
 	}
 
+	// Permissions that ended, and then the keys that created things now gone.
+	err = batches("grants", func(w writer) (int64, error) {
+		return w.changed(`DELETE FROM grants WHERE id IN (SELECT id FROM grants AS g WHERE (revoked_at < ?1 OR expires_at < ?1)
+			AND NOT EXISTS (SELECT 1 FROM jobs WHERE grant_id = g.id AND state IN ('queued', 'running', 'stopping')) LIMIT ?2)`, cut, pruneBatch)
+	})
+	if err != nil {
+		return err
+	}
+	err = batches("idempotency_keys", func(w writer) (int64, error) {
+		return w.changed(`DELETE FROM idempotency_keys WHERE rowid IN (SELECT rowid FROM idempotency_keys AS k WHERE created_at < ?
+			AND NOT EXISTS (SELECT 1 FROM jobs WHERE id = k.resource_id)
+			AND NOT EXISTS (SELECT 1 FROM grants WHERE id = k.resource_id) LIMIT ?)`, cut, pruneBatch)
+	})
+	if err != nil {
+		return err
+	}
+
 	// Events go strictly from the front, even if the clock once went back, so that one
 	// number describes everything that is gone.
 	cut = now.Add(-keep.Events).UnixMilli()

@@ -21,6 +21,7 @@ import (
 
 	_ "modernc.org/sqlite" // Pure Go driver, so the station cross-compiles without cgo.
 
+	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 )
 
@@ -180,16 +181,21 @@ func (w writer) changed(stmt string, args ...any) (int64, error) {
 	return res.RowsAffected()
 }
 
-// ref names what an event is about.
-type ref struct{ job, observation, duty string }
+// ref names what an event is about, and on whose behalf it happened.
+type ref struct {
+	job, observation, duty string
+	who                    authority.Attribution
+}
 
 func (w writer) event(kind string, about ref, data map[string]any) error {
 	raw, err := json.Marshal(data)
 	if err != nil {
 		return err
 	}
-	return w.exec(`INSERT INTO events (type, occurred_at, job_id, observation_id, duty_id, data) VALUES (?, ?, ?, ?, ?, ?)`,
-		kind, w.now, null(about.job), null(about.observation), null(about.duty), string(raw))
+	return w.exec(`INSERT INTO events (type, occurred_at, job_id, observation_id, duty_id, client_id, grant_id, agent_id, team_id, run_id, data)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		kind, w.now, null(about.job), null(about.observation), null(about.duty), null(about.who.ClientID), null(about.who.GrantID),
+		null(about.who.AgentID), null(about.who.TeamID), null(about.who.RunID), string(raw))
 }
 
 func null(s string) any {
