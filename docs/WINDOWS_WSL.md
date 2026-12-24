@@ -61,8 +61,12 @@ While WSL has the HackRF, Windows programs cannot use it. `usbipd detach --hardw
 
 All WSL distributions share one Linux kernel. So a HackRF that is attached to one of them
 is also in `/dev/bus/usb` of the distribution where Rancher Desktop runs its engine, and the
-container gets it from there. That follows from the documentation and source code of WSL and
-Rancher Desktop. **It has not been tried yet**, and `task usb:check` is the test.
+container gets it from there.
+
+On 2026-12-24 a station on Windows with WSL 2 and Rancher Desktop recorded a real sweep this
+way. **Not tried yet:** a replug while the station runs, a restart of Windows or Rancher
+Desktop, and Docker Engine inside WSL. What this page says about those follows from the
+documentation and source code of WSL and Rancher Desktop.
 
 ## What usbipd tells you
 

@@ -10,9 +10,22 @@ the [README](README.md).
   retries, cancellation, revocation, emergency stop, API-managed duties and retention.
 - [Work package 3](docs/plans/WP3.md): the `hackrf_sweep` receiver with pre-flight checks,
   device identity, simulation mode, diffs, scan estimates, many spectra in one call,
-  hardware defaults, and a container that Rancher Desktop should be able to restart.
+  hardware defaults, and a container made for Rancher Desktop as well.
 
 ## Verified
+
+### With a radio
+
+Windows with WSL 2 and Rancher Desktop, HackRF One, firmware 2026.01.3, commit `1ed10b4`,
+2026-12-24. The owner ran `task up` and sent the output of `task status` 26 seconds after the
+station started: mode `hackrf`, receiver `ok`, journal `ok`, and the board's own serial
+remembered as the expected one.
+
+The station says that only after a complete sweep was accepted and written to the journal.
+So the container reached the board, and at least one real sweep was stored. The output does
+not show which of the two example duties it was, or what was measured.
+
+### Without a radio
 
 On Linux x86-64, 2026-12-24.
 
@@ -48,19 +61,18 @@ caught. It now goes through `testkit.Receiver.Connect`, and what it asserts is t
 
 ## Not verified
 
-- **No HackRF was attached to any machine used here.** No signal has been measured.
-- **Rancher Desktop and WSL.** The design follows their documentation and source code.
-  [What to run there](docs/WINDOWS_WSL.md#each-time).
+- **Whether the measurements are right.** No spectrum from the radio has been looked at yet.
+- **Faults on a real board:** unplugging, replugging, a busy board, a different board.
+- **Restarting** Rancher Desktop, WSL or Windows with the board attached.
+- `task usb:check` with a board: its output was not sent.
 - The ARM64 image, TLS on the network port in an automated test, and the systemd unit.
 
-## Try it with a radio
+## Still to try with a radio
 
-1. Attach the HackRF, then `task down`, `task usb:check`, `task up`, `task status`.
-2. Leave it for two duties (5 minutes), then look for `observation.recorded` events.
-3. Compare `fm_baseline` with a strong local FM station: the peak should be at its frequency.
-4. Unplug during a scan. Expect one `receiver.fault` and a `hardware_fault` gap. Plug it in
+1. Compare `fm_baseline` with a strong local FM station: the peak should be at its frequency.
+2. Unplug during a scan. Expect one `receiver.fault` and a `hardware_fault` gap. Plug it in
    and attach it again. Expect `receiver.recovered`.
-5. Restart Rancher Desktop with the board attached. The station should come back by itself.
+3. Restart Rancher Desktop with the board attached. The station should come back by itself.
 
 Keep the amplifier and the bias-tee off unless you know what is on the antenna port.
 

@@ -67,7 +67,8 @@ seam is listed by `/v1/capabilities` as `available: false`, and config refuses i
 Read from the upstream source (`greatscottgadgets/hackrf`, tag `v2026.01.3`, 2026-12-24).
 What the programs print and how they exit was also checked by running Ubuntu's build of
 them against a stand-in for `libhackrf`, in [`tests/hackrf-tools`](../../tests/hackrf-tools/capture.sh).
-None of this has been checked on hardware here.
+A sweep with a HackRF One has worked with firmware and tools 2026.01.3
+([handoff](../../HANDOFF.md#verified)), but the facts below were not checked one by one on it.
 
 - Sample rate is fixed at 20 MS/s and the baseband filter at 15 MHz. The sample rate
   and filter control in the UI spec therefore cannot apply to a sweep. It applies to
