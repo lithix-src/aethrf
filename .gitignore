@@ -6,3 +6,6 @@ backups/
 *.db
 *.db-*
 *.sock
+node_modules/
+tests/ui/.build/
+tests/ui/test-results/

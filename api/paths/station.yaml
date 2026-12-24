@@ -30,6 +30,21 @@ station:
             schema: { $ref: "../schemas/station.yaml#/Station" }
       default: { $ref: "./shared.yaml#/Problem" }
 
+me:
+  get:
+    operationId: getMe
+    summary: Who the station takes the caller for, and what that allows
+    tags: [station]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP4
+    responses:
+      "200":
+        description: The caller
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jobs.yaml#/Me" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
 capabilities:
   get:
     operationId: getCapabilities

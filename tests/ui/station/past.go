@@ -1,0 +1,129 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"math"
+	"math/rand/v2"
+	"slices"
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/receiver"
+	"github.com/lithix-src/aetherrf/internal/testkit"
+)
+
+const floor, offset, scale = -74.0, -110.0, 0.5
+
+// signal is a made-up transmitter. It is on from its first hour before now.
+type signal struct{ mhz, width, db, sinceHours float64 }
+
+var signals = []signal{
+	{88.5, 0.10, -52, 99}, {90.3, 0.09, -58, 99}, {92.5, 0.10, -44, 99}, {94.9, 0.12, -38, 99}, {96.5, 0.09, -55, 99},
+	{98.5, 0.10, -43, 6}, {100.7, 0.10, -48, 99}, {103.7, 0.12, -40, 99}, {106.1, 0.10, -56, 99}, {107.7, 0.10, -50, 99},
+	{433.9, 0.12, -57, 99}, {434.4, 0.06, -63, 99},
+}
+
+// measure makes up one sweep for a moment that lies age before now.
+func measure(mode evidence.Mode, sw profile.Sweep, at time.Time, age, took time.Duration) evidence.Evidence {
+	rng := rand.New(rand.NewPCG(uint64(at.UnixNano()), 7)) //nolint:gosec // Test data.
+	data := make([]byte, (sw.StopHz-sw.StartHz)/sw.BinWidthHz)
+	levels := make([]float64, len(data))
+	gain := float64(sw.Gains.LNAGainDB-16+sw.Gains.VGAGainDB-20) * 0.6
+	for i := range data {
+		mhz := (float64(sw.StartHz) + (float64(i)+0.5)*float64(sw.BinWidthHz)) / 1e6
+		db := floor + rng.NormFloat64()*1.4
+		for _, s := range signals {
+			if age.Hours() <= s.sinceHours {
+				db = max(db, s.db-6*math.Pow((mhz-s.mhz)/s.width, 2)+rng.NormFloat64())
+			}
+		}
+		code := min(254, max(0, math.Round((db+gain-offset)/scale)))
+		data[i], levels[i] = byte(code), offset+scale*code
+	}
+	peak := 0
+	for i := range levels {
+		if levels[i] > levels[peak] {
+			peak = i
+		}
+	}
+	sorted := slices.Sorted(slices.Values(levels))
+	return evidence.Evidence{
+		Mode: mode, HardwareSerial: testkit.Serial, StartedAt: at, EndedAt: at.Add(took), AppliedGains: sw.Gains,
+		Summary: &evidence.Summary{
+			PeakDB: levels[peak], PeakHz: sw.StartHz + int64((float64(peak)+0.5)*float64(sw.BinWidthHz)), MedianDB: sorted[len(sorted)/2],
+		},
+		Spectrum: &evidence.Spectrum{StartHz: sw.StartHz, BinWidthHz: float64(sw.BinWidthHz), OffsetDB: offset, ScaleDB: scale, Data: data},
+	}
+}
+
+func heal(rx *testkit.Receiver, took time.Duration) {
+	rx.Script(func(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
+		at := time.Now()
+		select {
+		case <-ctx.Done():
+			return evidence.Evidence{}, ctx.Err()
+		case <-time.After(took):
+		}
+		return measure(rx.AsMode, *req.Profile.Sweep, at, 0, time.Since(at)), nil
+	})
+}
+
+// seed writes the last 24 hours: an unplugged radio from 9 to 8 hours ago, and a power cut
+// from 5 to 4 hours ago.
+func seed(cfg config.Config) (err error) {
+	ctx, now := context.Background(), time.Now().Round(0)
+	var j *journal.Journal
+	open := func(at time.Time) error {
+		if j, err = journal.Open(ctx, cfg.DataDir, cfg.Mode); err != nil {
+			return err
+		}
+		if _, err = j.Begin(ctx, at, "test"); err != nil {
+			return err
+		}
+		_, err = j.SyncDuties(ctx, at, cfg.Duties)
+		return err
+	}
+	const step = 5 * time.Minute
+	begin := now.Add(-24 * time.Hour)
+	if err := open(begin); err != nil {
+		return err
+	}
+	for i, at := 0, begin; at.Before(now.Add(-time.Minute)); i, at = i+1, at.Add(step) {
+		age := now.Sub(at)
+		if age <= 5*time.Hour && age > 4*time.Hour {
+			continue
+		}
+		if age <= 4*time.Hour && age > 4*time.Hour-step {
+			if err := errors.Join(j.Close(), open(at)); err != nil {
+				return err
+			}
+		}
+		for k, d := range cfg.Duties {
+			if i%int(d.Cadence/step) != 0 {
+				continue
+			}
+			start := at.Add(time.Duration(k) * 10 * time.Second)
+			p := cfg.Profiles[k]
+			job, err := j.StartJob(ctx, start, journal.Slot{Duty: d, ScheduledFor: at, Next: at.Add(d.Cadence)})
+			if err != nil {
+				return err
+			}
+			end := start.Add(3 * time.Second)
+			if age <= 9*time.Hour && age > 8*time.Hour {
+				err = j.Fail(ctx, end, start, job, false, &evidence.Fault{
+					Kind: evidence.HardwareFault, Reason: evidence.ReasonUSBDisconnected, Detail: "scripted",
+				})
+			} else {
+				err = j.Record(ctx, end, cfg.StationID, job, d.ID, p, evidence.ProfileDefault, measure(cfg.Mode, *p.Sweep, start, age, 3*time.Second))
+			}
+			if err != nil {
+				return err
+			}
+		}
+	}
+	return errors.Join(j.End(ctx, now), j.Close())
+}

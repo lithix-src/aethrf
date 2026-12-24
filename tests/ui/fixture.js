@@ -1,0 +1,82 @@
+const base = require('@playwright/test');
+const { spawn } = require('node:child_process');
+const path = require('node:path');
+
+// One station per test, with its own disk. `options` are the station's flags.
+async function boot(options) {
+  const child = spawn(path.join(__dirname, '.build/station'), options, { stdio: ['ignore', 'pipe', 'inherit'] });
+  const ready = await new Promise((resolve, reject) => {
+    let out = '';
+    child.stdout.on('data', (chunk) => {
+      out += chunk;
+      if (out.includes('\n')) resolve(JSON.parse(out));
+    });
+    child.on('exit', (code) => reject(new Error(`station exited with ${code}`)));
+  });
+  const call = async (method, where, body, { token = ready.token, key } = {}) => {
+    const headers = { Authorization: `Bearer ${token}` };
+    if (key) headers['Idempotency-Key'] = key;
+    const response = await fetch(ready.url + where, { method, headers, body: body && JSON.stringify(body) });
+    const text = await response.text();
+    if (!response.ok) throw new Error(`${method} ${where}: ${response.status} ${text}`);
+    return text ? JSON.parse(text) : null;
+  };
+  return {
+    ...ready,
+    call,
+    link: (view = '') => `${ready.url}/#sign-in=${ready.token}${view && `&to=${view}`}`,
+    fail: (reason) => fetch(`${ready.control}/fail/${reason}`, { method: 'POST' }),
+    heal: (ms = 300) => fetch(`${ready.control}/heal/${ms}`, { method: 'POST' }),
+    // An agent system that runs one agent with a grant of its own.
+    async agent(run, scopes = ['observe', 'submit']) {
+      const broker = await call('POST', '/v1/admin/clients', { name: `system-${run}`, kind: 'broker', level: 'operate' });
+      const grant = await call('POST', '/v1/grants', {
+        agent_id: 'scout', team_id: 'rf', run_id: run, scopes, profiles: ['fm_baseline'], ttl_seconds: 900, max_jobs: 3,
+      }, { token: broker.secret, key: `mint-${run}` });
+      return { broker, grant, scan: (key, body = {}) => call('POST', '/v1/jobs',
+        { profile_id: 'fm_baseline', start_within_seconds: 60, ...body }, { token: grant.token, key }) };
+    },
+    async stop() {
+      if (child.exitCode !== null) return;
+      const gone = new Promise((resolve) => child.once('exit', resolve));
+      child.kill('SIGTERM');
+      await gone;
+    },
+  };
+}
+
+const test = base.test.extend({
+  flags: [[], { option: true }],
+  station: async ({ flags }, use) => {
+    const station = await boot(flags);
+    await use(station);
+    await station.stop();
+  },
+  // Every request the page makes, and every error it logs.
+  traffic: async ({ page }, use) => {
+    const seen = { requests: [], errors: [] };
+    page.on('request', (r) => seen.requests.push({ method: r.method(), url: r.url() }));
+    page.on('pageerror', (e) => seen.errors.push(String(e)));
+    await use(seen);
+    base.expect(seen.errors).toEqual([]);
+  },
+});
+
+const views = ['station', 'history', 'queue', 'records', 'recipes', 'health', 'settings'];
+
+// open signs in and waits until a view has its data.
+async function open(page, station, view = 'station') {
+  await page.goto(station.link(view));
+  await ready(page, view);
+}
+
+async function ready(page, view) {
+  await base.expect(page.locator(`main[data-view="${view}"][data-ready="true"]`)).toBeVisible();
+}
+
+async function go(page, view) {
+  await page.locator(`nav a[href="#/${view}"]`).click();
+  await ready(page, view);
+}
+
+module.exports = { test, expect: base.expect, open, go, ready, views };

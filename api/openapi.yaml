@@ -26,6 +26,7 @@ tags:
 paths:
   /v1/health: { $ref: "./paths/station.yaml#/health" }
   /v1/station: { $ref: "./paths/station.yaml#/station" }
+  /v1/me: { $ref: "./paths/station.yaml#/me" }
   /v1/capabilities: { $ref: "./paths/station.yaml#/capabilities" }
   /v1/profiles: { $ref: "./paths/station.yaml#/profiles" }
   /v1/duties: { $ref: "./paths/station.yaml#/duties" }
@@ -43,6 +44,8 @@ paths:
   /v1/grants/{grant_id}/revoke: { $ref: "./paths/work.yaml#/grants_grant_id_revoke" }
   /v1/admin/duties/{duty_id}: { $ref: "./paths/admin.yaml#/admin_duties_duty_id" }
   /v1/admin/profiles/{profile_id}: { $ref: "./paths/admin.yaml#/admin_profiles_profile_id" }
+  /v1/admin/grants: { $ref: "./paths/admin.yaml#/admin_grants" }
+  /v1/admin/ui-settings: { $ref: "./paths/admin.yaml#/admin_ui_settings" }
   /v1/admin/retention: { $ref: "./paths/admin.yaml#/admin_retention" }
   /v1/admin/configuration: { $ref: "./paths/admin.yaml#/admin_configuration" }
   /v1/admin/clients: { $ref: "./paths/admin.yaml#/admin_clients" }

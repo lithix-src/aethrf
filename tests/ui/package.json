@@ -1,0 +1,7 @@
+{
+  "name": "aetherrf-ui-tests",
+  "private": true,
+  "description": "Browser tests of the operator UI. The UI itself needs none of this.",
+  "scripts": { "test": "playwright test", "shots": "playwright test --config shots.config.js" },
+  "devDependencies": { "@playwright/test": "1.63.0" }
+}
