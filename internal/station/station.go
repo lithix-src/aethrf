@@ -37,16 +37,26 @@ type Station struct {
 	log     *slog.Logger
 	lock    *dirLock
 	journal *journal.Journal
-	handler http.Handler
+	api     *api.Server
+	// Other goroutines change the station only by sending a command to Run.
+	commands chan func(disk context.Context)
+	done     chan struct{} // Closed when Run returns.
+	profiles map[string]profile.Profile
 
 	// Owned by the Run goroutine.
 	duties       []*duty
+	queue        []journal.Queued // As it is in the journal; see reload.
+	stale        bool             // The last reload failed. Try again soon.
+	held         bool
+	keep         config.Retention
 	flight       *flight
 	results      chan result
 	lastWall     time.Time
 	lastMono     time.Time
 	offlineUntil time.Time
+	heldUntil    time.Time
 	settledAt    time.Time // No observation starts before it.
+	retryAt      time.Time // No waiting job is given up before it.
 
 	mu   sync.Mutex // Guards live, which the API reads.
 	live liveState
@@ -63,6 +73,8 @@ type liveState struct {
 	startedMS, heartbeatMS int64
 	receiver               api.Receiver
 	evidenceErr, beatErr   error
+	heldSinceMS            int64
+	keep                   config.Retention
 }
 
 // Open locks the data directory, opens the journal, and records how the previous
@@ -86,11 +98,14 @@ func Open(ctx context.Context, opts Options) (*Station, error) {
 	if err != nil {
 		return nil, errors.Join(err, lock.release())
 	}
-	s := &Station{opts: opts, log: opts.Logger, lock: lock, journal: j, results: make(chan result, 1)}
+	s := &Station{
+		opts: opts, log: opts.Logger, lock: lock, journal: j, results: make(chan result, 1),
+		commands: make(chan func(context.Context)), done: make(chan struct{}), profiles: map[string]profile.Profile{},
+	}
 	if err := s.begin(ctx); err != nil {
 		return nil, errors.Join(err, s.Close())
 	}
-	s.handler = api.New(cfg, opts.Version, j.Reader(), s, opts.Logger)
+	s.api = api.New(cfg, opts.Version, j.Reader(), s, s, opts.Logger)
 	return s, nil
 }
 
@@ -104,22 +119,35 @@ func (s *Station) begin(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("sync duties: %w", err)
 	}
-	profiles := map[string]profile.Profile{}
 	for _, p := range s.opts.Config.Profiles {
-		profiles[p.ID] = p
+		s.profiles[p.ID] = p
 	}
 	for _, d := range s.opts.Config.Duties {
-		p, ok := profiles[d.ProfileID]
+		p, ok := s.profiles[d.ProfileID]
 		if !ok {
 			return fmt.Errorf("duty %s uses unknown profile %s", d.ID, d.ProfileID)
 		}
 		s.duties = append(s.duties, &duty{Duty: d, profile: p, next: due[d.ID]})
 	}
+	if err := s.loadAPIDuties(ctx, now); err != nil {
+		return fmt.Errorf("load duties: %w", err)
+	}
+	if s.queue, err = s.journal.Reader().Queue(ctx); err != nil {
+		return fmt.Errorf("load queue: %w", err)
+	}
+	if s.live.heldSinceMS, err = s.journal.Reader().HeldSince(ctx); err != nil {
+		return fmt.Errorf("load hold: %w", err)
+	}
+	s.held = s.live.heldSinceMS != 0
+	if s.keep, err = s.journal.Reader().Retention(ctx, s.opts.Config.Retention); err != nil {
+		return fmt.Errorf("load retention: %w", err)
+	}
+	s.live.keep = s.keep
 	s.offlineUntil, s.lastWall, s.lastMono = offlineUntil, now, time.Now()
 	s.live.receiver.State = "unknown"
 	s.newSession(now)
 	s.log.Info("station started", "station", s.opts.Config.StationID, "mode", s.opts.Config.Mode,
-		"duties", len(s.duties), "was_offline", !offlineUntil.IsZero())
+		"duties", len(s.duties), "waiting_jobs", len(s.queue), "held", s.held, "was_offline", !offlineUntil.IsZero())
 	return nil
 }
 
@@ -130,8 +158,11 @@ func (s *Station) newSession(now time.Time) {
 	s.live.startedMS, s.live.heartbeatMS = now.UnixMilli(), now.UnixMilli()
 }
 
-// Handler serves the read API.
-func (s *Station) Handler() http.Handler { return s.handler }
+// Handler serves the owner's local socket. Whoever can reach it is the owner.
+func (s *Station) Handler() http.Handler { return s.api.OwnerHandler() }
+
+// NetworkHandler serves the network port. It asks everyone for a credential.
+func (s *Station) NetworkHandler() http.Handler { return s.api.NetworkHandler() }
 
 // Close releases the journal and the data directory. Call it after Run returns.
 func (s *Station) Close() error { return errors.Join(s.journal.Close(), s.lock.release()) }
@@ -146,6 +177,7 @@ func (s *Station) Live() api.Live {
 	l := api.Live{
 		NowMS: s.wall().UnixMilli(), SessionID: s.live.session, StartedMS: s.live.startedMS,
 		HeartbeatMS: s.live.heartbeatMS, Receiver: s.live.receiver, Classes: s.opts.Receiver.Classes(),
+		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep,
 	}
 	if err := errors.Join(s.live.evidenceErr, s.live.beatErr); err != nil {
 		l.JournalDetail = err.Error()

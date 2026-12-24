@@ -30,8 +30,32 @@ task status                  # or: docker compose exec station aetherrf status
 task station:logs            # or: docker compose logs -f station
 ```
 
-The container has no network, so the API is reached from inside it. Work package 2 adds
-an authenticated network port.
+The container has no network, so these commands ask the station from inside it.
+
+## Open the API to other programs
+
+Uncomment this line in `.env`, then run `task up`:
+
+```sh
+COMPOSE_FILE=compose.yaml:compose.network.yaml
+```
+
+The API is then on `http://127.0.0.1:8437`, for programs on the same computer, and each
+one needs a login: see [Connecting clients](CLIENTS.md). To reach it from another
+machine, keep it that way and use an SSH tunnel. To publish it on your network instead,
+write your own Compose file next to this one that mounts a certificate, publishes
+`8437:8437`, and sets `AETHERRF_LISTEN: 0.0.0.0:8437`. The station refuses to start on such an address without
+[TLS](CONFIGURATION.md#network).
+
+With the port open the container is on Docker's bridge network. Other containers there
+can reach it too, and it could reach the internet, although the station never does.
+
+## Stop the radio in a hurry
+
+```sh
+task station:hold            # stops the receiver and holds everything, also after a restart
+task station:release
+```
 
 ## Where it runs
 
@@ -54,7 +78,7 @@ The image builds natively on x86-64 and ARM64. The ARM64 image has not been run 
 | `device_cgroup_rules: c 189:* rmw` | Allows USB devices, and no other kind, without `privileged` |
 | Runs as root inside the container | Root owns the USB files, so the host needs no udev rule |
 | `cap_drop: ALL`, `no-new-privileges`, `read_only` | Takes away what root could otherwise do |
-| `network_mode: none` | The station needs no network, and this proves it |
+| `network_mode: none` | The station needs no network, and this proves it. `compose.network.yaml` changes it if you ask |
 
 The image holds `hackrf_sweep` and `hackrf_info` only. `hackrf_transfer`, which can
 transmit, and `hackrf_spiflash`, which can replace firmware, are left out on purpose.

@@ -1,0 +1,58 @@
+package api
+
+import (
+	"context"
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/profile"
+)
+
+// Control changes what the station does. Every method checks again that the caller's
+// credential is still valid, and applies the rules that depend on the request.
+type Control interface {
+	// Submit commissions a job. replayed is true if the key had already done so.
+	Submit(ctx context.Context, p authority.Principal, key string, r JobRequest) (j journal.Job, replayed bool, err error)
+	Cancel(ctx context.Context, p authority.Principal, jobID string) (journal.Job, error)
+	// Mint creates a grant. The token is empty if the key had already done so.
+	Mint(ctx context.Context, p authority.Principal, key string, r GrantRequest) (g journal.Grant, token string, err error)
+	RevokeGrant(ctx context.Context, p authority.Principal, grantID string) (journal.Grant, error)
+	Enroll(ctx context.Context, p authority.Principal, c journal.Client) (enrolled journal.Client, secret string, err error)
+	RevokeClient(ctx context.Context, p authority.Principal, clientID string) (journal.Client, error)
+	PutDuty(ctx context.Context, p authority.Principal, d config.Duty) error
+	RetireDuty(ctx context.Context, p authority.Principal, dutyID string) error
+	// SetRetention changes how long records are kept, but not how often that is checked.
+	SetRetention(ctx context.Context, p authority.Principal, keep config.Retention) error
+	Hold(ctx context.Context, p authority.Principal) error
+	Release(ctx context.Context, p authority.Principal) error
+}
+
+// JobRequest asks for one observation.
+type JobRequest struct {
+	ProfileID   string
+	StartWithin time.Duration
+	ParentJobID string
+	Overrides   *profile.Overrides
+}
+
+// GrantRequest asks for a grant. Scopes and profiles are sorted.
+type GrantRequest struct {
+	AgentID, TeamID, RunID string
+	Scopes                 []authority.Scope
+	Profiles               []string
+	TTL                    time.Duration
+	MaxJobs                int64
+}
+
+// bearer identifies the caller of the network API by its credential.
+func (s *Server) bearer(r *http.Request) (authority.Principal, error) {
+	scheme, secret, _ := strings.Cut(r.Header.Get("Authorization"), " ")
+	if !strings.EqualFold(scheme, "Bearer") || secret == "" {
+		return authority.Principal{}, journal.ErrUnauthenticated
+	}
+	return s.journal.Authenticate(r.Context(), authority.Hash(secret), s.source.Live().NowMS)
+}

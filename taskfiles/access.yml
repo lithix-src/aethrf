@@ -1,0 +1,23 @@
+# Who may log in to the running station over the network. Uses the owner's socket inside
+# the container, so it works whether or not the port is open. See docs/CLIENTS.md.
+version: "3"
+
+vars:
+  AETHERRF: docker compose exec station aetherrf
+
+tasks:
+  list:
+    desc: List every client
+    cmd: "{{.AETHERRF}} clients"
+
+  enroll:
+    desc: "Add a client and print its secret once: -- --name X --kind standalone --scopes observe"
+    preconditions: &options
+      - sh: test -n "{{.CLI_ARGS}}"
+        msg: Give the options after "--". See docs/CLIENTS.md.
+    cmd: "{{.AETHERRF}} enroll {{.CLI_ARGS}}"
+
+  revoke:
+    desc: "End a client, its grants and its work: -- cli_..."
+    preconditions: *options
+    cmd: "{{.AETHERRF}} revoke-client {{.CLI_ARGS}}"

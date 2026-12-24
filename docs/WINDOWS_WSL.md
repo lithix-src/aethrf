@@ -88,6 +88,7 @@ the recovery with its DFU button. In that mode the board appears as `1fc9:000c`.
 
 | Problem | Likely cause |
 | --- | --- |
+| `task` answers `No matches.` | That is Taskwarrior, another program named `task`. See [Tasks](TASKS.md#no-matches-or-another-surprise) |
 | `No HackRF boards found` in the container | Not attached. Check `usbipd list` on Windows |
 | Found before, gone now | Replugged, reset or restarted. Attach it again, or use `--auto-attach` |
 | HackRF with a PortaPack is not found | Choose **HackRF** in the PortaPack's main menu |

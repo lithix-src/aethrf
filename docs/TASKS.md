@@ -17,6 +17,23 @@ inside WSL, so install Task there.
 
 Run `task` to list everything.
 
+### `No matches.` or another surprise
+
+Taskwarrior, a to-do list program, also installs a command named `task`. If `task up` or
+`task usb:check` answers `No matches.`, or offers to create `~/.taskrc`, you are running
+that one. Ask which it is:
+
+```sh
+command -v task
+task --help | head -n 2      # ours says: Usage: task [flags...] [task...]
+```
+
+`task --version` alone can mislead, because both programs print a bare number.
+
+If you do not use Taskwarrior, remove it (`sudo apt remove taskwarrior`), install Task
+with a command from the table, and open a new shell. To keep both, install Task and call
+it by its full path, or give it an alias such as `alias gtask=/snap/bin/task`.
+
 ## How it is organized
 
 `Taskfile.yml` holds the shortcuts. Each file in `taskfiles/` manages one thing and works
@@ -27,7 +44,8 @@ by itself.
 | `code:` | Format, lint, test and compile the Go code | Go 1.27, `golangci-lint` for lint |
 | `config:` | Create and check the station's settings | Go for `config:check` |
 | `image:` | Build and check the container image | Docker |
-| `station:` | Start, stop, watch and back up the station | Docker |
+| `station:` | Start, stop, hold, watch and back up the station | Docker |
+| `access:` | List, enroll and revoke network clients | Docker, and a running station |
 | `usb:` | Connect the HackRF, and check the connection | Docker for `check`, usbipd for the rest |
 
 Tasks name what they depend on, and Task runs independent ones at the same time:
@@ -52,6 +70,8 @@ image:check ───> image:build
 | `task check` | Everything that must pass before a change is done |
 | `task code:test -- -run TestG ./tests/scenario` | Pass options through to `go test` |
 | `task usb:check` | Ask the HackRF who it is |
+| `task access:enroll -- --name x --kind standalone --scopes observe` | Create a [login](CLIENTS.md) |
+| `task station:hold`, `task station:release` | Emergency stop, and its end |
 
 To add a task, put it in the file for the thing it manages. If it manages something new,
 add a file and include it in `Taskfile.yml`.

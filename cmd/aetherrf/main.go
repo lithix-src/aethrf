@@ -3,18 +3,14 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"log/slog"
-	"net"
-	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
-	"time"
 
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/daemon"
@@ -29,10 +25,19 @@ const usage = `Usage: aetherrf <command> [--config FILE]
 
 Commands:
   serve         run the station
-  status        ask the running station how it is, through its owner socket
-  health        exit 0 if the running station answers (for health checks)
   check-config  validate the configuration and exit
   version       print the version
+
+Commands for the owner, through the running station's local socket:
+  status        how the station is
+  health        exit 0 if the station answers (for health checks)
+  clients       list everyone who can log in over the network
+  enroll        --name NAME --kind broker|standalone|owner [--scopes A,B] [--profiles A,B]
+                add a client and print its secret, once
+  revoke-client ID
+                end a client, its grants and its work
+  hold          emergency stop: stop the receiver and keep it stopped
+  release       end the emergency stop
 
 The config file defaults to $AETHERRF_CONFIG, then /etc/aetherrf/aetherrf.yaml.
 `
@@ -59,10 +64,15 @@ func run(args []string, out io.Writer) error {
 	}
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	path := flags.String("config", defaultConfig(), "configuration file")
+	call, isCall := ownerCalls[command]
+	var prepare func(args []string) (request, error)
+	if isCall {
+		prepare = call(flags)
+	}
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
-	if flags.NArg() > 0 {
+	if !isCall && flags.NArg() > 0 {
 		return fmt.Errorf("unexpected argument %q", flags.Arg(0))
 	}
 	raw, err := os.ReadFile(*path)
@@ -73,13 +83,19 @@ func run(args []string, out io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("%s: %w", *path, err)
 	}
+	if isCall {
+		req, err := prepare(flags.Args())
+		if err != nil {
+			return err
+		}
+		if command == "health" {
+			out = io.Discard
+		}
+		return ask(cfg.Socket, req, out)
+	}
 	switch command {
 	case "serve":
 		return serve(cfg)
-	case "status":
-		return ask(cfg.Socket, "/v1/station", out)
-	case "health":
-		return ask(cfg.Socket, "/v1/health", io.Discard)
 	case "check-config":
 		_, err := fmt.Fprintf(out, "%s is valid: station %s, mode %s, %d duties\n", *path, cfg.StationID, cfg.Mode, len(cfg.Duties))
 		return err
@@ -107,35 +123,4 @@ func serve(cfg config.Config) error {
 	return daemon.Run(ctx, station.Options{
 		Config: cfg, Version: version, Logger: log, Receiver: receiver.Unavailable{StationMode: cfg.Mode},
 	})
-}
-
-// ask reads one resource from the running station and prints it.
-func ask(socket, path string, out io.Writer) error {
-	client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{
-		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-			return new(net.Dialer).DialContext(ctx, "unix", socket)
-		},
-	}}
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, "http://localhost"+path, http.NoBody)
-	if err != nil {
-		return err
-	}
-	resp, err := client.Do(req)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = resp.Body.Close() }()
-	var body any
-	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
-		return err
-	}
-	pretty, err := json.MarshalIndent(body, "", "  ")
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("station answered %s: %s", resp.Status, pretty)
-	}
-	_, err = fmt.Fprintln(out, string(pretty))
-	return err
 }

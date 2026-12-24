@@ -6,6 +6,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/coverage"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/journal"
@@ -110,19 +111,29 @@ func (s *Server) spectrum(r *http.Request) (any, error) {
 
 var jobStates = []string{"queued", "running", "stopping", "succeeded", "failed", "cancelled", "expired", "interrupted", "declined"}
 
+func setWho(o object, who authority.Attribution) {
+	set(o, "client_id", who.ClientID)
+	set(o, "grant_id", who.GrantID)
+	set(o, "agent_id", who.AgentID)
+	set(o, "team_id", who.TeamID)
+	set(o, "run_id", who.RunID)
+}
+
 func jobJSON(j journal.Job) object {
 	o := object{"id": j.ID, "kind": j.Kind, "state": j.State, "profile_id": j.ProfileID, "requested_at": journal.Stamp(j.RequestedAt)}
 	set(o, "duty_id", j.DutyID)
 	set(o, "reason", j.Reason)
 	set(o, "detail", j.Detail)
 	set(o, "observation_id", j.ObservationID)
+	set(o, "parent_job_id", j.ParentJobID)
+	setWho(o, j.Who)
 	setTime(o, "scheduled_for", j.ScheduledFor)
 	setTime(o, "started_at", j.StartedAt)
 	setTime(o, "ended_at", j.EndedAt)
 	return o
 }
 
-func (s *Server) jobs(r *http.Request) (any, error) {
+func (s *Server) jobs(r *http.Request, caller authority.Principal) (any, error) {
 	p := query(r, "state", "duty_id", "limit", "page_token")
 	state, duty, page := p.values.Get("state"), p.slug("duty_id"), p.page()
 	if p.values.Has("state") && !slices.Contains(jobStates, state) {
@@ -131,7 +142,7 @@ func (s *Server) jobs(r *http.Request) (any, error) {
 	if p.err != nil {
 		return nil, p.err
 	}
-	found, more, err := s.journal.Jobs(r.Context(), state, duty, page)
+	found, more, err := s.journal.Jobs(r.Context(), caller, state, duty, page)
 	if err != nil {
 		return nil, err
 	}
@@ -146,18 +157,21 @@ func (s *Server) jobs(r *http.Request) (any, error) {
 	return out, nil
 }
 
-func (s *Server) job(r *http.Request) (any, error) {
+func (s *Server) job(r *http.Request, caller authority.Principal) (any, error) {
 	if p := query(r); p.err != nil {
 		return nil, p.err
 	}
 	j, err := s.journal.Job(r.Context(), r.PathValue("job_id"))
+	if err == nil && !caller.Sees(j.Who) {
+		err = journal.ErrNotFound
+	}
 	if err != nil {
 		return nil, err
 	}
 	return jobJSON(j), nil
 }
 
-func (s *Server) events(r *http.Request) (any, error) {
+func (s *Server) events(r *http.Request, caller authority.Principal) (any, error) {
 	p := query(r, "after", "limit")
 	limit := p.limit()
 	if p.values.Has("after") && p.values.Get("after") == "" {
@@ -166,7 +180,7 @@ func (s *Server) events(r *http.Request) (any, error) {
 	if p.err != nil {
 		return nil, p.err
 	}
-	found, next, more, err := s.journal.Events(r.Context(), p.values.Get("after"), limit)
+	found, next, more, err := s.journal.Events(r.Context(), caller, p.values.Get("after"), limit)
 	var gap *journal.CursorGapError
 	switch {
 	case errors.Is(err, journal.ErrBadCursor):
@@ -186,6 +200,7 @@ func (s *Server) events(r *http.Request) (any, error) {
 		set(o, "job_id", e.JobID)
 		set(o, "observation_id", e.ObservationID)
 		set(o, "duty_id", e.DutyID)
+		setWho(o, e.Who)
 		items = append(items, o)
 	}
 	return object{"events": items, "next_cursor": next, "has_more": more}, nil

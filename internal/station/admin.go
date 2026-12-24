@@ -1,0 +1,199 @@
+package station
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/journal"
+)
+
+// Enroll implements api.Control.
+func (s *Station) Enroll(ctx context.Context, p authority.Principal, c journal.Client) (enrolled journal.Client, secret string, err error) {
+	if c.Kind == authority.Owner && !p.Local {
+		return c, "", authority.Forbidden("an owner can be enrolled only on the station itself, through its socket")
+	}
+	err = s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		if err := s.knownProfiles(c.Profiles); err != nil {
+			return err
+		}
+		var hash []byte
+		secret, hash = authority.NewSecret("rfc")
+		enrolled, err = s.journal.Enroll(disk, now, c, hash)
+		return err
+	})
+	return enrolled, secret, err
+}
+
+// RevokeClient implements api.Control.
+func (s *Station) RevokeClient(ctx context.Context, p authority.Principal, id string) (c journal.Client, err error) {
+	err = s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		if c, err = s.journal.RevokeClient(disk, now, id); err != nil {
+			return err
+		}
+		s.reload(disk)
+		return nil
+	})
+	return c, err
+}
+
+// checkDuty says why a duty cannot run with the profiles the station has.
+func (s *Station) checkDuty(d config.Duty) error {
+	p, ok := s.profiles[d.ProfileID]
+	if !ok {
+		return authority.Invalid("there is no profile " + d.ProfileID)
+	}
+	if d.Cadence < p.MaxDuration {
+		return authority.Invalid(fmt.Sprintf("the cadence must be at least the profile's max_duration, %v", p.MaxDuration))
+	}
+	return nil
+}
+
+func (s *Station) storedDuty(ctx context.Context, id string) (journal.Duty, error) {
+	all, err := s.journal.Reader().Duties(ctx)
+	if err != nil {
+		return journal.Duty{}, err
+	}
+	for _, d := range all {
+		if d.ID == id {
+			return d, nil
+		}
+	}
+	return journal.Duty{}, journal.ErrNotFound
+}
+
+var errConfigDuty = authority.WrongState("this duty belongs to the config file")
+
+// PutDuty implements api.Control.
+func (s *Station) PutDuty(ctx context.Context, p authority.Principal, d config.Duty) error {
+	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		if err := s.checkDuty(d); err != nil {
+			return err
+		}
+		if old, err := s.storedDuty(disk, d.ID); err == nil && old.Source == "config" && old.State == "active" {
+			return errConfigDuty
+		} else if err != nil && !errors.Is(err, journal.ErrNotFound) {
+			return err
+		}
+		next, err := s.journal.PutDuty(disk, now, d)
+		if err != nil {
+			return err
+		}
+		s.dropDuty(d.ID)
+		s.addAPIDuty(d, next)
+		return nil
+	})
+}
+
+// addAPIDuty keeps API duties after the config's, in order of their IDs, so that ties
+// are broken the same way after a restart.
+func (s *Station) addAPIDuty(d config.Duty, next time.Time) {
+	at := len(s.opts.Config.Duties)
+	for at < len(s.duties) && s.duties[at].ID < d.ID {
+		at++
+	}
+	s.duties = slices.Insert(s.duties, at, &duty{Duty: d, profile: s.profiles[d.ProfileID], next: next})
+}
+
+func (s *Station) dropDuty(id string) {
+	s.duties = slices.DeleteFunc(s.duties, func(d *duty) bool { return d.ID == id })
+}
+
+// RetireDuty implements api.Control.
+func (s *Station) RetireDuty(ctx context.Context, p authority.Principal, id string) error {
+	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		d, err := s.storedDuty(disk, id)
+		if err != nil {
+			return err
+		}
+		if d.Source == "config" {
+			return errConfigDuty
+		}
+		if err := s.journal.RetireDuty(disk, now, configDuty(d)); err != nil {
+			return err
+		}
+		s.dropDuty(id)
+		return nil
+	})
+}
+
+func configDuty(d journal.Duty) config.Duty {
+	return config.Duty{ID: d.ID, ProfileID: d.ProfileID, Cadence: time.Duration(d.CadenceMS) * time.Millisecond}
+}
+
+// loadAPIDuties resumes the duties that the API manages. One that no longer fits the
+// config is retired: the station must start, and must not guess.
+func (s *Station) loadAPIDuties(ctx context.Context, now time.Time) error {
+	stored, err := s.journal.Reader().Duties(ctx)
+	if err != nil {
+		return err
+	}
+	for _, d := range stored {
+		if d.Source != "api" || d.State != "active" {
+			continue
+		}
+		c := configDuty(d)
+		if why := s.checkDuty(c); why != nil {
+			s.log.Warn("retiring a duty that no longer fits the config", "duty", d.ID, "err", why)
+			if err := s.journal.RetireDuty(ctx, now, c); err != nil {
+				return err
+			}
+			continue
+		}
+		s.addAPIDuty(c, time.UnixMilli(d.NextDueAt))
+	}
+	return nil
+}
+
+// SetRetention implements api.Control.
+func (s *Station) SetRetention(ctx context.Context, p authority.Principal, keep config.Retention) error {
+	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		configured := s.opts.Config.Retention
+		keep.Interval = configured.Interval
+		if err := s.journal.SetRetention(disk, now, configured, keep); err != nil {
+			return err
+		}
+		s.keep = keep
+		s.update(func(l *liveState) { l.keep = keep })
+		return nil
+	})
+}
+
+// Hold implements api.Control. The receiver stops first: safety does not wait for a
+// disk. If the journal then fails, the hold is in force but would not survive a restart,
+// and the owner is told that the call failed.
+func (s *Station) Hold(ctx context.Context, p authority.Principal) error {
+	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		s.stopFlight("emergency_stop")
+		if !s.held {
+			s.held = true
+			s.update(func(l *liveState) { l.heldSinceMS = now.UnixMilli() })
+			s.log.Warn("emergency stop: the receiver is held")
+		}
+		since, err := s.journal.Hold(disk, now)
+		if err != nil {
+			return fmt.Errorf("the receiver is held, but this could not be recorded: %w", err)
+		}
+		s.update(func(l *liveState) { l.heldSinceMS = since })
+		return nil
+	})
+}
+
+// Release implements api.Control.
+func (s *Station) Release(ctx context.Context, p authority.Principal) error {
+	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		if err := s.journal.Release(disk, now); err != nil {
+			return err
+		}
+		if s.held {
+			s.held, s.heldUntil = false, now
+			s.update(func(l *liveState) { l.heldSinceMS = 0 })
+			s.log.Info("emergency stop released")
+		}
+		return nil
+	})
+}

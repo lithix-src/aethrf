@@ -48,6 +48,15 @@ type file struct {
 		Events       *duration `yaml:"events"`
 		Interval     *duration `yaml:"interval"`
 	} `yaml:"retention"`
+	Network struct {
+		Listen         string `yaml:"listen"`
+		TLSCert        string `yaml:"tls_cert"`
+		TLSKey         string `yaml:"tls_key"`
+		AllowPlaintext bool   `yaml:"allow_plaintext"`
+	} `yaml:"network"`
+	Policy struct {
+		AllowManualOverrides bool `yaml:"allow_manual_overrides"`
+	} `yaml:"policy"`
 	Profiles []struct {
 		ID          string        `yaml:"id"`
 		Title       string        `yaml:"title"`
@@ -95,10 +104,19 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		"AETHERRF_DATA_DIR":   &f.DataDir,
 		"AETHERRF_SOCKET":     &f.Socket,
 		"AETHERRF_LOG_LEVEL":  &f.LogLevel,
+		"AETHERRF_LISTEN":     &f.Network.Listen,
 	} {
 		if v := getenv(name); v != "" {
 			*field = v
 		}
+	}
+
+	if v := getenv("AETHERRF_ALLOW_PLAINTEXT"); v != "" {
+		allow, err := strconv.ParseBool(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("AETHERRF_ALLOW_PLAINTEXT %q must be true or false", v)
+		}
+		f.Network.AllowPlaintext = allow
 	}
 
 	hour, r := duration(time.Hour), f.Retention
@@ -112,6 +130,8 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 			Events:       time.Duration(or(r.Events, duration(90*day))),
 			Interval:     time.Duration(or(r.Interval, hour)),
 		},
+		Network: Network(f.Network),
+		Policy:  Policy(f.Policy),
 	}
 	if c.Socket == "" {
 		c.Socket = filepath.Join(c.DataDir, "aetherrf.sock")

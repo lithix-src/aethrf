@@ -152,7 +152,7 @@ func TestAdmin_RetentionLatestChangeWins(t *testing.T) {
 		w.Sleep(20 * time.Minute)
 		testkit.Want[policy](w.Owner(), 200, "PUT", "/v1/admin/retention", "", short)
 		w.Owner().Refused(400, "invalid_parameter", "PUT", "/v1/admin/retention", "", policy{600, 300, 3600})
-		w.Sleep(time.Hour)
+		w.Sleep(41 * time.Minute) // Cleanup runs on the hour.
 		if n := len(w.Observations()); n > 8 {
 			t.Errorf("%d observations kept, want about 5 minutes of them", n)
 		}

@@ -20,8 +20,23 @@ type Config struct {
 	LogLevel  string
 	Heartbeat time.Duration
 	Retention Retention
+	Network   Network
+	Policy    Policy
 	Profiles  []profile.Profile
 	Duties    []Duty
+}
+
+// Network describes the optional port. An empty Listen means there is none.
+type Network struct {
+	Listen          string
+	TLSCert, TLSKey string
+	// AllowPlaintext accepts credentials in the clear on an address others can reach.
+	AllowPlaintext bool
+}
+
+// Policy limits what credentials can do, whatever their scopes say.
+type Policy struct {
+	AllowManualOverrides bool
 }
 
 // Retention says how long each kind of record is kept.
@@ -70,6 +85,7 @@ func (c Config) validate() error {
 	if c.Heartbeat < minHeartbeat || c.Heartbeat > maxHeartbeat {
 		fail("heartbeat %v must be between %v and %v", c.Heartbeat, minHeartbeat, maxHeartbeat)
 	}
+	c.Network.validate(fail)
 	r := c.Retention
 	for _, d := range []struct {
 		name  string

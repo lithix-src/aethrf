@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -209,22 +210,42 @@ type Job struct {
 	Reason        string
 	Detail        string
 	ObservationID string
+	ParentJobID   string
+	Who           authority.Attribution
 }
 
 const jobColumns = `seq, id, kind, state, COALESCE(duty_id, ''), profile_id, requested_at, scheduled_for, started_at, ended_at,
-	COALESCE(reason, ''), COALESCE(detail, ''), COALESCE(observation_id, '')`
+	COALESCE(reason, ''), COALESCE(detail, ''), COALESCE(observation_id, ''), COALESCE(parent_job_id, ''), ` + whoColumns
+
+// whoColumns are the attribution columns that jobs and events share.
+const whoColumns = `COALESCE(client_id, ''), COALESCE(grant_id, ''), COALESCE(agent_id, ''), COALESCE(team_id, ''), COALESCE(run_id, '')`
 
 func scanJob(row interface{ Scan(...any) error }) (Job, error) {
 	var j Job
 	err := row.Scan(&j.Position.Seq, &j.ID, &j.Kind, &j.State, &j.DutyID, &j.ProfileID, &j.RequestedAt,
-		&j.ScheduledFor, &j.StartedAt, &j.EndedAt, &j.Reason, &j.Detail, &j.ObservationID)
+		&j.ScheduledFor, &j.StartedAt, &j.EndedAt, &j.Reason, &j.Detail, &j.ObservationID, &j.ParentJobID,
+		&j.Who.ClientID, &j.Who.GrantID, &j.Who.AgentID, &j.Who.TeamID, &j.Who.RunID)
 	j.Position.Time = j.RequestedAt
 	return j, err
 }
 
-// Jobs lists jobs, newest first, and whether there are more.
-func (r *Reader) Jobs(ctx context.Context, state, dutyID string, p Page) ([]Job, bool, error) {
+// seenBy keeps the rows whose attribution a caller may see. It is Principal.Sees in SQL.
+func seenBy(p authority.Principal) (cond string, args []any) {
+	switch p.Kind {
+	case authority.Owner:
+		return "TRUE", nil
+	case authority.Agent:
+		return "(client_id = ? AND run_id = ?)", []any{p.ClientID, p.RunID}
+	default:
+		return "client_id = ?", []any{p.ClientID}
+	}
+}
+
+// Jobs lists the jobs a caller may see, newest first, and whether there are more.
+func (r *Reader) Jobs(ctx context.Context, caller authority.Principal, state, dutyID string, p Page) ([]Job, bool, error) {
 	var w where
+	seen, args := seenBy(caller)
+	w.add(seen, args...)
 	if state != "" {
 		w.add("state = ?", state)
 	}

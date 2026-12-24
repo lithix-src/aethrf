@@ -19,14 +19,14 @@ The station listens on no network port until you say so. The owner's socket alwa
 On the station's host. The secret is printed once.
 
 ```sh
-task access:enroll -- --name mycelis --kind broker --scopes observe,submit,cancel --profiles fm_baseline
+task access:enroll -- --name my-agents --kind broker --scopes observe,submit,cancel --profiles fm_baseline
 ```
 
 Without Docker, the same options go to `aetherrf enroll`.
 
 | Kind | For | Can |
 | --- | --- | --- |
-| `broker` | A system that runs agents, such as Mycelis | Mint grants up to its own scopes and profiles. Not submit jobs itself |
+| `broker` | A system that runs agents. Mycelis is one example | Mint grants up to its own scopes and profiles. Not submit jobs itself |
 | `standalone` | One program | Use its scopes and profiles directly |
 | `owner` | You, over the network, for example from the web UI | Everything except enrolling another owner. Takes no scopes or profiles |
 
@@ -89,4 +89,4 @@ task station:hold       # stop the receiver now, and keep it stopped
 task station:release    # resume
 ```
 
-Both use the local socket, so they work when the network and Mycelis do not.
+Both use the local socket, so they work when the network does not.

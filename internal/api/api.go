@@ -1,16 +1,17 @@
 // Package api serves the station's HTTP contract (api/openapi.yaml).
 //
-// It reads the journal and a snapshot of live state. It has no reference to a receiver
-// and must not get one: tests/arch checks its imports.
+// Read operations get the journal and a snapshot of live state, and nothing else. Only
+// operate and admin operations can reach Control. The package has no reference to a
+// receiver and must not get one: tests/arch checks its imports.
 package api
 
 import (
 	"encoding/json"
-	"errors"
 	"log/slog"
 	"net/http"
 	"strings"
 
+	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/profile"
@@ -25,6 +26,8 @@ type Live struct {
 	Receiver      Receiver
 	JournalDetail string // Empty while the journal is healthy.
 	Classes       []profile.Class
+	HeldSinceMS   int64 // Zero unless an emergency stop is in force.
+	Retention     config.Retention
 }
 
 // Receiver is the receiver's part of Live.
@@ -47,62 +50,95 @@ type Server struct {
 	journal *journal.Reader
 	source  Source
 	log     *slog.Logger
+	routes  map[string]map[string]route
 }
 
-// New returns a handler for the whole contract.
-func New(cfg config.Config, version string, r *journal.Reader, src Source, log *slog.Logger) http.Handler {
+// New returns a server for the whole contract.
+func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl Control, log *slog.Logger) *Server {
 	s := &Server{cfg: cfg, version: version, journal: r, source: src, log: log}
-	routes := map[string]map[string]handler{
-		"/v1/health":                        {"GET": s.health},
-		"/v1/station":                       {"GET": s.station},
-		"/v1/capabilities":                  {"GET": s.capabilities},
-		"/v1/profiles":                      {"GET": s.profiles},
-		"/v1/duties":                        {"GET": s.duties},
-		"/v1/coverage":                      {"GET": s.coverage},
-		"/v1/observations":                  {"GET": s.observations},
-		"/v1/observations/{observation_id}": {"GET": s.observation},
-		"/v1/observations/{observation_id}/spectrum": {"GET": s.spectrum},
-		"/v1/observations/{observation_id}/diff":     {"GET": later("WP3")},
-		"/v1/events":                                 {"GET": s.events},
-		"/v1/jobs":                                   {"GET": s.jobs, "POST": later("WP2")},
-		"/v1/jobs/{job_id}":                          {"GET": s.job},
-		"/v1/jobs/{job_id}/cancel":                   {"POST": later("WP2")},
-		"/v1/grants":                                 {"POST": later("WP2")},
-		"/v1/grants/{grant_id}":                      {"GET": later("WP2")},
-		"/v1/grants/{grant_id}/revoke":               {"POST": later("WP2")},
-		"/v1/admin/duties/{duty_id}":                 {"PUT": later("WP2"), "DELETE": later("WP2")},
-		"/v1/admin/profiles/{profile_id}":            {"PUT": later("WP4")},
-		"/v1/admin/retention":                        {"GET": s.retention, "PUT": later("WP2")},
-		"/v1/admin/clients":                          {"GET": later("WP2"), "POST": later("WP2")},
-		"/v1/admin/clients/{client_id}/revoke":       {"POST": later("WP2")},
-		"/v1/admin/hardware-defaults":                {"PUT": later("WP3")},
-		"/v1/admin/emergency-stop":                   {"POST": later("WP2"), "DELETE": later("WP2")},
+	o := operations{s, ctl}
+	s.routes = map[string]map[string]route{
+		"/v1/health":                        {"GET": {authority.Public, anyone(s.health)}},
+		"/v1/station":                       {"GET": {authority.Read, anyone(s.station)}},
+		"/v1/capabilities":                  {"GET": {authority.Read, anyone(s.capabilities)}},
+		"/v1/profiles":                      {"GET": {authority.Read, anyone(s.profiles)}},
+		"/v1/duties":                        {"GET": {authority.Read, anyone(s.duties)}},
+		"/v1/coverage":                      {"GET": {authority.Read, anyone(s.coverage)}},
+		"/v1/observations":                  {"GET": {authority.Read, anyone(s.observations)}},
+		"/v1/observations/{observation_id}": {"GET": {authority.Read, anyone(s.observation)}},
+		"/v1/observations/{observation_id}/spectrum": {"GET": {authority.Read, anyone(s.spectrum)}},
+		"/v1/observations/{observation_id}/diff":     {"GET": {authority.Read, later("WP3")}},
+		"/v1/events":                                 {"GET": {authority.Read, s.events}},
+		"/v1/jobs":                                   {"GET": {authority.Read, s.jobs}, "POST": {authority.SubmitJob, o.submit}},
+		"/v1/jobs/{job_id}":                          {"GET": {authority.Read, s.job}},
+		"/v1/jobs/{job_id}/cancel":                   {"POST": {authority.CancelJob, o.cancel}},
+		"/v1/grants":                                 {"POST": {authority.Delegate, o.mint}},
+		"/v1/grants/{grant_id}":                      {"GET": {authority.Delegate, s.grant}},
+		"/v1/grants/{grant_id}/revoke":               {"POST": {authority.Delegate, o.revokeGrant}},
+		"/v1/admin/duties/{duty_id}":                 {"PUT": {authority.Administer, o.putDuty}, "DELETE": {authority.Administer, o.deleteDuty}},
+		"/v1/admin/profiles/{profile_id}":            {"PUT": {authority.Administer, later("WP4")}},
+		"/v1/admin/retention":                        {"GET": {authority.Administer, anyone(s.retention)}, "PUT": {authority.Administer, o.putRetention}},
+		"/v1/admin/clients":                          {"GET": {authority.Administer, anyone(s.clients)}, "POST": {authority.Administer, o.enroll}},
+		"/v1/admin/clients/{client_id}/revoke":       {"POST": {authority.Administer, o.revokeClient}},
+		"/v1/admin/hardware-defaults":                {"PUT": {authority.Administer, later("WP3")}},
+		"/v1/admin/emergency-stop":                   {"POST": {authority.Administer, o.hold}, "DELETE": {authority.Administer, o.release}},
 	}
+	return s
+}
+
+// identify says who sent a request.
+type identify func(r *http.Request) (authority.Principal, error)
+
+// OwnerHandler serves the station's own socket, where opening it is the login.
+func (s *Server) OwnerHandler() http.Handler {
+	return s.mux(func(*http.Request) (authority.Principal, error) { return authority.SocketOwner(), nil })
+}
+
+// NetworkHandler serves everyone else. Every operation that is not public needs a
+// bearer credential.
+func (s *Server) NetworkHandler() http.Handler { return s.mux(s.bearer) }
+
+func (s *Server) mux(who identify) http.Handler {
 	mux := http.NewServeMux()
-	for path, methods := range routes {
-		mux.Handle(path, s.dispatch(methods))
+	for path, methods := range s.routes {
+		mux.Handle(path, s.dispatch(methods, who))
 	}
-	mux.Handle("/", s.dispatch(nil))
+	mux.Handle("/", s.dispatch(nil, who))
 	return mux
 }
 
-// handler returns the value to send, or an error. A *problem says exactly what to
-// answer; anything else is a 500.
-type handler func(r *http.Request) (any, error)
+// route is one operation: what it needs, and what it does.
+type route struct {
+	needs  authority.Action
+	handle handler
+}
+
+// handler returns the value to send, or an error. A *reply also sets the status.
+type handler func(r *http.Request, p authority.Principal) (any, error)
+
+type reply struct {
+	status int
+	body   any
+}
+
+// anyone adapts an operation whose answer does not depend on who asks.
+func anyone(f func(r *http.Request) (any, error)) handler {
+	return func(r *http.Request, _ authority.Principal) (any, error) { return f(r) }
+}
 
 func later(pkg string) handler {
-	return func(*http.Request) (any, error) {
+	return func(*http.Request, authority.Principal) (any, error) {
 		return nil, &problem{Status: http.StatusNotImplemented, Code: "not_implemented", Detail: "arrives with work package " + pkg}
 	}
 }
 
-func (s *Server) dispatch(methods map[string]handler) http.HandlerFunc {
+func (s *Server) dispatch(methods map[string]route, who identify) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		method := r.Method
 		if method == http.MethodHead {
 			method = http.MethodGet
 		}
-		h, ok := methods[method]
+		op, ok := methods[method]
 		if !ok {
 			if methods == nil {
 				s.fail(w, r, &problem{Status: http.StatusNotFound, Code: "not_found", Detail: "no such path"})
@@ -116,16 +152,39 @@ func (s *Server) dispatch(methods map[string]handler) http.HandlerFunc {
 			s.fail(w, r, &problem{Status: http.StatusMethodNotAllowed, Code: "method_not_allowed"})
 			return
 		}
-		out, err := h(r)
+		out, err := s.perform(r, op, who)
 		if err != nil {
 			s.fail(w, r, err)
 			return
 		}
-		s.send(w, r, http.StatusOK, "application/json", out)
+		status := http.StatusOK
+		if rep, ok := out.(*reply); ok {
+			status, out = rep.status, rep.body
+		}
+		s.send(w, r, status, "application/json", out)
 	}
 }
 
+func (s *Server) perform(r *http.Request, op route, who identify) (any, error) {
+	var p authority.Principal
+	if op.needs != authority.Public {
+		var err error
+		if p, err = who(r); err != nil {
+			return nil, err
+		}
+		if !p.May(op.needs) {
+			return nil, authority.Forbidden("this credential does not allow this operation")
+		}
+	}
+	return op.handle(r, p)
+}
+
 func (s *Server) send(w http.ResponseWriter, r *http.Request, status int, contentType string, v any) {
+	w.Header().Set("Cache-Control", "no-store")
+	if status == http.StatusNoContent {
+		w.WriteHeader(status)
+		return
+	}
 	body, err := json.Marshal(v)
 	if err != nil {
 		s.log.Error("encode response", "path", r.URL.Path, "err", err)
@@ -133,41 +192,8 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, status int, conten
 		return
 	}
 	w.Header().Set("Content-Type", contentType)
-	w.Header().Set("Cache-Control", "no-store")
 	w.WriteHeader(status)
 	if _, err := w.Write(body); err != nil {
 		s.log.Debug("client went away", "path", r.URL.Path, "err", err)
 	}
-}
-
-// problem is an RFC 9457 error with a stable code.
-type problem struct {
-	Type         string `json:"type"`
-	Title        string `json:"title"`
-	Status       int    `json:"status"`
-	Code         string `json:"code"`
-	Detail       string `json:"detail,omitempty"`
-	OldestCursor string `json:"oldest_cursor,omitempty"`
-	MissedEvents int64  `json:"missed_events,omitempty"`
-}
-
-func (p *problem) Error() string { return p.Code + ": " + p.Detail }
-
-func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
-	var p *problem
-	switch {
-	case errors.As(err, &p):
-	case errors.Is(err, journal.ErrNotFound):
-		p = &problem{Status: http.StatusNotFound, Code: "not_found"}
-	case errors.Is(err, journal.ErrSpectrumExpired):
-		p = &problem{Status: http.StatusGone, Code: "spectrum_expired", Detail: err.Error()}
-	default:
-		if r.Context().Err() == nil {
-			s.log.Error("request failed", "path", r.URL.Path, "err", err)
-		}
-		p = &problem{Status: http.StatusInternalServerError, Code: "internal"}
-	}
-	out := *p
-	out.Type, out.Title = "about:blank", http.StatusText(p.Status)
-	s.send(w, r, p.Status, "application/problem+json", out)
 }

@@ -6,10 +6,10 @@ Implemented in `internal/authority`. How to use it: [Connecting clients](../CLIE
 
 | Actor | Credential | Notes |
 | --- | --- | --- |
-| Owner | Unix socket access, or an owner credential over TCP | Works with Mycelis offline |
-| Broker | Enrolled client credential of kind `broker` | Mycelis is one broker |
+| Owner | Unix socket access, or an owner credential over TCP | Always works, whatever else is offline |
+| Broker | Enrolled client credential of kind `broker` | Any agent system. Mycelis is one, and none is required |
 | Agent | Bearer grant minted by a broker | Short-lived, cannot mint |
-| Standalone client | Enrolled client credential with its own policy | Isolated from Mycelis runs |
+| Standalone client | Enrolled client credential with its own policy | Isolated from every broker's runs |
 
 Anyone who can open the socket is the owner. It is created `0660` for the service
 user and group `aetherrf`. Add a person to that group only to make them an owner.
