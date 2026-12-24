@@ -49,13 +49,27 @@ type Observation struct {
 // Job is a unit of receiver work.
 type Job struct {
 	ID            string
+	Kind          string
 	State         string
 	Reason        string
+	ProfileID     string    `json:"profile_id"`
 	DutyID        string    `json:"duty_id"`
+	ParentJobID   string    `json:"parent_job_id"`
+	RequestedAt   time.Time `json:"requested_at"`
 	ScheduledFor  time.Time `json:"scheduled_for"`
 	StartedAt     time.Time `json:"started_at"`
 	EndedAt       time.Time `json:"ended_at"`
 	ObservationID string    `json:"observation_id"`
+	Attribution
+}
+
+// Attribution says on whose behalf something happened.
+type Attribution struct {
+	ClientID string `json:"client_id"`
+	GrantID  string `json:"grant_id"`
+	AgentID  string `json:"agent_id"`
+	TeamID   string `json:"team_id"`
+	RunID    string `json:"run_id"`
 }
 
 // Event is one durable event.
@@ -67,6 +81,7 @@ type Event struct {
 	ObservationID string    `json:"observation_id"`
 	DutyID        string    `json:"duty_id"`
 	Data          json.RawMessage
+	Attribution
 }
 
 // EventPage is a page of events.
@@ -86,11 +101,13 @@ type StationStatus struct {
 		ActiveJobID   string `json:"active_job_id"`
 	}
 	Journal struct{ State, Detail string }
+	Hold    *struct{ Since time.Time }
 }
 
 // Duty is a standing duty.
 type Duty struct {
 	ID, State, Freshness string
+	Source               string
 	NextDueAt            time.Time `json:"next_due_at"`
 	LastObservedAt       time.Time `json:"last_observed_at"`
 }
@@ -98,6 +115,7 @@ type Duty struct {
 // Problem is an error response.
 type Problem struct {
 	Code         string
+	Reason       string
 	OldestCursor string `json:"oldest_cursor"`
 	MissedEvents int64  `json:"missed_events"`
 }

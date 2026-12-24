@@ -16,6 +16,8 @@ const Serial = "0000000000000000fake0000testonly"
 // Call records one use of the receiver.
 type Call struct {
 	ProfileID string
+	JobID     string
+	Sweep     profile.Sweep
 	At        time.Time
 }
 
@@ -71,7 +73,7 @@ func (r *Receiver) Peak() int {
 // Observe implements receiver.Receiver.
 func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
 	r.mu.Lock()
-	r.calls = append(r.calls, Call{ProfileID: req.Profile.ID, At: r.Now()})
+	r.calls = append(r.calls, Call{ProfileID: req.Profile.ID, JobID: req.JobID, Sweep: *req.Profile.Sweep, At: r.Now()})
 	r.active++
 	r.peak = max(r.peak, r.active)
 	script := r.script
