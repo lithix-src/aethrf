@@ -25,6 +25,11 @@ export function bytes(n) {
   return `${Number((n / 1e6).toFixed(1))} MB`;
 }
 
+// What the journal adds to each observation besides its spectrum: the record, its job,
+// events and indexes. Measured on a journal of 300 observations; good enough to plan with.
+const RECORD = 2500;
+export const stored = (spectrumBytes) => spectrumBytes + RECORD;
+
 export function clock(t, seconds = false) {
   const d = new Date(t);
   return `${pad(d.getHours())}:${pad(d.getMinutes())}${seconds ? `:${pad(d.getSeconds())}` : ''}`;

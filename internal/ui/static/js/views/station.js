@@ -102,10 +102,10 @@ export async function render({ query }) {
     const older = data.rows[0];
     swap(left, card({}, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, recipe.title || recipe.id), badge('', range(sweep))),
       h('div', { class: 'keys' }, h('span', {}, h('i'), latestIsManual() ? 'Latest sweep (override)' : 'Latest sweep'), data.typical && h('span', {}, h('i', { class: 'usual' }), 'Typical level'))),
-    h('div', { class: 'under-chart label' }, h('span', {}, 'Relative power · dB'), h('span', {}, `${when(data.latest.to, true)} ${zone()}`)), chart,
+    h('div', { class: 'under-chart label' }, h('span', {}, 'Relative power · ', h('span', { class: 'exact' }, 'dB')), h('span', {}, `${when(data.latest.to, true)} ${zone()}`)), chart,
     h('div', { class: 'under-chart dim small' }, h('span', {}, data.typical ? `Typical: the middle level of ${data.reference} earlier sweeps with the same settings` : `Building a baseline: ${data.reference} of ${ENOUGH} comparable sweeps`), h('span', {}, 'Frequency (MHz)')),
     h('hr'), h('header', {}, h('div', { class: 'actions' }, h('h2', {}, 'Waterfall'), h('span', { class: 'dim' }, `${data.rows.length} stored sweeps since ${when(older.from)}`)), legend()), map,
-    h('p', { class: 'dim small' }, 'Newest sweep at the top. A labeled band is time when nothing was measured.')),
+    h('p', { class: 'dim small' }, 'Newest sweep at the top. A labeled band is time when nothing could be measured.')),
     card({}, h('header', {}, h('h2', {}, 'Strongest signals'), h('span', { class: 'dim small' }, 'Pick one to follow it')), signals));
     drawPicked();
   }
@@ -157,5 +157,5 @@ async function load(recipe) {
   const from = rows[0].from;
   const to = Math.max(from + 1000, latest.to);
   const coverage = parse(await get('/v1/coverage', { from: new Date(from).toISOString(), to: new Date(to).toISOString() }));
-  return { latest, rows, typical: usual(alike), reference: alike.length, gaps: coverage.segments.filter((g) => blind.includes(g.state)) };
+  return { latest, rows, typical: usual(alike), reference: alike.length, gaps: coverage.segments.filter((g) => blind.includes(g.state) && g.to - g.from > 60_000) };
 }

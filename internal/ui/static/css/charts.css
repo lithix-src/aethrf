@@ -19,7 +19,8 @@
 .lock-line { stroke: var(--lime); stroke-dasharray: 3 3; }
 .waterfall canvas { position: absolute; left: 52px; top: 0; }
 .waterfall svg { position: relative; }
-.band-label { fill: var(--ink) !important; paint-order: stroke; stroke: var(--ground); stroke-width: 4; }
+.band-label { fill: var(--ink) !important; }
+.band-back { fill: #0c1216; }
 .legend { display: inline-flex; align-items: center; gap: 8px; color: var(--soft); font-size: 12px; }
 .legend canvas { border-radius: 2px; }
 .keys { display: flex; gap: 18px; color: var(--soft); font-size: 12.5px; flex-wrap: wrap; }
@@ -48,6 +49,7 @@
 .trend .band { opacity: .75; }
 .trend .gap-label { fill: var(--amber-ink); }
 .rise line { stroke: var(--lime); stroke-dasharray: 3 3; }
+.swatch { width: 18px; height: 12px; }
 .sweeps { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
 .sweeps svg { width: 100%; height: 26px; }
 .signals { display: flex; flex-wrap: wrap; gap: 8px; }

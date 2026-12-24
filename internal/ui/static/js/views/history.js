@@ -102,10 +102,10 @@ export async function render({ query }) {
     const { found } = data;
     const first = found.reference[0];
     return card({}, h('h2', {}, 'Compare readings'), found.typical
-      ? facts([['Compared with', plural(found.reference.length, 'earlier sweep')], ['From', when(first.t)], ['To', when(found.reference.at(-1).t)],
+      ? facts([['Compared with', found.within ? 'First half of this period' : plural(found.reference.length, 'earlier sweep')], ['From', when(first.t)], ['To', when(found.reference.at(-1).t)],
         ['Typical range', `${db(found.typical.low)} to ${db(found.typical.high)}`], ['Typical level', db(found.typical.mid)], ['Settings', 'Matched', 'good']])
       : note('Building a baseline', `A typical range needs ${ENOUGH} comparable sweeps from before this period. There are ${found.reference.length}.`),
-    found.typical && h('p', { class: 'dim small' }, 'The typical range holds 8 of 10 earlier readings. The typical level is the middle one.'),
+    found.within && h('p', { class: 'dim small' }, 'There are too few sweeps from before this period.'), found.typical && h('p', { class: 'dim small' }, 'The typical range holds 8 of 10 earlier readings. The typical level is the middle one.'),
     found.left > 0 && h('p', { class: 'dim small' }, `${plural(found.left, 'sweep')} with other settings left out.`), data.more && h('p', { class: 'dim small' }, 'Only the newest part of this period is drawn.'), h('hr'),
     note('Source unknown', 'Power readings alone cannot say what caused a change.'), h('hr'),
     link(`#/plan?hz=${at.hz}`, 'Plan a follow-up', 'primary wide', 'plus'), h('p', { class: 'dim small' }, 'Planning does not use the receiver.'));

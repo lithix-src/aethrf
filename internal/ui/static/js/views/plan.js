@@ -1,7 +1,7 @@
 // Plans one scan. Everything here only reads, until "Start scan" is pressed.
 import { h, icon, region, ticking } from '../lib/dom.js';
 import { describe } from '../lib/bands.js';
-import { bytes, countdown, hertz, megahertz, plural, range, span, when } from '../lib/format.js';
+import { bytes, countdown, hertz, megahertz, plural, range, span, stored, when } from '../lib/format.js';
 import { get } from '../lib/api.js';
 import { intention } from '../lib/scan.js';
 import { nextDuty, now, profile, running, state, title, waiting } from '../lib/store.js';
@@ -48,7 +48,7 @@ export async function render({ query }) {
     return [h('header', {}, h('h2', {}, 'Review before starting')), chosen && facts([
       ['Requested by', state.me.kind === 'owner' ? 'Owner' : state.me.name || state.me.agent_id], ['Recipe', chosen.title || chosen.id], ['Range', range(chosen.spectrum_sweep)],
       ['Work limit', `${plural(chosen.spectrum_sweep.sweeps, 'sweep')} · ${span(chosen.max_duration_seconds * 1000)} at most`],
-      estimate && ['Expected time', `about ${span(estimate.duration_ms)}`], estimate && ['Storage', bytes(estimate.spectrum_bytes)],
+      estimate && ['Expected time', `about ${span(estimate.duration_ms)}`], estimate && ['Storage', `about ${bytes(stored(estimate.spectrum_bytes))}`],
       duty && ['Next scheduled sweep', h('span', {}, when(duty.next_due_at, true), ' · in ', ticking(() => countdown(Date.parse(duty.next_due_at) - now())))],
     ]), h('hr'), why() ? note('Cannot start now', why(), 'warn', 'lock') : note(conflict[0], conflict[1], conflict[2], conflict[2] === 'good' ? 'check' : 'warn'), h('hr'),
     h('div', { class: 'actions' }, button('Start scan', start, { tone: 'primary', mark: 'play', disabled: Boolean(why()) || Boolean(busy()) }), link(hz ? `#/history?hz=${hz}` : '#/station', 'Cancel')),

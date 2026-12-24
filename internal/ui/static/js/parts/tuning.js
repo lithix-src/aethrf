@@ -42,7 +42,7 @@ export function tuning(recipe, { close, dirty: onDirty }) {
       const e = await get(`/v1/profiles/${recipe.id}/estimate`, { bin_width_hz: set.bin });
       if (mine !== asked) return;
       const late = e.next_duty?.delayed_by_ms;
-      swap(impact, icon('info'), h('div', {}, h('strong', {}, `Uses the receiver for about ${span(e.duration_ms)} · stores ${bytes(e.spectrum_bytes)}`),
+      swap(impact, icon('info'), h('div', {}, h('strong', {}, `Uses the receiver for about ${span(e.duration_ms)} · spectrum of ${bytes(e.spectrum_bytes)}`),
         h('p', {}, `${e.bin_count.toLocaleString('en-US')} bins of ${hertz(e.bin_width_hz)}. ${e.duration_basis === 'measured' ? 'Time from the last such scan.' : 'Time is calculated, not measured.'}`),
         h('p', {}, e.receiver_busy ? 'The receiver is busy now, so this would wait. ' : '', !e.next_duty ? 'No standing duty is affected.'
           : late ? `Standing duty ${e.next_duty.duty_id} would start ${span(late)} late.` : `Ends before standing duty ${e.next_duty.duty_id} at ${when(e.next_duty.due_at, true)}.`)));

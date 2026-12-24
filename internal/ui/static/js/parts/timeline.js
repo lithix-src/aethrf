@@ -59,8 +59,8 @@ export function ribbon(data) {
 let swatches = 0;
 export function swatch(state) {
   const id = `s${++swatches}-`;
-  return s('svg', { width: 18, height: 12, class: 'swatch', 'aria-hidden': 'true' }, hatches(id),
-    s('rect', { width: 18, height: 12, rx: 2, class: `span ${state}`, fill: solid.includes(state) ? undefined : `url(#${id}${state})` }));
+  return s('svg', { class: 'swatch', 'aria-hidden': 'true' }, hatches(id),
+    s('rect', { width: '100%', height: '100%', rx: 2, class: `span ${state}`, fill: solid.includes(state) ? undefined : `url(#${id}${state})` }));
 }
 
 export const parse = (coverage) => ({

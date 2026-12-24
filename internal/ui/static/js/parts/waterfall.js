@@ -45,8 +45,11 @@ export function waterfall(data) {
     let labeled = -100;
     for (const row of rows) {
       if (row.gap) {
+        const long = span(row.gap.to - row.gap.from);
+        const words = inner > 480 ? ` ${gap(row.gap)} · ${clock(row.gap.from)} – ${clock(row.gap.to)} · ${long} ` : ` ${long} not observed `;
         over.push(s('rect', { x: LEFT, y, width: inner, height: BAND, class: 'band', fill: `url(#w-${row.gap.state})` }),
-          s('text', { x: LEFT + inner / 2, y: y + 12, class: 'band-label', 'text-anchor': 'middle' }, `${gap(row.gap)} · ${clock(row.gap.from)} – ${clock(row.gap.to)} · ${span(row.gap.to - row.gap.from)}`));
+          s('rect', { x: LEFT + (inner - words.length * 6.8) / 2, y, width: words.length * 6.8, height: BAND, class: 'band-back' }),
+          s('text', { x: LEFT + inner / 2, y: y + 12, class: 'band-label', 'text-anchor': 'middle' }, words));
         y += BAND;
         continue;
       }

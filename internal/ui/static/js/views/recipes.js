@@ -2,7 +2,7 @@
 // radio settings are one click away, for people who want them.
 import { h, swap } from '../lib/dom.js';
 import { describe, later } from '../lib/bands.js';
-import { bytes, every, hertz, range, span } from '../lib/format.js';
+import { bytes, every, hertz, range, span, stored } from '../lib/format.js';
 import { get, remove, replace } from '../lib/api.js';
 import { activeDuties, can, mayScan, refresh, state } from '../lib/store.js';
 import { alarm, badge, button, card, confirm, facts, link, page, select } from '../parts/fields.js';
@@ -32,7 +32,7 @@ function schedule(recipe, duties, again) {
 function show(recipe, estimate, again) {
   const sweep = recipe.spectrum_sweep;
   const duties = activeDuties().filter((d) => d.profile_id === recipe.id);
-  const perDay = duties.reduce((sum, d) => sum + (estimate.spectrum_bytes * day) / d.cadence_seconds, 0);
+  const perDay = duties.reduce((sum, d) => sum + (stored(estimate.spectrum_bytes) * day) / d.cadence_seconds, 0);
   const own = recipe.source === 'api';
   const problem = h('div', {});
   const drop = async () => {
@@ -42,7 +42,7 @@ function show(recipe, estimate, again) {
   return card({ class: 'recipe', 'data-testid': 'recipe' }, h('header', {}, h('h2', {}, recipe.title || recipe.id), own ? badge('data', 'Custom') : duties.length ? badge('good', 'Standing duty') : badge('', 'On demand')),
     h('p', { class: 'soft' }, describe(recipe)), facts([
       ['Frequency range', range(sweep)], ['Runs', duties.length ? duties.map((d) => every(d.cadence_seconds)).join(', ') : 'Only when you start it'],
-      ['Storage', perDay ? `about ${bytes(perDay)} a day` : `${bytes(estimate.spectrum_bytes)} a scan`], ['Uses the receiver for', `about ${span(estimate.duration_ms)}`],
+      ['Storage', perDay ? `about ${bytes(perDay)} a day` : `about ${bytes(stored(estimate.spectrum_bytes))} a scan`], ['Uses the receiver for', `about ${span(estimate.duration_ms)}`],
     ]), schedule(recipe, duties, again),
     h('details', {}, h('summary', {}, 'Hardware Truth'), facts([
       ['Gain', `LNA ${sweep.gains.lna_gain_db} dB, VGA ${sweep.gains.vga_gain_db} dB`], ['Front-end amp', sweep.gains.amp_enabled ? 'on' : 'off'], ['Antenna power', sweep.gains.bias_tee_enabled ? 'on, 3.3 V' : 'off'],

@@ -10,19 +10,22 @@ export function follow(hz, window, before) {
   const point = (s) => ({ t: s.from, db: levelAt(s, hz), id: s.id });
   const alike = (s) => s.source === 'profile_default' && comparable(s, latest);
   const points = window.filter(alike).map(point);
-  const reference = before.filter(alike).map(point);
+  let reference = before.filter(alike).map(point);
+  // A young station has nothing from before. Its first half then serves as the reference.
+  const within = reference.length < ENOUGH && points.length >= 2 * ENOUGH;
+  if (within) reference = points.slice(0, Math.floor(points.length / 2));
   const levels = reference.map((p) => p.db).filter(good);
-  const out = { points, reference, left: window.length - points.length, typical: null, now: points.findLast((p) => good(p.db)) };
+  const out = { points, reference, within, left: window.length - points.length, typical: null, now: points.findLast((p) => good(p.db)) };
   if (levels.length < ENOUGH || !out.now) return out;
   out.typical = { low: quantile(levels, 0.1), mid: quantile(levels, 0.5), high: quantile(levels, 0.9) };
   out.change = out.now.db - out.typical.mid;
-  out.shift = shift(points, reference, out.typical);
+  out.shift = shift(within ? [] : reference, points, out.typical);
   return out;
 }
 
 // shift finds the unbroken run of sweeps, up to the latest, that lie outside the typical
 // range on one side.
-function shift(points, reference, typical) {
+function shift(reference, points, typical) {
   const margin = Math.max(3, (typical.high - typical.low) / 2);
   const side = (db) => (db > typical.high + margin ? 1 : db < typical.low - margin ? -1 : 0);
   const all = [...reference, ...points].filter((p) => good(p.db));
