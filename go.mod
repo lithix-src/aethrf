@@ -5,6 +5,7 @@ go 1.27.5
 require (
 	github.com/pb33f/libopenapi v0.45.2
 	github.com/pb33f/libopenapi-validator v0.17.1
+	go.yaml.in/yaml/v3 v3.0.6
 	modernc.org/sqlite v1.64.0
 )
 

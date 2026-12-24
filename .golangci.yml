@@ -1,0 +1,11 @@
+version: "2"
+formatters:
+  enable: [gofmt]
+linters:
+  enable: [bodyclose, errorlint, gocritic, misspell, noctx, revive, rowserrcheck, sqlclosecheck, unconvert, unparam]
+  exclusions:
+    rules:
+      - path: _test\.go|internal/testkit/
+        linters: [noctx, unparam]
+      - path: tests/scenario/
+        text: underscore

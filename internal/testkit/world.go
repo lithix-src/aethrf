@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -29,7 +30,7 @@ type World struct {
 	Cfg config.Config
 	Rx  *Receiver
 
-	skew   time.Duration
+	skew   atomic.Int64 // Nanoseconds; the station reads it while a test steps it.
 	st     *station.Station
 	cancel context.CancelFunc
 	done   chan error
@@ -69,10 +70,10 @@ func NewWorld(t testing.TB) *World {
 }
 
 // Now is the station's wall clock.
-func (w *World) Now() time.Time { return time.Now().Add(w.skew) }
+func (w *World) Now() time.Time { return time.Now().Add(time.Duration(w.skew.Load())) }
 
 // StepClock moves the wall clock without any time passing.
-func (w *World) StepClock(d time.Duration) { synctest.Wait(); w.skew += d }
+func (w *World) StepClock(d time.Duration) { synctest.Wait(); w.skew.Add(int64(d)) }
 
 // Open opens the station without running it.
 func (w *World) Open() (*station.Station, error) {

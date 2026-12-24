@@ -1,0 +1,41 @@
+# AetherRF station configuration. Every setting is explained in docs/CONFIGURATION.md.
+# Check a file with: aetherrf check-config --config /etc/aetherrf/aetherrf.yaml
+
+station_id: roof-station
+mode: hackrf                 # hackrf or simulation; they never share a journal
+data_dir: /var/lib/aetherrf
+socket: /run/aetherrf/aetherrf.sock
+
+heartbeat: 30s               # an outage starts at most this much too early
+
+retention:
+  spectra: 90d               # per-bin power arrays
+  observations: 365d         # summaries, provenance and coverage
+  events: 90d                # clients that stay away longer get an explicit gap
+
+profiles:
+  - id: fm_baseline
+    title: FM broadcast baseline
+    class: spectrum_sweep
+    max_duration: 30s
+    spectrum_sweep:
+      start_hz: 88_000_000
+      stop_hz: 108_000_000
+      bin_width_hz: 100_000
+      lna_gain_db: 16
+      vga_gain_db: 20
+      amp_enabled: false     # can overload on strong nearby signals
+      bias_tee_enabled: false # puts 3.3 V on the antenna port
+
+  - id: ism_2g4
+    title: 2.4 GHz ISM band
+    class: spectrum_sweep
+    max_duration: 30s
+    spectrum_sweep:
+      start_hz: 2_400_000_000
+      stop_hz: 2_500_000_000
+      bin_width_hz: 100_000
+
+duties:
+  - { id: fm, profile: fm_baseline, cadence: 5m }
+  - { id: ism, profile: ism_2g4, cadence: 5m }

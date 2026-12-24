@@ -23,6 +23,8 @@ type Request struct {
 // not as a hardware fault.
 type Receiver interface {
 	Mode() evidence.Mode
+	// Classes lists the profile classes this receiver can observe.
+	Classes() []profile.Class
 	Observe(ctx context.Context, req Request) (evidence.Evidence, error)
 }
 
@@ -34,6 +36,9 @@ type Unavailable struct {
 
 // Mode returns the station's mode.
 func (u Unavailable) Mode() evidence.Mode { return u.StationMode }
+
+// Classes returns nothing: no adapter is installed.
+func (u Unavailable) Classes() []profile.Class { return nil }
 
 // Observe always reports that no adapter is installed.
 func (u Unavailable) Observe(context.Context, Request) (evidence.Evidence, error) {

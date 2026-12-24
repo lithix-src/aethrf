@@ -2,10 +2,7 @@
 // must respect.
 package profile
 
-import (
-	"errors"
-	"time"
-)
+import "time"
 
 // Class is a kind of observation. Each class has its own parameters and adapter.
 type Class string
@@ -53,11 +50,3 @@ type Profile struct {
 	MaxDuration time.Duration
 	Sweep       *Sweep
 }
-
-var errTODO = errors.New("not implemented")
-
-// Validate reports every way the profile breaks the hardware or contract limits.
-func (p Profile) Validate() error { return errTODO }
-
-// ValidSlug reports whether s is a legal station, profile or duty ID.
-func ValidSlug(s string) bool { return false }

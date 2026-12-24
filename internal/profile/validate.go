@@ -1,0 +1,91 @@
+package profile
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"regexp"
+)
+
+// HackRF One and contract limits for spectrum_sweep.
+const (
+	megahertz     = 1_000_000
+	minHz         = 1 * megahertz
+	maxHz         = 6000 * megahertz
+	minBinWidthHz = 10_000
+	maxBinWidthHz = 1_000_000
+	maxSweeps     = 1000
+	maxLNAGainDB  = 40
+	lnaStepDB     = 8
+	maxVGAGainDB  = 62
+	vgaStepDB     = 2
+)
+
+var slug = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,62}$`)
+
+// ValidSlug reports whether s is a legal station, profile or duty ID.
+func ValidSlug(s string) bool { return slug.MatchString(s) }
+
+// Validate reports every way the profile breaks the hardware or contract limits.
+func (p Profile) Validate() error {
+	var errs []error
+	if !ValidSlug(p.ID) {
+		errs = append(errs, fmt.Errorf("id %q must match %s", p.ID, slug))
+	}
+	if p.MaxDuration <= 0 {
+		errs = append(errs, errors.New("max_duration must be positive"))
+	}
+	switch p.Class {
+	case SpectrumSweep:
+		if p.Sweep == nil {
+			errs = append(errs, errors.New("spectrum_sweep parameters are missing"))
+		} else {
+			errs = append(errs, p.Sweep.validate()...)
+		}
+	case NarrowbandIQ, MaritimeAIS, ISMSensors, AviationADSB:
+		errs = append(errs, fmt.Errorf("class %s has no adapter in this version", p.Class))
+	default:
+		errs = append(errs, fmt.Errorf("unknown class %q", p.Class))
+	}
+	return errors.Join(errs...)
+}
+
+func (s Sweep) validate() []error {
+	var errs []error
+	check := func(ok bool, format string, args ...any) {
+		if !ok {
+			errs = append(errs, fmt.Errorf(format, args...))
+		}
+	}
+	check(s.StartHz >= minHz && s.StartHz <= maxHz, "start_hz %d is outside %d to %d", s.StartHz, minHz, maxHz)
+	check(s.StopHz >= minHz && s.StopHz <= maxHz, "stop_hz %d is outside %d to %d", s.StopHz, minHz, maxHz)
+	check(s.StartHz < s.StopHz, "start_hz %d must be below stop_hz %d", s.StartHz, s.StopHz)
+	check(s.StartHz%megahertz == 0 && s.StopHz%megahertz == 0, "start_hz and stop_hz must be whole MHz")
+	check(s.BinWidthHz >= minBinWidthHz && s.BinWidthHz <= maxBinWidthHz,
+		"bin_width_hz %d is outside %d to %d", s.BinWidthHz, minBinWidthHz, maxBinWidthHz)
+	check(s.Sweeps >= 1 && s.Sweeps <= maxSweeps, "sweeps %d is outside 1 to %d", s.Sweeps, maxSweeps)
+	return append(errs, s.Gains.Validate()...)
+}
+
+// Validate reports gains the hardware cannot apply exactly.
+func (g Gains) Validate() []error {
+	var errs []error
+	if g.LNAGainDB < 0 || g.LNAGainDB > maxLNAGainDB || g.LNAGainDB%lnaStepDB != 0 {
+		errs = append(errs, fmt.Errorf("lna_gain_db %d must be 0 to %d in steps of %d", g.LNAGainDB, maxLNAGainDB, lnaStepDB))
+	}
+	if g.VGAGainDB < 0 || g.VGAGainDB > maxVGAGainDB || g.VGAGainDB%vgaStepDB != 0 {
+		errs = append(errs, fmt.Errorf("vga_gain_db %d must be 0 to %d in steps of %d", g.VGAGainDB, maxVGAGainDB, vgaStepDB))
+	}
+	return errs
+}
+
+// MarshalJSON writes the contract's Profile schema.
+func (p Profile) MarshalJSON() ([]byte, error) {
+	return json.Marshal(struct {
+		ID          string  `json:"id"`
+		Title       string  `json:"title,omitempty"`
+		Class       Class   `json:"class"`
+		MaxDuration float64 `json:"max_duration_seconds"`
+		Sweep       *Sweep  `json:"spectrum_sweep,omitempty"`
+	}{p.ID, p.Title, p.Class, p.MaxDuration.Seconds(), p.Sweep})
+}

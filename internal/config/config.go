@@ -3,6 +3,8 @@ package config
 
 import (
 	"errors"
+	"fmt"
+	"path/filepath"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/evidence"
@@ -37,8 +39,77 @@ type Duty struct {
 	Cadence   time.Duration
 }
 
-// Parse reads YAML, applies AETHERRF_* overrides from getenv, fills in defaults and
-// validates the result. Unknown fields are errors.
-func Parse(data []byte, getenv func(string) string) (Config, error) {
-	return Config{}, errors.New("not implemented")
+// Limits on the heartbeat. A longer one makes the start of an outage too vague, and a
+// shorter one wears out the disk for nothing.
+const (
+	minHeartbeat = time.Second
+	maxHeartbeat = 10 * time.Minute
+)
+
+func (c Config) validate() error {
+	var errs []error
+	fail := func(format string, args ...any) { errs = append(errs, fmt.Errorf(format, args...)) }
+
+	if !profile.ValidSlug(c.StationID) {
+		fail("station_id %q is missing or not a lowercase slug", c.StationID)
+	}
+	if c.Mode != evidence.ModeHackRF && c.Mode != evidence.ModeSimulation {
+		fail("mode %q must be hackrf or simulation", c.Mode)
+	}
+	if !filepath.IsAbs(c.DataDir) {
+		fail("data_dir %q must be an absolute path", c.DataDir)
+	}
+	if !filepath.IsAbs(c.Socket) {
+		fail("socket %q must be an absolute path", c.Socket)
+	}
+	switch c.LogLevel {
+	case "debug", "info", "warn", "error":
+	default:
+		fail("log_level %q must be debug, info, warn or error", c.LogLevel)
+	}
+	if c.Heartbeat < minHeartbeat || c.Heartbeat > maxHeartbeat {
+		fail("heartbeat %v must be between %v and %v", c.Heartbeat, minHeartbeat, maxHeartbeat)
+	}
+	r := c.Retention
+	for _, d := range []struct {
+		name  string
+		value time.Duration
+	}{{"spectra", r.Spectra}, {"observations", r.Observations}, {"events", r.Events}, {"interval", r.Interval}} {
+		if d.value < time.Second {
+			fail("retention.%s must be at least 1s", d.name)
+		}
+	}
+	if r.Spectra > r.Observations {
+		fail("retention.spectra must not be longer than retention.observations")
+	}
+
+	profiles := map[string]profile.Profile{}
+	for _, p := range c.Profiles {
+		if err := p.Validate(); err != nil {
+			fail("profile %q: %w", p.ID, err)
+		}
+		if _, dup := profiles[p.ID]; dup {
+			fail("duplicate profile %q", p.ID)
+		}
+		profiles[p.ID] = p
+	}
+	duties := map[string]bool{}
+	for _, d := range c.Duties {
+		if !profile.ValidSlug(d.ID) {
+			fail("duty id %q is not a lowercase slug", d.ID)
+		}
+		if duties[d.ID] {
+			fail("duplicate duty %q", d.ID)
+		}
+		duties[d.ID] = true
+		p, ok := profiles[d.ProfileID]
+		if !ok {
+			fail("duty %q uses unknown profile %q", d.ID, d.ProfileID)
+			continue
+		}
+		if d.Cadence < p.MaxDuration || d.Cadence < time.Second {
+			fail("duty %q: cadence %v must be at least 1s and at least the profile's max_duration %v", d.ID, d.Cadence, p.MaxDuration)
+		}
+	}
+	return errors.Join(errs...)
 }

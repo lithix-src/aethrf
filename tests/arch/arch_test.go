@@ -80,7 +80,7 @@ func TestTestkitStaysOutOfTheBinary(t *testing.T) {
 }
 
 func TestLegacyNameIsGone(t *testing.T) {
-	legacy := "ae" + "ther"
+	legacy := "aeth" + "er"
 	for _, f := range files(t) {
 		for _, text := range []string{f, read(t, f)} {
 			low := strings.ToLower(text)

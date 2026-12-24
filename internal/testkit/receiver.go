@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 )
 
@@ -35,6 +36,9 @@ type Receiver struct {
 
 // Mode implements receiver.Receiver.
 func (r *Receiver) Mode() evidence.Mode { return r.AsMode }
+
+// Classes implements receiver.Receiver.
+func (r *Receiver) Classes() []profile.Class { return []profile.Class{profile.SpectrumSweep} }
 
 // Script replaces the behavior of later calls. Nil restores the healthy default.
 func (r *Receiver) Script(f func(ctx context.Context, req receiver.Request) (evidence.Evidence, error)) {
