@@ -29,10 +29,26 @@ not show which of the two example duties it was, or what was measured.
 
 ### Without a radio
 
-On Linux x86-64, 2026-12-24, on a fresh clone with both work packages.
+On Linux x86-64, 2026-12-24, on a fresh clone with both work packages. Each command
+that a task runs was run by itself.
 
 ```
-(checks running)
+$ task check
+golangci-lint run    0 issues
+go test -race -count=1 ./...
+ok  internal/config             1.036s
+ok  internal/coverage           1.064s
+ok  internal/receiver/hackrf    3.985s
+ok  internal/spectrum           1.013s
+ok  tests/arch                  2.387s
+ok  tests/contract              4.635s
+ok  tests/scenario              45.351s
+deploy/aetherrf.example.yaml is valid: station roof-station, mode hackrf, 4 duties
+
+$ task ui:test
+19 passed (19.4s)
+$ task ui:shots
+5 passed (15.8s)
 ```
 
 - The page's tests run in Chromium against the real API with a scripted receiver. They check
@@ -41,6 +57,8 @@ On Linux x86-64, 2026-12-24, on a fresh clone with both work packages.
 - The combined image, on Docker Engine: `aetherrf sign-in` gave a link in the simulated
   station and in one without a radio. The first showed simulated readings marked as such, the
   second the fault and how to fix it.
+- Changing a running station from commit `1ed10b4` to this version, with its old `.env` plus
+  the network line, in simulation mode: the earlier observations were still there.
 - The receiver's tests read output recorded from Ubuntu's real `hackrf_info` and
   `hackrf_sweep` 2026.01.3, which ran against a stand-in for `libhackrf`
   ([how](tests/hackrf-tools/capture.sh)). That confirmed that `hackrf_sweep` exits with 0
