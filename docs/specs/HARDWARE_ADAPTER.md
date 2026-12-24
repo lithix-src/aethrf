@@ -67,8 +67,40 @@ this has been checked on hardware here.
 - Pass `-a 0` and `-p 0` explicitly. Do not rely on the tool's defaults.
 - Always pass `-d <serial>`, `-N <sweeps>` and a deadline.
 
+- Needs device firmware with USB API 1.04, first released in 2021.03.1. libhackrf
+  refuses `hackrf_start_rx_sweep` on anything older, while `hackrf_info` still works.
+
 Filter bandwidths the MAX2837 supports, in MHz: 1.75, 2.5, 3.5, 5, 5.5, 6, 7, 8, 9,
 10, 12, 14, 15, 20, 24, 28.
+
+## Pre-flight checks (WP3)
+
+The adapter runs `hackrf_info` before its first observation, and again after any fault,
+and turns what it finds into a fault that says what to do. `detail` is one or two plain
+sentences. Clients branch on `reason`.
+
+| Condition | Kind and reason | What `detail` must tell the user |
+| --- | --- | --- |
+| `hackrf_info` or `hackrf_sweep` is not installed | `receiver_unavailable`, `tool_missing` | Which program is missing |
+| No board found, on Linux | `hardware_fault`, `device_not_found` | Check cable and power; with a PortaPack, choose HackRF mode |
+| No board found, in WSL | `hardware_fault`, `device_not_found` | Also: `usbipd list` on Windows must show `1d50:6089` as `Attached` |
+| Board found, opening it is denied | `receiver_unavailable`, `access_denied` | Fix the udev rule and `plugdev` group. Never advise running as root |
+| Board is in use by another program | `receiver_unavailable`, `device_busy` | Close the other program |
+| USB API below 1.04 | `receiver_unavailable`, `firmware_too_old` | The installed and the required version, and where the update guide is |
+| Serial differs from the expected one | `hardware_fault`, `device_identity_mismatch` | Which serial was expected and found |
+
+- WSL is recognized by `microsoft` in `/proc/version`, which also works in a container.
+- The three `receiver_unavailable` reasons that are new here are not hardware failures:
+  the board is fine and the station cannot use it.
+- A refused open looks different per tool: `hackrf_info` reports `HACKRF_ERROR_LIBUSB`
+  (-1000), but `hackrf_sweep` reports `HACKRF_ERROR_NOT_FOUND` (-5), the same as for a
+  missing board. Check for the device in `/sys/bus/usb/devices` before saying it is absent.
+- USB IDs: HackRF One `1d50:6089`; DFU recovery mode `1fc9:000c`. `1d50:604b` is the
+  older Jawbreaker board, not a mode of the HackRF One.
+- The station never writes firmware.
+
+User-facing guidance is in [Windows and WSL](../WINDOWS_WSL.md) and
+[Deployment](../DEPLOYMENT.md).
 
 ## Simulation isolation
 

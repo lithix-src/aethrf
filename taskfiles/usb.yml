@@ -1,0 +1,44 @@
+# The HackRF's USB connection. list, share, attach and detach are for Windows with WSL,
+# from either side. On a Linux host only check is needed. See docs/WINDOWS_WSL.md.
+version: "3"
+
+vars:
+  HACKRF: 1d50:6089
+  USBIPD: '{{if eq OS "windows"}}usbipd{{else}}usbipd.exe{{end}}'
+
+tasks:
+  check:
+    desc: Ask the HackRF who it is, from inside the container
+    preconditions:
+      - sh: test -z "$(docker compose ps --quiet --status running station)"
+        msg: The station is running and may be using the HackRF. Stop it first with "task down".
+    cmds:
+      - task: :image:build
+      - docker compose run --rm --no-deps --entrypoint hackrf_info station
+
+  list:
+    desc: "Windows: list USB devices and whether WSL has them"
+    deps: [usbipd]
+    cmd: "{{.USBIPD}} list"
+
+  share:
+    desc: "Windows: share the HackRF with WSL; once per PC, as administrator"
+    deps: [usbipd]
+    cmd: "{{.USBIPD}} bind --hardware-id {{.HACKRF}}"
+
+  attach:
+    desc: "Windows: attach the HackRF to WSL and again after every replug; keep it open"
+    deps: [usbipd]
+    interactive: true
+    cmd: "{{.USBIPD}} attach --wsl --hardware-id {{.HACKRF}} --auto-attach"
+
+  detach:
+    desc: "Windows: give the HackRF back to Windows"
+    deps: [usbipd]
+    cmd: "{{.USBIPD}} detach --hardware-id {{.HACKRF}}"
+
+  usbipd:
+    internal: true
+    preconditions:
+      - sh: command -v {{.USBIPD}}
+        msg: usbipd was not found. It is needed only on Windows; see docs/WINDOWS_WSL.md.

@@ -1,0 +1,34 @@
+# The running station. Needs Docker with Compose.
+version: "3"
+
+tasks:
+  up:
+    desc: Start the station in the background and wait until it answers
+    deps: [":config:init", ":image:build"]
+    cmd: docker compose up -d --no-build --wait
+
+  down:
+    desc: Stop and remove the container; the journal volume stays
+    cmd: docker compose down
+
+  restart:
+    desc: Restart, for example after editing config/station.yaml
+    cmd: docker compose restart station
+
+  status:
+    desc: Print the station's status
+    cmd: docker compose exec station aetherrf status
+
+  logs:
+    desc: Follow the log
+    cmd: docker compose logs --follow --tail 100 station
+
+  backup:
+    desc: Copy the journal to backups/, with the station stopped while it copies
+    vars:
+      STAMP: '{{now | date "20060102-150405"}}'
+    cmds:
+      - mkdir -p backups
+      - defer: docker compose start station
+      - docker compose stop station
+      - docker compose cp station:/var/lib/aetherrf backups/{{.STAMP}}

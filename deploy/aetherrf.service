@@ -1,0 +1,39 @@
+# For running the binary without Docker. See docs/DEPLOYMENT.md.
+[Unit]
+Description=AetherRF receive-only observation station
+Documentation=https://github.com/lithix-src/aethrf
+# Deliberately not ordered after network-online.target: the station needs no network.
+
+[Service]
+ExecStart=/usr/local/bin/aetherrf serve
+User=aetherrf
+Group=aetherrf
+SupplementaryGroups=plugdev
+StateDirectory=aetherrf
+StateDirectoryMode=0750
+RuntimeDirectory=aetherrf
+RuntimeDirectoryMode=0750
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+DevicePolicy=closed
+DeviceAllow=char-usb_device rw
+
+[Install]
+WantedBy=multi-user.target

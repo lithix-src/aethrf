@@ -24,6 +24,7 @@ It never transmits.
 | --- | --- |
 | Schedule, journal, coverage timeline, restart recovery, retention | Works |
 | Read API on a local socket | Works |
+| Container that restarts itself and is given the USB bus | Works; not yet tried with a HackRF attached |
 | Observing with a real HackRF, and simulation mode | Not yet: work package 3 |
 | Network API, logins, grants, requested scans, emergency stop | Not yet: work package 2 |
 | Web UI | Not yet: work package 4 |
@@ -35,20 +36,20 @@ Nothing has been verified on a physical HackRF yet.
 
 ## Quick start
 
-You need Linux, or WSL 2 on Windows, and Go 1.27.
+You need Docker with Compose and [Task](docs/TASKS.md#install-it). On Windows, work inside
+WSL 2 and [set up usbipd](docs/WINDOWS_WSL.md) to hand over the HackRF.
 
 ```sh
-go build -o bin/aetherrf ./cmd/aetherrf
-
-# Run it as yourself, with its files in ./data
-export AETHERRF_CONFIG=deploy/aetherrf.example.yaml
-export AETHERRF_DATA_DIR=$PWD/data AETHERRF_SOCKET=$PWD/data/aetherrf.sock
-bin/aetherrf check-config
-bin/aetherrf serve
+task up          # build the image and start the station
+task status      # ask it how it is
+task usb:check   # after `task down`: can the container see the HackRF?
 ```
 
-In a second terminal, with the same exports, run `bin/aetherrf status`. Every setting is
-described in [Configuration](docs/CONFIGURATION.md).
+Without Task, `docker compose up -d --build` does the same as `task up`. Next, edit
+`config/station.yaml` ([Configuration](docs/CONFIGURATION.md)) and run
+`task station:restart`.
+
+To work on the code you also need Go 1.27. `task check` runs every test and linter.
 
 ## How it works
 
@@ -70,10 +71,16 @@ described in [Configuration](docs/CONFIGURATION.md).
 
 The API answers on a Unix socket that only the station's owner can open.
 
+`task status` uses it for you. To send requests yourself, run the station without Docker:
+
 ```sh
+task code:build
+export AETHERRF_CONFIG=deploy/aetherrf.example.yaml
+export AETHERRF_DATA_DIR=$PWD/data AETHERRF_SOCKET=$PWD/data/aetherrf.sock
+bin/aetherrf serve &
+
 S=data/aetherrf.sock
 curl --unix-socket $S http://localhost/v1/station
-curl --unix-socket $S http://localhost/v1/duties
 curl --unix-socket $S http://localhost/v1/events
 curl --unix-socket $S "http://localhost/v1/coverage?from=2026-12-24T00:00:00Z&to=2026-12-25T00:00:00Z"
 ```
@@ -101,25 +108,31 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | `tests/scenario` | Acceptance scenarios run against a whole station |
 | `tests/contract` | Checks of the server against the API contract |
 | `tests/arch` | Checks of the rules above, file sizes and these documents |
-| [`deploy/`](deploy/aetherrf.example.yaml) | Example configuration |
+| `Taskfile.yml`, `taskfiles/` | Every chore, grouped by what it manages; see [Tasks](docs/TASKS.md) |
+| `Dockerfile`, `compose.yaml` | The container; see [Deployment](docs/DEPLOYMENT.md) |
+| [`deploy/`](deploy/aetherrf.example.yaml) | Example configuration and a systemd unit |
 
 ## Documentation
 
 | Document | Read it to | For |
 | --- | --- | --- |
 | [Configuration](docs/CONFIGURATION.md) | Set up a station, profiles, duties and retention | Operators |
+| [Deployment](docs/DEPLOYMENT.md) | Run, back up and upgrade a station | Operators |
+| [Windows and WSL](docs/WINDOWS_WSL.md) | Connect a HackRF through usbipd, update its firmware, fix problems | Operators |
+| [Tasks](docs/TASKS.md) | Install and use the task runner | Everyone |
 | [Architecture](docs/ARCHITECTURE.md) | Understand the parts before changing them | Developers, agents |
 | [Contract](docs/specs/CONTRACT.md) | Call the API, or interpret what it returns | Client authors, agents |
 | [Authority matrix](docs/specs/AUTH_MATRIX.md) | See who may do what (work package 2) | Client authors, agents |
 | [Hardware adapter](docs/specs/HARDWARE_ADAPTER.md) | See profile limits, HackRF facts and fault meanings | Developers, agents |
 | [Scenarios](docs/specs/SCENARIOS.md) | See what has to be proven, and by which work package | Developers, agents |
 | [Work package 1 plan](docs/plans/WP1.md) | See why the core station is built the way it is | Developers, agents |
+| [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |
 
 ## For coding agents
 
 1. Read [CLAUDE.md](CLAUDE.md). Its invariants outrank convenience.
-2. Check [Status](#status) above. Documents under `docs/specs` describe the target, and
+2. Check [Status](#status) above and the [handoff](HANDOFF.md). Documents under `docs/specs` describe the target, and
    each names the work package that delivers it.
 3. Look up the behavior in the [contract](docs/specs/CONTRACT.md) before you read code.
 4. Change the document in the same commit as the behavior. `tests/arch` fails if a link

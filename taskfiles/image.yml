@@ -1,0 +1,15 @@
+# The container image. Needs Docker with Compose.
+version: "3"
+
+tasks:
+  build:
+    desc: Build aetherrf:local for this machine
+    env: { AETHERRF_VERSION: "{{.VERSION}}" }
+    cmd: docker compose build {{.CLI_ARGS}}
+
+  check:
+    desc: Check that the image runs and holds no tool that can transmit
+    deps: [build]
+    cmds:
+      - docker run --rm --network none --read-only --cap-drop ALL aetherrf:local version
+      - docker run --rm --network none --entrypoint sh aetherrf:local -c '! command -v hackrf_transfer && ! command -v hackrf_spiflash'
