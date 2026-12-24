@@ -36,6 +36,16 @@ Without Docker, the same options go to `aetherrf enroll`.
 | `submit` | Request an observation with one of its profiles |
 | `cancel` | Cancel its own jobs |
 | `override_rf_params` | Change gains or bin width for one job, if the station's [policy](CONFIGURATION.md#policy) allows that too |
+| `audit` | See everything everyone did, plus settings and clients. No secrets |
+| `manage` | Change standing duties and retention. Give it only to a system you trust to run the station: it can delete old evidence by shortening retention |
+
+The last two suit a trusted agent system that should run the station for you. They are off
+unless you name them, and cannot be passed on in a grant:
+
+```sh
+task access:enroll -- --name soma --kind broker --profiles fm_baseline \
+  --scopes observe,submit,cancel,audit,manage
+```
 
 `task access:list` shows every client. `task access:revoke -- cli_…` ends one at once,
 with its grants and its work.

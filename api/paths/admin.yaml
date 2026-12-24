@@ -7,6 +7,7 @@ admin_duties_duty_id:
     summary: Create or replace an API-managed duty
     tags: [admin]
     x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
     x-aetherrf-package: WP2
     requestBody:
       required: true
@@ -26,6 +27,7 @@ admin_duties_duty_id:
     summary: Retire an API-managed duty; its history stays
     tags: [admin]
     x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
     x-aetherrf-package: WP2
     responses:
       "204": { description: Retired }
@@ -40,6 +42,7 @@ admin_profiles_profile_id:
     summary: Create or replace a custom recipe
     tags: [admin]
     x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
     x-aetherrf-package: WP4
     requestBody:
       required: true
@@ -61,6 +64,7 @@ admin_retention:
     summary: Retention policy
     tags: [admin]
     x-aetherrf-tier: admin
+    x-aetherrf-scope: audit
     x-aetherrf-package: WP1
     responses:
       "200":
@@ -74,6 +78,7 @@ admin_retention:
     summary: Change the retention policy
     tags: [admin]
     x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
     x-aetherrf-package: WP2
     requestBody:
       required: true
@@ -88,12 +93,29 @@ admin_retention:
             schema: { $ref: "../schemas/station.yaml#/Retention" }
       default: { $ref: "./shared.yaml#/Problem" }
 
+admin_configuration:
+  get:
+    operationId: getConfiguration
+    summary: Station settings in force, without secrets
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: audit
+    x-aetherrf-package: WP2
+    responses:
+      "200":
+        description: The settings
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/Configuration" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
 admin_clients:
   get:
     operationId: listClients
     summary: Enrolled brokers and standalone clients
     tags: [admin]
     x-aetherrf-tier: admin
+    x-aetherrf-scope: audit
     x-aetherrf-package: WP2
     responses:
       "200":
@@ -153,6 +175,7 @@ admin_hardware_defaults:
     summary: Default gain tuple for new profiles
     tags: [admin]
     x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
     x-aetherrf-package: WP3
     requestBody:
       required: true

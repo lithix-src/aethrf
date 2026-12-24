@@ -17,7 +17,8 @@ There is no unauthenticated TCP listener, on loopback or anywhere else. Only
 [configuration](../CONFIGURATION.md#network) opens it.
 
 Every operation carries `x-aetherrf-tier` (`public`, `observe`, `operate`, `admin`)
-and `x-aetherrf-package`. Operations owned by a later package answer `501` with code
+and `x-aetherrf-package`. An `admin` operation that an owner may delegate also names the
+scope in `x-aetherrf-scope`; without it, the operation is for owners only. Operations owned by a later package answer `501` with code
 `not_implemented`.
 
 ## Errors
@@ -135,6 +136,10 @@ An event about a commissioned job, a grant or a client carries `client_id`, `gra
 `agent_id`, `team_id` and `run_id` where they apply. Callers who may not see that job get
 the evidence and station events without these fields, and do not get its `job.*`,
 `grant.*` or `client.*` events. `missed_events` counts every removed event.
+
+`duty.*`, `retention.changed`, `station.held` and `station.released` carry the `client_id`
+of whoever caused them over the API, or `owner` for the local socket. A `duty.*` event
+without one came from the config file. A client with `audit` sees every event in full.
 
 ## Idempotency
 

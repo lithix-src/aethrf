@@ -35,14 +35,17 @@ func TestAuthorityMatrix(t *testing.T) {
 			"working agent":   grant("working", "submit"),
 			"stopping agent":  grant("stopping", "cancel"),
 			"standalone":      w.As(w.Enroll("alone", "standalone", testkit.AllScopes, every).Secret),
+			"auditor":         w.As(w.Enroll("auditor", "standalone", []string{"audit"}, nil).Secret),
+			"manager":         w.As(w.Enroll("manager", "broker", []string{"manage"}, nil).Secret),
 			"idle standalone": w.As(w.Enroll("idle", "standalone", nil, nil).Secret),
 		}
 		owners := []string{"socket owner", "remote owner"}
 		observers := append([]string{"broker", "observing agent", "standalone"}, owners...)
-		brokers := append([]string{"broker", "blind broker"}, owners...)
+		brokers := append([]string{"broker", "blind broker", "manager"}, owners...)
+		delegated := map[string]string{"audit": "auditor", "manage": "manager"}
 		operate := map[string][]string{
 			"submitJob":   append([]string{"working agent", "standalone"}, owners...),
-			"cancelJob":   append([]string{"broker", "blind broker", "stopping agent", "standalone"}, owners...),
+			"cancelJob":   append([]string{"stopping agent", "standalone"}, brokers...),
 			"mintGrant":   brokers,
 			"getGrant":    brokers,
 			"revokeGrant": brokers,
@@ -65,7 +68,7 @@ func TestAuthorityMatrix(t *testing.T) {
 					}
 					may = slices.Contains(allowed, name)
 				case "admin":
-					may = slices.Contains(owners, name)
+					may = slices.Contains(owners, name) || o.scope != "" && delegated[o.scope] == name
 				}
 				code, _ := c.Call(o.method, path, "", nil)
 				stranger := (name == "anonymous" || name == "impostor") && o.tier != "public"
@@ -113,6 +116,8 @@ func TestRequestBodiesAreStrict(t *testing.T) {
 			{"enormous", "POST", jobs, "key-00001", `{"profile_id":"` + strings.Repeat("a", 1<<17) + `","start_within_seconds":1}`},
 			{"no scopes", "POST", grants, "key-00002", grant + `"scopes":[],"ttl_seconds":1}`},
 			{"admin scope", "POST", grants, "key-00002", grant + `"scopes":["admin"],"ttl_seconds":1}`},
+			{"audit in a grant", "POST", grants, "key-00002", grant + `"scopes":["audit"],"ttl_seconds":1}`},
+			{"manage in a grant", "POST", grants, "key-00002", grant + `"scopes":["manage"],"ttl_seconds":1}`},
 			{"scope twice", "POST", grants, "key-00002", grant + `"scopes":["observe","observe"],"ttl_seconds":1}`},
 			{"endless", "POST", grants, "key-00002", grant + `"scopes":["observe"],"ttl_seconds":86401}`},
 			{"no ttl", "POST", grants, "key-00002", grant + `"scopes":["observe"]}`},

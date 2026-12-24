@@ -44,6 +44,7 @@ paths:
   /v1/admin/duties/{duty_id}: { $ref: "./paths/admin.yaml#/admin_duties_duty_id" }
   /v1/admin/profiles/{profile_id}: { $ref: "./paths/admin.yaml#/admin_profiles_profile_id" }
   /v1/admin/retention: { $ref: "./paths/admin.yaml#/admin_retention" }
+  /v1/admin/configuration: { $ref: "./paths/admin.yaml#/admin_configuration" }
   /v1/admin/clients: { $ref: "./paths/admin.yaml#/admin_clients" }
   /v1/admin/clients/{client_id}/revoke: { $ref: "./paths/admin.yaml#/admin_clients_client_id_revoke" }
   /v1/admin/hardware-defaults: { $ref: "./paths/admin.yaml#/admin_hardware_defaults" }

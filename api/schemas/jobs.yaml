@@ -38,6 +38,11 @@ Scope:
   type: string
   enum: [observe, submit, cancel, override_rf_params]
 
+ClientScope:
+  type: string
+  enum: [observe, submit, cancel, override_rf_params, audit, manage]
+  description: audit and manage can be enrolled but never put in a grant
+
 GrantRequest:
   type: object
   additionalProperties: false
@@ -87,7 +92,7 @@ ClientRequest:
   properties:
     name: { $ref: "./common.yaml#/Slug" }
     kind: { $ref: "#/ClientKind" }
-    scopes: { type: array, uniqueItems: true, items: { $ref: "#/Scope" } }
+    scopes: { type: array, uniqueItems: true, items: { $ref: "#/ClientScope" } }
     profiles: { type: array, uniqueItems: true, items: { $ref: "./common.yaml#/Slug" } }
 
 Client:
@@ -97,7 +102,7 @@ Client:
     id: { type: string }
     name: { $ref: "./common.yaml#/Slug" }
     kind: { $ref: "#/ClientKind" }
-    scopes: { type: array, items: { $ref: "#/Scope" } }
+    scopes: { type: array, items: { $ref: "#/ClientScope" } }
     profiles: { type: array, items: { $ref: "./common.yaml#/Slug" } }
     state: { type: string, enum: [active, revoked] }
 

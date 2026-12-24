@@ -21,6 +21,25 @@ cannot create another.
 A broker's scopes are its own right to `observe` and the most it can put in a grant. A
 broker never submits jobs itself.
 
+## Managing clients
+
+An owner can trust an enrolled client, for example an agent system such as Soma, with two
+more scopes. Both are off unless the owner names them at enrollment, end when the client
+is revoked, and work for any client.
+
+| Scope | Allows |
+| --- | --- |
+| `audit` | Read everything: with `observe`, every caller's jobs and events with who did what. Also clients, grants, retention and configuration. Never a secret |
+| `manage` | Change standing duties, retention, recipes and hardware defaults |
+
+- Neither can be put in a grant, so a managing client cannot pass them to its agents.
+- `audit` shows other callers' jobs and grants. It does not allow cancelling or revoking them.
+- `manage` is a lot of trust. A duty may use any profile, whatever the client's own list
+  says, and shorter retention deletes evidence at the next cleanup.
+- Enrolling and revoking clients, and the emergency stop, stay with owners. So no client
+  can raise its own permissions or anyone else's.
+- Each change is an event that names the client.
+
 ## Operations
 
 | Operation | Tier | Owner | Broker | Agent | Standalone |
@@ -28,12 +47,15 @@ broker never submits jobs itself.
 | Health | public | yes | yes | yes | yes |
 | Station, capabilities, duties, profiles | observe | yes | `observe` | `observe` | `observe` |
 | Coverage, observations, events | observe | yes | `observe` | `observe` | `observe` |
-| Read jobs | observe | all | own grants | own run | own |
+| Read jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |
 | Cancel job | operate | any | own grants | own, `cancel` | own, `cancel` |
 | Mint or revoke grant | operate | yes | own grants | no | no |
-| Duties, retention, hardware defaults, clients | admin | yes | no | no | no |
+| Read a grant | operate | any | own, or any with `audit` | no | no |
+| Read retention, configuration and clients | admin | yes | `audit` | no | `audit` |
+| Change duties, retention, recipes, hardware defaults | admin | yes | `manage` | no | `manage` |
+| Enroll or revoke a client | admin | yes | no | no | no |
 | Enroll an owner credential | admin | socket only | no | no | no |
 | Emergency stop and release | admin | yes | no | no | no |
 
@@ -47,8 +69,8 @@ observer.
 
 `agent_id`, `team_id`, `run_id`, `scopes`, `profiles`, `ttl_seconds`, `max_jobs`.
 
-- Scopes: `observe`, `submit`, `cancel`, `override_rf_params`. No admin scope exists,
-  so no grant can carry one.
+- Scopes: `observe`, `submit`, `cancel`, `override_rf_params`. `audit` and `manage` are
+  refused, also when an owner mints.
 - A broker can mint only scopes and profiles its own enrollment allows.
 - Attribution on jobs and events comes from the grant, never from the request body.
 - The station stores a hash of the token. The token is returned once.
