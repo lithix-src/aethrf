@@ -125,6 +125,7 @@ func TestUI_CustomRecipeWorksLikeAnyOther(t *testing.T) {
 
 func TestUI_ARecipeInUseDoesNotChange(t *testing.T) {
 	world(t, func(w *testkit.World) {
+		w.Rx.Took = 25 * time.Second
 		w.Start()
 		defer w.Stop()
 		owner := w.Owner()
@@ -140,10 +141,7 @@ func TestUI_ARecipeInUseDoesNotChange(t *testing.T) {
 		if code, _ := owner.Call("DELETE", dutyPath, "", nil); code != 204 {
 			t.Fatalf("delete duty: %d", code)
 		}
-		w.Sleep(20 * time.Second)
-
-		w.Rx.Took = 25 * time.Second
-		w.Sleep(time.Minute - 15*time.Second) // The FM duty is running now.
+		w.Sleep(time.Minute + 5*time.Second) // The FM duty is running now.
 		owner.Submit("waiting-1", testkit.Scan{ProfileID: "close_look", StartWithin: 600})
 		owner.Refused(409, "invalid_state", "PUT", path, "", recipe(24))
 	})

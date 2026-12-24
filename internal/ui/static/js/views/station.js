@@ -65,7 +65,7 @@ export async function render({ query }) {
     const mine = duty();
     const tone = state.station.hold ? ['bad', 'Held'] : !working() ? ['warn', fault(rx.reason).title] : rx.active_job_id ? ['data', 'Scanning'] : rx.state === 'unknown' ? ['', 'Not used yet'] : ['good', 'Monitoring'];
     return [h('header', {}, h('h2', {}, 'Receiver'), badge(...tone)), facts([
-      ['Device', simulated() ? 'Simulated' : 'HackRF One'], ['Serial ending', tail(rx.hardware_serial || rx.expected_serial)],
+      ['Device', simulated() ? 'Simulated' : 'HackRF One'], ...(simulated() ? [] : [['Serial ending', tail(rx.hardware_serial || rx.expected_serial)]]),
       ['Standing duty', mine ? mine.id : 'None'], mine && ['Sweeps', every(mine.cadence_seconds)],
       ['Last reading', data.latest ? ticking(() => `${span(now() - data.latest.to)} ago`) : 'None yet', mine?.freshness === 'stale' ? 'warn' : ''],
       mine && ['Next sweep', when(mine.next_due_at, true)],
@@ -104,7 +104,7 @@ export async function render({ query }) {
       h('div', { class: 'keys' }, h('span', {}, h('i'), latestIsManual() ? 'Latest sweep (override)' : 'Latest sweep'), data.typical && h('span', {}, h('i', { class: 'usual' }), 'Typical level'))),
     h('div', { class: 'under-chart label' }, h('span', {}, 'Relative power · ', h('span', { class: 'exact' }, 'dB')), h('span', {}, `${when(data.latest.to, true)} ${zone()}`)), chart,
     h('div', { class: 'under-chart dim small' }, h('span', {}, data.typical ? `Typical: the middle level of ${data.reference} earlier sweeps with the same settings` : `Building a baseline: ${data.reference} of ${ENOUGH} comparable sweeps`), h('span', {}, 'Frequency (MHz)')),
-    h('hr'), h('header', {}, h('div', { class: 'actions' }, h('h2', {}, 'Waterfall'), h('span', { class: 'dim' }, `${data.rows.length} stored sweeps since ${when(older.from)}`)), legend()), map,
+    h('hr'), h('header', {}, h('div', { class: 'actions' }, h('h2', {}, 'Waterfall'), h('span', { class: 'dim' }, `${data.rows.length} stored ${data.rows.length === 1 ? 'sweep' : 'sweeps'} since ${when(older.from)}`)), legend()), map,
     h('p', { class: 'dim small' }, 'Newest sweep at the top. A labeled band is time when nothing could be measured.')),
     card({}, h('header', {}, h('h2', {}, 'Strongest signals'), h('span', { class: 'dim small' }, 'Pick one to follow it')), signals));
     drawPicked();

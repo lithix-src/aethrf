@@ -51,7 +51,7 @@ export async function render() {
     h('p', { class: 'dim small' }, !mayScan() ? 'This login cannot request scans, so it cannot check the receiver.' : 'This uses the receiver for one scan.')];
   });
 
-  const sweeps = region({ class: 'card' }, () => [slots, working()], () => [h('header', {}, h('div', {}, h('h2', {}, duty ? title(duty.profile_id) : 'Standing duties'), h('p', { class: 'soft' }, duty ? `The last ${slots.length} scheduled sweeps of duty ${duty.id}` : 'No standing duty is set.')), duty && !working() && badge('warn', 'Paused by the fault')),
+  const sweeps = region({ class: 'card' }, () => [slots, working()], () => [h('header', {}, h('div', {}, h('h2', {}, duty ? title(duty.profile_id) : 'Standing duties'), h('p', { class: 'soft' }, duty ? slots.length === 1 ? `The latest scheduled sweep of duty ${duty.id}` : `The last ${slots.length} scheduled sweeps of duty ${duty.id}` : 'No standing duty is set.')), duty && !working() && badge('warn', 'Paused by the fault')),
     slots.length > 0 && [h('div', { class: 'sweeps' }, slots.map((j) => swatch(kinds[j.state] || 'idle'))),
       h('div', { class: 'under-chart mono dim' }, h('span', {}, clock(slots[0].started_at || slots[0].requested_at)), h('span', {}, clock(slots.at(-1).started_at || slots.at(-1).requested_at))),
       h('p', { class: 'soft' }, missed(slots))]]);
