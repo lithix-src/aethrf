@@ -40,6 +40,22 @@ is revoked, and work for any client.
   can raise its own permissions or anyone else's.
 - Each change is an event that names the client.
 
+## Permission levels
+
+A level is a name for a set of scopes, so that an owner can choose with one click or one
+word. The station stores the scopes, and any other combination can still be chosen.
+
+| Level | Scopes |
+| --- | --- |
+| `read` | `observe` |
+| `operate` | `read` plus `submit`, `cancel` |
+| `manage` | `operate` plus `audit`, `manage` |
+| `full` | `manage` plus `override_rf_params`: everything a client can be given |
+
+`full` is less than an owner: enrollment, permissions and the emergency stop stay out of
+it. Enrolling with a level and no profile list gives every profile the station has at that
+moment. `GET /v1/capabilities` lists the levels for user interfaces.
+
 ## Operations
 
 | Operation | Tier | Owner | Broker | Agent | Standalone |

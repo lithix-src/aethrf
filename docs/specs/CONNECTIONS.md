@@ -22,8 +22,27 @@ agent system or a model is an option that the owner turns on.
 | Agent system | Mycelis with Soma, or another agent API |
 | Self-hosted model | vLLM; on Windows, tools such as Ollama or LM Studio |
 
-One section of the [configuration](../CONFIGURATION.md) lists every connection, each with
-its kind, address and credential. vLLM, Ollama and LM Studio all document an
+One section of the [configuration](../CONFIGURATION.md), `agent_connections`, lists every
+connection the same way, whatever is at the other end: a name, a type, how to reach it,
+and how much it may do. A sketch, not yet accepted by the station:
+
+```yaml
+agent_connections:
+  - name: soma
+    type: mycelis
+    url: https://mycelis.lan
+    level: full          # read, operate, manage or full
+  - name: local-model
+    type: openai_compatible
+    url: http://127.0.0.1:8000/v1
+    level: read
+```
+
+The levels already exist: they are the [permission levels](AUTH_MATRIX.md#permission-levels)
+that clients are enrolled with today. The UI should offer them as one choice, with single
+scopes behind it.
+
+ vLLM, Ollama and LM Studio all document an
 OpenAI-compatible API, so one adapter should be able to serve all three.
 
 ## Rules the design must keep
@@ -40,7 +59,7 @@ OpenAI-compatible API, so one adapter should be able to serve all three.
 
 ## Open for work package 5
 
-- The names and shape of the configuration section.
+- The fields for each type, and where credentials are kept.
 - Which agent APIs come first after Mycelis.
 - How the container reaches a model on the same computer. By default it has
   [no network](../DEPLOYMENT.md).

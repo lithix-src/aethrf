@@ -1,6 +1,7 @@
 package scenario
 
 import (
+	"slices"
 	"testing"
 	"time"
 
@@ -98,6 +99,50 @@ func TestManage_AuditSeesEverythingAndTouchesNothing(t *testing.T) {
 		clients := testkit.Want[struct{ Clients []testkit.Client }](auditor, 200, "GET", "/v1/admin/clients", "", nil).Clients
 		if len(clients) != 2 || clients[0].Secret != "" {
 			t.Errorf("clients %+v", clients)
+		}
+	})
+}
+
+func TestManage_LevelsAreNamedSetsOfScopes(t *testing.T) {
+	want := map[string][]string{
+		"read":    {"observe"},
+		"operate": {"cancel", "observe", "submit"},
+		"manage":  {"audit", "cancel", "manage", "observe", "submit"},
+		"full":    {"audit", "cancel", "manage", "observe", "override_rf_params", "submit"},
+	}
+	world(t, func(w *testkit.World) {
+		w.Cfg.Profiles = append(w.Cfg.Profiles, testkit.FM("extra"))
+		w.Start()
+		defer w.Stop()
+		for level, scopes := range want {
+			c := testkit.Want[testkit.Client](w.Owner(), 201, "POST", "/v1/admin/clients", "",
+				map[string]any{"name": level, "kind": "standalone", "level": level})
+			if c.Level != level || !slices.Equal(c.Scopes, scopes) || !slices.Equal(c.Profiles, []string{"extra", "fm_baseline"}) {
+				t.Errorf("%s: %+v", level, c)
+			}
+		}
+		narrow := testkit.Want[testkit.Client](w.Owner(), 201, "POST", "/v1/admin/clients", "",
+			map[string]any{"name": "narrow", "kind": "broker", "level": "full", "profiles": []string{"extra"}})
+		if !slices.Equal(narrow.Profiles, []string{"extra"}) {
+			t.Errorf("narrow %+v", narrow)
+		}
+		if c := w.Enroll("custom", "standalone", []string{"observe", "submit"}, nil); c.Level != "" {
+			t.Errorf("custom %+v", c)
+		}
+		type level struct {
+			Level  string
+			Scopes []string
+		}
+		caps := testkit.Get[struct {
+			Levels []level `json:"permission_levels"`
+		}](w, "/v1/capabilities", nil)
+		if len(caps.Levels) != 4 || caps.Levels[0].Level != "read" || caps.Levels[3].Level != "full" {
+			t.Errorf("levels %+v", caps.Levels)
+		}
+		for _, l := range caps.Levels {
+			if !slices.Equal(l.Scopes, want[l.Level]) {
+				t.Errorf("%+v, want %v", l, want[l.Level])
+			}
 		}
 	})
 }

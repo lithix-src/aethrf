@@ -19,7 +19,7 @@ The station listens on no network port until you say so. The owner's socket alwa
 On the station's host. The secret is printed once.
 
 ```sh
-task access:enroll -- --name my-agents --kind broker --scopes observe,submit,cancel --profiles fm_baseline
+task access:enroll -- --name my-agents --kind broker --level operate
 ```
 
 Without Docker, the same options go to `aetherrf enroll`.
@@ -30,6 +30,11 @@ Without Docker, the same options go to `aetherrf enroll`.
 | `standalone` | One program | Use its scopes and profiles directly |
 | `owner` | You, over the network, for example from the web UI | Everything except enrolling another owner. Takes no scopes or profiles |
 
+How much it may do is a level: `read`, `operate` (also request scans), `manage` (also run
+the station's schedule and retention, and see what everyone did) or `full` (also change
+gains). A level covers every profile the station has now, unless you add `--profiles`.
+Instead of a level you can pick single scopes with `--scopes`:
+
 | Scope | Allows |
 | --- | --- |
 | `observe` | Read status, coverage, observations and events, and its own jobs |
@@ -39,12 +44,11 @@ Without Docker, the same options go to `aetherrf enroll`.
 | `audit` | See everything everyone did, plus settings and clients. No secrets |
 | `manage` | Change standing duties and retention. Give it only to a system you trust to run the station: it can delete old evidence by shortening retention |
 
-The last two suit a trusted agent system that should run the station for you. They are off
-unless you name them, and cannot be passed on in a grant:
+`audit` and `manage` cannot be passed on in a grant. To let a trusted agent system run the
+station for you:
 
 ```sh
-task access:enroll -- --name soma --kind broker --profiles fm_baseline \
-  --scopes observe,submit,cancel,audit,manage
+task access:enroll -- --name soma --kind broker --level full
 ```
 
 `task access:list` shows every client. `task access:revoke -- cli_…` ends one at once,

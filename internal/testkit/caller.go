@@ -111,6 +111,7 @@ func (c Caller) Job(id string) Job {
 // Client is an enrolled client.
 type Client struct {
 	ID, Name, Kind, State, Secret string
+	Level                         string
 	Scopes, Profiles              []string
 }
 

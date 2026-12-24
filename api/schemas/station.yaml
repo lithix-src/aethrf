@@ -60,9 +60,19 @@ Station:
 Capabilities:
   type: object
   additionalProperties: false
-  required: [receive_only, profile_classes]
+  required: [receive_only, profile_classes, permission_levels]
   properties:
     receive_only: { type: boolean, const: true }
+    permission_levels:
+      type: array
+      description: Named sets of scopes that an owner can give a client, from least to most
+      items:
+        type: object
+        additionalProperties: false
+        required: [level, scopes]
+        properties:
+          level: { $ref: "./jobs.yaml#/PermissionLevel" }
+          scopes: { type: array, items: { $ref: "./jobs.yaml#/ClientScope" } }
     profile_classes:
       type: array
       items:

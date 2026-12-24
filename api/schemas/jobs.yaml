@@ -38,6 +38,11 @@ Scope:
   type: string
   enum: [observe, submit, cancel, override_rf_params]
 
+PermissionLevel:
+  type: string
+  enum: [read, operate, manage, full]
+  description: A named set of scopes; GET /v1/capabilities lists what each contains
+
 ClientScope:
   type: string
   enum: [observe, submit, cancel, override_rf_params, audit, manage]
@@ -88,10 +93,14 @@ ClientKind:
 ClientRequest:
   type: object
   additionalProperties: false
-  required: [name, kind, scopes, profiles]
+  description: >-
+    Give either level or scopes. With a level, leaving out profiles means every profile the
+    station has now. An owner takes none of the three.
+  required: [name, kind]
   properties:
     name: { $ref: "./common.yaml#/Slug" }
     kind: { $ref: "#/ClientKind" }
+    level: { $ref: "#/PermissionLevel" }
     scopes: { type: array, uniqueItems: true, items: { $ref: "#/ClientScope" } }
     profiles: { type: array, uniqueItems: true, items: { $ref: "./common.yaml#/Slug" } }
 
@@ -102,6 +111,7 @@ Client:
     id: { type: string }
     name: { $ref: "./common.yaml#/Slug" }
     kind: { $ref: "#/ClientKind" }
+    level: { $ref: "#/PermissionLevel", description: Present if the scopes are exactly those of a level }
     scopes: { type: array, items: { $ref: "#/ClientScope" } }
     profiles: { type: array, items: { $ref: "./common.yaml#/Slug" } }
     state: { type: string, enum: [active, revoked] }
