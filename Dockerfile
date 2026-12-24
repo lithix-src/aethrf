@@ -21,7 +21,10 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=hackrf /usr/bin/hackrf_info /usr/bin/hackrf_sweep /usr/bin/
 COPY --from=build /out/aetherrf /usr/bin/aetherrf
-COPY deploy/aetherrf.example.yaml /etc/aetherrf/aetherrf.yaml
+# Copied, not mounted: see docs/DEPLOYMENT.md. The file is checked before it is used.
+ARG CONFIG=deploy/aetherrf.example.yaml
+COPY ${CONFIG} /etc/aetherrf/aetherrf.yaml
+RUN ["aetherrf", "check-config"]
 VOLUME /var/lib/aetherrf
 HEALTHCHECK --interval=30s --timeout=6s --start-period=15s CMD ["aetherrf", "health"]
 ENTRYPOINT ["aetherrf"]

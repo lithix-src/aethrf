@@ -3,16 +3,19 @@ version: "3"
 
 tasks:
   up:
-    desc: Start the station in the background and wait until it answers
-    deps: [":config:init", ":image:build"]
-    cmd: docker compose up -d --no-build --wait
+    desc: Start the station, or restart it with a changed config, and wait until it answers
+    cmds:
+      - task: :config:init
+      - task: :image:build
+      - task: :usb:bus
+      - docker compose up -d --no-build --wait
 
   down:
     desc: Stop and remove the container; the journal volume stays
     cmd: docker compose down
 
   restart:
-    desc: Restart, for example after editing config/station.yaml
+    desc: Restart as it is. After editing config/station.yaml use "task up" instead
     cmd: docker compose restart station
 
   status:

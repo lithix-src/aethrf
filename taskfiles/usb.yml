@@ -14,7 +14,14 @@ tasks:
         msg: The station is running and may be using the HackRF. Stop it first with "task down".
     cmds:
       - task: :image:build
+      - task: bus
       - docker compose run --rm --no-deps --entrypoint hackrf_info station
+
+  # The kernel creates /dev/bus/usb with the first USB device, and the container cannot
+  # start without it. An empty one does no harm.
+  bus:
+    internal: true
+    cmd: docker run --rm --network none -v /dev:/host-dev --entrypoint mkdir aetherrf:local -p /host-dev/bus/usb
 
   list:
     desc: "Windows: list USB devices and whether WSL has them"

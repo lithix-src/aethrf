@@ -47,13 +47,17 @@ by itself.
 | `station:` | Start, stop, hold, watch and back up the station | Docker |
 | `access:` | List, enroll and revoke network clients | Docker, and a running station |
 | `ui:` | Sign in to the web page, and test it in a browser | Docker for `sign-in`; Go and Node.js for the rest |
+| `demo:` | Run a second, simulated station that needs no radio | Docker |
 | `usb:` | Connect the HackRF, and check the connection | Docker for `check`, usbipd for the rest |
 
 Tasks name what they depend on, and Task runs independent ones at the same time:
 
 ```
 up ──> station:up ──┬──> config:init      (skipped if the files exist)
-                    └──> image:build      (Docker reuses unchanged layers)
+                    ├──> image:build      (copies the config in; reuses unchanged layers)
+                    └──> usb:bus          (makes sure the USB directory exists)
+
+demo ──> demo:up ───> image:build
 
 check ──┬──> code:check ──┬──> code:lint
         │                 └──> code:race
@@ -61,7 +65,7 @@ check ──┬──> code:check ──┬──> code:lint
 
 ui:test, ui:shots ──> ui:install      (skipped if it is there)
 
-usb:check ─────> image:build
+usb:check ─────> image:build, usb:bus
 image:check ───> image:build
 ```
 
@@ -71,6 +75,7 @@ image:check ───> image:build
 | --- | --- |
 | `task up`, `task down`, `task status` | Run the station |
 | `task ui` | Print the link that opens the [web page](UI.md) |
+| `task demo`, `task demo:down` | Try the app, with its web page, on simulated data |
 | `task check` | Everything that must pass before a change is done |
 | `task ui:test` | The browser tests. Also run them after a change to the page or the API |
 | `task code:test -- -run TestG ./tests/scenario` | Pass options through to `go test` |

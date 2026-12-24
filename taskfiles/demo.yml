@@ -1,0 +1,30 @@
+# A second station with a simulated receiver, for trying AetherRF without a radio. It never
+# touches the real station or its journal. Needs Docker with Compose.
+version: "3"
+
+vars:
+  DEMO: docker compose -f compose.yaml -f compose.demo.yaml
+
+tasks:
+  up:
+    desc: Start the simulated station and print the link that opens its web page
+    cmds:
+      - task: :image:build
+      - "{{.DEMO}} up -d --no-build --wait"
+      - task: sign-in
+
+  sign-in:
+    desc: Print another link that opens its web page
+    cmd: "{{.DEMO}} exec station aetherrf sign-in"
+
+  status:
+    desc: Print the simulated station's status
+    cmd: "{{.DEMO}} exec station aetherrf status"
+
+  logs:
+    desc: Follow its log
+    cmd: "{{.DEMO}} logs --follow --tail 100 station"
+
+  down:
+    desc: Stop it and delete its simulated journal
+    cmd: "{{.DEMO}} down --volumes"

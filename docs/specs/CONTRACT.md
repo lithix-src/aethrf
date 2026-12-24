@@ -158,6 +158,8 @@ a cursor point at a different event.
 | `client.enrolled`, `client.revoked` | | `name`, `kind` |
 | `station.held`, `station.released` | Emergency stop, and its release | |
 | `retention.changed` | The owner changed the policy | the policy |
+| `recipe.saved`, `recipe.removed` | A custom recipe changed | `profile_id` |
+| `ui.changed` | The page's settings changed | `advanced_rf_controls` |
 | `receiver.fault` | A fault began or changed, not each retry | `state`, `reason`, `detail` |
 | `receiver.recovered` | First success after a fault | `hardware_serial` |
 | `receiver.expected_changed` | A HackRF was accepted as the station's own | `expected_serial`, `previous_serial` if there was one |
@@ -171,7 +173,7 @@ An event about a commissioned job, a grant or a client carries `client_id`, `gra
 the evidence and station events without these fields, and do not get its `job.*`,
 `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
-`duty.*`, `retention.changed`, `hardware_defaults.changed`, `receiver.expected_changed`,
+`duty.*`, `recipe.*`, `ui.changed`, `retention.changed`, `hardware_defaults.changed`, `receiver.expected_changed`,
 `station.held` and `station.released` carry the `client_id`
 of whoever caused them over the API, or `owner` for the local socket. A `duty.*` event
 without one came from the config file. A client with `audit` sees every event in full.
@@ -221,6 +223,16 @@ running job silently.
 | `cancel_requested` | `cancelled` | Someone who may cancel it did |
 | `grant_revoked`, `client_revoked`, `grant_expired` | `cancelled` | The permission behind it ended |
 | `profile_unavailable`, `override_not_allowed` | `cancelled` | The config changed while it waited |
+
+## Recipes
+
+`GET /v1/profiles` lists every recipe with its `source`: `config` or `api`. An `admin`
+operation saves and deletes the `api` ones. A recipe that a standing duty or a waiting job
+uses cannot change: `409 invalid_state`. Save it under another ID. So a baseline never
+changes silently, and an accepted job runs what was accepted.
+
+`GET /v1/me` tells a caller its own kind, scopes, recipes and attribution.
+`ui` in the configuration only shows and hides controls. The station enforces `policy`.
 
 ## Emergency stop
 

@@ -1,0 +1,19 @@
+# The station with a simulated receiver, for trying it without a radio. `task demo` starts
+# it. It has its own name and journal, so it can run beside a real station.
+name: aetherrf-demo
+
+services:
+  station:
+    network_mode: bridge
+    ports: !override
+      - "127.0.0.1:8438:8437"
+    environment:
+      AETHERRF_MODE: simulation
+      AETHERRF_STATION_ID: demo-station
+      # As in compose.network.yaml: only the port line above decides who can connect.
+      AETHERRF_LISTEN: 0.0.0.0:8437
+      AETHERRF_ALLOW_PLAINTEXT: "true"
+      AETHERRF_PAGE_URL: http://127.0.0.1:8438 # What a browser on this computer uses.
+    volumes: !override
+      - journal:/var/lib/aetherrf # No USB: there is no way to reach a radio.
+    device_cgroup_rules: !reset []

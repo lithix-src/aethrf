@@ -6,6 +6,8 @@ no internet.
 
 ## Open it
 
+No radio at hand? `task demo` starts a simulated station and prints its link.
+
 ```sh
 task up          # start the station
 task ui          # print a link, and open that link in a browser on this computer

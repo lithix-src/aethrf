@@ -31,7 +31,8 @@ type fake struct {
 func TestMain(m *testing.M) {
 	switch filepath.Base(os.Args[0]) {
 	case "hackrf_info", "hackrf_sweep":
-		os.Exit(pretend(filepath.Base(os.Args[0]), filepath.Dir(os.Args[0])))
+		// Not os.Exit: with the race detector, that takes a second longer.
+		syscall.Exit(pretend(filepath.Base(os.Args[0]), filepath.Dir(os.Args[0])))
 	}
 	os.Exit(m.Run())
 }

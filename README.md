@@ -24,15 +24,15 @@ It never transmits.
 | --- | --- |
 | Schedule, journal, coverage timeline, restart recovery, retention | Works |
 | API on a local socket, and on a network port if you open it | Works |
-| Logins, grants, requested scans, queue, emergency stop | Works, but every scan is `declined` until there is a receiver |
-| Container that restarts itself and is given the USB bus | Works; not yet tried with a HackRF attached |
-| Observing with a real HackRF, and simulation mode | Not yet: work package 3 |
-| [Web page](docs/UI.md) | Works, tested in a browser against a scripted receiver |
+| Logins, grants, requested scans, queue, emergency stop | Works |
+| Simulation mode, diffs, scan estimates, spectra for a waterfall | Works |
+| Sweeps with a HackRF, fault messages, recognizing the board | Built, and tested with the real HackRF programs but **not yet with a radio** |
+| Container that restarts itself and is given the USB bus | Works on Linux; not yet tried on WSL with Rancher Desktop, or with a HackRF attached |
+| [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data |
 | Optional connections to agent systems (such as Mycelis) and self-hosted models | Not yet: work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
-Until work package 3, a running station has no way to use the radio. It says so: its
-timeline shows `receiver_unavailable`, never invented data and never a hardware fault.
-Nothing has been verified on a physical HackRF yet.
+Nothing has been verified on a physical HackRF yet. Without one, the station keeps running
+and its timeline shows a `hardware_fault` with what to check, never invented data.
 
 ## Quick start
 
@@ -40,21 +40,23 @@ You need Docker with Compose and [Task](docs/TASKS.md#install-it). On Windows, w
 WSL 2 and [set up usbipd](docs/WINDOWS_WSL.md) to hand over the HackRF.
 
 ```sh
+task demo        # no radio yet? Prints a link to a simulated station
+task usb:check   # can the container see the HackRF?
 task up          # build the image and start the station
 task status      # ask it how it is
 task ui          # print the link that opens the web page, signed in as the owner
 ```
 
-Without Task, `docker compose up -d --build` does the same as `task up`. Next, edit
-`config/station.yaml` ([Configuration](docs/CONFIGURATION.md)) and run
-`task station:restart`.
+Without Task, `docker compose up -d --build` starts a station with the example
+configuration. To change yours, edit `config/station.yaml`
+([Configuration](docs/CONFIGURATION.md)) and run `task up` again.
 
 To work on the code you also need Go 1.27. `task check` runs every test and linter.
 
 ## How it works
 
 ```
- config file ──> station ──> receiver ──> HackRF One   (work package 3)
+ config file ──> station ──> receiver ──> HackRF One, or a simulated one
                     │
                     └─ writes ──> journal (SQLite) <── reads ── API <── you, agents
 ```
@@ -110,9 +112,10 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | `tests/scenario` | Acceptance scenarios run against a whole station |
 | `tests/contract` | Checks of the server against the API contract |
 | `tests/ui` | Browser tests of the web page, and the station with made-up data that they use |
+| `tests/hackrf-tools` | Records what the real HackRF programs print, for the receiver's tests |
 | `tests/arch` | Checks of the rules above, file sizes and these documents |
 | `Taskfile.yml`, `taskfiles/` | Every chore, grouped by what it manages; see [Tasks](docs/TASKS.md) |
-| `Dockerfile`, `compose.yaml`, `compose.network.yaml` | The container; see [Deployment](docs/DEPLOYMENT.md) |
+| `Dockerfile`, `compose.yaml`, `compose.network.yaml`, `compose.demo.yaml` | The container; see [Deployment](docs/DEPLOYMENT.md) |
 | [`deploy/`](deploy/aetherrf.example.yaml) | Example configuration and a systemd unit |
 
 ## Documentation
