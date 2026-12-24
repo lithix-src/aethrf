@@ -1,0 +1,129 @@
+# Contract
+
+`api/openapi.yaml` (OpenAPI 3.1) is the contract. This file explains the semantics
+a schema cannot carry.
+
+## Transports
+
+| Transport | Who | Authentication | Package |
+| --- | --- | --- | --- |
+| Unix socket | Owner, on the station | File permissions | WP1 |
+| TCP | Brokers, agents, standalone clients, UI | Bearer credential | WP2 |
+
+There is no unauthenticated TCP listener, on loopback or anywhere else. Until WP2
+lands, the station opens no TCP port.
+
+Every operation carries `x-aetherrf-tier` (`public`, `observe`, `operate`, `admin`)
+and `x-aetherrf-package`. Operations owned by a later package answer `501` with code
+`not_implemented`.
+
+## Errors
+
+All errors are `application/problem+json` with a stable `code`. Clients branch on
+`code`, never on `detail`.
+
+| Status | Code | Meaning |
+| --- | --- | --- |
+| 400 | `invalid_parameter` | Bad value, or a parameter the operation does not define |
+| 400 | `window_too_large` | Coverage window over 7 days |
+| 401 | `unauthenticated` | No credential, or an expired or unknown one |
+| 403 | `forbidden` | Scope, profile or policy does not allow it |
+| 404 | `not_found` | No such resource |
+| 405 | `method_not_allowed` | Path exists, method does not |
+| 409 | `idempotency_conflict` | Key reused with different parameters |
+| 409 | `invalid_state` | Resource is not in a state that allows it |
+| 410 | `cursor_expired` | Events after this cursor were removed by retention |
+| 410 | `cursor_unknown_journal` | Cursor came from a different journal |
+| 410 | `spectrum_expired` | Observation is kept; retention removed its spectrum |
+| 422 | `declined` | Understood and refused, with `reason` |
+| 429 | `budget_exhausted` | Grant has no jobs left |
+| 500 | `internal` | Station failure |
+| 501 | `not_implemented` | Owned by a later work package |
+
+## Time
+
+RFC 3339, UTC, millisecond precision. Windows are half-open: `[from, to)`.
+
+## Coverage
+
+`GET /v1/coverage` tiles the whole requested window with adjacent, non-overlapping
+segments. Nothing is left out and nothing is interpolated.
+
+| State | Meaning |
+| --- | --- |
+| `observed` | A physical receiver produced evidence for this span |
+| `simulation` | A simulated receiver produced it; only in a simulation journal |
+| `idle` | Station was running and recorded no observation, by schedule or otherwise |
+| `hardware_fault` | Receiver hardware failed or disappeared |
+| `receiver_unavailable` | No usable receiver software; hardware condition unknown |
+| `station_offline` | The station was not running, or its clock skipped this span |
+| `no_record` | Nothing is known: future, before first start, or removed by retention |
+
+Rules:
+- When spans overlap, the first state in this order wins: `observed`/`simulation`,
+  `hardware_fault`, `receiver_unavailable`, `station_offline`, `idle`, `no_record`.
+- `idle` is not "no signal". No signal is an observation whose power is at the floor.
+- A fault runs from the start of the first failed attempt to the start of the next
+  successful one.
+- An offline gap starts at the last proof of life. After a crash that is the last
+  heartbeat, so a gap can start up to one heartbeat early and never late.
+
+`freshness` on a duty is a separate fact: `never`, `fresh`, or `stale` once the last
+evidence is older than twice the cadence.
+
+## Observations
+
+Observations are immutable. Retention may remove the per-bin spectrum first
+(`spectrum_state: expired`) and the record later.
+
+Encoding `q8_linear_v1`: one byte per bin, `power_db = offset_db + scale_db * code`
+for codes 0 to 254. Code 255 means no data for that bin. Power is relative dB as
+reported by the receiver, not calibrated dBm.
+
+`config_source` is `profile_default` or `manual_override`. A diff between different
+gain tuples must carry a `gain_mismatch` warning.
+
+Lists are newest first. `next_page_token` is absent on the last page.
+
+## Events and cursors
+
+Events are durable, ordered, and never renumbered. A cursor is opaque and names both
+the journal and the position.
+
+- `after` omitted: start from the oldest retained event.
+- `after` valid: events strictly after it. An empty page returns the same cursor.
+- Cursor older than retention: `410 cursor_expired`, with `oldest_cursor` to resume
+  from and `missed_events`, the number removed. The client records the gap.
+- Cursor from another journal (replaced disk, other mode): `410 cursor_unknown_journal`.
+- Replayed events are history. Consumers must not raise alerts for them again.
+
+The station flushes each event to disk before serving it, so a power cut cannot make
+a cursor point at a different event.
+
+## Idempotency (WP2)
+
+`POST /v1/jobs` and `POST /v1/grants` require `Idempotency-Key`, scoped to the
+authenticated principal.
+
+- Same key, same canonical request: `200` with the original resource.
+- Same key, different request: `409 idempotency_conflict`.
+- Keys are kept at least as long as the job they created.
+
+## Jobs
+
+```
+queued -> running -> succeeded | failed
+queued -> cancelled | expired            (expired: start_within_seconds passed)
+running -> stopping -> cancelled
+running | stopping -> interrupted        (station stopped or lost power)
+declined                                 (never queued; carries a reason)
+```
+
+Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a
+running job silently.
+
+## Duties
+
+`source: config` duties belong to the config file, and the API cannot change them.
+`source: api` duties are managed through the admin operations. After an outage a duty
+runs once and reports how many slots it missed. It does not catch up.

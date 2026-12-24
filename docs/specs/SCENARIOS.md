@@ -1,0 +1,113 @@
+# Acceptance scenarios
+
+Each scenario needs an automated integration test that checks the exact evidence.
+The owning package writes it before the code. "Station side" means the part that can
+be proven without the later package.
+
+| Scenario | Package | WP1 proves |
+| --- | --- | --- |
+| A. Station only online | WP1 | all of it |
+| B. Historical query | WP1 | all but the analyst's credential (WP2) |
+| C. Commissioned scan | WP2, diff in WP3 | |
+| D. Contention | WP2 | two standing duties, deterministic order |
+| E. Lost reply, retry | WP2 | |
+| F. Parent run ends | WP2, process exit in WP3 | |
+| G. USB disconnect | WP3 | fault gap, `error` state, no fallback |
+| H. Long disconnect | WP5 | cursor replay and `410` |
+| I. Standalone client | WP2 | |
+| J. Follow-up automation | WP5, UI split in WP4 | |
+
+## A. Station only online
+
+**Given** a station with a standing duty that was observing and then lost power,
+and no network or Mycelis.
+**When** it starts again.
+**Then**
+- the interrupted job is `interrupted` and has no observation;
+- coverage shows `station_offline` / `unclean_shutdown` from the last heartbeat to startup;
+- `station.started` and `coverage.gap` events exist, and earlier observations are intact;
+- the duty resumes on its own, runs once, and reports the slots it missed.
+
+## B. Historical query
+
+**Given** a past window that has observations, a fault and an outage.
+**When** an analyst reads coverage, observations, spectra and events.
+**Then**
+- the segments tile the window exactly, with each gap named;
+- the receiver was not called and the journal was not written;
+- time that retention removed is `no_record`, not `idle`.
+
+## C. Commissioned scan
+
+**Given** an agent grant with `submit` for one profile, `max_jobs: 1`, and a TTL.
+**When** the agent submits a scan.
+**Then**
+- exactly one observation is recorded, started after the request, with the grant's
+  agent, team and run;
+- the diff against a baseline names both observations and warns on a gain mismatch;
+- a second submission gets `429 budget_exhausted`, and any call after the TTL gets `401`.
+
+## D. Contention
+
+**Given** a standing duty and two agents that want the receiver at once.
+**When** all three are due.
+**Then**
+- at most one observation is ever in flight, and none is preempted;
+- the order is the same on every run;
+- a job that cannot start within `start_within_seconds` becomes `expired`;
+- a duty slot lost to another job appears in a `duty.slots_missed` event.
+
+## E. Lost reply, retry
+
+**Given** a job accepted under an `Idempotency-Key`.
+**When** the request is sent again, including after a restart.
+**Then**
+- the same request returns the original job, and the receiver ran once;
+- changed parameters return `409 idempotency_conflict` and start nothing.
+
+## F. Parent run ends
+
+**Given** a grant with one running and one queued job.
+**When** it is revoked.
+**Then**
+- the queued job is `cancelled` at once, and new calls get `401`;
+- the running job is `stopping`, then `cancelled` when the process exits, within its bound;
+- no observation from that job is recorded, even if output arrived late.
+
+## G. USB disconnect
+
+**Given** a live station with a healthy receiver.
+**When** the device disappears, stays away for several attempts, and returns.
+**Then**
+- the receiver is `error`, with one `receiver.fault` event, not one per attempt;
+- coverage shows one `hardware_fault` gap, and nothing in it is `observed` or `simulation`;
+- the station keeps running and keeps trying;
+- on return the serial must match. A different device is `device_identity_mismatch`.
+
+## H. Long disconnect
+
+**Given** a consumer that stopped reading at a cursor.
+**When** it returns.
+**Then**
+- replay gives every later event once, in order, across station restarts;
+- a cursor older than retention gets `410 cursor_expired`, the number missed, and a
+  cursor to resume from;
+- replayed events do not trigger alerts or work again.
+
+## I. Standalone client
+
+**Given** an enrolled client that has nothing to do with Mycelis.
+**When** it runs a permitted scan and is then revoked.
+**Then**
+- the job is attributed to the client, with no run, team or agent;
+- it cannot see or cancel Mycelis jobs, and Mycelis cannot see or cancel its jobs;
+- revoking it leaves every Mycelis grant working, and the reverse.
+
+## J. Follow-up automation
+
+**Given** an interpretation that recommends a follow-up scan.
+**When** the follow-up is approved, or automation asks for it.
+**Then**
+- it runs within the remaining budget and names its parent job;
+- a follow-up of a follow-up beyond the allowed depth is `declined`;
+- the interpretation is stored and shown apart from the evidence, and never alters it.

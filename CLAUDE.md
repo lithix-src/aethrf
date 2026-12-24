@@ -1,0 +1,48 @@
+# AetherRF
+
+Receive-only HackRF One observation station: environmental memory and governed
+actuation for Mycelis, its agents, and standalone clients. Go, single static binary.
+
+## Invariants (never trade these away)
+
+- **Naming:** `aetherrf` for packages, services and binaries; `AETHERRF_*` for
+  environment variables. The old prototype name must not appear.
+- **Receive-only:** no TX, replay, jamming, interception of private communications,
+  or arbitrary shell/OS execution. Hardware runs only station-owned, parameterized
+  profiles. Only `internal/receiver` may start a process.
+- **Independent:** the station cold-starts, observes, records, detects faults and
+  survives reboots with no Mycelis, cloud or desktop session.
+- **Epistemic honesty:** never conflate no signal, no coverage, stale data,
+  simulation, hardware fault and unavailable software. Simulated data lives in its
+  own directory and never enters a live journal. Never interpolate a gap.
+- **Reads never actuate:** `internal/api` has no path to a receiver.
+- **RF amp and bias-tee default OFF.**
+- **Contract first:** tests and `api/openapi.yaml` are committed before the code.
+  Never weaken, skip or edit an existing contract or scenario test to make code pass.
+- No hardware claim without a HackRF attached to the machine that ran the check.
+
+## Specs (source of truth, in this order when they disagree)
+
+- `api/openapi.yaml`: the machine-checked contract
+- @docs/specs/CONTRACT.md
+- @docs/specs/AUTH_MATRIX.md
+- @docs/specs/HARDWARE_ADAPTER.md
+- @docs/specs/SCENARIOS.md
+
+## Working rules
+
+- Work packages run in order, one fresh session each: WP1 core station and journal,
+  WP2 auth, grants and contention, WP3 receiver adapter, WP4 operator UI, WP5 Mycelis.
+- Plan first (`docs/plans/WPn.md`), commit tests, then implement.
+- Schema changes are new files in `internal/journal/migrations/`. Never edit a
+  released migration.
+- Finish with `HANDOFF.md`: passing tests, command output, open edge cases.
+
+## Commands
+
+```sh
+make check      # format, vet, lint, race tests: run before every handoff
+make test       # tests only
+make build      # bin/aetherrf for this machine
+make build-pi   # linux/arm64 for Raspberry Pi 4/5
+```
