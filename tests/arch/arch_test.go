@@ -115,6 +115,13 @@ func TestFilesStayUnder400Lines(t *testing.T) {
 	}
 }
 
+// A source file that git ignores builds here and nowhere else.
+func TestNoSourceFileIsIgnored(t *testing.T) {
+	for _, f := range run(t, "git", "ls-files", "--others", "--ignored", "--exclude-standard", "--", "*.go", "*.sql", "*.md", "api") {
+		t.Errorf("git ignores %s", f)
+	}
+}
+
 func TestNoTestIsSkipped(t *testing.T) {
 	skip := regexp.MustCompile(`\bt\.Skip(Now|f)?\(`)
 	for _, f := range files(t) {
