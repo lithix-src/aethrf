@@ -1,0 +1,41 @@
+# Parameters and responses that several operations use.
+Limit:
+  name: limit
+  in: query
+  schema: { type: integer, minimum: 1, maximum: 1000, default: 100 }
+
+PageToken:
+  name: page_token
+  in: query
+  description: Opaque; from next_page_token with the same filters
+  schema: { type: string, minLength: 1 }
+
+ObservationID:
+  name: observation_id
+  in: path
+  required: true
+  schema: { type: string }
+
+JobID:
+  name: job_id
+  in: path
+  required: true
+  schema: { type: string }
+
+GrantID:
+  name: grant_id
+  in: path
+  required: true
+  schema: { type: string }
+
+IdempotencyKey:
+  name: Idempotency-Key
+  in: header
+  required: true
+  schema: { type: string, minLength: 8, maxLength: 128 }
+
+Problem:
+  description: Error with a stable code
+  content:
+    application/problem+json:
+      schema: { $ref: "../schemas/common.yaml#/Problem" }

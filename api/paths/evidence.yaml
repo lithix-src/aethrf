@@ -1,0 +1,143 @@
+# Operations: evidence. Entry point: ../openapi.yaml
+coverage:
+  get:
+    operationId: getCoverage
+    summary: What the station knows, and does not know, about a window
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP1
+    parameters:
+      - { name: from, in: query, required: true, schema: { $ref: "../schemas/common.yaml#/Timestamp" } }
+      - { name: to, in: query, required: true, schema: { $ref: "../schemas/common.yaml#/Timestamp" } }
+      - name: duty_id
+        in: query
+        description: Count only this duty's evidence as observed
+        schema: { $ref: "../schemas/common.yaml#/Slug" }
+    responses:
+      "200":
+        description: Segments that tile the window exactly
+        content:
+          application/json:
+            schema: { $ref: "../schemas/evidence.yaml#/Coverage" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+observations:
+  get:
+    operationId: listObservations
+    summary: Recorded evidence, newest first
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP1
+    parameters:
+      - { name: from, in: query, schema: { $ref: "../schemas/common.yaml#/Timestamp" } }
+      - { name: to, in: query, schema: { $ref: "../schemas/common.yaml#/Timestamp" } }
+      - { name: duty_id, in: query, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+      - { name: profile_id, in: query, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+      - { $ref: "./shared.yaml#/Limit" }
+      - { $ref: "./shared.yaml#/PageToken" }
+    responses:
+      "200":
+        description: One page
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [observations]
+              properties:
+                observations:
+                  type: array
+                  items: { $ref: "../schemas/evidence.yaml#/Observation" }
+                next_page_token: { type: string }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+observations_observation_id:
+  parameters:
+    - { $ref: "./shared.yaml#/ObservationID" }
+  get:
+    operationId: getObservation
+    summary: One observation with full provenance
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP1
+    responses:
+      "200":
+        description: The observation
+        content:
+          application/json:
+            schema: { $ref: "../schemas/evidence.yaml#/Observation" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+observations_observation_id_spectrum:
+  parameters:
+    - { $ref: "./shared.yaml#/ObservationID" }
+  get:
+    operationId: getObservationSpectrum
+    summary: Quantized per-bin power
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP1
+    responses:
+      "200":
+        description: The spectrum
+        content:
+          application/json:
+            schema: { $ref: "../schemas/evidence.yaml#/Spectrum" }
+      "404":
+        description: No such observation, or it never had a spectrum
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      "410":
+        description: Removed by retention (code spectrum_expired)
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+observations_observation_id_diff:
+  parameters:
+    - { $ref: "./shared.yaml#/ObservationID" }
+  get:
+    operationId: diffObservation
+    summary: Per-bin change against a baseline
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP3
+    parameters:
+      - { name: baseline_id, in: query, required: true, schema: { type: string } }
+    responses:
+      "200":
+        description: The difference
+        content:
+          application/json:
+            schema: { $ref: "../schemas/evidence.yaml#/Diff" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+events:
+  get:
+    operationId: listEvents
+    summary: Durable events after a cursor, oldest first
+    tags: [events]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP1
+    parameters:
+      - { name: after, in: query, schema: { $ref: "../schemas/common.yaml#/Cursor" } }
+      - { $ref: "./shared.yaml#/Limit" }
+    responses:
+      "200":
+        description: One page
+        content:
+          application/json:
+            schema: { $ref: "../schemas/evidence.yaml#/EventPage" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "410":
+        description: Cursor cannot be replayed (cursor_expired, cursor_unknown_journal)
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/CursorProblem" }
+      default: { $ref: "./shared.yaml#/Problem" }

@@ -36,6 +36,9 @@ actuation for Mycelis, its agents, and standalone clients. Go, single static bin
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.
+- No file over 400 lines, code or docs. Split by responsibility.
+- `README.md` is the entry point for people and agents. Every document is reachable
+  from it, and a change in behavior changes its document in the same commit.
 - Finish with `HANDOFF.md`: passing tests, command output, open edge cases.
 
 ## Commands

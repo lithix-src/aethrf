@@ -1,0 +1,180 @@
+package testkit
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"os"
+	"path/filepath"
+	"testing"
+	"testing/synctest"
+	"time"
+
+	_ "modernc.org/sqlite" // Opens journals directly to inject failures.
+
+	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/station"
+)
+
+// World is one station in a synctest bubble, with its own disk and wall clock.
+type World struct {
+	T   testing.TB
+	Cfg config.Config
+	Rx  *Receiver
+
+	skew   time.Duration
+	st     *station.Station
+	cancel context.CancelFunc
+	done   chan error
+}
+
+// FM returns a valid sweep profile with the given ID.
+func FM(id string) profile.Profile {
+	return profile.Profile{
+		ID: id, Title: "FM baseline", Class: profile.SpectrumSweep, MaxDuration: 30 * time.Second,
+		Sweep: &profile.Sweep{
+			StartHz: 88_000_000, StopHz: 108_000_000, BinWidthHz: 100_000, Sweeps: 1,
+			Gains: profile.Gains{LNAGainDB: profile.DefaultLNAGainDB, VGAGainDB: profile.DefaultVGAGainDB},
+		},
+	}
+}
+
+// NewWorld prepares a live station with one duty: "fm" every minute, 5 s long.
+func NewWorld(t testing.TB) *World {
+	w := &World{T: t}
+	dir := t.TempDir()
+	w.Cfg = config.Config{
+		StationID: "test-station",
+		Mode:      evidence.ModeHackRF,
+		DataDir:   dir,
+		Socket:    filepath.Join(dir, "s.sock"),
+		LogLevel:  "info",
+		Heartbeat: 10 * time.Second,
+		Retention: config.Retention{
+			Spectra: 30 * 24 * time.Hour, Observations: 365 * 24 * time.Hour,
+			Events: 90 * 24 * time.Hour, Interval: time.Hour,
+		},
+		Profiles: []profile.Profile{FM("fm_baseline")},
+		Duties:   []config.Duty{{ID: "fm", ProfileID: "fm_baseline", Cadence: time.Minute}},
+	}
+	w.Rx = &Receiver{AsMode: evidence.ModeHackRF, Now: w.Now, Took: 5 * time.Second}
+	return w
+}
+
+// Now is the station's wall clock.
+func (w *World) Now() time.Time { return time.Now().Add(w.skew) }
+
+// StepClock moves the wall clock without any time passing.
+func (w *World) StepClock(d time.Duration) { synctest.Wait(); w.skew += d }
+
+// Open opens the station without running it.
+func (w *World) Open() (*station.Station, error) {
+	return station.Open(context.Background(), station.Options{
+		Config: w.Cfg, Receiver: w.Rx, Version: "test", Now: w.Now,
+		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+	})
+}
+
+// Start boots the station.
+func (w *World) Start() {
+	w.T.Helper()
+	st, err := w.Open()
+	if err != nil {
+		w.T.Fatalf("open station: %v", err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	w.st, w.cancel, w.done = st, cancel, make(chan error, 1)
+	go func(done chan error) { done <- st.Run(ctx) }(w.done)
+	synctest.Wait()
+}
+
+// Stop shuts the station down cleanly.
+func (w *World) Stop() {
+	w.T.Helper()
+	w.cancel()
+	if err := <-w.done; err != nil {
+		w.T.Fatalf("run station: %v", err)
+	}
+	if err := w.st.Close(); err != nil {
+		w.T.Fatalf("close station: %v", err)
+	}
+	w.st = nil
+}
+
+// PowerLoss leaves the disk exactly as it is now, as if the power had been cut. The
+// old process is discarded and the next Start uses the frozen disk.
+func (w *World) PowerLoss() {
+	w.T.Helper()
+	synctest.Wait()
+	frozen := w.T.TempDir()
+	if err := os.CopyFS(frozen, os.DirFS(w.Cfg.DataDir)); err != nil {
+		w.T.Fatalf("freeze disk: %v", err)
+	}
+	w.Stop()
+	w.Cfg.DataDir = frozen
+}
+
+// Sleep lets the station run for d.
+func (w *World) Sleep(d time.Duration) { time.Sleep(d); synctest.Wait() }
+
+// Do sends a request to the running station and checks the answer against the contract.
+func (w *World) Do(method, path string, query url.Values) (int, []byte) {
+	w.T.Helper()
+	u := "http://localhost" + path
+	if len(query) > 0 {
+		u += "?" + query.Encode()
+	}
+	req := httptest.NewRequest(method, u, nil)
+	rec := httptest.NewRecorder()
+	w.st.Handler().ServeHTTP(rec, req)
+	CheckResponse(w.T, httptest.NewRequest(method, u, nil), rec.Code, rec.Header(), rec.Body.Bytes())
+	return rec.Code, rec.Body.Bytes()
+}
+
+// Get reads a resource that must exist.
+func Get[T any](w *World, path string, query url.Values) T {
+	w.T.Helper()
+	return GetStatus[T](w, http.StatusOK, path, query)
+}
+
+// GetStatus reads a resource and requires a status.
+func GetStatus[T any](w *World, status int, path string, query url.Values) T {
+	w.T.Helper()
+	code, body := w.Do(http.MethodGet, path, query)
+	if code != status {
+		w.T.Fatalf("GET %s?%s: got %d, want %d: %s", path, query.Encode(), code, status, body)
+	}
+	var out T
+	if err := json.Unmarshal(body, &out); err != nil {
+		w.T.Fatalf("GET %s: %v", path, err)
+	}
+	return out
+}
+
+// JournalPath is the journal file for the station's mode.
+func (w *World) JournalPath() string {
+	dir := "live"
+	if w.Cfg.Mode == evidence.ModeSimulation {
+		dir = "simulation"
+	}
+	return filepath.Join(w.Cfg.DataDir, dir, "journal.db")
+}
+
+// SQL runs a statement on the journal behind the station's back.
+func (w *World) SQL(stmt string, args ...any) error {
+	w.T.Helper()
+	db, err := sql.Open("sqlite", w.JournalPath())
+	if err != nil {
+		w.T.Fatal(err)
+	}
+	defer func() { _ = db.Close() }()
+	_, err = db.Exec(stmt, args...)
+	return err
+}

@@ -1,0 +1,158 @@
+# Operations: work. Entry point: ../openapi.yaml
+jobs:
+  get:
+    operationId: listJobs
+    summary: Jobs visible to the caller, newest first
+    tags: [jobs]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP1
+    parameters:
+      - { name: state, in: query, schema: { $ref: "../schemas/common.yaml#/JobState" } }
+      - { name: duty_id, in: query, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+      - { $ref: "./shared.yaml#/Limit" }
+      - { $ref: "./shared.yaml#/PageToken" }
+    responses:
+      "200":
+        description: One page
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [jobs]
+              properties:
+                jobs:
+                  type: array
+                  items: { $ref: "../schemas/jobs.yaml#/Job" }
+                next_page_token: { type: string }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  post:
+    operationId: submitJob
+    summary: Commission one bounded observation
+    tags: [jobs]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP2
+    parameters:
+      - { $ref: "./shared.yaml#/IdempotencyKey" }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/jobs.yaml#/JobRequest" }
+    responses:
+      "200":
+        description: This key already created this job
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jobs.yaml#/Job" }
+      "202":
+        description: Accepted
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jobs.yaml#/Job" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      "422": { $ref: "./shared.yaml#/Problem" }
+      "429": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+jobs_job_id:
+  parameters:
+    - { $ref: "./shared.yaml#/JobID" }
+  get:
+    operationId: getJob
+    summary: One job
+    tags: [jobs]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP1
+    responses:
+      "200":
+        description: The job
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jobs.yaml#/Job" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+jobs_job_id_cancel:
+  parameters:
+    - { $ref: "./shared.yaml#/JobID" }
+  post:
+    operationId: cancelJob
+    summary: Cancel a queued or running job
+    tags: [jobs]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP2
+    responses:
+      "200":
+        description: Cancelled, or stopping if it was running
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jobs.yaml#/Job" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+grants:
+  post:
+    operationId: mintGrant
+    summary: Mint a short-lived, scoped grant
+    tags: [grants]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP2
+    parameters:
+      - { $ref: "./shared.yaml#/IdempotencyKey" }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/jobs.yaml#/GrantRequest" }
+    responses:
+      "201":
+        description: Minted; the only response that contains the token
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jobs.yaml#/MintedGrant" }
+      "200":
+        description: This key already minted this grant; the token is not repeated
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jobs.yaml#/Grant" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+grants_grant_id:
+  parameters:
+    - { $ref: "./shared.yaml#/GrantID" }
+  get:
+    operationId: getGrant
+    summary: One grant, without its token
+    tags: [grants]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP2
+    responses:
+      "200":
+        description: The grant
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jobs.yaml#/Grant" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+grants_grant_id_revoke:
+  parameters:
+    - { $ref: "./shared.yaml#/GrantID" }
+  post:
+    operationId: revokeGrant
+    summary: Revoke a grant and stop its work
+    tags: [grants]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP2
+    responses:
+      "200":
+        description: Revoked; repeating the call is harmless
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jobs.yaml#/Grant" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
