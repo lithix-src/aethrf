@@ -92,13 +92,17 @@ RecordingRequest:
 Band:
   type: object
   additionalProperties: false
-  required: [from_hz, to_hz, type, title, about, playable]
+  required: [from_hz, to_hz, type, title, about, pattern, playable]
   properties:
     from_hz: { type: integer }
     to_hz: { type: integer, description: Not included }
     type: { $ref: "#/SignalType" }
     title: { type: string }
     about: { type: string, description: What is normally heard or seen here }
+    pattern:
+      type: string
+      enum: [steady, bursts, passes, varies]
+      description: How signals here normally behave. In every other than steady, one that is missing from a scan is normal
     playable: { type: boolean }
 
 BandPlan:
@@ -113,11 +117,14 @@ BandPlan:
       items:
         type: object
         additionalProperties: false
-        required: [type, title, output]
+        required: [type, title, output, look, next, technical]
         properties:
           type: { $ref: "#/SignalType" }
           title: { type: string }
           output: { type: string, enum: [audio, levels_only, decoder_planned], description: What this version can show of it }
+          look: { type: string, description: How it looks in a spectrum }
+          next: { type: string, description: What to do with it }
+          technical: { type: string, description: For those who want the details }
 
 LiveMessage:
   description: One line of the live stream. Ignore types you do not know

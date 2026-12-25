@@ -30,6 +30,21 @@ by the owner on 2026-12-24, ahead of work package 5. It arrives in two pull requ
 | How sure is a type? | `basis`: `band_plan` is likely, from frequency alone. `received` means the station recognized the signal itself. `decoded` is for later decoders | A guess must never look like a fact |
 | Changing station while live? | A new session. A waiting duty may go first | Each record has one frequency, and duties catch up |
 
+## Understanding changes
+
+`GET /v1/observations/{id}/changes` compares a scan with what is usual, or with one other
+record. `internal/changes` decides, and is pure. The page only shows what it says.
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| What is usual? | The middle level of up to 200 earlier scans with the same range, bins, gains and board. It takes 12 | The same rule that the charts use |
+| What counts as a change? | 6 dB, or 8 dB when fewer than 4 sweeps were averaged, and outside of 8 of 10 earlier levels | One sweep alone varies by some dB |
+| What explains one? | Other gains, bins or board; most signals changing together; a signal that came and went before; a band of short bursts | Each is something the station recorded or the band table says |
+| What does not? | A gap in watching. It is shown beside the change | It says when a change may have begun, not why |
+| Everything weaker at once? | Reported once, as unexplained, with a hint to check the antenna | The cause is on this side, but the station cannot see which |
+| A burst that stays? | Unexplained, although its band has bursts | That is what is unusual about it |
+| Where do the texts about bands live? | In `internal/bands`, one per type: how it looks, what to do, technical details | API, page and [BANDS.md](../BANDS.md) share them |
+
 ## Listening
 
 `aetherrf-rx` samples at 8 MS/s, tuned 300 kHz below the station, because a HackRF has a

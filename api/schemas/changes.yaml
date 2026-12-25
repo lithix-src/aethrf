@@ -1,0 +1,82 @@
+Changes:
+  type: object
+  additionalProperties: false
+  required: [observation_id, state, compared_with, summary, unchanged_signals, changes]
+  properties:
+    observation_id: { type: string }
+    state:
+      type: string
+      enum: [compared, too_few_scans, not_comparable]
+      description: >-
+        too_few_scans: what is usual is not known yet. not_comparable: a live view or a
+        recording has no usual level, so name a baseline
+    compared_with:
+      type: object
+      additionalProperties: false
+      required: [kind, scans, scans_needed]
+      properties:
+        kind: { type: string, enum: [usual, observation] }
+        observation_id: { type: string, description: The baseline that was named }
+        scans: { type: integer, minimum: 0, description: Earlier scans that were made alike }
+        scans_needed: { type: integer, minimum: 1, description: To know what is usual }
+        from: { $ref: "./common.yaml#/Timestamp" }
+        to: { $ref: "./common.yaml#/Timestamp" }
+    summary: { type: string, description: The result in plain words }
+    unchanged_signals: { type: integer, minimum: 0, description: Signals that are as before }
+    changes:
+      type: array
+      items: { $ref: "#/Change" }
+
+Change:
+  type: object
+  additionalProperties: false
+  required: [subject, kind, explained, reason, detail, level_db, before_db, change_db, actions]
+  properties:
+    subject:
+      type: string
+      enum: [signal, all_signals, background]
+      description: One signal, most signals at once, or the noise between them
+    kind: { type: string, enum: [appeared, disappeared, stronger, weaker] }
+    explained: { type: boolean, description: False means that the station does not know why }
+    reason:
+      type: string
+      description: New reasons may be added. The first group explains a change, the second does not
+      enum:
+        - gain_mismatch
+        - bin_width_mismatch
+        - receiver_mismatch
+        - all_signals_changed
+        - comes_and_goes
+        - normal_for_band
+        - never_seen_before
+        - stays_on
+        - usually_there
+        - unusual_level
+        - most_signals_changed
+        - background_changed
+    detail: { type: string, description: The explanation, or what is unusual, in plain words }
+    frequency_hz: { type: integer, description: Of a signal }
+    type: { $ref: "./live.yaml#/SignalType" }
+    title: { type: string, description: The type in plain words }
+    basis: { type: string, enum: [band_plan], description: "The type is likely, from the frequency alone" }
+    level_db: { type: number, description: "Now, relative" }
+    before_db: { type: number, description: The usual level or that of the baseline }
+    change_db: { type: number }
+    usual_low_db: { type: number, description: 8 of 10 earlier scans lie between this and usual_high_db }
+    usual_high_db: { type: number }
+    seen_in: { type: integer, minimum: 0, description: "Of the earlier scans, how many had this signal" }
+    since: { $ref: "./common.yaml#/Timestamp", description: The first scan of the unbroken run that shows this change }
+    unwatched:
+      type: object
+      additionalProperties: false
+      description: The station was blind for part of the time just before. The change may have begun then
+      required: [from, to]
+      properties:
+        from: { $ref: "./common.yaml#/Timestamp" }
+        to: { $ref: "./common.yaml#/Timestamp" }
+    actions:
+      type: array
+      description: >-
+        What can be done next. listen, watch_live and scan_again are new requests that use the
+        receiver. Nothing starts by itself
+      items: { type: string, enum: [listen, watch_live, scan_again, view_history, check_antenna] }

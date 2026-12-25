@@ -18,6 +18,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | K. Live session | WP6 | all of it; the radio is scripted |
 | L. Listening | WP6 | all of it; the sound comes from made-up samples |
 | M. Labelled records | WP6 | all of it |
+| N. Explained changes | WP6 | the tests exist; the code follows |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online
@@ -145,3 +146,15 @@ and no network or Mycelis.
 - each signal has a probable type with its basis, and `unknown` is one of them;
 - no signals, a spectrum that expired before it was examined, and no sound are three
   different answers.
+
+## N. Explained changes
+
+**Given** a band that was scanned often enough to know what is usual.
+**When** someone asks what changed in a scan.
+**Then**
+- each change is explained from what the station recorded, or marked as unexplained with what
+  is unusual about it, and no cause is ever guessed;
+- other settings, a change of everything at once, a signal that comes and goes, and a band
+  of short bursts are explanations;
+- it says since when, and whether nobody was watching just before;
+- before enough scans exist it says that, and does not call anything unusual.
