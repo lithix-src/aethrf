@@ -4,7 +4,7 @@
 import { extent, plural } from './format.js';
 import { state } from './store.js';
 
-const unknown = { type: 'unknown', title: 'Unknown', about: 'The station’s table has no entry for this frequency.', playable: false };
+const unknown = { type: 'unknown', pattern: 'varies', title: 'Unknown', about: 'The station’s table has no entry for this frequency.', playable: false };
 
 export const bandAt = (hz) => state.plan.bands.find((b) => hz >= b.from_hz && hz < b.to_hz) || unknown;
 
@@ -30,6 +30,10 @@ export function channel(hz) {
   if ((tenth / 1e5) % 2 === 1 || Math.abs(hz - tenth) <= 20_000) return tenth;
   return tenth + (hz > tenth ? 1e5 : -1e5);
 }
+
+export const guideTo = (type) => typed(type) || typed('unknown');
+
+export const patterns = { steady: 'Signals here are on the air all the time.', bursts: 'Signals here come in short bursts. One scan often misses them.', passes: 'Signals here appear for some minutes, a few times a day.', varies: 'Signals here come and go without a pattern.' };
 
 export function describe(profile) {
   const { spectrum_sweep: sweep, broadcast_audio: audio } = profile;

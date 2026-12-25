@@ -16,8 +16,8 @@ import (
 // many stands for the spectrum of a listening session, which averages thousands of blocks.
 const many = 1000
 
-// averaged says how many sweeps a spectrum averages, which decides how noisy it is.
-func averaged(p profile.Profile, sweeps int) int {
+// Averaged says how many sweeps a spectrum averages, which decides how noisy it is.
+func Averaged(p profile.Profile, sweeps int) int {
 	switch {
 	case p.Sweep == nil:
 		return many
@@ -61,7 +61,7 @@ func (j *Journal) Examine(ctx context.Context, now time.Time) (more bool, err er
 			if err := json.Unmarshal([]byte(o.profile), &p); err != nil {
 				return err
 			}
-			if err := w.signals(o.seq, o.s, averaged(p, o.sweeps)); err != nil {
+			if err := w.signals(o.seq, o.s, Averaged(p, o.sweeps)); err != nil {
 				return err
 			}
 		}

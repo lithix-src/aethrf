@@ -148,4 +148,10 @@ dialog::backdrop { background: rgb(4 7 9 / 70%); }
 td .player { justify-items: end; }
 td .player .setting p, td .player .setting strong { display: none; }
 .bands .mono { white-space: nowrap; }
+.bands > li { align-items: flex-start; }
+.guide { display: grid; gap: 8px; margin-top: 8px; }
+.guide p { margin: 0; }
+.change header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin: 0; }
+.change p { margin: 0; }
+.change .stack { gap: 8px; }
 .actions input[type="range"] { accent-color: var(--lime); width: 140px; }

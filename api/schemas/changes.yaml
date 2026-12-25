@@ -48,9 +48,9 @@ Change:
         - all_signals_changed
         - comes_and_goes
         - normal_for_band
-        - never_seen_before
+        - new_signal
         - stays_on
-        - usually_there
+        - missing_signal
         - unusual_level
         - most_signals_changed
         - background_changed

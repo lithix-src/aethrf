@@ -123,6 +123,18 @@ find some, use `GET /v1/observations?signal_type=fm_broadcast&holds=audio`.
 [The contract](specs/CONTRACT.md#live-sessions) has the details, and `GET /v1/bands` the
 [band table](BANDS.md).
 
+## 6. Ask what changed
+
+```sh
+curl -s $AETHERRF/v1/observations/$OBS/changes -H "Authorization: Bearer $TOKEN"
+```
+
+Each change has `explained`, a `reason` to branch on, a `detail` to show to people, and
+`actions` that make sense next. Give the ones with `explained: false` to whoever decides,
+as they are: the station does not know their cause, and a client should not claim one either.
+Add `?baseline_id=` to compare with one record. This never uses the receiver.
+[The contract](specs/CONTRACT.md#changes) lists the reasons.
+
 ## Stop everything
 
 ```sh

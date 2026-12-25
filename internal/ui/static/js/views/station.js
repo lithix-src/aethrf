@@ -7,6 +7,7 @@ import { channel } from '../lib/bands.js';
 import { comparable, ENOUGH, levelAt, notable, sameRange, spectraOf, stopHz, strongest, usual, snap } from '../lib/spectra.js';
 import { activeDuties, advanced, now, profile, simulated, state, title, waiting, working } from '../lib/store.js';
 import { badge, button, card, choice, facts, link, page } from '../parts/fields.js';
+import { changesCard, changesOf } from '../parts/changes.js';
 import { about as bandAbout, place } from '../parts/band.js';
 import { goLive, listenButton, soundNote } from '../parts/golive.js';
 import { spectrumChart } from '../parts/spectrum.js';
@@ -109,7 +110,7 @@ export async function render({ query, again }) {
     h('div', { class: 'under-chart dim small' }, h('span', {}, data.typical ? `Typical: the middle level of ${data.reference} earlier sweeps with the same settings` : `Building a baseline: ${data.reference} of ${ENOUGH} comparable sweeps`), h('span', {}, 'Frequency (MHz)')),
     h('hr'), h('header', {}, h('div', { class: 'actions' }, h('h2', {}, 'Waterfall'), h('span', { class: 'dim' }, `${data.rows.length} stored ${data.rows.length === 1 ? 'sweep' : 'sweeps'} since ${when(older.from)}`)), legend()), map,
     h('p', { class: 'dim small' }, 'Newest sweep at the top. A labeled band is time when nothing could be measured.')),
-    card({}, h('h2', {}, 'What lives here'), bandAbout(data.latest.startHz, stopHz(data.latest))),
+    changesCard(data.changes, recipe), card({}, h('h2', {}, 'What lives here'), bandAbout(data.latest.startHz, stopHz(data.latest))),
     card({}, h('header', {}, h('h2', {}, 'Strongest signals'), h('span', { class: 'dim small' }, 'Pick one to follow it')), signals));
     drawPicked();
   }
@@ -160,6 +161,10 @@ async function load(recipe) {
   const rows = spectra.filter((s) => sameRange(s, latest)).slice(-ROWS);
   const from = rows[0].from;
   const to = Math.max(from + 1000, latest.to);
-  const coverage = parse(await get('/v1/coverage', { from: new Date(from).toISOString(), to: new Date(to).toISOString() }));
-  return { latest, rows, typical: usual(alike), reference: alike.length, gaps: coverage.segments.filter((g) => blind.includes(g.state) && g.to - g.from > 60_000) };
+  const [covered, changes] = await Promise.all([
+    get('/v1/coverage', { from: new Date(from).toISOString(), to: new Date(to).toISOString() }),
+    changesOf(latest.id).catch(() => null), // The spectrum may just have expired. The rest still counts.
+  ]);
+  const coverage = parse(covered);
+  return { changes, latest, rows, typical: usual(alike), reference: alike.length, gaps: coverage.segments.filter((g) => blind.includes(g.state) && g.to - g.from > 60_000) };
 }

@@ -16,6 +16,7 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | `internal/demod` | Radio samples to sound and a live spectrum; pure | Keep samples |
 | `internal/bands` | What each frequency is used for, and what may be played: [the table](BANDS.md) | Say what a signal is |
 | `internal/signals` | Finds the signals in a stored spectrum; pure | Do I/O |
+| `internal/changes` | Compares a scan with what is usual, and explains or marks each change; pure | Name a cause that nobody recorded |
 | `internal/live` | Hands live data to whoever watches, and keeps recordings until a session ends | Wait for a watcher |
 | `internal/receiver/simulated` | Made-up spectra and sound for simulation mode | Run in a live station |
 | `internal/spectrum` | Bins, stored encoding, averages and diffs; pure | Do I/O, or interpolate |

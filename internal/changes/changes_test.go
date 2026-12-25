@@ -53,14 +53,14 @@ func TestANewSteadySignalIsUnexplained(t *testing.T) {
 	// It has been there for the last three scans already.
 	history := append(repeat(20, fm(a, b)), repeat(3, fm(a, b, c))...)
 	got := only(t, WithUsual(fm(a, b, c), history))
-	if got.Subject != Signal || got.Kind != Appeared || got.Explained || got.Reason != NeverSeenBefore || got.ChangeDB != 35 || got.Since != 20 || got.SeenIn != 3 {
+	if got.Subject != Signal || got.Kind != Appeared || got.Explained || got.Reason != NewSignal || got.ChangeDB != 35 || got.Since != 20 || got.SeenIn != 3 {
 		t.Errorf("%+v", got)
 	}
 }
 
 func TestASteadySignalThatIsGoneIsUnexplained(t *testing.T) {
 	got := only(t, WithUsual(fm(a, b), repeat(20, fm(a, b, c))))
-	if got.Kind != Disappeared || got.Explained || got.Reason != UsuallyThere || got.Since != 20 || got.Hz != 98_550_000 {
+	if got.Kind != Disappeared || got.Explained || got.Reason != MissingSignal || got.Since != 20 || got.Hz != 98_550_000 {
 		t.Errorf("%+v", got)
 	}
 }
@@ -152,7 +152,7 @@ func TestOneBaselineWithOtherSettings(t *testing.T) {
 	for i := range wide.Spectrum.Data {
 		wide.Spectrum.Data[i] = 40
 	}
-	wide.Spectrum.Data[10], wide.Spectrum.Data[34] = 72, 80
+	wide.Spectrum.Data[10], wide.Spectrum.Data[34] = 80, 80
 	wide.Signals = signals.Find(wide.Spectrum, 1)
 	if got := only(t, With(wide, fm(a, b), nil)); !got.Explained || got.Reason != BinWidthMismatch {
 		t.Errorf("%+v", got)

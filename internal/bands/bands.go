@@ -43,25 +43,37 @@ type Kind struct {
 	Type   Type   `json:"type"`
 	Title  string `json:"title"`
 	Output Output `json:"output"`
+	Guide
 }
+
+// Pattern is how the signals of a band normally behave.
+type Pattern string
+
+// Patterns.
+const (
+	Steady Pattern = "steady" // On the air all the time.
+	Bursts Pattern = "bursts" // Short, with silence in between.
+	Passes Pattern = "passes" // There for minutes, a few times a day.
+	Varies Pattern = "varies" // No rule.
+)
 
 // Kinds lists every type.
 var Kinds = []Kind{
-	{FMBroadcast, "FM radio station", Audio},
-	{WeatherRadio, "Weather radio", Audio},
-	{TVBroadcast, "Television", LevelsOnly},
-	{AircraftVoice, "Aircraft voice", LevelsOnly},
-	{AircraftNavigation, "Aircraft navigation beacon", LevelsOnly},
-	{AircraftPosition, "Aircraft position", DecoderPlanned},
-	{ShipPosition, "Ship position", DecoderPlanned},
-	{MarineVoice, "Marine voice", LevelsOnly},
-	{Amateur, "Amateur radio", LevelsOnly},
-	{TwoWayRadio, "Two-way radio", LevelsOnly},
-	{MobilePhone, "Mobile phone network", LevelsOnly},
-	{WirelessSensor, "Wireless sensor or remote", DecoderPlanned},
-	{WiFiBluetooth, "Wi-Fi or Bluetooth", LevelsOnly},
-	{Satellite, "Satellite", LevelsOnly},
-	{Unknown, "Unknown signal", LevelsOnly},
+	{FMBroadcast, "FM radio station", Audio, guides[FMBroadcast]},
+	{WeatherRadio, "Weather radio", Audio, guides[WeatherRadio]},
+	{TVBroadcast, "Television", LevelsOnly, guides[TVBroadcast]},
+	{AircraftVoice, "Aircraft voice", LevelsOnly, guides[AircraftVoice]},
+	{AircraftNavigation, "Aircraft navigation beacon", LevelsOnly, guides[AircraftNavigation]},
+	{AircraftPosition, "Aircraft position", DecoderPlanned, guides[AircraftPosition]},
+	{ShipPosition, "Ship position", DecoderPlanned, guides[ShipPosition]},
+	{MarineVoice, "Marine voice", LevelsOnly, guides[MarineVoice]},
+	{Amateur, "Amateur radio", LevelsOnly, guides[Amateur]},
+	{TwoWayRadio, "Two-way radio", LevelsOnly, guides[TwoWayRadio]},
+	{MobilePhone, "Mobile phone network", LevelsOnly, guides[MobilePhone]},
+	{WirelessSensor, "Wireless sensor or remote", DecoderPlanned, guides[WirelessSensor]},
+	{WiFiBluetooth, "Wi-Fi or Bluetooth", LevelsOnly, guides[WiFiBluetooth]},
+	{Satellite, "Satellite", LevelsOnly, guides[Satellite]},
+	{Unknown, "Unknown signal", LevelsOnly, guides[Unknown]},
 }
 
 // Title names a type in plain words.
@@ -86,6 +98,8 @@ type Band struct {
 	Type   Type   `json:"type"`
 	Title  string `json:"title"`
 	About  string `json:"about"`
+	// Pattern says whether a signal that is missing from a scan means anything.
+	Pattern Pattern `json:"pattern"`
 	// ApartHz is how close two separate signals normally are.
 	ApartHz int64 `json:"-"`
 }
@@ -101,7 +115,7 @@ func At(hz int64) Band {
 	if i < len(Plan) && Plan[i].FromHz <= hz {
 		return Plan[i]
 	}
-	return Band{FromHz: hz, ToHz: hz + 1, Type: Unknown, Title: Unknown.Title(), About: "The band table has no entry for this frequency.", ApartHz: 300 * kHz}
+	return Band{FromHz: hz, ToHz: hz + 1, Type: Unknown, Title: Unknown.Title(), About: "The band table has no entry for this frequency.", Pattern: Varies, ApartHz: 300 * kHz}
 }
 
 // Ranges returns the bands of a type.

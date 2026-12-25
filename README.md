@@ -30,7 +30,7 @@ It never transmits.
 | Fault messages, such as for an unplugged or busy board | Built, and tested with the real HackRF programs but **not yet with a radio** |
 | [Live view](docs/UI.md#go-live), listening to FM and NOAA weather radio, recordings | Built, and tested with simulated and made-up signals but **not yet with a radio** |
 | Every signal marked with its likely type, records filtered by it | Works. The type comes from the frequency: see [the bands](docs/BANDS.md) |
-| Explaining what changed between scans | Not yet: the second part of [work package 6](docs/plans/WP6.md) |
+| [What changed](docs/UI.md#what-changed-and-what-it-means) in a scan, explained or marked as unexplained, and a guide to each band | Works, tested with made-up signals. Real ones may need other limits |
 | Reading the messages of ships, aircraft and sensors | Not yet |
 | Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
 | [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data. Not yet opened on a station with a radio |
@@ -132,7 +132,7 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | --- | --- | --- |
 | [Configuration](docs/CONFIGURATION.md) | Set up a station, profiles, duties and retention | Operators |
 | [Web page](docs/UI.md) | Open the page, use each screen, and see what it cannot do yet | Everyone |
-| [Bands](docs/BANDS.md) | See what is on each frequency, and what the station can do with it | Everyone |
+| [Bands](docs/BANDS.md) | See what is on each frequency, how to read it, and what the station can do with it | Everyone |
 | [Deployment](docs/DEPLOYMENT.md) | Run, back up and upgrade a station | Operators |
 | [Windows and WSL](docs/WINDOWS_WSL.md) | Connect a HackRF through usbipd, update its firmware, fix problems | Operators |
 | [Connecting clients](docs/CLIENTS.md) | Log in, mint grants, request scans and handle refusals | Client authors, agents, operators |

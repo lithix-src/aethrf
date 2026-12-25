@@ -29,52 +29,146 @@ likely one, from the frequency alone. It is not proof of what was received.
 
 ## Bands
 
-| MHz | Band | What is there |
-| --- | --- | --- |
-| 1.8 to 2 | Amateur radio, 160 m | Licensed radio amateurs, mostly at night. Needs a long antenna. |
-| 26.965 to 27.41 | Citizens band | Short-range voice radio for anyone, common in trucks. |
-| 28 to 29.7 | Amateur radio, 10 m | Licensed radio amateurs, over long distances when the sun is active. |
-| 30 to 50 | Two-way radio, low band | Older radios of road crews, utilities and public services. |
-| 50 to 54 | Amateur radio, 6 m | Licensed radio amateurs. |
-| 54 to 87.5 | Television, channels 2 to 6 | Digital TV. Each station is a flat block 6 MHz wide, on the air all day. |
-| 87.5 to 108 | FM radio | Public music and talk stations. Each is a steady hill about 200 kHz wide, on the air all day. The station can play them. |
-| 108 to 118 | Aircraft navigation beacons | Fixed beacons that guide aircraft. Steady and narrow. |
-| 118 to 137 | Aircraft voice | Pilots and air traffic control. Short bursts of a few seconds, then silence. |
-| 137 to 138 | Weather satellites | Pictures from satellites in low orbit. Heard for about 10 minutes while one passes over. |
-| 144 to 148 | Amateur radio, 2 m | Licensed radio amateurs, directly and through repeaters. |
-| 150 to 156 | Two-way radio, VHF | Businesses, public services and pagers. Short bursts. |
-| 156 to 161.95 | Marine voice | Ships and harbors, with calls on 156.8 MHz. Trains and businesses share the upper part. Short bursts. |
-| 161.95 to 162.05 | Ship positions (AIS) | Ships report where they are on 161.975 and 162.025 MHz, in bursts of a fraction of a second. One sweep often misses them. |
-| 162.375 to 162.575 | NOAA weather radio | Public forecasts and warnings around the clock, on seven channels. The station can play them. |
-| 162.575 to 174 | Two-way radio, federal | Federal agencies and wireless microphones. Short bursts. |
-| 174 to 216 | Television, channels 7 to 13 | Digital TV. Each station is a flat block 6 MHz wide, on the air all day. |
-| 222 to 225 | Amateur radio, 1.25 m | Licensed radio amateurs. |
-| 225 to 314 | Military aircraft | Military aircraft and their controllers. Short bursts. |
-| 314 to 316 | Remotes and sensors, 315 MHz | Car keys, garage doors and tire pressure sensors. Bursts of a fraction of a second. |
-| 400 to 406 | Weather balloons and satellites | Balloons that measure the upper air, usually launched twice a day. |
-| 420 to 433.05 | Amateur radio, 70 cm | Licensed radio amateurs. Radar shares the band. |
-| 433.05 to 434.79 | Sensors, 433 MHz | Weather stations, thermometers and remotes at home. Bursts of a fraction of a second, every minute or so. Amateurs share the band. |
-| 434.79 to 450 | Amateur radio, 70 cm | Licensed radio amateurs, mostly through repeaters. |
-| 450 to 470 | Two-way radio, UHF | Businesses, public services and family radios. Short bursts. |
-| 470 to 608 | Television, channels 14 to 36 | Digital TV. Each station is a flat block 6 MHz wide, on the air all day. |
-| 617 to 806 | Mobile phones, 600 and 700 MHz | Wide, steady blocks from cell towers. Public safety networks share part of it. |
-| 806 to 824 | Two-way radio, 800 MHz | Radios of police, fire and cities, on their way to a tower. |
-| 824 to 851 | Mobile phones, 850 MHz | Phones on their way to a tower. Strong only if one is close. |
-| 851 to 869 | Two-way radio towers, 800 MHz | Towers of police, fire and city radio networks. Some channels are always on. |
-| 869 to 894 | Mobile phone towers, 850 MHz | Wide, steady blocks from cell towers. |
-| 902 to 928 | Sensors and meters, 915 MHz | Smart meters, sensors and long-range gadgets. Short bursts that hop between frequencies. |
-| 929 to 932 | Pagers | Paging towers, common near hospitals. |
-| 977 to 979 | Aircraft positions, 978 MHz | Small aircraft report where they are, in very short bursts. A sweep often misses them. |
-| 979 to 1085 | Aircraft distance beacons | Beacons and radar that tell aircraft how far they are. Very short pulses. |
-| 1085 to 1095 | Aircraft positions, 1090 MHz | Aircraft report where they are, in very short bursts. A sweep often misses them. |
-| 1095 to 1215 | Aircraft distance beacons | Beacons and radar that tell aircraft how far they are. Very short pulses. |
-| 1240 to 1300 | Amateur radio, 23 cm | Licensed radio amateurs. Radar shares the band. |
-| 1525 to 1660 | Satellites, L band | Satellite phones and navigation such as GPS. Too weak to see without a special antenna. |
-| 1695 to 2200 | Mobile phones, 1.7 to 2.2 GHz | Wide, steady blocks from cell towers, and phones close by. |
-| 2400 to 2483.5 | Wi-Fi and Bluetooth, 2.4 GHz | Wi-Fi in blocks 20 MHz wide, Bluetooth hopping across, and microwave ovens. Changes all the time. |
-| 2496 to 2690 | Mobile phones, 2.5 GHz | Wide, steady blocks from cell towers. |
-| 3450 to 3980 | Mobile phones, 3.5 to 4 GHz | Newer 5G networks, in very wide blocks. |
-| 5150 to 5895 | Wi-Fi, 5 GHz | Wi-Fi in blocks 20 to 160 MHz wide. Radar shares part of it. |
+| MHz | Band | What is there | On the air |
+| --- | --- | --- | --- |
+| 1.8 to 2 | Amateur radio, 160 m | Licensed radio amateurs, mostly at night. Needs a long antenna. | Now and then |
+| 26.965 to 27.41 | Citizens band | Short-range voice radio for anyone, common in trucks. | Now and then |
+| 28 to 29.7 | Amateur radio, 10 m | Licensed radio amateurs, over long distances when the sun is active. | Now and then |
+| 30 to 50 | Two-way radio, low band | Older radios of road crews, utilities and public services. | In short bursts |
+| 50 to 54 | Amateur radio, 6 m | Licensed radio amateurs. | Now and then |
+| 54 to 87.5 | Television, channels 2 to 6 | Digital TV. Each station is a flat block 6 MHz wide, on the air all day. | All the time |
+| 87.5 to 108 | FM radio | Public music and talk stations. Each is a steady hill about 200 kHz wide, on the air all day. The station can play them. | All the time |
+| 108 to 118 | Aircraft navigation beacons | Fixed beacons that guide aircraft. Steady and narrow. | All the time |
+| 118 to 137 | Aircraft voice | Pilots and air traffic control. Short bursts of a few seconds, then silence. | In short bursts |
+| 137 to 138 | Weather satellites | Pictures from satellites in low orbit. Heard for about 10 minutes while one passes over. | For minutes, a few times a day |
+| 144 to 148 | Amateur radio, 2 m | Licensed radio amateurs, directly and through repeaters. | Now and then |
+| 150 to 156 | Two-way radio, VHF | Businesses, public services and pagers. Short bursts. | In short bursts |
+| 156 to 161.95 | Marine voice | Ships and harbors, with calls on 156.8 MHz. Trains and businesses share the upper part. Short bursts. | In short bursts |
+| 161.95 to 162.05 | Ship positions (AIS) | Ships report where they are on 161.975 and 162.025 MHz, in bursts of a fraction of a second. One sweep often misses them. | In short bursts |
+| 162.375 to 162.575 | NOAA weather radio | Public forecasts and warnings around the clock, on seven channels. The station can play them. | All the time |
+| 162.575 to 174 | Two-way radio, federal | Federal agencies and wireless microphones. Short bursts. | In short bursts |
+| 174 to 216 | Television, channels 7 to 13 | Digital TV. Each station is a flat block 6 MHz wide, on the air all day. | All the time |
+| 222 to 225 | Amateur radio, 1.25 m | Licensed radio amateurs. | Now and then |
+| 225 to 314 | Military aircraft | Military aircraft and their controllers. Short bursts. | In short bursts |
+| 314 to 316 | Remotes and sensors, 315 MHz | Car keys, garage doors and tire pressure sensors. Bursts of a fraction of a second. | In short bursts |
+| 400 to 406 | Weather balloons and satellites | Balloons that measure the upper air, usually launched twice a day. | For minutes, a few times a day |
+| 420 to 433.05 | Amateur radio, 70 cm | Licensed radio amateurs. Radar shares the band. | Now and then |
+| 433.05 to 434.79 | Sensors, 433 MHz | Weather stations, thermometers and remotes at home. Bursts of a fraction of a second, every minute or so. Amateurs share the band. | In short bursts |
+| 434.79 to 450 | Amateur radio, 70 cm | Licensed radio amateurs, mostly through repeaters. | Now and then |
+| 450 to 470 | Two-way radio, UHF | Businesses, public services and family radios. Short bursts. | In short bursts |
+| 470 to 608 | Television, channels 14 to 36 | Digital TV. Each station is a flat block 6 MHz wide, on the air all day. | All the time |
+| 617 to 806 | Mobile phones, 600 and 700 MHz | Wide, steady blocks from cell towers. Public safety networks share part of it. | All the time |
+| 806 to 824 | Two-way radio, 800 MHz | Radios of police, fire and cities, on their way to a tower. | In short bursts |
+| 824 to 851 | Mobile phones, 850 MHz | Phones on their way to a tower. Strong only if one is close. | Now and then |
+| 851 to 869 | Two-way radio towers, 800 MHz | Towers of police, fire and city radio networks. Some channels are always on. | Now and then |
+| 869 to 894 | Mobile phone towers, 850 MHz | Wide, steady blocks from cell towers. | All the time |
+| 902 to 928 | Sensors and meters, 915 MHz | Smart meters, sensors and long-range gadgets. Short bursts that hop between frequencies. | In short bursts |
+| 929 to 932 | Pagers | Paging towers, common near hospitals. | Now and then |
+| 977 to 979 | Aircraft positions, 978 MHz | Small aircraft report where they are, in very short bursts. A sweep often misses them. | In short bursts |
+| 979 to 1085 | Aircraft distance beacons | Beacons and radar that tell aircraft how far they are. Very short pulses. | In short bursts |
+| 1085 to 1095 | Aircraft positions, 1090 MHz | Aircraft report where they are, in very short bursts. A sweep often misses them. | In short bursts |
+| 1095 to 1215 | Aircraft distance beacons | Beacons and radar that tell aircraft how far they are. Very short pulses. | In short bursts |
+| 1240 to 1300 | Amateur radio, 23 cm | Licensed radio amateurs. Radar shares the band. | Now and then |
+| 1525 to 1660 | Satellites, L band | Satellite phones and navigation such as GPS. Too weak to see without a special antenna. | Now and then |
+| 1695 to 2200 | Mobile phones, 1.7 to 2.2 GHz | Wide, steady blocks from cell towers, and phones close by. | Now and then |
+| 2400 to 2483.5 | Wi-Fi and Bluetooth, 2.4 GHz | Wi-Fi in blocks 20 MHz wide, Bluetooth hopping across, and microwave ovens. Changes all the time. | Now and then |
+| 2496 to 2690 | Mobile phones, 2.5 GHz | Wide, steady blocks from cell towers. | All the time |
+| 3450 to 3980 | Mobile phones, 3.5 to 4 GHz | Newer 5G networks, in very wide blocks. | All the time |
+| 5150 to 5895 | Wi-Fi, 5 GHz | Wi-Fi in blocks 20 to 160 MHz wide. Radar shares part of it. | Now and then |
 
 A frequency outside these bands is `unknown`. Only the types with sound can be listened to,
 because they are broadcasts for the public. The station refuses everything else, whoever asks.
+
+## How to read each type
+
+The first two lines need no knowledge of radio. The third is for those who want it.
+
+### FM radio station
+
+- **Looks like:** A rounded hill about 200 kHz wide that stays in place. In the waterfall it is a straight, solid stripe. The highest hills are the closest or most powerful stations.
+- **What to do:** Click a hill and listen to it. A strong station that you know is also a good test of the antenna and of the frequency scale.
+- **Technical:** Wideband FM, 75 kHz deviation, stereo pilot at 19 kHz. In the Americas channels are 200 kHz apart, on odd tenths of a MHz.
+
+### Weather radio
+
+- **Looks like:** A thin line on one of seven frequencies, always in the same place.
+- **What to do:** Listen to the strongest one: it reads the local forecast. If none is there, the transmitter is probably too far away for this antenna.
+- **Technical:** Narrowband FM, 5 kHz deviation, channels every 25 kHz from 162.400 to 162.550 MHz.
+
+### Television
+
+- **Looks like:** A flat block 6 MHz wide with steep sides, like a table. It does not change.
+- **What to do:** Look at its level over time in History. The station cannot show pictures or play sound.
+- **Technical:** ATSC, 8VSB or OFDM. An 8VSB channel has a pilot 310 kHz above its lower edge.
+
+### Aircraft voice
+
+- **Looks like:** Thin lines that come and go within seconds. Many scans show nothing, although the band is in use.
+- **What to do:** Go live and watch the waterfall: calls appear as short dashes. The station shows them and does not play them.
+- **Technical:** AM voice, channels every 25 kHz. 121.5 MHz is the emergency frequency.
+
+### Aircraft navigation beacon
+
+- **Looks like:** Below 118 MHz a thin line that never moves. Near 1 GHz only very short pulses.
+- **What to do:** Compare its level over time in History. A beacon that is suddenly gone is worth a second scan.
+- **Technical:** VOR and ILS from 108 to 118 MHz. DME, TACAN and radar transponders from 960 to 1215 MHz, in pulses of a few microseconds.
+
+### Aircraft position
+
+- **Looks like:** Pulses far shorter than a sweep. A scan catches a few of them by chance, as a peak at 978 or 1090 MHz.
+- **What to do:** Go live: more flicker at the exact frequency means more aircraft. Reading the messages is planned.
+- **Technical:** ADS-B: 1090ES with 1 Mbit/s pulse position modulation in 112-bit frames, and UAT at 978 MHz.
+
+### Ship position
+
+- **Looks like:** Short dashes on two frequencies, 161.975 and 162.025 MHz. Not every scan has one.
+- **What to do:** Go live near a harbor and watch both lines. Reading the messages is planned.
+- **Technical:** AIS: GMSK at 9600 bit/s in slots of 26.7 ms, on channels 87B and 88B.
+
+### Marine voice
+
+- **Looks like:** Thin lines that come and go within seconds. 156.8 MHz is used most.
+- **What to do:** Go live and watch the waterfall. The station shows calls and does not play them.
+- **Technical:** Narrowband FM, channels every 25 kHz. Channel 16 at 156.800 MHz is for calls and distress.
+
+### Amateur radio
+
+- **Looks like:** Thin lines that last from seconds to minutes. A repeater stays on a little longer than whoever is talking.
+- **What to do:** Look in History when the band is busy. The station shows activity and does not play it.
+- **Technical:** Mostly narrowband FM on VHF and UHF, single sideband and Morse below 30 MHz, and various digital modes.
+
+### Two-way radio
+
+- **Looks like:** Thin lines that come and go within seconds, on many frequencies. The control channel of a radio network stays on.
+- **What to do:** Look at how often a frequency is used in History. The station never plays private calls.
+- **Technical:** Narrowband FM, or digital such as P25 and DMR, in channels of 12.5 or 25 kHz.
+
+### Mobile phone network
+
+- **Looks like:** Flat blocks 5 to 20 MHz wide that are always there. Blocks from phones are weak and flicker.
+- **What to do:** Compare the blocks over time in History. A tower rarely changes. The content is encrypted and never read.
+- **Technical:** LTE and 5G NR, OFDM. In most bands towers and phones use separate ranges.
+
+### Wireless sensor or remote
+
+- **Looks like:** Short dashes in the waterfall. Many scans show nothing, because a sensor sends for a fraction of a second and then waits.
+- **What to do:** Go live, then press a remote or wait a minute for a thermometer. Reading the values is planned.
+- **Technical:** On-off or frequency-shift keying, often 1 to 20 kbit/s. Some 915 MHz devices use LoRa or hop between channels.
+
+### Wi-Fi or Bluetooth
+
+- **Looks like:** Wide blocks that flicker, and thin dots all over the 2.4 GHz band. Two scans never look the same.
+- **What to do:** Look at the general level in History to see when the band is busy. The content is encrypted and never read.
+- **Technical:** Wi-Fi: OFDM in channels of 20 to 160 MHz. Bluetooth: 1 or 2 MHz channels, up to 1600 hops a second.
+
+### Satellite
+
+- **Looks like:** A weak line that grows, fades and drifts a little while a satellite or balloon passes. Often nothing at all.
+- **What to do:** Go live during a pass, with the antenna outside. Weak signals need a special antenna.
+- **Technical:** Weather satellites at 137 MHz drift by about 3 kHz (Doppler). Balloons near 403 MHz use frequency-shift keying.
+
+### Unknown signal
+
+- **Looks like:** Something stands out where the station’s table has no entry.
+- **What to do:** Scan again. If it is still there, look at its History, then go live. Interference from electronics nearby is common.
+- **Technical:** Receivers also show false signals from strong transmitters elsewhere. A true signal does not move when the gain changes.

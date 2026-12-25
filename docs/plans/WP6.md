@@ -1,14 +1,14 @@
 # WP6 plan: live view, listening, and knowing what a record is
 
 Back to the [README](../../README.md). Builds on [WP3](WP3.md) and [WP4](WP4.md). Asked for
-by the owner on 2026-12-24, ahead of work package 5. It arrives in two pull requests.
+by the owner on 2026-12-24, ahead of work package 5. It was built in two parts.
 
 ## Outcome
 
 1. **Live and listening.** One click shows the band as it is now, until Stop. A click on an
    FM or NOAA weather station plays it. Record keeps what is heard. Every record says in
    plain words what it holds, what its signals probably are, and what can be done with it.
-2. **Understanding changes** (second pull request). Every change between scans is either
+2. **Understanding changes**. Every change between scans is either
    explained from evidence or marked as unexplained, with a guide to each band.
 
 ## Decisions
@@ -61,6 +61,7 @@ as well. Sound is 32 kHz mono, 64 KB per second.
 | --- | --- |
 | `internal/bands` | What each frequency is used for, and what may be played |
 | `internal/signals` | Finds signals in a spectrum |
+| `internal/changes` | Explains what changed, or marks it |
 | `internal/demod` | Samples to sound and live spectrum; pure |
 | `internal/live` | Hands live data to watchers and keeps recordings until a session ends |
 | `internal/receiver/hackrf/listen.go`, `live.go` | Listening, and sweeping without an end |

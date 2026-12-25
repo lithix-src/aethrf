@@ -39,6 +39,42 @@ func (r *Reader) Spectra(ctx context.Context, f ObservationFilter, p Page) ([]Ti
 		})
 }
 
+// Alike returns the scans before o that were made like it: the same recipe, range, bins,
+// gains and board. They are the newest ones, oldest first, and have been examined.
+func (r *Reader) Alike(ctx context.Context, o Observation, s evidence.Spectrum, limit int) ([]Observation, []evidence.Spectrum, error) {
+	type pair struct {
+		o Observation
+		s evidence.Spectrum
+	}
+	g := o.Gains
+	found, _, err := list(ctx, r.db, `SELECT seq, id, hardware_serial, profile_json, started_at, ended_at, COALESCE(averaged_sweeps, 0),
+			start_hz, bin_width_hz, offset_db, scale_db, data
+		FROM observations JOIN observation_spectra ON observation_id = id
+		WHERE profile_id = (SELECT profile_id FROM observations WHERE id = ?) AND (started_at, seq) < (?, ?) AND capture = 'scan' AND examined = 1
+			AND hardware_serial = ? AND lna_gain_db = ? AND vga_gain_db = ? AND amp_enabled = ? AND bias_tee_enabled = ?
+			AND start_hz = ? AND abs(bin_width_hz - ?) < 0.001 AND length(data) = ?
+		ORDER BY started_at DESC, seq DESC LIMIT ?`,
+		[]any{o.ID, o.StartedAt, o.Position.Seq, o.HardwareSerial, g.LNAGainDB, g.VGAGainDB, g.AmpEnabled, g.BiasTeeEnabled, s.StartHz, s.BinWidthHz, len(s.Data)},
+		limit, func(rows *sql.Rows) (p pair, err error) {
+			var recipe string
+			err = rows.Scan(&p.o.Position.Seq, &p.o.ID, &p.o.HardwareSerial, &recipe, &p.o.StartedAt, &p.o.EndedAt, &p.o.Sweeps,
+				&p.s.StartHz, &p.s.BinWidthHz, &p.s.OffsetDB, &p.s.ScaleDB, &p.s.Data)
+			p.o.Gains, p.o.Profile = g, []byte(recipe)
+			return p, err
+		})
+	if err != nil {
+		return nil, nil, err
+	}
+	about, power := make([]Observation, len(found)), make([]evidence.Spectrum, len(found))
+	bySeq, seqs := map[int64]*Observation{}, []int64{}
+	for i, p := range found {
+		at := len(found) - 1 - i
+		about[at], power[at] = p.o, p.s
+		bySeq[p.o.Position.Seq], seqs = &about[at], append(seqs, p.o.Position.Seq)
+	}
+	return about, power, r.attachSignals(ctx, bySeq, seqs)
+}
+
 // recentRuns bounds how far back LastRun looks.
 const recentRuns = 500
 

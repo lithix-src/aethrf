@@ -182,7 +182,7 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 			if err != nil {
 				return err
 			}
-			if err := w.signals(seq, *s, averaged(p, e.Sweeps)); err != nil {
+			if err := w.signals(seq, *s, Averaged(p, e.Sweeps)); err != nil {
 				return err
 			}
 		}

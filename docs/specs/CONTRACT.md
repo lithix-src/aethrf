@@ -133,6 +133,37 @@ added up on the wider grid. Nothing is interpolated: a bin without data on eithe
 
 The station does not know which antenna was connected, so it cannot warn about that.
 
+## Changes
+
+`GET /v1/observations/{id}/changes` lists what stands out in a scan, compared with what is
+usual: the middle level of up to 200 earlier scans of the same recipe with the same range,
+bins, gains and board. With `baseline_id` it compares with that record.
+
+| `state` | Meaning |
+| --- | --- |
+| `compared` | `changes` is complete. Empty means that nothing stands out |
+| `too_few_scans` | Fewer than `scans_needed` earlier scans. Nothing is called unusual yet |
+| `not_comparable` | A live view or a recording. Name a baseline |
+
+A change counts from 6 dB, or 8 dB if either side averages fewer than 4 sweeps. A signal that
+was there before and still is must also lie outside of 8 of 10 earlier levels. The background
+counts from 4 dB.
+
+| `reason` | `explained` | Meaning |
+| --- | --- | --- |
+| `gain_mismatch`, `bin_width_mismatch`, `receiver_mismatch` | yes | The two were measured differently, and that accounts for it |
+| `all_signals_changed` | yes | Most signals changed alike, so it is not about this one |
+| `comes_and_goes` | yes | It came and went in earlier scans |
+| `normal_for_band` | yes | In this band signals are not always on the air. From the band table |
+| `new_signal`, `missing_signal`, `unusual_level` | no | Its signals normally stay, and this one did not |
+| `stays_on` | no | The band has bursts, and this one was in every scan since it was first seen |
+| `most_signals_changed` | no | Most signals became stronger or weaker at once |
+| `background_changed` | no | The noise between the signals changed |
+
+`unwatched` says that the station was blind for part of the time before `since`. It tells when
+a change may have begun and is not an explanation. No answer names a cause that was not
+recorded, or who transmitted.
+
 ## Estimates
 
 `GET /v1/profiles/{id}/estimate` says what one scan would cost if it started now: time,

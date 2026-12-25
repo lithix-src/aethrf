@@ -69,7 +69,7 @@ func TestN_AChangeIsExplainedOrMarked(t *testing.T) {
 			t.Fatalf("%+v", c)
 		}
 		x := c.Changes[0]
-		if x.Kind != "appeared" || x.Explained || x.Reason != "never_seen_before" || x.Type != "fm_broadcast" || x.Hz != 98_550_000 || len(x.Actions) == 0 || x.Actions[0] != "listen" {
+		if x.Kind != "appeared" || x.Explained || x.Reason != "new_signal" || x.Type != "fm_broadcast" || x.Hz != 98_550_000 || len(x.Actions) == 0 || x.Actions[0] != "listen" {
 			t.Errorf("%+v", x)
 		}
 		if x.Unwatched == nil || x.Unwatched.To.Sub(x.Unwatched.From) < time.Hour || !x.Since.Before(now.StartedAt) {

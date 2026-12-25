@@ -36,13 +36,22 @@ func write() string {
 		line("| %s | `%s` | %s |", k.Title, k.Type, words[k.Output])
 	}
 	line("\n## Bands\n")
-	line("| MHz | Band | What is there |")
-	line("| --- | --- | --- |")
+	line("| MHz | Band | What is there | On the air |")
+	line("| --- | --- | --- | --- |")
+	behave := map[Pattern]string{Steady: "All the time", Bursts: "In short bursts", Passes: "For minutes, a few times a day", Varies: "Now and then"}
 	for _, p := range Plan {
-		line("| %s to %s | %s | %s |", megahertz(p.FromHz), megahertz(p.ToHz), p.Title, p.About)
+		line("| %s to %s | %s | %s | %s |", megahertz(p.FromHz), megahertz(p.ToHz), p.Title, p.About, behave[p.Pattern])
 	}
 	line("\nA frequency outside these bands is `unknown`. Only the types with sound can be listened to,")
 	line("because they are broadcasts for the public. The station refuses everything else, whoever asks.")
+	line("\n## How to read each type\n")
+	line("The first two lines need no knowledge of radio. The third is for those who want it.")
+	for _, k := range Kinds {
+		line("\n### %s\n", k.Title)
+		line("- **Looks like:** %s", k.Look)
+		line("- **What to do:** %s", k.Next)
+		line("- **Technical:** %s", k.Technical)
+	}
 	return b.String()
 }
 

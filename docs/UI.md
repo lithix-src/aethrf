@@ -70,6 +70,24 @@ Filter by the type of signal, or choose “Sound you can play”. Neither uses t
 Only FM radio and NOAA weather radio can be turned into sound. Everything else is marked
 with its type and never played, because it is not meant for the public.
 
+## What changed, and what it means
+
+The Station screen and every scan in Records have a **What changed** part. It compares the scan
+with what is usual, or with one record that you choose under **Compare with**.
+
+- **Explained** changes follow from what the station recorded: other gains, everything changing
+  at once, a signal that comes and goes, or a band where signals are short bursts.
+- **Not explained** means that the station does not know why. It says what is unusual, since
+  when, and whether nobody was watching just before. It never guesses a cause.
+- Each has what you can do next: listen, scan again, see its history, or watch live. Only
+  listening and watching use the receiver at once.
+
+It takes 12 scans with the same settings to know what is usual. A new station says so.
+
+**What lives here** explains the band: what a signal there looks like, how it behaves and what
+you can do with it. Technical details open on a click. [The same guide](BANDS.md#how-to-read-each-type)
+covers every type.
+
 ## The screens
 
 | Screen | Answers |
@@ -135,7 +153,6 @@ queue and the record.
 | --- | --- |
 | Connections from the station to agent systems and models | [Work package 5](specs/CONNECTIONS.md). The switch is shown, off and disabled |
 | Agent comments beside the evidence, and approving an agent's scan | Work package 5 |
-| Explaining what changed between two scans, and why | The next change |
 | Decoding ships, aircraft or sensors | No adapter yet. Their signals are marked, but their messages are not read |
 | Stereo sound, station names (RDS), AM and shortwave | Not built |
 | Choosing the number of sweeps for one scan | The API has no such setting. Each recipe fixes it |

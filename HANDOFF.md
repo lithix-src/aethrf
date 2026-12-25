@@ -1,6 +1,6 @@
 # Handoff
 
-Where the project stands after the first part of work package 6, for whoever starts the next one. Back to
+Where the project stands after work package 6, for whoever starts the next one. Back to
 the [README](README.md).
 
 ## Done
@@ -13,8 +13,9 @@ the [README](README.md).
   hardware defaults, and a container made for Rancher Desktop as well.
 - [Work package 4](docs/plans/WP4.md): the [web page](docs/UI.md) in the same binary, sign-in
   links, custom recipes, the grant list, and the switch for advanced controls.
-- [Work package 6](docs/plans/WP6.md), first part: live view until Stop, listening to FM and
-  NOAA weather radio, recordings, a type for every signal, and records that say what they are.
+- [Work package 6](docs/plans/WP6.md): live view until Stop, listening to FM and
+  NOAA weather radio, recordings, a type for every signal, records that say what they are, changes that are explained
+  or marked as unexplained, and a guide to each type of signal.
 
 ## Verified
 
@@ -31,7 +32,7 @@ not show which of the two example duties it was, or what was measured.
 
 ### Without a radio
 
-#### Work package 6, first part
+#### Work package 6
 
 On Linux x86-64, 2026-12-24. Each command that a task runs was run by itself, and the Go
 tests in two parts, because this machine limits how long a command may take.
@@ -40,23 +41,24 @@ tests in two parts, because this machine limits how long a command may take.
 $ task check
 golangci-lint run    0 issues
 go test -race -count=1 ./...
-ok  internal/bands              1.308s
+ok  internal/bands              1.203s
+ok  internal/changes            1.046s
 ok  internal/config             1.037s
 ok  internal/coverage           1.115s
-ok  internal/demod              56.042s
+ok  internal/demod              56.598s
 ok  internal/live               1.022s
-ok  internal/receiver/hackrf    25.015s
+ok  internal/receiver/hackrf    26.551s
 ok  internal/signals            2.090s
 ok  internal/spectrum           1.013s
-ok  tests/arch                  2.626s
-ok  tests/contract              5.536s
-ok  tests/scenario              92.618s
+ok  tests/arch                  3.440s
+ok  tests/contract              5.810s
+ok  tests/scenario              94.736s
 deploy/aetherrf.example.yaml is valid: station roof-station, mode hackrf, 4 duties
 
 $ task ui:test
-25 passed (42.9s)
+28 passed (46.4s)
 $ task ui:shots
-7 passed (25.4s)
+8 passed (25.8s)
 $ task image:rx
 15 cases ok, exit 0
 ```
@@ -140,6 +142,8 @@ new ones were corrected after they were first committed:
 - **Live view and listening with a radio.** `aetherrf-rx` has never talked to a real HackRF.
   Whether USB in WSL keeps up with 16 MB per second is unknown: the page shows lost samples.
 - **How a real station sounds**, and whether 10 dB is the right limit for “a station was heard”.
+- **Whether changes between real scans are judged well.** The limits, 6 or 8 dB and 8 of 10
+  earlier levels, were chosen with made-up signals. Real bands may need others.
 - **Whether the measurements are right.** No spectrum from the radio has been looked at yet.
 - **Faults on a real board:** unplugging, replugging, a busy board, a different board.
 - **Restarting** Rancher Desktop, WSL or Windows with the board attached.
@@ -166,6 +170,9 @@ Keep the amplifier and the bias-tee off unless you know what is on the antenna p
 
 New in work package 6:
 
+- A new signal that stays becomes usual once more than half of the last 200 scans have it.
+- `most_signals_changed` needs at least 4 signals, so a loose antenna in a quiet band shows as single
+  changes.
 - A change of station while live is a new session, so a waiting duty may run in between.
 - Unplugging the board during a session loses its recording.
 - A duty that is due waits for a live session, for up to an hour by default.
@@ -210,9 +217,6 @@ From earlier packages:
 
 ## Next
 
-The second part of work package 6: changes between scans that are explained from evidence or
-marked as unexplained, and a guide to each band, in the API, the page and the documents.
-
-Then work package 5, [optional connections](docs/specs/CONNECTIONS.md) to agent systems and
+Work package 5, [optional connections](docs/specs/CONNECTIONS.md) to agent systems and
 self-hosted models, which go beyond Mycelis. It also brings stored interpretations and the
 follow-up limit of scenario J.
