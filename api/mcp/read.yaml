@@ -28,7 +28,7 @@ read:
             held_by:
               type: string
               enum: [nobody, you, your_run, standing_duty, other, owner_stop]
-              description: other is work that you may not see. owner_stop ends only when the owner releases it
+              description: "other is someone else's work; job_id is there only if you may see it. owner_stop ends only when the owner releases it"
             job_id: { type: string, description: Present if you may see the job }
         next_duty:
           type: object

@@ -34,7 +34,8 @@ It never transmits.
 | Reading the messages of ships, aircraft and sensors | Not yet |
 | Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
 | [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data. Not yet opened on a station with a radio |
-| Optional connections to agent systems (such as Mycelis) and self-hosted models | Not yet: work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
+| [AI agents through MCP](docs/workflows/AGENTS.md), with the same logins and limits as every program | Works, off until you turn it on. Tried with Claude Code and the official Go and Python clients on simulated data |
+| Connections from the station to agent systems (such as Mycelis) and self-hosted models | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
 The [handoff](HANDOFF.md#verified) says exactly what was verified on a physical HackRF.
 Without one, the station keeps running and its timeline shows a `hardware_fault` with what to check, never invented data.
@@ -79,7 +80,8 @@ To work on the code you also need Go 1.27. `task check` runs every test and lint
 
 The API answers on a Unix socket that only the station's owner can open. Other programs
 use a network port, which is closed until you open it, and each needs its own login:
-[Connecting clients](docs/CLIENTS.md) shows how.
+[Connecting clients](docs/CLIENTS.md) shows how. AI agents
+connect [through MCP](docs/workflows/AGENTS.md).
 
 `task status` uses it for you. To send requests yourself, run the station without Docker:
 
@@ -114,10 +116,12 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | Path | What is there |
 | --- | --- |
 | [`api/openapi.yaml`](api/openapi.yaml) | The API contract, split into `api/paths` and `api/schemas` |
+| [`api/mcp/`](api/mcp/shared.yaml) | The tools for AI agents, as the station serves them |
 | `cmd/aetherrf` | The command: `serve`, and the owner's `status`, `enroll`, `hold` and others; see `aetherrf help` |
 | `internal/` | The station itself; [Architecture](docs/ARCHITECTURE.md) describes each package |
 | `tests/scenario` | Acceptance scenarios run against a whole station |
 | `tests/contract` | Checks of the server against the API contract |
+| `tests/docs` | Runs the samples in these documents |
 | `tests/ui` | Browser tests of the web page, and the station with made-up data that they use |
 | `tools/aetherrf-rx` | The receive-only program that listening uses |
 | `tests/hackrf-tools` | Records what the real HackRF programs print, for the receiver's tests, and tests `aetherrf-rx` |
@@ -127,6 +131,17 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | [`deploy/`](deploy/aetherrf.example.yaml) | Example configuration and a systemd unit |
 
 ## Documentation
+
+Start with what you want to do:
+
+| Workflow | For |
+| --- | --- |
+| [Use the station](docs/workflows/USE.md): see a band, find changes, scan, listen | Everyone |
+| [Operate a station](docs/workflows/OPERATE.md): start, look after, change, share, fix | Operators |
+| [Connect and run an agent](docs/workflows/AGENTS.md): set up, work through a task, run many | Operators, agents, client authors |
+| [Develop AetherRF](docs/workflows/DEVELOP.md): the way of a change, and recipes for common ones | Developers, coding agents |
+
+The samples in them are run by the tests. Everything else, by subject:
 
 | Document | Read it to | For |
 | --- | --- | --- |
@@ -158,6 +173,7 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 1. Read [CLAUDE.md](CLAUDE.md). Its invariants outrank convenience.
 2. Check [Status](#status) above and the [handoff](HANDOFF.md). Documents under `docs/specs` describe the target, and
    each names the work package that delivers it.
-3. Look up the behavior in the [contract](docs/specs/CONTRACT.md) before you read code.
-4. Change the document in the same commit as the behavior. `tests/arch` fails if a link
+3. Follow [Develop AetherRF](docs/workflows/DEVELOP.md) for the steps of a change.
+4. Look up the behavior in the [contract](docs/specs/CONTRACT.md) before you read code.
+5. Change the document in the same commit as the behavior. `tests/arch` fails if a link
    breaks, if a document cannot be reached from this page, or if a file passes 400 lines.

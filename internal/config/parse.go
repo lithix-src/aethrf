@@ -60,6 +60,9 @@ type file struct {
 		TLSKey         string `yaml:"tls_key"`
 		AllowPlaintext bool   `yaml:"allow_plaintext"`
 	} `yaml:"network"`
+	MCP struct {
+		Enabled bool `yaml:"enabled"`
+	} `yaml:"mcp"`
 	Policy struct {
 		AllowManualOverrides bool `yaml:"allow_manual_overrides"`
 	} `yaml:"policy"`
@@ -135,12 +138,17 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		}
 	}
 
-	if v := getenv("AETHERRF_ALLOW_PLAINTEXT"); v != "" {
-		allow, err := strconv.ParseBool(v)
-		if err != nil {
-			return Config{}, fmt.Errorf("AETHERRF_ALLOW_PLAINTEXT %q must be true or false", v)
+	for name, field := range map[string]*bool{
+		"AETHERRF_ALLOW_PLAINTEXT": &f.Network.AllowPlaintext,
+		"AETHERRF_MCP":             &f.MCP.Enabled,
+	} {
+		if v := getenv(name); v != "" {
+			on, err := strconv.ParseBool(v)
+			if err != nil {
+				return Config{}, fmt.Errorf("%s %q must be true or false", name, v)
+			}
+			*field = on
 		}
-		f.Network.AllowPlaintext = allow
 	}
 
 	hour, r := duration(time.Hour), f.Retention
@@ -160,6 +168,7 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 			Unattended: time.Duration(or(f.Live.Unattended, duration(20*time.Second))),
 		},
 		Network: Network(f.Network),
+		MCP:     MCP(f.MCP),
 		Policy:  Policy(f.Policy),
 		UI:      UI(f.UI),
 	}

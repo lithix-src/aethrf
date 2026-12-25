@@ -41,8 +41,8 @@ func TestMCPToolsAreWellDefined(t *testing.T) {
 		}
 	}
 	for _, tool := range testkit.ContractTools(t) {
-		broken(tool.Name+".in", map[string]any(tool.InputSchema))
-		broken(tool.Name+".out", map[string]any(tool.OutputSchema))
+		broken(tool.Name+".in", tool.InputSchema)
+		broken(tool.Name+".out", tool.OutputSchema)
 		if !strings.HasPrefix(tool.Name, "aetherrf_") || len(tool.Description) < 40 {
 			t.Errorf("%s: %q", tool.Name, tool.Description)
 		}

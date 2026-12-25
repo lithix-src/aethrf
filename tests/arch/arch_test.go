@@ -71,6 +71,17 @@ func TestReadAPICannotReachTheReceiver(t *testing.T) {
 	}
 }
 
+// Tools go through the API, so that they cannot get around its checks.
+func TestMCPReachesTheStationOnlyThroughTheAPI(t *testing.T) {
+	for _, dep := range run(t, "go", "list", "-deps", "./internal/mcp") {
+		switch dep {
+		case module + "/internal/receiver", module + "/internal/station", module + "/internal/daemon",
+			module + "/internal/journal":
+			t.Errorf("internal/mcp depends on %s", dep)
+		}
+	}
+}
+
 func TestTestkitStaysOutOfTheBinary(t *testing.T) {
 	for _, dep := range run(t, "go", "list", "-deps", "./cmd/...") {
 		if dep == module+"/internal/testkit" || strings.HasPrefix(dep, "github.com/pb33f/") {

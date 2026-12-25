@@ -88,7 +88,7 @@ names only tools that the caller may use. The station never carries them out by 
 | `nobody` | Free. A duty or a waiting job may still start first |
 | `you`, `your_run` | Busy with your scan, or with one of another agent in your run |
 | `standing_duty` | Busy with a duty. Only callers with `audit` can tell this from `other` |
-| `other` | Busy with work that you may not see |
+| `other` | Busy with someone else's work. `job_id` is there only if you may see that job |
 | `owner_stop` | Stopped by the owner. Scans are declined until the owner releases it |
 
 `you.scans_left` and `you.access_ends_at` say how much of a grant is left.

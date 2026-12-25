@@ -1,0 +1,183 @@
+// Package docs runs the samples in the documents, so that they cannot go out of date.
+//
+// A block of shell code is a sample if a comment stands above it:
+//
+//	<!-- sample, prints "held_by" -->
+//
+// The samples of one document run in order, in one shell, against a simulated station that
+// uses the example configuration. A sample fails if a command in it fails, if a request is
+// refused, or if it does not print the text in its comment.
+package docs
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/daemon"
+	"github.com/lithix-src/aetherrf/internal/receiver/simulated"
+	"github.com/lithix-src/aetherrf/internal/station"
+	"github.com/lithix-src/aetherrf/internal/testkit"
+)
+
+// documents have samples. Losing them all by accident is an error.
+var documents = []string{
+	"docs/CLIENTS.md",
+	"docs/workflows/AGENTS.md",
+	"docs/workflows/OPERATE.md",
+	"docs/workflows/USE.md",
+}
+
+type sample struct {
+	code, prints string
+}
+
+var sampleBlock = regexp.MustCompile("(?s)<!-- sample, prints \"([^\"]+)\" -->\n+```sh\n(.*?)```")
+
+func samples(t *testing.T, doc string) []sample {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(testkit.Root(), doc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []sample
+	for _, m := range sampleBlock.FindAllStringSubmatch(string(raw), -1) {
+		out = append(out, sample{code: m[2], prints: m[1]})
+	}
+	if marks := strings.Count(string(raw), "<!-- sample"); marks != len(out) || marks == 0 {
+		t.Fatalf("%s has %d marks and %d samples", doc, marks, len(out))
+	}
+	return out
+}
+
+func TestSamplesWork(t *testing.T) {
+	for _, doc := range documents {
+		t.Run(filepath.Base(doc), func(t *testing.T) {
+			t.Parallel()
+			run(t, samples(t, doc), startStation(t))
+		})
+	}
+}
+
+// run gives all samples to one shell, because later ones use the variables of earlier ones.
+func run(t *testing.T, all []sample, env []string) {
+	t.Helper()
+	const mark = "@@ end of sample"
+	// A refused request must not look like a result.
+	script := "set -euo pipefail\ncurl() { command curl --fail-with-body --max-time 60 \"$@\"; }\n"
+	for _, s := range all {
+		script += s.code + "\necho '" + mark + "'\n"
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 50*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "bash", "-c", script)
+	cmd.Dir, cmd.WaitDelay = t.TempDir(), time.Second
+	cmd.Env = append(os.Environ(), env...)
+	out, err := cmd.CombinedOutput()
+	parts := strings.Split(string(out), mark+"\n")
+	for i, s := range all {
+		if i >= len(parts)-1 {
+			t.Fatalf("this sample failed, %v:\n%s\nIt printed:\n%s", err, s.code, parts[len(parts)-1])
+		}
+		if !strings.Contains(parts[i], s.prints) {
+			t.Errorf("this sample did not print %q:\n%s\nIt printed:\n%s", s.prints, s.code, parts[i])
+		}
+	}
+}
+
+// startStation runs the example configuration with a simulated receiver, and returns the
+// variables that the documents tell readers to set.
+func startStation(t *testing.T) []string {
+	t.Helper()
+	l, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := l.Addr().String()
+	_ = l.Close()
+	dir := t.TempDir()
+	socket := filepath.Join(dir, "s.sock")
+	raw, err := os.ReadFile(filepath.Join(testkit.Root(), "deploy/aetherrf.example.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	env := map[string]string{
+		"AETHERRF_MODE": "simulation", "AETHERRF_DATA_DIR": dir, "AETHERRF_SOCKET": socket,
+		"AETHERRF_LISTEN": addr, "AETHERRF_MCP": "true",
+	}
+	cfg, err := config.Parse(raw, func(k string) string { return env[k] })
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		done <- daemon.Run(ctx, station.Options{
+			Config: cfg, Receiver: simulated.New(time.Now), Version: "test", Logger: slog.New(slog.DiscardHandler),
+		})
+	}()
+	t.Cleanup(func() {
+		cancel()
+		if err := <-done; err != nil {
+			t.Errorf("station: %v", err)
+		}
+	})
+	owner := &http.Client{Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return new(net.Dialer).DialContext(ctx, "unix", socket)
+	}}}
+	waitForFirstScans(t, owner, addr)
+	return []string{
+		"AETHERRF=http://" + addr,
+		"BROKER_SECRET=" + enroll(t, owner, `{"name":"my-agents","kind":"broker","level":"full"}`),
+		"MANAGER_SECRET=" + enroll(t, owner, `{"name":"helper","kind":"standalone","level":"manage"}`),
+		"TOKEN=" + enroll(t, owner, `{"name":"program","kind":"standalone","scopes":["observe","submit","cancel","live"],"profiles":["fm_baseline","listen"]}`),
+	}
+}
+
+// waitForFirstScans waits until every duty has run once, so that there is something to read.
+func waitForFirstScans(t *testing.T, owner *http.Client, addr string) {
+	t.Helper()
+	for deadline := time.Now().Add(30 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+		var found struct{ Observations []struct{} }
+		resp, err := owner.Get("http://localhost/v1/observations")
+		if err != nil {
+			continue
+		}
+		err = json.NewDecoder(resp.Body).Decode(&found)
+		_ = resp.Body.Close()
+		if err != nil || len(found.Observations) < 4 {
+			continue
+		}
+		if resp, err = http.Get("http://" + addr + "/v1/health"); err == nil {
+			_ = resp.Body.Close()
+			return
+		}
+	}
+	t.Fatal("the station did not get ready")
+}
+
+func enroll(t *testing.T, owner *http.Client, body string) string {
+	t.Helper()
+	resp, err := owner.Post("http://localhost/v1/admin/clients", "application/json", strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	raw, err := io.ReadAll(resp.Body)
+	var client struct{ Secret string }
+	if err != nil || json.Unmarshal(raw, &client) != nil || client.Secret == "" {
+		t.Fatalf("enroll: %s, %v", raw, err)
+	}
+	return client.Secret
+}

@@ -13,6 +13,7 @@ services:
       # As in compose.network.yaml: only the port line above decides who can connect.
       AETHERRF_LISTEN: 0.0.0.0:8437
       AETHERRF_ALLOW_PLAINTEXT: "true"
+      AETHERRF_MCP: "true" # Agents can connect to /mcp, with a login as everywhere.
       AETHERRF_PAGE_URL: http://127.0.0.1:8438 # What a browser on this computer uses.
     volumes: !override
       - journal:/var/lib/aetherrf # No USB: there is no way to reach a radio.

@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/journal"
 )
 
 // me tells a caller who the station takes it for, so that a user interface need not offer
@@ -27,6 +28,13 @@ func (s *Server) me(r *http.Request, p authority.Principal) (any, error) {
 			return nil, err
 		}
 		out["name"] = c.Name
+	}
+	if p.Kind == authority.Agent {
+		g, err := s.journal.Grant(r.Context(), p.GrantID)
+		if err != nil {
+			return nil, err
+		}
+		out["grant"] = object{"expires_at": journal.Stamp(g.ExpiresAt), "max_jobs": g.MaxJobs, "jobs_used": g.JobsUsed}
 	}
 	return out, nil
 }

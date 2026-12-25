@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/api"
+	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/live"
@@ -177,6 +178,12 @@ func (s *Station) Handler() http.Handler { return s.api.OwnerHandler() }
 
 // NetworkHandler serves the network port. It asks everyone for a credential.
 func (s *Station) NetworkHandler() http.Handler { return s.api.NetworkHandler() }
+
+// WithLogin serves something other than the API to callers of the network port who have a
+// valid credential.
+func (s *Station) WithLogin(h func(w http.ResponseWriter, r *http.Request, p authority.Principal)) http.Handler {
+	return s.api.WithLogin(h)
+}
 
 // Close releases the journal and the data directory. Call it after Run returns.
 func (s *Station) Close() error { return errors.Join(s.journal.Close(), s.lock.release()) }

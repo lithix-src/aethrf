@@ -22,6 +22,7 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | `internal/spectrum` | Bins, stored encoding, averages and diffs; pure | Do I/O, or interpolate |
 | `internal/journal` | All SQL. One writer, and a separate read-only `Reader` | Decide policy |
 | `internal/api` | The HTTP contract. Reads use `Reader` and a status snapshot; changes go through `Control` | Import the receiver or station |
+| `internal/mcp` | Tools for agents. Turns each call into requests to `internal/api` with the caller's own credential | Reach the station, the journal or the receiver, or decide who may do what |
 | `internal/ui` | The web page's files, embedded, with a strict content policy | Know anything about the station |
 | `internal/coverage` | Turn overlapping facts into one timeline; pure | Do I/O |
 | `internal/profile` | Typed profiles and HackRF limits | |
@@ -49,6 +50,20 @@ in the journal. Each route names the one action it needs, and
 `authority.Principal.May` answers. What depends on the request, such as the profile, is
 decided in the station. The [authority matrix](specs/AUTH_MATRIX.md) is tested for every
 operation and kind of caller in `tests/contract`.
+
+## Agents
+
+`internal/mcp` serves `/mcp` when [`mcp.enabled`](CONFIGURATION.md#agents-mcp) is on. It wraps the
+API's handler and calls it in the same process, with the caller's credential. So there is one
+set of rules, and a tool can never do more than the API. The tools are defined in
+[`api/mcp`](../api/mcp/shared.yaml), which the program embeds: at startup each one is joined to its
+function, and a tool without one stops the station. No state is kept between calls, except a
+rate limit for each credential. [The MCP contract](specs/MCP.md) has the details.
+
+```
+agent ──> /mcp ──> internal/mcp ──> internal/api ──┬─ reads ───> journal
+                   (tools)          (permissions)  └─ changes ─> station
+```
 
 ## The web page
 

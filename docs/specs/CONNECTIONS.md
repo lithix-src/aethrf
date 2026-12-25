@@ -1,7 +1,8 @@
 # Agent connections
 
-**Planned, not built.** Work package 5 builds the connections. The [web page](../UI.md)
-works without any and shows them as off and not available yet. Back to the [README](../../README.md).
+**Planned, not built:** connections *from* the station to an agent system or a model. The
+[web page](../UI.md) works without any and shows them as off and not available yet.
+**Built:** the other direction. Agents connect *to* the station through [MCP](MCP.md). Back to the [README](../../README.md).
 
 ## What is true today
 
@@ -10,7 +11,8 @@ AetherRF is a standalone app. Nothing in it needs an agent system or a model:
 - the station observes, records and serves its API with no connection configured;
 - there is no setting for one, and nothing in the code names a particular system;
 - any program can connect *to* the station with its own login
-  ([Connecting clients](../CLIENTS.md)). Mycelis would be one `broker` among others.
+  ([Connecting clients](../CLIENTS.md)), and AI agents through MCP
+  ([Connect and run an agent](../workflows/AGENTS.md)). Mycelis is one `broker` among others.
 
 ## Target
 
@@ -57,7 +59,7 @@ OpenAI-compatible API, so one adapter should be able to serve all three.
 5. Evidence leaves the station only for connections the owner configured.
 6. Secrets are not echoed by the API or written to logs.
 
-## Open for work package 5
+## Open for the rest of work package 5
 
 - The fields for each type, and where credentials are kept.
 - Which agent APIs come first after Mycelis.
