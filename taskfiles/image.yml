@@ -25,3 +25,11 @@ tasks:
     cmds:
       - docker run --rm --network none --read-only --cap-drop ALL aetherrf:local version
       - docker run --rm --network none --entrypoint sh aetherrf:local -c '! command -v hackrf_transfer && ! command -v hackrf_spiflash'
+      - docker run --rm --network none --entrypoint sh aetherrf:local -c 'command -v hackrf_info hackrf_sweep aetherrf-rx'
+
+  rx:
+    desc: Test the program that receives for listening, without a radio
+    deps: [engine]
+    cmds:
+      - docker build --target rx-test -t aetherrf:rx-test .
+      - docker run --rm --network none aetherrf:rx-test

@@ -30,6 +30,11 @@ type rows struct {
 	sweep    profile.Sweep
 	skip     int // Sweeps to leave out at the start.
 	progress func(int)
+	frames   func(evidence.Spectrum) // Gets the spectrum of the last moments, if it is set.
+	whole    chan struct{}           // Closed when one full sweep was measured.
+
+	now    *spectrum.Bins // Since the last frame.
+	framed time.Time
 
 	fft         int // Bins per 20 MHz, from the first row.
 	begun       int // Sweeps that have begun.
@@ -38,7 +43,7 @@ type rows struct {
 }
 
 func newRows(s profile.Sweep, skip int, progress func(int)) *rows {
-	return &rows{sweep: s, skip: skip, progress: progress}
+	return &rows{sweep: s, skip: skip, progress: progress, whole: make(chan struct{})}
 }
 
 func (r *rows) read(from io.Reader) error {
@@ -78,11 +83,19 @@ func (r *rows) add(line string) error {
 		r.fft = fft
 		width := float64(sampleRate) / float64(fft)
 		r.bins = spectrum.NewBins(r.sweep.StartHz, width, spectrum.BinsIn(r.sweep, width))
+		r.now = spectrum.NewBins(r.sweep.StartHz, width, spectrum.BinsIn(r.sweep, width))
 	}
 	if offset == 0 {
 		r.begun++
-		if done := r.begun - 1 - r.skip; done > 0 && r.progress != nil {
+		done := r.done()
+		if done == 1 {
+			close(r.whole)
+		}
+		if done > 0 && r.progress != nil {
 			r.progress(done)
+		}
+		if done > 0 && r.frames != nil {
+			r.frame(at)
 		}
 	}
 	base := int(offset / rowHz * int64(fft/4))
@@ -93,6 +106,9 @@ func (r *rows) add(line string) error {
 		}
 		if r.begun > r.skip {
 			r.bins.Add(base+i, db)
+			if r.frames != nil {
+				r.now.Add(base+i, db)
+			}
 		}
 	}
 	if r.begun > r.skip {
@@ -102,6 +118,25 @@ func (r *rows) add(line string) error {
 		r.last = at
 	}
 	return nil
+}
+
+// done is how many sweeps are complete.
+func (r *rows) done() int { return max(0, r.begun-1-r.skip) }
+
+// frameEvery is how often a live spectrum is shown. The tool sweeps much faster.
+const frameEvery = 200 * time.Millisecond
+
+// frame hands on what was measured since the last one, if that is long enough ago.
+func (r *rows) frame(at time.Time) {
+	if at.Sub(r.framed) < frameEvery && !at.Before(r.framed) {
+		return
+	}
+	r.framed = at
+	_, packed := r.now.Pack()
+	r.now = spectrum.NewBins(r.now.StartHz, r.now.Width, spectrum.BinsIn(r.sweep, r.now.Width))
+	if packed != nil {
+		r.frames(*packed)
+	}
 }
 
 func (r *rows) pack() (*evidence.Summary, *evidence.Spectrum) {

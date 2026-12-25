@@ -23,6 +23,12 @@ type output struct{ stderr string }
 // run starts one program, passes its standard output to read, and waits for its end. The
 // program is gone when run returns.
 func run(ctx context.Context, path string, read func(io.Reader) error, args ...string) (output, error) {
+	return runUntil(ctx, nil, path, read, args...)
+}
+
+// runUntil is run for a program without an end of its own. Closing finish asks it to stop,
+// and what it still has to say is read. If ctx ends, that is thrown away.
+func runUntil(ctx context.Context, finish <-chan struct{}, path string, read func(io.Reader) error, args ...string) (output, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, path, args...)
@@ -48,6 +54,15 @@ func run(ctx context.Context, path string, read func(io.Reader) error, args ...s
 		}
 		unread <- err
 	}()
+	select {
+	case <-finish:
+		_ = cmd.Process.Signal(syscall.SIGTERM)
+		late := time.AfterFunc(stopGrace, func() { _ = cmd.Process.Kill() })
+		defer late.Stop()
+	case <-ctx.Done():
+	case err := <-unread:
+		unread <- err // For below. There is room for one.
+	}
 	var readErr error
 	select {
 	case readErr = <-unread:
@@ -84,6 +99,7 @@ func (t *tail) String() string { return string(t.buf) }
 
 var (
 	totalSweeps = regexp.MustCompile(`(?m)^Total sweeps: (\d+) in `)
+	lostSamples = regexp.MustCompile(`(?m)^Lost samples: (\d+) times$`)
 	complaint   = regexp.MustCompile(`(?m)^.*(failed: |Couldn't transfer|is_streaming\(\) result: |argument error).*$`)
 )
 
@@ -98,6 +114,19 @@ func (o output) sweeps() int {
 		return -1
 	}
 	return n
+}
+
+// lost returns how often aetherrf-rx says that samples were lost, or nil if it cannot tell.
+func (o output) lost() *int {
+	m := lostSamples.FindStringSubmatch(o.stderr)
+	if m == nil {
+		return nil
+	}
+	n, err := strconv.Atoi(m[1])
+	if err != nil {
+		return nil
+	}
+	return &n
 }
 
 // because returns the tool's own explanation, ready to append.
