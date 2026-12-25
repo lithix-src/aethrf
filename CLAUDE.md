@@ -43,6 +43,8 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
 - No file over 400 lines, code or docs. Split by responsibility.
 - `README.md` is the entry point for people and agents. Every document is reachable
   from it, and a change in behavior changes its document in the same commit.
+- A change that a user or client can notice gets a line under `Unreleased` in `CHANGELOG.md`.
+  `docs/RELEASES.md` says how versions work. Branches are deleted once merged.
 - Finish with `HANDOFF.md`: passing tests, command output, open edge cases.
 
 ## Commands

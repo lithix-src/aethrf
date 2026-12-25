@@ -36,6 +36,8 @@ COPY --from=build /out/aetherrf /usr/bin/aetherrf
 ARG CONFIG=deploy/aetherrf.example.yaml
 COPY ${CONFIG} /etc/aetherrf/aetherrf.yaml
 RUN ["aetherrf", "check-config"]
+ARG VERSION=dev
+LABEL org.opencontainers.image.title=aetherrf org.opencontainers.image.version=$VERSION
 VOLUME /var/lib/aetherrf
 HEALTHCHECK --interval=30s --timeout=6s --start-period=15s CMD ["aetherrf", "health"]
 ENTRYPOINT ["aetherrf"]

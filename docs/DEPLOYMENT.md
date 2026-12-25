@@ -133,9 +133,12 @@ The pause appears in the timeline as `station_offline`, like any other.
 
 ```sh
 task station:backup
-git pull
+git switch main && git pull --ff-only
 task up
 ```
+
+Read “Upgrading” in the [changelog](../CHANGELOG.md) first. To run a certain version instead of
+the newest, see [Releases](RELEASES.md#run-a-certain-version).
 
 The journal is upgraded when the station starts. An older version refuses to open an
 upgraded journal, so keep the backup until you are happy.

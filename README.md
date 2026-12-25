@@ -20,6 +20,9 @@ It never transmits.
 
 ## Status
 
+The current version is a **beta**: [Releases](docs/RELEASES.md#delivery-levels) says what that
+promises, and the [changelog](CHANGELOG.md) what is in it.
+
 | Part | State |
 | --- | --- |
 | Schedule, journal, coverage timeline, restart recovery, retention | Works |
@@ -133,6 +136,8 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | [Configuration](docs/CONFIGURATION.md) | Set up a station, profiles, duties and retention | Operators |
 | [Web page](docs/UI.md) | Open the page, use each screen, and see what it cannot do yet | Everyone |
 | [Bands](docs/BANDS.md) | See what is on each frequency, how to read it, and what the station can do with it | Everyone |
+| [Changelog](CHANGELOG.md) | See what each version brings, and what to do when upgrading | Everyone |
+| [Releases](docs/RELEASES.md) | See what a version number promises, and how to publish or run one | Operators, developers |
 | [Deployment](docs/DEPLOYMENT.md) | Run, back up and upgrade a station | Operators |
 | [Windows and WSL](docs/WINDOWS_WSL.md) | Connect a HackRF through usbipd, update its firmware, fix problems | Operators |
 | [Connecting clients](docs/CLIENTS.md) | Log in, mint grants, request scans and handle refusals | Client authors, agents, operators |
