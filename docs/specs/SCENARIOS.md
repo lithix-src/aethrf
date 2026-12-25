@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP3 and WP6 are done: the last column says
+The owning package writes it before the code. WP1 to WP3, WP6 and WP7 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -19,6 +19,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | L. Listening | WP6 | all of it; the sound comes from made-up samples |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
+| O. The finder | WP7 | all of it; the radio is scripted |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online
@@ -158,3 +159,15 @@ and no network or Mycelis.
   of short bursts are explanations;
 - it says since when, and whether nobody was watching just before;
 - before enough scans exist it says that, and does not call anything unusual.
+
+## O. The finder
+
+**Given** someone who knows what they want to receive, and not where.
+**When** they pick or search for it, look for it, or run the reception check.
+**Then**
+- the entry supplies the range, the settings, what to expect and which view fits;
+- reading and searching never use the receiver, and only an explicit request does;
+- what this antenna receives now comes first, and “nothing received” is never “nothing there”;
+- another antenna starts the results afresh, and the station never claims to recognize one;
+- a type without a decoder says so, and only public broadcasts can be played;
+- no existing client can use the new ranges until the owner allows it.

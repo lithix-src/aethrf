@@ -1,0 +1,108 @@
+# Schemas: the finder. Entry point: ../openapi.yaml
+Finder:
+  type: object
+  additionalProperties: false
+  required: [region, antenna, check, groups, entries]
+  properties:
+    region: { type: string, description: Whose rules the table follows }
+    antenna: { $ref: "#/Antenna" }
+    check: { $ref: "#/ReceptionCheck" }
+    groups:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [id, title]
+        properties:
+          id: { $ref: "./common.yaml#/Slug" }
+          title: { type: string }
+    entries: { type: array, items: { $ref: "#/FinderEntry" } }
+
+AntennaRequest:
+  type: object
+  additionalProperties: false
+  required: [name, from_hz, to_hz]
+  properties:
+    name: { type: string, minLength: 1, maxLength: 200 }
+    from_hz: { type: integer, minimum: 100000, maximum: 10000000000 }
+    to_hz: { type: integer, minimum: 100000, maximum: 10000000000, description: Above from_hz }
+
+Antenna:
+  type: object
+  additionalProperties: false
+  description: What the owner said is connected, or the usual antenna. Never something the station found out
+  required: [name, from_hz, to_hz, assumed]
+  properties:
+    name: { type: string }
+    from_hz: { type: integer }
+    to_hz: { type: integer }
+    assumed: { type: boolean, description: True until someone says which antenna it is }
+    since: { $ref: "./common.yaml#/Timestamp" }
+
+ReceptionCheck:
+  type: object
+  additionalProperties: false
+  required: [profile_id, detail]
+  properties:
+    profile_id: { type: string, const: reception-check, description: Submit a job with it to check everything }
+    detail: { type: string, description: What the last check found }
+    observation_id: { type: string, description: The last check with this antenna. Absent if there was none }
+    looked_at: { $ref: "./common.yaml#/Timestamp" }
+    ranges_with_signals: { type: integer, minimum: 0, description: Entries in whose range it found something }
+    ranges: { type: integer, minimum: 0 }
+
+FinderEntry:
+  type: object
+  additionalProperties: false
+  required: [id, source, title, group, from_hz, to_hz, about, look, when, needs, ease, rank, antenna, view, output, reception, recipe]
+  properties:
+    id: { $ref: "./common.yaml#/Slug" }
+    source: { type: string, enum: [built_in, own], description: own is a sweep recipe of this station }
+    title: { type: string }
+    group: { $ref: "./common.yaml#/Slug" }
+    signal_type: { $ref: "./live.yaml#/SignalType" }
+    from_hz: { type: integer }
+    to_hz: { type: integer, description: Not included }
+    about: { type: string }
+    look: { type: string, description: How it looks in a spectrum }
+    when: { type: string, description: When it is on the air }
+    needs: { type: string, description: What it takes to receive it }
+    ease:
+      type: string
+      enum: [easy, possible, hard]
+      description: With a HackRF and a simple antenna. A judgement, not a measurement
+    rank:
+      type: string
+      enum: [active_now, good_start, worth_a_try, needs_more]
+      description: The order of the list
+    antenna:
+      type: string
+      enum: [fits, partly, outside]
+      description: Whether the antenna is made for this range. Strong signals can arrive anyway
+    view:
+      type: string
+      enum: [player, messages, spectrum]
+      description: What suits it. Messages need a decoder, and output says whether there is one
+    output: { type: string, description: What this version of the station can show of it }
+    reception: { $ref: "#/Reception" }
+    recipe: { $ref: "./station.yaml#/Profile" }
+
+Reception:
+  type: object
+  additionalProperties: false
+  description: From the records of the last 7 days with this antenna
+  required: [state, detail]
+  properties:
+    state:
+      type: string
+      enum: [active, earlier, nothing, not_checked]
+      description: >-
+        active: signals in the newest look, at most an hour ago. earlier: signals in an older
+        look. nothing: looked and received nothing, which does not mean that nothing is there
+    detail: { type: string }
+    looked_at: { $ref: "./common.yaml#/Timestamp" }
+    heard_at: { $ref: "./common.yaml#/Timestamp" }
+    observation_id: { type: string, description: Where the signals were received }
+    signals: { type: integer, minimum: 1 }
+    strongest_hz: { type: integer }
+    above_db: { type: number, description: The strongest one, above the noise }

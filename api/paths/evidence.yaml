@@ -38,6 +38,14 @@ observations:
         in: query
         description: Only observations with at least one signal of this type
         schema: { $ref: "../schemas/live.yaml#/SignalType" }
+      - name: signal_from_hz
+        in: query
+        description: Only observations with a signal, or sound, from this frequency up. Needs signal_to_hz
+        schema: { type: integer, minimum: 0, maximum: 10000000000 }
+      - name: signal_to_hz
+        in: query
+        description: Not included. Needs signal_from_hz
+        schema: { type: integer, minimum: 0, maximum: 10000000000 }
       - name: holds
         in: query
         description: Only observations that still hold this kind of output
