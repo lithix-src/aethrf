@@ -12,7 +12,13 @@ import (
 	"github.com/lithix-src/aetherrf/internal/testkit"
 )
 
-var taskCall = regexp.MustCompile("(?m)(?:^|`)task ([a-z][a-z-]*(?::[a-z][a-z-]*)?)")
+const taskName = `task ([a-z][a-z-]*(?::[a-z][a-z-]*)?)`
+
+var (
+	codeBlock  = regexp.MustCompile("(?s)```sh\n.*?```")
+	taskInCode = regexp.MustCompile(`(?m)^` + taskName)
+	taskInText = regexp.MustCompile("`" + taskName)
+)
 
 // Every task that a document tells people to run has to exist.
 func TestDocumentedTasksExist(t *testing.T) {
@@ -45,7 +51,11 @@ func TestDocumentedTasksExist(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, m := range taskCall.FindAllStringSubmatch(string(raw), -1) {
+			calls := taskInText.FindAllStringSubmatch(string(raw), -1)
+			for _, block := range codeBlock.FindAllString(string(raw), -1) {
+				calls = append(calls, taskInCode.FindAllStringSubmatch(block, -1)...)
+			}
+			for _, m := range calls {
 				checked++
 				if !known[m[1]] {
 					t.Errorf("%s mentions task %s, which does not exist", filepath.Base(doc), m[1])
