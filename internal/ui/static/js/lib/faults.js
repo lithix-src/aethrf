@@ -36,6 +36,8 @@ const refusals = {
   start_deadline_passed: 'It could not start in time.', cancel_requested: 'It was stopped on request.', grant_expired: 'Its permission ran out.',
   grant_revoked: 'Its permission was revoked.', client_revoked: 'Its login was revoked.', invalid_evidence: 'The receiver returned readings that cannot be true, so none were kept.',
   journal_write_failed: 'The readings could not be saved.', profile_unavailable: 'Its recipe no longer exists.', override_not_allowed: 'Manual settings are no longer allowed.',
+  live_finished: 'It was stopped, and what it measured is kept.', live_unattended: 'Nobody was watching any more, so it ended by itself. What it measured is kept.',
+  live_time_limit: 'It reached the longest time this station allows. What it measured is kept.',
   unclean_shutdown: 'The station stopped during it.', planned_shutdown: 'The station was switched off during it.',
 };
 export const why = (reason) => refusals[reason] || `${fault(reason).short}.`;

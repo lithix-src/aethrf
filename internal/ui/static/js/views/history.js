@@ -3,6 +3,7 @@ import { h, icon, swap } from '../lib/dom.js';
 import { gap } from '../lib/faults.js';
 import { change, clock, db, megahertz, plural, span, when, zone } from '../lib/format.js';
 import { get } from '../lib/api.js';
+import { bandAt } from '../lib/bands.js';
 import { follow, outages } from '../lib/change.js';
 import { ENOUGH, notable, spectraOf, strongest, usual } from '../lib/spectra.js';
 import { activeDuties, now, profile, state, title } from '../lib/store.js';
@@ -12,11 +13,12 @@ import { trend } from '../parts/trend.js';
 
 const hour = 3600_000;
 const spans = { '1h': hour, '6h': 6 * hour, '24h': 24 * hour, '7d': 7 * 24 * hour };
+const sweeps = () => state.profiles.filter((p) => p.spectrum_sweep);
 const MOST = 2100; // A week at the usual 5 minutes.
 
 export async function render({ query }) {
   const at = {
-    recipe: profile(query.get('recipe')) || profile(activeDuties()[0]?.profile_id) || state.profiles[0],
+    recipe: profile(query.get('recipe')) || profile(activeDuties()[0]?.profile_id) || sweeps()[0],
     hz: Number(query.get('hz')) || 0, span: spans[query.get('span')] ? query.get('span') : '24h', end: Date.parse(query.get('end')) || 0,
   };
   let data;
@@ -64,8 +66,8 @@ export async function render({ query }) {
     head.firstChild.append(tools);
     later.disabled = !at.end;
     swap(pickers,
-      state.profiles.length > 1 && select('Recipe', state.profiles.map((p) => [p.id, p.title || p.id]), at.recipe.id, (id) => move({ recipe: profile(id), hz: 0 })),
-      data.peaks.length > 0 && select('Frequency', data.peaks.map((p) => [String(p), `${megahertz(p)} MHz`]), String(at.hz), (hz) => move({ hz: Number(hz) })));
+      sweeps().length > 1 && select('Recipe', sweeps().map((p) => [p.id, p.title || p.id]), at.recipe.id, (id) => move({ recipe: profile(id), hz: 0 })),
+      data.peaks.length > 0 && select('Frequency', data.peaks.map((p) => [String(p), `${megahertz(p)} MHz · ${bandAt(p).title}`]), String(at.hz), (hz) => move({ hz: Number(hz) })));
     swap(body, h('div', { class: 'split' },
       h('div', { class: 'stack' }, h('section', { class: 'card' }, numbers(), h('hr'), data.found.points.length ? plot() : h('p', { class: 'soft' }, 'No comparable sweep is stored for this period. The timeline below says what is known.')),
         card({}, h('header', {}, h('h2', {}, 'Coverage'), h('span', { class: 'dim small' }, `${when(data.from)} – ${when(data.to)} ${zone()}`)), coverage),

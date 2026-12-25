@@ -145,6 +145,9 @@ const (
 	softNarrow = 530e-6
 )
 
+// packet is how many samples are handed on at once: 50 ms.
+const packet = audioHz / 20
+
 func (d *Demod) play() {
 	if len(d.pcm) == 0 {
 		return
@@ -154,13 +157,23 @@ func (d *Demod) play() {
 		tau, gain = softNarrow, 2.5 // De-emphasis takes most of a voice's strength.
 	}
 	a := float32(1 - math.Exp(-1/(tau*audioHz)))
-	d.ints = d.ints[:0]
 	for _, v := range d.pcm {
 		d.soft += a * (v - d.soft)
 		d.ints = append(d.ints, int16(32767*max(-1, min(1, gain*d.soft))))
 	}
+	if len(d.ints) >= packet {
+		d.Flush()
+	}
+}
+
+// Flush hands on the last bit of sound, when nothing more comes.
+func (d *Demod) Flush() {
+	if len(d.ints) == 0 {
+		return
+	}
 	d.total += int64(len(d.ints))
 	d.out.Audio(d.ints)
+	d.ints = d.ints[:0]
 }
 
 // Seconds is how much sound there was.

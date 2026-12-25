@@ -1,7 +1,7 @@
 // The line of one spectrum, with the usual level behind it and one locked reading.
 import { h, s, swap } from '../lib/dom.js';
 import { db, megahertz } from '../lib/format.js';
-import { hzOf, snap, stopHz } from '../lib/spectra.js';
+import { bounds, hzOf, snap, stopHz } from '../lib/spectra.js';
 import { LEFT, RIGHT, axisX, gridY, linear, sized, ticks } from './scale.js';
 
 const HEIGHT = 230;
@@ -21,47 +21,47 @@ function line(spectrum, levels, x, y) {
   return d;
 }
 
-export function bounds(...sets) {
-  let low = Infinity;
-  let high = -Infinity;
-  for (const levels of sets) for (const v of levels || []) if (!Number.isNaN(v)) { low = Math.min(low, v); high = Math.max(high, v); }
-  if (low > high) return [-100, 0];
-  return [Math.floor((low - 2) / 10) * 10, Math.ceil((high + 4) / 10) * 10];
-}
-
-// spectrumChart draws `data()`: { spectrum, lines: [{ levels, kind, spectrum? }], picked }.
+// spectrumChart draws `data()`: { spectrum, lines: [{ levels, kind, spectrum? }], picked,
+// range? }. A live view redraws it many times a second, so what the pointer does belongs to
+// the box and not to the drawing.
 export function spectrumChart(data, onPick, label) {
   const box = h('div', { class: 'chart spectrum', 'data-testid': 'spectrum' });
+  let pointer = null;
+  let drawn = null; // { spectrum, x, y, width, hover }
+  const at = (px) => snap(drawn.spectrum, linear(LEFT, drawn.width - RIGHT, drawn.spectrum.startHz, stopHz(drawn.spectrum))(px));
+
+  function follow() {
+    if (!drawn) return;
+    const { spectrum, x, y, width, hover } = drawn;
+    const peak = pointer === null ? { db: NaN } : at(pointer);
+    hover.setAttribute('visibility', Number.isNaN(peak.db) ? 'hidden' : 'visible');
+    if (Number.isNaN(peak.db)) return;
+    const px = x(peak.hz);
+    hover.children[0].setAttribute('x1', px);
+    hover.children[0].setAttribute('x2', px);
+    hover.children[1].setAttribute('cx', px);
+    hover.children[1].setAttribute('cy', y(peak.db));
+    hover.children[2].setAttribute('x', Math.min(width - 80, Math.max(LEFT + 60, px)));
+    hover.children[2].textContent = reading(spectrum, peak);
+  }
+  const place = (event) => event.clientX - box.getBoundingClientRect().left;
+  box.addEventListener('pointermove', (event) => { pointer = place(event); follow(); });
+  box.addEventListener('pointerleave', () => { pointer = null; follow(); });
+  if (onPick) box.addEventListener('click', (event) => drawn && onPick(at(place(event))));
+
   const redraw = sized(box, (width) => {
-    const { spectrum, lines, picked } = data();
+    const { spectrum, lines, picked, range } = data();
     if (!spectrum) return;
-    const [low, high] = bounds(...lines.map((l) => l.levels));
+    const [low, high] = range || bounds(...lines.map((l) => l.levels));
     const x = linear(spectrum.startHz, stopHz(spectrum), LEFT, width - RIGHT);
     const y = linear(low, high, HEIGHT - BOTTOM, TOP);
     const marks = ticks(spectrum.startHz / 1e6, stopHz(spectrum) / 1e6, Math.min(10, width / 70)).map((mhz) => ({ at: mhz * 1e6, label: mhz }));
     const hover = s('g', { class: 'hover', visibility: 'hidden' }, s('line', { y1: TOP, y2: HEIGHT - BOTTOM }), s('circle', { r: 4 }), s('text', { y: 14, 'text-anchor': 'middle' }));
-    const at = (event) => {
-      const px = event.clientX - box.getBoundingClientRect().left;
-      return snap(spectrum, linear(LEFT, width - RIGHT, spectrum.startHz, stopHz(spectrum))(px));
-    };
-    const view = s('svg', { width, height: HEIGHT, role: 'img', 'aria-label': label() },
+    swap(box, s('svg', { width, height: HEIGHT, role: 'img', 'aria-label': label() },
       gridY(ticks(low, high, 5), y, width), marks.map((m) => s('line', { x1: x(m.at), x2: x(m.at), y1: TOP, y2: HEIGHT - BOTTOM, class: 'grid' })), axisX(marks, x, HEIGHT - 6),
-      lines.map((l) => s('path', { d: line(l.spectrum || spectrum, l.levels, x, y), class: `line ${l.kind}` })), hover, picked && lock(spectrum, picked, x, y, width));
-    view.addEventListener('pointermove', (event) => {
-      const peak = at(event);
-      if (Number.isNaN(peak.db)) return;
-      const px = x(peak.hz);
-      hover.setAttribute('visibility', 'visible');
-      hover.children[0].setAttribute('x1', px);
-      hover.children[0].setAttribute('x2', px);
-      hover.children[1].setAttribute('cx', px);
-      hover.children[1].setAttribute('cy', y(peak.db));
-      hover.children[2].setAttribute('x', Math.min(width - 80, Math.max(LEFT + 60, px)));
-      hover.children[2].textContent = reading(spectrum, peak);
-    });
-    view.addEventListener('pointerleave', () => hover.setAttribute('visibility', 'hidden'));
-    if (onPick) view.addEventListener('click', (event) => onPick(at(event)));
-    swap(box, view);
+      lines.map((l) => s('path', { d: line(l.spectrum || spectrum, l.levels, x, y), class: `line ${l.kind}` })), hover, picked && lock(spectrum, picked, x, y, width)));
+    drawn = { spectrum, x, y, width, hover };
+    follow();
   });
   box.redraw = redraw;
   return box;

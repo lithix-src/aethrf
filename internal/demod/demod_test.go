@@ -54,6 +54,7 @@ func receive(centerHz, noise, seconds float64, d *Demod, on ...station) {
 		}
 	}
 	_, _ = d.Write(iq)
+	d.Flush()
 }
 
 // strength is the level of one tone in the second half of the sound, 1 being full scale.

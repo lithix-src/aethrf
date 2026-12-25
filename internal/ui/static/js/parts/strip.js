@@ -3,19 +3,21 @@ import { h, region, ticking } from '../lib/dom.js';
 import { fault } from '../lib/faults.js';
 import { countdown, span, when } from '../lib/format.js';
 import { post, remove } from '../lib/api.js';
+import { finish, mayFinish } from '../lib/live.js';
 import { grantOf, who } from '../lib/people.js';
 import { isOwner, nextDuty, now, profile, refresh, running, state, title, waiting, working } from '../lib/store.js';
 import { alarm, button, confirm } from './fields.js';
 import { mayStop, stopJob, stopStatus } from './stop.js';
 
-export const elapsed = (job) => ticking(() => `${span(now() - Date.parse(job.started_at))} of ${span((profile(job.profile_id)?.max_duration_seconds || 0) * 1000)} at most`);
+const most = (job) => (job.live ? state.config?.live?.max_session_seconds : profile(job.profile_id)?.max_duration_seconds);
+export const elapsed = (job) => ticking(() => `${span(now() - Date.parse(job.started_at))}${most(job) ? ` of ${span(most(job) * 1000)} at most` : ''}`);
 
 function headline() {
   const job = running();
   if (job) {
     const w = who(job);
     const grant = grantOf(job);
-    return [h('span', { class: `dot busy ${w.kind}` }), h('strong', {}, w.name), h('span', {}, w.detail), h('span', {}, title(job.profile_id)), h('span', { class: 'mono' }, elapsed(job)),
+    return [h('span', { class: `dot busy ${w.kind}` }), h('strong', {}, w.name), h('span', {}, w.detail), job.live ? h('a', { href: '#/live' }, `Live: ${title(job.profile_id)}`) : h('span', {}, title(job.profile_id)), h('span', { class: 'mono' }, elapsed(job)),
       grant && h('span', { class: 'mono' }, 'access ends in ', ticking(() => countdown(Date.parse(grant.expires_at) - now())))];
   }
   if (!working()) {
@@ -34,6 +36,12 @@ const act = (f) => async () => {
   try { await f(); await refresh(); } catch (err) { problem.replaceChildren(alarm(err.message)); }
 };
 
+// stopper ends a scan, which discards it, or a live session, which keeps it.
+export function stopper(job) {
+  if (job.live && mayFinish(job)) return button(job.state === 'stopping' ? 'Stopping' : 'Stop live', act(() => finish(job)), { tone: 'danger', mark: 'stop', disabled: job.state === 'stopping' });
+  return mayStop(job) && button(job.state === 'stopping' ? 'Stopping' : 'Stop observation', () => stopJob(job), { tone: 'danger', mark: 'stop', disabled: job.state === 'stopping' });
+}
+
 const hold = act(async () => {
   const yes = await confirm('Emergency stop', 'This stops the receiver now and holds every standing duty and every waiting scan, also after a restart, until you release it.', 'Hold the receiver');
   if (yes) await post('/v1/admin/emergency-stop');
@@ -48,7 +56,7 @@ export function strip() {
     const queued = waiting().length;
     return [h('div', { class: 'owner-now' }, headline()), h('div', { class: 'strip-actions' },
       h('a', { href: '#/queue', class: 'mono' }, queued ? `${queued} waiting` : 'Nothing waiting'),
-      job && mayStop(job) && button(job.state === 'stopping' ? 'Stopping' : 'Stop observation', () => stopJob(job), { tone: 'danger', mark: 'stop', disabled: job.state === 'stopping' }),
+      job && stopper(job),
       isOwner() && !state.station.hold && button('Emergency stop', hold, { tone: 'quiet-danger' }))];
   });
   const held = region({}, () => state.station.hold, () => state.station.hold && h('div', { class: 'strip-note held', 'data-testid': 'hold' },

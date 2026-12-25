@@ -2,10 +2,12 @@
 // radio settings are one click away, for people who want them.
 import { h, swap } from '../lib/dom.js';
 import { describe, later } from '../lib/bands.js';
-import { bytes, every, hertz, range, span, stored } from '../lib/format.js';
+import { bytes, every, extent, hertz, range, span, stored } from '../lib/format.js';
 import { get, remove, replace } from '../lib/api.js';
-import { activeDuties, can, mayScan, refresh, state } from '../lib/store.js';
+import { activeDuties, can, canListen, listener, mayScan, refresh, state } from '../lib/store.js';
 import { alarm, badge, button, card, confirm, facts, link, page, select } from '../parts/fields.js';
+import { addListener, blockedSound, goLive } from '../parts/golive.js';
+import { speaker } from '../lib/sound.js';
 
 const cadences = [['0', 'Not scheduled'], ['60', 'Every minute'], ['300', 'Every 5 minutes'], ['900', 'Every 15 minutes'], ['3600', 'Every hour'], ['86400', 'Every day']];
 const day = 86400;
@@ -30,9 +32,11 @@ function schedule(recipe, duties, again) {
 }
 
 function show(recipe, estimate, again) {
-  const sweep = recipe.spectrum_sweep;
+  const { spectrum_sweep: sweep, broadcast_audio: audio } = recipe;
+  const { gains } = sweep || audio;
+  const size = stored(estimate.spectrum_bytes) + (estimate.audio_bytes || 0);
   const duties = activeDuties().filter((d) => d.profile_id === recipe.id);
-  const perDay = duties.reduce((sum, d) => sum + (stored(estimate.spectrum_bytes) * day) / d.cadence_seconds, 0);
+  const perDay = duties.reduce((sum, d) => sum + (size * day) / d.cadence_seconds, 0);
   const own = recipe.source === 'api';
   const problem = h('div', {});
   const drop = async () => {
@@ -41,22 +45,22 @@ function show(recipe, estimate, again) {
   };
   return card({ class: 'recipe', 'data-testid': 'recipe' }, h('header', {}, h('h2', {}, recipe.title || recipe.id), own ? badge('data', 'Custom') : duties.length ? badge('good', 'Standing duty') : badge('', 'On demand')),
     h('p', { class: 'soft' }, describe(recipe)), facts([
-      ['Frequency range', range(sweep)], ['Runs', duties.length ? duties.map((d) => every(d.cadence_seconds)).join(', ') : 'Only when you start it'],
-      ['Storage', perDay ? `about ${bytes(perDay)} a day` : `about ${bytes(stored(estimate.spectrum_bytes))} a scan`], ['Uses the receiver for', `about ${span(estimate.duration_ms)}`],
+      sweep ? ['Frequency range', range(sweep)] : ['Station', extent(recipe)], ['Runs', duties.length ? duties.map((d) => every(d.cadence_seconds)).join(', ') : 'Only when you start it'],
+      ['Storage', perDay ? `about ${bytes(perDay)} a day` : `about ${bytes(size)} a ${audio ? 'recording' : 'scan'}`], ['Uses the receiver for', `about ${span(estimate.duration_ms)}`],
     ]), schedule(recipe, duties, again),
     h('details', {}, h('summary', {}, 'Hardware Truth'), facts([
-      ['Gain', `LNA ${sweep.gains.lna_gain_db} dB, VGA ${sweep.gains.vga_gain_db} dB`], ['Front-end amp', sweep.gains.amp_enabled ? 'on' : 'off'], ['Antenna power', sweep.gains.bias_tee_enabled ? 'on, 3.3 V' : 'off'],
-      ['Bin width asked for', hertz(sweep.bin_width_hz)], ['Bin width applied', `${hertz(estimate.bin_width_hz)}, ${estimate.bin_count.toLocaleString('en-US')} bins`], ['Sweeps in one scan', sweep.sweeps], ['Stopped after', span(recipe.max_duration_seconds * 1000)],
-      ['Sampling', '20 MS/s, 15 MHz filter (fixed)'], ['Recipe ID', h('span', { class: 'mono' }, recipe.id)],
-    ])), h('div', { class: 'actions' }, link(`#/plan?recipe=${recipe.id}`, 'Plan a scan', mayScan() ? 'primary' : ''), link(`#/station?recipe=${recipe.id}`, 'Latest reading'), own && can('manage') && button('Delete', drop, { tone: 'quiet-danger' })), problem);
+      ['Gain', `LNA ${gains.lna_gain_db} dB, VGA ${gains.vga_gain_db} dB`], ['Front-end amp', gains.amp_enabled ? 'on' : 'off'], ['Antenna power', gains.bias_tee_enabled ? 'on, 3.3 V' : 'off'],
+      ...(sweep ? [['Bin width asked for', hertz(sweep.bin_width_hz)], ['Bin width applied', `${hertz(estimate.bin_width_hz)}, ${estimate.bin_count.toLocaleString('en-US')} bins`], ['Sweeps in one scan', sweep.sweeps], ['Sampling', '20 MS/s, 15 MHz filter (fixed)']] : [['Sound', `${audio.seconds} s, 32 kHz mono`], ['Sampling', '8 MS/s, 6 MHz filter (fixed)']]),
+      ['Stopped after', span(recipe.max_duration_seconds * 1000)], ['Recipe ID', h('span', { class: 'mono' }, recipe.id)],
+    ])), h('div', { class: 'actions' }, h('span', { onclick: () => audio && !blockedSound() && speaker.on() }, goLive(recipe, audio ? 'Listen live' : 'Go live')), link(`#/plan?recipe=${recipe.id}`, audio ? 'Record now' : 'Plan a scan', mayScan() ? '' : 'off'), sweep ? link(`#/station?recipe=${recipe.id}`, 'Latest reading') : link(`#/records?recipe=${recipe.id}`, 'Its records'), own && can('manage') && button('Delete', drop, { tone: 'quiet-danger' })), problem);
 }
 
 export async function render({ again }) {
-  const recipes = state.profiles.filter((p) => p.spectrum_sweep);
+  const recipes = state.profiles.filter((p) => p.spectrum_sweep || p.broadcast_audio);
   const estimates = await Promise.all(recipes.map((p) => get(`/v1/profiles/${p.id}/estimate`)));
   const missing = state.classes.filter((c) => !c.available && later[c.class]);
   return {
-    el: h('div', {}, page('Recipes / what this station can observe', 'Recipes'), recipes.length ? h('div', { class: 'grid' }, recipes.map((p, i) => show(p, estimates[i], again))) : h('p', { class: 'soft' }, 'The configuration file has no recipe.'),
+    el: h('div', {}, page('Recipes / what this station can observe', 'Recipes', canListen() && !listener() && can('manage') && addListener(0, again)), recipes.length ? h('div', { class: 'grid' }, recipes.map((p, i) => show(p, estimates[i], again))) : h('p', { class: 'soft' }, 'The configuration file has no recipe.'),
       missing.length > 0 && [h('h2', { class: 'after' }, 'Not available yet'), h('p', { class: 'soft' }, 'These need decoding software that this version does not include. They are listed so that nobody waits for them.'),
         h('div', { class: 'grid' }, missing.map((c) => card({}, h('header', {}, h('h3', {}, later[c.class][0]), badge('', 'Later')), h('p', { class: 'soft' }, later[c.class][1]))))]),
   };

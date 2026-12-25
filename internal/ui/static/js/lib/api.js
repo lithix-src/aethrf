@@ -33,6 +33,38 @@ export function signOut() {
   localStorage.removeItem(KEY);
 }
 
+// begin asks for something that is not one JSON value.
+async function begin(path, signal) {
+  let response;
+  try {
+    response = await fetch(path, { headers: { Authorization: `Bearer ${secret}` }, credentials: 'omit', signal });
+  } catch { throw new NoAnswer(); }
+  if (response.ok) return response;
+  if (response.status === 401 && secret) onEnd();
+  throw new Refused(response.status, await response.json().catch(() => ({})));
+}
+
+// lines calls take with each JSON line of an answer that goes on. It returns when the
+// station ends it, and throws NoAnswer if the connection breaks.
+export async function lines(path, signal, take) {
+  const reader = (await begin(path, signal)).body.pipeThrough(new TextDecoderStream()).getReader();
+  let rest = '';
+  for (;;) {
+    let part;
+    try { part = await reader.read(); } catch { throw new NoAnswer(); }
+    if (part.done) return;
+    const found = (rest + part.value).split('\n');
+    rest = found.pop();
+    found.forEach((line) => take(JSON.parse(line)));
+  }
+}
+
+// blob fetches a file, such as recorded sound, which a plain link could not sign in for.
+export const blob = async (path) => {
+  const response = await begin(path, AbortSignal.timeout(300_000));
+  try { return await response.blob(); } catch { throw new NoAnswer(); }
+};
+
 async function send(method, path, body, key) {
   const headers = { Authorization: `Bearer ${secret}` };
   if (body !== undefined) headers['Content-Type'] = 'application/json';

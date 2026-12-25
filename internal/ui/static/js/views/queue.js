@@ -1,13 +1,13 @@
 // Who has the receiver, who is next, and what ran lately.
 import { h, region, ticking } from '../lib/dom.js';
 import { fault, why } from '../lib/faults.js';
-import { clock, countdown, plural, range, span, when } from '../lib/format.js';
+import { clock, countdown, extent, plural, span, when } from '../lib/format.js';
 import { get, post } from '../lib/api.js';
 import { grantOf, who } from '../lib/people.js';
 import { activeDuties, mayScan, now, profile, refresh, running, state, title, waiting, working } from '../lib/store.js';
 import { alarm, badge, button, card, link, note, page } from '../parts/fields.js';
-import { mayStop, stopJob } from '../parts/stop.js';
-import { elapsed } from '../parts/strip.js';
+import { mayStop } from '../parts/stop.js';
+import { elapsed, stopper } from '../parts/strip.js';
 
 const words = { succeeded: ['good', 'Saved'], failed: ['warn', 'No reading'], cancelled: ['', 'Stopped'], expired: ['', 'Too late'], interrupted: ['warn', 'Interrupted'], declined: ['', 'Declined'], running: ['data', 'Running'], stopping: ['warn', 'Stopping'], queued: ['', 'Waiting'] };
 export const outcome = (job) => badge(...(words[job.state] || ['', job.state]));
@@ -25,12 +25,12 @@ function current() {
   const progress = state.station.receiver.active_job_id === job.id && state.station.receiver.progress;
   const done = progress ? progress.sweeps_done / progress.sweeps_total : 0;
   return [h('header', {}, outcome(job), h('span', { class: 'mono dim' }, `Started ${clock(job.started_at, true)}`)),
-    h('div', { class: 'setting' }, h('div', {}, h('h2', { class: 'big' }, title(job.profile_id)), h('p', { class: 'soft' }, p?.spectrum_sweep ? `${range(p.spectrum_sweep)} · ` : '', h('strong', {}, w.name), ` · ${w.detail}`)),
-      mayStop(job) && button(job.state === 'stopping' ? 'Stopping' : 'Stop observation', () => stopJob(job), { tone: 'danger', mark: 'stop', disabled: job.state === 'stopping' })),
-    h('div', { class: 'progress', role: 'progressbar', 'aria-label': 'Sweeps done', 'aria-valuenow': Math.round(done * 100), 'aria-valuemin': 0, 'aria-valuemax': 100, vars: { '--done': `${done * 100}%` } }, h('span', {})),
-    h('div', { class: 'under-chart soft' }, h('span', {}, progress ? `${progress.sweeps_done} of ${plural(progress.sweeps_total, 'sweep')} done` : 'Measuring'), h('span', { class: 'mono' }, elapsed(job))),
+    h('div', { class: 'setting' }, h('div', {}, h('h2', { class: 'big' }, title(job.profile_id)), h('p', { class: 'soft' }, job.tune ? `${job.tune.frequency_hz / 1e6} MHz · ` : p ? `${extent(p)} · ` : '', h('strong', {}, w.name), ` · ${w.detail}`)),
+      h('div', { class: 'actions' }, job.live && link('#/live', 'Open live view', '', 'live'), stopper(job))),
+    !job.live && h('div', { class: 'progress', role: 'progressbar', 'aria-label': 'Sweeps done', 'aria-valuenow': Math.round(done * 100), 'aria-valuemin': 0, 'aria-valuemax': 100, vars: { '--done': `${done * 100}%` } }, h('span', {})),
+    h('div', { class: 'under-chart soft' }, h('span', {}, progress ? `${progress.sweeps_done} of ${plural(progress.sweeps_total, 'sweep')} done` : job.live ? 'Live, until someone stops it' : 'Measuring'), h('span', { class: 'mono' }, elapsed(job))),
     grant && h('p', { class: 'soft' }, `This grant allows ${plural(grant.max_jobs, 'scan')}, ${grant.jobs_used} used. Access ends in `, ticking(() => countdown(Date.parse(grant.expires_at) - now())), '.'),
-    h('p', { class: 'dim small' }, 'Stopping ends the scan at a safe boundary and discards its partial reading. Standing duties stay.')];
+    h('p', { class: 'dim small' }, job.live ? 'Stopping keeps what the live view measured. Standing duties that came due run next.' : 'Stopping ends the scan at a safe boundary and discards its partial reading. Standing duties stay.')];
 }
 
 function next(problem) {
@@ -41,7 +41,7 @@ function next(problem) {
   if (!rows.length) return h('p', { class: 'soft' }, 'Nothing is scheduled. Give a recipe a schedule under Recipes.');
   const drop = (job) => async () => { try { await post(`/v1/jobs/${job.id}/cancel`); await refresh(); } catch (err) { problem.replaceChildren(alarm(err.message)); } };
   return h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', { class: 'label' }, ['Start', 'Recipe', 'Requested by', ''].map((t) => h('th', {}, t)))),
-    h('tbody', {}, rows.map(({ job, duty, by, at }) => h('tr', {}, h('td', { class: 'mono' }, job ? 'When free' : when(at, true)), h('td', {}, h('strong', {}, title((job || duty).profile_id))), h('td', { class: 'soft' }, `${by.name} · ${by.detail}`),
+    h('tbody', {}, rows.map(({ job, duty, by, at }) => h('tr', {}, h('td', { class: 'mono' }, job ? 'When free' : when(at, true)), h('td', {}, h('strong', {}, title((job || duty).profile_id)), job?.live && badge('data', 'Live')), h('td', { class: 'soft' }, `${by.name} · ${by.detail}`),
       h('td', {}, job ? mayStop(job) && button('Remove', drop(job)) : badge('data', state.station.hold ? 'Held' : 'Scheduled')))))));
 }
 

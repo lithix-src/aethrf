@@ -48,6 +48,8 @@ func sweep(id, title string, startMHz, stopMHz, bin int64, sweeps int) profile.P
 func run() error {
 	mode := flag.String("mode", "hackrf", "hackrf or simulation")
 	empty := flag.Bool("empty", false, "start without a past")
+	unattended := flag.Duration("unattended", 20*time.Second, "how long a live session goes on when nobody watches")
+	mute := flag.Bool("mute", false, "start without a recipe for listening")
 	flag.Parse()
 	dir, err := os.MkdirTemp("", "aetherrf-ui-")
 	if err != nil {
@@ -62,7 +64,8 @@ func run() error {
 	cfg := config.Config{
 		StationID: "test-station", Mode: evidence.Mode(*mode), DataDir: dir, Socket: filepath.Join(dir, "s.sock"),
 		LogLevel: "error", Heartbeat: 5 * time.Second, Network: config.Network{Listen: addr},
-		Retention: config.Retention{Spectra: 90 * day, Observations: 365 * day, Events: 90 * day, Interval: time.Hour},
+		Retention: config.Retention{Spectra: 90 * day, Observations: 365 * day, Events: 90 * day, Interval: time.Hour, Audio: 30 * day, AudioMaxBytes: 1_000_000_000},
+		Live:      config.Live{MaxSession: time.Hour, Unattended: *unattended},
 		Profiles: []profile.Profile{
 			sweep("fm_baseline", "FM baseline", 88, 108, 100_000, 1),
 			sweep("local_sensors_433", "433 MHz local sensors", 430, 440, 50_000, 1),
@@ -72,6 +75,12 @@ func run() error {
 			{ID: "fm", ProfileID: "fm_baseline", Cadence: 5 * time.Minute},
 			{ID: "sensors", ProfileID: "local_sensors_433", Cadence: 15 * time.Minute},
 		},
+	}
+	if !*mute {
+		cfg.Profiles = append(cfg.Profiles, profile.Profile{
+			ID: "listen", Title: "Listen to a broadcast", Class: profile.BroadcastAudio, MaxDuration: 40 * time.Second,
+			Audio: &profile.Audio{FrequencyHz: 98_500_000, Seconds: 5, Gains: profile.Gains{LNAGainDB: profile.DefaultLNAGainDB, VGAGainDB: profile.DefaultVGAGainDB}},
+		})
 	}
 	if !*empty {
 		if err := seed(cfg); err != nil {

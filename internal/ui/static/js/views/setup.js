@@ -1,7 +1,7 @@
 // The first look at a new station: is it ready to watch by itself?
 import { h, icon, region } from '../lib/dom.js';
 import { fault } from '../lib/faults.js';
-import { every, plural, range, when } from '../lib/format.js';
+import { every, extent, plural, when } from '../lib/format.js';
 import { ENOUGH, spectraOf } from '../lib/spectra.js';
 import { activeDuties, isOwner, profile, simulated, state, title, working } from '../lib/store.js';
 import { badge, card, facts, link, note, page } from '../parts/fields.js';
@@ -38,7 +38,7 @@ export async function render() {
   return {
     el: h('div', {}, page('Settings / local setup', 'Set up this station', isOwner() && badge('good', 'Local owner')), tabs('setup'), h('div', { class: 'split' }, h('div', { class: 'stack' }, receiver,
       card({}, h('h2', {}, 'Standing duty'), h('p', { class: 'soft' }, 'The station runs this by itself, also when no browser is open and after a restart.'), h('hr'), duty ? facts([
-        ['Station name', state.station.station_id], ['Recipe', title(duty.profile_id)], recipe && ['Range', range(recipe.spectrum_sweep)], ['Sweeps', every(duty.cadence_seconds)], activeDuties().length > 1 && ['Other duties', plural(activeDuties().length - 1, 'more duty').replace('dutys', 'duties')], ['After a restart', 'Resumes by itself'],
+        ['Station name', state.station.station_id], ['Recipe', title(duty.profile_id)], recipe && ['Range', extent(recipe)], ['Sweeps', every(duty.cadence_seconds)], activeDuties().length > 1 && ['Other duties', plural(activeDuties().length - 1, 'more duty').replace('dutys', 'duties')], ['After a restart', 'Resumes by itself'],
       ]) : h('p', {}, 'None is set, so the station observes only on request.'), h('hr'), link('#/recipes', 'Change recipes and schedules', '', 'recipes')),
       net && card({}, h('header', {}, h('h2', {}, 'External access'), badge('', 'Optional')), facts([
         ['This page answers on', net.open ? net.listen : 'the local socket only'], ['Agent connections', 'Off'], ['Cloud account', 'None needed'],

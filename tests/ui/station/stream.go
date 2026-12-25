@@ -1,0 +1,61 @@
+package main
+
+import (
+	"context"
+	"math"
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/receiver"
+)
+
+const (
+	frame    = 200 * time.Millisecond
+	aroundHz = 5_000_000
+)
+
+// stream makes up a live view: a spectrum five times a second, and a tone while listening.
+func stream(ctx context.Context, mode evidence.Mode, req receiver.Request) (evidence.Evidence, error) {
+	start, sw := time.Now(), profile.Sweep{Gains: req.Profile.Gains()}
+	audio := req.Profile.Audio
+	if audio != nil {
+		sw.StartHz, sw.StopHz, sw.BinWidthHz = audio.FrequencyHz-aroundHz/2, audio.FrequencyHz+aroundHz/2, 20_000
+	} else {
+		sw = *req.Profile.Sweep
+	}
+	every := time.NewTicker(frame)
+	defer every.Stop()
+	for n := 1; ; n++ {
+		select {
+		case <-ctx.Done():
+			return evidence.Evidence{}, ctx.Err()
+		case <-every.C:
+		}
+		out := measure(mode, sw, time.Now(), 0, frame)
+		req.Stream.Spectrum(*out.Spectrum)
+		if audio != nil {
+			pcm := make([]int16, evidence.AudioRateHz/5)
+			for i := range pcm {
+				pcm[i] = int16(6000 * math.Sin(2*math.Pi*440*float64(i)/evidence.AudioRateHz))
+			}
+			req.Stream.Audio(pcm)
+			if n%3 == 0 {
+				req.Stream.Reception(evidence.Reception{Heard: true, SNRDB: 31, StereoPilot: true})
+			}
+			out.Dropouts = new(int)
+		} else {
+			out.Sweeps = n
+		}
+		done := !req.Live && time.Duration(n)*frame >= time.Duration(audio.Seconds)*time.Second
+		select {
+		case <-req.Finish:
+			done = true
+		default:
+		}
+		if done {
+			out.StartedAt, out.EndedAt = start, time.Now()
+			return out, nil
+		}
+	}
+}

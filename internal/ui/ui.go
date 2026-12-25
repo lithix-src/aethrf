@@ -20,7 +20,7 @@ var static embed.FS
 
 // policy lets the page load only its own files and talk only to its own station.
 const policy = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; " +
-	"connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+	"connect-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
 const prefix = "/assets/"
 

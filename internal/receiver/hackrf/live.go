@@ -114,6 +114,7 @@ func (a *Adapter) listen(ctx context.Context, path, serial string, req receiver.
 				done()
 			}
 			if errors.Is(err, io.EOF) {
+				d.Flush()
 				return nil
 			} else if err != nil {
 				return err

@@ -2,7 +2,7 @@
 // was measured.
 import { h, s, swap } from '../lib/dom.js';
 import { db, span, when } from '../lib/format.js';
-import { bounds } from './spectrum.js';
+import { bounds } from '../lib/spectra.js';
 import { LEFT, RIGHT, axisX, gridY, linear, sized, ticks, timeTicks } from './scale.js';
 import { hatches } from './timeline.js';
 
