@@ -3,6 +3,7 @@ package station
 import (
 	"context"
 	"fmt"
+	"reflect"
 	"slices"
 	"time"
 
@@ -62,7 +63,7 @@ func (s *Station) free(id string) error {
 }
 
 func same(a, b profile.Profile) bool {
-	return a.Title == b.Title && a.Class == b.Class && a.MaxDuration == b.MaxDuration && *a.Sweep == *b.Sweep
+	return reflect.DeepEqual(a, b)
 }
 
 // PutProfile implements api.Control.

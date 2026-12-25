@@ -17,6 +17,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/api"
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 )
@@ -59,6 +60,7 @@ type Station struct {
 	heldUntil    time.Time
 	settledAt    time.Time // No observation starts before it.
 	retryAt      time.Time // No waiting job is given up before it.
+	unexamined   bool      // Older spectra may not have been searched for signals yet.
 
 	mu   sync.Mutex // Guards live, which the API reads.
 	live liveState
@@ -71,7 +73,7 @@ type duty struct {
 }
 
 type liveState struct {
-	session                string
+	sessionID              string
 	startedMS, heartbeatMS int64
 	receiver               api.Receiver
 	evidenceErr, beatErr   error
@@ -79,6 +81,7 @@ type liveState struct {
 	keep                   config.Retention
 	recipes                []profile.Profile
 	ui                     config.UI
+	session                *live.Session // Of the active job, if it can be watched.
 }
 
 // Open locks the data directory, opens the journal, and records how the previous
@@ -155,7 +158,7 @@ func (s *Station) begin(ctx context.Context) error {
 	}
 	s.live.receiver.Expected = s.expected
 	s.offlineUntil, s.lastWall, s.lastMono = offlineUntil, now, time.Now()
-	s.live.receiver.State = "unknown"
+	s.live.receiver.State, s.unexamined = "unknown", true
 	s.newSession(now)
 	s.log.Info("station started", "station", s.opts.Config.StationID, "mode", s.opts.Config.Mode,
 		"duties", len(s.duties), "waiting_jobs", len(s.queue), "held", s.held, "was_offline", !offlineUntil.IsZero())
@@ -165,7 +168,7 @@ func (s *Station) begin(ctx context.Context) error {
 func (s *Station) newSession(now time.Time) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.live.session = s.journal.SessionID()
+	s.live.sessionID = s.journal.SessionID()
 	s.live.startedMS, s.live.heartbeatMS = now.UnixMilli(), now.UnixMilli()
 }
 
@@ -186,7 +189,7 @@ func (s *Station) Live() api.Live {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	l := api.Live{
-		NowMS: s.wall().UnixMilli(), SessionID: s.live.session, StartedMS: s.live.startedMS,
+		NowMS: s.wall().UnixMilli(), SessionID: s.live.sessionID, StartedMS: s.live.startedMS,
 		HeartbeatMS: s.live.heartbeatMS, Receiver: s.live.receiver, Classes: s.opts.Receiver.Classes(),
 		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep, Recipes: s.live.recipes, UI: s.live.ui,
 	}

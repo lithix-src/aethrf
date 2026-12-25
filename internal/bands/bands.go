@@ -127,19 +127,24 @@ func Playable(hz int64) bool {
 	return false
 }
 
-// Channel returns the playable frequency nearest to a measured peak, if one is near enough
-// to be the same station.
+// Channel returns the playable frequency that a measured peak most likely belongs to.
 func Channel(hz int64) (int64, bool) {
-	step, reach := int64(0), int64(0)
+	nearest := func(step int64) int64 { return (hz + step/2) / step * step }
+	off := func(channel int64) int64 { return max(hz-channel, channel-hz) }
+	channel := int64(0)
 	switch At(hz).Type {
 	case FMBroadcast:
-		// Stations in the Americas use odd tenths of a MHz, others also even ones.
-		step, reach = 100*kHz, 50*kHz
+		// Stations in the Americas use odd tenths of a MHz only. A peak in a spectrum is not
+		// exact, so another one is believed only if it is very close.
+		channel = nearest(100 * kHz)
+		if channel/(100*kHz)%2 == 0 && off(channel) > 20*kHz {
+			channel += 100 * kHz
+			if hz < channel-100*kHz {
+				channel -= 200 * kHz
+			}
+		}
 	case WeatherRadio:
-		step, reach = 25*kHz, 13*kHz
-	default:
-		return 0, false
+		channel = nearest(25 * kHz)
 	}
-	near := (hz + step/2) / step * step
-	return near, near-hz <= reach && hz-near <= reach && Playable(near)
+	return channel, Playable(channel)
 }

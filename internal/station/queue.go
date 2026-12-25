@@ -12,6 +12,9 @@ import (
 	"github.com/lithix-src/aetherrf/internal/receiver"
 )
 
+// examinePause is between two rounds of labelling older observations.
+const examinePause = 50 * time.Millisecond
+
 // nextDuty returns the duty that is due first. Ties go to the one listed first in the
 // config, so the order is always the same.
 func (s *Station) nextDuty() *duty {
@@ -45,6 +48,12 @@ func (s *Station) untilDue() time.Duration {
 		}
 		wait = min(wait, max(0, start, time.Until(s.settledAt)))
 	}
+	if s.unexamined {
+		wait = min(wait, examinePause)
+	}
+	if left, _, ok := s.liveEnds(); ok {
+		wait = min(wait, max(0, left))
+	}
 	for _, q := range s.queue {
 		at, _ := deadline(q)
 		wait = min(wait, max(0, at.Sub(now), time.Until(s.retryAt)))
@@ -70,6 +79,14 @@ func (s *Station) reload(ctx context.Context) {
 	if err != nil {
 		s.log.Error("could not read the running job", "err", err)
 		return
+	}
+	if f := s.flight; f.live && f.grantID != "" {
+		g, err := s.journal.Reader().Grant(ctx, f.grantID)
+		if err != nil {
+			s.log.Error("could not read the grant behind a live session", "err", err)
+			return
+		}
+		f.expires = time.UnixMilli(g.ExpiresAt)
 	}
 	s.stale = false
 	if j.State == "stopping" {
@@ -185,7 +202,9 @@ func (s *Station) startJob(ctx, disk context.Context, now time.Time, q journal.Q
 	if why != "" {
 		return true
 	}
-	s.launch(ctx, now, &flight{jobID: q.ID, profile: p, source: source})
+	s.launch(ctx, now, &flight{
+		jobID: q.ID, profile: p, source: source, live: q.Overrides != nil && q.Overrides.Live, expires: q.Expires, grantID: q.Who.GrantID,
+	})
 	return false
 }
 
@@ -198,36 +217,51 @@ func (s *Station) recipe(q journal.Queued) (p profile.Profile, source evidence.C
 	if q.Overrides == nil {
 		return p, evidence.ProfileDefault, ""
 	}
-	if !q.ByOwner && !s.opts.Config.Policy.AllowManualOverrides {
+	manual := q.Overrides.Manual()
+	if manual && !q.ByOwner && !s.opts.Config.Policy.AllowManualOverrides {
 		return p, "", "override_not_allowed"
 	}
 	p, err := p.With(*q.Overrides)
 	if err != nil {
 		return p, "", "profile_unavailable"
 	}
-	return p, evidence.ManualOverride, ""
+	if manual {
+		return p, evidence.ManualOverride, ""
+	}
+	return p, evidence.ProfileDefault, ""
 }
 
 // launch hands the receiver to a job that the journal already calls running.
 func (s *Station) launch(ctx context.Context, now time.Time, f *flight) {
 	f.started, f.mono = now, time.Now()
-	f.overdue = time.NewTimer(f.profile.MaxDuration + receiverGrace)
-	attempt, cancel := context.WithTimeout(ctx, f.profile.MaxDuration)
+	f.limit = f.profile.MaxDuration
+	allowed := f.limit
+	if f.live {
+		// It ends by being asked to, at the limit or at a shutdown, so that nothing is lost.
+		f.limit, f.finish = s.opts.Config.Live.MaxSession, make(chan struct{})
+		allowed, ctx = f.limit+receiverGrace, context.WithoutCancel(ctx)
+	}
+	f.overdue = time.NewTimer(allowed + receiverGrace)
+	attempt, cancel := context.WithTimeout(ctx, allowed)
 	f.cancel = cancel
 	s.flight = f
 	s.update(func(l *liveState) {
 		l.receiver.ActiveJobID, l.receiver.SweepsDone = f.jobID, 0
-		if f.profile.Sweep != nil {
+		if f.profile.Sweep != nil && !f.live {
 			l.receiver.SweepsTotal = f.profile.Sweep.Sweeps
 		}
 	})
-	req := receiver.Request{JobID: f.jobID, Profile: f.profile, Serial: s.expected, Progress: func(done int) {
+	s.openSession(f)
+	req := receiver.Request{JobID: f.jobID, Profile: f.profile, Serial: s.expected, Live: f.live, Finish: f.finish, Progress: func(done int) {
 		s.update(func(l *liveState) {
 			if l.receiver.ActiveJobID == f.jobID {
 				l.receiver.SweepsDone = min(done, l.receiver.SweepsTotal)
 			}
 		})
 	}}
+	if f.session != nil {
+		req.Stream = f.session
+	}
 	go func() {
 		defer cancel()
 		e, err := s.opts.Receiver.Observe(attempt, req)

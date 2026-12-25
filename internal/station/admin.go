@@ -1,6 +1,7 @@
 package station
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -156,6 +157,7 @@ func (s *Station) SetRetention(ctx context.Context, p authority.Principal, keep 
 	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
 		configured := s.opts.Config.Retention
 		keep.Interval = configured.Interval
+		keep.Audio, keep.AudioMaxBytes = cmp.Or(keep.Audio, s.keep.Audio), cmp.Or(keep.AudioMaxBytes, s.keep.AudioMaxBytes)
 		if err := s.journal.SetRetention(disk, now, p.Attribution, configured, keep); err != nil {
 			return err
 		}

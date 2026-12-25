@@ -33,6 +33,9 @@ func (s *Server) configuration(r *http.Request) (any, error) {
 		"station_id": s.cfg.StationID, "mode": s.cfg.Mode, "log_level": s.cfg.LogLevel,
 		"heartbeat_seconds": s.cfg.Heartbeat.Seconds(), "retention_interval_seconds": s.cfg.Retention.Interval.Seconds(),
 		"network": network, "policy": object{"allow_manual_overrides": s.cfg.Policy.AllowManualOverrides},
+		"live": object{
+			"max_session_seconds": int64(s.cfg.Live.MaxSession / time.Second), "unattended_seconds": int64(s.cfg.Live.Unattended / time.Second),
+		},
 		"ui": uiJSON(s.source.Live().UI),
 	}, nil
 }
@@ -149,6 +152,8 @@ func (o operations) putRetention(r *http.Request, p authority.Principal) (any, e
 		Spectra      *int64 `json:"spectra_seconds"`
 		Observations *int64 `json:"observations_seconds"`
 		Events       *int64 `json:"events_seconds"`
+		Audio        *int64 `json:"audio_seconds"`
+		AudioBytes   *int64 `json:"audio_max_bytes"`
 	}
 	if err := decode(r, &b); err != nil {
 		return nil, err
@@ -159,6 +164,13 @@ func (o operations) putRetention(r *http.Request, p authority.Principal) (any, e
 		Spectra:      time.Duration(f.integer("spectra_seconds", b.Spectra, 1, century)) * time.Second,
 		Observations: time.Duration(f.integer("observations_seconds", b.Observations, 1, century)) * time.Second,
 		Events:       time.Duration(f.integer("events_seconds", b.Events, 1, century)) * time.Second,
+	}
+	// Clients from before there was sound do not send these, and must not change them.
+	if b.Audio != nil {
+		keep.Audio = time.Duration(f.integer("audio_seconds", b.Audio, 1, century)) * time.Second
+	}
+	if b.AudioBytes != nil {
+		keep.AudioMaxBytes = f.integer("audio_max_bytes", b.AudioBytes, config.MinAudioBytes, config.MaxAudioBytes)
 	}
 	f.check(keep.Spectra <= keep.Observations, "spectra_seconds must not be longer than observations_seconds")
 	if f.err != nil {

@@ -96,13 +96,18 @@ func (s *Station) admissible(ctx context.Context, p authority.Principal, r api.J
 	if !ok {
 		return authority.Invalid("there is no profile " + r.ProfileID)
 	}
-	if r.Overrides != nil {
+	if r.Overrides != nil && r.Overrides.Live && !p.Has(authority.Live) {
+		return authority.Forbidden("this credential lacks live")
+	}
+	if r.Overrides != nil && r.Overrides.Manual() {
 		if p.Kind != authority.Owner && !s.opts.Config.Policy.AllowManualOverrides {
 			return authority.Forbidden("this station does not allow manual overrides")
 		}
 		if !p.Has(authority.OverrideRFParams) {
 			return authority.Forbidden("this credential lacks override_rf_params")
 		}
+	}
+	if r.Overrides != nil {
 		if _, err := recipe.With(*r.Overrides); err != nil {
 			return authority.Invalid(err.Error())
 		}

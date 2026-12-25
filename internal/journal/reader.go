@@ -10,8 +10,10 @@ import (
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/signals"
 )
 
 // ErrNotFound means there is no such record.
@@ -70,6 +72,13 @@ type Observation struct {
 	RecordedAt     int64
 	Summary        *evidence.Summary
 	SpectrumState  string
+	Capture        evidence.Capture
+	Sweeps         int  // That a live session averaged.
+	Dropouts       *int // Nil if nobody knows.
+	// Examined says that Signals is complete. Otherwise the spectrum expired too early.
+	Examined   bool
+	Signals    []signals.Signal
+	Recordings []Recording
 }
 
 // ObservationFilter narrows a list. Zero values do not filter. An observation is in
@@ -77,11 +86,14 @@ type Observation struct {
 type ObservationFilter struct {
 	From, To          *time.Time
 	DutyID, ProfileID string
+	SignalType        bands.Type
+	// Spectrum and Audio keep what still holds one.
+	Spectrum, Audio bool
 }
 
 const observationColumns = `seq, id, job_id, COALESCE(duty_id, ''), station_id, hardware_serial, mode, profile_json,
 	lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, config_source, started_at, ended_at, recorded_at,
-	peak_db, peak_hz, median_db, spectrum_state`
+	peak_db, peak_hz, median_db, spectrum_state, capture, COALESCE(averaged_sweeps, 0), dropouts, examined`
 
 func scanObservation(row interface{ Scan(...any) error }) (Observation, error) {
 	var o Observation
@@ -90,7 +102,8 @@ func scanObservation(row interface{ Scan(...any) error }) (Observation, error) {
 	var peakHz sql.NullInt64
 	err := row.Scan(&o.Position.Seq, &o.ID, &o.JobID, &o.DutyID, &o.StationID, &o.HardwareSerial, &o.Mode, &profileJSON,
 		&o.Gains.LNAGainDB, &o.Gains.VGAGainDB, &o.Gains.AmpEnabled, &o.Gains.BiasTeeEnabled, &o.ConfigSource,
-		&o.StartedAt, &o.EndedAt, &o.RecordedAt, &peakDB, &peakHz, &medianDB, &o.SpectrumState)
+		&o.StartedAt, &o.EndedAt, &o.RecordedAt, &peakDB, &peakHz, &medianDB, &o.SpectrumState,
+		&o.Capture, &o.Sweeps, &o.Dropouts, &o.Examined)
 	o.Position.Time = o.StartedAt
 	o.Profile = json.RawMessage(profileJSON)
 	if peakDB.Valid {
@@ -131,6 +144,15 @@ func (f ObservationFilter) where(p Page) where {
 	if f.ProfileID != "" {
 		w.add("profile_id = ?", f.ProfileID)
 	}
+	if f.SignalType != "" {
+		w.ofType(f.SignalType)
+	}
+	if f.Spectrum {
+		w.add("spectrum_state = 'available'")
+	}
+	if f.Audio {
+		w.add("EXISTS (SELECT 1 FROM recordings WHERE observation_id = observations.id AND state = 'available')")
+	}
 	if p.Before != nil {
 		w.add("(started_at, seq) < (?, ?)", p.Before.Time, p.Before.Seq)
 	}
@@ -140,8 +162,12 @@ func (f ObservationFilter) where(p Page) where {
 // Observations lists observations, newest first, and whether there are more.
 func (r *Reader) Observations(ctx context.Context, f ObservationFilter, p Page) ([]Observation, bool, error) {
 	w := f.where(p)
-	return list(ctx, r.db, `SELECT `+observationColumns+` FROM observations`+w.String()+` ORDER BY started_at DESC, seq DESC LIMIT ?`,
+	found, more, err := list(ctx, r.db, `SELECT `+observationColumns+` FROM observations`+w.String()+` ORDER BY started_at DESC, seq DESC LIMIT ?`,
 		w.args, p.Limit, func(rows *sql.Rows) (Observation, error) { return scanObservation(rows) })
+	if err != nil {
+		return nil, false, err
+	}
+	return found, more, r.attach(ctx, found)
 }
 
 type querier interface {
@@ -172,7 +198,12 @@ func list[T any](ctx context.Context, q querier, query string, args []any, limit
 // Observation returns one observation.
 func (r *Reader) Observation(ctx context.Context, id string) (Observation, error) {
 	o, err := scanObservation(r.db.QueryRowContext(ctx, `SELECT `+observationColumns+` FROM observations WHERE id = ?`, id))
-	return o, missing(err)
+	if err != nil {
+		return o, missing(err)
+	}
+	page := []Observation{o}
+	err = r.attach(ctx, page)
+	return page[0], err
 }
 
 func missing(err error) error {
@@ -217,20 +248,25 @@ type Job struct {
 	ObservationID string
 	ParentJobID   string
 	Who           authority.Attribution
+	Overrides     profile.Overrides
 }
 
 const jobColumns = `seq, id, kind, state, COALESCE(duty_id, ''), profile_id, requested_at, scheduled_for, started_at, ended_at,
-	COALESCE(reason, ''), COALESCE(detail, ''), COALESCE(observation_id, ''), COALESCE(parent_job_id, ''), ` + whoColumns
+	COALESCE(reason, ''), COALESCE(detail, ''), COALESCE(observation_id, ''), COALESCE(parent_job_id, ''), COALESCE(overrides, ''), ` + whoColumns
 
 // whoColumns are the attribution columns that jobs and events share.
 const whoColumns = `COALESCE(client_id, ''), COALESCE(grant_id, ''), COALESCE(agent_id, ''), COALESCE(team_id, ''), COALESCE(run_id, '')`
 
 func scanJob(row interface{ Scan(...any) error }) (Job, error) {
 	var j Job
+	var overrides string
 	err := row.Scan(&j.Position.Seq, &j.ID, &j.Kind, &j.State, &j.DutyID, &j.ProfileID, &j.RequestedAt,
-		&j.ScheduledFor, &j.StartedAt, &j.EndedAt, &j.Reason, &j.Detail, &j.ObservationID, &j.ParentJobID,
+		&j.ScheduledFor, &j.StartedAt, &j.EndedAt, &j.Reason, &j.Detail, &j.ObservationID, &j.ParentJobID, &overrides,
 		&j.Who.ClientID, &j.Who.GrantID, &j.Who.AgentID, &j.Who.TeamID, &j.Who.RunID)
 	j.Position.Time = j.RequestedAt
+	if err == nil && overrides != "" {
+		err = json.Unmarshal([]byte(overrides), &j.Overrides)
+	}
 	return j, err
 }
 

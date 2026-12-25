@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/coverage"
 	"github.com/lithix-src/aetherrf/internal/journal"
 )
@@ -45,13 +46,25 @@ func (s *Server) coverage(r *http.Request) (any, error) {
 }
 
 func observationJSON(o journal.Observation) object {
+	recipe := recipeOf(o)
 	out := object{
 		"id": o.ID, "job_id": o.JobID, "station_id": o.StationID, "hardware_serial": o.HardwareSerial, "mode": o.Mode,
 		"profile": o.Profile, "applied_gains": o.Gains, "config_source": o.ConfigSource,
 		"started_at": journal.Stamp(o.StartedAt), "ended_at": journal.Stamp(o.EndedAt), "recorded_at": journal.Stamp(o.RecordedAt),
-		"spectrum_state": o.SpectrumState,
+		"spectrum_state": o.SpectrumState, "capture": o.Capture,
+		"description": describe(o, recipe), "holds": holds(o), "playback": playback(o, recipe),
 	}
 	set(out, "duty_id", o.DutyID)
+	set(out, "averaged_sweeps", o.Sweeps)
+	if o.Examined {
+		out["signals"] = signalsJSON(o)
+	}
+	if len(o.Recordings) > 0 {
+		out["recordings"] = recordingsJSON(o)
+	}
+	if o.Dropouts != nil {
+		out["dropouts"] = *o.Dropouts
+	}
 	if o.Summary != nil {
 		out["summary"] = o.Summary
 	}
@@ -59,9 +72,21 @@ func observationJSON(o journal.Observation) object {
 }
 
 func (s *Server) observations(r *http.Request) (any, error) {
-	p := query(r, "from", "to", "duty_id", "profile_id", "limit", "page_token")
+	p := query(r, "from", "to", "duty_id", "profile_id", "signal_type", "holds", "limit", "page_token")
 	f := journal.ObservationFilter{
 		From: p.time("from", false), To: p.time("to", false), DutyID: p.slug("duty_id"), ProfileID: p.slug("profile_id"),
+		SignalType: bands.Type(p.values.Get("signal_type")),
+	}
+	if p.values.Has("signal_type") && !f.SignalType.Valid() {
+		p.fail("signal_type %q is not one of those in /v1/bands", f.SignalType)
+	}
+	switch kind := p.values.Get("holds"); {
+	case kind == "spectrum":
+		f.Spectrum = true
+	case kind == "audio":
+		f.Audio = true
+	case p.values.Has("holds"):
+		p.fail("holds must be spectrum or audio")
 	}
 	page := p.page()
 	if p.err != nil {
@@ -122,6 +147,10 @@ func jobJSON(j journal.Job) object {
 	set(o, "detail", j.Detail)
 	set(o, "observation_id", j.ObservationID)
 	set(o, "parent_job_id", j.ParentJobID)
+	set(o, "live", j.Overrides.Live)
+	if j.Overrides.Tune != nil {
+		o["tune"] = j.Overrides.Tune
+	}
 	setWho(o, j.Who)
 	setTime(o, "scheduled_for", j.ScheduledFor)
 	setTime(o, "started_at", j.StartedAt)

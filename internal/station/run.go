@@ -37,11 +37,16 @@ func (s *Station) Run(ctx context.Context) error {
 	for {
 		s.checkClock(disk)
 		s.expire(disk)
+		s.endLive()
 		s.startDue(ctx, disk)
 		due.Reset(s.untilDue())
 		var overdue <-chan time.Time
+		var attendance <-chan struct{}
 		if s.flight != nil {
 			overdue = s.flight.overdue.C
+			if s.flight.session != nil {
+				attendance = s.flight.session.Changed()
+			}
 		}
 		select {
 		case <-ctx.Done():
@@ -58,7 +63,9 @@ func (s *Station) Run(ctx context.Context) error {
 			do(disk)
 		case <-overdue:
 			s.giveUp(disk)
+		case <-attendance:
 		case <-due.C:
+			s.examine(disk)
 		}
 	}
 }
@@ -80,6 +87,19 @@ func (s *Station) prune(ctx context.Context) {
 	if err := s.journal.Prune(ctx, s.wall(), s.keep); err != nil {
 		s.log.Error("retention failed, will retry", "err", err)
 	}
+}
+
+// examine looks for signals in a few older spectra that nobody has searched yet. It takes
+// little at a time, so that evidence never waits for it.
+func (s *Station) examine(ctx context.Context) {
+	if !s.unexamined {
+		return
+	}
+	more, err := s.journal.Examine(ctx, s.wall())
+	if err != nil {
+		s.log.Error("could not label older observations, will retry after a restart", "err", err)
+	}
+	s.unexamined = more && err == nil
 }
 
 // checkClock compares the wall clock with the time that really passed since the last
@@ -111,15 +131,18 @@ func (s *Station) checkClock(ctx context.Context) {
 // shutdown lets an observation in flight stop, then ends the session. Whatever did not
 // finish is recorded as interrupted.
 func (s *Station) shutdown(ctx context.Context) error {
-	if s.flight != nil {
+	if f := s.flight; f != nil {
+		s.finishFlight("station_stopping")
 		select {
 		case r := <-s.results:
-			if r.err == nil || s.flight.stopping != "" {
+			if r.err == nil || f.stopping != "" {
 				s.land(ctx, r)
 			}
 		case <-time.After(receiverGrace):
 			s.log.Error("receiver did not stop in time")
+			f.cancel()
 		}
+		defer s.closeSession(ctx, f) // If it has not landed, the journal now says so.
 	}
 	err := s.journal.End(ctx, s.wall())
 	s.log.Info("station stopped", "err", err)

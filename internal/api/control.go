@@ -18,6 +18,10 @@ type Control interface {
 	// Submit commissions a job. replayed is true if the key had already done so.
 	Submit(ctx context.Context, p authority.Principal, key string, r JobRequest) (j journal.Job, replayed bool, err error)
 	Cancel(ctx context.Context, p authority.Principal, jobID string) (journal.Job, error)
+	// Finish ends a live session and keeps what it measured.
+	Finish(ctx context.Context, p authority.Principal, jobID string) (journal.Job, error)
+	// SetRecording starts or stops keeping the sound of a live session.
+	SetRecording(ctx context.Context, p authority.Principal, jobID string, on bool) error
 	// Mint creates a grant. The token is empty if the key had already done so.
 	Mint(ctx context.Context, p authority.Principal, key string, r GrantRequest) (g journal.Grant, token string, err error)
 	RevokeGrant(ctx context.Context, p authority.Principal, grantID string) (journal.Grant, error)
@@ -25,7 +29,8 @@ type Control interface {
 	RevokeClient(ctx context.Context, p authority.Principal, clientID string) (journal.Client, error)
 	PutDuty(ctx context.Context, p authority.Principal, d config.Duty) error
 	RetireDuty(ctx context.Context, p authority.Principal, dutyID string) error
-	// SetRetention changes how long records are kept, but not how often that is checked.
+	// SetRetention changes how long records are kept, but not how often that is checked. A
+	// zero limit for sound leaves it as it is.
 	SetRetention(ctx context.Context, p authority.Principal, keep config.Retention) error
 	// PutProfile saves a custom recipe, unless something that must not change uses it.
 	PutProfile(ctx context.Context, p authority.Principal, recipe profile.Profile) error

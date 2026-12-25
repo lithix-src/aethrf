@@ -2,7 +2,6 @@ package api
 
 import (
 	"net/http"
-	"slices"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 )
@@ -15,7 +14,10 @@ func (s *Server) me(r *http.Request, p authority.Principal) (any, error) {
 	}
 	scopes, profiles := p.Scopes, p.Profiles
 	if p.Kind == authority.Owner {
-		scopes, profiles = slices.Sorted(slices.Values(authority.ClientScopes)), s.everyProfile()
+		// Nothing limits an owner. The scopes are those a level can give, for clients that look
+		// for them.
+		scopes, _ = authority.LevelScopes("full")
+		profiles = s.everyProfile()
 	}
 	out := object{"kind": p.Kind, "local": p.Local, "scopes": scopes, "profiles": profiles}
 	setWho(out, p.Attribution)

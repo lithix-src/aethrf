@@ -52,6 +52,11 @@ func (o operations) putProfile(r *http.Request, p authority.Principal) (any, err
 			Sweeps     *int       `json:"sweeps"`
 			Gains      *gainsBody `json:"gains"`
 		} `json:"spectrum_sweep"`
+		Audio *struct {
+			FrequencyHz *int64     `json:"frequency_hz"`
+			Seconds     *int       `json:"seconds"`
+			Gains       *gainsBody `json:"gains"`
+		} `json:"broadcast_audio"`
 	}
 	if err := decode(r, &b); err != nil {
 		return nil, err
@@ -64,9 +69,20 @@ func (o operations) putProfile(r *http.Request, p authority.Principal) (any, err
 		ID: id, Title: f.label("title", b.Title), Class: given(f, "class", b.Class),
 		MaxDuration: time.Duration(math.Round(seconds*1000)) * time.Millisecond,
 	}
-	f.check(recipe.Class == profile.SpectrumSweep, "class must be %s", profile.SpectrumSweep)
-	f.check(b.Sweep != nil && b.Sweep.Gains != nil, "spectrum_sweep with its gains is required")
-	if f.err == nil {
+	switch recipe.Class {
+	case profile.SpectrumSweep:
+		f.check(b.Sweep != nil && b.Sweep.Gains != nil && b.Audio == nil, "spectrum_sweep with its gains, and no other settings, is required")
+	case profile.BroadcastAudio:
+		f.check(b.Audio != nil && b.Audio.Gains != nil && b.Sweep == nil, "broadcast_audio with its gains, and no other settings, is required")
+	default:
+		f.check(false, "class must be %s or %s", profile.SpectrumSweep, profile.BroadcastAudio)
+	}
+	if f.err == nil && b.Audio != nil {
+		recipe.Audio = &profile.Audio{
+			FrequencyHz: given(f, "frequency_hz", b.Audio.FrequencyHz), Seconds: given(f, "seconds", b.Audio.Seconds), Gains: *f.gains(b.Audio.Gains),
+		}
+	}
+	if f.err == nil && b.Sweep != nil {
 		recipe.Sweep = &profile.Sweep{
 			StartHz: given(f, "start_hz", b.Sweep.StartHz), StopHz: given(f, "stop_hz", b.Sweep.StopHz),
 			BinWidthHz: given(f, "bin_width_hz", b.Sweep.BinWidthHz), Sweeps: given(f, "sweeps", b.Sweep.Sweeps),

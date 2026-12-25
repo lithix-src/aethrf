@@ -9,6 +9,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/api"
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -24,6 +25,14 @@ type flight struct {
 	cancel    context.CancelFunc
 	stopping  string // Why the receiver was told to stop. Its output no longer counts.
 	abandoned bool   // The job has already been ended, and a late result is ignored.
+
+	limit     time.Duration // How long it may take.
+	live      bool          // It has no end of its own.
+	finish    chan struct{} // Closed to end a live session and keep what it measured.
+	finishing string        // Why it was closed.
+	expires   time.Time     // When the permission behind it ends. Zero means never.
+	grantID   string
+	session   *live.Session // Nil if nobody can watch.
 }
 
 type result struct {
@@ -37,8 +46,9 @@ func (s *Station) land(ctx context.Context, r result) {
 	f := s.flight
 	s.flight = nil
 	f.overdue.Stop()
+	defer s.closeSession(ctx, f)
 	s.update(func(l *liveState) {
-		l.receiver.ActiveJobID, l.receiver.StopRequested = "", false
+		l.receiver.ActiveJobID, l.receiver.StopRequested, l.session = "", false, nil
 		l.receiver.SweepsDone, l.receiver.SweepsTotal = 0, 0
 	})
 	if f.abandoned {
@@ -58,6 +68,13 @@ func (s *Station) land(ctx context.Context, r result) {
 		return
 	}
 	now := s.wall()
+	r.evidence.Capture = evidence.Scan
+	if f.live {
+		r.evidence.Capture, r.evidence.EndedBecause = evidence.Live, f.finishing
+	}
+	if f.session != nil {
+		r.evidence.Recordings = f.session.Recordings()
+	}
 	if err := s.checkEvidence(f, r.evidence, now); err != nil {
 		s.log.Error("evidence rejected", "job", f.jobID, "err", err)
 		if err := s.journal.Reject(ctx, now, f.jobID, err.Error()); err != nil {
@@ -87,6 +104,11 @@ func (s *Station) land(ctx context.Context, r result) {
 		if err := s.journal.Abandon(ctx, now, f.jobID, err.Error()); err != nil {
 			s.log.Error("could not close the job either; the next one will", "job", f.jobID, "err", err)
 		}
+	} else if len(r.evidence.Recordings) > 0 {
+		// Sound is large, so its limit cannot wait for the next cleanup.
+		if err := s.journal.PruneAudio(ctx, now, s.keep); err != nil {
+			s.log.Error("could not keep recorded sound within its limit, will retry", "err", err)
+		}
 	}
 }
 
@@ -106,6 +128,8 @@ func (s *Station) expectFirst(ctx context.Context, now time.Time, serial string)
 // counts as busy, because it is: nothing else may start until it returns.
 func (s *Station) giveUp(ctx context.Context) {
 	s.flight.abandoned = true
+	s.flight.cancel()
+	defer s.closeSession(ctx, s.flight)
 	s.fault(ctx, s.flight, &evidence.Fault{
 		Kind: evidence.HardwareFault, Reason: evidence.ReasonUnresponsive,
 		Detail: "receiver did not return after its deadline or after it was told to stop",
@@ -161,6 +185,10 @@ func (s *Station) checkEvidence(f *flight, e evidence.Evidence, now time.Time) e
 		return errors.New("it claims more time than passed; the host may have been suspended")
 	case e.Spectrum != nil && (len(e.Spectrum.Data) == 0 || e.Spectrum.BinWidthHz <= 0 || e.Spectrum.ScaleDB <= 0):
 		return errors.New("the spectrum is empty or has no scale")
+	case f.live && f.finishing == "":
+		return errors.New("a live session ended without being told to")
+	case f.profile.Audio != nil && !f.live && len(e.Recordings) == 0:
+		return errors.New("there is no sound")
 	case len(e.AppliedGains.Validate()) > 0:
 		return fmt.Errorf("applied gains are impossible: %w", errors.Join(e.AppliedGains.Validate()...))
 	}

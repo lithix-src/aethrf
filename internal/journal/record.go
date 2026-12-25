@@ -1,6 +1,7 @@
 package journal
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"encoding/json"
@@ -154,19 +155,24 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 	if e.Summary != nil {
 		peakDB, peakHz, medianDB = e.Summary.PeakDB, e.Summary.PeakHz, e.Summary.MedianDB
 	}
+	var sweeps any
+	if e.Sweeps > 0 {
+		sweeps = e.Sweeps
+	}
 	spectrum := "none"
 	if e.Spectrum != nil {
 		spectrum = "available"
 	}
 	g := e.AppliedGains
 	return j.write(ctx, now, func(w writer) error {
-		err := w.exec(`INSERT INTO observations (id, job_id, duty_id, station_id, hardware_serial, mode, profile_id, profile_json,
+		var seq int64
+		err := w.tx.QueryRowContext(ctx, `INSERT INTO observations (id, job_id, duty_id, station_id, hardware_serial, mode, profile_id, profile_json,
 				lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, config_source, started_at, ended_at, recorded_at,
-				peak_db, peak_hz, median_db, spectrum_state)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				peak_db, peak_hz, median_db, spectrum_state, capture, averaged_sweeps, dropouts)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING seq`,
 			id, jobID, null(dutyID), stationID, e.HardwareSerial, e.Mode, p.ID, string(snapshot),
 			g.LNAGainDB, g.VGAGainDB, g.AmpEnabled, g.BiasTeeEnabled, src, start, end, w.now,
-			peakDB, peakHz, medianDB, spectrum)
+			peakDB, peakHz, medianDB, spectrum, cmp.Or(e.Capture, evidence.Scan), sweeps, e.Dropouts).Scan(&seq)
 		if err != nil {
 			return err
 		}
@@ -176,13 +182,21 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 			if err != nil {
 				return err
 			}
+			if err := w.signals(seq, *s, averaged(p, e.Sweeps)); err != nil {
+				return err
+			}
+		}
+		for _, r := range e.Recordings {
+			if err := w.recording(id, r); err != nil {
+				return err
+			}
 		}
 		err = w.exec(`INSERT INTO coverage_intervals (state, duty_id, observation_id, started_at, ended_at) VALUES (?, ?, ?, ?, ?)`,
 			state, null(dutyID), id, start, end)
 		if err != nil {
 			return err
 		}
-		if err := w.exec(`UPDATE jobs SET state = 'succeeded', observation_id = ?, ended_at = ? WHERE id = ?`, id, w.now, jobID); err != nil {
+		if err := w.exec(`UPDATE jobs SET state = 'succeeded', reason = ?, observation_id = ?, ended_at = ? WHERE id = ?`, null(e.EndedBecause), id, w.now, jobID); err != nil {
 			return err
 		}
 		if err := w.exec(`UPDATE duties SET last_observed_at = ? WHERE id = ?`, end, dutyID); err != nil {

@@ -139,7 +139,7 @@ Me:
     client_id: { type: string, description: owner for the local socket }
     name: { $ref: "./common.yaml#/Slug", description: Absent for the local socket and for agents }
     local: { type: boolean, description: True only on the local socket }
-    scopes: { type: array, items: { $ref: "#/ClientScope" }, description: All of them for an owner }
+    scopes: { type: array, items: { $ref: "#/ClientScope" }, description: "For an owner, those of the level full. Nothing limits an owner, whatever this says" }
     profiles: { type: array, items: { $ref: "./common.yaml#/Slug" }, description: All of them for an owner }
     grant_id: { type: string }
     agent_id: { type: string }
