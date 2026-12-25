@@ -8,7 +8,6 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/coverage"
-	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/journal"
 )
 
@@ -103,10 +102,7 @@ func (s *Server) spectrum(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return object{
-		"observation_id": id, "start_hz": sp.StartHz, "bin_width_hz": sp.BinWidthHz, "bin_count": len(sp.Data),
-		"encoding": evidence.EncodingQ8, "offset_db": sp.OffsetDB, "scale_db": sp.ScaleDB, "data": sp.Data,
-	}, nil
+	return spectrumJSON(id, sp), nil
 }
 
 var jobStates = []string{"queued", "running", "stopping", "succeeded", "failed", "cancelled", "expired", "interrupted", "declined"}

@@ -11,8 +11,12 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | `internal/authority` | Who may do what, and credentials; pure | Do I/O |
 | `internal/station` | Schedule, queue, admission, stopping, clock checks, judging evidence | Speak SQL or HTTP |
 | `internal/receiver` | The only path to hardware, and the only package that may start a process | Invent data |
+| `internal/receiver/hackrf` | Runs `hackrf_info` and `hackrf_sweep`, reads their output and explains faults | Fall back to simulation |
+| `internal/receiver/simulated` | Made-up spectra for simulation mode | Run in a live station |
+| `internal/spectrum` | Bins, stored encoding, averages and diffs; pure | Do I/O, or interpolate |
 | `internal/journal` | All SQL. One writer, and a separate read-only `Reader` | Decide policy |
 | `internal/api` | The HTTP contract. Reads use `Reader` and a status snapshot; changes go through `Control` | Import the receiver or station |
+| `internal/ui` | The web page's files, embedded, with a strict content policy | Know anything about the station |
 | `internal/coverage` | Turn overlapping facts into one timeline; pure | Do I/O |
 | `internal/profile` | Typed profiles and HackRF limits | |
 | `internal/evidence` | What a receiver may report: evidence or a fault | |
@@ -40,6 +44,21 @@ in the journal. Each route names the one action it needs, and
 decided in the station. The [authority matrix](specs/AUTH_MATRIX.md) is tested for every
 operation and kind of caller in `tests/contract`.
 
+## The web page
+
+`internal/ui` serves plain JavaScript modules and CSS from the binary. There is no build
+step and no framework. The page is one more API client with its own credential, so it can do
+nothing that the [authority matrix](specs/AUTH_MATRIX.md) does not allow. In `static/js`:
+
+| Folder | Holds |
+| --- | --- |
+| `lib` | API calls, the shared state, and working out what is typical. No page elements |
+| `parts` | Charts, the bar that shows who has the receiver, the tuning drawer |
+| `views` | One file per screen, loaded when it is opened |
+
+Only `lib/store.js` polls. It asks once a second, with reads. Only `lib/scan.js` starts a
+scan, and it makes one idempotency key per intention.
+
 ## Waiting and stopping
 
 The queue is the `queued` rows of the `jobs` table. The station keeps a copy and reads it
@@ -59,7 +78,8 @@ stops the receiver first, so that a broken disk cannot prevent it.
 1. A duty is due or a job is waiting, and the receiver is free.
 2. The job is written as `running` **before** the receiver starts. A crash from here on
    leaves a visible interrupted job.
-3. The receiver works under the profile's `max_duration`.
+3. The receiver works under the profile's `max_duration`. The HackRF adapter first checks
+   the board if this is its first observation or the last one failed.
 4. The station checks the evidence: right mode, a hardware serial, times that fit inside
    the attempt, possible gains. Evidence that cannot be true is rejected, not repaired.
 5. Observation, spectrum, coverage, job and event are written in one transaction.

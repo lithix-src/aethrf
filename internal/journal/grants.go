@@ -94,6 +94,13 @@ func (r *Reader) Grant(ctx context.Context, id string) (Grant, error) {
 	return scanGrant(r.db.QueryRowContext(ctx, `SELECT `+grantColumns+` FROM grants WHERE id = ?`, id))
 }
 
+// Grants lists up to limit grants: those that have not ended first, the last to end on top.
+func (r *Reader) Grants(ctx context.Context, now int64, limit int) ([]Grant, error) {
+	out, _, err := list(ctx, r.db, `SELECT `+grantColumns+` FROM grants ORDER BY (revoked_at IS NULL AND expires_at > ?) DESC, expires_at DESC, id LIMIT ?`,
+		[]any{now}, limit, func(rows *sql.Rows) (Grant, error) { return scanGrant(rows) })
+	return out, err
+}
+
 // Mint stores a grant and the hash of its token, and returns it with its ID.
 func (j *Journal) Mint(ctx context.Context, now time.Time, q Request, g Grant, ttl time.Duration, hash []byte) (Grant, error) {
 	g.ID, g.ExpiresAt = newID("grt"), now.Add(ttl).UnixMilli()

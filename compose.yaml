@@ -9,6 +9,7 @@ services:
       context: .
       args:
         VERSION: ${AETHERRF_VERSION:-dev}
+        CONFIG: ${AETHERRF_CONFIG_FILE:-deploy/aetherrf.example.yaml}
     restart: unless-stopped
     stop_grace_period: 15s
     environment:
@@ -17,10 +18,8 @@ services:
       AETHERRF_LOG_LEVEL: ${AETHERRF_LOG_LEVEL:-}
       TZ: UTC
     volumes:
-      - ${AETHERRF_CONFIG_FILE:-./deploy/aetherrf.example.yaml}:/etc/aetherrf/aetherrf.yaml:ro
       - journal:/var/lib/aetherrf
-      # The directory, not one device: a HackRF gets a new device file on every replug.
-      - /dev/bus/usb:/dev/bus/usb
+      - usb:/dev/bus/usb
     device_cgroup_rules:
       - "c 189:* rmw" # USB devices, and no other kind.
     # Root in the container owns the USB device files, so the host needs no udev rule.
@@ -38,3 +37,9 @@ services:
 
 volumes:
   journal:
+  # The host's USB devices. The directory, not one device: a HackRF gets a new device file
+  # on every replug. A volume, not a bind mount: Rancher Desktop undoes bind mounts from WSL
+  # once a container runs, so it could not restart. If the engine says that the directory
+  # does not exist, no USB device was ever attached; `task up` creates it.
+  usb:
+    driver_opts: { type: none, o: bind, device: /dev/bus/usb }

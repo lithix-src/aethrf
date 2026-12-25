@@ -24,15 +24,16 @@ It never transmits.
 | --- | --- |
 | Schedule, journal, coverage timeline, restart recovery, retention | Works |
 | API on a local socket, and on a network port if you open it | Works |
-| Logins, grants, requested scans, queue, emergency stop | Works, but every scan is `declined` until there is a receiver |
-| Container that restarts itself and is given the USB bus | Works; not yet tried with a HackRF attached |
-| Observing with a real HackRF, and simulation mode | Not yet: work package 3 |
-| Web UI | Not yet: work package 4 |
+| Logins, grants, requested scans, queue, emergency stop | Works |
+| Simulation mode, diffs, scan estimates, spectra for a waterfall | Works |
+| Sweeps with a HackRF, recognizing the board | Works: a HackRF One recorded its first sweep on 2026-12-24. Its measurements have not been compared with a known signal yet |
+| Fault messages, such as for an unplugged or busy board | Built, and tested with the real HackRF programs but **not yet with a radio** |
+| Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
+| [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data. Not yet opened on a station with a radio |
 | Optional connections to agent systems (such as Mycelis) and self-hosted models | Not yet: work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
-Until work package 3, a running station has no way to use the radio. It says so: its
-timeline shows `receiver_unavailable`, never invented data and never a hardware fault.
-Nothing has been verified on a physical HackRF yet.
+The [handoff](HANDOFF.md#verified) says exactly what was verified on a physical HackRF.
+Without one, the station keeps running and its timeline shows a `hardware_fault` with what to check, never invented data.
 
 ## Quick start
 
@@ -40,21 +41,23 @@ You need Docker with Compose and [Task](docs/TASKS.md#install-it). On Windows, w
 WSL 2 and [set up usbipd](docs/WINDOWS_WSL.md) to hand over the HackRF.
 
 ```sh
+task demo        # no radio yet? Prints a link to a simulated station
+task usb:check   # can the container see the HackRF?
 task up          # build the image and start the station
 task status      # ask it how it is
-task usb:check   # after `task down`: can the container see the HackRF?
+task ui          # print the link that opens the web page, signed in as the owner
 ```
 
-Without Task, `docker compose up -d --build` does the same as `task up`. Next, edit
-`config/station.yaml` ([Configuration](docs/CONFIGURATION.md)) and run
-`task station:restart`.
+Without Task, `docker compose up -d --build` starts a station with the example
+configuration. To change yours, edit `config/station.yaml`
+([Configuration](docs/CONFIGURATION.md)) and run `task up` again.
 
 To work on the code you also need Go 1.27. `task check` runs every test and linter.
 
 ## How it works
 
 ```
- config file ──> station ──> receiver ──> HackRF One   (work package 3)
+ config file ──> station ──> receiver ──> HackRF One, or a simulated one
                     │
                     └─ writes ──> journal (SQLite) <── reads ── API <── you, agents
 ```
@@ -109,9 +112,11 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | `internal/` | The station itself; [Architecture](docs/ARCHITECTURE.md) describes each package |
 | `tests/scenario` | Acceptance scenarios run against a whole station |
 | `tests/contract` | Checks of the server against the API contract |
+| `tests/ui` | Browser tests of the web page, and the station with made-up data that they use |
+| `tests/hackrf-tools` | Records what the real HackRF programs print, for the receiver's tests |
 | `tests/arch` | Checks of the rules above, file sizes and these documents |
 | `Taskfile.yml`, `taskfiles/` | Every chore, grouped by what it manages; see [Tasks](docs/TASKS.md) |
-| `Dockerfile`, `compose.yaml`, `compose.network.yaml` | The container; see [Deployment](docs/DEPLOYMENT.md) |
+| `Dockerfile`, `compose.yaml`, `compose.network.yaml`, `compose.demo.yaml` | The container; see [Deployment](docs/DEPLOYMENT.md) |
 | [`deploy/`](deploy/aetherrf.example.yaml) | Example configuration and a systemd unit |
 
 ## Documentation
@@ -119,6 +124,7 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | Document | Read it to | For |
 | --- | --- | --- |
 | [Configuration](docs/CONFIGURATION.md) | Set up a station, profiles, duties and retention | Operators |
+| [Web page](docs/UI.md) | Open the page, use each screen, and see what it cannot do yet | Everyone |
 | [Deployment](docs/DEPLOYMENT.md) | Run, back up and upgrade a station | Operators |
 | [Windows and WSL](docs/WINDOWS_WSL.md) | Connect a HackRF through usbipd, update its firmware, fix problems | Operators |
 | [Connecting clients](docs/CLIENTS.md) | Log in, mint grants, request scans and handle refusals | Client authors, agents, operators |
@@ -130,7 +136,9 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | [Agent connections](docs/specs/CONNECTIONS.md) | See the plan for optional agent systems and self-hosted models | Everyone |
 | [Scenarios](docs/specs/SCENARIOS.md) | See what has to be proven, and by which work package | Developers, agents |
 | [Work package 1 plan](docs/plans/WP1.md) | See why the core station is built the way it is | Developers, agents |
+| [Work package 3 plan](docs/plans/WP3.md) | See why the receiver works the way it does | Developers, agents |
 | [Work package 2 plan](docs/plans/WP2.md) | See why logins, grants and the queue work the way they do | Developers, agents |
+| [Work package 4 plan](docs/plans/WP4.md) | See why the web UI works the way it does | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |
 

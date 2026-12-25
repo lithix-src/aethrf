@@ -1,102 +1,147 @@
 # Handoff
 
-Where the project stands after work package 2, for whoever starts the next one. Back to
+Where the project stands after work packages 3 and 4, for whoever starts the next one. Back to
 the [README](README.md).
 
 ## Done
 
 - [Work package 1](docs/plans/WP1.md): core station and journal, container, task runner.
 - [Work package 2](docs/plans/WP2.md): logins, grants, commissioned scans, the queue,
-  retries, cancellation, revocation, emergency stop, API-managed duties and retention, and
-  a network port that is closed unless configured. Trusted clients can be given detailed
-  reading and station management, by scope or by permission level.
+  retries, cancellation, revocation, emergency stop, API-managed duties and retention.
+- [Work package 3](docs/plans/WP3.md): the `hackrf_sweep` receiver with pre-flight checks,
+  device identity, simulation mode, diffs, scan estimates, many spectra in one call,
+  hardware defaults, and a container made for Rancher Desktop as well.
+- [Work package 4](docs/plans/WP4.md): the [web page](docs/UI.md) in the same binary, sign-in
+  links, custom recipes, the grant list, and the switch for advanced controls.
 
 ## Verified
 
-On Linux x86-64, 2026-12-24.
+### With a radio
+
+Windows with WSL 2 and Rancher Desktop, HackRF One, firmware 2026.01.3, commit `1ed10b4`,
+2026-12-24. That commit is the receiver without the web page. The owner ran `task up` and sent the output of `task status` 26 seconds after the
+station started: mode `hackrf`, receiver `ok`, journal `ok`, and the board's own serial
+remembered as the expected one.
+
+The station says that only after a complete sweep was accepted and written to the journal.
+So the container reached the board, and at least one real sweep was stored. The output does
+not show which of the two example duties it was, or what was measured.
+
+### Without a radio
+
+On Linux x86-64, 2026-12-24, on a fresh clone with both work packages. Each command
+that a task runs was run by itself.
 
 ```
 $ task check
-golangci-lint run                 0 issues
+golangci-lint run    0 issues
 go test -race -count=1 ./...
-ok  internal/config     1.035s
-ok  internal/coverage   1.084s
-ok  tests/arch          2.349s
-ok  tests/contract      4.166s
-ok  tests/scenario     38.999s
-deploy/aetherrf.example.yaml is valid: station roof-station, mode hackrf, 2 duties
+ok  internal/config             1.036s
+ok  internal/coverage           1.064s
+ok  internal/receiver/hackrf    3.985s
+ok  internal/spectrum           1.013s
+ok  tests/arch                  2.387s
+ok  tests/contract              4.635s
+ok  tests/scenario              45.351s
+deploy/aetherrf.example.yaml is valid: station roof-station, mode hackrf, 4 duties
+
+$ task ui:test
+19 passed (19.4s)
+$ task ui:shots
+5 passed (15.8s)
 ```
 
-- Scenarios A, B, D, E and I in full, C without the diff, F without a real receiver
-  process, and the station's side of G and H.
-- Every operation in the contract, for thirteen kinds of caller, against the
-  [authority matrix](docs/specs/AUTH_MATRIX.md).
-- The real binary, by hand: enrolled a broker, minted a grant over TCP, got `declined` /
-  `adapter_unavailable` for a scan, `401` without a login, then held and released.
-- A journal from work package 1's schema upgrades and keeps its history and cursors.
+- The page's tests run in Chromium against the real API with a scripted receiver. They check
+  that reading never starts a scan, that advanced controls are absent unless enabled, that
+  scans are attributed and stopping works, and that everything works with no outside network.
+- The combined image, on Docker Engine: `aetherrf sign-in` gave a link in the simulated
+  station and in one without a radio. The first showed simulated readings marked as such, the
+  second the fault and how to fix it.
+- Changing a running station from commit `1ed10b4` to this version, with its old `.env` plus
+  the network line, in simulation mode: the earlier observations were still there.
+- The receiver's tests read output recorded from Ubuntu's real `hackrf_info` and
+  `hackrf_sweep` 2026.01.3, which ran against a stand-in for `libhackrf`
+  ([how](tests/hackrf-tools/capture.sh)). That confirmed that `hackrf_sweep` exits with 0
+  after an unplugging, so the station does not trust the exit code.
+- The shipped image with its real tools and the same stand-in: both example duties recorded
+  observations, and the station remembered the board's serial.
+- The container without a radio: it says `device_not_found`, restarts by itself after
+  `kill -9` with its configuration, takes over an edited configuration with `task up`, and
+  refuses a wrong one without touching the running station.
+- `task up`, `status`, `down`, `demo`, `demo:down`, `station:backup`, `usb:check` (which
+  reported no board) and `image:check` on Docker Engine.
 
-Tests were committed before the code (`dc85ecc`). No test from work package 1 changed;
-one was added next to them in `b_history_test.go`. Two mistakes in the new tests were
-fixed while implementing: a wait in `TestAdmin_RetentionLatestChangeWins` ended 20 minutes
-after the cleanup it measures, and one YAML value in `network_test.go` lacked quotes.
+### Changes to tests
+
+Tests were committed before the code, and no test from work package 1 or 2 changed. These
+new ones were corrected after they were first committed:
+
+- The scripted receiver's board was set without a lock, which the race detector caught. It
+  now goes through `testkit.Receiver.Connect`. The assertions are the same.
+- In the recipe tests, the scripted receiver's speed is now set before the station starts,
+  also because of a race. A helper no longer returns an unclosed response.
+- A page test expected 400 bins. The right number is 404, because `hackrf_sweep` rounds bins.
+- The page test for agents now waits until the receiver is idle before it slows it down, and
+  its clients have names that the station accepts.
+- The test of a custom recipe expected exactly one observation, but the schedule also adds
+  its own. It now looks for the one from that recipe.
 
 ## Not verified
 
-- **No HackRF was attached to any machine used here**, and the shipped binary still has no
-  receiver. The scans in the tests use a scripted one.
-- Docker was not running here. `compose.network.yaml` was only checked with
-  `docker compose config`, and the `access:` tasks were not run.
-- TLS on the network port has no automated test. By hand it served HTTPS with a
-  self-signed certificate and refused plain HTTP.
-- The systemd unit was not run as a service.
+- **Whether the measurements are right.** No spectrum from the radio has been looked at yet.
+- **Faults on a real board:** unplugging, replugging, a busy board, a different board.
+- **Restarting** Rancher Desktop, WSL or Windows with the board attached.
+- **The web page on Rancher Desktop**, or on any station with a radio.
+- Browsers other than Chromium.
+- `task usb:check` with a board: its output was not sent.
+- The ARM64 image, TLS on the network port in an automated test, and the systemd unit.
+
+## Still to try with a radio
+
+1. Compare `fm_baseline` with a strong local FM station: the peak should be at its frequency.
+2. Unplug during a scan. Expect one `receiver.fault` and a `hardware_fault` gap. Plug it in
+   and attach it again. Expect `receiver.recovered`.
+3. Restart Rancher Desktop with the board attached. The station should come back by itself.
+
+Keep the amplifier and the bias-tee off unless you know what is on the antenna port.
 
 ## Open edge cases
 
-New in work package 2:
+New in work package 4:
 
-- A follow-up names its parent job, but nothing limits how deep a chain goes. The grant's
-  budget is the only bound until work package 5 (scenario J).
+- Stopping a scan throws away its partial reading. A partial sweep is not evidence.
+- For a sweep, the page shows sample rate and filter as fixed, because `hackrf_sweep` fixes
+  them. The number of sweeps comes from the recipe.
+- A sign-in link is an owner credential. It works until it is revoked under Settings.
+- Agent connections and stored interpretations are not there yet. The page says so.
+- A `.env` or `config/station.yaml` from before this package keeps working, but the first
+  does not open the port and the second lacks the new recipes. See [the page](docs/UI.md).
+
+New in work package 3:
+
+- The station does not know which antenna is connected, so a diff cannot warn about it.
+- `hackrf_sweep` neither reads gains back nor reports a failure to set them.
+  `applied_gains` is what was passed to it.
+- Levels are relative dB, not calibrated dBm.
+- A container cannot start while `/dev/bus/usb` does not exist, which can happen after a
+  WSL restart with nothing attached. `task up` creates it.
+- The image contains the station's configuration, so do not publish an image you built.
+
+From earlier packages:
+
+- A follow-up names its parent job, but nothing limits how deep a chain goes until work
+  package 5 (scenario J).
 - A client with `manage` can shorten retention, which deletes evidence at the next cleanup.
-  The change is an event with the client's ID, but the evidence is gone.
 - A client enrolled with a level gets the profiles of that moment, not later ones.
-- A standalone client has no job budget. It can fill the journal with requests, up to 16
-  waiting at a time. Only the owner can enroll one.
-- Time under an emergency stop reads as `idle` in coverage. The `station.held` and
-  `station.released` events say why.
-- If the clock is set forward, grants and waiting jobs can end early. They never last longer.
-- A renewed TLS certificate is read only at restart.
+- A standalone client has no job budget, only a limit of 16 waiting jobs.
+- Time under an emergency stop reads as `idle`. The `station.held` events say why.
+- If the clock is set forward, grants and waiting jobs can end early, and retention can
+  remove real history.
+- Time spent in simulation mode is `station_offline` in the live journal.
+- `/v1/coverage` accepts at most 7 days.
 
-From work package 1:
+## Next
 
-- Time that the station spent in simulation mode shows as `station_offline` in the live
-  journal. That is true of live observing, but it does not say why.
-- A clock that jumps far into the future makes retention remove real history.
-- `/v1/coverage` accepts at most 7 days. The UI timeline may need a summarized form.
-- The contract has two fault states where the spec's UI has one amber state.
-- `hackrf_sweep` fixes sample rate and filter bandwidth, so those controls apply only to
-  `narrowband_iq`.
-
-## Next: work package 3
-
-The receiver: [hardware adapter](docs/specs/HARDWARE_ADAPTER.md).
-
-- Choose the adapter in `serve` in `cmd/aetherrf/main.go`.
-- Its `Classes` decide whether scans are accepted or `declined`.
-- `Observe` must end its process when the context ends. The station waits 5 s, then calls
-  the receiver `unresponsive`, and starts nothing until it returns. Whatever it returns
-  after a stop is ignored.
-- `Request.Profile` already includes overrides. Report the gains that were applied.
-- Build the [pre-flight checks](docs/specs/HARDWARE_ADAPTER.md#pre-flight-checks-wp3), the
-  simulation receiver and the diff (`later("WP3")` in `internal/api/api.go`).
-- Prove `task usb:check`, unplugging and replugging on real hardware, on Linux and WSL.
-- The board's firmware must be 2021.03.1 or newer before any sweep can work.
-
-## For work package 4
-
-- A browser needs the network port and an `owner` or narrower credential.
-- Offer the permission levels from `GET /v1/capabilities` as one choice.
-- The app must be complete with [no agent connection](docs/specs/CONNECTIONS.md).
-
-## For work package 5
-
-- Connections are optional and go beyond Mycelis: [the target](docs/specs/CONNECTIONS.md).
+Work package 5, [optional connections](docs/specs/CONNECTIONS.md) to agent systems and
+self-hosted models, which go beyond Mycelis. It also brings stored interpretations and the
+follow-up limit of scenario J.

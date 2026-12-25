@@ -21,6 +21,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/station"
 )
 
@@ -29,6 +30,8 @@ type World struct {
 	T   testing.TB
 	Cfg config.Config
 	Rx  *Receiver
+	// Other replaces Rx, for tests of a real receiver.
+	Other receiver.Receiver
 
 	skew   atomic.Int64 // Nanoseconds; the station reads it while a test steps it.
 	st     *station.Station
@@ -77,8 +80,12 @@ func (w *World) StepClock(d time.Duration) { synctest.Wait(); w.skew.Add(int64(d
 
 // Open opens the station without running it.
 func (w *World) Open() (*station.Station, error) {
+	var rx receiver.Receiver = w.Rx
+	if w.Other != nil {
+		rx = w.Other
+	}
 	return station.Open(context.Background(), station.Options{
-		Config: w.Cfg, Receiver: w.Rx, Version: "test", Now: w.Now,
+		Config: w.Cfg, Receiver: rx, Version: "test", Now: w.Now,
 		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 	})
 }

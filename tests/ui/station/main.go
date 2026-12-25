@@ -1,0 +1,164 @@
+// Command station is a whole AetherRF station for the browser tests: the real daemon with
+// a scripted receiver and a made-up past, in a directory that is thrown away. Nothing it
+// shows was ever measured, and its serial number says so.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"flag"
+	"fmt"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/daemon"
+	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/station"
+	"github.com/lithix-src/aetherrf/internal/testkit"
+)
+
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "station:", err)
+		os.Exit(1)
+	}
+}
+
+func sweep(id, title string, startMHz, stopMHz, bin int64, sweeps int) profile.Profile {
+	return profile.Profile{
+		ID: id, Title: title, Class: profile.SpectrumSweep, MaxDuration: 30 * time.Second,
+		Sweep: &profile.Sweep{
+			StartHz: startMHz * 1e6, StopHz: stopMHz * 1e6, BinWidthHz: bin, Sweeps: sweeps,
+			Gains: profile.Gains{LNAGainDB: profile.DefaultLNAGainDB, VGAGainDB: profile.DefaultVGAGainDB},
+		},
+	}
+}
+
+func run() error {
+	mode := flag.String("mode", "hackrf", "hackrf or simulation")
+	empty := flag.Bool("empty", false, "start without a past")
+	flag.Parse()
+	dir, err := os.MkdirTemp("", "aetherrf-ui-")
+	if err != nil {
+		return err
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	addr, err := freeAddress()
+	if err != nil {
+		return err
+	}
+	day := 24 * time.Hour
+	cfg := config.Config{
+		StationID: "test-station", Mode: evidence.Mode(*mode), DataDir: dir, Socket: filepath.Join(dir, "s.sock"),
+		LogLevel: "error", Heartbeat: 5 * time.Second, Network: config.Network{Listen: addr},
+		Retention: config.Retention{Spectra: 90 * day, Observations: 365 * day, Events: 90 * day, Interval: time.Hour},
+		Profiles: []profile.Profile{
+			sweep("fm_baseline", "FM baseline", 88, 108, 100_000, 1),
+			sweep("local_sensors_433", "433 MHz local sensors", 430, 440, 50_000, 1),
+			sweep("focused_check", "Focused anomaly check", 97, 100, 25_000, 10),
+		},
+		Duties: []config.Duty{
+			{ID: "fm", ProfileID: "fm_baseline", Cadence: 5 * time.Minute},
+			{ID: "sensors", ProfileID: "local_sensors_433", Cadence: 15 * time.Minute},
+		},
+	}
+	if !*empty {
+		if err := seed(cfg); err != nil {
+			return fmt.Errorf("seed: %w", err)
+		}
+	}
+	rx := &testkit.Receiver{AsMode: cfg.Mode, Now: time.Now, Took: 300 * time.Millisecond}
+	heal(rx, 300*time.Millisecond)
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	done := make(chan error, 1)
+	go func() {
+		done <- daemon.Run(ctx, station.Options{Config: cfg, Receiver: rx, Version: "test", Logger: slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError}))})
+	}()
+	token, err := enroll(cfg.Socket)
+	if err != nil {
+		return err
+	}
+	control, err := new(net.ListenConfig).Listen(context.Background(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		return err
+	}
+	go func() { _ = http.Serve(control, controls(rx)) }() //nolint:gosec // Local and short-lived.
+	if err := json.NewEncoder(os.Stdout).Encode(map[string]string{
+		"url": "http://" + addr, "control": "http://" + control.Addr().String(), "token": token,
+	}); err != nil {
+		return err
+	}
+	return <-done
+}
+
+// controls lets a test break, heal and slow down the receiver.
+func controls(rx *testkit.Receiver) http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /fail/{reason}", func(_ http.ResponseWriter, r *http.Request) {
+		reason, kind := r.PathValue("reason"), evidence.HardwareFault
+		if strings.Contains(reason, "missing") || strings.Contains(reason, "unavailable") {
+			kind = evidence.ReceiverUnavailable
+		}
+		rx.Fail(kind, reason)
+	})
+	mux.HandleFunc("POST /heal/{ms}", func(w http.ResponseWriter, r *http.Request) {
+		ms, err := strconv.Atoi(r.PathValue("ms"))
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		heal(rx, time.Duration(ms)*time.Millisecond)
+	})
+	return mux
+}
+
+func freeAddress() (string, error) {
+	ln, err := new(net.ListenConfig).Listen(context.Background(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		return "", err
+	}
+	return ln.Addr().String(), ln.Close()
+}
+
+// enroll waits for the station's socket and creates an owner's login, as sign-in does.
+func enroll(socket string) (string, error) {
+	c := &http.Client{Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return new(net.Dialer).DialContext(ctx, "unix", socket)
+	}}}
+	var last error
+	for range 200 {
+		req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, "http://localhost/v1/admin/clients", strings.NewReader(`{"name":"test-browser","kind":"owner"}`))
+		if err != nil {
+			return "", err
+		}
+		resp, err := c.Do(req)
+		if last = err; err != nil {
+			time.Sleep(50 * time.Millisecond)
+			continue
+		}
+		defer func() { _ = resp.Body.Close() }()
+		raw, err := io.ReadAll(resp.Body)
+		if err != nil {
+			return "", err
+		}
+		var out struct{ Secret string }
+		if err := json.Unmarshal(raw, &out); err != nil || out.Secret == "" {
+			return "", fmt.Errorf("enroll answered %s: %s", resp.Status, raw)
+		}
+		return out.Secret, nil
+	}
+	return "", last
+}

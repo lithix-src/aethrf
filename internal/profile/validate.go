@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
+	"time"
 )
 
 // HackRF One and contract limits for spectrum_sweep.
@@ -79,13 +81,29 @@ func (g Gains) Validate() []error {
 	return errs
 }
 
+// Listed is a profile in the form of the contract's Profile schema.
+type Listed struct {
+	ID          string  `json:"id"`
+	Title       string  `json:"title,omitempty"`
+	Class       Class   `json:"class"`
+	MaxDuration float64 `json:"max_duration_seconds"`
+	Sweep       *Sweep  `json:"spectrum_sweep,omitempty"`
+}
+
+// Listed returns the profile as the contract shows it.
+func (p Profile) Listed() Listed {
+	return Listed{p.ID, p.Title, p.Class, p.MaxDuration.Seconds(), p.Sweep}
+}
+
 // MarshalJSON writes the contract's Profile schema.
-func (p Profile) MarshalJSON() ([]byte, error) {
-	return json.Marshal(struct {
-		ID          string  `json:"id"`
-		Title       string  `json:"title,omitempty"`
-		Class       Class   `json:"class"`
-		MaxDuration float64 `json:"max_duration_seconds"`
-		Sweep       *Sweep  `json:"spectrum_sweep,omitempty"`
-	}{p.ID, p.Title, p.Class, p.MaxDuration.Seconds(), p.Sweep})
+func (p Profile) MarshalJSON() ([]byte, error) { return json.Marshal(p.Listed()) }
+
+// UnmarshalJSON reads what MarshalJSON wrote. It does not validate.
+func (p *Profile) UnmarshalJSON(raw []byte) error {
+	var l Listed
+	if err := json.Unmarshal(raw, &l); err != nil {
+		return err
+	}
+	*p = Profile{l.ID, l.Title, l.Class, time.Duration(math.Round(l.MaxDuration*1000)) * time.Millisecond, l.Sweep}
+	return nil
 }

@@ -6,8 +6,10 @@ includes:
   access: ./taskfiles/access.yml
   code: ./taskfiles/code.yml
   config: ./taskfiles/config.yml
+  demo: ./taskfiles/demo.yml
   image: ./taskfiles/image.yml
   station: ./taskfiles/station.yml
+  ui: ./taskfiles/ui.yml
   usb: ./taskfiles/usb.yml
 
 vars:
@@ -22,6 +24,14 @@ tasks:
   up:
     desc: Build the image if needed and start the station
     cmd: { task: station:up }
+
+  ui:
+    desc: Print the link that opens the web page
+    cmd: { task: "ui:sign-in" }
+
+  demo:
+    desc: Try AetherRF without a radio, with simulated data
+    cmd: { task: demo:up }
 
   down:
     desc: Stop the station; its journal stays

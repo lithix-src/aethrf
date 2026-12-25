@@ -11,10 +11,14 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/daemon"
+	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/receiver"
+	"github.com/lithix-src/aetherrf/internal/receiver/hackrf"
+	"github.com/lithix-src/aetherrf/internal/receiver/simulated"
 	"github.com/lithix-src/aetherrf/internal/station"
 )
 
@@ -29,6 +33,8 @@ Commands:
   version       print the version
 
 Commands for the owner, through the running station's local socket:
+  sign-in       [--url URL]
+                print a link that opens the web page, signed in as the owner
   status        how the station is
   health        exit 0 if the station answers (for health checks)
   clients       list everyone who can log in over the network
@@ -65,6 +71,10 @@ func run(args []string, out io.Writer) error {
 	}
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	path := flags.String("config", defaultConfig(), "configuration file")
+	page := new(string)
+	if command == "sign-in" {
+		page = flags.String("url", defaultPage(), "address of the web page, if not this computer")
+	}
 	call, isCall := ownerCalls[command]
 	var prepare func(args []string) (request, error)
 	if isCall {
@@ -95,6 +105,8 @@ func run(args []string, out io.Writer) error {
 		return ask(cfg.Socket, req, out)
 	}
 	switch command {
+	case "sign-in":
+		return signIn(cfg, *page, out)
 	case "serve":
 		return serve(cfg)
 	case "check-config":
@@ -120,8 +132,13 @@ func serve(cfg config.Config) error {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	// WP3 chooses the hackrf_sweep or simulation adapter here.
-	return daemon.Run(ctx, station.Options{
-		Config: cfg, Version: version, Logger: log, Receiver: receiver.Unavailable{StationMode: cfg.Mode},
-	})
+	return daemon.Run(ctx, station.Options{Config: cfg, Version: version, Logger: log, Receiver: receiverFor(cfg.Mode)})
+}
+
+// receiverFor returns the one receiver for a mode. There is no fallback between them.
+func receiverFor(m evidence.Mode) receiver.Receiver {
+	if m == evidence.ModeSimulation {
+		return simulated.New(time.Now)
+	}
+	return hackrf.New(hackrf.Options{})
 }

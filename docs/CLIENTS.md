@@ -6,11 +6,13 @@ How a program, an agent or a person on another machine talks to the station. Bac
 
 ## 1. Open the port
 
-The station listens on no network port until you say so. The owner's socket always works.
+A station without a `.env` or a `network` setting listens on no port. The `.env` that
+`task up` creates opens one for this computer only, because the [web page](UI.md) needs it.
+The owner's socket always works.
 
 | Setup | Do this |
 | --- | --- |
-| Docker, programs on the same host | Add `COMPOSE_FILE=compose.yaml:compose.network.yaml` to `.env`, then `task up`. The API is on `http://127.0.0.1:8437` |
+| Docker, programs on the same host | Nothing if `task up` made your `.env`. Otherwise add `COMPOSE_FILE=compose.yaml:compose.network.yaml` to `.env`, then `task up`. The API is on `http://127.0.0.1:8437` |
 | Without Docker, same host | Set `network.listen: 127.0.0.1:8437` in the config |
 | From another machine | An SSH tunnel to either of the above: `ssh -L 8437:127.0.0.1:8437 station-host`. Or [TLS](CONFIGURATION.md#network) |
 
@@ -28,7 +30,7 @@ Without Docker, the same options go to `aetherrf enroll`.
 | --- | --- | --- |
 | `broker` | A system that runs agents. Mycelis is one example | Mint grants up to its own scopes and profiles. Not submit jobs itself |
 | `standalone` | One program | Use its scopes and profiles directly |
-| `owner` | You, over the network, for example from the web UI | Everything except enrolling another owner. Takes no scopes or profiles |
+| `owner` | You, over the network. `task ui` makes one for your browser | Everything except enrolling another owner. Takes no scopes or profiles |
 
 How much it may do is a level: `read`, `operate` (also request scans), `manage` (also run
 the station's schedule and retention, and see what everyone did) or `full` (also change
@@ -42,7 +44,7 @@ Instead of a level you can pick single scopes with `--scopes`:
 | `cancel` | Cancel its own jobs |
 | `override_rf_params` | Change gains or bin width for one job, if the station's [policy](CONFIGURATION.md#policy) allows that too |
 | `audit` | See everything everyone did, plus settings and clients. No secrets |
-| `manage` | Change standing duties and retention. Give it only to a system you trust to run the station: it can delete old evidence by shortening retention |
+| `manage` | Change standing duties, custom recipes, retention and the page's settings. Give it only to a system you trust to run the station: it can delete old evidence by shortening retention |
 
 `audit` and `manage` cannot be passed on in a grant. To let a trusted agent system run the
 station for you:
@@ -51,7 +53,7 @@ station for you:
 task access:enroll -- --name soma --kind broker --level full
 ```
 
-`task access:list` shows every client. `task access:revoke -- cli_…` ends one at once,
+The web page does the same under Settings, Access & agents. `task access:list` shows every client. `task access:revoke -- cli_…` ends one at once,
 with its grants and its work.
 
 ## 3. Mint a grant (brokers only)

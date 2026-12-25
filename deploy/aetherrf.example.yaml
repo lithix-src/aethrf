@@ -20,6 +20,9 @@ retention:
 policy:
   allow_manual_overrides: false # true lets clients with override_rf_params change gains
 
+ui:
+  advanced_rf_controls: false # true shows manual tuning in the web page, for one-off scans
+
 profiles:
   - id: fm_baseline
     title: FM broadcast baseline
@@ -43,6 +46,40 @@ profiles:
       stop_hz: 2_500_000_000
       bin_width_hz: 100_000
 
+  - id: local_sensors_433
+    title: 433 MHz local sensors
+    class: spectrum_sweep
+    max_duration: 30s
+    spectrum_sweep:
+      start_hz: 430_000_000
+      stop_hz: 440_000_000
+      bin_width_hz: 50_000
+
+  # Shows that ships transmit, not which ones: decoding AIS is not built yet.
+  - id: maritime_ais_band
+    title: Puget Sound maritime AIS
+    class: spectrum_sweep
+    max_duration: 30s
+    spectrum_sweep:
+      start_hz: 161_000_000
+      stop_hz: 163_000_000
+      bin_width_hz: 25_000
+      sweeps: 20
+
+  # A closer look at part of the FM band. Runs only when someone asks. Change the range to
+  # the one you want to check.
+  - id: focused_check
+    title: Focused anomaly check
+    class: spectrum_sweep
+    max_duration: 30s
+    spectrum_sweep:
+      start_hz: 97_000_000
+      stop_hz: 100_000_000
+      bin_width_hz: 25_000
+      sweeps: 10
+
 duties:
   - { id: fm, profile: fm_baseline, cadence: 5m }
   - { id: ism, profile: ism_2g4, cadence: 5m }
+  - { id: sensors, profile: local_sensors_433, cadence: 15m }
+  - { id: ais, profile: maritime_ais_band, cadence: 15m }

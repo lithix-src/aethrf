@@ -20,14 +20,6 @@ func clientJSON(c journal.Client) object {
 	return o
 }
 
-func (s *Server) everyProfile() *[]string {
-	ids := []string{}
-	for _, p := range s.cfg.Profiles {
-		ids = append(ids, p.ID)
-	}
-	return &ids
-}
-
 // configuration shows the settings that no other operation does. Secrets and file paths
 // are left out by listing what is shown, not what is hidden.
 func (s *Server) configuration(r *http.Request) (any, error) {
@@ -41,6 +33,7 @@ func (s *Server) configuration(r *http.Request) (any, error) {
 		"station_id": s.cfg.StationID, "mode": s.cfg.Mode, "log_level": s.cfg.LogLevel,
 		"heartbeat_seconds": s.cfg.Heartbeat.Seconds(), "retention_interval_seconds": s.cfg.Retention.Interval.Seconds(),
 		"network": network, "policy": object{"allow_manual_overrides": s.cfg.Policy.AllowManualOverrides},
+		"ui": uiJSON(s.source.Live().UI),
 	}, nil
 }
 
@@ -80,7 +73,8 @@ func (o operations) enroll(r *http.Request, p authority.Principal) (any, error) 
 		c.Scopes, known = authority.LevelScopes(*b.Level)
 		f.check(known, "there is no level %q", *b.Level)
 		if b.Profiles == nil {
-			b.Profiles = o.everyProfile()
+			every := o.everyProfile()
+			b.Profiles = &every
 		}
 		c.Profiles = f.profiles(b.Profiles)
 	case authority.Owner:

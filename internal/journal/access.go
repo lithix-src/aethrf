@@ -58,6 +58,11 @@ func (r *Reader) Clients(ctx context.Context) ([]Client, error) {
 	return out, err
 }
 
+// Client returns one client.
+func (r *Reader) Client(ctx context.Context, id string) (Client, error) {
+	return scanClient(r.db.QueryRowContext(ctx, `SELECT `+clientColumns+` FROM clients WHERE id = ?`, id))
+}
+
 // Enroll stores a client and the hash of its secret, and returns it with its ID.
 func (j *Journal) Enroll(ctx context.Context, now time.Time, c Client, hash []byte) (Client, error) {
 	c.ID = newID("cli")

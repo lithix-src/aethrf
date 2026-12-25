@@ -1,0 +1,76 @@
+package journal
+
+import (
+	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/profile"
+)
+
+const (
+	keyExpectedSerial   = "expected_serial"
+	keyHardwareDefaults = "hardware_defaults"
+)
+
+const setMetaSQL = `INSERT INTO station_meta (key, value) VALUES (?, ?) ON CONFLICT DO UPDATE SET value = excluded.value`
+
+// text returns a value from station_meta, or "" if it was never set.
+func text(ctx context.Context, q rowQuerier, key string) (string, error) {
+	var v string
+	err := q.QueryRowContext(ctx, `SELECT value FROM station_meta WHERE key = ?`, key).Scan(&v)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	return v, err
+}
+
+// ExpectedSerial returns the only receiver this station accepts, or "" if none has worked
+// yet.
+func (r *Reader) ExpectedSerial(ctx context.Context) (string, error) {
+	return text(ctx, r.db, keyExpectedSerial)
+}
+
+// ExpectSerial makes a receiver the only one that is accepted. by is nobody if the station
+// decided so itself, because it was the first that worked.
+func (j *Journal) ExpectSerial(ctx context.Context, now time.Time, by authority.Attribution, serial string) error {
+	return j.write(ctx, now, func(w writer) error {
+		old, err := text(ctx, w.tx, keyExpectedSerial)
+		if err != nil || old == serial {
+			return err
+		}
+		if err := w.exec(setMetaSQL, keyExpectedSerial, serial); err != nil {
+			return err
+		}
+		data := map[string]any{"expected_serial": serial}
+		if old != "" {
+			data["previous_serial"] = old
+		}
+		return w.event("receiver.expected_changed", ref{who: by}, data)
+	})
+}
+
+// HardwareDefaults returns the gains that new profiles start with.
+func (r *Reader) HardwareDefaults(ctx context.Context) (profile.Gains, error) {
+	g := profile.Gains{LNAGainDB: profile.DefaultLNAGainDB, VGAGainDB: profile.DefaultVGAGainDB}
+	raw, err := text(ctx, r.db, keyHardwareDefaults)
+	if err != nil || raw == "" {
+		return g, err
+	}
+	return g, json.Unmarshal([]byte(raw), &g)
+}
+
+// SetHardwareDefaults changes the gains that new profiles start with.
+func (j *Journal) SetHardwareDefaults(ctx context.Context, now time.Time, by authority.Attribution, g profile.Gains) error {
+	return j.write(ctx, now, func(w writer) error {
+		if err := w.exec(setMetaSQL, keyHardwareDefaults, marshal(g)); err != nil {
+			return err
+		}
+		return w.event("hardware_defaults.changed", ref{who: by}, map[string]any{
+			"lna_gain_db": g.LNAGainDB, "vga_gain_db": g.VGAGainDB, "amp_enabled": g.AmpEnabled, "bias_tee_enabled": g.BiasTeeEnabled,
+		})
+	})
+}

@@ -117,8 +117,7 @@ func (w *where) String() string {
 	return " WHERE " + strings.Join(w.conds, " AND ")
 }
 
-// Observations lists observations, newest first, and whether there are more.
-func (r *Reader) Observations(ctx context.Context, f ObservationFilter, p Page) ([]Observation, bool, error) {
+func (f ObservationFilter) where(p Page) where {
 	var w where
 	if f.From != nil {
 		w.add("ended_at > ?", f.From.UnixMilli())
@@ -135,6 +134,12 @@ func (r *Reader) Observations(ctx context.Context, f ObservationFilter, p Page) 
 	if p.Before != nil {
 		w.add("(started_at, seq) < (?, ?)", p.Before.Time, p.Before.Seq)
 	}
+	return w
+}
+
+// Observations lists observations, newest first, and whether there are more.
+func (r *Reader) Observations(ctx context.Context, f ObservationFilter, p Page) ([]Observation, bool, error) {
+	w := f.where(p)
 	return list(ctx, r.db, `SELECT `+observationColumns+` FROM observations`+w.String()+` ORDER BY started_at DESC, seq DESC LIMIT ?`,
 		w.args, p.Limit, func(rows *sql.Rows) (Observation, error) { return scanObservation(rows) })
 }

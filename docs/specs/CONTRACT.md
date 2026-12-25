@@ -89,8 +89,40 @@ Encoding `q8_linear_v1`: one byte per bin, `power_db = offset_db + scale_db * co
 for codes 0 to 254. Code 255 means no data for that bin. Power is relative dB as
 reported by the receiver, not calibrated dBm.
 
-`config_source` is `profile_default` or `manual_override`. A diff between different
-gain tuples must carry a `gain_mismatch` warning.
+`config_source` is `profile_default` or `manual_override`.
+
+`applied_gains` is what the station set. The HackRF tools do not read gains back, so a
+client may call these values applied, but not confirmed by the hardware. The bin width that
+was applied is the spectrum's own `bin_width_hz`, which differs a little from the one in
+the profile, because the tool rounds it.
+
+An observation of several sweeps stores the mean power of each bin.
+
+`GET /v1/spectra` returns many spectra of one profile in one call, for a waterfall.
+
+## Diffs
+
+`GET /v1/observations/{id}/diff` is the observation minus the baseline, in dB, over the
+frequencies that both cover. If the bin widths differ, the power of the narrower bins is
+added up on the wider grid. Nothing is interpolated: a bin without data on either side is
+`null`. Without common frequencies the answer is `409 invalid_state`.
+
+| Warning | The two differ in |
+| --- | --- |
+| `gain_mismatch` | The gain tuple. Levels are not directly comparable |
+| `bin_width_mismatch` | Bin width. Peaks and noise floors are not directly comparable |
+| `range_mismatch` | Frequency range. Only the common part is compared |
+| `config_source_mismatch` | One used the profile's settings and the other an override |
+| `receiver_mismatch` | The HackRF that measured them |
+
+The station does not know which antenna was connected, so it cannot warn about that.
+
+## Estimates
+
+`GET /v1/profiles/{id}/estimate` says what one scan would cost if it started now: time,
+storage, and by how much it would delay the next duty. It reads the profile, the schedule
+and past runs, and never the receiver. `duration_basis` is `measured` when the last finished
+run with the same settings supplied the time, and `modelled` when there was none.
 
 Lists are newest first. `next_page_token` is absent on the last page.
 
@@ -126,8 +158,12 @@ a cursor point at a different event.
 | `client.enrolled`, `client.revoked` | | `name`, `kind` |
 | `station.held`, `station.released` | Emergency stop, and its release | |
 | `retention.changed` | The owner changed the policy | the policy |
+| `recipe.saved`, `recipe.removed` | A custom recipe changed | `profile_id` |
+| `ui.changed` | The page's settings changed | `advanced_rf_controls` |
 | `receiver.fault` | A fault began or changed, not each retry | `state`, `reason`, `detail` |
 | `receiver.recovered` | First success after a fault | `hardware_serial` |
+| `receiver.expected_changed` | A HackRF was accepted as the station's own | `expected_serial`, `previous_serial` if there was one |
+| `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
 | `retention.pruned` | Retention removed records | counts per kind |
 
 A successful commissioned job has no event of its own: `observation.recorded` names it.
@@ -137,7 +173,8 @@ An event about a commissioned job, a grant or a client carries `client_id`, `gra
 the evidence and station events without these fields, and do not get its `job.*`,
 `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
-`duty.*`, `retention.changed`, `station.held` and `station.released` carry the `client_id`
+`duty.*`, `recipe.*`, `ui.changed`, `retention.changed`, `hardware_defaults.changed`, `receiver.expected_changed`,
+`station.held` and `station.released` carry the `client_id`
 of whoever caused them over the API, or `owner` for the local socket. A `duty.*` event
 without one came from the config file. A client with `audit` sees every event in full.
 
@@ -186,6 +223,16 @@ running job silently.
 | `cancel_requested` | `cancelled` | Someone who may cancel it did |
 | `grant_revoked`, `client_revoked`, `grant_expired` | `cancelled` | The permission behind it ended |
 | `profile_unavailable`, `override_not_allowed` | `cancelled` | The config changed while it waited |
+
+## Recipes
+
+`GET /v1/profiles` lists every recipe with its `source`: `config` or `api`. An `admin`
+operation saves and deletes the `api` ones. A recipe that a standing duty or a waiting job
+uses cannot change: `409 invalid_state`. Save it under another ID. So a baseline never
+changes silently, and an accepted job runs what was accepted.
+
+`GET /v1/me` tells a caller its own kind, scopes, recipes and attribution.
+`ui` in the configuration only shows and hides controls. The station enforces `policy`.
 
 ## Emergency stop
 

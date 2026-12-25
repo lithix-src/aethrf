@@ -1,7 +1,7 @@
 # Agent connections
 
-**Planned, not built.** Work package 5 builds the connections, and work package 4 the part
-of the UI that works without any. Back to the [README](../../README.md).
+**Planned, not built.** Work package 5 builds the connections. The [web page](../UI.md)
+works without any and shows them as off and not available yet. Back to the [README](../../README.md).
 
 ## What is true today
 
@@ -42,7 +42,7 @@ The levels already exist: they are the [permission levels](AUTH_MATRIX.md#permis
 that clients are enrolled with today. The UI should offer them as one choice, with single
 scopes behind it.
 
- vLLM, Ollama and LM Studio all document an
+vLLM, Ollama and LM Studio all document an
 OpenAI-compatible API, so one adapter should be able to serve all three.
 
 ## Rules the design must keep

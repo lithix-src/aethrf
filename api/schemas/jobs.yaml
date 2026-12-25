@@ -123,3 +123,19 @@ EnrolledClient:
       required: [secret]
       properties:
         secret: { type: string }
+
+Me:
+  type: object
+  additionalProperties: false
+  required: [kind, client_id, local, scopes, profiles]
+  properties:
+    kind: { type: string, enum: [owner, broker, standalone, agent] }
+    client_id: { type: string, description: owner for the local socket }
+    name: { $ref: "./common.yaml#/Slug", description: Absent for the local socket and for agents }
+    local: { type: boolean, description: True only on the local socket }
+    scopes: { type: array, items: { $ref: "#/ClientScope" }, description: All of them for an owner }
+    profiles: { type: array, items: { $ref: "./common.yaml#/Slug" }, description: All of them for an owner }
+    grant_id: { type: string }
+    agent_id: { type: string }
+    team_id: { type: string }
+    run_id: { type: string }

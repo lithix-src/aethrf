@@ -40,15 +40,17 @@ type Station struct {
 	api     *api.Server
 	// Other goroutines change the station only by sending a command to Run.
 	commands chan func(disk context.Context)
-	done     chan struct{} // Closed when Run returns.
-	profiles map[string]profile.Profile
+	done     chan struct{}              // Closed when Run returns.
+	profiles map[string]profile.Profile // The config's and the custom ones.
 
 	// Owned by the Run goroutine.
 	duties       []*duty
-	queue        []journal.Queued // As it is in the journal; see reload.
-	stale        bool             // The last reload failed. Try again soon.
+	recipes      []profile.Profile // Custom ones, sorted by ID.
+	queue        []journal.Queued  // As it is in the journal; see reload.
+	stale        bool              // The last reload failed. Try again soon.
 	held         bool
 	keep         config.Retention
+	expected     string // The only receiver that is accepted. Empty until one has worked.
 	flight       *flight
 	results      chan result
 	lastWall     time.Time
@@ -75,6 +77,8 @@ type liveState struct {
 	evidenceErr, beatErr   error
 	heldSinceMS            int64
 	keep                   config.Retention
+	recipes                []profile.Profile
+	ui                     config.UI
 }
 
 // Open locks the data directory, opens the journal, and records how the previous
@@ -119,8 +123,8 @@ func (s *Station) begin(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("sync duties: %w", err)
 	}
-	for _, p := range s.opts.Config.Profiles {
-		s.profiles[p.ID] = p
+	if err := s.loadProfiles(ctx); err != nil {
+		return err
 	}
 	for _, d := range s.opts.Config.Duties {
 		p, ok := s.profiles[d.ProfileID]
@@ -143,6 +147,13 @@ func (s *Station) begin(ctx context.Context) error {
 		return fmt.Errorf("load retention: %w", err)
 	}
 	s.live.keep = s.keep
+	if s.live.ui, err = s.journal.Reader().UI(ctx, s.opts.Config.UI); err != nil {
+		return fmt.Errorf("load UI settings: %w", err)
+	}
+	if s.expected, err = s.journal.Reader().ExpectedSerial(ctx); err != nil {
+		return fmt.Errorf("load expected receiver: %w", err)
+	}
+	s.live.receiver.Expected = s.expected
 	s.offlineUntil, s.lastWall, s.lastMono = offlineUntil, now, time.Now()
 	s.live.receiver.State = "unknown"
 	s.newSession(now)
@@ -177,7 +188,7 @@ func (s *Station) Live() api.Live {
 	l := api.Live{
 		NowMS: s.wall().UnixMilli(), SessionID: s.live.session, StartedMS: s.live.startedMS,
 		HeartbeatMS: s.live.heartbeatMS, Receiver: s.live.receiver, Classes: s.opts.Receiver.Classes(),
-		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep,
+		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep, Recipes: s.live.recipes, UI: s.live.ui,
 	}
 	if err := errors.Join(s.live.evidenceErr, s.live.beatErr); err != nil {
 		l.JournalDetail = err.Error()

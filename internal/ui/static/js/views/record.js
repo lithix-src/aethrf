@@ -1,0 +1,94 @@
+// One observation: what was measured, how, for whom, and beside it what anyone made of it.
+import { h, swap } from '../lib/dom.js';
+import { change, clock, db, hertz, megahertz, plural, range, span, when, zone } from '../lib/format.js';
+import { get, Refused } from '../lib/api.js';
+import { hzOf, notable, spectrumOf, strongest } from '../lib/spectra.js';
+import { nextDuty, simulated, state } from '../lib/store.js';
+import { alarm, badge, button, card, facts, link, note, page, select } from '../parts/fields.js';
+import { spectrumChart } from '../parts/spectrum.js';
+import { origin } from './records.js';
+
+const warnings = {
+  gain_mismatch: 'Settings differ — peak values are not directly comparable.', config_source_mismatch: 'One of the two used manual settings.',
+  bin_width_mismatch: 'The bins differ in width. Narrow bins were added up to match the wider ones.', range_mismatch: 'They cover different ranges. Only the shared part is compared.',
+  receiver_mismatch: 'They came from different receivers.',
+};
+const onOff = (v) => (v ? 'on' : 'off');
+
+export async function render({ rest: [id] }) {
+  const o = await get(`/v1/observations/${id}`);
+  const earlier = { profile_id: o.profile.id, to: o.started_at, limit: 30 };
+  const [spectrum, by, before] = await Promise.all([spectrumOf(o), origin(o), get('/v1/observations', earlier)]);
+  const others = before.observations.filter((b) => b.id !== o.id);
+  const name = o.profile.title || o.profile.id;
+  const g = o.applied_gains;
+  const manual = o.config_source === 'manual_override';
+  let other = null;
+  let picked = spectrum && notable(spectrum);
+
+  const chart = spectrum && spectrumChart(() => ({
+    spectrum, picked, lines: [other && { spectrum: other, levels: other.levels, kind: 'other' }, { levels: spectrum.levels, kind: 'latest' }].filter(Boolean),
+  }), (p) => { if (!Number.isNaN(p.db)) { picked = p; chart.redraw(); } }, () => `Spectrum of ${name}`);
+  const comparison = h('div', {});
+
+  async function compare(baseline) {
+    other = null;
+    swap(comparison);
+    if (baseline) {
+      const b = others.find((x) => x.id === baseline);
+      try {
+        const [diff, base] = await Promise.all([get(`/v1/observations/${id}/diff`, { baseline_id: baseline }), spectrumOf(b)]);
+        other = base;
+        swap(comparison, h('div', { 'data-testid': 'comparison', class: 'stack' }, h('hr'), h('h3', {}, `Compared with ${when(b.started_at, true)}`),
+          diff.warnings.map((w) => note('', warnings[w] || w, 'warn', 'warn')), differences(diff)));
+      } catch (err) {
+        swap(comparison, alarm(err instanceof Refused && err.code === 'spectrum_expired' ? 'Its spectrum is older than the station keeps.' : err.message));
+      }
+    }
+    chart?.redraw();
+  }
+
+  const evidence = card({ class: '' }, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, 'Measured evidence'), badge('', range(o.profile.spectrum_sweep || {})), manual && badge('warn', 'Manual override'), simulated() && badge('simulated', 'Simulated')), h('span', { class: 'mono dim' }, `${when(o.started_at, true)} ${zone()}`)),
+    o.summary && h('div', { class: 'stats' }, h('div', {}, h('span', { class: 'soft' }, 'Strongest'), h('strong', { class: 'up' }, db(o.summary.peak_db))), h('div', {}, h('span', { class: 'soft' }, 'At'), h('strong', {}, `${megahertz(spectrum ? strongest(spectrum, 1)[0]?.hz || o.summary.peak_hz : o.summary.peak_hz)} MHz`)), h('div', {}, h('span', { class: 'soft' }, 'Background'), h('strong', {}, db(o.summary.median_db)))),
+    h('hr'), chart || note('Spectrum no longer stored', 'The station keeps full spectra for a shorter time than this summary.'),
+    chart && h('div', { class: 'under-chart' }, h('div', { class: 'keys' }, h('span', {}, h('i'), 'This reading'), h('span', {}, h('i', { class: 'other' }), 'Compared reading')), h('span', { class: 'dim small' }, 'Frequency (MHz)')),
+    h('hr'), others.length ? select('Compare with', [['', 'Nothing'], ...others.map((b) => [b.id, `${when(b.started_at, true)}${b.config_source === 'manual_override' ? ' · manual override' : ''}`])], '', compare) : h('p', { class: 'dim' }, 'There is no earlier reading of this recipe to compare with.'), comparison);
+
+  const said = card({ class: 'agent', 'data-testid': 'interpretation' }, h('header', {}, h('h2', {}, 'Agent interpretation'), badge('agent', 'Not evidence')),
+    h('p', { class: 'soft' }, 'No agent has commented on this observation. The station cannot store comments from agents yet. When it can, they will appear here, apart from the measurement and never mixed into it.'),
+    h('hr'), h('div', { class: 'setting' }, h('span', { class: 'soft' }, 'You decide if a closer look is worth the receiver’s time.'), link(`#/plan?hz=${picked?.hz || o.summary?.peak_hz || ''}`, 'Plan follow-up')));
+
+  const duty = nextDuty();
+  const steps = [[o.started_at, 'Observation started'], [o.ended_at, `Measured for ${span(Date.parse(o.ended_at) - Date.parse(o.started_at))}`], [o.recorded_at, 'Saved on this station']];
+  return {
+    el: h('div', {}, page(`Records / ${o.id}`, name, button('Export JSON', () => save(o), { mark: 'down' }), link('#/records', 'All records', '', 'records')),
+      h('div', { class: 'split' }, h('div', { class: 'stack' }, evidence, said), h('div', { class: 'stack' },
+        card({ 'data-testid': 'provenance' }, h('header', {}, h('h2', {}, 'Record details')), facts([
+          ['Requested by', by?.name || 'Another caller', by?.kind === 'agent' ? 'data' : ''], by?.detail && [{ duty: 'Duty', agent: 'Run' }[by.kind] || 'Login', by.detail],
+          ['Station', o.station_id], ['Receiver', h('span', { class: 'mono' }, o.hardware_serial)], ['Recipe', o.profile.id], ['Settings', manual ? 'Manual override' : 'As in the recipe', manual ? 'warn' : ''],
+          spectrum && ['Bins', `${plural(spectrum.levels.length, 'bin')} of ${hertz(spectrum.binHz)}`], ['Applied gain', `LNA ${g.lna_gain_db} dB, VGA ${g.vga_gain_db} dB`], ['Front-end amp', onOff(g.amp_enabled)], ['Antenna power', onOff(g.bias_tee_enabled)],
+        ]), h('p', { class: 'dim small' }, 'Applied means what the station set. A HackRF cannot report gains back. Levels are relative, not calibrated.')),
+        card({}, h('h2', {}, 'Timeline'), h('ul', { class: 'log' }, steps.map(([t, text]) => h('li', {}, h('span', { class: 'mono dim' }, clock(t, true)), h('div', {}, text))),
+          duty && !state.station.hold && h('li', {}, h('span', { class: 'mono dim' }, clock(duty.next_due_at, true)), h('div', { class: 'soft' }, `Next: standing duty ${duty.id}`))))))),
+  };
+
+  function differences(diff) {
+    const base = other;
+    const list = strongest(spectrum, 6).map((p) => {
+      const at = Math.floor((p.hz - diff.start_hz) / diff.bin_width_hz);
+      return { hz: p.hz, delta: diff.delta_db[at] };
+    }).filter((d) => d.delta !== undefined);
+    const all = diff.delta_db.map((v, i) => ({ v, hz: hzOf({ startHz: diff.start_hz, binHz: diff.bin_width_hz }, i) })).filter((d) => d.v !== null);
+    const most = all.reduce((a, b) => (Math.abs(b.v) > Math.abs(a.v) ? b : a), { v: 0, hz: 0 });
+    return [h('p', { class: 'soft' }, most.hz ? `Largest difference: ${change(most.v)} at ${megahertz(most.hz)} MHz. Positive means that this reading is stronger.` : 'No difference.'), !base && h('p', { class: 'dim small' }, 'The other spectrum cannot be drawn.'),
+      h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', { class: 'label' }, h('th', {}, 'Signal'), h('th', {}, 'Difference'))), h('tbody', {}, list.map((d) => h('tr', {}, h('td', {}, `${megahertz(d.hz)} MHz`), h('td', { class: 'mono' }, d.delta === null ? 'no data' : change(d.delta)))))))];
+  }
+}
+
+async function save(o) {
+  let spectrum = null;
+  if (o.spectrum_state === 'available') spectrum = await get(`/v1/observations/${o.id}/spectrum`).catch(() => null);
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ observation: o, spectrum }, null, 2)], { type: 'application/json' }));
+  h('a', { href: url, download: `${o.id}.json` }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/api"
+	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -36,7 +37,10 @@ func (s *Station) land(ctx context.Context, r result) {
 	f := s.flight
 	s.flight = nil
 	f.overdue.Stop()
-	s.update(func(l *liveState) { l.receiver.ActiveJobID = "" })
+	s.update(func(l *liveState) {
+		l.receiver.ActiveJobID, l.receiver.StopRequested = "", false
+		l.receiver.SweepsDone, l.receiver.SweepsTotal = 0, 0
+	})
 	if f.abandoned {
 		s.settledAt = time.Now().Add(receiverSettle)
 		s.log.Warn("receiver returned long after its deadline, result ignored", "job", f.jobID)
@@ -61,11 +65,21 @@ func (s *Station) land(ctx context.Context, r result) {
 		}
 		return
 	}
+	serial := r.evidence.HardwareSerial
+	if s.expected != "" && serial != s.expected {
+		// The receiver was asked for one board and used another.
+		s.fault(ctx, f, &evidence.Fault{
+			Kind: evidence.HardwareFault, Reason: evidence.ReasonIdentityMismatch, Found: serial,
+			Detail: fmt.Sprintf("this station uses receiver %s, but the evidence is from %s", s.expected, serial),
+		})
+		return
+	}
+	s.expectFirst(ctx, now, serial)
 	s.update(func(l *liveState) {
 		if l.receiver.State != "ok" {
 			l.receiver.SinceMS = r.evidence.StartedAt.UnixMilli()
 		}
-		l.receiver = api.Receiver{State: "ok", SinceMS: l.receiver.SinceMS, Serial: r.evidence.HardwareSerial}
+		l.receiver = api.Receiver{State: "ok", SinceMS: l.receiver.SinceMS, Serial: serial, Expected: s.expected}
 	})
 	err := s.journal.Record(ctx, now, s.opts.Config.StationID, f.jobID, f.dutyID, f.profile, f.source, r.evidence)
 	s.evidenceWritten(err)
@@ -74,6 +88,18 @@ func (s *Station) land(ctx context.Context, r result) {
 			s.log.Error("could not close the job either; the next one will", "job", f.jobID, "err", err)
 		}
 	}
+}
+
+// expectFirst makes the first receiver that works the station's own. Simulation has none.
+func (s *Station) expectFirst(ctx context.Context, now time.Time, serial string) {
+	if s.expected != "" || s.opts.Config.Mode != evidence.ModeHackRF {
+		return
+	}
+	if err := s.journal.ExpectSerial(ctx, now, authority.Attribution{}, serial); err != nil {
+		s.log.Error("could not remember the receiver, will try again next time", "err", err)
+		return
+	}
+	s.expected = serial
 }
 
 // giveUp fails an observation whose receiver ignored its deadline or a stop. The receiver still
@@ -97,7 +123,7 @@ func (s *Station) fault(ctx context.Context, f *flight, fault *evidence.Fault) {
 			s.log.Warn("receiver fault", "state", state, "reason", fault.Reason, "detail", fault.Detail)
 			r.SinceMS = f.started.UnixMilli()
 		}
-		r.State, r.Reason, r.Detail = state, fault.Reason, fault.Detail
+		r.State, r.Reason, r.Detail, r.Found = state, fault.Reason, fault.Detail, fault.Found
 	})
 	if err := s.journal.Fail(ctx, s.wall(), f.started, f.jobID, f.stopping != "", fault); err != nil {
 		s.evidenceWritten(fmt.Errorf("record fault: %w", err))

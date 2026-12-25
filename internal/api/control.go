@@ -27,6 +27,13 @@ type Control interface {
 	RetireDuty(ctx context.Context, p authority.Principal, dutyID string) error
 	// SetRetention changes how long records are kept, but not how often that is checked.
 	SetRetention(ctx context.Context, p authority.Principal, keep config.Retention) error
+	// PutProfile saves a custom recipe, unless something that must not change uses it.
+	PutProfile(ctx context.Context, p authority.Principal, recipe profile.Profile) error
+	RemoveProfile(ctx context.Context, p authority.Principal, profileID string) error
+	SetUI(ctx context.Context, p authority.Principal, ui config.UI) error
+	// ExpectReceiver names the only HackRF that is accepted from now on.
+	ExpectReceiver(ctx context.Context, p authority.Principal, serial string) error
+	SetHardwareDefaults(ctx context.Context, p authority.Principal, g profile.Gains) error
 	Hold(ctx context.Context, p authority.Principal) error
 	Release(ctx context.Context, p authority.Principal) error
 }

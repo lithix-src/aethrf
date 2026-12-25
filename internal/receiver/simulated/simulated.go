@@ -1,0 +1,86 @@
+// Package simulated invents plausible spectra, so that the station and its UI can be tried
+// without a radio. Everything it returns says that it is simulated, and the journal of a
+// live station refuses it.
+package simulated
+
+import (
+	"context"
+	"fmt"
+	"math"
+	"math/rand/v2"
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/receiver"
+	"github.com/lithix-src/aetherrf/internal/spectrum"
+)
+
+// Serial takes the place of a hardware serial.
+const Serial = "simulated"
+
+// Receiver implements receiver.Receiver.
+type Receiver struct{ now func() time.Time }
+
+// New returns a simulated receiver that reads the time from now.
+func New(now func() time.Time) *Receiver { return &Receiver{now} }
+
+// Mode implements receiver.Receiver.
+func (r *Receiver) Mode() evidence.Mode { return evidence.ModeSimulation }
+
+// Classes implements receiver.Receiver.
+func (r *Receiver) Classes() []profile.Class { return []profile.Class{profile.SpectrumSweep} }
+
+// Observe implements receiver.Receiver. It takes about as long as a HackRF would.
+func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
+	s := req.Profile.Sweep
+	if s == nil {
+		return evidence.Evidence{}, fmt.Errorf("profile %s has no sweep", req.Profile.ID)
+	}
+	start := r.now()
+	plan := spectrum.PlanSweep(*s)
+	bins := spectrum.NewBins(s.StartHz, plan.BinWidthHz, plan.Bins)
+	noise := rand.New(rand.NewPCG(uint64(start.UnixNano()), 0))
+	for n := range s.Sweeps {
+		select {
+		case <-ctx.Done():
+			return evidence.Evidence{}, ctx.Err()
+		case <-time.After(plan.Duration / time.Duration(s.Sweeps)):
+		}
+		for i := range plan.Bins {
+			bins.Add(i, level(float64(s.StartHz)+(float64(i)+0.5)*plan.BinWidthHz, plan.BinWidthHz, start, s.Gains, noise))
+		}
+		if req.Progress != nil {
+			req.Progress(n + 1)
+		}
+	}
+	summary, packed := bins.Pack()
+	return evidence.Evidence{
+		Mode: evidence.ModeSimulation, HardwareSerial: Serial, AppliedGains: s.Gains,
+		StartedAt: start, EndedAt: r.now(), Summary: summary, Spectrum: packed,
+	}, nil
+}
+
+// channelHz is how far apart the invented carriers can be.
+const channelHz = 200_000
+
+// level invents the power of one bin: noise, and carriers that keep their place and drift
+// slowly in strength. About one channel in six has one.
+func level(hz, width float64, at time.Time, g profile.Gains, noise *rand.Rand) float64 {
+	gain := float64(g.LNAGainDB-profile.DefaultLNAGainDB+g.VGAGainDB-profile.DefaultVGAGainDB) * 0.9
+	if g.AmpEnabled {
+		gain += 11
+	}
+	power := math.Pow(10, (-72+10*math.Log10(width/100_000)+2.5*noise.NormFloat64())/10)
+	channel := math.Floor(hz / channelHz)
+	// The same channel always gets the same numbers.
+	fixed := rand.New(rand.NewPCG(uint64(channel), 1))
+	if fixed.IntN(6) == 0 {
+		strength := -62 + 34*fixed.Float64()
+		period := 1800 + 7200*fixed.Float64()
+		strength += 4 * math.Sin(2*math.Pi*float64(at.Unix())/period)
+		off := (hz - (channel+0.5)*channelHz) / 45_000
+		power += math.Pow(10, (strength-4.3*off*off+noise.NormFloat64())/10)
+	}
+	return 10*math.Log10(power) + gain
+}

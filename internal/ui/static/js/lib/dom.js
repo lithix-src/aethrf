@@ -1,0 +1,82 @@
+// Builds page elements. Text always goes in as text, so nothing that came from outside can
+// become markup.
+
+const SVG = 'http://www.w3.org/2000/svg';
+
+function fill(el, props, children) {
+  for (const [key, value] of Object.entries(props || {})) {
+    if (value === undefined || value === null || value === false) continue;
+    if (key.startsWith('on')) el.addEventListener(key.slice(2), value);
+    else if (key === 'vars') for (const [name, v] of Object.entries(value)) el.style.setProperty(name, v);
+    else if (key === 'value' || key === 'checked' || key === 'disabled') el[key] = value;
+    else el.setAttribute(key, value === true ? '' : value);
+  }
+  put(el, ...children);
+  return el;
+}
+
+export function put(el, ...children) {
+  el.append(...children.flat(3).filter((c) => c !== null && c !== undefined && c !== false));
+  return el;
+}
+
+export const h = (tag, props, ...children) => fill(document.createElement(tag), props, children);
+export const s = (tag, props, ...children) => fill(document.createElementNS(SVG, tag), props, children);
+
+export function swap(el, ...children) {
+  el.replaceChildren();
+  return put(el, ...children);
+}
+
+// region redraws only when what it depends on has changed, so a poll never takes the
+// focus or a half-made click away.
+export function region(props, depends, draw) {
+  const el = h('div', props);
+  let last;
+  el.update = () => {
+    const now = JSON.stringify(depends());
+    if (now === last) return;
+    last = now;
+    swap(el, draw());
+  };
+  el.update();
+  return el;
+}
+
+// ticking is text that changes by itself, such as an age or a countdown.
+const clocks = new Set();
+export function ticking(text, props) {
+  const el = h('span', props, text());
+  clocks.add(new WeakRef(Object.assign(el, { tick: () => { const t = text(); if (el.textContent !== t) el.textContent = t; } })));
+  return el;
+}
+setInterval(() => {
+  for (const ref of clocks) {
+    const el = ref.deref();
+    if (!el) clocks.delete(ref);
+    else el.tick();
+  }
+}, 500);
+
+const paths = {
+  pulse: 'M2 12h4l3-8 5 16 3-8h5',
+  history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
+  queue: 'M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1',
+  records: 'M5 3h14v18H5zM9 7h6M9 11h6M9 15h3',
+  recipes: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z',
+  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+  chip: 'M7 7h10v10H7zM10 10h4v4h-4zM9 3v4M15 3v4M9 17v4M15 17v4M3 9h4M3 15h4M17 9h4M17 15h4',
+  warn: 'M12 3 2 20h20zM12 10v4M12 17v.5',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 11v5M12 8v.5',
+  check: 'M5 12l5 5 9-10',
+  stop: 'M6 6h12v12H6z',
+  play: 'M7 4l12 8-12 8z',
+  plus: 'M12 5v14M5 12h14',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
+  tune: 'M5 4v7M5 15v5M12 4v3M12 11v9M19 4v9M19 17v3M3 13h4M10 9h4M17 15h4',
+  link: 'M9 15l6-6M8 8H6a4 4 0 0 0 0 8h2M16 8h2a4 4 0 0 1 0 8h-2',
+  down: 'M12 4v11M7 11l5 5 5-5M4 20h16',
+  lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
+};
+
+export const icon = (name) => s('svg', { viewBox: '0 0 24 24', class: 'icon', 'aria-hidden': 'true' }, s('path', { d: paths[name] }));

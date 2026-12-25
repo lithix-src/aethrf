@@ -1,0 +1,75 @@
+// Talks to the station that served this page, and to nothing else. The login is kept in
+// this origin's own storage and sent as a header. A cookie would also reach every other
+// program that listens on this computer.
+
+const KEY = 'aetherrf.login';
+let secret = sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || '';
+let onEnd = () => {};
+
+export class Refused extends Error {
+  constructor(status, problem) {
+    super(problem.detail || problem.title || `The station answered ${status}`);
+    Object.assign(this, { status, code: problem.code, reason: problem.reason });
+  }
+}
+
+// NoAnswer means that nobody knows whether the station got the request.
+export class NoAnswer extends Error {
+  constructor() { super('The station does not answer.'); }
+}
+
+export const signedIn = () => secret !== '';
+export const whenLoginEnds = (f) => { onEnd = f; };
+
+export function signIn(value, keep) {
+  secret = value.trim();
+  sessionStorage.setItem(KEY, secret);
+  if (keep) localStorage.setItem(KEY, secret);
+}
+
+export function signOut() {
+  secret = '';
+  sessionStorage.removeItem(KEY);
+  localStorage.removeItem(KEY);
+}
+
+async function send(method, path, body, key) {
+  const headers = { Authorization: `Bearer ${secret}` };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (key) headers['Idempotency-Key'] = key;
+  let response;
+  let text;
+  try {
+    response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: 'omit', signal: AbortSignal.timeout(20_000) });
+    text = await response.text();
+  } catch {
+    throw new NoAnswer();
+  }
+  if (response.ok) return text ? JSON.parse(text) : null;
+  let problem = {};
+  try { problem = JSON.parse(text); } catch { /* Not from the station. The status says enough. */ }
+  if (response.status === 401 && secret) onEnd();
+  throw new Refused(response.status, problem);
+}
+
+export const get = (path, query) => {
+  const q = new URLSearchParams(Object.entries(query || {}).filter(([, v]) => v !== undefined && v !== ''));
+  return send('GET', q.size ? `${path}?${q}` : path);
+};
+export const post = (path, body, key) => send('POST', path, body, key);
+export const replace = (path, body) => send('PUT', path, body);
+export const remove = (path) => send('DELETE', path);
+
+export const newKey = () => `ui-${[...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
+
+// pages collects a whole newest-first list, up to a limit.
+export async function pages(path, query, field, most) {
+  const out = [];
+  let token;
+  do {
+    const page = await get(path, { ...query, limit: Math.min(query.limit || 1000, most - out.length), page_token: token });
+    out.push(...page[field]);
+    token = page.next_page_token;
+  } while (token && out.length < most);
+  return { items: out, more: Boolean(token) };
+}

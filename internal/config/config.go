@@ -22,6 +22,7 @@ type Config struct {
 	Retention Retention
 	Network   Network
 	Policy    Policy
+	UI        UI
 	Profiles  []profile.Profile
 	Duties    []Duty
 }
@@ -37,6 +38,11 @@ type Network struct {
 // Policy limits what credentials can do, whatever their scopes say.
 type Policy struct {
 	AllowManualOverrides bool
+}
+
+// UI says what the web page offers. It authorizes nothing.
+type UI struct {
+	AdvancedRFControls bool
 }
 
 // Retention says how long each kind of record is kept.

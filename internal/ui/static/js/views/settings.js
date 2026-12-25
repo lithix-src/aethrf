@@ -1,0 +1,71 @@
+// Settings of the station itself, and who may use it.
+import { h, region, swap } from '../lib/dom.js';
+import { span } from '../lib/format.js';
+import { get, replace } from '../lib/api.js';
+import { advanced, can, isOwner, refresh, simulated, state } from '../lib/store.js';
+import { access } from '../parts/access.js';
+import { alarm, badge, card, confirm, facts, link, note, page, select, toggle } from '../parts/fields.js';
+
+const day = 86400;
+const terms = [7, 30, 90, 180, 365, 730].map((d) => [String(d * day), d === 365 ? '1 year' : d === 730 ? '2 years' : `${d} days`]);
+
+const tabs = (now) => h('div', { class: 'tabs', role: 'navigation', 'aria-label': 'Settings' }, [['settings', 'General'], ['settings/access', 'Access & agents'], ['setup', 'Local setup']].map(([to, text]) => h('a', { href: `#/${to}`, 'aria-current': to === now && 'page' }, text)));
+
+export { tabs };
+
+function advancedCard() {
+  const problem = h('div', {});
+  const box = region({}, () => [advanced(), state.config.policy, can('manage')], () => {
+    const on = advanced();
+    return [toggle('Advanced RF controls', on, async (next) => {
+      try { await replace('/v1/admin/ui-settings', { advanced_rf_controls: next }); await refresh(); swap(problem); } catch (err) { swap(problem, alarm(err.message)); }
+    }, { disabled: !can('manage') }),
+    h('p', { class: 'soft' }, 'For people who know radio hardware. Adds a “Tune” button to the Station screen, for one-off scans with your own settings. Standing duties never change.'),
+    facts([['Manual settings by other logins', state.config.policy.allow_manual_overrides ? 'Allowed by the station' : 'Refused by the station']]),
+    h('p', { class: 'dim small' }, 'This switch shows and hides controls. What other logins may do is decided on the station, by policy.allow_manual_overrides in its configuration file. The owner may always.')];
+  });
+  return { el: card({}, h('header', {}, h('h2', {}, 'RF engineer mode')), box, problem), update: () => box.update() };
+}
+
+function retentionCard(keep) {
+  const problem = h('div', {});
+  let current = keep;
+  const field = (key, label) => {
+    const value = String(current[key]);
+    const options = terms.some(([v]) => v === value) ? terms : [[value, span(current[key] * 1000)], ...terms];
+    return select(label, options, value, async (next) => {
+      const less = Number(next) < current[key];
+      if (less && !await confirm('Keep data for a shorter time?', 'Older data is deleted at the next cleanup. This cannot be undone.', 'Delete older data')) { swap(form, fields()); return; }
+      try { current = await replace('/v1/admin/retention', { ...current, [key]: Number(next) }); swap(problem); } catch (err) { swap(problem, alarm(err.message)); }
+      swap(form, fields());
+    }, { disabled: !can('manage') });
+  };
+  const fields = () => [field('spectra_seconds', 'Full spectra'), field('observations_seconds', 'Observations and coverage'), field('events_seconds', 'Event log')];
+  const form = h('div', { class: 'stack' }, fields());
+  return card({}, h('h2', {}, 'How long data is kept'), h('p', { class: 'soft' }, 'Removed time shows as “Nothing known”, never as quiet.'), form, problem);
+}
+
+export async function render({ rest }) {
+  const part = rest[0] === 'access' ? 'settings/access' : 'settings';
+  const head = page(`Settings / ${state.station.station_id}`, rest[0] === 'access' ? 'Access & agents' : 'Settings', isOwner() && badge('good', 'Signed in as owner'));
+  if (!can('audit') || !state.config) {
+    return { el: h('div', {}, head, tabs(part), note('This login cannot see settings', 'Ask the owner for a login with the level “manage”.', '', 'lock')) };
+  }
+  if (rest[0] === 'access') {
+    const view = access();
+    return { el: h('div', {}, head, tabs(part), view.el), update: view.update };
+  }
+  const [keep, defaults] = await Promise.all([get('/v1/admin/retention'), get('/v1/admin/hardware-defaults')]);
+  const rf = advancedCard();
+  const c = state.config;
+  return {
+    el: h('div', {}, head, tabs(part), h('div', { class: 'split' }, h('div', { class: 'stack' }, rf.el, retentionCard(keep)),
+      h('div', { class: 'stack' }, card({}, h('h2', {}, 'This station'), h('hr'), facts([
+        ['Name', c.station_id], ['Version', state.station.version], ['Receiver', simulated() ? 'Simulated' : 'HackRF One'], ['Direction', 'Receive only'],
+        ['Network', c.network.open ? c.network.listen : 'Closed'], ['Encryption', c.network.tls ? 'TLS' : 'None: use it on this computer only', c.network.tls ? '' : 'warn'],
+        ['Gain for new recipes', `LNA ${defaults.lna_gain_db} dB, VGA ${defaults.vga_gain_db} dB`],
+      ]), h('hr'), h('p', { class: 'dim small' }, 'Name, network and policy are set in the configuration file.')),
+      card({}, h('h2', {}, 'Agents'), h('p', { class: 'soft' }, 'The station works alone. Give agent systems and programs a login if you want to.'), h('hr'), link('#/settings/access', 'Logins and grants', 'wide', 'link'))))),
+    update: () => rf.update(),
+  };
+}

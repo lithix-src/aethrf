@@ -40,6 +40,9 @@ admin_profiles_profile_id:
   put:
     operationId: putProfile
     summary: Create or replace a custom recipe
+    description: >-
+      409 if the recipe belongs to the config file, or if a standing duty or a waiting job
+      uses it. Save under another ID instead.
     tags: [admin]
     x-aetherrf-tier: admin
     x-aetherrf-scope: manage
@@ -48,7 +51,7 @@ admin_profiles_profile_id:
       required: true
       content:
         application/json:
-          schema: { $ref: "../schemas/station.yaml#/Profile" }
+          schema: { $ref: "../schemas/station.yaml#/ProfileRequest" }
     responses:
       "200":
         description: Saved
@@ -56,6 +59,64 @@ admin_profiles_profile_id:
           application/json:
             schema: { $ref: "../schemas/station.yaml#/Profile" }
       "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: deleteProfile
+    summary: Remove a custom recipe; observations made with it stay
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
+    x-aetherrf-package: WP4
+    responses:
+      "204": { description: Removed }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_grants:
+  get:
+    operationId: listGrants
+    summary: Grants, usable ones first, without their tokens
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: audit
+    x-aetherrf-package: WP4
+    parameters:
+      - { $ref: "./shared.yaml#/Limit" }
+    responses:
+      "200":
+        description: Up to limit grants
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [grants]
+              properties:
+                grants:
+                  type: array
+                  items: { $ref: "../schemas/jobs.yaml#/Grant" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_ui_settings:
+  put:
+    operationId: putUISettings
+    summary: Show or hide the advanced RF controls; authorizes nothing
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
+    x-aetherrf-package: WP4
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/station.yaml#/UISettings" }
+    responses:
+      "200":
+        description: Saved
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/UISettings" }
       default: { $ref: "./shared.yaml#/Problem" }
 
 admin_retention:
@@ -169,10 +230,57 @@ admin_clients_client_id_revoke:
       "404": { $ref: "./shared.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }
 
+admin_receiver:
+  put:
+    operationId: putReceiver
+    summary: Accept a different HackRF as this station's receiver
+    description: >-
+      The station remembers the serial of the first HackRF that worked and refuses any
+      other. This names the one to expect from now on. It takes effect at the next
+      observation and does not touch the hardware.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
+    x-aetherrf-package: WP3
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/station.yaml#/ExpectedReceiver" }
+    responses:
+      "200":
+        description: Saved
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/ExpectedReceiver" }
+      "409":
+        description: The station is in simulation mode (code invalid_state)
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
 admin_hardware_defaults:
+  get:
+    operationId: getHardwareDefaults
+    summary: Default gain tuple for new profiles
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: audit
+    x-aetherrf-package: WP3
+    responses:
+      "200":
+        description: The defaults in force
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/Gains" }
+      default: { $ref: "./shared.yaml#/Problem" }
   put:
     operationId: putHardwareDefaults
-    summary: Default gain tuple for new profiles
+    summary: Change the default gain tuple for new profiles
+    description: >-
+      Existing profiles keep their gains. The amplifier and the bias-tee must be false: they
+      are always a decision about one profile or one scan.
     tags: [admin]
     x-aetherrf-tier: admin
     x-aetherrf-scope: manage

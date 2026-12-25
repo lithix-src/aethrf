@@ -1,6 +1,6 @@
 # Deployment
 
-Docker is all you need. There is no other service to install or keep running. Back to
+Docker is all you need: Docker Engine, or Rancher Desktop on Windows. There is no other service to install or keep running. Back to
 the [README](../README.md). On Windows, read [Windows and WSL](WINDOWS_WSL.md) first.
 
 ## Start it
@@ -20,8 +20,23 @@ itself starts at boot (`sudo systemctl enable docker`).
 
 `task up` also creates `config/station.yaml`, your own copy of the
 [example configuration](../deploy/aetherrf.example.yaml), and `.env`, which tells Compose
-to use it. Edit the copy, then run `task station:restart`. Settings are described in
+to use it. Edit the copy, then run `task up` again. Settings are described in
 [Configuration](CONFIGURATION.md).
+
+The file is copied into the image, which `task up` rebuilds in seconds. It is not mounted,
+because Rancher Desktop loses files mounted from WSL when it restarts a container. The
+image therefore holds your configuration: do not publish it. Logins are not in it, because
+the journal keeps them.
+
+## Try it without a radio
+
+```sh
+task demo                    # prints a link to its web page on port 8438
+task demo:down               # stops it and deletes its data
+```
+
+This is a second station in [simulation mode](CONFIGURATION.md#simulation). It has its own
+name, port and journal and cannot reach USB.
 
 ## Look at it
 
@@ -30,22 +45,26 @@ task status                  # or: docker compose exec station aetherrf status
 task station:logs            # or: docker compose logs -f station
 ```
 
-The container has no network, so these commands ask the station from inside it.
+These commands ask the station from inside its container, so they need no login.
+`task ui` prints a link to the [web page](UI.md), which shows the same and more.
 
-## Open the API to other programs
+## The network port
 
-Uncomment this line in `.env`, then run `task up`:
+The web page and other programs need this line in `.env`. `task up` writes it when it
+creates the file. An older `.env` has it commented out: change that and run `task up`. To
+close the port, comment it out again.
 
 ```sh
 COMPOSE_FILE=compose.yaml:compose.network.yaml
 ```
 
-The API is then on `http://127.0.0.1:8437`, for programs on the same computer, and each
+The page and the API are then on `http://127.0.0.1:8437`, for programs on the same computer, and each
 one needs a login: see [Connecting clients](CLIENTS.md). To reach it from another
 machine, keep it that way and use an SSH tunnel. To publish it on your network instead,
 write your own Compose file next to this one that mounts a certificate, publishes
-`8437:8437`, and sets `AETHERRF_LISTEN: 0.0.0.0:8437`. The station refuses to start on such an address without
-[TLS](CONFIGURATION.md#network).
+`8437:8437`, and sets `AETHERRF_LISTEN: 0.0.0.0:8437`. The station refuses to start on
+such an address without [TLS](CONFIGURATION.md#network). Do this on a Linux host: with
+Rancher Desktop a mounted certificate is lost at the next restart.
 
 With the port open the container is on Docker's bridge network. Other containers there
 can reach it too, and it could reach the internet, although the station never does.
@@ -62,7 +81,7 @@ task station:release
 | Host | Supported | What it needs |
 | --- | --- | --- |
 | Linux PC or Raspberry Pi 4/5 | Yes, and the target for an always-on station | Docker Engine |
-| Windows with WSL 2 | Yes, for development and trying it out | Docker, and [usbipd](WINDOWS_WSL.md) to hand over the HackRF |
+| Windows with WSL 2 | Yes, tried with Rancher Desktop | Rancher Desktop or Docker Engine, and [usbipd](WINDOWS_WSL.md) to hand over the HackRF |
 | macOS | Not planned: Docker there has no direct USB access | |
 
 Windows is not recommended for a permanent station. The HackRF must be attached to WSL
@@ -74,15 +93,18 @@ The image builds natively on x86-64 and ARM64. The ARM64 image has not been run 
 
 | Setting in `compose.yaml` | Why |
 | --- | --- |
-| `/dev/bus/usb` mounted as a directory | The HackRF gets a new device file on every replug. Passing one file would lose it |
+| The volume `usb`, which is the host's `/dev/bus/usb` directory | The HackRF gets a new device file on every replug. Passing one file would lose it. It is a volume so that Rancher Desktop can restart the container |
 | `device_cgroup_rules: c 189:* rmw` | Allows USB devices, and no other kind, without `privileged` |
 | Runs as root inside the container | Root owns the USB files, so the host needs no udev rule |
 | `cap_drop: ALL`, `no-new-privileges`, `read_only` | Takes away what root could otherwise do |
-| `network_mode: none` | The station needs no network, and this proves it. `compose.network.yaml` changes it if you ask |
+| `network_mode: none` | The station itself needs no network. `compose.network.yaml` changes it for the web page and the API |
 
 The image holds `hackrf_sweep` and `hackrf_info` only. `hackrf_transfer`, which can
 transmit, and `hackrf_spiflash`, which can replace firmware, are left out on purpose.
 `task image:check` verifies that.
+
+If no USB device was ever connected, that directory does not exist and the engine refuses to
+start the container. `task up` and `task usb:check` create it.
 
 Check the connection, with the station stopped:
 
