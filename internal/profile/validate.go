@@ -7,6 +7,8 @@ import (
 	"math"
 	"regexp"
 	"time"
+
+	"github.com/lithix-src/aetherrf/internal/bands"
 )
 
 // HackRF One and contract limits for spectrum_sweep.
@@ -21,6 +23,14 @@ const (
 	lnaStepDB     = 8
 	maxVGAGainDB  = 62
 	vgaStepDB     = 2
+)
+
+// Limits for broadcast_audio.
+const (
+	minAudioSeconds = 5
+	maxAudioSeconds = 120
+	// TuningTime is what finding the radio and tuning it may take on top of the recording.
+	TuningTime = 10 * time.Second
 )
 
 var slug = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,62}$`)
@@ -44,12 +54,35 @@ func (p Profile) Validate() error {
 		} else {
 			errs = append(errs, p.Sweep.validate()...)
 		}
+	case BroadcastAudio:
+		if p.Audio == nil {
+			errs = append(errs, errors.New("broadcast_audio parameters are missing"))
+		} else {
+			errs = append(errs, p.Audio.validate(p.MaxDuration)...)
+		}
 	case NarrowbandIQ, MaritimeAIS, ISMSensors, AviationADSB:
 		errs = append(errs, fmt.Errorf("class %s has no adapter in this version", p.Class))
 	default:
 		errs = append(errs, fmt.Errorf("unknown class %q", p.Class))
 	}
+	if p.Sweep != nil && p.Class != SpectrumSweep || p.Audio != nil && p.Class != BroadcastAudio {
+		errs = append(errs, fmt.Errorf("class %s has parameters of another class", p.Class))
+	}
 	return errors.Join(errs...)
+}
+
+func (a Audio) validate(limit time.Duration) []error {
+	var errs []error
+	if !bands.Playable(a.FrequencyHz) {
+		errs = append(errs, fmt.Errorf("frequency_hz %d is not an FM broadcast channel (87.5 to 107.9 MHz in steps of 100 kHz) or a NOAA weather channel "+
+			"(162.400 to 162.550 MHz in steps of 25 kHz). The station turns nothing else into sound", a.FrequencyHz))
+	}
+	if a.Seconds < minAudioSeconds || a.Seconds > maxAudioSeconds {
+		errs = append(errs, fmt.Errorf("seconds %d is outside %d to %d", a.Seconds, minAudioSeconds, maxAudioSeconds))
+	} else if need := time.Duration(a.Seconds)*time.Second + TuningTime; limit < need {
+		errs = append(errs, fmt.Errorf("max_duration %v is too short for %d seconds of sound; it must be at least %v", limit, a.Seconds, need))
+	}
+	return append(errs, a.Gains.Validate()...)
 }
 
 func (s Sweep) validate() []error {
@@ -88,11 +121,12 @@ type Listed struct {
 	Class       Class   `json:"class"`
 	MaxDuration float64 `json:"max_duration_seconds"`
 	Sweep       *Sweep  `json:"spectrum_sweep,omitempty"`
+	Audio       *Audio  `json:"broadcast_audio,omitempty"`
 }
 
 // Listed returns the profile as the contract shows it.
 func (p Profile) Listed() Listed {
-	return Listed{p.ID, p.Title, p.Class, p.MaxDuration.Seconds(), p.Sweep}
+	return Listed{p.ID, p.Title, p.Class, p.MaxDuration.Seconds(), p.Sweep, p.Audio}
 }
 
 // MarshalJSON writes the contract's Profile schema.
@@ -104,6 +138,6 @@ func (p *Profile) UnmarshalJSON(raw []byte) error {
 	if err := json.Unmarshal(raw, &l); err != nil {
 		return err
 	}
-	*p = Profile{l.ID, l.Title, l.Class, time.Duration(math.Round(l.MaxDuration*1000)) * time.Millisecond, l.Sweep}
+	*p = Profile{l.ID, l.Title, l.Class, time.Duration(math.Round(l.MaxDuration*1000)) * time.Millisecond, l.Sweep, l.Audio}
 	return nil
 }

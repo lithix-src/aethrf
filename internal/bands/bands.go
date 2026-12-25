@@ -1,0 +1,145 @@
+// Package bands says what radio frequencies are normally used for, and which of them may be
+// turned into sound. It is the only place that knows: the API, the web page and
+// docs/BANDS.md all come from it. It is pure, and it never says what a signal is, only what
+// is likely.
+package bands
+
+import "slices"
+
+// Type is a kind of signal, as people would name it.
+type Type string
+
+// Signal types. The values are part of the contract.
+const (
+	FMBroadcast        Type = "fm_broadcast"
+	WeatherRadio       Type = "weather_radio"
+	TVBroadcast        Type = "tv_broadcast"
+	AircraftVoice      Type = "aircraft_voice"
+	AircraftNavigation Type = "aircraft_navigation"
+	AircraftPosition   Type = "aircraft_position"
+	ShipPosition       Type = "ship_position"
+	MarineVoice        Type = "marine_voice"
+	Amateur            Type = "amateur"
+	TwoWayRadio        Type = "two_way_radio"
+	MobilePhone        Type = "mobile_phone"
+	WirelessSensor     Type = "wireless_sensor"
+	WiFiBluetooth      Type = "wifi_bluetooth"
+	Satellite          Type = "satellite"
+	Unknown            Type = "unknown"
+)
+
+// Output is what this version of the station can show of a type.
+type Output string
+
+// Outputs.
+const (
+	Audio          Output = "audio"
+	LevelsOnly     Output = "levels_only"
+	DecoderPlanned Output = "decoder_planned"
+)
+
+// Kind describes a type.
+type Kind struct {
+	Type   Type   `json:"type"`
+	Title  string `json:"title"`
+	Output Output `json:"output"`
+}
+
+// Kinds lists every type.
+var Kinds = []Kind{
+	{FMBroadcast, "FM radio station", Audio},
+	{WeatherRadio, "Weather radio", Audio},
+	{TVBroadcast, "Television", LevelsOnly},
+	{AircraftVoice, "Aircraft voice", LevelsOnly},
+	{AircraftNavigation, "Aircraft navigation beacon", LevelsOnly},
+	{AircraftPosition, "Aircraft position", DecoderPlanned},
+	{ShipPosition, "Ship position", DecoderPlanned},
+	{MarineVoice, "Marine voice", LevelsOnly},
+	{Amateur, "Amateur radio", LevelsOnly},
+	{TwoWayRadio, "Two-way radio", LevelsOnly},
+	{MobilePhone, "Mobile phone network", LevelsOnly},
+	{WirelessSensor, "Wireless sensor or remote", DecoderPlanned},
+	{WiFiBluetooth, "Wi-Fi or Bluetooth", LevelsOnly},
+	{Satellite, "Satellite", LevelsOnly},
+	{Unknown, "Unknown signal", LevelsOnly},
+}
+
+// Title names a type in plain words.
+func (t Type) Title() string {
+	for _, k := range Kinds {
+		if k.Type == t {
+			return k.Title
+		}
+	}
+	return string(t)
+}
+
+// Valid reports whether t is in the contract.
+func (t Type) Valid() bool {
+	return slices.ContainsFunc(Kinds, func(k Kind) bool { return k.Type == t })
+}
+
+// Band is a range of frequencies with one main use.
+type Band struct {
+	FromHz int64  `json:"from_hz"`
+	ToHz   int64  `json:"to_hz"` // Not included.
+	Type   Type   `json:"type"`
+	Title  string `json:"title"`
+	About  string `json:"about"`
+	// ApartHz is how close two separate signals normally are.
+	ApartHz int64 `json:"-"`
+}
+
+// At returns the band that holds a frequency. Outside of every band the type is Unknown.
+func At(hz int64) Band {
+	i, _ := slices.BinarySearchFunc(Plan, hz, func(b Band, hz int64) int {
+		if b.ToHz <= hz {
+			return -1
+		}
+		return 1
+	})
+	if i < len(Plan) && Plan[i].FromHz <= hz {
+		return Plan[i]
+	}
+	return Band{FromHz: hz, ToHz: hz + 1, Type: Unknown, Title: Unknown.Title(), About: "The band table has no entry for this frequency.", ApartHz: 300 * kHz}
+}
+
+// Ranges returns the bands of a type.
+func Ranges(t Type) []Band {
+	return slices.DeleteFunc(slices.Clone(Plan), func(b Band) bool { return b.Type != t })
+}
+
+// Within returns the bands that a range touches, in order.
+func Within(startHz, stopHz int64) []Band {
+	return slices.DeleteFunc(slices.Clone(Plan), func(b Band) bool { return b.ToHz <= startHz || b.FromHz >= stopHz })
+}
+
+// Playable reports whether a frequency carries a public broadcast that the station may turn
+// into sound: an FM broadcast channel or one of the seven NOAA weather channels. Everything
+// else may be private, and the receiver refuses it.
+func Playable(hz int64) bool {
+	switch At(hz).Type {
+	case FMBroadcast:
+		return hz%(100*kHz) == 0
+	case WeatherRadio:
+		return hz >= 162_400*kHz && hz <= 162_550*kHz && hz%(25*kHz) == 0
+	}
+	return false
+}
+
+// Channel returns the playable frequency nearest to a measured peak, if one is near enough
+// to be the same station.
+func Channel(hz int64) (int64, bool) {
+	step, reach := int64(0), int64(0)
+	switch At(hz).Type {
+	case FMBroadcast:
+		// Stations in the Americas use odd tenths of a MHz, others also even ones.
+		step, reach = 100*kHz, 50*kHz
+	case WeatherRadio:
+		step, reach = 25*kHz, 13*kHz
+	default:
+		return 0, false
+	}
+	near := (hz + step/2) / step * step
+	return near, near-hz <= reach && hz-near <= reach && Playable(near)
+}

@@ -29,14 +29,16 @@ const (
 	Submit           Scope = "submit"
 	Cancel           Scope = "cancel"
 	OverrideRFParams Scope = "override_rf_params"
-	Audit            Scope = "audit"
-	Manage           Scope = "manage"
+	// Live allows holding the receiver until told otherwise. No level includes it.
+	Live   Scope = "live"
+	Audit  Scope = "audit"
+	Manage Scope = "manage"
 )
 
 // GrantScopes are the scopes a grant can carry, and ClientScopes those an enrolled
 // client can.
 var (
-	GrantScopes  = []Scope{Observe, Submit, Cancel, OverrideRFParams}
+	GrantScopes  = []Scope{Observe, Submit, Cancel, OverrideRFParams, Live}
 	ClientScopes = append([]Scope{Audit, Manage}, GrantScopes...)
 )
 
@@ -49,6 +51,7 @@ const (
 	Read                        // observe
 	SubmitJob                   // operate
 	CancelJob                   // operate
+	SteerLive                   // operate: finish a live session, or record in it
 	Delegate                    // operate: mint, read and revoke grants
 	Inspect                     // admin, with audit
 	ManageStation               // admin, with manage
@@ -98,6 +101,8 @@ func (p Principal) May(a Action) bool {
 		return p.Kind != Broker && p.Has(Submit)
 	case CancelJob:
 		return p.Kind == Broker || p.Has(Cancel)
+	case SteerLive:
+		return p.Has(Live)
 	case Delegate:
 		return p.Kind == Owner || p.Kind == Broker
 	case Inspect:

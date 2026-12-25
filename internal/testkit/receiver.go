@@ -19,6 +19,8 @@ type Call struct {
 	ProfileID string
 	JobID     string
 	Sweep     profile.Sweep
+	Audio     profile.Audio
+	Live      bool
 	Expected  string // The serial that the station asked for.
 	At        time.Time
 }
@@ -30,6 +32,8 @@ type Receiver struct {
 	Now    func() time.Time
 	// Took is how long a successful observation lasts.
 	Took time.Duration
+	// Deaf means that it cannot listen to broadcasts.
+	Deaf bool
 
 	mu     sync.Mutex
 	board  string
@@ -43,7 +47,12 @@ type Receiver struct {
 func (r *Receiver) Mode() evidence.Mode { return r.AsMode }
 
 // Classes implements receiver.Receiver.
-func (r *Receiver) Classes() []profile.Class { return []profile.Class{profile.SpectrumSweep} }
+func (r *Receiver) Classes() []profile.Class {
+	if r.Deaf {
+		return []profile.Class{profile.SpectrumSweep}
+	}
+	return []profile.Class{profile.SpectrumSweep, profile.BroadcastAudio}
+}
 
 // Script replaces the behavior of later calls. Nil restores the healthy default.
 func (r *Receiver) Script(f func(ctx context.Context, req receiver.Request) (evidence.Evidence, error)) {
@@ -88,8 +97,15 @@ func (r *Receiver) Peak() int {
 
 // Observe implements receiver.Receiver.
 func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
+	call := Call{ProfileID: req.Profile.ID, JobID: req.JobID, Live: req.Live, Expected: req.Serial, At: r.Now()}
+	if req.Profile.Sweep != nil {
+		call.Sweep = *req.Profile.Sweep
+	}
+	if req.Profile.Audio != nil {
+		call.Audio = *req.Profile.Audio
+	}
 	r.mu.Lock()
-	r.calls = append(r.calls, Call{ProfileID: req.Profile.ID, JobID: req.JobID, Sweep: *req.Profile.Sweep, Expected: req.Serial, At: r.Now()})
+	r.calls = append(r.calls, call)
 	r.active++
 	r.peak = max(r.peak, r.active)
 	script := r.script
@@ -105,8 +121,11 @@ func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.
 	return r.Healthy(ctx, req)
 }
 
-// Healthy produces a plausible observation that lasts Took.
+// Healthy produces a plausible observation. A scan lasts Took.
 func (r *Receiver) Healthy(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
+	if req.Live || req.Profile.Audio != nil {
+		return r.stream(ctx, req)
+	}
 	start := r.Now()
 	select {
 	case <-ctx.Done():

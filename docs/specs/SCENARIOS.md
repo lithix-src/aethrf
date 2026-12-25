@@ -15,6 +15,9 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | G. USB disconnect | WP3 | all of it, without a physical unplugging |
 | H. Long disconnect | WP5 | cursor replay and `410` |
 | I. Standalone client | WP2 | all of it |
+| K. Live session | WP6 | the tests exist; the code follows |
+| L. Listening | WP6 | the tests exist; the code follows |
+| M. Labelled records | WP6 | the tests exist; the code follows |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online
@@ -111,3 +114,34 @@ and no network or Mycelis.
 - it runs within the remaining budget and names its parent job;
 - a follow-up of a follow-up beyond the allowed depth is `declined`;
 - the interpretation is stored and shown apart from the evidence, and never alters it.
+
+## K. Live session
+
+**Given** an owner, or an agent whose grant has `live`.
+**When** they go live, watch, and finish; or close the page and forget it.
+**Then**
+- spectra arrive while the receiver works, and nothing else can use it;
+- finishing keeps one observation marked `live`; cancelling, revoking and the emergency stop
+  keep nothing;
+- a session that its owner no longer watches ends by itself, and so does one at the limit;
+- duties wait, run once afterwards, and report the slots they missed.
+
+## L. Listening
+
+**Given** a `broadcast_audio` profile.
+**When** someone records an FM or NOAA weather station, timed or live.
+**Then**
+- the sound can be played later, without the receiver being used again;
+- every other frequency is refused with `400`, whoever asks;
+- sound has its own age and size limit, and `audio_expired` is not "nothing was recorded";
+- a station that cannot listen says `adapter_unavailable`.
+
+## M. Labelled records
+
+**Given** observations of several bands, some from before signals were labelled.
+**When** someone reads or filters them.
+**Then**
+- each says in words what it is, what can be opened, and why it cannot be played;
+- each signal has a probable type with its basis, and `unknown` is one of them;
+- no signals, a spectrum that expired before it was examined, and no sound are three
+  different answers.

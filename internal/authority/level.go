@@ -9,7 +9,8 @@ type Level struct {
 }
 
 // Levels are what an owner can choose with one word. Each contains the one before it.
-// The last holds every scope a client can have, which is still less than an owner.
+// The last holds every scope but live, which an owner always gives by name, and is still
+// less than an owner.
 var Levels = []Level{
 	{"read", []Scope{Observe}},
 	{"operate", []Scope{Cancel, Observe, Submit}},

@@ -46,6 +46,42 @@ type Observation struct {
 	SpectrumState string    `json:"spectrum_state"`
 }
 
+// Record is an observation with what the station makes of it.
+type Record struct {
+	Observation
+	Capture     string
+	Averaged    int `json:"averaged_sweeps"`
+	Dropouts    *int
+	Description string
+	Holds       []string
+	Signals     []Signal
+	Recordings  []Recording
+	Playback    struct {
+		Available      bool
+		Reason, Detail string
+		ListenTo       []int64 `json:"listen_to"`
+	}
+}
+
+// Signal is a peak with what it probably is.
+type Signal struct {
+	Hz                 int64   `json:"frequency_hz"`
+	LevelDB            float64 `json:"level_db"`
+	AboveDB            float64 `json:"above_noise_db"`
+	Type, Title, Basis string
+	Playable           bool
+}
+
+// Recording is stored sound.
+type Recording struct {
+	ID, State string
+	Hz        int64 `json:"frequency_hz"`
+	Seconds   float64
+	Bytes     int
+	Heard     bool `json:"station_heard"`
+	Pilot     bool `json:"stereo_pilot"`
+}
+
 // Job is a unit of receiver work.
 type Job struct {
 	ID            string
@@ -60,6 +96,7 @@ type Job struct {
 	StartedAt     time.Time `json:"started_at"`
 	EndedAt       time.Time `json:"ended_at"`
 	ObservationID string    `json:"observation_id"`
+	Live          bool
 	Attribution
 }
 
@@ -140,6 +177,12 @@ func (w *World) Window(from, to time.Time) Coverage {
 func (w *World) Observations() []Observation {
 	w.T.Helper()
 	return Get[struct{ Observations []Observation }](w, "/v1/observations", url.Values{"limit": {"1000"}}).Observations
+}
+
+// Records returns all observations with everything about them, newest first.
+func (w *World) Records() []Record {
+	w.T.Helper()
+	return Get[struct{ Observations []Record }](w, "/v1/observations", url.Values{"limit": {"1000"}}).Observations
 }
 
 // Jobs returns all jobs, newest first.

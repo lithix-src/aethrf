@@ -20,6 +20,7 @@ tags:
   - name: evidence
   - name: events
   - name: jobs
+  - name: live
   - name: grants
   - name: admin
 
@@ -37,10 +38,15 @@ paths:
   /v1/observations/{observation_id}/spectrum: { $ref: "./paths/evidence.yaml#/observations_observation_id_spectrum" }
   /v1/observations/{observation_id}/diff: { $ref: "./paths/evidence.yaml#/observations_observation_id_diff" }
   /v1/spectra: { $ref: "./paths/evidence.yaml#/spectra" }
+  /v1/recordings/{recording_id}/audio: { $ref: "./paths/live.yaml#/recordings_recording_id_audio" }
+  /v1/bands: { $ref: "./paths/live.yaml#/bands" }
   /v1/events: { $ref: "./paths/evidence.yaml#/events" }
   /v1/jobs: { $ref: "./paths/work.yaml#/jobs" }
   /v1/jobs/{job_id}: { $ref: "./paths/work.yaml#/jobs_job_id" }
   /v1/jobs/{job_id}/cancel: { $ref: "./paths/work.yaml#/jobs_job_id_cancel" }
+  /v1/jobs/{job_id}/live: { $ref: "./paths/live.yaml#/jobs_job_id_live" }
+  /v1/jobs/{job_id}/finish: { $ref: "./paths/live.yaml#/jobs_job_id_finish" }
+  /v1/jobs/{job_id}/recording: { $ref: "./paths/live.yaml#/jobs_job_id_recording" }
   /v1/grants: { $ref: "./paths/work.yaml#/grants" }
   /v1/grants/{grant_id}: { $ref: "./paths/work.yaml#/grants_grant_id" }
   /v1/grants/{grant_id}/revoke: { $ref: "./paths/work.yaml#/grants_grant_id_revoke" }

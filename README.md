@@ -139,6 +139,7 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | [Work package 3 plan](docs/plans/WP3.md) | See why the receiver works the way it does | Developers, agents |
 | [Work package 2 plan](docs/plans/WP2.md) | See why logins, grants and the queue work the way they do | Developers, agents |
 | [Work package 4 plan](docs/plans/WP4.md) | See why the web UI works the way it does | Developers, agents |
+| [Work package 6 plan](docs/plans/WP6.md) | See why live view, listening and labels work the way they do | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |
 

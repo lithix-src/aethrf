@@ -46,6 +46,40 @@ type Spectrum struct {
 	Data       []byte
 }
 
+// Capture says how long an observation ran for.
+type Capture string
+
+// A scan ends by itself. A live session runs until someone ends it, so its spectrum is a
+// mean over a time that nobody chose in advance.
+const (
+	Scan Capture = "scan"
+	Live Capture = "live"
+)
+
+// Reception says how well a broadcast is received.
+type Reception struct {
+	// Heard is false if there is probably nothing but static.
+	Heard bool
+	SNRDB float64
+	// StereoPilot is the 19 kHz tone that FM stations send with stereo sound.
+	StereoPilot bool
+}
+
+// AudioRateHz is the sample rate of all sound.
+const AudioRateHz = 32_000
+
+// Recording is sound from a public broadcast: 16-bit little-endian mono.
+type Recording struct {
+	FrequencyHz int64
+	StartedAt   time.Time
+	RateHz      int
+	PCM         []byte
+	Reception   Reception
+}
+
+// Seconds is how long the recording is.
+func (r Recording) Seconds() float64 { return float64(len(r.PCM)) / 2 / float64(r.RateHz) }
+
 // Evidence is the result of one successful observation. Times and gains are what the
 // receiver actually did, not what it was asked to do.
 type Evidence struct {
@@ -56,6 +90,15 @@ type Evidence struct {
 	AppliedGains   profile.Gains
 	Summary        *Summary
 	Spectrum       *Spectrum
+	// Sweeps is how many the spectrum averages, if the receiver sweeps.
+	Sweeps int
+	// Dropouts is how often samples were lost while listening. Nil means that nobody knows.
+	Dropouts *int
+	// Capture is Scan if it is empty.
+	Capture Capture
+	// EndedBecause says why a live session ended.
+	EndedBecause string
+	Recordings   []Recording
 }
 
 // FaultKind separates "the hardware failed" from "there is no software to ask it".

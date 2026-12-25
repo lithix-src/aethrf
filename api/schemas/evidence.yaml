@@ -43,6 +43,10 @@ Observation:
     - ended_at
     - recorded_at
     - spectrum_state
+    - capture
+    - description
+    - holds
+    - playback
   properties:
     id: { type: string }
     job_id: { type: string }
@@ -71,6 +75,26 @@ Observation:
         peak_hz: { type: integer }
         median_db: { type: number }
     spectrum_state: { type: string, enum: [available, expired, none] }
+    capture:
+      type: string
+      enum: [scan, live]
+      description: live is the mean of a session that ran until it was finished. Do not mix it into a baseline of scans
+    averaged_sweeps: { type: integer, minimum: 1, description: How many sweeps a live session averaged }
+    description: { type: string, minLength: 1, description: What this record is, in plain words }
+    holds:
+      type: array
+      description: What can still be opened
+      items: { $ref: "./live.yaml#/Output" }
+    signals:
+      type: array
+      description: Peaks well above the noise. Absent if the spectrum was gone before it could be examined
+      items: { $ref: "./live.yaml#/Signal" }
+    recordings: { type: array, items: { $ref: "./live.yaml#/Recording" } }
+    playback: { $ref: "./live.yaml#/Playback" }
+    dropouts:
+      type: integer
+      minimum: 0
+      description: How often the receiver lost samples while listening. Absent if it cannot tell
 
 Spectrum:
   type: object
@@ -95,6 +119,7 @@ TimedSpectrum:
     - ended_at
     - applied_gains
     - config_source
+    - capture
     - start_hz
     - bin_width_hz
     - bin_count
@@ -108,6 +133,7 @@ TimedSpectrum:
     ended_at: { $ref: "./common.yaml#/Timestamp" }
     applied_gains: { $ref: "./station.yaml#/Gains" }
     config_source: { $ref: "./common.yaml#/ConfigSource" }
+    capture: { type: string, enum: [scan, live] }
     start_hz: { type: integer }
     bin_width_hz: { type: number, exclusiveMinimum: 0 }
     bin_count: { type: integer, minimum: 1 }
