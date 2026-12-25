@@ -1,6 +1,6 @@
 # Handoff
 
-Where the project stands after work package 6, for whoever starts the next one. Back to
+Where the project stands after work package 6 and the MCP part of work package 5, for whoever starts the next one. Back to
 the [README](README.md).
 
 ## Done
@@ -16,6 +16,9 @@ the [README](README.md).
 - [Work package 6](docs/plans/WP6.md): live view until Stop, listening to FM and
   NOAA weather radio, recordings, a type for every signal, records that say what they are, changes that are explained
   or marked as unexplained, and a guide to each type of signal.
+- [Work package 5, MCP](docs/plans/WP5-MCP.md): agents connect to the station through
+  [20 tools](docs/specs/MCP.md#tools), off by default, and [workflows](README.md#documentation)
+  for using, operating, connecting agents and developing, with samples that the tests run.
 
 ## Verified
 
@@ -31,6 +34,43 @@ So the container reached the board, and at least one real sweep was stored. The 
 not show which of the two example duties it was, or what was measured.
 
 ### Without a radio
+
+#### Work package 5, MCP
+
+On Linux x86-64, 2026-12-25, with simulated and scripted receivers only. Each command that a
+task runs was run by itself, and the Go tests in parts.
+
+```
+$ task check
+golangci-lint run    0 issues
+go test -race -count=1 ./...
+ok  internal/bands              1.216s
+ok  internal/changes            1.024s
+ok  internal/config             1.035s
+ok  internal/coverage           1.076s
+ok  internal/demod              53.059s
+ok  internal/live               1.025s
+ok  internal/receiver/hackrf    22.709s
+ok  internal/signals            2.258s
+ok  internal/spectrum           1.019s
+ok  tests/arch                  3.736s
+ok  tests/contract              9.697s
+ok  tests/docs                  13.442s
+PASS  tests/scenario            all 126 tests, in two halves
+deploy/aetherrf.example.yaml is valid: station roof-station, mode hackrf, 4 duties
+
+$ task ui:test
+28 passed (51.5s)
+```
+
+- Claude Code 2.1.358 connected with the header login: `claude mcp list` says `Connected`. No
+  model has used the tools yet.
+- The official Go client (1.9.1, in the tests) and Python client (2.4.1, by hand) listed the
+  tools and called one. Clients that still send `initialize`, back to `2025-03-26`, are answered.
+- The shipped image as the demo station: a tool call worked, no login gave `401`, a request from
+  a web page `403`, and with MCP off `/mcp` was `404`.
+- Running the samples found two that did not work: watching a live session before its turn, now
+  corrected in [Connecting clients](docs/CLIENTS.md), and a missing field in a new one.
 
 #### Work package 6
 
@@ -118,6 +158,9 @@ $ task ui:shots
 
 ### Changes to tests
 
+In the MCP part no earlier test was weakened. `boot` in `network_test.go` now calls a more
+general `bootWith`, with the same assertions.
+
 In work package 6 no earlier test was weakened. The stand-in programs learned to run without
 an end, and `authority_test.go` gained the new operations. One line of a new test was
 corrected after it was committed: it expected no FM channel for a peak at 107.98 MHz. A peak
@@ -139,6 +182,9 @@ new ones were corrected after they were first committed:
 
 ## Not verified
 
+- **An agent doing real work over MCP**, whether models understand the tools well, and Soma or
+  any other agent system.
+- **MCP on Rancher Desktop** or on a station with a radio.
 - **Live view and listening with a radio.** `aetherrf-rx` has never talked to a real HackRF.
   Whether USB in WSL keeps up with 16 MB per second is unknown: the page shows lost samples.
 - **How a real station sounds**, and whether 10 dB is the right limit for “a station was heard”.
@@ -167,6 +213,14 @@ new ones were corrected after they were first committed:
 Keep the amplifier and the bias-tee off unless you know what is on the antenna port.
 
 ## Open edge cases
+
+New in the MCP part:
+
+- MCP clients that can only log in through OAuth cannot connect.
+- A client enrolled before a recipe was saved cannot scan with it, also if it saved the recipe.
+- The limit of 120 calls a minute starts again when the station restarts.
+- Work of others shows as `held_by: other`, so an agent cannot tell a standing duty from another
+  caller's scan unless it has `audit`.
 
 New in work package 6:
 
@@ -217,6 +271,9 @@ From earlier packages:
 
 ## Next
 
-Work package 5, [optional connections](docs/specs/CONNECTIONS.md) to agent systems and
-self-hosted models, which go beyond Mycelis. It also brings stored interpretations and the
-follow-up limit of scenario J.
+The rest of work package 5: [optional connections](docs/specs/CONNECTIONS.md) from the station to
+agent systems and self-hosted models, which go beyond Mycelis, stored interpretations, and the
+follow-up limit of scenario J. The Mycelis side needs its repository.
+
+The signal finder is being built separately. Once it is merged, it needs MCP tools:
+[how to add one](docs/workflows/DEVELOP.md#an-mcp-tool).
