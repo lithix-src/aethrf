@@ -32,6 +32,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | Sweeps with a HackRF, recognizing the board | Works: a HackRF One recorded its first sweep on 2026-12-24. Its measurements have not been compared with a known signal yet |
 | Fault messages, such as for an unplugged or busy board | Built, and tested with the real HackRF programs but **not yet with a radio** |
 | [Live view](docs/UI.md#go-live), listening to FM and NOAA weather radio, recordings | Built, and tested with simulated and made-up signals but **not yet with a radio** |
+| [Finder](docs/FINDER.md): pick a known kind of signal from 1 MHz to 6 GHz, or search, and check what your antenna picks up | Built, and tested with made-up signals but **not yet with a radio** |
 | Every signal marked with its likely type, records filtered by it | Works. The type comes from the frequency: see [the bands](docs/BANDS.md) |
 | [What changed](docs/UI.md#what-changed-and-what-it-means) in a scan, explained or marked as unexplained, and a guide to each band | Works, tested with made-up signals. Real ones may need other limits |
 | Reading the messages of ships, aircraft and sensors | Not yet |
@@ -53,7 +54,7 @@ task usb:check   # can the container see the HackRF?
 task up          # build the image and start the station
 task status      # ask it how it is
 task ui          # print the link that opens the web page, signed in as the owner
-                 # then press “Go live”
+                 # then press “Go live”, or “Find” to pick what to receive
 ```
 
 Without Task, `docker compose up -d --build` starts a station with the example
@@ -135,6 +136,8 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | --- | --- | --- |
 | [Configuration](docs/CONFIGURATION.md) | Set up a station, profiles, duties and retention | Operators |
 | [Web page](docs/UI.md) | Open the page, use each screen, and see what it cannot do yet | Everyone |
+| [Finder](docs/FINDER.md) | Pick what to receive, check your reception, and do both from a program. With samples | Everyone, agents |
+| [What you can look for](docs/SIGNALS.md) | See every kind of signal the finder knows, and how easy it is to receive | Everyone |
 | [Bands](docs/BANDS.md) | See what is on each frequency, how to read it, and what the station can do with it | Everyone |
 | [Changelog](CHANGELOG.md) | See what each version brings, and what to do when upgrading | Everyone |
 | [Releases](docs/RELEASES.md) | See what a version number promises, and how to publish or run one | Operators, developers |
@@ -153,6 +156,7 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | [Work package 2 plan](docs/plans/WP2.md) | See why logins, grants and the queue work the way they do | Developers, agents |
 | [Work package 4 plan](docs/plans/WP4.md) | See why the web UI works the way it does | Developers, agents |
 | [Work package 6 plan](docs/plans/WP6.md) | See why live view, listening and labels work the way they do | Developers, agents |
+| [Work package 7 plan](docs/plans/WP7.md) | See why the finder works the way it does, and its sources | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |
 

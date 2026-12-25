@@ -84,7 +84,7 @@ image:rx         (builds only the test of aetherrf-rx)
 | `task check` | Everything that must pass before a change is done |
 | `task ui:test` | The browser tests. Also run them after a change to the page or the API |
 | `task code:test -- -run TestG ./tests/scenario` | Pass options through to `go test` |
-| `task docs:bands` | Update [the band table](BANDS.md) after a change to `internal/bands` |
+| `task docs:bands` | Update [the band table](BANDS.md) and [the list of signals](SIGNALS.md) after a change to `internal/bands` or `internal/finder` |
 | `task release:version` | Print the version of this copy |
 | `task image:rx` | Test the program that receives for listening, without a radio |
 | `task usb:check` | Ask the HackRF who it is |

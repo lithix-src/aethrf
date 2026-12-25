@@ -1,0 +1,102 @@
+// Finds a kind of signal by name, frequency or group, says what to expect, and opens the
+// view that suits it. Only the buttons on a kind, and the reception check, use the receiver.
+import { h, region, swap } from '../lib/dom.js';
+import { channel, guideTo } from '../lib/bands.js';
+import { extent, hertz } from '../lib/format.js';
+import { get } from '../lib/api.js';
+import { activeDuties, can, state } from '../lib/store.js';
+import { alarm, badge, card, facts, link, note, page, select } from '../parts/fields.js';
+import { antennaCard, blockedScan, checkCard, eases, ranks, receptionFacts, row, scanning, span } from '../parts/found.js';
+import { blockedLive, blockedSound, goLive, listenButton, soundNote } from '../parts/golive.js';
+import { schedule } from './recipes.js';
+
+const chosen = { q: '', group: '' }; // Kept while someone looks at one kind and comes back.
+const fits = { fits: 'Made for this range', partly: 'Made for part of this range', outside: 'Not made for this range' };
+
+export async function render(params) {
+  const found = await get('/v1/finder');
+  state.finds = found.entries;
+  if (!params.rest[0]) return list(found, params.again);
+  const entry = found.entries.find((e) => e.id === params.rest[0]);
+  return entry ? one(entry, found, params.again) : { el: h('div', {}, page('Find', 'Unknown kind of signal'), alarm('The station has no such entry.'), link('#/find', 'All kinds')) };
+}
+
+function list(found, again) {
+  let entries = found.entries;
+  const results = h('div', { class: 'stack' });
+  const check = checkCard(found, { id: found.check.profile_id }, again);
+
+  function draw() {
+    const shown = entries.filter((e) => !chosen.group || e.group === chosen.group);
+    swap(results, Object.entries(ranks).map(([rank, [name, text]]) => {
+      const some = shown.filter((e) => e.rank === rank);
+      if (!some.length) return null;
+      const title = [h('h2', {}, name), h('p', { class: 'soft small' }, text)];
+      const rows = h('ul', { class: 'list finds' }, some.map(row));
+      // What needs more than most people have stays folded, unless someone asked for it.
+      if (rank === 'needs_more') return card({}, h('details', { open: Boolean(chosen.q.trim() || chosen.group) }, h('summary', { 'data-testid': 'more' }, `${name}: ${some.length}`), title[1], rows));
+      return card({}, h('header', {}, h('div', {}, title), badge('', String(some.length))), rows);
+    }), !shown.length && card({}, h('h2', {}, 'Nothing fits'), h('p', { class: 'soft' }, 'Try another word, or a frequency such as 162.55. A HackRF receives from 1 MHz to 6 GHz.')));
+  }
+
+  let turn = 0;
+  async function search() {
+    const mine = ++turn;
+    chosen.q = field.value;
+    const q = field.value.trim();
+    try {
+      const next = q ? (await get('/v1/finder', { q })).entries : found.entries;
+      if (mine !== turn) return;
+      entries = next;
+      draw();
+    } catch (err) { if (mine === turn) swap(results, alarm(err.message)); }
+  }
+  let timer = 0;
+  const field = h('input', { type: 'text', value: chosen.q, maxlength: 100, placeholder: 'Ships, weather, 1090, 2.4 GHz', oninput: () => { clearTimeout(timer); timer = setTimeout(search, 200); } });
+  const groups = [['', 'Everything'], ...found.groups.filter((g) => found.entries.some((e) => e.group === g.id)).map((g) => [g.id, g.title])];
+  draw();
+  if (chosen.q) search();
+  return {
+    el: h('div', {}, page('Find / known kinds of signals', 'What do you want to receive?', link('#/recipes', 'Your recipes', '', 'recipes')),
+      h('div', { class: 'split side-first' }, h('div', { class: 'stack' }, card({}, h('div', { class: 'filters' }, h('label', { class: 'field' }, h('span', {}, 'Search'), field), select('Group', groups, chosen.group, (g) => { chosen.group = g; draw(); })),
+        h('p', { class: 'dim small' }, `By name or frequency. The table follows the rules of the ${found.region}. Searching does not use the receiver.`)), results),
+      h('div', { class: 'stack' }, check.el, antennaCard(found.antenna, again)))),
+    update: () => check.update(),
+    close: () => clearTimeout(timer),
+  };
+}
+
+function one(entry, found, again) {
+  let e = entry;
+  const { recipe } = e;
+  const strongest = () => (e.view === 'player' && channel(e.reception.strongest_hz || 0)) || 0;
+  // After a scan only what it changes is drawn again, so that its result stays on the screen.
+  const scan = scanning(recipe, 'Scan once', async () => {
+    e = (await get('/v1/finder')).entries.find((other) => other.id === e.id) || e;
+    [reception, live].forEach((r) => r.update());
+  });
+  const reception = region({ class: 'stack' }, () => e.reception, () => receptionFacts(e));
+  const live = region({ class: 'stack' }, () => [strongest(), blockedLive(recipe), blockedSound(), state.profiles.length], () => [
+    strongest() > 0 && [h('div', { class: 'actions' }, listenButton(strongest())), soundNote(strongest(), again)],
+    e.view === 'player' && !strongest() && h('p', { class: 'soft small' }, 'Scan once first. Then the strongest station can be played here.'),
+    h('div', {}, goLive(recipe, 'Go live', strongest() ? '' : 'primary'))]);
+  const technical = e.signal_type && guideTo(e.signal_type).technical;
+  const { gains } = recipe.spectrum_sweep;
+  const mine = activeDuties().filter((d) => d.profile_id === recipe.id);
+  return {
+    el: h('div', {}, page(`Find / ${found.groups.find((g) => g.id === e.group)?.title || ''}`, e.title, link('#/find', 'All kinds'), link(`#/records?find=${e.id}`, 'Past records', '', 'records')),
+      h('div', { class: 'split' }, h('div', { class: 'stack' },
+        card({ 'data-testid': 'expect' }, h('header', {}, h('h2', {}, 'What to expect'), h('span', { class: 'mono dim' }, span(e))), h('p', {}, e.about), h('div', { class: 'guide' },
+          h('p', {}, h('strong', {}, 'What it looks like. '), e.look), h('p', {}, h('strong', {}, 'When. '), e.when), h('p', {}, h('strong', {}, 'What it takes. '), e.needs), h('p', {}, h('strong', {}, 'What you get. '), e.output)),
+        technical && h('details', { class: 'small' }, h('summary', {}, 'Technical details'), h('p', { class: 'soft' }, technical))),
+        e.view === 'messages' && note('Reading these messages is not available yet', 'You can see when something is sent, and how strongly.', '', 'info'),
+        card({}, h('h2', {}, 'Look for it now'), h('p', { class: 'soft' }, 'These buttons use the receiver. Go live runs until you stop it, and is best for signals that come and go. One scan takes a few seconds.'),
+          h('div', { class: 'actions starts' }, live, scan)),
+        can('manage') && !blockedScan(recipe) && card({}, h('h2', {}, 'Watch it regularly'), h('p', { class: 'soft' }, 'The station then scans it by itself, and tells you what changes.'), schedule(recipe, mine, again))),
+      h('div', { class: 'stack' }, card({}, h('h2', {}, 'Received here'), reception),
+        card({}, h('h2', {}, 'With your antenna'), facts([[found.antenna.name, fits[e.antenna], e.antenna === 'fits' ? 'good' : 'warn'], ['How easy', eases[e.ease]]])),
+        card({}, h('details', {}, h('summary', {}, 'Hardware Truth'), facts([['Scans', extent(recipe)], ['Bin width', hertz(recipe.spectrum_sweep.bin_width_hz)], ['Sweeps in one scan', recipe.spectrum_sweep.sweeps],
+          ['Gain', `LNA ${gains.lna_gain_db} dB, VGA ${gains.vga_gain_db} dB`], ['Front-end amp', gains.amp_enabled ? 'on' : 'off'], ['Antenna power', gains.bias_tee_enabled ? 'on, 3.3 V' : 'off'], ['Recipe ID', h('span', { class: 'mono' }, recipe.id)]])))))),
+    update: () => [scan, live].forEach((r) => r.update()),
+  };
+}

@@ -101,7 +101,7 @@ export async function render({ again }) {
 
   const recipes = state.profiles.filter((p) => p.spectrum_sweep);
   const choose = () => h('div', { class: 'stack' }, blockedLive() && note('Cannot go live now', blockedLive(), 'warn', 'lock'),
-    card({}, h('header', {}, h('div', {}, h('h2', {}, 'Watch a band'), h('p', { class: 'soft' }, 'Runs until you press Stop. Nothing else can use the receiver meanwhile.'))),
+    card({}, h('header', {}, h('div', {}, h('h2', {}, 'Watch a band'), h('p', { class: 'soft' }, 'Runs until you press Stop. Nothing else can use the receiver meanwhile.')), link('#/find', 'Find more kinds', '', 'search')),
       h('ul', { class: 'list' }, recipes.map((p) => h('li', {}, h('div', {}, h('strong', {}, p.title || p.id), h('span', { class: 'soft small' }, describe(p))), h('span', { class: 'mono dim small' }, extent(p)), goLive(p))))),
     card({}, h('h2', {}, 'Listen to a broadcast'), h('p', { class: 'soft' }, 'FM radio and NOAA weather radio. Nothing else can be turned into sound, because it is not meant for the public.'), soundNote(0, again) || tuner()));
 

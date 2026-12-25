@@ -23,12 +23,13 @@ const connections = () => card({ 'data-testid': 'connections' }, h('header', {},
 
 function enroll(problem) {
   const want = { kind: 'broker', level: 'operate' };
+  const finder = h('input', { type: 'checkbox' });
   const name = h('input', { type: 'text', required: true, maxlength: 63, autocomplete: 'off', placeholder: 'home-agents' });
   const result = h('div', {});
   const submit = async (event) => {
     event.preventDefault();
     try {
-      const made = await post('/v1/admin/clients', { name: name.value.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-'), ...want });
+      const made = await post('/v1/admin/clients', { name: name.value.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-'), ...want, ...(finder.checked && { profiles: [...state.profiles.map((p) => p.id), 'finder'] }) });
       name.value = '';
       swap(problem);
       swap(result, h('div', { class: 'note good' }, h('div', {}, h('strong', {}, `Login for ${made.name}. Copy it now: it is shown only once.`), h('div', { class: 'secret', 'data-testid': 'secret' }, made.secret),
@@ -39,6 +40,7 @@ function enroll(problem) {
   return card({}, h('h2', {}, 'Add a login'), h('form', { class: 'stack', onsubmit: submit }, h('label', { class: 'field' }, h('span', {}, 'Name'), name),
     h('p', { class: 'label' }, 'What connects'), pick('kind', kinds, want.kind, (v) => { want.kind = v; }), h('p', { class: 'label' }, 'What it may do'),
     pick('level', state.levels.map((l) => [l.level, ...levels[l.level]]), want.level, (v) => { want.level = v; }),
+    h('label', { class: 'check' }, finder, 'It may also scan everything in the finder, from 1 MHz to 6 GHz.'),
     h('p', { class: 'dim small' }, 'No login can add or remove logins, or use the emergency stop. That stays with you. It may use every recipe the station has today.'),
     h('div', { class: 'actions' }, h('button', { class: 'button primary' }, 'Add login'))), result);
 }

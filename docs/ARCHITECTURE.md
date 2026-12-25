@@ -15,6 +15,7 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | `tools/aetherrf-rx` | A small C program that receives around one public broadcast | Transmit, or tune anywhere else |
 | `internal/demod` | Radio samples to sound and a live spectrum; pure | Keep samples |
 | `internal/bands` | What each frequency is used for, and what may be played: [the table](BANDS.md) | Say what a signal is |
+| `internal/finder` | Known kinds of signals, a built-in recipe for each, and how they rank: [the list](SIGNALS.md) and [how it is used](FINDER.md); pure | Say what was received |
 | `internal/signals` | Finds the signals in a stored spectrum; pure | Do I/O |
 | `internal/changes` | Compares a scan with what is usual, and explains or marks each change; pure | Name a cause that nobody recorded |
 | `internal/live` | Hands live data to whoever watches, and keeps recordings until a session ends | Wait for a watcher |

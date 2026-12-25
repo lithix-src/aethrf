@@ -5,7 +5,25 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- **Find**: pick a known kind of signal or search by name or frequency, from 1 MHz to 6 GHz.
+  Each says what to expect, and scans, goes live or shows its records. See the
+  [finder](docs/FINDER.md).
+- A **reception check** that shows what your antenna really picks up, and a setting for which
+  antenna that is. It starts as the ANT500.
+- Records can be filtered by a frequency range (`signal_from_hz`, `signal_to_hz`).
+
+### Changed
+
+- A scan wider than 200 MHz is judged piece by piece, and names up to 8 signals per band.
+
+### Upgrading
+
+- Other logins cannot use the finder's recipes until the owner allows it: enroll them with
+  `finder` among their recipes.
+- Recipes in the config file may not be called `finder`, `reception-check` or `find-…` any
+  more. The station refuses to start and says which one to rename.
 
 ## [0.1.0-beta.1]
 

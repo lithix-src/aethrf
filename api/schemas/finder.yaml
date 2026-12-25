@@ -37,7 +37,9 @@ Antenna:
     from_hz: { type: integer }
     to_hz: { type: integer }
     assumed: { type: boolean, description: True until someone says which antenna it is }
-    since: { $ref: "./common.yaml#/Timestamp" }
+    since:
+      description: When it replaced another one
+      $ref: "./common.yaml#/Timestamp"
 
 ReceptionCheck:
   type: object

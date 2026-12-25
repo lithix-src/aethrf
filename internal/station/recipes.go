@@ -9,6 +9,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -19,11 +20,18 @@ func (s *Station) loadProfiles(ctx context.Context) error {
 	for _, p := range s.opts.Config.Profiles {
 		s.profiles[p.ID] = p
 	}
+	for _, p := range finder.Recipes() {
+		s.profiles[p.ID] = p
+	}
 	custom, err := s.journal.Reader().Recipes(ctx)
 	if err != nil {
 		return fmt.Errorf("load recipes: %w", err)
 	}
 	for _, p := range custom {
+		if finder.Reserved(p.ID) {
+			s.log.Warn("a custom recipe has a name that the finder needs now, and is left out", "profile", p.ID)
+			continue
+		}
 		if s.configured(p.ID) {
 			s.log.Warn("the config replaces a custom recipe with the same ID", "profile", p.ID)
 			continue
@@ -50,6 +58,9 @@ func (s *Station) showRecipes() {
 func (s *Station) free(id string) error {
 	if s.configured(id) {
 		return authority.WrongState("this recipe belongs to the config file")
+	}
+	if finder.Reserved(id) {
+		return authority.WrongState("this name belongs to the finder; choose another one")
 	}
 	for _, d := range s.duties {
 		if d.ProfileID == id {

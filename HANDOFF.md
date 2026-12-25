@@ -1,6 +1,6 @@
 # Handoff
 
-Where the project stands after work package 6, for whoever starts the next one. Back to
+Where the project stands after work package 7, for whoever starts the next one. Back to
 the [README](README.md).
 
 ## Done
@@ -16,6 +16,8 @@ the [README](README.md).
 - [Work package 6](docs/plans/WP6.md): live view until Stop, listening to FM and
   NOAA weather radio, recordings, a type for every signal, records that say what they are, changes that are explained
   or marked as unexplained, and a guide to each type of signal.
+- [Work package 7](docs/plans/WP7.md): the [finder](docs/FINDER.md) with 62 known kinds of
+  signals from 1 MHz to 6 GHz, search, the reception check, and the antenna setting.
 
 ## Verified
 
@@ -31,6 +33,27 @@ So the container reached the board, and at least one real sweep was stored. The 
 not show which of the two example duties it was, or what was measured.
 
 ### Without a radio
+
+#### Work package 7
+
+On Linux x86-64, 2026-12-25. Each command that a task runs was run by itself.
+
+```
+$ task check
+golangci-lint run    0 issues
+go test -race ./...  all packages ok (finder 1.0s, signals 4.5s, contract 6.7s, scenario 108.2s)
+deploy/aetherrf.example.yaml is valid: station roof-station, mode hackrf, 4 duties
+
+$ task ui:test
+33 passed (48.5s)
+$ task ui:shots
+10 passed
+```
+
+- The shipped image with its real `hackrf_sweep` and the stand-in for `libhackrf`: a reception
+  check over 1 MHz to 6 GHz finished in about 10 s, found the stand-in's one carrier at
+  98.5 MHz, marked FM radio as active, and marked nothing else but recipes over that range.
+- The page's tests check that opening and searching the finder never start a scan.
 
 #### Work package 6
 
@@ -118,6 +141,10 @@ $ task ui:shots
 
 ### Changes to tests
 
+In work package 7 no earlier test changed. An earlier one expects exactly 15 signal types, so
+the finder's new kinds, such as shortwave and radar, still have the type `unknown` in records.
+The finder names them all the same. The owner was asked whether that test may change.
+
 In work package 6 no earlier test was weakened. The stand-in programs learned to run without
 an end, and `authority_test.go` gained the new operations. One line of a new test was
 corrected after it was committed: it expected no FM channel for a peak at 107.98 MHz. A peak
@@ -139,6 +166,8 @@ new ones were corrected after they were first committed:
 
 ## Not verified
 
+- **The finder with a radio.** How long a real check takes, what it finds with an ANT500, and
+  whether 20 sweeps are enough. How easy each kind is to receive is a judgement.
 - **Live view and listening with a radio.** `aetherrf-rx` has never talked to a real HackRF.
   Whether USB in WSL keeps up with 16 MB per second is unknown: the page shows lost samples.
 - **How a real station sounds**, and whether 10 dB is the right limit for “a station was heard”.
@@ -164,9 +193,20 @@ new ones were corrected after they were first committed:
 5. While live, unplug the board. Expect a fault on the Live screen, and no record of the session.
 6. Close the page while live. The receiver should be free about 20 seconds later.
 
+7. Open **Find** and press **Check what I can receive**. Expect it to end in under a minute, and
+   FM radio under “On the air now”. Then unscrew the antenna, check again, and compare.
+
 Keep the amplifier and the bias-tee off unless you know what is on the antenna port.
 
 ## Open edge cases
+
+New in work package 7:
+
+- A strong transmitter can show up in other bands, and then counts as reception there.
+- A range counts as looked at only if one record covers all of it.
+- Nobody but an owner can use the finder's recipes until `finder` is among their profiles.
+- The strongest FM peak of a wide check is off by up to one bin (100 kHz). The page rounds it
+  to the nearest channel.
 
 New in work package 6:
 

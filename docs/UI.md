@@ -31,6 +31,12 @@ Without Docker, set `network.listen: 127.0.0.1:8437`
 ([Configuration](CONFIGURATION.md#network)). From another computer, use an SSH tunnel:
 [Connecting clients](CLIENTS.md#1-open-the-port).
 
+## Find something to receive
+
+**Find** lists known kinds of signals, from FM radio to weather balloons. Search by name or
+frequency, see what your antenna picks up now, and look, listen or go live with one click.
+[The finder](FINDER.md) explains it, with the reception check and the antenna setting.
+
 ## Go live
 
 **Go live** on the Station screen starts a live view of the band shown there. The **Live**
@@ -57,7 +63,7 @@ page says that there is only static, try a stronger station or move the antenna.
 ## Read and play a record
 
 **Records** says what each one is, which signals were seen, and what you can do with it.
-Filter by the type of signal, or choose “Sound you can play”. Neither uses the receiver.
+Filter by a known kind or the type of signal, or choose “Sound you can play”. Neither uses the receiver.
 
 - A **recording** has a Play button, and can be saved as a WAV file.
 - A **scan** holds only how strong each frequency was. It cannot be played: a sweep looks at
@@ -93,6 +99,7 @@ covers every type.
 | Screen | Answers |
 | --- | --- |
 | Station | What did the last sweep show? What changed from the usual level? |
+| Find | What can I receive, and where is it? What does my antenna pick up? |
 | Live | What is there right now, and how does it sound? |
 | History | How did one frequency behave? When was nobody watching, and why? |
 | Queue | Who has the receiver, who is next, what ran lately? |
@@ -107,7 +114,7 @@ observation** and **Emergency stop**.
 ## What it promises
 
 - **Looking never scans.** Only buttons that say so use the radio: Go live, Listen, Start
-  scan, Run one-off scan, Check receiver, and accepting a new receiver, which then checks
+  scan, Scan once, Check what I can receive, Run one-off scan, Check receiver, and accepting a new receiver, which then checks
   it. A second click or a lost reply does not start anything twice.
 - **Blind time is marked, never filled in.** Solid cyan is observed, amber stripes a
   hardware fault, slate dashes the station being off, purple stripes simulation. Lines break
@@ -157,7 +164,7 @@ queue and the record.
 | Stereo sound, station names (RDS), AM and shortwave | Not built |
 | Choosing the number of sweeps for one scan | The API has no such setting. Each recipe fixes it |
 | Keeping the first sweeps of a stopped scan | A stopped job stores nothing ([contract](specs/CONTRACT.md#jobs)) |
-| Recording which antenna was used | Not in the evidence |
+| Recording which antenna was used | Not in the evidence. The [antenna setting](FINDER.md#say-which-antenna-you-have) decides only which records count for reception |
 
 ## Test it
 

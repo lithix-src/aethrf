@@ -118,6 +118,13 @@ func (w *where) ofType(t bands.Type) {
 	if t == bands.Unknown {
 		in = "NOT " + in
 	}
+	w.heard(in, args...)
+}
+
+func (w *where) inRange(fromHz, toHz int64) { w.heard("f >= ? AND f < ?", fromHz, toHz) }
+
+// heard keeps observations with a signal or sound whose frequency, f, meets a condition.
+func (w *where) heard(cond string, args ...any) {
 	w.add(`EXISTS (SELECT 1 FROM (SELECT hz AS f FROM signals WHERE observation_seq = observations.seq
-		UNION ALL SELECT frequency_hz FROM recordings WHERE observation_id = observations.id) WHERE `+in+`)`, args...)
+		UNION ALL SELECT frequency_hz FROM recordings WHERE observation_id = observations.id) WHERE `+cond+`)`, args...)
 }

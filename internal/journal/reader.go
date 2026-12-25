@@ -87,6 +87,8 @@ type ObservationFilter struct {
 	From, To          *time.Time
 	DutyID, ProfileID string
 	SignalType        bands.Type
+	// SignalHz keeps those with a signal in [0] up to and without [1].
+	SignalHz *[2]int64
 	// Spectrum and Audio keep what still holds one.
 	Spectrum, Audio bool
 }
@@ -146,6 +148,9 @@ func (f ObservationFilter) where(p Page) where {
 	}
 	if f.SignalType != "" {
 		w.ofType(f.SignalType)
+	}
+	if f.SignalHz != nil {
+		w.inRange(f.SignalHz[0], f.SignalHz[1])
 	}
 	if f.Spectrum {
 		w.add("spectrum_state = 'available'")

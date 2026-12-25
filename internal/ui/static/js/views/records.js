@@ -24,7 +24,8 @@ export function kinds(o) {
 }
 
 export async function render({ query, go }) {
-  const filter = { recipe: query.get('recipe') || '', type: query.get('type') || '', holds: query.get('holds') || '' };
+  const filter = { recipe: query.get('recipe') || '', type: query.get('type') || '', holds: query.get('holds') || '', find: query.get('find') || '' };
+  const kind = state.finds.find((e) => e.id === filter.find);
   const to = (change) => go(`/records?${new URLSearchParams(Object.entries({ ...filter, ...change }).filter(([, v]) => v))}`);
   const rows = h('tbody', {});
   const problem = h('div', {});
@@ -34,7 +35,7 @@ export async function render({ query, go }) {
   async function more() {
     older.disabled = true;
     try {
-      const found = await get('/v1/observations', { profile_id: filter.recipe, signal_type: filter.type, holds: filter.holds, limit: PAGE, page_token: token });
+      const found = await get('/v1/observations', { profile_id: filter.recipe, signal_type: filter.type, holds: filter.holds, signal_from_hz: kind?.from_hz, signal_to_hz: kind?.to_hz, limit: PAGE, page_token: token });
       const by = await Promise.all(found.observations.map(origin));
       token = found.next_page_token;
       rows.append(...found.observations.map((o, i) => row(o, by[i], go)));
@@ -45,12 +46,13 @@ export async function render({ query, go }) {
     older.disabled = false;
   }
   await more();
-  const any = filter.recipe || filter.type || filter.holds;
+  const any = filter.recipe || filter.type || filter.holds || filter.find;
   const table = rows.children.length ? h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', { class: 'label' }, [`Time (${zone()})`, 'What it is', 'Signals seen', 'Requested by', 'You can'].map((t) => h('th', {}, t)))), rows))
     : h('p', { class: 'soft' }, any ? 'No stored observation fits this choice.' : 'No observation is stored yet. The first sweep will appear here.');
   return {
     el: h('div', {}, page('Records / evidence', 'Stored observations', link('#/history', 'History', '', 'history')),
       card({}, h('div', { class: 'filters', 'data-testid': 'filters' },
+        select('Known kind', [['', 'Any kind'], ...state.finds.map((e) => [e.id, e.title]).sort((a, b) => a[1].localeCompare(b[1]))], filter.find, (find) => to({ find })),
         select('Type of signal', [['', 'Any type'], ...state.plan.types.map((t) => [t.type, t.title])], filter.type, (type) => to({ type })),
         select('Contents', [['', 'Anything'], ['audio', 'Sound you can play'], ['spectrum', 'A spectrum']], filter.holds, (holds) => to({ holds })),
         state.profiles.length > 1 && select('Recipe', [['', 'All recipes'], ...state.profiles.map((p) => [p.id, p.title || p.id])], filter.recipe, (recipe) => to({ recipe }))),

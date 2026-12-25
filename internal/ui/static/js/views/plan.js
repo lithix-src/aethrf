@@ -4,7 +4,7 @@ import { channel, describe } from '../lib/bands.js';
 import { bytes, countdown, extent, hertz, megahertz, plural, span, stored, when } from '../lib/format.js';
 import { get } from '../lib/api.js';
 import { intention } from '../lib/scan.js';
-import { nextDuty, now, profile, running, state, title, waiting } from '../lib/store.js';
+import { mayUse, nextDuty, now, profile, running, state, title, waiting } from '../lib/store.js';
 import { button, card, facts, link, note, page, select } from '../parts/fields.js';
 import { blocked } from '../parts/tuning.js';
 
@@ -18,14 +18,16 @@ export async function render({ query }) {
   // A listening recipe takes the station that was asked for, if it is a public broadcast.
   const tuned = (p) => (p?.broadcast_audio && channel(hz)) || 0;
   const shown = (p) => (tuned(p) ? hertz(tuned(p)) : extent(p));
+  const asked = profile(query.get('recipe'));
+  if (asked && !recipes.includes(asked)) recipes.unshift(asked); // From the finder.
   // The narrowest recipe that covers the frequency looks at it most closely.
-  let chosen = profile(query.get('recipe')) || recipes.filter((p) => holds(p, hz)).sort((a, b) => width(a) - width(b))[0] || recipes[0];
+  let chosen = asked || recipes.filter((p) => holds(p, hz)).sort((a, b) => width(a) - width(b))[0] || recipes[0];
   let wait = '60';
   let estimate = null;
   let step = null;
   const scan = intention();
 
-  const allowed = () => state.me.kind === 'owner' || state.me.profiles.includes(chosen?.id);
+  const allowed = () => mayUse(chosen);
   const why = () => blocked() || (!chosen ? 'This station has no recipe.' : !allowed() ? 'This login may not use this recipe.' : '');
   const busy = () => step && !step.over && step.phase !== 'unsure' && step.phase !== 'refused';
 

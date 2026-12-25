@@ -35,6 +35,7 @@ Without Docker, the same options go to `aetherrf enroll`.
 How much it may do is a level: `read`, `operate` (also request scans), `manage` (also run
 the station's schedule and retention, and see what everyone did) or `full` (also change
 gains). A level covers every profile the station has now, unless you add `--profiles`.
+The [finder's](FINDER.md#allow-it) recipes are not included: add `finder` to `--profiles` for them.
 Instead of a level you can pick single scopes with `--scopes`:
 
 | Scope | Allows |
@@ -134,6 +135,11 @@ Each change has `explained`, a `reason` to branch on, a `detail` to show to peop
 as they are: the station does not know their cause, and a client should not claim one either.
 Add `?baseline_id=` to compare with one record. This never uses the receiver.
 [The contract](specs/CONTRACT.md#changes) lists the reasons.
+
+## 7. Find what can be received
+
+`GET /v1/finder` lists known kinds of signals, how to look for each, and which of them are
+active now. [The finder](FINDER.md#over-the-api) has complete workflows.
 
 ## Stop everything
 

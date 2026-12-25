@@ -155,3 +155,13 @@ td .player .setting p, td .player .setting strong { display: none; }
 .change p { margin: 0; }
 .change .stack { gap: 8px; }
 .actions input[type="range"] { accent-color: var(--lime); width: 140px; }
+.finds .title { color: var(--ink); font-weight: 600; text-decoration: none; display: block; }
+.finds .title:hover { color: var(--lime); }
+.finds > li > .aside { flex: none; display: grid; justify-items: end; gap: 4px; }
+.finds .aside .tags { margin: 0; }
+.inline > .field { flex: 1; }
+.starts { align-items: flex-end; }
+.starts > .stack { display: contents; }
+.starts > .stack > p { flex-basis: 100%; }
+@media (max-width: 1000px) { .side-first > :last-child { order: -1; } }
+@media (max-width: 600px) { .finds > li { flex-direction: column; align-items: stretch; gap: 6px; } .finds > li > .aside { justify-items: start; } }

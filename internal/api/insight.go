@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/spectrum"
@@ -150,7 +151,7 @@ func (s *Server) profile(id string) (profile.Profile, bool) {
 			return p, true
 		}
 	}
-	return profile.Profile{}, false
+	return finder.Recipe(id)
 }
 
 func firstDue(duties []journal.Duty) *journal.Duty {

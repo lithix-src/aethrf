@@ -113,6 +113,8 @@ when something is removed. Its space is used again.
 
 A profile is a recipe for one observation. The web page calls it a recipe. This version has
 two classes: `spectrum_sweep` and `broadcast_audio`.
+The names `finder`, `reception-check` and `find-…` belong to the built-in recipes of the
+[finder](FINDER.md), which need no configuration.
 
 ### Sweeps
 

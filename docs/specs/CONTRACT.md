@@ -164,6 +164,23 @@ counts from 4 dB.
 a change may have begun and is not an explanation. No answer names a cause that was not
 recorded, or who transmitted.
 
+## Finder
+
+`GET /v1/finder` lists known kinds of signals with a `recipe` each, best first. `q` takes words
+or a frequency. [The finder](../FINDER.md) shows how to use it.
+
+`reception` comes from the records of the last 7 days with the antenna in force.
+
+| `state` | Meaning |
+| --- | --- |
+| `active` | Signals in the range in the newest look at it, at most 1 hour ago |
+| `earlier` | Signals in an older look, or more than 1 hour ago |
+| `nothing` | The whole range was looked at and nothing stood out. Not the same as nothing there |
+| `not_checked` | Nobody looked at the whole range |
+
+The recipes are not in `GET /v1/profiles`. Jobs and duties name them like any other. The
+station cannot recognize an antenna: `assumed` is true until someone names it.
+
 ## Estimates
 
 `GET /v1/profiles/{id}/estimate` says what one scan would cost if it started now: time,
@@ -211,6 +228,7 @@ a cursor point at a different event.
 | `receiver.recovered` | First success after a fault | `hardware_serial` |
 | `receiver.expected_changed` | A HackRF was accepted as the station's own | `expected_serial`, `previous_serial` if there was one |
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
+| `antenna.changed` | Someone named the antenna | `name`, `from_hz`, `to_hz` |
 | `retention.pruned` | Retention removed records | counts per kind |
 
 A successful commissioned job has no event of its own: `observation.recorded` names it.
@@ -220,7 +238,7 @@ An event about a commissioned job, a grant or a client carries `client_id`, `gra
 the evidence and station events without these fields, and do not get its `job.*`,
 `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
-`duty.*`, `recipe.*`, `ui.changed`, `retention.changed`, `hardware_defaults.changed`, `receiver.expected_changed`,
+`duty.*`, `recipe.*`, `ui.changed`, `retention.changed`, `hardware_defaults.changed`, `receiver.expected_changed`, `antenna.changed`,
 `station.held` and `station.released` carry the `client_id`
 of whoever caused them over the API, or `owner` for the local socket. A `duty.*` event
 without one came from the config file. A client with `audit` sees every event in full.
