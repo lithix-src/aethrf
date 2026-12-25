@@ -3,20 +3,23 @@ import { h, icon, swap } from '../lib/dom.js';
 import { gap } from '../lib/faults.js';
 import { change, clock, db, megahertz, plural, span, when, zone } from '../lib/format.js';
 import { get } from '../lib/api.js';
+import { bandAt } from '../lib/bands.js';
 import { follow, outages } from '../lib/change.js';
 import { ENOUGH, notable, spectraOf, strongest, usual } from '../lib/spectra.js';
 import { activeDuties, now, profile, state, title } from '../lib/store.js';
+import { changesOf } from '../parts/changes.js';
 import { alarm, button, card, choice, facts, link, note, page, select } from '../parts/fields.js';
 import { blind, parse, ribbon, states } from '../parts/timeline.js';
 import { trend } from '../parts/trend.js';
 
 const hour = 3600_000;
 const spans = { '1h': hour, '6h': 6 * hour, '24h': 24 * hour, '7d': 7 * 24 * hour };
+const sweeps = () => state.profiles.filter((p) => p.spectrum_sweep);
 const MOST = 2100; // A week at the usual 5 minutes.
 
 export async function render({ query }) {
   const at = {
-    recipe: profile(query.get('recipe')) || profile(activeDuties()[0]?.profile_id) || state.profiles[0],
+    recipe: profile(query.get('recipe')) || profile(activeDuties()[0]?.profile_id) || sweeps()[0],
     hz: Number(query.get('hz')) || 0, span: spans[query.get('span')] ? query.get('span') : '24h', end: Date.parse(query.get('end')) || 0,
   };
   let data;
@@ -64,8 +67,8 @@ export async function render({ query }) {
     head.firstChild.append(tools);
     later.disabled = !at.end;
     swap(pickers,
-      state.profiles.length > 1 && select('Recipe', state.profiles.map((p) => [p.id, p.title || p.id]), at.recipe.id, (id) => move({ recipe: profile(id), hz: 0 })),
-      data.peaks.length > 0 && select('Frequency', data.peaks.map((p) => [String(p), `${megahertz(p)} MHz`]), String(at.hz), (hz) => move({ hz: Number(hz) })));
+      sweeps().length > 1 && select('Recipe', sweeps().map((p) => [p.id, p.title || p.id]), at.recipe.id, (id) => move({ recipe: profile(id), hz: 0 })),
+      data.peaks.length > 0 && select('Frequency', data.peaks.map((p) => [String(p), `${megahertz(p)} MHz · ${bandAt(p).title}`]), String(at.hz), (hz) => move({ hz: Number(hz) })));
     swap(body, h('div', { class: 'split' },
       h('div', { class: 'stack' }, h('section', { class: 'card' }, numbers(), h('hr'), data.found.points.length ? plot() : h('p', { class: 'soft' }, 'No comparable sweep is stored for this period. The timeline below says what is known.')),
         card({}, h('header', {}, h('h2', {}, 'Coverage'), h('span', { class: 'dim small' }, `${when(data.from)} – ${when(data.to)} ${zone()}`)), coverage),
@@ -107,7 +110,7 @@ export async function render({ query }) {
       : note('Building a baseline', `A typical range needs ${ENOUGH} comparable sweeps from before this period. There are ${found.reference.length}.`),
     found.within && h('p', { class: 'dim small' }, 'There are too few sweeps from before this period.'), found.typical && h('p', { class: 'dim small' }, 'The typical range holds 8 of 10 earlier readings. The typical level is the middle one.'),
     found.left > 0 && h('p', { class: 'dim small' }, `${plural(found.left, 'sweep')} with other settings left out.`), data.more && h('p', { class: 'dim small' }, 'Only the newest part of this period is drawn.'), h('hr'),
-    note('Source unknown', 'Power readings alone cannot say what caused a change.'), h('hr'),
+    data.changed ? note(data.changed.explained ? 'Explained' : 'Not explained', data.changed.detail, data.changed.explained ? 'good' : 'warn') : note('Nothing to explain', 'The newest sweep shows no large change here. Power readings alone never say who transmitted.'), h('hr'),
     link(`#/plan?hz=${at.hz}`, 'Plan a follow-up', 'primary wide', 'plus'), h('p', { class: 'dim small' }, 'Planning does not use the receiver.'));
   }
 
@@ -139,8 +142,10 @@ async function load(at) {
   // Time before the station existed was never scheduled.
   const known = coverage.segments.filter((g) => g.state !== 'no_record').reduce((sum, g) => sum + g.to - g.from, 0);
   const recorded = own.length;
+  const changes = latest ? await changesOf(latest.id).catch(() => null) : null;
+  const changed = changes?.changes.find((c) => c.subject === 'signal' && Math.abs(c.frequency_hz - hz) < Math.max(100_000, 2 * latest.binHz));
   return {
-    ...coverage, hz, peaks: peaks.sort((a, b) => a - b), duty, cadence, more: window.more, recorded,
+    ...coverage, changed, hz, peaks: peaks.sort((a, b) => a - b), duty, cadence, more: window.more, recorded,
     expected: duty && !window.more ? Math.max(recorded, Math.round(known / cadence)) : 0,
     found: follow(hz, own.length ? own : [], before), gaps: outages(coverage.segments, blind),
   };

@@ -94,6 +94,8 @@ type Scan struct {
 	Parent      string         `json:"parent_job_id,omitempty"`
 	Gains       *profile.Gains `json:"gain_overrides,omitempty"`
 	BinWidthHz  int            `json:"bin_width_hz,omitempty"`
+	Live        bool           `json:"live,omitempty"`
+	Tune        *profile.Tune  `json:"tune,omitempty"`
 }
 
 // Submit commissions a scan that must be accepted.
@@ -162,7 +164,7 @@ func (c Caller) Mint(key string, r GrantRequest) Grant {
 }
 
 // AllScopes is every scope there is.
-var AllScopes = []string{"observe", "submit", "cancel", "override_rf_params"}
+var AllScopes = []string{"observe", "submit", "cancel", "override_rf_params", "live"}
 
 // Broker enrolls a broker that may delegate everything on the default profile.
 func (w *World) Broker(name string) (Client, Caller) {

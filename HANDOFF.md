@@ -1,6 +1,6 @@
 # Handoff
 
-Where the project stands after work packages 3 and 4, for whoever starts the next one. Back to
+Where the project stands after work package 6, for whoever starts the next one. Back to
 the [README](README.md).
 
 ## Done
@@ -13,6 +13,9 @@ the [README](README.md).
   hardware defaults, and a container made for Rancher Desktop as well.
 - [Work package 4](docs/plans/WP4.md): the [web page](docs/UI.md) in the same binary, sign-in
   links, custom recipes, the grant list, and the switch for advanced controls.
+- [Work package 6](docs/plans/WP6.md): live view until Stop, listening to FM and
+  NOAA weather radio, recordings, a type for every signal, records that say what they are, changes that are explained
+  or marked as unexplained, and a guide to each type of signal.
 
 ## Verified
 
@@ -28,6 +31,48 @@ So the container reached the board, and at least one real sweep was stored. The 
 not show which of the two example duties it was, or what was measured.
 
 ### Without a radio
+
+#### Work package 6
+
+On Linux x86-64, 2026-12-24. Each command that a task runs was run by itself, and the Go
+tests in two parts, because this machine limits how long a command may take.
+
+```
+$ task check
+golangci-lint run    0 issues
+go test -race -count=1 ./...
+ok  internal/bands              1.203s
+ok  internal/changes            1.046s
+ok  internal/config             1.037s
+ok  internal/coverage           1.115s
+ok  internal/demod              56.598s
+ok  internal/live               1.022s
+ok  internal/receiver/hackrf    26.551s
+ok  internal/signals            2.090s
+ok  internal/spectrum           1.013s
+ok  tests/arch                  3.440s
+ok  tests/contract              5.810s
+ok  tests/scenario              94.736s
+deploy/aetherrf.example.yaml is valid: station roof-station, mode hackrf, 4 duties
+
+$ task ui:test
+28 passed (46.4s)
+$ task ui:shots
+8 passed (25.8s)
+$ task image:rx
+15 cases ok, exit 0
+```
+
+- The shipped image with its real `hackrf_sweep` and `aetherrf-rx`, and the stand-in for
+  `libhackrf`: a live sweep and a live listening session with a recording both ran until they
+  were finished, and were stored. Listening took about a third of one processor core.
+- A simulated station streamed a session for 41 s, longer than the server's usual limit for an
+  answer, and its recording came back as a WAV file.
+- The image contains no program that can transmit. `aetherrf-rx` refused six frequencies
+  outside of FM and weather radio.
+- Sound quality was checked only with made-up FM signals: tones, noise and a stereo pilot.
+
+#### Work packages 3 and 4
 
 On Linux x86-64, 2026-12-24, on a fresh clone with both work packages. Each command
 that a task runs was run by itself.
@@ -73,6 +118,12 @@ $ task ui:shots
 
 ### Changes to tests
 
+In work package 6 no earlier test was weakened. The stand-in programs learned to run without
+an end, and `authority_test.go` gained the new operations. One line of a new test was
+corrected after it was committed: it expected no FM channel for a peak at 107.98 MHz. A peak
+that close belongs to 107.9 MHz, so that line now uses 107.97 MHz and expects that channel.
+
+
 Tests were committed before the code, and no test from work package 1 or 2 changed. These
 new ones were corrected after they were first committed:
 
@@ -88,6 +139,11 @@ new ones were corrected after they were first committed:
 
 ## Not verified
 
+- **Live view and listening with a radio.** `aetherrf-rx` has never talked to a real HackRF.
+  Whether USB in WSL keeps up with 16 MB per second is unknown: the page shows lost samples.
+- **How a real station sounds**, and whether 10 dB is the right limit for “a station was heard”.
+- **Whether changes between real scans are judged well.** The limits, 6 or 8 dB and 8 of 10
+  earlier levels, were chosen with made-up signals. Real bands may need others.
 - **Whether the measurements are right.** No spectrum from the radio has been looked at yet.
 - **Faults on a real board:** unplugging, replugging, a busy board, a different board.
 - **Restarting** Rancher Desktop, WSL or Windows with the board attached.
@@ -103,9 +159,28 @@ new ones were corrected after they were first committed:
    and attach it again. Expect `receiver.recovered`.
 3. Restart Rancher Desktop with the board attached. The station should come back by itself.
 
+4. Press **Go live** on the FM band, then listen to a strong station. Expect clear sound, and
+   “Lost samples: Never” in its record. Record a few seconds and play them from Records.
+5. While live, unplug the board. Expect a fault on the Live screen, and no record of the session.
+6. Close the page while live. The receiver should be free about 20 seconds later.
+
 Keep the amplifier and the bias-tee off unless you know what is on the antenna port.
 
 ## Open edge cases
+
+New in work package 6:
+
+- A new signal that stays becomes usual once more than half of the last 200 scans have it.
+- `most_signals_changed` needs at least 4 signals, so a loose antenna in a quiet band shows as single
+  changes.
+- A change of station while live is a new session, so a waiting duty may run in between.
+- Unplugging the board during a session loses its recording.
+- A duty that is due waits for a live session, for up to an hour by default.
+- A type comes from the frequency for the United States. Other countries use some bands
+  differently, and a strong false signal inside the receiver gets a type like any other.
+- Peaks closer together than the bins allow are found as one signal.
+- A `config/station.yaml` from before this package has no listening recipe. The page offers
+  to add one.
 
 New in work package 4:
 

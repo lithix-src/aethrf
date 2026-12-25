@@ -1,4 +1,4 @@
-// Package simulated invents plausible spectra, so that the station and its UI can be tried
+// Package simulated invents plausible spectra and sound, so that the station and its UI can be tried
 // without a radio. Everything it returns says that it is simulated, and the journal of a
 // live station refuses it.
 package simulated
@@ -29,12 +29,19 @@ func New(now func() time.Time) *Receiver { return &Receiver{now} }
 func (r *Receiver) Mode() evidence.Mode { return evidence.ModeSimulation }
 
 // Classes implements receiver.Receiver.
-func (r *Receiver) Classes() []profile.Class { return []profile.Class{profile.SpectrumSweep} }
+func (r *Receiver) Classes() []profile.Class {
+	return []profile.Class{profile.SpectrumSweep, profile.BroadcastAudio}
+}
 
 // Observe implements receiver.Receiver. It takes about as long as a HackRF would.
 func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
 	s := req.Profile.Sweep
-	if s == nil {
+	switch {
+	case req.Profile.Audio != nil:
+		return r.listen(ctx, req)
+	case s != nil && req.Live:
+		return r.sweepOn(ctx, req)
+	case s == nil:
 		return evidence.Evidence{}, fmt.Errorf("profile %s has no sweep", req.Profile.ID)
 	}
 	start := r.now()
@@ -64,6 +71,13 @@ func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.
 // channelHz is how far apart the invented carriers can be.
 const channelHz = 200_000
 
+// carrier says whether a channel is on the air. The same channel always gets the same
+// numbers.
+func carrier(channel float64) (fixed *rand.Rand, on bool) {
+	fixed = rand.New(rand.NewPCG(uint64(channel), 1))
+	return fixed, fixed.IntN(6) == 0
+}
+
 // level invents the power of one bin: noise, and carriers that keep their place and drift
 // slowly in strength. About one channel in six has one.
 func level(hz, width float64, at time.Time, g profile.Gains, noise *rand.Rand) float64 {
@@ -73,9 +87,7 @@ func level(hz, width float64, at time.Time, g profile.Gains, noise *rand.Rand) f
 	}
 	power := math.Pow(10, (-72+10*math.Log10(width/100_000)+2.5*noise.NormFloat64())/10)
 	channel := math.Floor(hz / channelHz)
-	// The same channel always gets the same numbers.
-	fixed := rand.New(rand.NewPCG(uint64(channel), 1))
-	if fixed.IntN(6) == 0 {
+	if fixed, on := carrier(channel); on {
 		strength := -62 + 34*fixed.Float64()
 		period := 1800 + 7200*fixed.Float64()
 		strength += 4 * math.Sin(2*math.Pi*float64(at.Unix())/period)

@@ -99,7 +99,9 @@ The image builds natively on x86-64 and ARM64. The ARM64 image has not been run 
 | `cap_drop: ALL`, `no-new-privileges`, `read_only` | Takes away what root could otherwise do |
 | `network_mode: none` | The station itself needs no network. `compose.network.yaml` changes it for the web page and the API |
 
-The image holds `hackrf_sweep` and `hackrf_info` only. `hackrf_transfer`, which can
+The image holds `hackrf_sweep`, `hackrf_info` and
+[`aetherrf-rx`](../tools/aetherrf-rx/aetherrf-rx.c), which is compiled in the build. It receives
+public broadcasts for listening and cannot transmit. `hackrf_transfer`, which can
 transmit, and `hackrf_spiflash`, which can replace firmware, are left out on purpose.
 `task image:check` verifies that.
 

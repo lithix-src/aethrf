@@ -34,6 +34,14 @@ observations:
       - { name: to, in: query, schema: { $ref: "../schemas/common.yaml#/Timestamp" } }
       - { name: duty_id, in: query, schema: { $ref: "../schemas/common.yaml#/Slug" } }
       - { name: profile_id, in: query, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+      - name: signal_type
+        in: query
+        description: Only observations with at least one signal of this type
+        schema: { $ref: "../schemas/live.yaml#/SignalType" }
+      - name: holds
+        in: query
+        description: Only observations that still hold this kind of output
+        schema: { $ref: "../schemas/live.yaml#/Output" }
       - { $ref: "./shared.yaml#/Limit" }
       - { $ref: "./shared.yaml#/PageToken" }
     responses:

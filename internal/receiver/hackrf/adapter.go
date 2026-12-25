@@ -1,6 +1,7 @@
-// Package hackrf observes with a HackRF One by running hackrf_sweep. It never transmits:
-// the only programs it can start are hackrf_info and hackrf_sweep, and their arguments are
-// built here from checked numbers.
+// Package hackrf observes with a HackRF One by running hackrf_sweep, and listens by running
+// aetherrf-rx. It never transmits: apart from these, the only program it can start is
+// hackrf_info. None of them can transmit, and their arguments are built here from checked
+// numbers.
 package hackrf
 
 import (
@@ -29,20 +30,26 @@ type Adapter struct {
 	opts Options
 	// board is the serial of the board that passed the pre-flight checks, until something
 	// goes wrong.
-	board string
+	board   string
+	classes []profile.Class
 }
 
 // New returns an adapter. It does not touch the hardware.
 func New(o Options) *Adapter {
 	o.Root = cmp.Or(o.Root, "/")
-	return &Adapter{opts: o}
+	a := &Adapter{opts: o, classes: []profile.Class{profile.SpectrumSweep}}
+	// Without its program the station still scans, and says that it cannot listen.
+	if _, err := a.tool(listenTool); err == nil {
+		a.classes = append(a.classes, profile.BroadcastAudio)
+	}
+	return a
 }
 
 // Mode implements receiver.Receiver.
 func (a *Adapter) Mode() evidence.Mode { return evidence.ModeHackRF }
 
 // Classes implements receiver.Receiver.
-func (a *Adapter) Classes() []profile.Class { return []profile.Class{profile.SpectrumSweep} }
+func (a *Adapter) Classes() []profile.Class { return a.classes }
 
 // tool returns the path of a program.
 func (a *Adapter) tool(name string) (string, error) {
@@ -52,6 +59,9 @@ func (a *Adapter) tool(name string) (string, error) {
 	}
 	path, err := exec.LookPath(path)
 	if err != nil {
+		if name == listenTool {
+			return "", unavailable(evidence.ReasonToolMissing, name+" is not installed. It is part of AetherRF's container image, and tools/aetherrf-rx says how to build it.")
+		}
 		return "", &evidence.Fault{
 			Kind: evidence.ReceiverUnavailable, Reason: evidence.ReasonToolMissing,
 			Detail: name + " is not installed. It is part of the package hackrf.",
@@ -62,10 +72,14 @@ func (a *Adapter) tool(name string) (string, error) {
 
 // Observe implements receiver.Receiver.
 func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
-	if req.Profile.Sweep == nil {
-		return evidence.Evidence{}, fmt.Errorf("profile %s has no sweep", req.Profile.ID)
+	name := "hackrf_sweep"
+	switch {
+	case req.Profile.Audio != nil:
+		name = listenTool
+	case req.Profile.Sweep == nil:
+		return evidence.Evidence{}, fmt.Errorf("profile %s has neither a sweep nor a station", req.Profile.ID)
 	}
-	path, err := a.tool("hackrf_sweep")
+	path, err := a.tool(name)
 	if err != nil {
 		return evidence.Evidence{}, err
 	}
@@ -75,7 +89,15 @@ func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.E
 			return evidence.Evidence{}, err
 		}
 	}
-	e, err := a.sweep(ctx, path, a.board, *req.Profile.Sweep, req.Progress)
+	var e evidence.Evidence
+	switch {
+	case req.Profile.Audio != nil:
+		e, err = a.listen(ctx, path, a.board, req)
+	case req.Live:
+		e, err = a.sweepOn(ctx, path, a.board, req)
+	default:
+		e, err = a.sweep(ctx, path, a.board, *req.Profile.Sweep, req.Progress)
+	}
 	if err == nil {
 		return e, nil
 	}
@@ -86,7 +108,7 @@ func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.E
 	return evidence.Evidence{}, a.diagnose(ctx, req.Serial, err)
 }
 
-// diagnose asks the board itself why a sweep failed.
+// diagnose asks the board itself why a program failed.
 func (a *Adapter) diagnose(ctx context.Context, expected string, failure error) error {
 	var began *startedError
 	_, err := a.preflight(ctx, expected)
@@ -96,7 +118,7 @@ func (a *Adapter) diagnose(ctx context.Context, expected string, failure error) 
 		return ctx.Err()
 	case errors.As(err, &f):
 		if f.Reason == evidence.ReasonDeviceNotFound && errors.As(failure, &began) {
-			f.Reason, f.Detail = evidence.ReasonUSBDisconnected, "The HackRF disappeared during a sweep. "+f.Detail
+			f.Reason, f.Detail = evidence.ReasonUSBDisconnected, "The HackRF disappeared while it was measuring. "+f.Detail
 		}
 		return f
 	case err != nil:
@@ -104,11 +126,11 @@ func (a *Adapter) diagnose(ctx context.Context, expected string, failure error) 
 	}
 	return &evidence.Fault{
 		Kind: evidence.HardwareFault, Reason: evidence.ReasonToolFailure,
-		Detail: "The HackRF answers, but the sweep failed: " + failure.Error(),
+		Detail: "The HackRF answers, but measuring failed: " + failure.Error(),
 	}
 }
 
-// startedError is a sweep that failed after the board had begun to send data.
+// startedError is a failure after the board had begun to send data.
 type startedError struct{ error }
 
 func flag(on bool) string {
@@ -118,43 +140,63 @@ func flag(on bool) string {
 	return "0"
 }
 
-func (a *Adapter) sweep(ctx context.Context, path, serial string, s profile.Sweep, progress func(int)) (evidence.Evidence, error) {
-	// The tool turns the amplifier and the bias-tee on after sweeping began, so the first
-	// sweep is partly measured without them.
-	warmup := 0
-	if s.Gains.AmpEnabled || s.Gains.BiasTeeEnabled {
-		warmup = 1
+// warmup is how many sweeps to leave out. The tool turns the amplifier and the bias-tee on
+// after sweeping began, so the first sweep is partly measured without them.
+func warmup(g profile.Gains) int {
+	if g.AmpEnabled || g.BiasTeeEnabled {
+		return 1
 	}
-	want := s.Sweeps + warmup
-	data := newRows(s, warmup, progress)
-	out, err := run(ctx, path, data.read,
-		"-d", serial, "-a", flag(s.Gains.AmpEnabled), "-p", flag(s.Gains.BiasTeeEnabled),
-		"-l", strconv.Itoa(s.Gains.LNAGainDB), "-g", strconv.Itoa(s.Gains.VGAGainDB),
+	return 0
+}
+
+// sweepArgs returns the arguments without the number of sweeps. Without one, the tool goes
+// on until it is told to stop.
+func sweepArgs(serial string, s profile.Sweep) []string {
+	return append(gainArgs(serial, s.Gains),
 		"-f", fmt.Sprintf("%d:%d", s.StartHz/1_000_000, s.StopHz/1_000_000),
-		"-w", strconv.FormatInt(s.BinWidthHz, 10), "-N", strconv.Itoa(want))
+		"-w", strconv.FormatInt(s.BinWidthHz, 10))
+}
+
+// gainArgs says which board and which gains. The programs' own defaults are never used.
+func gainArgs(serial string, g profile.Gains) []string {
+	return []string{
+		"-d", serial, "-a", flag(g.AmpEnabled), "-p", flag(g.BiasTeeEnabled),
+		"-l", strconv.Itoa(g.LNAGainDB), "-g", strconv.Itoa(g.VGAGainDB),
+	}
+}
+
+func (a *Adapter) sweep(ctx context.Context, path, serial string, s profile.Sweep, progress func(int)) (evidence.Evidence, error) {
+	want := s.Sweeps + warmup(s.Gains)
+	data := newRows(s, warmup(s.Gains), progress)
+	out, err := run(ctx, path, data.read, append(sweepArgs(serial, s), "-N", strconv.Itoa(want))...)
 	if err == nil {
 		// The exit code alone proves nothing: it is 0 even if the board was unplugged.
 		if done := out.sweeps(); done != want {
 			err = fmt.Errorf("it finished %d of %d sweeps%s", max(done, 0), want, out.because())
 		}
 	}
+	if err == nil && progress != nil {
+		progress(s.Sweeps)
+	}
+	return data.evidence(serial, s.Sweeps, err)
+}
+
+// evidence is what was measured, unless err says that something went wrong.
+func (r *rows) evidence(serial string, sweeps int, err error) (evidence.Evidence, error) {
 	if err != nil {
-		if !data.first.IsZero() {
+		if !r.first.IsZero() {
 			err = &startedError{err}
 		}
 		return evidence.Evidence{}, err
 	}
-	if progress != nil {
-		progress(s.Sweeps)
-	}
-	summary, spectrum := data.pack()
+	summary, spectrum := r.pack()
 	if spectrum == nil {
 		return evidence.Evidence{}, errors.New("it printed no measurement")
 	}
 	return evidence.Evidence{
-		Mode: evidence.ModeHackRF, HardwareSerial: serial, AppliedGains: s.Gains,
+		Mode: evidence.ModeHackRF, HardwareSerial: serial, AppliedGains: r.sweep.Gains, Sweeps: sweeps,
 		// The tool stamps a transfer when it arrives, which is after it was measured.
-		StartedAt: data.first.Add(-transferTime), EndedAt: data.last,
+		StartedAt: r.first.Add(-transferTime), EndedAt: r.last,
 		Summary: summary, Spectrum: spectrum,
 	}, nil
 }

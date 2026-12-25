@@ -50,11 +50,14 @@ word. The station stores the scopes, and any other combination can still be chos
 | `read` | `observe` |
 | `operate` | `read` plus `submit`, `cancel` |
 | `manage` | `operate` plus `audit`, `manage` |
-| `full` | `manage` plus `override_rf_params`: everything a client can be given |
+| `full` | `manage` plus `override_rf_params`: everything but `live` |
 
 `full` is less than an owner: enrollment, permissions and the emergency stop stay out of
 it. Enrolling with a level and no profile list gives every profile the station has at that
 moment. `GET /v1/capabilities` lists the levels for user interfaces.
+
+No level includes `live`. A live session holds the receiver for longer than any scan, so an
+owner names that scope separately.
 
 ## Operations
 
@@ -62,10 +65,12 @@ moment. `GET /v1/capabilities` lists the levels for user interfaces.
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
 | Station, capabilities, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
-| Coverage, observations, spectra, diffs, estimates, events | observe | yes | `observe` | `observe` | `observe` |
-| Read jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
+| Coverage, observations, spectra, sound, bands, diffs, changes, estimates, events | observe | yes | `observe` | `observe` | `observe` |
+| Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |
+| Go live | operate | yes | no | `submit` + `live` | `submit` + `live` |
+| Finish a live session, switch its recording | operate | any | no | own, `live` | own, `live` |
 | Cancel job | operate | any | own grants | own, `cancel` | own, `cancel` |
 | Mint or revoke grant | operate | yes | own grants | no | no |
 | Read a grant | operate | any | own, or any with `audit` | no | no |
@@ -85,7 +90,7 @@ observer.
 
 `agent_id`, `team_id`, `run_id`, `scopes`, `profiles`, `ttl_seconds`, `max_jobs`.
 
-- Scopes: `observe`, `submit`, `cancel`, `override_rf_params`. `audit` and `manage` are
+- Scopes: `observe`, `submit`, `cancel`, `override_rf_params`, `live`. `audit` and `manage` are
   refused, also when an owner mints.
 - A broker can mint only scopes and profiles its own enrollment allows.
 - Attribution on jobs and events comes from the grant, never from the request body.

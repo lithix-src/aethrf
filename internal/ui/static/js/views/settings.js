@@ -1,6 +1,6 @@
 // Settings of the station itself, and who may use it.
 import { h, region, swap } from '../lib/dom.js';
-import { span } from '../lib/format.js';
+import { bytes, span } from '../lib/format.js';
 import { get, replace } from '../lib/api.js';
 import { advanced, can, isOwner, refresh, simulated, state } from '../lib/store.js';
 import { access } from '../parts/access.js';
@@ -8,6 +8,8 @@ import { alarm, badge, card, confirm, facts, link, note, page, select, toggle } 
 
 const day = 86400;
 const terms = [7, 30, 90, 180, 365, 730].map((d) => [String(d * day), d === 365 ? '1 year' : d === 730 ? '2 years' : `${d} days`]);
+
+const sizes = [100e6, 500e6, 1e9, 5e9, 20e9].map((n) => [String(n), n >= 1e9 ? `${n / 1e9} GB` : bytes(n)]);
 
 const tabs = (now) => h('div', { class: 'tabs', role: 'navigation', 'aria-label': 'Settings' }, [['settings', 'General'], ['settings/access', 'Access & agents'], ['setup', 'Local setup']].map(([to, text]) => h('a', { href: `#/${to}`, 'aria-current': to === now && 'page' }, text)));
 
@@ -30,17 +32,22 @@ function advancedCard() {
 function retentionCard(keep) {
   const problem = h('div', {});
   let current = keep;
+  async function change(key, next) {
+    if (next < current[key] && !await confirm('Keep less data?', 'Older data is deleted at the next cleanup. This cannot be undone.', 'Delete older data')) { swap(form, fields()); return; }
+    try { current = await replace('/v1/admin/retention', { ...current, [key]: next }); swap(problem); } catch (err) { swap(problem, alarm(err.message)); }
+    swap(form, fields());
+  }
   const field = (key, label) => {
     const value = String(current[key]);
     const options = terms.some(([v]) => v === value) ? terms : [[value, span(current[key] * 1000)], ...terms];
-    return select(label, options, value, async (next) => {
-      const less = Number(next) < current[key];
-      if (less && !await confirm('Keep data for a shorter time?', 'Older data is deleted at the next cleanup. This cannot be undone.', 'Delete older data')) { swap(form, fields()); return; }
-      try { current = await replace('/v1/admin/retention', { ...current, [key]: Number(next) }); swap(problem); } catch (err) { swap(problem, alarm(err.message)); }
-      swap(form, fields());
-    }, { disabled: !can('manage') });
+    return select(label, options, value, (next) => change(key, Number(next)), { disabled: !can('manage') });
   };
-  const fields = () => [field('spectra_seconds', 'Full spectra'), field('observations_seconds', 'Observations and coverage'), field('events_seconds', 'Event log')];
+  const size = () => {
+    const value = String(current.audio_max_bytes);
+    const options = sizes.some(([v]) => v === value) ? sizes : [[value, bytes(current.audio_max_bytes)], ...sizes];
+    return select('Space for recorded sound', options, value, (next) => change('audio_max_bytes', Number(next)), { disabled: !can('manage') });
+  };
+  const fields = () => [field('spectra_seconds', 'Full spectra'), field('observations_seconds', 'Observations and coverage'), field('events_seconds', 'Event log'), current.audio_seconds && field('audio_seconds', 'Recorded sound'), current.audio_max_bytes && size()];
   const form = h('div', { class: 'stack' }, fields());
   return card({}, h('h2', {}, 'How long data is kept'), h('p', { class: 'soft' }, 'Removed time shows as “Nothing known”, never as quiet.'), form, problem);
 }
@@ -63,8 +70,9 @@ export async function render({ rest }) {
       h('div', { class: 'stack' }, card({}, h('h2', {}, 'This station'), h('hr'), facts([
         ['Name', c.station_id], ['Version', state.station.version], ['Receiver', simulated() ? 'Simulated' : 'HackRF One'], ['Direction', 'Receive only'],
         ['Network', c.network.open ? c.network.listen : 'Closed'], ['Encryption', c.network.tls ? 'TLS' : 'None: use it on this computer only', c.network.tls ? '' : 'warn'],
+        c.live && ['A live view ends', `after ${span(c.live.max_session_seconds * 1000)}, or ${span(c.live.unattended_seconds * 1000)} after its page is closed`],
         ['Gain for new recipes', `LNA ${defaults.lna_gain_db} dB, VGA ${defaults.vga_gain_db} dB`],
-      ]), h('hr'), h('p', { class: 'dim small' }, 'Name, network and policy are set in the configuration file.')),
+      ]), h('hr'), h('p', { class: 'dim small' }, 'Name, network, policy and the limits of a live view are set in the configuration file.')),
       card({}, h('h2', {}, 'Agents'), h('p', { class: 'soft' }, 'The station works alone. Give agent systems and programs a login if you want to.'), h('hr'), link('#/settings/access', 'Logins and grants', 'wide', 'link'))))),
     update: () => rf.update(),
   };

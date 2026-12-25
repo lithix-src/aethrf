@@ -7,17 +7,19 @@ import "time"
 // Class is a kind of observation. Each class has its own parameters and adapter.
 type Class string
 
-// Profile classes. Only SpectrumSweep can be configured in v1.
+// Profile classes. Only SpectrumSweep and BroadcastAudio can be configured.
 const (
 	SpectrumSweep Class = "spectrum_sweep"
-	NarrowbandIQ  Class = "narrowband_iq"
-	MaritimeAIS   Class = "maritime_ais"
-	ISMSensors    Class = "ism_sensors"
-	AviationADSB  Class = "aviation_adsb"
+	// BroadcastAudio listens to one public broadcast. Package bands says which are.
+	BroadcastAudio Class = "broadcast_audio"
+	NarrowbandIQ   Class = "narrowband_iq"
+	MaritimeAIS    Class = "maritime_ais"
+	ISMSensors     Class = "ism_sensors"
+	AviationADSB   Class = "aviation_adsb"
 )
 
 // Classes lists every class in the contract, in a stable order.
-var Classes = []Class{SpectrumSweep, NarrowbandIQ, MaritimeAIS, ISMSensors, AviationADSB}
+var Classes = []Class{SpectrumSweep, BroadcastAudio, NarrowbandIQ, MaritimeAIS, ISMSensors, AviationADSB}
 
 // Default gains. The amp and bias-tee default to off.
 const (
@@ -42,11 +44,31 @@ type Sweep struct {
 	Gains      Gains `json:"gains"`
 }
 
+// Audio holds the parameters of a broadcast_audio profile.
+type Audio struct {
+	FrequencyHz int64 `json:"frequency_hz"`
+	Seconds     int   `json:"seconds"` // Of a timed recording, and the most a request may ask for.
+	Gains       Gains `json:"gains"`
+}
+
 // Profile is a station-owned recipe for one observation.
 type Profile struct {
 	ID          string
 	Title       string
 	Class       Class
 	MaxDuration time.Duration
-	Sweep       *Sweep
+	// The parameters of its class. The others are nil.
+	Sweep *Sweep
+	Audio *Audio
+}
+
+// Gains returns the settings of the front end.
+func (p Profile) Gains() Gains {
+	switch {
+	case p.Sweep != nil:
+		return p.Sweep.Gains
+	case p.Audio != nil:
+		return p.Audio.Gains
+	}
+	return Gains{}
 }

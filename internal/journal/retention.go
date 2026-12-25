@@ -45,6 +45,14 @@ func (j *Journal) Prune(ctx context.Context, now time.Time, keep config.Retentio
 		return err
 	}
 
+	n, err := j.pruneAudio(ctx, now, keep)
+	if err != nil {
+		return err
+	}
+	if n > 0 {
+		removed["recordings"] = n
+	}
+
 	cut = now.Add(-keep.Observations).UnixMilli()
 	for _, t := range []struct{ name, key string }{
 		{"observations", "seq"}, {"coverage_intervals", "id"}, {"jobs", "seq"}, {"station_sessions", "id"},
@@ -98,11 +106,7 @@ func (j *Journal) Prune(ctx context.Context, now time.Time, keep config.Retentio
 	if err != nil || len(removed) == 0 {
 		return err
 	}
-	if err := j.write(ctx, now, func(w writer) error { return w.event("retention.pruned", ref{}, removed) }); err != nil {
-		return err
-	}
-	_, err = j.db.ExecContext(ctx, `PRAGMA incremental_vacuum`)
-	return err
+	return j.pruned(ctx, now, removed)
 }
 
 // raise stores a high-water mark that never goes down.

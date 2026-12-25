@@ -1,0 +1,7 @@
+# Documents that are written from the code. Needs Go.
+version: "3"
+
+tasks:
+  bands:
+    desc: Write docs/BANDS.md from the band table
+    cmd: go test ./internal/bands -run TestTheDocumentShowsTheTable -count=1 -update

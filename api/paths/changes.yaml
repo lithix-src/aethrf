@@ -1,0 +1,38 @@
+observations_observation_id_changes:
+  parameters:
+    - { $ref: "./shared.yaml#/ObservationID" }
+  get:
+    operationId: listChanges
+    summary: What changed, and whether the station can explain it
+    description: >-
+      Compares an observation with what is usual, which is the middle level of up to 200
+      earlier scans made alike, or with one baseline. Every change is either explained from
+      what the station recorded, or marked as unexplained with what is unusual about it. It
+      never guesses a cause, and it never uses the receiver.
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP6
+    parameters:
+      - name: baseline_id
+        in: query
+        schema: { type: string }
+        description: Compare with this observation instead of with what is usual
+    responses:
+      "200":
+        description: The changes, the unexplained ones first
+        content:
+          application/json:
+            schema: { $ref: "../schemas/changes.yaml#/Changes" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "409":
+        description: The two have no frequencies in common (code invalid_state)
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      "410":
+        description: Retention removed one of the spectra (code spectrum_expired)
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

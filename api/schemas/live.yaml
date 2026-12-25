@@ -1,0 +1,187 @@
+# Schemas: live sessions, sound and signal types. Entry point: ../openapi.yaml
+SignalType:
+  type: string
+  enum:
+    - fm_broadcast
+    - weather_radio
+    - tv_broadcast
+    - aircraft_voice
+    - aircraft_navigation
+    - aircraft_position
+    - ship_position
+    - marine_voice
+    - amateur
+    - two_way_radio
+    - mobile_phone
+    - wireless_sensor
+    - wifi_bluetooth
+    - satellite
+    - unknown
+
+Output:
+  type: string
+  enum: [spectrum, audio]
+  description: spectrum is power per frequency, and cannot be played. Decoded data may follow
+
+Basis:
+  type: string
+  enum: [band_plan, received, decoded]
+  description: >-
+    band_plan is likely, from the frequency alone. received means that the station recognized
+    the signal itself. decoded is reserved for decoders that do not exist yet
+
+Signal:
+  type: object
+  additionalProperties: false
+  required: [frequency_hz, level_db, above_noise_db, type, title, basis, playable]
+  properties:
+    frequency_hz: { type: integer }
+    level_db: { type: number }
+    above_noise_db: { type: number }
+    type: { $ref: "#/SignalType" }
+    title: { type: string, description: The type in plain words }
+    basis: { $ref: "#/Basis" }
+    playable: { type: boolean, description: This station may turn it into sound. Not that it has }
+
+Recording:
+  type: object
+  additionalProperties: false
+  required: [id, frequency_hz, started_at, seconds, sample_rate_hz, bytes, state, station_heard, snr_db, stereo_pilot]
+  properties:
+    id: { type: string }
+    frequency_hz: { type: integer }
+    started_at: { $ref: "./common.yaml#/Timestamp" }
+    seconds: { type: number, exclusiveMinimum: 0 }
+    sample_rate_hz: { type: integer, minimum: 1 }
+    bytes: { type: integer, minimum: 1 }
+    state: { type: string, enum: [available, expired] }
+    station_heard: { type: boolean, description: False means that it is probably only static }
+    snr_db: { type: number, description: Carrier over noise in the channel, estimated }
+    stereo_pilot: { type: boolean, description: The 19 kHz tone of an FM stereo station was present }
+
+Playback:
+  type: object
+  additionalProperties: false
+  description: Whether there is sound to play, and if not, why
+  required: [available, detail]
+  properties:
+    available: { type: boolean }
+    reason: { type: string, enum: [power_only, nothing_recorded, audio_expired] }
+    detail: { type: string }
+    listen_to:
+      type: array
+      description: Frequencies seen in this record that a new request may listen to. Asking is a separate step
+      items: { type: integer }
+
+Tune:
+  type: object
+  additionalProperties: false
+  description: Only for a broadcast_audio profile. Replaces its frequency, and for a timed recording its length
+  required: [frequency_hz]
+  properties:
+    frequency_hz: { type: integer, minimum: 87500000, maximum: 162550000 }
+    seconds: { type: integer, minimum: 5, maximum: 120, description: At most the profile's. Not with live }
+
+RecordingRequest:
+  type: object
+  additionalProperties: false
+  required: [on]
+  properties:
+    on: { type: boolean }
+
+Band:
+  type: object
+  additionalProperties: false
+  required: [from_hz, to_hz, type, title, about, pattern, playable]
+  properties:
+    from_hz: { type: integer }
+    to_hz: { type: integer, description: Not included }
+    type: { $ref: "#/SignalType" }
+    title: { type: string }
+    about: { type: string, description: What is normally heard or seen here }
+    pattern:
+      type: string
+      enum: [steady, bursts, passes, varies]
+      description: How signals here normally behave. In every other than steady, one that is missing from a scan is normal
+    playable: { type: boolean }
+
+BandPlan:
+  type: object
+  additionalProperties: false
+  required: [region, bands, types]
+  properties:
+    region: { type: string, description: Whose rules the table follows }
+    bands: { type: array, items: { $ref: "#/Band" }, description: In order, not overlapping. Anything else is unknown }
+    types:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [type, title, output, look, next, technical]
+        properties:
+          type: { $ref: "#/SignalType" }
+          title: { type: string }
+          output: { type: string, enum: [audio, levels_only, decoder_planned], description: What this version can show of it }
+          look: { type: string, description: How it looks in a spectrum }
+          next: { type: string, description: What to do with it }
+          technical: { type: string, description: For those who want the details }
+
+LiveMessage:
+  description: One line of the live stream. Ignore types you do not know
+  oneOf:
+    - $ref: "#/LiveStatus"
+    - $ref: "#/LiveSpectrum"
+    - $ref: "#/LiveAudio"
+    - $ref: "#/LiveEnd"
+
+LiveStatus:
+  type: object
+  additionalProperties: false
+  description: Sent first, and then every second
+  required: [type, job_id, now, started_at, ends_at, recording, recorded_seconds, skipped]
+  properties:
+    type: { type: string, const: status }
+    job_id: { type: string }
+    now: { $ref: "./common.yaml#/Timestamp" }
+    started_at: { $ref: "./common.yaml#/Timestamp" }
+    ends_at: { $ref: "./common.yaml#/Timestamp" }
+    frequency_hz: { type: integer }
+    sample_rate_hz: { type: integer, description: Of the sound, 16-bit mono, little-endian. Absent if there is none }
+    station_heard: { type: boolean }
+    snr_db: { type: number }
+    stereo_pilot: { type: boolean }
+    recording: { type: boolean }
+    recorded_seconds: { type: number, minimum: 0, description: In this session so far }
+    record_limit_reached: { type: boolean, const: true }
+    skipped: { type: integer, minimum: 0, description: Messages this watcher was too slow to get }
+
+LiveSpectrum:
+  type: object
+  additionalProperties: false
+  required: [type, at, start_hz, bin_width_hz, offset_db, scale_db, data]
+  properties:
+    type: { type: string, const: spectrum }
+    at: { $ref: "./common.yaml#/Timestamp" }
+    start_hz: { type: integer }
+    bin_width_hz: { type: number, exclusiveMinimum: 0 }
+    offset_db: { type: number }
+    scale_db: { type: number, exclusiveMinimum: 0 }
+    data: { type: string, contentEncoding: base64, description: q8_linear_v1 }
+
+LiveAudio:
+  type: object
+  additionalProperties: false
+  required: [type, data]
+  properties:
+    type: { type: string, const: audio }
+    data: { type: string, contentEncoding: base64 }
+
+LiveEnd:
+  type: object
+  additionalProperties: false
+  required: [type, state]
+  properties:
+    type: { type: string, const: end }
+    state: { $ref: "./common.yaml#/JobState" }
+    reason: { type: string }
+    observation_id: { type: string }

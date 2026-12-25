@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"slices"
+	"time"
 
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/journal"
@@ -35,7 +36,7 @@ func (s *Server) spectra(r *http.Request) (any, error) {
 	for _, sp := range found {
 		o := spectrumJSON(sp.ObservationID, sp.Spectrum)
 		o["started_at"], o["ended_at"] = journal.Stamp(sp.StartedAt), journal.Stamp(sp.EndedAt)
-		o["applied_gains"], o["config_source"] = sp.Gains, sp.ConfigSource
+		o["applied_gains"], o["config_source"], o["capture"] = sp.Gains, sp.ConfigSource, sp.Capture
 		items = append(items, o)
 	}
 	out := object{"spectra": items}
@@ -105,21 +106,28 @@ func (s *Server) estimate(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, invalid("%v", err)
 	}
-	plan, basis := spectrum.PlanSweep(*recipe.Sweep), "modelled"
-	last, err := s.journal.LastRun(r.Context(), id, *recipe.Sweep)
+	var takes time.Duration
+	out := object{}
+	if a := recipe.Audio; a != nil {
+		takes = time.Duration(a.Seconds)*time.Second + spectrum.Overhead
+		out["audio_bytes"] = a.Seconds * evidence.AudioRateHz * 2
+	} else {
+		plan := spectrum.PlanSweep(*recipe.Sweep)
+		takes = plan.Duration
+		out["sweeps"], out["bin_width_hz"], out["bin_count"], out["spectrum_bytes"] = recipe.Sweep.Sweeps, plan.BinWidthHz, plan.Bins, plan.Bins
+	}
+	last, err := s.journal.LastRun(r.Context(), recipe)
 	if err != nil {
 		return nil, err
 	}
+	basis := "modelled"
 	if last > 0 {
-		plan.Duration, basis = last, "measured"
+		takes, basis = last, "measured"
 	}
 	live := s.source.Live()
-	out := object{
-		"profile_id": id, "duration_ms": plan.Duration.Milliseconds(), "duration_basis": basis,
-		"max_duration_ms": recipe.MaxDuration.Milliseconds(), "sweeps": recipe.Sweep.Sweeps,
-		"bin_width_hz": plan.BinWidthHz, "bin_count": plan.Bins, "spectrum_bytes": plan.Bins,
-		"receiver_busy": live.Receiver.ActiveJobID != "" || live.HeldSinceMS != 0,
-	}
+	out["profile_id"], out["duration_ms"], out["duration_basis"] = id, takes.Milliseconds(), basis
+	out["max_duration_ms"] = recipe.MaxDuration.Milliseconds()
+	out["receiver_busy"] = live.Receiver.ActiveJobID != "" || live.HeldSinceMS != 0
 	duties, err := s.journal.Duties(r.Context())
 	if err != nil {
 		return nil, err
@@ -129,7 +137,7 @@ func (s *Server) estimate(r *http.Request) (any, error) {
 		due := max(next.NextDueAt, live.NowMS)
 		out["next_duty"] = object{
 			"duty_id": next.ID, "due_at": journal.Stamp(next.NextDueAt),
-			"delayed_by_ms": max(0, live.NowMS+plan.Duration.Milliseconds()-due),
+			"delayed_by_ms": max(0, live.NowMS+takes.Milliseconds()-due),
 		}
 	}
 	return out, nil

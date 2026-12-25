@@ -7,7 +7,7 @@ export const ENOUGH = 12;
 
 const single = new Map(); // Observations never change, so neither does this.
 
-function decode(raw) {
+export function decode(raw) {
   const codes = Uint8Array.from(atob(raw.data), (c) => c.charCodeAt(0));
   const levels = Float32Array.from(codes, (code) => (code === 255 ? NaN : raw.offset_db + raw.scale_db * code));
   return { id: raw.observation_id, startHz: raw.start_hz, binHz: raw.bin_width_hz, levels };
@@ -21,7 +21,8 @@ const timed = (raw) => ({
 export async function spectraOf(profileID, { from, to, most = 200 }) {
   const query = { profile_id: profileID, from: from && new Date(from).toISOString(), to: to && new Date(to).toISOString(), limit: 200 };
   const { items, more } = await pages('/v1/spectra', query, 'spectra', most);
-  return Object.assign(items.map(timed).reverse(), { more });
+  // A live session is a mean over any length of time, so it would distort what is typical.
+  return Object.assign(items.filter((raw) => raw.capture === 'scan').map(timed).reverse(), { more });
 }
 
 // spectrumOf returns one observation's spectrum, or null if there is none any more.
@@ -70,6 +71,15 @@ export function levelAt(spectrum, hz, levels = spectrum.levels) {
   if (bin < 0 || bin >= levels.length) return NaN;
   const near = [...levels.slice(Math.max(0, bin - 1), bin + 2)].filter((x) => !Number.isNaN(x));
   return near.length ? Math.max(...near) : NaN;
+}
+
+// bounds are the tens of dB that hold all levels.
+export function bounds(...sets) {
+  let low = Infinity;
+  let high = -Infinity;
+  for (const levels of sets) for (const v of levels || []) if (!Number.isNaN(v)) { low = Math.min(low, v); high = Math.max(high, v); }
+  if (low > high) return [-100, 0];
+  return [Math.floor((low - 2) / 10) * 10, Math.ceil((high + 4) / 10) * 10];
 }
 
 // strongest finds separate peaks that stand clearly above the noise, strongest first.

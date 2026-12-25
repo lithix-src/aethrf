@@ -18,7 +18,7 @@ export async function render() {
   const check = h('div', { role: 'status' });
 
   function verify() {
-    const recipe = duty?.profile_id || state.profiles[0]?.id;
+    const recipe = duty?.profile_id || (state.profiles.find((p) => p.spectrum_sweep) || state.profiles[0])?.id;
     scan.run({ profile_id: recipe, start_within_seconds: 60 }, (step) => {
       const good = step.phase === 'succeeded';
       swap(check, good ? note('Fresh reading saved', 'The expected receiver answered with usable readings. Standing duties continue.', 'good', 'check') : h('p', { class: step.over || step.phase === 'refused' ? 'alarm' : 'soft' }, step.text));

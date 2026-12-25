@@ -9,7 +9,8 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   environment variables. The old prototype name must not appear.
 - **Receive-only:** no TX, replay, jamming, interception of private communications,
   or arbitrary shell/OS execution. Hardware runs only station-owned, parameterized
-  profiles. Only `internal/receiver` may start a process.
+  profiles. Only `internal/receiver` may start a process. Only public
+  broadcasts (`internal/bands`) can become sound, and raw samples are never stored or sent.
 - **Independent:** the station cold-starts, observes, records, detects faults and
   survives reboots with no agent system, model, cloud or desktop session.
 - **Epistemic honesty:** never conflate no signal, no coverage, stale data,
@@ -34,7 +35,8 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
 
 - Work packages run in order, one fresh session each: WP1 core station and journal,
   WP2 auth, grants and contention, WP3 receiver adapter, WP4 operator UI, WP5
-  optional agent and model connections (`docs/specs/CONNECTIONS.md`), Mycelis first.
+  optional agent and model connections (`docs/specs/CONNECTIONS.md`), Mycelis first. The
+  owner put WP6 before WP5: live view, listening, labels, and then explained changes.
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.

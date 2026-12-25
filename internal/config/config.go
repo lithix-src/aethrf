@@ -23,6 +23,7 @@ type Config struct {
 	Network   Network
 	Policy    Policy
 	UI        UI
+	Live      Live
 	Profiles  []profile.Profile
 	Duties    []Duty
 }
@@ -40,6 +41,13 @@ type Policy struct {
 	AllowManualOverrides bool
 }
 
+// Live bounds live sessions, which would otherwise hold the receiver for ever.
+type Live struct {
+	MaxSession time.Duration
+	// Unattended is how long a session goes on after its owner stopped watching.
+	Unattended time.Duration
+}
+
 // UI says what the web page offers. It authorizes nothing.
 type UI struct {
 	AdvancedRFControls bool
@@ -51,7 +59,20 @@ type Retention struct {
 	Observations time.Duration
 	Events       time.Duration
 	Interval     time.Duration
+	// Recorded sound goes when it is older than Audio, or when there is more than
+	// AudioMaxBytes of it, oldest first.
+	Audio         time.Duration
+	AudioMaxBytes int64
 }
+
+// Defaults for recorded sound. An hour takes about 230 MB.
+const (
+	DefaultAudioAge   = 30 * 24 * time.Hour
+	DefaultAudioBytes = 1_000_000_000
+	// MinAudioBytes is about 15 seconds.
+	MinAudioBytes = 1_000_000
+	MaxAudioBytes = 1_000_000_000_000
+)
 
 // Duty is a standing observation that repeats at a cadence.
 type Duty struct {
@@ -96,10 +117,19 @@ func (c Config) validate() error {
 	for _, d := range []struct {
 		name  string
 		value time.Duration
-	}{{"spectra", r.Spectra}, {"observations", r.Observations}, {"events", r.Events}, {"interval", r.Interval}} {
+	}{{"spectra", r.Spectra}, {"observations", r.Observations}, {"events", r.Events}, {"interval", r.Interval}, {"audio", r.Audio}} {
 		if d.value < time.Second {
 			fail("retention.%s must be at least 1s", d.name)
 		}
+	}
+	if r.AudioMaxBytes < MinAudioBytes || r.AudioMaxBytes > MaxAudioBytes {
+		fail("retention.audio_max_bytes %d must be %d to %d", r.AudioMaxBytes, MinAudioBytes, int64(MaxAudioBytes))
+	}
+	if l := c.Live; l.MaxSession < time.Minute || l.MaxSession > 24*time.Hour {
+		fail("live.max_session %v must be 1m to 24h", l.MaxSession)
+	}
+	if l := c.Live; l.Unattended < 5*time.Second || l.Unattended > time.Hour {
+		fail("live.unattended %v must be 5s to 1h", l.Unattended)
 	}
 	if r.Spectra > r.Observations {
 		fail("retention.spectra must not be longer than retention.observations")

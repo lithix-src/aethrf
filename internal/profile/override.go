@@ -1,15 +1,35 @@
 package profile
 
-// Overrides are settings that replace a profile's own for a single job.
+import "errors"
+
+// Overrides are settings of a single job. Gains and BinWidthHz replace a profile's own,
+// and need permission for that. Tune picks what a broadcast_audio profile is there to pick.
 type Overrides struct {
 	Gains      *Gains `json:"gains,omitempty"`
 	BinWidthHz int64  `json:"bin_width_hz,omitempty"`
+	// Live runs until someone finishes it, instead of for a set time.
+	Live bool  `json:"live,omitempty"`
+	Tune *Tune `json:"tune,omitempty"`
 }
+
+// Tune names a public broadcast to listen to, and for how long. No Seconds means the
+// profile's own.
+type Tune struct {
+	FrequencyHz int64 `json:"frequency_hz"`
+	Seconds     int   `json:"seconds,omitempty"`
+}
+
+// Manual reports whether o changes how the radio is set up.
+func (o Overrides) Manual() bool { return o.Gains != nil || o.BinWidthHz != 0 }
 
 // With returns a copy of p with the overrides applied, or why the result is impossible.
 // p itself does not change.
 func (p Profile) With(o Overrides) (Profile, error) {
-	if p.Sweep != nil {
+	switch {
+	case p.Sweep != nil:
+		if o.Tune != nil {
+			return p, errors.New("tune is only for a broadcast_audio profile")
+		}
 		sweep := *p.Sweep
 		if o.Gains != nil {
 			sweep.Gains = *o.Gains
@@ -18,6 +38,26 @@ func (p Profile) With(o Overrides) (Profile, error) {
 			sweep.BinWidthHz = o.BinWidthHz
 		}
 		p.Sweep = &sweep
+	case p.Audio != nil:
+		if o.BinWidthHz != 0 {
+			return p, errors.New("bin_width_hz is only for a spectrum_sweep profile")
+		}
+		audio := *p.Audio
+		if o.Gains != nil {
+			audio.Gains = *o.Gains
+		}
+		if t := o.Tune; t != nil {
+			switch {
+			case t.Seconds != 0 && o.Live:
+				return p, errors.New("tune.seconds and live do not go together: a live session has no set length")
+			case t.Seconds > audio.Seconds:
+				return p, errors.New("tune.seconds is more than the profile allows")
+			case t.Seconds != 0:
+				audio.Seconds = t.Seconds
+			}
+			audio.FrequencyHz = t.FrequencyHz
+		}
+		p.Audio = &audio
 	}
 	return p, p.Validate()
 }

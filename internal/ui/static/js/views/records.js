@@ -1,10 +1,12 @@
-// Every stored observation, newest first.
+// Every stored observation, newest first: what each one is, and what can be done with it.
 import { h, swap } from '../lib/dom.js';
-import { db, megahertz, when, zone } from '../lib/format.js';
+import { extent, when, zone } from '../lib/format.js';
 import { get } from '../lib/api.js';
+import { typeTitle } from '../lib/bands.js';
 import { who } from '../lib/people.js';
 import { profile, simulated, state } from '../lib/store.js';
 import { alarm, badge, button, card, link, page, select } from '../parts/fields.js';
+import { player } from '../parts/player.js';
 
 const PAGE = 50;
 
@@ -14,8 +16,16 @@ export async function origin(o) {
   try { return who(await get(`/v1/jobs/${o.job_id}`)); } catch { return null; }
 }
 
+// kinds counts the signals of a record by what they probably are, most common first.
+export function kinds(o) {
+  const count = {};
+  for (const s of o.signals || []) count[s.type] = (count[s.type] || 0) + 1;
+  return Object.entries(count).sort((a, b) => b[1] - a[1]);
+}
+
 export async function render({ query, go }) {
-  const recipe = query.get('recipe') || '';
+  const filter = { recipe: query.get('recipe') || '', type: query.get('type') || '', holds: query.get('holds') || '' };
+  const to = (change) => go(`/records?${new URLSearchParams(Object.entries({ ...filter, ...change }).filter(([, v]) => v))}`);
   const rows = h('tbody', {});
   const problem = h('div', {});
   const older = button('Show older', () => more());
@@ -24,7 +34,7 @@ export async function render({ query, go }) {
   async function more() {
     older.disabled = true;
     try {
-      const found = await get('/v1/observations', { profile_id: recipe, limit: PAGE, page_token: token });
+      const found = await get('/v1/observations', { profile_id: filter.recipe, signal_type: filter.type, holds: filter.holds, limit: PAGE, page_token: token });
       const by = await Promise.all(found.observations.map(origin));
       token = found.next_page_token;
       rows.append(...found.observations.map((o, i) => row(o, by[i], go)));
@@ -35,19 +45,37 @@ export async function render({ query, go }) {
     older.disabled = false;
   }
   await more();
-  const table = rows.children.length ? h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', { class: 'label' }, [`Time (${zone()})`, 'Recipe', 'Requested by', 'Strongest', ''].map((t) => h('th', {}, t)))), rows))
-    : h('p', { class: 'soft' }, 'No observation is stored yet. The first sweep will appear here.');
+  const any = filter.recipe || filter.type || filter.holds;
+  const table = rows.children.length ? h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', { class: 'label' }, [`Time (${zone()})`, 'What it is', 'Signals seen', 'Requested by', 'You can'].map((t) => h('th', {}, t)))), rows))
+    : h('p', { class: 'soft' }, any ? 'No stored observation fits this choice.' : 'No observation is stored yet. The first sweep will appear here.');
   return {
-    el: h('div', {}, page('Records / evidence', 'Stored observations', state.profiles.length > 1 && select('Recipe', [['', 'All recipes'], ...state.profiles.map((p) => [p.id, p.title || p.id])], recipe, (id) => go(`/records${id ? `?recipe=${id}` : ''}`)), link('#/history', 'History', '', 'history')),
-      card({}, table, problem, h('div', { class: 'actions' }, older))),
+    el: h('div', {}, page('Records / evidence', 'Stored observations', link('#/history', 'History', '', 'history')),
+      card({}, h('div', { class: 'filters', 'data-testid': 'filters' },
+        select('Type of signal', [['', 'Any type'], ...state.plan.types.map((t) => [t.type, t.title])], filter.type, (type) => to({ type })),
+        select('Contents', [['', 'Anything'], ['audio', 'Sound you can play'], ['spectrum', 'A spectrum']], filter.holds, (holds) => to({ holds })),
+        state.profiles.length > 1 && select('Recipe', [['', 'All recipes'], ...state.profiles.map((p) => [p.id, p.title || p.id])], filter.recipe, (recipe) => to({ recipe }))),
+      h('p', { class: 'dim small' }, 'A type is what a signal probably is, from its frequency. Reading and playing never use the receiver.'), table, problem, h('div', { class: 'actions' }, older))),
+    close: () => player.release(),
   };
 }
 
 function row(o, by, go) {
   const name = o.profile.title || profile(o.profile.id)?.title || o.profile.id;
+  const heard = (o.recordings || []).find((r) => r.state === 'available');
+  const seen = kinds(o);
+  const stop = (event) => event.stopPropagation();
   return h('tr', { class: 'go', 'data-testid': 'record', onclick: () => go(`/record/${o.id}`) },
-    h('td', { class: 'mono' }, when(o.started_at, true)), h('td', {}, h('a', { href: `#/record/${o.id}` }, name)),
+    h('td', { class: 'mono' }, when(o.started_at, true)),
+    h('td', {}, h('a', { href: `#/record/${o.id}` }, `${name} · ${extent(o.profile)}`), h('div', { class: 'soft small' }, what(o)), h('div', { class: 'actions tags' }, o.capture === 'live' && badge('data', 'Live'), o.config_source === 'manual_override' && badge('warn', 'Manual override'), by?.kind === 'agent' && badge('agent', 'Agent'), simulated() && badge('simulated', 'Simulated'))),
+    h('td', {}, h('div', { class: 'tags actions' }, !o.signals ? h('span', { class: 'dim small' }, 'Not examined') : seen.length ? seen.slice(0, 3).map(([type, n]) => badge('', `${n} × ${typeTitle(type)}`)) : h('span', { class: 'dim small' }, 'Nothing stands out'))),
     h('td', { class: 'soft' }, by ? `${by.name}${by.detail ? ` · ${by.detail}` : ''}` : 'Another caller'),
-    h('td', { class: 'mono' }, o.summary ? `${megahertz(o.summary.peak_hz)} MHz ${db(o.summary.peak_db)}` : 'No summary'),
-    h('td', {}, o.config_source === 'manual_override' && badge('warn', 'Manual override'), by?.kind === 'agent' && badge('agent', 'Agent'), simulated() && badge('simulated', 'Simulated')));
+    h('td', { onclick: heard && stop }, heard ? player(heard) : h('span', { class: 'soft small' }, o.holds.includes('spectrum') ? 'See its spectrum' : 'Read its summary')));
+}
+
+// what says in a few words what a record holds.
+function what(o) {
+  const sound = o.recordings || [];
+  if (sound.some((r) => r.state === 'available')) return `Sound of ${Math.round(sound.reduce((sum, r) => sum + r.seconds, 0))} s, and signal strength`;
+  if (sound.length) return 'Signal strength. Its sound was removed';
+  return o.holds.includes('spectrum') ? 'Signal strength only, no sound' : 'Summary only. Its spectrum was removed';
 }

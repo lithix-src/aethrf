@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP3 are done: the last column says
+The owning package writes it before the code. WP1 to WP3 and WP6 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -15,6 +15,10 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | G. USB disconnect | WP3 | all of it, without a physical unplugging |
 | H. Long disconnect | WP5 | cursor replay and `410` |
 | I. Standalone client | WP2 | all of it |
+| K. Live session | WP6 | all of it; the radio is scripted |
+| L. Listening | WP6 | all of it; the sound comes from made-up samples |
+| M. Labelled records | WP6 | all of it |
+| N. Explained changes | WP6 | all of it |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online
@@ -111,3 +115,46 @@ and no network or Mycelis.
 - it runs within the remaining budget and names its parent job;
 - a follow-up of a follow-up beyond the allowed depth is `declined`;
 - the interpretation is stored and shown apart from the evidence, and never alters it.
+
+## K. Live session
+
+**Given** an owner, or an agent whose grant has `live`.
+**When** they go live, watch, and finish; or close the page and forget it.
+**Then**
+- spectra arrive while the receiver works, and nothing else can use it;
+- finishing keeps one observation marked `live`; cancelling, revoking and the emergency stop
+  keep nothing;
+- a session that its owner no longer watches ends by itself, and so does one at the limit;
+- duties wait, run once afterwards, and report the slots they missed.
+
+## L. Listening
+
+**Given** a `broadcast_audio` profile.
+**When** someone records an FM or NOAA weather station, timed or live.
+**Then**
+- the sound can be played later, without the receiver being used again;
+- every other frequency is refused with `400`, whoever asks;
+- sound has its own age and size limit, and `audio_expired` is not "nothing was recorded";
+- a station that cannot listen says `adapter_unavailable`.
+
+## M. Labelled records
+
+**Given** observations of several bands, some from before signals were labelled.
+**When** someone reads or filters them.
+**Then**
+- each says in words what it is, what can be opened, and why it cannot be played;
+- each signal has a probable type with its basis, and `unknown` is one of them;
+- no signals, a spectrum that expired before it was examined, and no sound are three
+  different answers.
+
+## N. Explained changes
+
+**Given** a band that was scanned often enough to know what is usual.
+**When** someone asks what changed in a scan.
+**Then**
+- each change is explained from what the station recorded, or marked as unexplained with what
+  is unusual about it, and no cause is ever guessed;
+- other settings, a change of everything at once, a signal that comes and goes, and a band
+  of short bursts are explanations;
+- it says since when, and whether nobody was watching just before;
+- before enough scans exist it says that, and does not call anything unusual.

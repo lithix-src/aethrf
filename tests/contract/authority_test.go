@@ -49,6 +49,9 @@ func TestAuthorityMatrix(t *testing.T) {
 			"mintGrant":   brokers,
 			"getGrant":    brokers,
 			"revokeGrant": brokers,
+			// With the scope live, which of these only broker and standalone hold.
+			"finishJob":    append([]string{"broker", "standalone"}, owners...),
+			"setRecording": append([]string{"broker", "standalone"}, owners...),
 		}
 		for _, o := range ops {
 			path := o.path

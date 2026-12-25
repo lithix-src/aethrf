@@ -1,6 +1,6 @@
-/* Stands in for libhackrf under the real hackrf_info and hackrf_sweep, so that what those
- * programs print can be tested without a radio. Loaded with LD_PRELOAD by
- * capture.sh. It never opens a device.
+/* Stands in for libhackrf under the real hackrf_info, hackrf_sweep and aetherrf-rx, so that
+ * what those programs print can be tested without a radio. Loaded with LD_PRELOAD by
+ * capture.sh and rx.sh. It never opens a device.
  *
  * FAKE says what goes wrong: ok, none, denied, busy, old, two, silent, unplug, hang. */
 #include <libhackrf/hackrf.h>
@@ -127,3 +127,40 @@ int hackrf_start_rx_sweep(hackrf_device *d, hackrf_sample_block_cb_fn f, void *c
 	return pthread_create(&feeder, NULL, feed, NULL) ? HACKRF_ERROR_THREAD : HACKRF_SUCCESS;
 }
 int hackrf_is_streaming(hackrf_device *d) { (void) d; return streaming ? HACKRF_TRUE : HACKRF_ERROR_STREAMING_STOPPED; }
+
+/* Everything below is for aetherrf-rx: 8 MS/s with a carrier 300 kHz above the center. Each
+ * transfer starts with its number, so that a test sees what is missing. */
+int hackrf_set_sample_rate(hackrf_device *d, const double hz) { (void) d; return hz == 8e6 ? HACKRF_SUCCESS : HACKRF_ERROR_INVALID_PARAM; }
+int hackrf_set_freq(hackrf_device *d, const uint64_t hz) { (void) d; (void) hz; return HACKRF_SUCCESS; }
+
+static void *feed_rx(void *ctx) {
+	(void) ctx;
+	static uint8_t buffer[262144];
+	if (fake("silent")) return NULL;
+	for (int i = 0; i < (int) sizeof buffer / 2; i++) {
+		double angle = 2 * M_PI * 300e3 / 8e6 * i;
+		((int8_t *) buffer)[2 * i] = (int8_t) (60 * cos(angle));
+		((int8_t *) buffer)[2 * i + 1] = (int8_t) (60 * sin(angle));
+	}
+	for (int transfers = 0; streaming; transfers++) {
+		if (fake("unplug") && transfers == 10) { streaming = 0; return NULL; }
+		memcpy(buffer, &transfers, sizeof transfers);
+		hackrf_transfer t = {.device = &board, .buffer = buffer, .buffer_length = sizeof buffer, .valid_length = sizeof buffer};
+		callback(&t);
+		usleep(fake("fast") ? 1000 : 16384);
+	}
+	return NULL;
+}
+int hackrf_start_rx(hackrf_device *d, hackrf_sample_block_cb_fn f, void *ctx) {
+	(void) d; (void) ctx;
+	callback = f;
+	streaming = 1;
+	return pthread_create(&feeder, NULL, feed_rx, NULL) ? HACKRF_ERROR_THREAD : HACKRF_SUCCESS;
+}
+int hackrf_stop_rx(hackrf_device *d) { (void) d; streaming = 0; pthread_join(feeder, NULL); return HACKRF_SUCCESS; }
+int hackrf_get_m0_state(hackrf_device *d, hackrf_m0_state *v) {
+	(void) d;
+	memset(v, 0, sizeof *v);
+	v->num_shortfalls = 3;
+	return fake("old") ? HACKRF_ERROR_USB_API_VERSION : HACKRF_SUCCESS;
+}

@@ -1,0 +1,105 @@
+# Operations: live sessions, sound and the band table. Entry point: ../openapi.yaml
+jobs_job_id_live:
+  parameters:
+    - { $ref: "./shared.yaml#/JobID" }
+  get:
+    operationId: watchJob
+    summary: What the receiver measures, while it does
+    description: >-
+      Stays open until the job ends. Works for live sessions and timed recordings that are
+      running. Watching starts nothing, but a live session ends soon after the last watcher
+      who may finish it has left.
+    tags: [live]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP6
+    responses:
+      "200":
+        description: One LiveMessage per line
+        content:
+          application/x-ndjson:
+            schema: { $ref: "../schemas/live.yaml#/LiveMessage" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+jobs_job_id_finish:
+  parameters:
+    - { $ref: "./shared.yaml#/JobID" }
+  post:
+    operationId: finishJob
+    summary: End a live session and keep what it measured
+    tags: [live]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP6
+    responses:
+      "200":
+        description: Ending; repeating the call is harmless
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jobs.yaml#/Job" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+jobs_job_id_recording:
+  parameters:
+    - { $ref: "./shared.yaml#/JobID" }
+  put:
+    operationId: setRecording
+    summary: Start or stop keeping the sound of a live session
+    description: Each start makes a new recording. They are stored when the session is finished
+    tags: [live]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP6
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/live.yaml#/RecordingRequest" }
+    responses:
+      "200":
+        description: In force; repeating the call is harmless
+        content:
+          application/json:
+            schema: { $ref: "../schemas/live.yaml#/RecordingRequest" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+recordings_recording_id_audio:
+  parameters:
+    - { name: recording_id, in: path, required: true, schema: { type: string } }
+  get:
+    operationId: getRecordingAudio
+    summary: Recorded sound of a public broadcast, as a WAV file
+    tags: [live]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP6
+    responses:
+      "200":
+        description: 16-bit mono
+        content:
+          audio/wav:
+            schema: { type: string, format: binary }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "410":
+        description: Removed by retention (code audio_expired)
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+bands:
+  get:
+    operationId: getBandPlan
+    summary: What each frequency range is normally used for
+    tags: [live]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP6
+    responses:
+      "200":
+        description: The table that signal types come from
+        content:
+          application/json:
+            schema: { $ref: "../schemas/live.yaml#/BandPlan" }
+      default: { $ref: "./shared.yaml#/Problem" }

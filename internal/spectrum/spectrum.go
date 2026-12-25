@@ -29,9 +29,9 @@ type Plan struct {
 }
 
 const (
-	// Starting the program, opening the board and closing it again. A guess until the
-	// station has measured a run.
-	overhead = time.Second
+	// Overhead is starting the program, opening the board and closing it again. A guess
+	// until the station has measured a run.
+	Overhead = time.Second
 	// The HackRF project states about 8 GHz per second.
 	perStep = 2500 * time.Microsecond
 )
@@ -44,7 +44,7 @@ func PlanSweep(s profile.Sweep) Plan {
 	}
 	p := Plan{FFTBins: n, BinWidthHz: float64(stepHz) / float64(n), Steps: int((s.StopHz - s.StartHz + stepHz - 1) / stepHz)}
 	p.Bins = BinsIn(s, p.BinWidthHz)
-	p.Duration = overhead + time.Duration(s.Sweeps*p.Steps)*perStep
+	p.Duration = Overhead + time.Duration(s.Sweeps*p.Steps)*perStep
 	return p
 }
 

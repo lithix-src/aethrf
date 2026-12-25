@@ -14,6 +14,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -49,7 +50,11 @@ type Receiver struct {
 }
 
 // Source provides live state. Asking for it never touches hardware.
-type Source interface{ Live() Live }
+type Source interface {
+	Live() Live
+	// Session returns what can be watched of a job, or nil if there is nothing.
+	Session(jobID string) *live.Session
+}
 
 // Server handles requests.
 type Server struct {
@@ -80,23 +85,29 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/me":                             {"GET": {authority.Read, s.me}},
 		"/v1/observations/{observation_id}/spectrum": {"GET": {authority.Read, anyone(s.spectrum)}},
 		"/v1/observations/{observation_id}/diff":     {"GET": {authority.Read, anyone(s.diff)}},
-		"/v1/events":                                 {"GET": {authority.Read, s.events}},
-		"/v1/jobs":                                   {"GET": {authority.Read, s.jobs}, "POST": {authority.SubmitJob, o.submit}},
-		"/v1/jobs/{job_id}":                          {"GET": {authority.Read, s.job}},
-		"/v1/jobs/{job_id}/cancel":                   {"POST": {authority.CancelJob, o.cancel}},
-		"/v1/grants":                                 {"POST": {authority.Delegate, o.mint}},
-		"/v1/grants/{grant_id}":                      {"GET": {authority.Delegate, s.grant}},
-		"/v1/grants/{grant_id}/revoke":               {"POST": {authority.Delegate, o.revokeGrant}},
-		"/v1/admin/duties/{duty_id}":                 {"PUT": {authority.ManageStation, o.putDuty}, "DELETE": {authority.ManageStation, o.deleteDuty}},
-		"/v1/admin/profiles/{profile_id}":            {"PUT": {authority.ManageStation, o.putProfile}, "DELETE": {authority.ManageStation, o.deleteProfile}},
-		"/v1/admin/grants":                           {"GET": {authority.Inspect, anyone(s.grants)}},
-		"/v1/admin/ui-settings":                      {"PUT": {authority.ManageStation, o.putUI}},
-		"/v1/admin/retention":                        {"GET": {authority.Inspect, anyone(s.retention)}, "PUT": {authority.ManageStation, o.putRetention}},
-		"/v1/admin/configuration":                    {"GET": {authority.Inspect, anyone(s.configuration)}},
-		"/v1/admin/clients":                          {"GET": {authority.Inspect, anyone(s.clients)}, "POST": {authority.Administer, o.enroll}},
-		"/v1/admin/clients/{client_id}/revoke":       {"POST": {authority.Administer, o.revokeClient}},
-		"/v1/admin/hardware-defaults":                {"GET": {authority.Inspect, anyone(s.hardwareDefaults)}, "PUT": {authority.ManageStation, o.putHardwareDefaults}},
-		"/v1/admin/emergency-stop":                   {"POST": {authority.Administer, o.hold}, "DELETE": {authority.Administer, o.release}},
+		"/v1/observations/{observation_id}/changes":  {"GET": {authority.Read, anyone(s.changes)}},
+		"/v1/events":                           {"GET": {authority.Read, s.events}},
+		"/v1/jobs":                             {"GET": {authority.Read, s.jobs}, "POST": {authority.SubmitJob, o.submit}},
+		"/v1/jobs/{job_id}":                    {"GET": {authority.Read, s.job}},
+		"/v1/jobs/{job_id}/cancel":             {"POST": {authority.CancelJob, o.cancel}},
+		"/v1/jobs/{job_id}/live":               {"GET": {authority.Read, s.watch}},
+		"/v1/jobs/{job_id}/finish":             {"POST": {authority.SteerLive, o.finish}},
+		"/v1/jobs/{job_id}/recording":          {"PUT": {authority.SteerLive, o.setRecording}},
+		"/v1/recordings/{recording_id}/audio":  {"GET": {authority.Read, anyone(s.audio)}},
+		"/v1/bands":                            {"GET": {authority.Read, anyone(s.bandPlan)}},
+		"/v1/grants":                           {"POST": {authority.Delegate, o.mint}},
+		"/v1/grants/{grant_id}":                {"GET": {authority.Delegate, s.grant}},
+		"/v1/grants/{grant_id}/revoke":         {"POST": {authority.Delegate, o.revokeGrant}},
+		"/v1/admin/duties/{duty_id}":           {"PUT": {authority.ManageStation, o.putDuty}, "DELETE": {authority.ManageStation, o.deleteDuty}},
+		"/v1/admin/profiles/{profile_id}":      {"PUT": {authority.ManageStation, o.putProfile}, "DELETE": {authority.ManageStation, o.deleteProfile}},
+		"/v1/admin/grants":                     {"GET": {authority.Inspect, anyone(s.grants)}},
+		"/v1/admin/ui-settings":                {"PUT": {authority.ManageStation, o.putUI}},
+		"/v1/admin/retention":                  {"GET": {authority.Inspect, anyone(s.retention)}, "PUT": {authority.ManageStation, o.putRetention}},
+		"/v1/admin/configuration":              {"GET": {authority.Inspect, anyone(s.configuration)}},
+		"/v1/admin/clients":                    {"GET": {authority.Inspect, anyone(s.clients)}, "POST": {authority.Administer, o.enroll}},
+		"/v1/admin/clients/{client_id}/revoke": {"POST": {authority.Administer, o.revokeClient}},
+		"/v1/admin/hardware-defaults":          {"GET": {authority.Inspect, anyone(s.hardwareDefaults)}, "PUT": {authority.ManageStation, o.putHardwareDefaults}},
+		"/v1/admin/emergency-stop":             {"POST": {authority.Administer, o.hold}, "DELETE": {authority.Administer, o.release}},
 	}
 	return s
 }
@@ -128,7 +139,8 @@ type route struct {
 	handle handler
 }
 
-// handler returns the value to send, or an error. A *reply also sets the status.
+// handler returns the value to send, or an error. A *reply also sets the status, and a raw
+// writes the whole answer.
 type handler func(r *http.Request, p authority.Principal) (any, error)
 
 type reply struct {
@@ -164,6 +176,10 @@ func (s *Server) dispatch(methods map[string]route, who identify) http.HandlerFu
 		out, err := s.perform(r, op, who)
 		if err != nil {
 			s.fail(w, r, err)
+			return
+		}
+		if answer, ok := out.(raw); ok {
+			answer(w, r)
 			return
 		}
 		status := http.StatusOK

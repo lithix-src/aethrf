@@ -1,5 +1,6 @@
 // Starts the page: sign-in, the frame around every screen, and which screen to show.
 import { h, icon, region, swap, ticking } from './lib/dom.js';
+import { forget } from './lib/live.js';
 import { NoAnswer, signedIn, signIn, signOut, whenLoginEnds } from './lib/api.js';
 import { fault } from './lib/faults.js';
 import { span, zone } from './lib/format.js';
@@ -8,7 +9,7 @@ import { alarm, button } from './parts/fields.js';
 import { strip } from './parts/strip.js';
 import { signInPage } from './views/signin.js';
 
-const menu = [['station', 'Station', 'pulse'], ['history', 'History', 'history'], ['queue', 'Queue', 'queue'], ['records', 'Records', 'records'], ['recipes', 'Recipes', 'recipes'], ['settings', 'Settings', 'settings']];
+const menu = [['station', 'Station', 'pulse'], ['live', 'Live', 'live'], ['history', 'History', 'history'], ['queue', 'Queue', 'queue'], ['records', 'Records', 'records'], ['recipes', 'Recipes', 'recipes'], ['settings', 'Settings', 'settings']];
 const under = { plan: 'station', health: 'health', record: 'records', setup: 'settings' };
 const names = [...menu.map(([name]) => name), 'plan', 'health', 'record', 'setup'];
 
@@ -82,6 +83,7 @@ async function show() {
 
 function leave(message) {
   stop();
+  forget();
   view?.close?.();
   [view, frame] = [null, null];
   turn++;

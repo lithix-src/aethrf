@@ -1,0 +1,54 @@
+#!/bin/sh
+# Tests aetherrf-rx against made-up samples. Needs the program in $1, gcc and libhackrf's
+# headers. `task image:rx` runs it in a container that has them. No radio.
+set -eu
+rx=${1:?usage: rx.sh PROGRAM}
+here=$(cd "$(dirname "$0")" && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+gcc -Wall -Wextra -shared -fPIC "$here/fake.c" -o "$work/fake.so" -lm -lpthread
+serial=00000000000000000123456789abcdef
+wrong=0
+
+# FAKE, seconds until SIGTERM, wanted exit code, wanted text on standard error, arguments
+try() {
+	fake=$1 seconds=$2 code=$3 text=$4 got=0
+	shift 4
+	FAKE=$fake LD_PRELOAD=$work/fake.so timeout -s TERM --preserve-status "$seconds" "$rx" "$@" >"$work/out" 2>"$work/err" || got=$?
+	if [ "$got" != "$code" ] || ! grep -q "$text" "$work/err"; then
+		echo "FAIL $fake $*: exit $got, want $code and \"$text\"; it said: $(cat "$work/err")"
+		wrong=1
+	else
+		echo "ok   $fake: exit $got, $(wc -c <"$work/out") bytes, $(tail -n 1 "$work/err")"
+	fi
+}
+args="-d $serial -s 8000000 -b 6000000 -l 16 -g 20 -a 0 -p 0"
+
+try ok 2 0 "Lost samples: 3 times" $args -f 98200000
+# 16 MB for each second, less what it takes to start.
+[ "$(wc -c <"$work/out")" -gt 24000000 ] || { echo "FAIL: too few samples"; wrong=1; }
+try old 1 0 "Lost samples: unknown" $args -f 162250000
+try silent 5 1 "Couldn't transfer any data" $args -f 98200000
+try unplug 5 1 "is_streaming() result: " $args -f 98200000
+try busy 5 1 "hackrf_open() failed: " $args -f 98200000
+# Only public broadcasts, whoever asks, and nothing is assumed.
+for hz in 86000000 118300000 156800000 162700000 462562500 1090000000; do
+	try ok 5 2 "not in a public broadcast band" $args -f $hz
+done
+try ok 5 2 "argument error" $args
+try ok 5 2 "argument error" -d $serial -f 98200000 -s 8000000 -b 6000000 -l 16 -g 20
+try ok 5 2 "argument error" $args -f 98200000x
+
+# Nobody reads: it counts what does not fit, and still ends when it is told to.
+mkfifo "$work/pipe"
+sleep 4 <"$work/pipe" &
+FAKE=fast LD_PRELOAD=$work/fake.so timeout -s TERM --preserve-status -k 2 2 "$rx" $args -f 98200000 >"$work/pipe" 2>"$work/err" || wrong=1
+lost=$(sed -n 's/^Lost samples: \([0-9]*\) times$/\1/p' "$work/err")
+if [ "${lost:-0}" -gt 3 ]; then echo "ok   full: lost $lost times"; else echo "FAIL full: $(cat "$work/err")"; wrong=1; fi
+
+# It cannot transmit, because it does not know how to.
+if nm -D --undefined-only "$rx" | grep -E 'start_tx|spiflash|hackrf_set_txvga|cpld|fopen|creat|exec|system'; then
+	echo "FAIL: it can do what it must not"
+	wrong=1
+fi
+exit $wrong

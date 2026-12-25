@@ -47,7 +47,13 @@ type file struct {
 		Observations *duration `yaml:"observations"`
 		Events       *duration `yaml:"events"`
 		Interval     *duration `yaml:"interval"`
+		Audio        *duration `yaml:"audio"`
+		AudioBytes   *int64    `yaml:"audio_max_bytes"`
 	} `yaml:"retention"`
+	Live struct {
+		MaxSession *duration `yaml:"max_session"`
+		Unattended *duration `yaml:"unattended"`
+	} `yaml:"live"`
 	Network struct {
 		Listen         string `yaml:"listen"`
 		TLSCert        string `yaml:"tls_cert"`
@@ -75,6 +81,14 @@ type file struct {
 			Amp        bool  `yaml:"amp_enabled"`
 			BiasTee    bool  `yaml:"bias_tee_enabled"`
 		} `yaml:"spectrum_sweep"`
+		Audio *struct {
+			FrequencyHz int64 `yaml:"frequency_hz"`
+			Seconds     *int  `yaml:"seconds"`
+			LNAGainDB   *int  `yaml:"lna_gain_db"`
+			VGAGainDB   *int  `yaml:"vga_gain_db"`
+			Amp         bool  `yaml:"amp_enabled"`
+			BiasTee     bool  `yaml:"bias_tee_enabled"`
+		} `yaml:"broadcast_audio"`
 	} `yaml:"profiles"`
 	Duties []struct {
 		ID      string   `yaml:"id"`
@@ -90,6 +104,13 @@ func or[T any](p *T, fallback T) T {
 		return fallback
 	}
 	return *p
+}
+
+func gains(lna, vga *int, amp, biasTee bool) profile.Gains {
+	return profile.Gains{
+		LNAGainDB: or(lna, profile.DefaultLNAGainDB), VGAGainDB: or(vga, profile.DefaultVGAGainDB),
+		AmpEnabled: amp, BiasTeeEnabled: biasTee,
+	}
 }
 
 // Parse reads YAML, applies AETHERRF_* overrides from getenv, fills in defaults and
@@ -132,6 +153,11 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 			Observations: time.Duration(or(r.Observations, duration(365*day))),
 			Events:       time.Duration(or(r.Events, duration(90*day))),
 			Interval:     time.Duration(or(r.Interval, hour)),
+			Audio:        time.Duration(or(r.Audio, duration(DefaultAudioAge))), AudioMaxBytes: or(r.AudioBytes, DefaultAudioBytes),
+		},
+		Live: Live{
+			MaxSession: time.Duration(or(f.Live.MaxSession, hour)),
+			Unattended: time.Duration(or(f.Live.Unattended, duration(20*time.Second))),
 		},
 		Network: Network(f.Network),
 		Policy:  Policy(f.Policy),
@@ -151,11 +177,13 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		if s := p.Sweep; s != nil {
 			out.Sweep = &profile.Sweep{
 				StartHz: s.StartHz, StopHz: s.StopHz, BinWidthHz: s.BinWidthHz, Sweeps: or(s.Sweeps, 1),
-				Gains: profile.Gains{
-					LNAGainDB:  or(s.LNAGainDB, profile.DefaultLNAGainDB),
-					VGAGainDB:  or(s.VGAGainDB, profile.DefaultVGAGainDB),
-					AmpEnabled: s.Amp, BiasTeeEnabled: s.BiasTee,
-				},
+				Gains: gains(s.LNAGainDB, s.VGAGainDB, s.Amp, s.BiasTee),
+			}
+		}
+		if a := p.Audio; a != nil {
+			out.Audio = &profile.Audio{FrequencyHz: a.FrequencyHz, Seconds: or(a.Seconds, 30), Gains: gains(a.LNAGainDB, a.VGAGainDB, a.Amp, a.BiasTee)}
+			if p.MaxDuration == nil {
+				out.MaxDuration = time.Duration(out.Audio.Seconds)*time.Second + 30*time.Second
 			}
 		}
 		c.Profiles = append(c.Profiles, out)

@@ -55,3 +55,5 @@
 .signals { display: flex; flex-wrap: wrap; gap: 8px; }
 .signals button { font: 500 12px Mono, monospace; padding: 5px 10px; border-radius: 5px; border: 1px solid var(--line-2); background: var(--raised); color: var(--soft); cursor: pointer; }
 .signals button[aria-pressed="true"] { border-color: var(--lime); color: var(--lime); }
+.scroll-map { display: block; width: calc(100% - 66px); height: 220px; margin-left: 52px; image-rendering: pixelated; background: var(--ground); }
+.scroll-time { margin-left: 52px; }

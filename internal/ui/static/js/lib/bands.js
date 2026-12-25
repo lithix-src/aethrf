@@ -1,25 +1,46 @@
-// Describes a recipe in plain words, from its frequencies. It says what the band is used
-// for, never what a station has identified.
-import { range } from './format.js';
+// Says what a frequency is normally used for. The words come from the station's own table,
+// so that the page, the API and the documentation agree. A band never says what a signal
+// is, only what is likely.
+import { extent, plural } from './format.js';
+import { state } from './store.js';
 
-const bands = [
-  [88, 108, 'FM radio stations'], [118, 137, 'the aircraft voice band'], [137, 138, 'weather satellites'],
-  [161, 163, 'the ship tracking (AIS) channels'], [314, 316, 'remote controls and sensors around 315 MHz'],
-  [430, 440, 'weather stations and other small wireless sensors around 433 MHz'], [902, 928, 'smart meters and sensors around 915 MHz'],
-  [1085, 1095, 'aircraft position signals at 1090 MHz'], [2400, 2500, 'Wi-Fi, Bluetooth and other 2.4 GHz devices'],
-];
+const unknown = { type: 'unknown', pattern: 'varies', title: 'Unknown', about: 'The station’s table has no entry for this frequency.', playable: false };
 
-export function covers(sweep) {
-  const [low, high] = [sweep.start_hz / 1e6, sweep.stop_hz / 1e6];
-  const hit = bands.find(([a, b]) => low >= a && high <= b) || bands.find(([a, b]) => low < b && high > a);
-  return hit ? hit[2] : null;
+export const bandAt = (hz) => state.plan.bands.find((b) => hz >= b.from_hz && hz < b.to_hz) || unknown;
+
+const share = (b, low, high) => Math.min(high, b.to_hz) - Math.max(low, b.from_hz);
+
+// bandsIn lists the bands of a range, the one that fills most of it first.
+export const bandsIn = (low, high) => state.plan.bands.filter((b) => share(b, low, high) > 0).sort((a, b) => share(b, low, high) - share(a, low, high));
+
+const typed = (type) => state.plan.types.find((t) => t.type === type);
+export const typeTitle = (type) => typed(type)?.title || 'Unknown';
+export const outputs = {
+  audio: 'The station can play it.', decoder_planned: 'Its messages cannot be read yet. A later version is planned to.', levels_only: 'The station shows when and how strongly it is there, and nothing of its content.',
+};
+export const outputOf = (type) => outputs[typed(type)?.output] || outputs.levels_only;
+
+// channel returns the station that a peak in a public broadcast band belongs to, or 0. FM
+// stations in the Americas are on odd tenths, so a peak between two is taken as one.
+export function channel(hz) {
+  const { playable, type } = bandAt(hz);
+  if (!playable) return 0;
+  if (type === 'weather_radio') return Math.min(162_550_000, Math.max(162_400_000, Math.round(hz / 25_000) * 25_000));
+  const tenth = Math.round(hz / 1e5) * 1e5;
+  if ((tenth / 1e5) % 2 === 1 || Math.abs(hz - tenth) <= 20_000) return tenth;
+  return tenth + (hz > tenth ? 1e5 : -1e5);
 }
 
+export const guideTo = (type) => typed(type) || typed('unknown');
+
+export const patterns = { steady: 'Signals here are on the air all the time.', bursts: 'Signals here come in short bursts. One scan often misses them.', passes: 'Signals here appear for some minutes, a few times a day.', varies: 'Signals here come and go without a pattern.' };
+
 export function describe(profile) {
-  const sweep = profile.spectrum_sweep;
+  const { spectrum_sweep: sweep, broadcast_audio: audio } = profile;
+  if (audio) return `Listens to one public broadcast, now set to ${extent(profile)}, and keeps up to ${plural(audio.seconds, 'second')} of sound.`;
   if (!sweep) return 'A kind of measurement this page cannot describe.';
-  const area = covers(sweep);
-  const what = area ? `Measures signal strength across ${area}.` : `Measures signal strength from ${range(sweep)}.`;
+  const [most] = bandsIn(sweep.start_hz, sweep.stop_hz);
+  const what = most ? `Measures signal strength across ${extent(profile)}, mostly used for: ${most.title}. ${most.about}` : `Measures signal strength from ${extent(profile)}.`;
   return sweep.sweeps > 1 ? `${what} Repeats ${sweep.sweeps} times for a steadier reading.` : what;
 }
 

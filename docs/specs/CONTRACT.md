@@ -38,6 +38,7 @@ All errors are `application/problem+json` with a stable `code`. Clients branch o
 | 409 | `invalid_state` | Resource is not in a state that allows it |
 | 410 | `cursor_expired` | Events after this cursor were removed by retention |
 | 410 | `cursor_unknown_journal` | Cursor came from a different journal |
+| 410 | `audio_expired` | The record is kept; retention removed its sound |
 | 410 | `spectrum_expired` | Observation is kept; retention removed its spectrum |
 | 422 | `declined` | Understood and refused, with `reason` |
 | 429 | `budget_exhausted` | Grant has no jobs left |
@@ -100,6 +101,21 @@ An observation of several sweeps stores the mean power of each bin.
 
 `GET /v1/spectra` returns many spectra of one profile in one call, for a waterfall.
 
+### What a record is
+
+`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`.
+`playback` says whether there is sound, and if not, why: `power_only`, `nothing_recorded` or
+`audio_expired`. Its `listen_to` names public broadcasts that the record shows. Listening to
+one is a new request. Reading a record never uses the receiver.
+
+`signals` are the peaks well above the noise. Each has a `type` from the
+[band table](../BANDS.md) and its `basis`: `band_plan` is likely, from the frequency alone, and
+`received` means that the station recognized the signal while listening. An empty list means
+that nothing stood out. No list means that the spectrum expired before it was examined.
+
+`capture` is `scan` or `live`. The spectrum of a `live` one is the mean of a session of any
+length, so leave it out of a baseline.
+
 ## Diffs
 
 `GET /v1/observations/{id}/diff` is the observation minus the baseline, in dB, over the
@@ -116,6 +132,37 @@ added up on the wider grid. Nothing is interpolated: a bin without data on eithe
 | `receiver_mismatch` | The HackRF that measured them |
 
 The station does not know which antenna was connected, so it cannot warn about that.
+
+## Changes
+
+`GET /v1/observations/{id}/changes` lists what stands out in a scan, compared with what is
+usual: the middle level of up to 200 earlier scans of the same recipe with the same range,
+bins, gains and board. With `baseline_id` it compares with that record.
+
+| `state` | Meaning |
+| --- | --- |
+| `compared` | `changes` is complete. Empty means that nothing stands out |
+| `too_few_scans` | Fewer than `scans_needed` earlier scans. Nothing is called unusual yet |
+| `not_comparable` | A live view or a recording. Name a baseline |
+
+A change counts from 6 dB, or 8 dB if either side averages fewer than 4 sweeps. A signal that
+was there before and still is must also lie outside of 8 of 10 earlier levels. The background
+counts from 4 dB.
+
+| `reason` | `explained` | Meaning |
+| --- | --- | --- |
+| `gain_mismatch`, `bin_width_mismatch`, `receiver_mismatch` | yes | The two were measured differently, and that accounts for it |
+| `all_signals_changed` | yes | Most signals changed alike, so it is not about this one |
+| `comes_and_goes` | yes | It came and went in earlier scans |
+| `normal_for_band` | yes | In this band signals are not always on the air. From the band table |
+| `new_signal`, `missing_signal`, `unusual_level` | no | Its signals normally stay, and this one did not |
+| `stays_on` | no | The band has bursts, and this one was in every scan since it was first seen |
+| `most_signals_changed` | no | Most signals became stronger or weaker at once |
+| `background_changed` | no | The noise between the signals changed |
+
+`unwatched` says that the station was blind for part of the time before `since`. It tells when
+a change may have begun and is not an explanation. No answer names a cause that was not
+recorded, or who transmitted.
 
 ## Estimates
 
@@ -224,6 +271,36 @@ running job silently.
 | `grant_revoked`, `client_revoked`, `grant_expired` | `cancelled` | The permission behind it ended |
 | `profile_unavailable`, `override_not_allowed` | `cancelled` | The config changed while it waited |
 
+## Live sessions
+
+A job with `live: true` runs until someone ends it. Everything else about jobs applies.
+
+- `GET /v1/jobs/{id}/live` sends one JSON object per line: `status` first and then every
+  second, `spectrum`, `audio`, and one `end`. Ignore types you do not know. It starts nothing.
+- A watcher who is too slow loses messages. `skipped` counts them. Nobody else is slowed.
+- `POST /v1/jobs/{id}/finish` ends it and keeps what was measured. `cancel`, a revocation and
+  the emergency stop keep nothing. Finishing one that still waits cancels it.
+- It also ends, and is kept, when nobody who may finish it is watching any more, at the
+  station's limit, when its grant expires, and when the station stops. The job then says why.
+- Duties wait, run once afterwards and report the slots they missed.
+
+| Reason of a `succeeded` live job | It ended because |
+| --- | --- |
+| `live_finished` | Someone finished it |
+| `live_unattended` | Its watchers left, or none came |
+| `live_time_limit` | It reached `live.max_session` |
+| `grant_expired`, `station_stopping` | Its grant or the station ended |
+
+### Sound
+
+Only a `broadcast_audio` profile makes sound, and only of FM radio and NOAA weather radio.
+Every other frequency is `400`, for the owner too. `tune` replaces its frequency for one job.
+A timed job records `seconds`. A live one records while
+`PUT /v1/jobs/{id}/recording` is on, up to 10 minutes. A failed session keeps no sound.
+
+`station_heard: false` means that it is probably only static. `dropouts` counts how often
+the receiver lost samples, and is absent if it cannot tell. The gaps are not filled.
+
 ## Recipes
 
 `GET /v1/profiles` lists every recipe with its `source`: `config` or `api`. An `admin`
@@ -250,6 +327,9 @@ survive restarts, and are retired at startup if their profile has left the confi
 runs once and reports how many slots it missed. It does not catch up.
 
 ## Retention
+
+Sound has a limit on its age and one on its total size. A request that leaves them out does
+not change them.
 
 `PUT /v1/admin/retention` applies from the next cleanup and survives a restart. It ends
 when someone changes `retention` in the config file: the latest change wins.

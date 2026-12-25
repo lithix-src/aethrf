@@ -18,7 +18,26 @@ type Request struct {
 	Serial string
 	// Progress, if set, is told how many sweeps are done. It must return at once.
 	Progress func(done int)
+	// Live means that the observation has no length of its own. It runs until Finish is
+	// closed, and then returns what it measured until then.
+	Live   bool
+	Finish <-chan struct{}
+	// Stream, if set, gets what is measured as it comes.
+	Stream Stream
 }
+
+// Stream takes live measurements. Its methods return at once and keep nothing they are
+// given.
+type Stream interface {
+	Spectrum(s evidence.Spectrum)
+	// Audio takes 16-bit mono sound at AudioRateHz.
+	Audio(pcm []int16)
+	// Reception is reported about once a second while listening.
+	Reception(r evidence.Reception)
+}
+
+// AudioRateHz is the sample rate of all sound.
+const AudioRateHz = evidence.AudioRateHz
 
 // Receiver makes observations.
 //

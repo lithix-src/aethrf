@@ -12,6 +12,12 @@ retention:
   spectra: 90d               # per-bin power arrays
   observations: 365d         # summaries, provenance and coverage
   events: 90d                # clients that stay away longer get an explicit gap
+  audio: 30d                 # recorded sound of public broadcasts
+  audio_max_bytes: 1_000_000_000 # the oldest sound goes first above this
+
+live:                        # a live view holds the receiver, so it ends by itself
+  max_session: 1h            # after this long at most
+  unattended: 20s            # after its page was closed
 
 # No network port is open unless you uncomment this. See docs/CLIENTS.md.
 # network:
@@ -77,6 +83,15 @@ profiles:
       stop_hz: 100_000_000
       bin_width_hz: 25_000
       sweeps: 10
+
+  # Plays FM radio and NOAA weather radio, and records them on request. The page can tune it
+  # to any other station in these two bands.
+  - id: listen
+    title: Listen to a broadcast
+    class: broadcast_audio
+    broadcast_audio:
+      frequency_hz: 98_100_000
+      seconds: 30            # of a timed recording
 
 duties:
   - { id: fm, profile: fm_baseline, cadence: 5m }

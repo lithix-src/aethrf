@@ -28,6 +28,10 @@ It never transmits.
 | Simulation mode, diffs, scan estimates, spectra for a waterfall | Works |
 | Sweeps with a HackRF, recognizing the board | Works: a HackRF One recorded its first sweep on 2026-12-24. Its measurements have not been compared with a known signal yet |
 | Fault messages, such as for an unplugged or busy board | Built, and tested with the real HackRF programs but **not yet with a radio** |
+| [Live view](docs/UI.md#go-live), listening to FM and NOAA weather radio, recordings | Built, and tested with simulated and made-up signals but **not yet with a radio** |
+| Every signal marked with its likely type, records filtered by it | Works. The type comes from the frequency: see [the bands](docs/BANDS.md) |
+| [What changed](docs/UI.md#what-changed-and-what-it-means) in a scan, explained or marked as unexplained, and a guide to each band | Works, tested with made-up signals. Real ones may need other limits |
+| Reading the messages of ships, aircraft and sensors | Not yet |
 | Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
 | [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data. Not yet opened on a station with a radio |
 | Optional connections to agent systems (such as Mycelis) and self-hosted models | Not yet: work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
@@ -46,6 +50,7 @@ task usb:check   # can the container see the HackRF?
 task up          # build the image and start the station
 task status      # ask it how it is
 task ui          # print the link that opens the web page, signed in as the owner
+                 # then press “Go live”
 ```
 
 Without Task, `docker compose up -d --build` starts a station with the example
@@ -99,9 +104,10 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 1. Receive only. No transmitting, replaying, jamming or intercepting private messages.
 2. The station works alone: no cloud, no agent system, no model and no desktop session needed.
 3. No signal, no coverage, stale data, simulation and faults are never confused.
-4. Simulated data has its own directory and never mixes with real observations.
-5. Reading never uses the hardware.
-6. The RF amplifier and antenna power stay off unless a profile turns them on.
+4. Only public broadcasts can be listened to. Everything else is marked and never played.
+5. Simulated data has its own directory and never mixes with real observations.
+6. Reading never uses the hardware.
+7. The RF amplifier and antenna power stay off unless a profile turns them on.
 
 ## Repository map
 
@@ -113,7 +119,8 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | `tests/scenario` | Acceptance scenarios run against a whole station |
 | `tests/contract` | Checks of the server against the API contract |
 | `tests/ui` | Browser tests of the web page, and the station with made-up data that they use |
-| `tests/hackrf-tools` | Records what the real HackRF programs print, for the receiver's tests |
+| `tools/aetherrf-rx` | The receive-only program that listening uses |
+| `tests/hackrf-tools` | Records what the real HackRF programs print, for the receiver's tests, and tests `aetherrf-rx` |
 | `tests/arch` | Checks of the rules above, file sizes and these documents |
 | `Taskfile.yml`, `taskfiles/` | Every chore, grouped by what it manages; see [Tasks](docs/TASKS.md) |
 | `Dockerfile`, `compose.yaml`, `compose.network.yaml`, `compose.demo.yaml` | The container; see [Deployment](docs/DEPLOYMENT.md) |
@@ -125,6 +132,7 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | --- | --- | --- |
 | [Configuration](docs/CONFIGURATION.md) | Set up a station, profiles, duties and retention | Operators |
 | [Web page](docs/UI.md) | Open the page, use each screen, and see what it cannot do yet | Everyone |
+| [Bands](docs/BANDS.md) | See what is on each frequency, how to read it, and what the station can do with it | Everyone |
 | [Deployment](docs/DEPLOYMENT.md) | Run, back up and upgrade a station | Operators |
 | [Windows and WSL](docs/WINDOWS_WSL.md) | Connect a HackRF through usbipd, update its firmware, fix problems | Operators |
 | [Connecting clients](docs/CLIENTS.md) | Log in, mint grants, request scans and handle refusals | Client authors, agents, operators |
@@ -139,6 +147,7 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | [Work package 3 plan](docs/plans/WP3.md) | See why the receiver works the way it does | Developers, agents |
 | [Work package 2 plan](docs/plans/WP2.md) | See why logins, grants and the queue work the way they do | Developers, agents |
 | [Work package 4 plan](docs/plans/WP4.md) | See why the web UI works the way it does | Developers, agents |
+| [Work package 6 plan](docs/plans/WP6.md) | See why live view, listening and labels work the way they do | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |
 

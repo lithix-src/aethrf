@@ -43,6 +43,7 @@ Instead of a level you can pick single scopes with `--scopes`:
 | `submit` | Request an observation with one of its profiles |
 | `cancel` | Cancel its own jobs |
 | `override_rf_params` | Change gains or bin width for one job, if the station's [policy](CONFIGURATION.md#policy) allows that too |
+| `live` | Go live: hold the receiver until it finishes. No level includes it, so name it |
 | `audit` | See everything everyone did, plus settings and clients. No secrets |
 | `manage` | Change standing duties, custom recipes, retention and the page's settings. Give it only to a system you trust to run the station: it can delete old evidence by shortening retention |
 
@@ -97,6 +98,42 @@ Rules for a well-behaved client:
 
 `queued` is not a promise. If the receiver is busy for longer than
 `start_within_seconds`, the job becomes `expired`, and no scan happens.
+
+## 5. Go live, listen and record
+
+A live session holds the receiver until you finish it. It needs the scope `live` besides
+`submit`, in the login and in the grant. This one plays an FM station:
+
+```sh
+JOB=$(curl -s $AETHERRF/v1/jobs \
+  -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: run-42-live-1" \
+  -d '{"profile_id":"listen","start_within_seconds":60,"live":true,"tune":{"frequency_hz":98500000}}' | jq -r .id)
+curl -sN $AETHERRF/v1/jobs/$JOB/live -H "Authorization: Bearer $TOKEN"        # watch
+curl -s -X PUT $AETHERRF/v1/jobs/$JOB/recording -H "Authorization: Bearer $TOKEN" -d '{"on":true}'
+curl -s -X POST $AETHERRF/v1/jobs/$JOB/finish -H "Authorization: Bearer $TOKEN"
+```
+
+Keep the stream open: without it, the session ends after a few seconds. A sweep profile works
+the same way, without `tune`. Leave out `live` for a recording of a fixed length.
+The observation then lists its `recordings`, and `GET /v1/recordings/{id}/audio` returns a
+WAV file.
+
+Every observation says what it is in `description`, `signals`, `holds` and `playback`. To
+find some, use `GET /v1/observations?signal_type=fm_broadcast&holds=audio`.
+[The contract](specs/CONTRACT.md#live-sessions) has the details, and `GET /v1/bands` the
+[band table](BANDS.md).
+
+## 6. Ask what changed
+
+```sh
+curl -s $AETHERRF/v1/observations/$OBS/changes -H "Authorization: Bearer $TOKEN"
+```
+
+Each change has `explained`, a `reason` to branch on, a `detail` to show to people, and
+`actions` that make sense next. Give the ones with `explained: false` to whoever decides,
+as they are: the station does not know their cause, and a client should not claim one either.
+Add `?baseline_id=` to compare with one record. This never uses the receiver.
+[The contract](specs/CONTRACT.md#changes) lists the reasons.
 
 ## Stop everything
 

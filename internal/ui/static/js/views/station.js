@@ -1,11 +1,15 @@
 // What the radio measured last, the sweeps before it, and one selected frequency.
 import { h, icon, region, swap, ticking } from '../lib/dom.js';
 import { fault } from '../lib/faults.js';
-import { change, db, every, megahertz, range, span, tail, when, zone } from '../lib/format.js';
+import { change, db, every, extent, megahertz, span, tail, when, zone } from '../lib/format.js';
 import { get } from '../lib/api.js';
-import { comparable, ENOUGH, levelAt, notable, sameRange, spectraOf, strongest, usual, snap } from '../lib/spectra.js';
-import { activeDuties, advanced, mayScan, now, profile, simulated, state, title, waiting, working } from '../lib/store.js';
+import { channel } from '../lib/bands.js';
+import { comparable, ENOUGH, levelAt, notable, sameRange, spectraOf, stopHz, strongest, usual, snap } from '../lib/spectra.js';
+import { activeDuties, advanced, now, profile, simulated, state, title, waiting, working } from '../lib/store.js';
 import { badge, button, card, choice, facts, link, page } from '../parts/fields.js';
+import { changesCard, changesOf } from '../parts/changes.js';
+import { about as bandAbout, place } from '../parts/band.js';
+import { goLive, listenButton, soundNote } from '../parts/golive.js';
 import { spectrumChart } from '../parts/spectrum.js';
 import { blind, parse } from '../parts/timeline.js';
 import { tuning } from '../parts/tuning.js';
@@ -13,9 +17,9 @@ import { legend, waterfall } from '../parts/waterfall.js';
 
 const ROWS = 48;
 
-export async function render({ query }) {
+export async function render({ query, again }) {
   const duties = activeDuties();
-  let recipe = profile(query.get('recipe')) || profile(duties[0]?.profile_id) || state.profiles[0];
+  let recipe = profile(query.get('recipe')) || profile(duties[0]?.profile_id) || state.profiles.find((p) => p.spectrum_sweep) || state.profiles[0];
   let data = await load(recipe);
   let picked = data.latest && notable(data.latest, data.typical);
   let drawer = null;
@@ -51,6 +55,7 @@ export async function render({ query }) {
     const off = picked.db - typical;
     return card({}, h('p', { class: 'label' }, 'Selected frequency'), h('p', { class: 'big' }, megahertz(picked.hz, data.latest.binHz), h('small', {}, ' MHz')),
       facts([['Latest level', db(picked.db)], ['Typical level', data.typical ? db(typical) : 'Not known yet'], data.typical && ['Difference', change(off), Math.abs(off) >= 6 ? 'data' : '']]),
+      h('hr'), place(picked.hz), channel(picked.hz) > 0 && [listenButton(channel(picked.hz)), soundNote(picked.hz, again)],
       h('hr'), link(`#/history?recipe=${recipe.id}&hz=${picked.hz}&span=6h`, 'Inspect change', 'wide', 'arrow'),
       h('p', { class: 'dim small' }, 'Opens stored history. It does not use the receiver.'));
   }
@@ -90,7 +95,6 @@ export async function render({ query }) {
   }
 
   function draw() {
-    const sweep = recipe?.spectrum_sweep;
     showBanner();
     drawSide();
     if (!data.latest) {
@@ -100,12 +104,13 @@ export async function render({ query }) {
       return;
     }
     const older = data.rows[0];
-    swap(left, card({}, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, recipe.title || recipe.id), badge('', range(sweep))),
+    swap(left, card({}, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, recipe.title || recipe.id), badge('', extent(recipe))),
       h('div', { class: 'keys' }, h('span', {}, h('i'), latestIsManual() ? 'Latest sweep (override)' : 'Latest sweep'), data.typical && h('span', {}, h('i', { class: 'usual' }), 'Typical level'))),
     h('div', { class: 'under-chart label' }, h('span', {}, 'Relative power · ', h('span', { class: 'exact' }, 'dB')), h('span', {}, `${when(data.latest.to, true)} ${zone()}`)), chart,
     h('div', { class: 'under-chart dim small' }, h('span', {}, data.typical ? `Typical: the middle level of ${data.reference} earlier sweeps with the same settings` : `Building a baseline: ${data.reference} of ${ENOUGH} comparable sweeps`), h('span', {}, 'Frequency (MHz)')),
     h('hr'), h('header', {}, h('div', { class: 'actions' }, h('h2', {}, 'Waterfall'), h('span', { class: 'dim' }, `${data.rows.length} stored ${data.rows.length === 1 ? 'sweep' : 'sweeps'} since ${when(older.from)}`)), legend()), map,
     h('p', { class: 'dim small' }, 'Newest sweep at the top. A labeled band is time when nothing could be measured.')),
+    changesCard(data.changes, recipe), card({}, h('h2', {}, 'What lives here'), bandAbout(data.latest.startHz, stopHz(data.latest))),
     card({}, h('header', {}, h('h2', {}, 'Strongest signals'), h('span', { class: 'dim small' }, 'Pick one to follow it')), signals));
     drawPicked();
   }
@@ -130,7 +135,7 @@ export async function render({ query }) {
       await reload();
     }),
     advanced() && recipe?.spectrum_sweep && button('Tune', tune, { mark: 'tune' }),
-    link('#/history', 'View history', '', 'history'), link('#/plan', 'New observation', mayScan() ? 'primary' : '', 'plus')));
+    link('#/history', 'View history', '', 'history'), link('#/plan', 'New observation', '', 'plus'), recipe && goLive(recipe)));
   drawHead();
   draw();
   return {
@@ -156,6 +161,10 @@ async function load(recipe) {
   const rows = spectra.filter((s) => sameRange(s, latest)).slice(-ROWS);
   const from = rows[0].from;
   const to = Math.max(from + 1000, latest.to);
-  const coverage = parse(await get('/v1/coverage', { from: new Date(from).toISOString(), to: new Date(to).toISOString() }));
-  return { latest, rows, typical: usual(alike), reference: alike.length, gaps: coverage.segments.filter((g) => blind.includes(g.state) && g.to - g.from > 60_000) };
+  const [covered, changes] = await Promise.all([
+    get('/v1/coverage', { from: new Date(from).toISOString(), to: new Date(to).toISOString() }),
+    changesOf(latest.id).catch(() => null), // The spectrum may just have expired. The rest still counts.
+  ]);
+  const coverage = parse(covered);
+  return { changes, latest, rows, typical: usual(alike), reference: alike.length, gaps: coverage.segments.filter((g) => blind.includes(g.state) && g.to - g.from > 60_000) };
 }

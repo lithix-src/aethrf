@@ -11,8 +11,14 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | `internal/authority` | Who may do what, and credentials; pure | Do I/O |
 | `internal/station` | Schedule, queue, admission, stopping, clock checks, judging evidence | Speak SQL or HTTP |
 | `internal/receiver` | The only path to hardware, and the only package that may start a process | Invent data |
-| `internal/receiver/hackrf` | Runs `hackrf_info` and `hackrf_sweep`, reads their output and explains faults | Fall back to simulation |
-| `internal/receiver/simulated` | Made-up spectra for simulation mode | Run in a live station |
+| `internal/receiver/hackrf` | Runs `hackrf_info`, `hackrf_sweep` and `aetherrf-rx`, reads their output and explains faults | Fall back to simulation |
+| `tools/aetherrf-rx` | A small C program that receives around one public broadcast | Transmit, or tune anywhere else |
+| `internal/demod` | Radio samples to sound and a live spectrum; pure | Keep samples |
+| `internal/bands` | What each frequency is used for, and what may be played: [the table](BANDS.md) | Say what a signal is |
+| `internal/signals` | Finds the signals in a stored spectrum; pure | Do I/O |
+| `internal/changes` | Compares a scan with what is usual, and explains or marks each change; pure | Name a cause that nobody recorded |
+| `internal/live` | Hands live data to whoever watches, and keeps recordings until a session ends | Wait for a watcher |
+| `internal/receiver/simulated` | Made-up spectra and sound for simulation mode | Run in a live station |
 | `internal/spectrum` | Bins, stored encoding, averages and diffs; pure | Do I/O, or interpolate |
 | `internal/journal` | All SQL. One writer, and a separate read-only `Reader` | Decide policy |
 | `internal/api` | The HTTP contract. Reads use `Reader` and a status snapshot; changes go through `Control` | Import the receiver or station |
@@ -56,8 +62,8 @@ nothing that the [authority matrix](specs/AUTH_MATRIX.md) does not allow. In `st
 | `parts` | Charts, the bar that shows who has the receiver, the tuning drawer |
 | `views` | One file per screen, loaded when it is opened |
 
-Only `lib/store.js` polls. It asks once a second, with reads. Only `lib/scan.js` starts a
-scan, and it makes one idempotency key per intention.
+`lib/store.js` polls once a second, with reads. Only `lib/scan.js` starts a scan and only
+`lib/live.js` starts a live session, with one idempotency key per intention.
 
 ## Waiting and stopping
 
@@ -78,11 +84,30 @@ stops the receiver first, so that a broken disk cannot prevent it.
 1. A duty is due or a job is waiting, and the receiver is free.
 2. The job is written as `running` **before** the receiver starts. A crash from here on
    leaves a visible interrupted job.
-3. The receiver works under the profile's `max_duration`. The HackRF adapter first checks
+3. The receiver works under the profile's `max_duration`, or a live session's limit. The HackRF adapter first checks
    the board if this is its first observation or the last one failed.
 4. The station checks the evidence: right mode, a hardware serial, times that fit inside
    the attempt, possible gains. Evidence that cannot be true is rejected, not repaired.
 5. Observation, spectrum, coverage, job and event are written in one transaction.
+
+## Live view and sound
+
+A live session is a job that ends when someone finishes it. The receiver gets a `Stream` and
+calls it with each spectrum and each piece of sound. `internal/live` passes these on to every
+open `GET /v1/jobs/{id}/live`. A slow watcher loses messages and never slows the receiver.
+
+```
+hackrf_sweep ──> spectra ───────────────────────┐
+aetherrf-rx ──> internal/demod ──> spectra, sound ─┴─> internal/live ──> watchers
+                                                                    └──> recordings ──> journal
+```
+
+Radio samples exist only between `aetherrf-rx` and `internal/demod`, in memory. Nothing
+stores or sends them. When the session ends, its mean spectrum and its recordings are
+written in the same transaction as the observation.
+
+Signals are found when an observation is written, and once at startup in what an older
+version stored. Their type is looked up in `internal/bands` when someone asks.
 
 ## Accounting for time
 

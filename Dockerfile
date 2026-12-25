@@ -13,6 +13,16 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
 FROM ubuntu:26.04 AS hackrf
 RUN apt-get update && apt-get install -y --no-install-recommends hackrf
 
+# Ubuntu has no program that receives and cannot transmit, so this one is ours.
+FROM ubuntu:26.04 AS rx
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev libhackrf-dev
+COPY tools/aetherrf-rx /src
+RUN gcc -std=c17 -D_DEFAULT_SOURCE -O2 -Wall -Wextra -Werror -o /usr/bin/aetherrf-rx /src/aetherrf-rx.c -lhackrf -lpthread
+
+FROM rx AS rx-test
+COPY tests/hackrf-tools /tests
+CMD ["/tests/rx.sh", "/usr/bin/aetherrf-rx"]
+
 # Only the receive-side tools are copied. The package's hackrf_transfer can transmit and
 # hackrf_spiflash can rewrite firmware, so neither is in the image.
 FROM ubuntu:26.04
@@ -20,6 +30,7 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends libhackrf0 libfftw3-single3 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=hackrf /usr/bin/hackrf_info /usr/bin/hackrf_sweep /usr/bin/
+COPY --from=rx /usr/bin/aetherrf-rx /usr/bin/
 COPY --from=build /out/aetherrf /usr/bin/aetherrf
 # Copied, not mounted: see docs/DEPLOYMENT.md. The file is checked before it is used.
 ARG CONFIG=deploy/aetherrf.example.yaml

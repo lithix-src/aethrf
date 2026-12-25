@@ -61,6 +61,9 @@ setInterval(() => {
 const paths = {
   pulse: 'M2 12h4l3-8 5 16 3-8h5',
   history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
+  live: 'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14',
+  sound: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
+  record: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10',
   queue: 'M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1',
   records: 'M5 3h14v18H5zM9 7h6M9 11h6M9 15h3',
   recipes: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z',

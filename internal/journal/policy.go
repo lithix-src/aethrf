@@ -69,6 +69,7 @@ func (j *Journal) SetRetention(ctx context.Context, now time.Time, by authority.
 		return w.event("retention.changed", ref{who: by}, map[string]any{
 			"spectra_seconds": int64(policy.Spectra / time.Second), "observations_seconds": int64(policy.Observations / time.Second),
 			"events_seconds": int64(policy.Events / time.Second),
+			"audio_seconds":  int64(policy.Audio / time.Second), "audio_max_bytes": policy.AudioMaxBytes,
 		})
 	})
 }
@@ -83,6 +84,12 @@ func (r *Reader) Retention(ctx context.Context, configured config.Retention) (co
 	var s storedRetention
 	if err == nil {
 		err = json.Unmarshal([]byte(raw), &s)
+	}
+	if s.Configured.Audio == 0 {
+		// It was stored before there was sound. What it does say still holds.
+		for _, r := range []*config.Retention{&s.Configured, &s.Policy} {
+			r.Audio, r.AudioMaxBytes = configured.Audio, configured.AudioMaxBytes
+		}
 	}
 	if err != nil || s.Configured != configured {
 		return configured, err
