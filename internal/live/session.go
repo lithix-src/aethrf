@@ -244,7 +244,7 @@ func (s *Session) stop() {
 	}
 	c.RateHz = evidence.AudioRateHz
 	n := max(1, c.reports)
-	c.Recording.Reception = evidence.Reception{
+	c.Reception = evidence.Reception{
 		Heard: 2*c.heard > c.reports, StereoPilot: 2*c.pilot > c.reports, SNRDB: math.Round(c.snr/float64(n)*10) / 10,
 	}
 }

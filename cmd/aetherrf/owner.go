@@ -48,7 +48,7 @@ func enroll(flags *flag.FlagSet) func([]string) (request, error) {
 	name := flags.String("name", "", "a lowercase name for the client")
 	kind := flags.String("kind", "", "broker, standalone or owner")
 	level := flags.String("level", "", "read, operate, manage or full")
-	scopes := flags.String("scopes", "", "instead of a level, comma-separated: observe, submit, cancel, override_rf_params, audit, manage")
+	scopes := flags.String("scopes", "", "instead of a level, comma-separated: observe, submit, cancel, override_rf_params, live, audit, manage")
 	profiles := flags.String("profiles", "", "comma-separated profile IDs; with --level the default is all of them")
 	return func(args []string) (request, error) {
 		if len(args) > 0 {

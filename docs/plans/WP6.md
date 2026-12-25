@@ -1,7 +1,7 @@
 # WP6 plan: live view, listening, and knowing what a record is
 
 Back to the [README](../../README.md). Builds on [WP3](WP3.md) and [WP4](WP4.md). Asked for
-by Erik on 2026-12-25, ahead of work package 5. It arrives in two pull requests.
+by the owner on 2026-12-24, ahead of work package 5. It arrives in two pull requests.
 
 ## Outcome
 

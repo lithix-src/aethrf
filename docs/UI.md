@@ -31,14 +31,54 @@ Without Docker, set `network.listen: 127.0.0.1:8437`
 ([Configuration](CONFIGURATION.md#network)). From another computer, use an SSH tunnel:
 [Connecting clients](CLIENTS.md#1-open-the-port).
 
+## Go live
+
+**Go live** on the Station screen starts a live view of the band shown there. The **Live**
+screen offers every recipe, and listening. One click starts, and **Stop** ends it.
+
+- **See.** The line is the signal strength now, the dashed line the highest so far, and the
+  picture below shows the last seconds. Click a peak to see what it probably is.
+- **Listen.** Pick an FM station or a NOAA weather channel, or type its frequency.
+  **Record** keeps the sound, up to 10 minutes in one session.
+- **Stop** keeps a record of the session, with everything you recorded. Changing the station
+  without having recorded keeps nothing.
+
+The receiver does one thing at a time. While you are live, scheduled scans wait. The page
+says which, they run as soon as you stop, and scans that were skipped count as missed. The
+bar on every screen shows who is live.
+
+You can open other screens meanwhile. A session that you forget ends by itself: 20 s after
+its page is closed, and after 1 hour at the latest. Both are
+[settings](CONFIGURATION.md#live-view). What was measured is kept.
+
+If no sound comes, press **Turn sound on**: a browser allows sound only after a click. If the
+page says that there is only static, try a stronger station or move the antenna.
+
+## Read and play a record
+
+**Records** says what each one is, which signals were seen, and what you can do with it.
+Filter by the type of signal, or choose “Sound you can play”. Neither uses the receiver.
+
+- A **recording** has a Play button, and can be saved as a WAV file.
+- A **scan** holds only how strong each frequency was. It cannot be played: a sweep looks at
+  each frequency for a fraction of a second. If it saw public broadcasts, the record offers
+  to listen to them now, as a new session.
+- Each signal has a **type**. “Likely, from the frequency alone” means that the
+  [band table](BANDS.md) says what is normally there. “Recognized while listening” means that
+  the station heard an FM stereo signal there. No type says who transmitted.
+
+Only FM radio and NOAA weather radio can be turned into sound. Everything else is marked
+with its type and never played, because it is not meant for the public.
+
 ## The screens
 
 | Screen | Answers |
 | --- | --- |
 | Station | What did the last sweep show? What changed from the usual level? |
+| Live | What is there right now, and how does it sound? |
 | History | How did one frequency behave? When was nobody watching, and why? |
 | Queue | Who has the receiver, who is next, what ran lately? |
-| Records | One observation, its settings, who asked for it, and a comparison. Export as JSON |
+| Records | What does each observation hold? Then its sound, signals, settings, who asked for it, and a comparison. Export as JSON |
 | Recipes | What can this station look at, how often, and what does it cost? |
 | Settings | Local setup, how long data is kept, logins, agent grants, RF engineer mode |
 | Station health | Behind the status at the top right: what is broken and how to fix it |
@@ -48,14 +88,15 @@ observation** and **Emergency stop**.
 
 ## What it promises
 
-- **Looking never scans.** Only four buttons use the radio: Start scan, Run one-off scan,
-  Check receiver, and accepting a new receiver, which then checks it. A second click or a
-  lost reply does not scan twice.
+- **Looking never scans.** Only buttons that say so use the radio: Go live, Listen, Start
+  scan, Run one-off scan, Check receiver, and accepting a new receiver, which then checks
+  it. A second click or a lost reply does not start anything twice.
 - **Blind time is marked, never filled in.** Solid cyan is observed, amber stripes a
   hardware fault, slate dashes the station being off, purple stripes simulation. Lines break
   at gaps.
 - **Stopped means stopped.** “Stop requested” becomes “Stopped at a safe boundary” only when
-  the station reports it. The partial reading is discarded. Standing duties stay.
+  the station reports it. The partial reading of a scan is discarded, and a live view is kept.
+  Standing duties stay.
 - **It says when it does not know.** If the station stops answering, a banner gives the age
   of what you see.
 
@@ -65,7 +106,8 @@ The median level of up to 200 earlier sweeps with the same range, bins and gains
 typical range holds 8 of 10 of them. It takes 12 sweeps to have one. In History they come
 from before the period shown, or, on a young station, from its first half. A level counts as
 risen when it and every sweep since lie above that range. Levels are relative dB, not
-calibrated, and never say who transmitted.
+calibrated, and never say who transmitted. Live views are averages over any length of time,
+so they are not part of it.
 
 ## RF engineer mode
 
@@ -93,11 +135,12 @@ queue and the record.
 | --- | --- |
 | Connections from the station to agent systems and models | [Work package 5](specs/CONNECTIONS.md). The switch is shown, off and disabled |
 | Agent comments beside the evidence, and approving an agent's scan | Work package 5 |
-| Decoding ships, aircraft or sensors | No adapter yet. The AIS and 433 MHz recipes show activity only |
+| Explaining what changed between two scans, and why | The next change |
+| Decoding ships, aircraft or sensors | No adapter yet. Their signals are marked, but their messages are not read |
+| Stereo sound, station names (RDS), AM and shortwave | Not built |
 | Choosing the number of sweeps for one scan | The API has no such setting. Each recipe fixes it |
 | Keeping the first sweeps of a stopped scan | A stopped job stores nothing ([contract](specs/CONTRACT.md#jobs)) |
 | Recording which antenna was used | Not in the evidence |
-| Seeing power as it is measured | A finished sweep appears within a second or two |
 
 ## Test it
 

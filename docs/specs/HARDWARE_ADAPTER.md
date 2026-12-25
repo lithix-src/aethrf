@@ -1,6 +1,7 @@
 # Hardware adapter
 
-The interface is from WP1 and the adapters are from [WP3](../plans/WP3.md):
+The interface is from WP1, the adapters from [WP3](../plans/WP3.md), and live sessions and
+listening from [WP6](../plans/WP6.md):
 `internal/receiver/hackrf` for the radio and `internal/receiver/simulated` for simulation.
 
 ## Receiver interface
@@ -14,6 +15,8 @@ The interface is from WP1 and the adapters are from [WP3](../plans/WP3.md):
   discarded, and it gets 30 s to settle before the next observation.
 - Evidence states what was *applied*, read back or passed on the command line, not
   what was asked for.
+- A live request has no end of its own. Closing `Finish` asks for what was measured until
+  then. A program that ends without being asked, or measures nothing for 5 s, is a fault.
 - A `*receiver.Fault` says why there is no evidence. An adapter never substitutes
   simulated data.
 
@@ -41,6 +44,7 @@ settles it. Simulation has no identity to check.
 | Class | Tool | v1 |
 | --- | --- | --- |
 | `spectrum_sweep` | `hackrf_sweep` | works |
+| `broadcast_audio` | `aetherrf-rx` | built, not yet tried with a radio |
 | `narrowband_iq` | `hackrf_transfer -r` | seam only |
 | `maritime_ais` | `AIS-catcher` through SoapySDR | seam only |
 | `ism_sensors` | `rtl_433` through SoapySDR | seam only |
@@ -61,6 +65,25 @@ seam is listed by `/v1/capabilities` as `available: false`, and config refuses i
 | `vga_gain_db` | 0 to 62, step 2 | 20 |
 | `amp_enabled` | | false |
 | `bias_tee_enabled` | | false |
+
+## `broadcast_audio` parameters
+
+`frequency_hz` must be in FM radio or on a NOAA weather channel. `internal/bands` decides, and
+[the table](../BANDS.md) shows it. `seconds` is 5 to 120. Gains are those of a sweep.
+
+[`aetherrf-rx`](../../tools/aetherrf-rx/aetherrf-rx.c) is our own program, because
+`hackrf_transfer` can also transmit. It takes a serial, a center, rate, filter and gains, and
+writes samples until `SIGTERM`. It refuses a center outside of the two bands by itself.
+
+- The adapter samples at 8 MS/s behind a 6 MHz filter, 300 kHz below the station: a HackRF
+  has a false signal at its center.
+- The board counts how often USB was too slow. That is read before stopping, needs USB API
+  1.06, and is unknown on older firmware.
+- No data for a second, or a stream that stops, ends it with exit code 1.
+- `task image:rx` tests it against the same stand-in for `libhackrf`. It has **not run with a
+  radio yet**.
+
+A live sweep is `hackrf_sweep` without `-N`. It then sweeps until `SIGTERM`.
 
 ## `hackrf_sweep` facts
 

@@ -57,7 +57,7 @@
 table { width: 100%; border-collapse: collapse; }
 th { text-align: left; padding: 8px 10px; }
 td { padding: 11px 10px; border-top: 1px solid var(--line); vertical-align: middle; overflow-wrap: anywhere; }
-td:last-child { text-align: right; }
+td:last-child, th:last-child { text-align: right; }
 tr.go { cursor: pointer; }
 tr.go:hover td { background: #141e24; }
 .scroll { overflow-x: auto; margin-inline: -10px; }

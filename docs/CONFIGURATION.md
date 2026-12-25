@@ -73,6 +73,18 @@ If the port cannot open, the station logs why, keeps trying and keeps observing.
 It can also be switched in the page. That lasts until you next edit it here: the latest
 change wins.
 
+## Live view
+
+A [live view](UI.md#go-live) uses the receiver until someone stops it. These limits end one
+that was forgotten.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `live.max_session` | `1h` | The longest a live view can run |
+| `live.unattended` | `20s` | How long it goes on after its page was closed or lost its connection |
+
+What was measured until then is kept.
+
 ## Retention
 
 | Setting | Default | What is removed |
@@ -80,22 +92,29 @@ change wins.
 | `retention.spectra` | `90d` | Per-bin power. The observation and its summary stay |
 | `retention.observations` | `365d` | Observations, coverage and jobs |
 | `retention.events` | `90d` | Events. A client that was away longer is told how many it missed |
+| `retention.audio` | `30d` | Recorded sound. The rest of its record stays |
+| `retention.audio_max_bytes` | `1_000_000_000` | The oldest sound, as soon as all of it together takes more bytes than this |
 | `retention.interval` | `1h` | How often this runs |
 
 Grants that have ended and idempotency keys go with the jobs they belong to.
 
 Removed time reads as `no_record`, never as `idle`.
 
-The owner can also change the first three over the API. That lasts until you next edit
+The owner can also change all but the interval, in the page or over the API. That lasts until you next edit
 `retention` in this file: the latest change wins.
 
 A spectrum takes one byte per bin. The two example duties, 200 and 1,000 bins every
 5 minutes, produce about 350 KB of spectra a day, plus some overhead per record.
 
+Sound takes 64 KB a second, so 1 GB holds about 4 hours. The file on disk does not shrink
+when something is removed. Its space is used again.
+
 ## Profiles
 
-A profile is a recipe for one observation. The web page calls it a recipe. Only `spectrum_sweep` can be used in this
-version.
+A profile is a recipe for one observation. The web page calls it a recipe. This version has
+two classes: `spectrum_sweep` and `broadcast_audio`.
+
+### Sweeps
 
 ```yaml
 profiles:
@@ -119,6 +138,29 @@ profiles:
 | `vga_gain_db` | `20` | 0 to 62 in steps of 2 |
 | `amp_enabled` | `false` | Can overload near strong transmitters |
 | `bias_tee_enabled` | `false` | Puts 3.3 V on the antenna port. Can damage some antennas |
+
+### Listening
+
+```yaml
+  - id: listen
+    title: Listen to a broadcast
+    class: broadcast_audio
+    broadcast_audio:
+      frequency_hz: 98_100_000
+      seconds: 30
+```
+
+| Setting | Default | Limits |
+| --- | --- | --- |
+| `frequency_hz` | required | A public broadcast: FM radio, 87.5 to 108 MHz, or one of the seven NOAA weather channels, 162.4 to 162.55 MHz. Anything else is refused |
+| `seconds` | `30` | 5 to 120. The length of a timed recording, and the most that a request can ask for. A live session does not use it |
+| `max_duration` | `seconds` plus 30 s | At least `seconds` plus 10 s |
+| gains, `amp_enabled`, `bias_tee_enabled` | as for a sweep | As for a sweep |
+
+One such profile is enough: whoever may use it can tune it to any station in these bands.
+Without one, the page offers to add it.
+
+### Custom recipes
 
 Custom recipes can also be saved over the API or in the page. The API cannot change the ones
 in this file. If both use an ID, this file wins.

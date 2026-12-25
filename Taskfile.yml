@@ -7,6 +7,7 @@ includes:
   code: ./taskfiles/code.yml
   config: ./taskfiles/config.yml
   demo: ./taskfiles/demo.yml
+  docs: ./taskfiles/docs.yml
   image: ./taskfiles/image.yml
   station: ./taskfiles/station.yml
   ui: ./taskfiles/ui.yml

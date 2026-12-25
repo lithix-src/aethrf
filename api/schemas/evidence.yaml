@@ -79,7 +79,7 @@ Observation:
       type: string
       enum: [scan, live]
       description: live is the mean of a session that ran until it was finished. Do not mix it into a baseline of scans
-    averaged_sweeps: { type: integer, minimum: 1, description: How many sweeps a live session averaged }
+    averaged_sweeps: { type: integer, minimum: 1, description: How many sweeps the spectrum averages. Absent if the station does not know }
     description: { type: string, minLength: 1, description: What this record is, in plain words }
     holds:
       type: array

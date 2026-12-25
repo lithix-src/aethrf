@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP3 are done: the last column says
+The owning package writes it before the code. WP1 to WP3 and WP6 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -15,9 +15,9 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | G. USB disconnect | WP3 | all of it, without a physical unplugging |
 | H. Long disconnect | WP5 | cursor replay and `410` |
 | I. Standalone client | WP2 | all of it |
-| K. Live session | WP6 | the tests exist; the code follows |
-| L. Listening | WP6 | the tests exist; the code follows |
-| M. Labelled records | WP6 | the tests exist; the code follows |
+| K. Live session | WP6 | all of it; the radio is scripted |
+| L. Listening | WP6 | all of it; the sound comes from made-up samples |
+| M. Labelled records | WP6 | all of it |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online

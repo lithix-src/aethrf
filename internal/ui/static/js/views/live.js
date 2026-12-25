@@ -88,7 +88,7 @@ export async function render({ again }) {
     h('p', { class: 'dim small' }, st?.record_limit_reached ? 'One session keeps at most 10 minutes of sound.' : heard === false ? 'If this should be a station, try another one or move the antenna.' : 'Recorded sound is saved when you press Stop.'));
   });
 
-  const selected = region({ class: 'card' }, () => [picked?.hz, hearing(), canListen(), blockedLive(), state.profiles.length], () => {
+  const selected = region({ class: 'card' }, () => [picked?.hz, live.status?.frequency_hz, hearing(), canListen(), blockedLive(), state.profiles.length], () => {
     if (!picked) return [h('h2', {}, 'What am I seeing?'), h('p', { class: 'soft' }, 'Each peak is a transmitter. Higher means stronger. Click one to see what it probably is.'), h('p', { class: 'dim small' }, 'The dashed line is the highest level since you started. It keeps short signals visible.')];
     const at = channel(picked.hz);
     return [h('p', { class: 'label' }, 'Selected frequency'), h('p', { class: 'big' }, megahertz(picked.hz, live.frame?.binHz), h('small', {}, ' MHz ')), h('p', { class: 'mono soft' }, 'Now ', level), place(picked.hz),
