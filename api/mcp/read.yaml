@@ -1,0 +1,337 @@
+# MCP tools that read. None of them uses the receiver. See docs/specs/MCP.md.
+# A name with a * in front is defined in shared.yaml.
+read:
+  - name: aetherrf_get_status
+    title: Station status
+    needs: observe
+    description: >-
+      Start here. Says whether the radio receiver is free, who holds it, which standing duty is due next, what
+      you may do, how many scans you have left, and which of your jobs are open.
+    inputSchema: { type: object, additionalProperties: false }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [station_id, mode, now, receiver, you, open_jobs, next_actions]
+      properties:
+        station_id: { type: string }
+        mode: { type: string, enum: [hackrf, simulation], description: Evidence from simulation is made up }
+        now: { type: string, format: date-time, description: The station's clock }
+        receiver:
+          type: object
+          additionalProperties: false
+          required: [state, free, held_by]
+          properties:
+            state: { type: string, enum: [unknown, ok, error, unavailable], description: unknown until its first attempt since the start has ended }
+            reason: { type: string }
+            detail: { type: string }
+            free: { type: boolean, description: Nothing is running and the owner has not stopped it. A duty or a waiting job may still go first }
+            held_by:
+              type: string
+              enum: [nobody, you, your_run, standing_duty, other, owner_stop]
+              description: other is work that you may not see. owner_stop ends only when the owner releases it
+            job_id: { type: string, description: Present if you may see the job }
+        next_duty:
+          type: object
+          additionalProperties: false
+          required: [duty_id, profile_id, due_at]
+          properties:
+            duty_id: { type: string }
+            profile_id: { type: string }
+            due_at: { type: string, format: date-time }
+        you:
+          type: object
+          additionalProperties: false
+          required: [kind, client_id, scopes, may_scan_with]
+          properties:
+            kind: { type: string, enum: [owner, broker, standalone, agent] }
+            client_id: { type: string }
+            agent_id: { type: string }
+            team_id: { type: string }
+            run_id: { type: string }
+            scopes: { type: array, items: { type: string } }
+            may_scan_with: { type: array, items: { type: string }, description: Profiles you can request a scan with. Empty if you may not scan }
+            scans_left: { type: integer, description: Absent if there is no budget }
+            access_ends_at: { type: string, format: date-time, description: Absent if it does not end by itself }
+        open_jobs:
+          type: array
+          description: Waiting and running jobs that you may see, newest first, 20 at most
+          items: *job
+        next_actions: *next_actions
+
+  - name: aetherrf_list_profiles
+    title: Scan profiles and schedule
+    needs: observe
+    description: >-
+      The observation recipes of this station, what each one covers, whether you may use it, and the standing
+      duties that repeat it. Use a profile_id from here in other tools.
+    inputSchema: { type: object, additionalProperties: false }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [profiles, next_actions]
+      properties:
+        profiles:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [profile_id, title, class, usable, source, duties]
+            properties:
+              profile_id: { type: string }
+              title: { type: string }
+              class: { type: string }
+              source: { type: string, enum: [config, api], description: Only those from api can be changed or removed by a tool }
+              usable: { type: boolean, description: You may request a scan with it }
+              start_hz: { type: integer }
+              stop_hz: { type: integer }
+              bin_width_hz: { type: integer }
+              sweeps: { type: integer }
+              frequency_hz: { type: integer, description: The public broadcast that a listening profile records }
+              seconds: { type: integer }
+              duties:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [duty_id, cadence_seconds, freshness, source]
+                  properties:
+                    duty_id: { type: string }
+                    cadence_seconds: { type: number }
+                    freshness: { type: string, enum: [never, fresh, stale] }
+                    source: { type: string, enum: [config, api] }
+                    next_due_at: { type: string, format: date-time }
+                    last_observed_at: { type: string, format: date-time }
+        next_actions: *next_actions
+
+  - name: aetherrf_estimate_scan
+    title: Estimate a scan
+    needs: observe
+    description: What one scan would cost if it started now, in time and storage, and how much it would delay the next standing duty. Starts nothing.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [profile_id]
+      properties:
+        profile_id: { type: string, minLength: 1, maxLength: 64 }
+        bin_width_hz: { type: integer, minimum: 10000, maximum: 1000000 }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [profile_id, duration_seconds, duration_basis, receiver_busy, next_actions]
+      properties:
+        profile_id: { type: string }
+        duration_seconds: { type: number }
+        duration_basis: { type: string, enum: [measured, modelled] }
+        max_duration_seconds: { type: number }
+        stored_bytes: { type: integer }
+        receiver_busy: { type: boolean }
+        delays_duty: { type: string, description: The duty that would start late. Absent if none would }
+        delay_seconds: { type: number }
+        next_actions: *next_actions
+
+  - name: aetherrf_read_observations
+    title: Read observations
+    needs: observe
+    description: >-
+      What the station measured. Without observation_id, the newest records that match, each with its strongest
+      signals. With observation_id, one record with all of its signals and settings. An empty signals list means that
+      nothing stood out, unless signals_examined is false. Never starts a scan.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        observation_id: { type: string, minLength: 1, maxLength: 200, description: One record. Give no other argument with it }
+        profile_id: { type: string, minLength: 1, maxLength: 64 }
+        signal_type: { type: string, minLength: 1, maxLength: 64, description: "Such as fm_broadcast. aetherrf_read_bands lists them" }
+        holds: { type: string, enum: [spectrum, audio] }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        limit: { type: integer, minimum: 1, maximum: 20, default: 5 }
+        page_token: { type: string, minLength: 1, maxLength: 200, description: next_page_token of the page before }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [observations, next_actions]
+      properties:
+        observations:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [observation_id, summary, profile_id, mode, capture, started_at, ended_at, signals_examined, signals, signals_total, holds, config_source, job_id]
+            properties:
+              observation_id: { type: string }
+              job_id: { type: string }
+              summary: { type: string, description: The station's own words for what this record is }
+              profile_id: { type: string }
+              mode: { type: string, enum: [hackrf, simulation] }
+              capture: { type: string, enum: [scan, live] }
+              config_source: { type: string, enum: [profile_default, manual_override] }
+              started_at: { type: string, format: date-time }
+              ended_at: { type: string, format: date-time }
+              signals_examined: { type: boolean, description: "If false, nobody looked for signals before the spectrum expired" }
+              signals: { type: array, items: *signal, description: Strongest above the noise first }
+              signals_total: { type: integer }
+              holds: { type: array, items: { type: string, enum: [spectrum, audio] } }
+              applied_gains: { type: object, description: Only with observation_id }
+              hardware_serial: { type: string, description: Only with observation_id }
+              recordings:
+                type: array
+                description: Only with observation_id. The API returns the sound at /v1/recordings/{id}/audio
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [recording_id, frequency_hz, seconds, state, station_heard]
+                  properties:
+                    recording_id: { type: string }
+                    frequency_hz: { type: integer }
+                    seconds: { type: number }
+                    state: { type: string, enum: [available, expired] }
+                    station_heard: { type: boolean, description: "If false, it is probably only static" }
+        next_page_token: { type: string }
+        next_actions: *next_actions
+
+  - name: aetherrf_read_changes
+    title: What changed in a scan
+    needs: observe
+    description: >-
+      Compares a scan with what is usual, or with one other record. Report changes with explained false as they are:
+      the station does not know their cause, so do not claim one. too_few_scans means that nothing can be called unusual yet.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [observation_id]
+      properties:
+        observation_id: { type: string, minLength: 1, maxLength: 200 }
+        baseline_id: { type: string, minLength: 1, maxLength: 200, description: Compare with this record instead of with what is usual }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [observation_id, state, summary, compared_with, changes, unchanged_signals, next_actions]
+      properties:
+        observation_id: { type: string }
+        state: { type: string, enum: [compared, too_few_scans, not_comparable] }
+        summary: { type: string }
+        compared_with: { type: object, description: "Which scans, and how many" }
+        unchanged_signals: { type: integer }
+        changes:
+          type: array
+          items:
+            type: object
+            required: [subject, kind, explained, reason, detail, change_db]
+            properties:
+              subject: { type: string }
+              kind: { type: string }
+              explained: { type: boolean }
+              reason: { type: string }
+              detail: { type: string }
+              change_db: { type: number }
+              frequency_hz: { type: integer }
+              type: { type: string }
+              since: { type: string, format: date-time }
+              unwatched: { type: object, description: The station was blind for part of the time before since. Not an explanation }
+        next_actions: *next_actions
+
+  - name: aetherrf_read_coverage
+    title: When the station was watching
+    needs: observe
+    description: >-
+      How much of a time window was observed, and every gap in it with its reason. Check it before you say that something
+      was not there: a gap means that nobody looked. idle means that no observation was scheduled, not that there was no signal.
+      The last 24 hours unless you give from and to. 7 days at most.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        duty_id: { type: string, minLength: 1, maxLength: 64 }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [mode, from, to, seconds, gaps, gaps_total, next_actions]
+      properties:
+        mode: { type: string, enum: [hackrf, simulation] }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        seconds: { type: object, additionalProperties: { type: number }, description: Seconds in each state. They add up to the window }
+        gaps:
+          type: array
+          description: "Faults, outages and time without a record, longest first, 20 at most. idle is not listed"
+          items:
+            type: object
+            additionalProperties: false
+            required: [state, from, to, seconds]
+            properties:
+              state: { type: string, enum: [hardware_fault, receiver_unavailable, station_offline, no_record] }
+              reason: { type: string }
+              detail: { type: string }
+              from: { type: string, format: date-time }
+              to: { type: string, format: date-time }
+              seconds: { type: number }
+        gaps_total: { type: integer }
+        next_actions: *next_actions
+
+  - name: aetherrf_read_events
+    title: Read events
+    needs: observe
+    description: >-
+      The station's log, oldest first. Store next_cursor and pass it as after to get only what is new. Events that you
+      replay are history: do not raise alerts for them again. The error cursor_expired says how many you missed and where to go on.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        after: { type: string, minLength: 1, maxLength: 500, description: "next_cursor of an earlier answer. Without it, the oldest event comes first" }
+        limit: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [events, next_cursor, has_more, next_actions]
+      properties:
+        events: { type: array, items: { type: object } }
+        next_cursor: { type: string }
+        has_more: { type: boolean }
+        next_actions: *next_actions
+
+  - name: aetherrf_read_jobs
+    title: Follow scan jobs
+    needs: observe
+    description: >-
+      The state of a scan. With wait_seconds the answer comes when the job has ended or the time is up, so do not poll.
+      Without job_id, the newest jobs that you may see. queued is not a promise: a job that cannot start in time expires.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        job_id: { type: string, minLength: 1, maxLength: 200 }
+        wait_seconds: { type: integer, minimum: 0, maximum: 20, default: 0, description: Needs job_id }
+        limit: { type: integer, minimum: 1, maximum: 50, default: 10 }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [jobs, next_actions]
+      properties:
+        jobs: { type: array, items: *job }
+        next_actions: *next_actions
+
+  - name: aetherrf_read_bands
+    title: What a frequency is used for
+    needs: observe
+    description: >-
+      The station's band table: what each frequency range is normally used for, how its signals look, and whether the
+      station can listen to it. With frequency_hz, only the entry for that frequency. This is general knowledge, not a measurement.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        frequency_hz: { type: integer, minimum: 1, maximum: 7250000000 }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [region, bands, types, next_actions]
+      properties:
+        region: { type: string }
+        bands: { type: array, items: { type: object }, description: Empty if the table does not know this frequency }
+        types: { type: array, items: { type: object }, description: "With frequency_hz, a guide to that type. Otherwise their names" }
+        next_actions: *next_actions

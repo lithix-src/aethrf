@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP3 and WP6 are done: the last column says
+The owning package writes it before the code. WP1 to WP3, WP6 and the MCP part of WP5 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -19,6 +19,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | L. Listening | WP6 | all of it; the sound comes from made-up samples |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
+| O. An agent over MCP | WP5 | all of it |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online
@@ -158,3 +159,17 @@ and no network or Mycelis.
   of short bursts are explanations;
 - it says since when, and whether nobody was watching just before;
 - before enough scans exist it says that, and does not call anything unusual.
+
+## O. An agent over MCP
+
+**Given** a station whose owner turned MCP on, and an agent with a grant for one run.
+**When** the agent lists its tools, asks for the status, requests a scan, waits for it and
+reads the result.
+**Then**
+- it sees only the tools that its scopes allow, and is told which scope another one needs;
+- the scan runs once, also when the agent repeats the call, and carries the grant's agent, team
+  and run;
+- no tool that reads uses the receiver or writes to the journal;
+- every answer matches its schema and suggests only tools that the caller may use;
+- the status says who holds the receiver, without details that the caller may not see;
+- revoking the grant ends its access at once, and `/mcp` does not exist unless it is turned on.

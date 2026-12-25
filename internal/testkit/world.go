@@ -99,9 +99,11 @@ func (w *World) Open() (*station.Station, error) {
 	}
 	return station.Open(context.Background(), station.Options{
 		Config: w.Cfg, Receiver: rx, Version: "test", Now: w.Now,
-		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+		Logger: w.log(),
 	})
 }
+
+func (w *World) log() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
 
 // Start boots the station.
 func (w *World) Start() {

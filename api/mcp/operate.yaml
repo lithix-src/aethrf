@@ -1,0 +1,71 @@
+# MCP tools that use the receiver, or stop using it. See docs/specs/MCP.md.
+# A name with a * in front is defined in shared.yaml.
+operate:
+  - name: aetherrf_submit_scan
+    title: Request a scan
+    needs: submit
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+    description: >-
+      Asks the station for one new observation with one of its profiles. This uses the radio, and one scan of your budget if
+      you have one. The scan waits its turn. Then follow it with aetherrf_read_jobs and wait_seconds. No reply? Call again
+      with the same idempotency_key: that never scans twice. Read existing observations first: they may already answer the question.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [profile_id, idempotency_key]
+      properties:
+        profile_id: *slug
+        idempotency_key:
+          type: string
+          minLength: 8
+          maxLength: 128
+          pattern: "^[!-~]+$"
+          description: "One per intention, such as run-42-scan-1. The same key again returns the same job. No spaces"
+        start_within_seconds:
+          type: integer
+          minimum: 0
+          maximum: 3600
+          default: 120
+          description: "Give up if it cannot start in this time. 0 means now or not at all"
+        parent_job_id: { type: string, minLength: 1, maxLength: 200, description: The job that this one follows up }
+        tune:
+          type: object
+          additionalProperties: false
+          required: [frequency_hz]
+          description: "Only for a broadcast_audio profile: which public broadcast to record. FM radio and NOAA weather radio only"
+          properties:
+            frequency_hz: { type: integer }
+            seconds: { type: integer, minimum: 5, maximum: 120 }
+        bin_width_hz: { type: integer, minimum: 10000, maximum: 1000000, description: Changes the profile's own for this scan. Needs override_rf_params }
+        gain_overrides:
+          <<: *gains
+          description: Changes the profile's own for this scan. Needs override_rf_params. Such a scan is not comparable with others
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [job, already_requested, next_actions]
+      properties:
+        job: *job
+        already_requested: { type: boolean, description: This key had already created this job. Nothing new was started }
+        next_actions: *next_actions
+
+  - name: aetherrf_cancel_scan
+    title: Cancel a scan
+    needs: cancel
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }
+    description: >-
+      Cancels one of your own waiting or running scans. What a running scan measured so far is thrown away. It cannot stop
+      standing duties or the work of others.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [job_id]
+      properties:
+        job_id: { type: string, minLength: 1, maxLength: 200 }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [job, next_actions]
+      properties:
+        job: *job
+        next_actions: *next_actions

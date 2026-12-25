@@ -139,6 +139,7 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | [Tasks](docs/TASKS.md) | Install and use the task runner | Everyone |
 | [Architecture](docs/ARCHITECTURE.md) | Understand the parts before changing them | Developers, agents |
 | [Contract](docs/specs/CONTRACT.md) | Call the API, or interpret what it returns | Client authors, agents |
+| [MCP contract](docs/specs/MCP.md) | See the tools that agents get, their answers and errors | Agents, client authors |
 | [Authority matrix](docs/specs/AUTH_MATRIX.md) | See who may do what | Client authors, agents |
 | [Hardware adapter](docs/specs/HARDWARE_ADAPTER.md) | See profile limits, HackRF facts and fault meanings | Developers, agents |
 | [Agent connections](docs/specs/CONNECTIONS.md) | See the plan for optional agent systems and self-hosted models | Everyone |
@@ -148,6 +149,7 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | [Work package 2 plan](docs/plans/WP2.md) | See why logins, grants and the queue work the way they do | Developers, agents |
 | [Work package 4 plan](docs/plans/WP4.md) | See why the web UI works the way it does | Developers, agents |
 | [Work package 6 plan](docs/plans/WP6.md) | See why live view, listening and labels work the way they do | Developers, agents |
+| [Work package 5 plan, MCP](docs/plans/WP5-MCP.md) | See why the MCP endpoint works the way it does | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |
 

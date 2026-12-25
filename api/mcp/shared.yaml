@@ -1,0 +1,62 @@
+# Parts that several MCP tools share. The station reads the files in this directory as one
+# document, shared.yaml first, so an anchor from here works in the others.
+shared:
+  - &next_actions
+    type: array
+    description: What makes sense next. Only tools that you may use. Nothing happens unless you call them
+    items:
+      type: object
+      additionalProperties: false
+      required: [tool, why]
+      properties:
+        tool: { type: string }
+        arguments: { type: object }
+        why: { type: string }
+  - &job
+    type: object
+    additionalProperties: false
+    required: [job_id, state, profile_id, requested_at, mine]
+    properties:
+      job_id: { type: string }
+      state: { type: string, enum: [queued, running, stopping, succeeded, failed, cancelled, expired, interrupted, declined] }
+      reason: { type: string }
+      detail: { type: string }
+      profile_id: { type: string }
+      kind: { type: string, enum: [standing_duty, commissioned] }
+      mine: { type: boolean, description: Requested with your credential }
+      requested_at: { type: string, format: date-time }
+      started_at: { type: string, format: date-time }
+      ended_at: { type: string, format: date-time }
+      observation_id: { type: string, description: "The evidence, once the state is succeeded" }
+      parent_job_id: { type: string }
+      live: { type: boolean }
+      agent_id: { type: string }
+      run_id: { type: string }
+  - &signal
+    type: object
+    additionalProperties: false
+    required: [frequency_hz, above_noise_db, level_db, type, title, basis]
+    properties:
+      frequency_hz: { type: integer }
+      above_noise_db: { type: number }
+      level_db: { type: number, description: "Relative dB, not calibrated dBm" }
+      type: { type: string }
+      title: { type: string }
+      basis: { type: string, enum: [band_plan, received], description: "band_plan is likely, from the frequency alone. received was recognized while listening" }
+  - &gains
+    type: object
+    additionalProperties: false
+    required: [lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled]
+    properties:
+      lna_gain_db: { type: integer, minimum: 0, maximum: 40, multipleOf: 8 }
+      vga_gain_db: { type: integer, minimum: 0, maximum: 62, multipleOf: 2 }
+      amp_enabled: { type: boolean, description: Leave it false. Strong signals nearby can overload the receiver }
+      bias_tee_enabled: { type: boolean, description: Leave it false unless the owner says otherwise. It puts 3.3 V on the antenna port and can damage an antenna }
+  - &done
+    type: object
+    additionalProperties: false
+    required: [result, next_actions]
+    properties:
+      result: { type: object, description: What the station has now }
+      next_actions: *next_actions
+  - &slug { type: string, pattern: "^[a-z][a-z0-9_-]{0,62}$" }
