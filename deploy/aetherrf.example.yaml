@@ -23,6 +23,10 @@ live:                        # a live view holds the receiver, so it ends by its
 # network:
 #   listen: 127.0.0.1:8437
 
+# Lets agents connect to /mcp on that port, with a login. See docs/workflows/AGENTS.md.
+# mcp:
+#   enabled: true
+
 policy:
   allow_manual_overrides: false # true lets clients with override_rf_params change gains
 

@@ -5,3 +5,7 @@ tasks:
   bands:
     desc: Write docs/BANDS.md from the band table
     cmd: go test ./internal/bands -run TestTheDocumentShowsTheTable -count=1 -update
+
+  samples:
+    desc: Run the samples in the documents against a simulated station. Needs bash, curl and jq
+    cmd: go test ./tests/docs -count=1 {{.CLI_ARGS}}

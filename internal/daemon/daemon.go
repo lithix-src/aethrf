@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/mcp"
 	"github.com/lithix-src/aetherrf/internal/station"
 	"github.com/lithix-src/aetherrf/internal/ui"
 )
@@ -51,7 +52,14 @@ func Run(ctx context.Context, opts station.Options) (err error) {
 		cancel()
 	})
 	if n := opts.Config.Network; n.Listen != "" {
-		servers.Go(func() { serveNetwork(serving, n, ui.Handler(st.NetworkHandler()), log) })
+		h := ui.Handler(st.NetworkHandler())
+		if opts.Config.MCP.Enabled {
+			h = mcp.Handler(h, st, opts.Version, log)
+			log.Info("agents can connect through MCP", "path", mcp.Path)
+		}
+		servers.Go(func() { serveNetwork(serving, n, h, log) })
+	} else if opts.Config.MCP.Enabled {
+		log.Warn("MCP is turned on, but agents cannot reach it: no network port is open")
 	}
 
 	runErr := st.Run(running)

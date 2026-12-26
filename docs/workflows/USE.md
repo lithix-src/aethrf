@@ -1,0 +1,134 @@
+# Use the station
+
+Everyday questions, and how to answer each in the web page, over the API or as an agent. Back
+to the [README](../../README.md).
+
+The page is described in [The web page](../UI.md). For the API you need a login, once:
+
+```sh
+task access:enroll -- --name my-program --kind standalone --level operate
+export AETHERRF=http://127.0.0.1:8437
+export TOKEN=...      # the secret it printed
+```
+
+Agents use tools with the same meaning, named here in brackets. They start at
+[Connect and run an agent](AGENTS.md). No radio? `task demo` has made-up data, on port 8438.
+
+Everything in the first four parts only reads, so it never uses the radio.
+
+## What is on this band now?
+
+**Page:** Station. Choose the band. Click a peak to see what it probably is.
+
+**API** (`aetherrf_read_observations`):
+
+<!-- sample, prints "Made up by the simulated receiver" -->
+```sh
+curl -s "$AETHERRF/v1/observations?profile_id=fm_baseline&limit=1" -H "Authorization: Bearer $TOKEN" |
+  jq '.observations[0] | {id, ended_at, mode, description, signals: [.signals[]? | {frequency_hz, title, above_noise_db}]}'
+```
+
+An empty `signals` list means that nothing stood out. No list at all means that the spectrum
+expired before it was examined. [Bands](../BANDS.md) explains each type.
+
+## Did anything change?
+
+**Page:** Station, **What changed**.
+
+**API** (`aetherrf_read_changes`):
+
+<!-- sample, prints "scans_needed" -->
+```sh
+OBS=$(curl -s "$AETHERRF/v1/observations?profile_id=fm_baseline&limit=1" -H "Authorization: Bearer $TOKEN" | jq -r '.observations[0].id')
+curl -s $AETHERRF/v1/observations/$OBS/changes -H "Authorization: Bearer $TOKEN" | jq .
+```
+
+A young station answers `too_few_scans`: it needs 12 scans to know what is usual. A change
+with `explained: false` has no known cause. Do not make one up.
+
+## Was anyone watching at that time?
+
+Ask this before you say that something was not there.
+
+**Page:** History. Colors and patterns mark the time that nobody was watching.
+
+**API** (`aetherrf_read_coverage`):
+
+<!-- sample, prints "state" -->
+```sh
+curl -s "$AETHERRF/v1/coverage?from=$(date -u -d '1 hour ago' +%FT%TZ)&to=$(date -u +%FT%TZ)" \
+  -H "Authorization: Bearer $TOKEN" | jq -c '.segments[] | {state, reason, from, to}'
+```
+
+On macOS, write the two times yourself. [Coverage](../specs/CONTRACT.md#coverage) says what each
+state claims.
+
+## What was recorded earlier?
+
+**Page:** Records. Filter by type of signal, or choose “Sound you can play”.
+
+**API:** filter the same way, or fetch many spectra at once for a waterfall:
+
+<!-- sample, prints "bin_count" -->
+```sh
+curl -s "$AETHERRF/v1/observations?signal_type=fm_broadcast&limit=5" -H "Authorization: Bearer $TOKEN" |
+  jq -r '.observations[] | "\(.ended_at)  \(.holds | join(","))  \(.id)"'
+curl -s "$AETHERRF/v1/spectra?profile_id=fm_baseline&limit=20" -H "Authorization: Bearer $TOKEN" |
+  jq '.spectra[0] | {bin_count, bin_width_hz, encoding}'
+```
+
+[Observations](../specs/CONTRACT.md#observations) explains the encoding.
+
+## Look again, now
+
+This uses the radio. It waits its turn and never interrupts a scan that is running.
+
+**Page:** Station or Queue, **New observation**, then **Start scan**.
+
+**API** (`aetherrf_estimate_scan`, `aetherrf_submit_scan`, `aetherrf_read_jobs`):
+
+<!-- sample, prints "succeeded" -->
+```sh
+curl -s $AETHERRF/v1/profiles/fm_baseline/estimate -H "Authorization: Bearer $TOKEN" | jq '{duration_ms, receiver_busy, next_duty}'
+JOB=$(curl -s $AETHERRF/v1/jobs -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: my-scan-1" \
+  -d '{"profile_id":"fm_baseline","start_within_seconds":120}' | jq -r .id)
+until curl -s $AETHERRF/v1/jobs/$JOB -H "Authorization: Bearer $TOKEN" |
+  jq -e 'select(.state | IN("queued","running","stopping") | not) | {state, reason, observation_id}'; do sleep 1; done
+```
+
+Use a new `Idempotency-Key` for each scan that you want, and the same one to repeat a request
+that got no answer.
+
+## Listen to a broadcast
+
+FM radio and NOAA weather radio only. Everything else is marked and never played.
+
+**Page:** Live, pick a station. **Record** keeps the sound.
+
+**API:** a recording of a fixed length needs only `submit`:
+
+<!-- sample, prints "RIFF" -->
+```sh
+JOB=$(curl -s $AETHERRF/v1/jobs -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: my-recording-1" \
+  -d '{"profile_id":"listen","start_within_seconds":60,"tune":{"frequency_hz":98500000,"seconds":5}}' | jq -r .id)
+until OBS=$(curl -s $AETHERRF/v1/jobs/$JOB -H "Authorization: Bearer $TOKEN" | jq -er .observation_id); do sleep 1; done
+REC=$(curl -s $AETHERRF/v1/observations/$OBS -H "Authorization: Bearer $TOKEN" | jq -r '.recordings[0].id')
+curl -s $AETHERRF/v1/recordings/$REC/audio -H "Authorization: Bearer $TOKEN" -o broadcast.wav
+head -c 4 broadcast.wav      # RIFF: a WAV file
+```
+
+If the scan fails, the loop does not end: check the job's `state`. For an open-ended session
+see [Go live, listen and record](../CLIENTS.md#5-go-live-listen-and-record).
+
+## Keep up with events
+
+**API** (`aetherrf_read_events`): store `next_cursor`, and ask for what came after it.
+
+<!-- sample, prints "evt_" -->
+```sh
+curl -s "$AETHERRF/v1/events?limit=3" -H "Authorization: Bearer $TOKEN" |
+  jq '{next_cursor, events: [.events[] | {occurred_at, type}]}'
+```
+
+[Events and cursors](../specs/CONTRACT.md#events-and-cursors) says what to do when a cursor is
+too old.

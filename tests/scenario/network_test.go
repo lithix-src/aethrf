@@ -30,8 +30,13 @@ func freeAddress(t *testing.T) string {
 // boot runs a whole daemon in real time and returns a client for its owner socket.
 func boot(t *testing.T, network config.Network) *http.Client {
 	t.Helper()
+	return bootWith(t, func(c *config.Config) { c.Network = network })
+}
+
+func bootWith(t *testing.T, change func(*config.Config)) *http.Client {
+	t.Helper()
 	w := testkit.NewWorld(t)
-	w.Cfg.Network = network
+	change(&w.Cfg)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {

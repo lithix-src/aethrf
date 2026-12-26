@@ -21,6 +21,7 @@ type Config struct {
 	Heartbeat time.Duration
 	Retention Retention
 	Network   Network
+	MCP       MCP
 	Policy    Policy
 	UI        UI
 	Live      Live
@@ -34,6 +35,11 @@ type Network struct {
 	TLSCert, TLSKey string
 	// AllowPlaintext accepts credentials in the clear on an address others can reach.
 	AllowPlaintext bool
+}
+
+// MCP is the endpoint for agents on the network port.
+type MCP struct {
+	Enabled bool
 }
 
 // Policy limits what credentials can do, whatever their scopes say.

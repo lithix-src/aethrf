@@ -1,0 +1,297 @@
+# Connect and run an agent
+
+How to let an AI agent use the station through the Model Context Protocol (MCP), and how the
+agent should work once it has a task. Back to the [README](../../README.md).
+
+The station never needs an agent. Agents get the same permissions as any other program, and
+the station checks every call. The exact rules are in the [MCP contract](../specs/MCP.md).
+
+| You are | Read |
+| --- | --- |
+| An owner who wants to connect one | [1](#1-turn-mcp-on), [2](#2-give-the-agent-a-login), [3](#3-connect-the-client), [7](#7-let-an-agent-run-the-station) |
+| An agent with a task | [4](#4-work-through-a-task), [5](#5-handle-a-refusal) |
+| Building a system that runs agents, such as Soma | [6](#6-run-many-agents), then the rest |
+
+The `curl` samples need `jq`. The project's tests [run them](DEVELOP.md#documents-and-samples)
+against a simulated station.
+
+## 1. Turn MCP on
+
+It is off until you turn it on.
+
+| Setup | Do this |
+| --- | --- |
+| Docker | Put `AETHERRF_MCP=true` in `.env`, then `task up` |
+| Without Docker | Set `mcp.enabled: true` and `network.listen` in the [configuration](../CONFIGURATION.md#agents-mcp) |
+| Just trying | `task demo`. MCP is on there, at `http://127.0.0.1:8438/mcp` |
+
+The address is that of the web page with `/mcp` at the end: `http://127.0.0.1:8437/mcp`. It
+answers on this computer only. For an agent elsewhere, use
+[a tunnel or TLS](../CLIENTS.md#1-open-the-port).
+
+## 2. Give the agent a login
+
+Start with `read`. You can enroll it again with more later.
+
+```sh
+task access:enroll -- --name my-agent --kind standalone --level operate
+```
+
+| Level | The agent can |
+| --- | --- |
+| `read` | See everything that was measured |
+| `operate` | Also request scans, and cancel its own |
+| `manage` | Also change schedules, recipes and retention, and see what everyone did |
+| `full` | Also change gains for one scan |
+
+The secret is printed once. For the demo, use the page: Settings, Access & agents. If one
+system runs many agents, enroll that system as a `broker` and see [step 6](#6-run-many-agents).
+
+## 3. Connect the client
+
+The client sends the secret as a header. Keep it in an environment variable, and out of files
+that you share.
+
+```sh
+export AETHERRF=http://127.0.0.1:8437
+export TOKEN=...      # the secret from step 2
+```
+
+**Claude Code** (tried with version 2.1.358):
+
+```sh
+claude mcp add --transport http aetherrf $AETHERRF/mcp --header "Authorization: Bearer $TOKEN"
+claude mcp list       # aetherrf: ... Connected
+```
+
+**Clients that read `mcpServers` from a JSON file**, such as Claude Code's `.mcp.json`. The
+client fills in the variable, so the file holds no secret:
+
+```json
+{
+  "mcpServers": {
+    "aetherrf": {
+      "type": "http",
+      "url": "http://127.0.0.1:8437/mcp",
+      "headers": { "Authorization": "Bearer ${TOKEN}" }
+    }
+  }
+}
+```
+
+**Python**, with the official SDK (`pip install mcp`, tried with version 2.4.1):
+
+```python
+import asyncio, os
+import httpx2
+from mcp import Client
+from mcp.client.streamable_http import streamable_http_client
+
+async def main():
+    login = {"Authorization": "Bearer " + os.environ["TOKEN"]}
+    async with httpx2.AsyncClient(headers=login) as http:
+        async with Client(streamable_http_client(os.environ["AETHERRF"] + "/mcp", http_client=http)) as station:
+            status = await station.call_tool("aetherrf_get_status", {})
+            print(status.structured_content["receiver"])
+
+asyncio.run(main())
+```
+
+**Anything else**: it needs Streamable HTTP and a way to set a header. A client that can only
+log in through OAuth cannot connect.
+
+**No client at all.** This function calls a tool, and the samples below use it:
+
+<!-- sample, prints "aetherrf_submit_scan" -->
+```sh
+mcp() {   # mcp METHOD PARAMS
+  curl -s $AETHERRF/mcp -H "Authorization: Bearer $TOKEN" \
+    -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+    -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"$1\",\"params\":$2}"
+}
+tool() {  # tool NAME ARGUMENTS
+  mcp tools/call "{\"name\":\"$1\",\"arguments\":$2}" | jq .result.structuredContent
+}
+mcp tools/list '{}' | jq -r '.result.tools[].name'
+```
+
+The list holds only what this login may use.
+
+## 4. Work through a task
+
+For an agent that was asked, for example, “is anything new on the FM band?”
+
+**First, where do I stand?** One call says whether the receiver is free, whose turn it is, what
+you may do, how many scans you have left and when your access ends:
+
+<!-- sample, prints "held_by" -->
+```sh
+tool aetherrf_get_status '{}'
+```
+
+`held_by` is `nobody`, `you`, `your_run`, `standing_duty`, `other` or `owner_stop`
+([meaning](../specs/MCP.md#whose-turn-it-is)). At `owner_stop`, do not ask for scans.
+
+**Then read what is there.** The station watches on its own, so the answer may exist already.
+Reading never uses the radio and costs no scan.
+
+<!-- sample, prints "fm_broadcast" -->
+```sh
+tool aetherrf_read_observations '{"profile_id":"fm_baseline","limit":1}'
+```
+
+**Is it too old? See what a new scan costs**, then ask for one. Choose the key yourself, one
+per intention, and note it down before you call:
+
+<!-- sample, prints "job_" -->
+```sh
+tool aetherrf_estimate_scan '{"profile_id":"fm_baseline"}'
+JOB=$(tool aetherrf_submit_scan '{"profile_id":"fm_baseline","idempotency_key":"task-7-scan-1"}' | jq -r .job.job_id)
+echo $JOB
+```
+
+No reply? Make the same call with the same key. It never scans twice.
+
+**Wait with one call** instead of asking again and again. It returns when the scan ends, or
+after 20 seconds:
+
+<!-- sample, prints "succeeded" -->
+```sh
+tool aetherrf_read_jobs "{\"job_id\":\"$JOB\",\"wait_seconds\":20}"
+```
+
+If it still waits, call again. If it is `expired`, the receiver was busy for too long and no
+scan happened.
+
+**Ask what changed**, instead of comparing numbers yourself:
+
+<!-- sample, prints "state" -->
+```sh
+OBS=$(tool aetherrf_read_jobs "{\"job_id\":\"$JOB\"}" | jq -r '.jobs[0].observation_id')
+tool aetherrf_read_changes "{\"observation_id\":\"$OBS\"}"
+```
+
+**Answer honestly.** Four things that a good answer keeps apart:
+
+- *Nothing stood out* is a scan with an empty list of signals. *Nobody was looking* is a gap:
+  check `aetherrf_read_coverage` before you say that something was not there.
+- `mode: simulation` is made-up data. Say so.
+- A signal's type with `basis: band_plan` is likely, not certain. Nothing says who transmitted.
+- A change with `explained: false` has no known cause. Pass it on like that.
+
+Every answer ends with `next_actions`: tools you may call now, with arguments ready to use.
+They are suggestions. Stop when you can answer the question.
+
+### Follow what happens over time
+
+Keep the cursor between runs, and you miss nothing:
+
+<!-- sample, prints "evt_" -->
+```sh
+CURSOR=$(tool aetherrf_read_events '{"limit":5}' | jq -r .next_cursor)
+tool aetherrf_read_events "{\"after\":\"$CURSOR\",\"limit\":5}" | jq '{next_cursor, events: [.events[].type]}'
+```
+
+Replayed events are history. Do not raise an alarm for them again.
+
+## 5. Handle a refusal
+
+A refused call has `isError: true` and says what to do. `retry` is all you need to branch on:
+
+<!-- sample, prints "fix_arguments" -->
+```sh
+mcp tools/call '{"name":"aetherrf_read_observations","arguments":{"observation_id":"obs_unknown"}}' \
+  | jq '.result.content[0].text | fromjson'
+```
+
+| `retry` | Do |
+| --- | --- |
+| `no` | Stop. Tell whoever gave you the task what is missing |
+| `fix_arguments` | Correct them and call again |
+| `same_arguments` | Call again exactly like this, with the same key |
+| `later` | Wait. For a scan, use a new key |
+
+HTTP `401` means that your access has ended. Do not retry.
+
+## 6. Run many agents
+
+For a system that starts agents: enroll it once as a broker, and give each run a grant of its
+own. Mycelis with Soma is one example, and nothing here is special to it.
+
+```sh
+task access:enroll -- --name my-agents --kind broker --level operate
+```
+
+**When a run starts**, mint a grant with only what this task needs. Minting is an API call and
+not a tool, so that the token does not pass through a model:
+
+<!-- sample, prints "active" -->
+```sh
+GRANT=$(curl -s $AETHERRF/v1/grants \
+  -H "Authorization: Bearer $BROKER_SECRET" -H "Idempotency-Key: run-42-scout" \
+  -d '{"agent_id":"scout","team_id":"rf","run_id":"run-42","scopes":["observe","submit","cancel"],
+       "profiles":["fm_baseline"],"ttl_seconds":900,"max_jobs":2}')
+echo "$GRANT" | jq 'del(.token)'
+```
+
+**Connect the agent** with the grant's token as its `Authorization` header. It sees its own
+limits:
+
+<!-- sample, prints "scans_left" -->
+```sh
+TOKEN=$(echo "$GRANT" | jq -r .token)
+tool aetherrf_get_status '{}' | jq .you
+```
+
+What it does carries `scout`, `rf` and `run-42`, in the journal and on the web page. Agents of
+one run see each other's scans, and `held_by: your_run` tells them to wait instead of asking for
+the same thing.
+
+**When the run ends**, revoke the grant. That cancels its waiting scans, stops a running one,
+and ends its access at once:
+
+<!-- sample, prints "revoked" -->
+```sh
+curl -s -X POST $AETHERRF/v1/grants/$(echo "$GRANT" | jq -r .id)/revoke \
+  -H "Authorization: Bearer $BROKER_SECRET" | jq '{id, state}'
+```
+
+A broker reads with its own login. It cannot submit scans itself.
+
+## 7. Let an agent run the station
+
+Only for a system that you trust to delete evidence: shorter retention does that.
+
+```sh
+task access:enroll -- --name soma --kind broker --level full
+```
+
+It then has nine more tools, such as setting a duty. They act for the system itself. Its
+agents cannot get them, because a grant cannot hold `audit` or `manage`.
+
+<!-- sample, prints "removed" -->
+```sh
+TOKEN=$MANAGER_SECRET
+tool aetherrf_read_settings '{}' | jq .retention
+tool aetherrf_set_duty '{"duty_id":"fm-often","profile_id":"fm_baseline","cadence_seconds":600}'
+tool aetherrf_remove_duty '{"duty_id":"fm-often"}'
+```
+
+Every change is an event that names the client. Enrolling clients and the emergency stop stay
+with you. To end everything a client holds: `task access:revoke -- cli_…`.
+
+## When it does not connect
+
+| You see | Do |
+| --- | --- |
+| `404` | MCP is off. See [step 1](#1-turn-mcp-on), and run `task up` after a change |
+| Connection refused | The port is closed: [open it](../CLIENTS.md#1-open-the-port) |
+| `401` | The secret is wrong, revoked or expired. Check that the variable is set where the client runs |
+| `403` | The request came from a web page. Those cannot use MCP |
+| A tool is missing | The login's scopes do not include it. The [list](../specs/MCP.md#tools) says which one it needs |
+| `rate_limited` | More than 120 calls a minute. Wait with `wait_seconds` |
+
+## What is not built
+
+Connections *from* the station to an agent system or a model such as vLLM or Ollama are
+[planned](../specs/CONNECTIONS.md). So are stored agent comments, and changes on Mycelis's side.

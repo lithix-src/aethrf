@@ -5,7 +5,17 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
 
 ## [Unreleased]
 
-Nothing yet.
+### Added
+
+- AI agents can use the station through [MCP](docs/workflows/AGENTS.md): 20 tools at `/mcp`, with
+  the logins and permissions of the API. Off until `AETHERRF_MCP=true` or `mcp.enabled` is set.
+- `GET /v1/me` tells an agent when its access ends and how many scans it used.
+- Workflows for using, operating, connecting agents and developing. Their samples are tested.
+
+### Fixed
+
+- The sample for watching a live session in [Connecting clients](docs/CLIENTS.md) waits until the
+  session has started.
 
 ## [0.1.0-beta.1]
 

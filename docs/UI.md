@@ -144,7 +144,8 @@ and VGA gain, front-end amp, antenna power and bin width, for one scan.
 
 The page is complete without any. Under Access & agents you can add a login for an agent
 system or a program with one of four [levels](specs/AUTH_MATRIX.md#permission-levels), and
-see and revoke what agents hold. Work by an agent carries its agent and run in the bar, the
+see and revoke what agents hold. How they connect: [Connect and run an agent](workflows/AGENTS.md).
+Work by an agent carries its agent and run in the bar, the
 queue and the record.
 
 ## Not there yet

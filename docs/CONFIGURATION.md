@@ -29,7 +29,7 @@ Durations are written like `30s`, `5m`, `36h` or `90d`.
 
 These environment variables override the file: `AETHERRF_STATION_ID`, `AETHERRF_MODE`,
 `AETHERRF_DATA_DIR`, `AETHERRF_SOCKET`, `AETHERRF_LOG_LEVEL`, `AETHERRF_LISTEN`,
-`AETHERRF_ALLOW_PLAINTEXT`.
+`AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`.
 
 ## Simulation
 
@@ -57,6 +57,15 @@ network:
 ```
 
 If the port cannot open, the station logs why, keeps trying and keeps observing.
+
+## Agents (MCP)
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `mcp.enabled` | `false` | Lets agents connect to `/mcp` on the network port, with the same logins and permissions as the API |
+
+It needs an open port: without one, the station logs a warning and runs on.
+[Connect and run an agent](workflows/AGENTS.md) has the steps.
 
 ## Policy
 

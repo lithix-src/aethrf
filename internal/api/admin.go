@@ -27,7 +27,7 @@ func (s *Server) configuration(r *http.Request) (any, error) {
 		return nil, p.err
 	}
 	n := s.cfg.Network
-	network := object{"open": n.Listen != "", "tls": n.TLSCert != ""}
+	network := object{"open": n.Listen != "", "tls": n.TLSCert != "", "mcp": n.Listen != "" && s.cfg.MCP.Enabled}
 	set(network, "listen", n.Listen)
 	return object{
 		"station_id": s.cfg.StationID, "mode": s.cfg.Mode, "log_level": s.cfg.LogLevel,
