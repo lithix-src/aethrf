@@ -8,7 +8,7 @@ import { speaker } from './sound.js';
 import { can, isOwner, refresh, state } from './store.js';
 
 // phase: none, asking, waiting, on, lost, ending, over
-const fresh = () => ({ phase: 'none', job: null, status: null, frame: null, highest: null, range: null, end: null, problem: '' });
+const fresh = () => ({ phase: 'none', job: null, status: null, frame: null, highest: null, range: null, read: null, end: null, problem: '' });
 export const live = fresh();
 
 const listeners = new Set();
@@ -117,6 +117,9 @@ function take(message) {
     }
     case 'audio':
       if (live.status?.sample_rate_hz) speaker.play(message.data, live.status.sample_rate_hz);
+      break;
+    case 'aircraft':
+      set({ read: message });
       break;
     case 'end':
       set({ phase: 'over', end: message });

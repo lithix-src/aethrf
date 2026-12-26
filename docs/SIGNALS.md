@@ -59,7 +59,7 @@ recipe, for example `find-fm-radio`. Sources are in the [plan](plans/WP7.md#sour
 | Military aircraft | `military-aircraft` | 225 to 314 | Spectrum | Takes some luck |
 | Small aircraft positions, 978 MHz | `aircraft-positions-978` | 977 to 979 | Spectrum. No decoder yet | Takes some luck |
 | Aircraft distance beacons | `aircraft-distance` | 979 to 1085 | Spectrum | Takes some luck |
-| Aircraft positions, 1090 MHz | `aircraft-positions` | 1085 to 1095 | Spectrum. No decoder yet | Easy |
+| Aircraft positions, 1090 MHz | `aircraft-positions` | 1085 to 1095 | Messages, with `find-aircraft-messages`. Or the spectrum | Easy |
 | Aircraft altimeters, 4.3 GHz | `aircraft-altimeters` | 4200 to 4400 | Spectrum | Needs special equipment |
 
 **Aircraft navigation beacons.** Fixed beacons near airports that guide aircraft. Looks like: Thin lines that never move. When: All the time. Needs: The usual antenna, at a window or outside, within some 50 km of a beacon.

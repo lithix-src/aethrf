@@ -30,6 +30,7 @@ func write() string {
 	words := map[Output]string{
 		Audio:          "Sound, live and recorded",
 		LevelsOnly:     "When it is there and how strongly, and nothing of its content",
+		Messages:       "Its messages on 1090 MHz: who, where, how high and how fast. On 978 MHz only how strongly",
 		DecoderPlanned: "Strength only. Reading its messages is planned",
 	}
 	for _, k := range Kinds {

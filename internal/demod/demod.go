@@ -53,7 +53,7 @@ type Demod struct {
 	lastI, lastQ float32
 	soft         float32 // The de-emphasis filter's memory.
 	quality      quality
-	view         *view
+	view         *View
 	total        int64 // Samples of sound.
 
 	i, q, i2, q2, i3, q3, freq, pcm []float32
@@ -66,7 +66,7 @@ func New(stationHz int64, out Sink) *Demod {
 		out: out, wide: bands.At(stationHz).Type == bands.FMBroadcast,
 		first:  lowPass(31, 400_000, RateHz, RateHz/firstHz),
 		second: lowPass(73, 145_000, firstHz, firstHz/wideHz),
-		view:   newView(stationHz),
+		view:   NewView(stationHz),
 	}
 	for k := range turn {
 		s, c := math.Sincos(-2 * math.Pi * offsetHz / RateHz * float64(k))
@@ -104,7 +104,7 @@ func (d *Demod) Write(p []byte) (int, error) {
 }
 
 func (d *Demod) samples(iq []byte) {
-	if s, ok := d.view.add(iq); ok {
+	if s, ok := d.view.Add(iq); ok {
 		d.out.Spectrum(s)
 	}
 	d.i, d.q = d.i[:0], d.q[:0]
@@ -180,10 +180,10 @@ func (d *Demod) Flush() {
 func (d *Demod) Seconds() float64 { return float64(d.total) / audioHz }
 
 // Spectrum returns the mean over the whole session.
-func (d *Demod) Spectrum() (*evidence.Summary, *evidence.Spectrum) { return d.view.all.Pack() }
+func (d *Demod) Spectrum() (*evidence.Summary, *evidence.Spectrum) { return d.view.Mean() }
 
-// view makes the live spectrum: 5 MHz around the station.
-type view struct {
+// View makes the live spectrum: 5 MHz around the station.
+type View struct {
 	fft      fft
 	window   [points]float64
 	buf      []complex128
@@ -202,8 +202,9 @@ const (
 	falseBins = 2  // On either side of the center, where the receiver hears itself.
 )
 
-func newView(stationHz int64) *view {
-	v := &view{fft: newFFT(points), buf: make([]complex128, points)}
+// NewView prepares the spectrum around a station, for samples that are tuned to CenterHz of it.
+func NewView(stationHz int64) *View {
+	v := &View{fft: newFFT(points), buf: make([]complex128, points)}
 	for k := range v.window {
 		// Divided so that a full-scale carrier is 0 dB.
 		v.window[k] = (0.5 - 0.5*math.Cos(2*math.Pi*float64(k)/points)) / (points / 2)
@@ -215,7 +216,11 @@ func newView(stationHz int64) *view {
 	return v
 }
 
-func (v *view) add(iq []byte) (s evidence.Spectrum, ok bool) {
+// Mean returns the mean over everything so far.
+func (v *View) Mean() (*evidence.Summary, *evidence.Spectrum) { return v.all.Pack() }
+
+// Add takes 10 ms of samples. ok is true when that completes a spectrum, ten times a second.
+func (v *View) Add(iq []byte) (s evidence.Spectrum, ok bool) {
 	n := len(iq) / 2
 	// A few blocks out of every frame are enough, and cost little.
 	for at := 0; at+points <= n; at += frameLen / perFrame {

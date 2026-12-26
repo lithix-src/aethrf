@@ -1,0 +1,28 @@
+# Operations: what decoders read. Entry point: ../openapi.yaml
+observations_observation_id_aircraft:
+  parameters:
+    - { $ref: "./shared.yaml#/ObservationID" }
+  get:
+    operationId: listAircraft
+    summary: The aircraft whose messages were read in one observation, last heard first
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP9
+    responses:
+      "200":
+        description: Every aircraft that sent at least two whole messages. Empty means that none did
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [observation_id, aircraft]
+              properties:
+                observation_id: { type: string }
+                aircraft: { type: array, items: { $ref: "../schemas/decoded.yaml#/Aircraft" } }
+      "404":
+        description: No such observation, or it was not made to read aircraft messages
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

@@ -35,6 +35,12 @@ try busy 5 1 "hackrf_open() failed: " $args -f 98200000
 for hz in 86000000 118300000 156800000 162700000 462562500 1090000000; do
 	try ok 5 2 "not in a public broadcast band" $args -f $hz
 done
+# Aircraft messages are another use, which has to be named, and opens nothing else.
+try ok 1 0 "Lost samples: 3 times" $args -u adsb -f 1089700000
+for hz in 98200000 162250000 1080000000 1100000000 460000000; do
+	try ok 5 2 "not where aircraft send their messages" $args -u adsb -f $hz
+done
+try ok 5 2 "argument error" $args -u anything -f 1089700000
 try ok 5 2 "argument error" $args
 try ok 5 2 "argument error" -d $serial -f 98200000 -s 8000000 -b 6000000 -l 16 -g 20
 try ok 5 2 "argument error" $args -f 98200000x

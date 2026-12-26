@@ -22,7 +22,7 @@ export async function render({ rest: [id] }) {
   const o = await get(`/v1/observations/${id}`);
   const earlier = { profile_id: o.profile.id, to: o.started_at, limit: 30 };
   const scan = o.profile.spectrum_sweep && o.capture === 'scan' && o.spectrum_state === 'available';
-  const [spectrum, by, before, changed] = await Promise.all([spectrumOf(o), origin(o), get('/v1/observations', earlier), scan ? changesOf(o.id).catch(() => null) : null]);
+  const [spectrum, by, before, changed, read] = await Promise.all([spectrumOf(o), origin(o), get('/v1/observations', earlier), scan ? changesOf(o.id).catch(() => null) : null, o.decoded?.count ? get(`/v1/observations/${id}/aircraft`) : null]);
   // Two recordings can be of different stations, so only sweeps are offered for comparison.
   const others = o.profile.spectrum_sweep ? before.observations.filter((b) => b.id !== o.id) : [];
   const name = o.profile.title || o.profile.id;
@@ -57,7 +57,7 @@ export async function render({ rest: [id] }) {
     o.summary && h('div', { class: 'stats' }, h('div', {}, h('span', { class: 'soft' }, 'Strongest'), h('strong', { class: 'up' }, db(o.summary.peak_db))), h('div', {}, h('span', { class: 'soft' }, 'At'), h('strong', {}, `${megahertz(spectrum ? strongest(spectrum, 1)[0]?.hz || o.summary.peak_hz : o.summary.peak_hz)} MHz`)), h('div', {}, h('span', { class: 'soft' }, 'Background'), h('strong', {}, db(o.summary.median_db)))),
     h('hr'), chart || note('Spectrum no longer stored', 'The station keeps full spectra for a shorter time than this summary.'),
     chart && h('div', { class: 'under-chart' }, h('div', { class: 'keys' }, h('span', {}, h('i'), 'This reading'), h('span', {}, h('i', { class: 'other' }), 'Compared reading')), h('span', { class: 'dim small' }, 'Frequency (MHz)')),
-    h('hr'), others.length ? select('Compare with', [['', 'Nothing'], ...others.map((b) => [b.id, `${when(b.started_at, true)}${b.capture === 'live' ? ' · live' : ''}${b.config_source === 'manual_override' ? ' · manual override' : ''}`])], '', compare) : h('p', { class: 'dim' }, o.profile.broadcast_audio ? 'Recordings are not compared with each other.' : 'There is no earlier reading of this recipe to compare with.'), comparison);
+    h('hr'), others.length ? select('Compare with', [['', 'Nothing'], ...others.map((b) => [b.id, `${when(b.started_at, true)}${b.capture === 'live' ? ' · live' : ''}${b.config_source === 'manual_override' ? ' · manual override' : ''}`])], '', compare) : h('p', { class: 'dim' }, o.profile.broadcast_audio ? 'Recordings are not compared with each other.' : o.decoded ? 'Records of messages are not compared with each other.' : 'There is no earlier reading of this recipe to compare with.'), comparison);
 
   const said = card({ class: 'agent', 'data-testid': 'interpretation' }, h('header', {}, h('h2', {}, 'Agent interpretation'), badge('agent', 'Not evidence')),
     h('p', { class: 'soft' }, 'No agent has commented on this observation. The station cannot store comments from agents yet. When it can, they will appear here, apart from the measurement and never mixed into it.'),
@@ -67,11 +67,11 @@ export async function render({ rest: [id] }) {
   const steps = [[o.started_at, 'Observation started'], [o.ended_at, `Measured for ${span(Date.parse(o.ended_at) - Date.parse(o.started_at))}`], [o.recorded_at, 'Saved on this station']];
   return {
     el: h('div', {}, page(`Records / ${o.id}`, name, button('Export JSON', () => save(o), { mark: 'down' }), link('#/records', 'All records', '', 'records')),
-      h('div', { class: 'split' }, h('div', { class: 'stack' }, contents(o), changesCard(changed, o.profile), evidence, said), h('div', { class: 'stack' },
+      h('div', { class: 'split' }, h('div', { class: 'stack' }, contents(o, read?.aircraft), changesCard(changed, o.profile), evidence, said), h('div', { class: 'stack' },
         card({ 'data-testid': 'provenance' }, h('header', {}, h('h2', {}, 'Record details')), facts([
           ['Requested by', by?.name || 'Another caller', by?.kind === 'agent' ? 'data' : ''], by?.detail && [{ duty: 'Duty', agent: 'Run' }[by.kind] || 'Login', by.detail],
           ['Station', o.station_id], ['Receiver', h('span', { class: 'mono' }, o.hardware_serial)], ['Recipe', o.profile.id], ['Settings', manual ? 'Manual override' : 'As in the recipe', manual ? 'warn' : ''],
-          ['Kind', o.capture === 'live' ? 'Live view, until it was stopped' : o.profile.broadcast_audio ? 'Timed recording' : 'Scan'], o.averaged_sweeps && ['Average of', plural(o.averaged_sweeps, 'sweep')], o.dropouts !== undefined && ['Lost samples', o.dropouts ? `${o.dropouts} times` : 'Never', o.dropouts ? 'warn' : ''],
+          ['Kind', o.capture === 'live' ? 'Live view, until it was stopped' : o.profile.broadcast_audio ? 'Timed recording' : o.decoded ? 'Timed reading of messages' : 'Scan'], o.averaged_sweeps && ['Average of', plural(o.averaged_sweeps, 'sweep')], o.dropouts !== undefined && ['Lost samples', o.dropouts ? `${o.dropouts} times` : 'Never', o.dropouts ? 'warn' : ''],
           spectrum && ['Bins', `${plural(spectrum.levels.length, 'bin')} of ${hertz(spectrum.binHz)}`], ['Applied gain', `LNA ${g.lna_gain_db} dB, VGA ${g.vga_gain_db} dB`], ['Front-end amp', onOff(g.amp_enabled)], ['Antenna power', onOff(g.bias_tee_enabled)],
         ]), h('p', { class: 'dim small' }, 'Applied means what the station set. A HackRF cannot report gains back. Levels are relative, not calibrated.')),
         card({}, h('h2', {}, 'Timeline'), h('ul', { class: 'log' }, steps.map(([t, text]) => h('li', {}, h('span', { class: 'mono dim' }, clock(t, true)), h('div', {}, text))),
@@ -94,8 +94,9 @@ export async function render({ rest: [id] }) {
 
 async function save(o) {
   let spectrum = null;
+  const { aircraft } = o.decoded?.count ? await get(`/v1/observations/${o.id}/aircraft`).catch(() => ({})) : {};
   if (o.spectrum_state === 'available') spectrum = await get(`/v1/observations/${o.id}/spectrum`).catch(() => null);
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ observation: o, spectrum }, null, 2)], { type: 'application/json' }));
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ observation: o, spectrum, aircraft }, null, 2)], { type: 'application/json' }));
   h('a', { href: url, download: `${o.id}.json` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

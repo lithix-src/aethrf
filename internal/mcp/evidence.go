@@ -14,6 +14,7 @@ import (
 const (
 	signalsInList = 5
 	mostGaps      = 20
+	mostAircraft  = 100
 )
 
 type signal struct {
@@ -41,6 +42,7 @@ type observation struct {
 	Signals      *[]signal       `json:"signals"` // Nil if it was never examined.
 	Gains        json.RawMessage `json:"applied_gains"`
 	Serial       string          `json:"hardware_serial"`
+	Decoded      json.RawMessage `json:"decoded"` // Nil unless it was made to read messages.
 	Recordings   []struct {
 		ID          string  `json:"id"`
 		FrequencyHz int64   `json:"frequency_hz"`
@@ -65,6 +67,9 @@ func (o observation) show(whole bool) object {
 		"capture": o.Capture, "config_source": o.ConfigSource, "started_at": o.StartedAt, "ended_at": o.EndedAt,
 		"signals_examined": o.Signals != nil, "signals": signals, "signals_total": total, "holds": o.Holds,
 	}
+	if o.Decoded != nil {
+		out["decoded"] = o.Decoded
+	}
 	if !whole {
 		return out
 	}
@@ -79,6 +84,15 @@ func (o observation) show(whole bool) object {
 		out["recordings"] = recordings
 	}
 	return out
+}
+
+// aircraft returns what was read for a record, as far as it fits an answer.
+func (c *call) aircraft(id string) ([]json.RawMessage, error) {
+	var found struct {
+		Aircraft []json.RawMessage `json:"aircraft"`
+	}
+	err := c.get(in("/v1/observations", id)+"/aircraft", nil, &found)
+	return found.Aircraft[:min(len(found.Aircraft), mostAircraft)], err
 }
 
 func observations(c *call) (object, error) {
@@ -105,10 +119,16 @@ func observations(c *call) (object, error) {
 		if err := c.get(in("/v1/observations", a.ID), nil, &o); err != nil {
 			return nil, err
 		}
-		if o.Capture == "scan" && slices.Contains(o.Holds, "spectrum") {
+		one := o.show(true)
+		if slices.Contains(o.Holds, "aircraft") {
+			if one["aircraft"], err = c.aircraft(o.ID); err != nil {
+				return nil, err
+			}
+		}
+		if o.Capture == "scan" && o.Decoded == nil && slices.Contains(o.Holds, "spectrum") {
 			c.suggest("aetherrf_read_changes", object{"observation_id": o.ID}, "Compare it with what is usual.")
 		}
-		return object{"observations": []object{o.show(true)}}, nil
+		return object{"observations": []object{one}}, nil
 	}
 	q := url.Values{"limit": {strconv.Itoa(cmp.Or(a.Limit, 5))}}
 	for name, v := range map[string]string{

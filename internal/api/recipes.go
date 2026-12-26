@@ -57,6 +57,10 @@ func (o operations) putProfile(r *http.Request, p authority.Principal) (any, err
 			Seconds     *int       `json:"seconds"`
 			Gains       *gainsBody `json:"gains"`
 		} `json:"broadcast_audio"`
+		ADSB *struct {
+			Seconds *int       `json:"seconds"`
+			Gains   *gainsBody `json:"gains"`
+		} `json:"aviation_adsb"`
 	}
 	if err := decode(r, &b); err != nil {
 		return nil, err
@@ -71,11 +75,16 @@ func (o operations) putProfile(r *http.Request, p authority.Principal) (any, err
 	}
 	switch recipe.Class {
 	case profile.SpectrumSweep:
-		f.check(b.Sweep != nil && b.Sweep.Gains != nil && b.Audio == nil, "spectrum_sweep with its gains, and no other settings, is required")
+		f.check(b.Sweep != nil && b.Sweep.Gains != nil && b.Audio == nil && b.ADSB == nil, "spectrum_sweep with its gains, and no other settings, is required")
 	case profile.BroadcastAudio:
-		f.check(b.Audio != nil && b.Audio.Gains != nil && b.Sweep == nil, "broadcast_audio with its gains, and no other settings, is required")
+		f.check(b.Audio != nil && b.Audio.Gains != nil && b.Sweep == nil && b.ADSB == nil, "broadcast_audio with its gains, and no other settings, is required")
+	case profile.AviationADSB:
+		f.check(b.ADSB != nil && b.ADSB.Gains != nil && b.Sweep == nil && b.Audio == nil, "aviation_adsb with its gains, and no other settings, is required")
 	default:
-		f.check(false, "class must be %s or %s", profile.SpectrumSweep, profile.BroadcastAudio)
+		f.check(false, "class must be %s, %s or %s", profile.SpectrumSweep, profile.BroadcastAudio, profile.AviationADSB)
+	}
+	if f.err == nil && b.ADSB != nil {
+		recipe.ADSB = &profile.Decode{Seconds: given(f, "seconds", b.ADSB.Seconds), Gains: *f.gains(b.ADSB.Gains)}
 	}
 	if f.err == nil && b.Audio != nil {
 		recipe.Audio = &profile.Audio{

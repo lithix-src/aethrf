@@ -42,7 +42,39 @@ shared:
       level_db: { type: number, description: "Relative dB, not calibrated dBm" }
       type: { type: string }
       title: { type: string }
-      basis: { type: string, enum: [band_plan, received], description: "band_plan is likely, from the frequency alone. received was recognized while listening" }
+      basis: { type: string, enum: [band_plan, received, decoded], description: "band_plan is likely, from the frequency alone. received was recognized while listening. decoded means that messages were read there" }
+  - &decoded
+    type: object
+    additionalProperties: false
+    required: [kind, messages, count, heard_once]
+    description: Only on a record that was made to read messages. count 0 does not mean that nothing was there
+    properties:
+      kind: { type: string, enum: [aircraft] }
+      messages: { type: integer }
+      count: { type: integer, description: Senders with at least two messages }
+      heard_once: { type: integer, description: "Not listed, because a single message can be an error" }
+  - &aircraft
+    type: object
+    additionalProperties: false
+    required: [address, address_kind, messages, first_heard_at, last_heard_at, level_db]
+    description: What it said about itself. The station cannot check it. Absent values were not received
+    properties:
+      address: { type: string }
+      address_kind: { type: string, enum: [icao, other] }
+      callsign: { type: string, description: A flight number or a registration }
+      category: { type: string }
+      on_ground: { type: boolean }
+      altitude_ft: { type: integer, description: Barometric }
+      latitude: { type: number }
+      longitude: { type: number }
+      position_at: { type: string, format: date-time, description: "When it was there. It has moved since" }
+      ground_speed_kt: { type: number }
+      track_deg: { type: number }
+      vertical_rate_fpm: { type: integer }
+      messages: { type: integer }
+      first_heard_at: { type: string, format: date-time }
+      last_heard_at: { type: string, format: date-time }
+      level_db: { type: number }
   - &gains
     type: object
     additionalProperties: false

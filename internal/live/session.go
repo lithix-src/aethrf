@@ -178,6 +178,21 @@ func (s *Session) Spectrum(sp evidence.Spectrum) {
 	}{"spectrum", stamp(s.o.Now()), sp.StartHz, sp.BinWidthHz, sp.OffsetDB, sp.ScaleDB, sp.Data})
 }
 
+// Decoded passes on which aircraft were heard lately.
+func (s *Session) Decoded(d evidence.Decoded) {
+	if d.Aircraft == nil {
+		d.Aircraft = []evidence.Aircraft{}
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.send(struct {
+		Type     string              `json:"type"`
+		At       string              `json:"at"`
+		Messages int                 `json:"messages"`
+		Aircraft []evidence.Aircraft `json:"aircraft"`
+	}{"aircraft", stamp(s.o.Now()), d.Messages, d.Aircraft})
+}
+
 // Audio implements receiver.Stream.
 func (s *Session) Audio(pcm []int16) {
 	raw := make([]byte, 2*len(pcm))

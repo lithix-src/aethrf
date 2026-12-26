@@ -48,7 +48,7 @@ settles it. Simulation has no identity to check.
 | `narrowband_iq` | `hackrf_transfer -r` | seam only |
 | `maritime_ais` | `AIS-catcher` through SoapySDR | seam only |
 | `ism_sensors` | `rtl_433` through SoapySDR | seam only |
-| `aviation_adsb` | `readsb` or `dump1090` | seam only |
+| `aviation_adsb` | `aetherrf-rx`, read by `internal/adsb` | built, not yet tried with a radio |
 
 A new class adds a parameter type and an adapter. It does not change the envelope in
 the API: job, provenance, coverage and events stay the same. A class that is only a
@@ -82,6 +82,18 @@ writes samples until `SIGTERM`. It refuses a center outside of the two bands by 
 - No data for a second, or a stream that stops, ends it with exit code 1.
 - `task image:rx` tests it against the same stand-in for `libhackrf`. Listening with a
   HackRF One has worked ([handoff](../../HANDOFF.md#with-a-radio)). Lost samples there are unknown.
+
+## `aviation_adsb` parameters
+
+`seconds` is 5 to 300. Gains are those of a sweep. There is no frequency: it is 1090 MHz.
+
+- The same sampling as for listening, 8 MS/s centered on 1089.7 MHz. One bit is 8 samples.
+- `aetherrf-rx` opens that range, 1089 to 1091 MHz, only with `-u adsb`, and then nothing else.
+- Read are formats 11, 17 and 18, of which the last only if the sender speaks for itself. The
+  24-bit checksum must be right. Nothing is repaired.
+- Not read: heights in steps of 100 feet, positions on the ground, and airspeed.
+
+## Live sweeps
 
 A live sweep is `hackrf_sweep` without `-N`. It then sweeps until `SIGTERM`.
 

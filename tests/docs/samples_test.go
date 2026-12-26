@@ -34,6 +34,7 @@ import (
 // documents have samples. Losing them all by accident is an error.
 var documents = []string{
 	"docs/CLIENTS.md",
+	"docs/DECODERS.md",
 	"docs/FINDER.md",
 	"docs/workflows/AGENTS.md",
 	"docs/workflows/OPERATE.md",

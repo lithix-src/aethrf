@@ -19,7 +19,7 @@ const ROWS = 48;
 
 export async function render({ query }) {
   const duties = activeDuties();
-  let recipe = profile(query.get('recipe')) || profile(duties[0]?.profile_id) || state.profiles.find((p) => p.spectrum_sweep) || state.profiles[0];
+  let recipe = profile(query.get('recipe')) || duties.map((d) => profile(d.profile_id)).find((p) => p?.spectrum_sweep) || state.profiles.find((p) => p.spectrum_sweep) || state.profiles[0];
   let data = await load(recipe);
   let picked = data.latest && notable(data.latest, data.typical);
   let drawer = null;

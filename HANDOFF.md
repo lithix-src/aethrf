@@ -1,6 +1,6 @@
 # Handoff
 
-Where the project stands after work package 8 and the MCP part of work package 5, for whoever
+Where the project stands after the aircraft part of work package 9, for whoever
 starts the next one. Back to
 the [README](README.md).
 
@@ -24,6 +24,8 @@ the [README](README.md).
   signals from 1 MHz to 6 GHz, search, the reception check, and the antenna setting.
 - [Work package 8](docs/plans/WP8.md): a **Listen** button wherever a signal is shown, and the
   reason where there is none.
+- [Work package 9](docs/plans/WP9.md), first part: [reading aircraft](docs/DECODERS.md) on 1090 MHz,
+  once, live or on a schedule. Ships and sensors are not started.
 
 ## Verified
 
@@ -44,6 +46,16 @@ reported: not the station heard, how it sounded, whether samples were lost, or w
 was recorded.
 
 ### Without a radio
+
+#### Work package 9, aircraft
+
+On Linux x86-64, 2026-12-26, each command by itself, because `task` was not installed there:
+`golangci-lint run` (0 issues), `go vet ./...`, `go test -race ./...` without the document samples,
+those samples without the race detector, and the page tests (43 passed). The decoder reads
+published example messages from made-up samples, with noise, and none from noise alone.
+`aetherrf-rx` was compiled and passed `rx.sh`, with its new cases, against a stand-in for
+`libhackrf` outside of Docker. The stand-in's self-test function was left out, because that
+machine's `libhackrf` is older. `task image:rx` was **not** run.
 
 #### Work package 8
 
@@ -209,6 +221,9 @@ $ task ui:shots
 
 ### Changes to tests
 
+In work package 9 no earlier assertion changed. The document tests know the new column and text,
+and the stand-in programs learned to send aircraft.
+
 In work package 7 one earlier test changed, with the owner's approval: the band table has 19
 signal types instead of 15. New are shortwave, time signals, radar and satellite navigation.
 
@@ -236,6 +251,8 @@ new ones were corrected after they were first committed:
 
 ## Not verified
 
+- **Reading aircraft with a radio.** No real message has been read. The recipe's gains, 40 and
+  40 dB, are a guess, and so is whether WSL keeps up without losing samples.
 - **The finder with a radio.** How long a real check takes, what it finds with an ANT500, and
   whether 20 sweeps are enough. How easy each kind is to receive is a judgement.
 - **An agent doing real work over MCP**, whether models understand the tools well, and Soma or
@@ -271,9 +288,20 @@ new ones were corrected after they were first committed:
 7. Open **Find** and press **Check what I can receive**. Expect it to end in under a minute, and
    FM radio under “On the air now”. Then unscrew the antenna, check again, and compare.
 
+8. Open **Find**, then “Aircraft positions, 1090 MHz”, and press **Read aircraft for 30 s** with the
+   antenna at a window, pushed together. Expect aircraft, and “Lost samples: Never” in the record.
+   [If nothing is heard](docs/DECODERS.md#if-nothing-is-heard) says what to try.
+
 Keep the amplifier and the bias-tee off unless you know what is on the antenna port.
 
 ## Open edge cases
+
+New in work package 9:
+
+- The journal is upgraded at the first start, and older versions cannot open it any more.
+- Messages that overlap are lost, and near a busy airport many do.
+- A record keeps the last position of an aircraft, not its path.
+- Heights in steps of 100 feet, positions on the ground and airspeed are not read.
 
 New in work package 8:
 
@@ -346,6 +374,10 @@ From earlier packages:
 
 ## Next
 
-The rest of work package 5: [optional connections](docs/specs/CONNECTIONS.md) from the station to
+The rest of [work package 9](docs/plans/WP9.md): ships, then sensors. The owner decided on
+2026-12-26 that every sensor that can be decoded may be read, also tire pressure, door, alarm and
+meter sensors, knowing that their fixed IDs can show when someone's car or home is active.
+
+Then the rest of work package 5: [optional connections](docs/specs/CONNECTIONS.md) from the station to
 agent systems and self-hosted models, which go beyond Mycelis, stored interpretations, and the
 follow-up limit of scenario J. The Mycelis side needs its repository.

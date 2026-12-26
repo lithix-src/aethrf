@@ -24,15 +24,15 @@ SignalType:
 
 Output:
   type: string
-  enum: [spectrum, audio]
-  description: spectrum is power per frequency, and cannot be played. Decoded data may follow
+  enum: [spectrum, audio, aircraft]
+  description: spectrum is power per frequency, and cannot be played. aircraft is a list of what aircraft said about themselves
 
 Basis:
   type: string
   enum: [band_plan, received, decoded]
   description: >-
     band_plan is likely, from the frequency alone. received means that the station recognized
-    the signal itself. decoded is reserved for decoders that do not exist yet
+    the signal itself. decoded means that it read whole messages there
 
 Signal:
   type: object
@@ -70,7 +70,7 @@ Playback:
   required: [available, detail]
   properties:
     available: { type: boolean }
-    reason: { type: string, enum: [power_only, nothing_recorded, audio_expired] }
+    reason: { type: string, enum: [power_only, nothing_recorded, audio_expired, data_only] }
     detail: { type: string }
     listen_to:
       type: array
@@ -125,7 +125,7 @@ BandPlan:
         properties:
           type: { $ref: "#/SignalType" }
           title: { type: string }
-          output: { type: string, enum: [audio, levels_only, decoder_planned], description: What this version can show of it }
+          output: { type: string, enum: [audio, messages, levels_only, decoder_planned], description: What this version can show of it }
           sound: { type: string, description: "Whether the station can play it, and if not, why" }
           look: { type: string, description: How it looks in a spectrum }
           next: { type: string, description: What to do with it }
@@ -137,6 +137,7 @@ LiveMessage:
     - $ref: "#/LiveStatus"
     - $ref: "#/LiveSpectrum"
     - $ref: "#/LiveAudio"
+    - $ref: "#/LiveAircraft"
     - $ref: "#/LiveEnd"
 
 LiveStatus:
@@ -180,6 +181,20 @@ LiveAudio:
   properties:
     type: { type: string, const: audio }
     data: { type: string, contentEncoding: base64 }
+
+LiveAircraft:
+  type: object
+  additionalProperties: false
+  description: About once a second while aircraft messages are read
+  required: [type, at, messages, aircraft]
+  properties:
+    type: { type: string, const: aircraft }
+    at: { $ref: "./common.yaml#/Timestamp" }
+    messages: { type: integer, minimum: 0, description: Whole messages in this session so far }
+    aircraft:
+      type: array
+      description: Those heard in the last 60 seconds. The record at the end holds all of them
+      items: { $ref: "./decoded.yaml#/Aircraft" }
 
 LiveEnd:
   type: object

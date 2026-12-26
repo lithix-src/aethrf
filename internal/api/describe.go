@@ -20,10 +20,14 @@ import (
 const (
 	basisBandPlan = "band_plan" // Likely, from the frequency alone.
 	basisReceived = "received"  // Recognized while listening.
+	basisDecoded  = "decoded"   // Whole messages were read there.
 )
 
 // sameStation is how far a peak in the spectrum can be from the station it belongs to.
 const sameStation = 100_000
+
+// messageWidth is how far from its middle an aircraft message can show in the spectrum.
+const messageWidth = 1_500_000
 
 // mostListenTo bounds the suggestions in one record.
 const mostListenTo = 20
@@ -46,6 +50,9 @@ func recordingsJSON(o journal.Observation) []object {
 	return out
 }
 
+// read reports whether messages of any aircraft are in the record.
+func read(o journal.Observation) bool { return o.Decoded != nil && o.Decoded.Count > 0 }
+
 func signalsJSON(o journal.Observation) []object {
 	out := []object{}
 	for _, f := range o.Signals {
@@ -56,6 +63,9 @@ func signalsJSON(o journal.Observation) []object {
 			if d := f.Hz - r.FrequencyHz; r.Reception.StereoPilot && d > -sameStation && d < sameStation {
 				basis = basisReceived
 			}
+		}
+		if d := f.Hz - bands.AircraftMessagesHz; read(o) && d > -messageWidth && d < messageWidth {
+			basis = basisDecoded
 		}
 		out = append(out, object{
 			"frequency_hz": f.Hz, "level_db": f.LevelDB, "above_noise_db": f.AboveDB,
@@ -74,6 +84,9 @@ func holds(o journal.Observation) []string {
 	if slices.ContainsFunc(o.Recordings, func(r journal.Recording) bool { return !r.Expired }) {
 		out = append(out, "audio")
 	}
+	if read(o) {
+		out = append(out, o.Decoded.Kind)
+	}
 	return out
 }
 
@@ -88,6 +101,8 @@ func playback(o journal.Observation, p profile.Profile) object {
 		out["reason"], out["detail"] = "audio_expired", "The sound was removed by retention. The rest of the record is kept."
 	case p.Audio != nil:
 		out["reason"], out["detail"] = "nothing_recorded", "Someone listened live, and recorded nothing."
+	case p.ADSB != nil:
+		out["reason"], out["detail"] = "data_only", "This record was made to read messages. They are data, with no sound in them."
 	default:
 		out["reason"] = "power_only"
 		out["detail"] = "This record holds how strong each frequency was, and no sound. A sweep looks at each frequency for a fraction of a second."
@@ -126,6 +141,9 @@ func describe(o journal.Observation, p profile.Profile) string {
 	case p.Audio != nil:
 		describeSound(o, p, took, say)
 		return strings.Join(out, " ")
+	case o.Decoded != nil:
+		describeMessages(o, took, say)
+		return strings.Join(out, " ")
 	case p.Sweep == nil:
 		say("An observation of the class %s.", p.Class)
 		return strings.Join(out, " ")
@@ -145,6 +163,28 @@ func describe(o journal.Observation, p profile.Profile) string {
 		say("%s.", stoodOut(o))
 	}
 	return strings.Join(out, " ")
+}
+
+func describeMessages(o journal.Observation, took time.Duration, say func(string, ...any)) {
+	how, d := "Aircraft messages on %s MHz, read for %s.", o.Decoded
+	if o.Capture == evidence.Live {
+		how = "Aircraft messages on %s MHz, read live for %s."
+	}
+	say(how, mhz(bands.AircraftMessagesHz), length(took))
+	switch {
+	case d.Count > 0:
+		say("%d aircraft in %d messages.", d.Count, d.Messages)
+	case d.Messages > 0:
+		say("No aircraft was heard more than once, so none is listed. %d messages came in.", d.Messages)
+	default:
+		say("No aircraft was heard. That does not mean that none was near.")
+	}
+	if d.Count > 0 && d.HeardOnce > 0 {
+		say("Not listed, because they were heard only once: %d.", d.HeardOnce)
+	}
+	if o.Dropouts != nil && *o.Dropouts > 0 {
+		say("Samples were lost %d times, so some messages were missed.", *o.Dropouts)
+	}
 }
 
 func describeSound(o journal.Observation, p profile.Profile, took time.Duration, say func(string, ...any)) {

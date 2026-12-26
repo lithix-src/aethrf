@@ -92,6 +92,13 @@ type file struct {
 			Amp         bool  `yaml:"amp_enabled"`
 			BiasTee     bool  `yaml:"bias_tee_enabled"`
 		} `yaml:"broadcast_audio"`
+		ADSB *struct {
+			Seconds   *int `yaml:"seconds"`
+			LNAGainDB *int `yaml:"lna_gain_db"`
+			VGAGainDB *int `yaml:"vga_gain_db"`
+			Amp       bool `yaml:"amp_enabled"`
+			BiasTee   bool `yaml:"bias_tee_enabled"`
+		} `yaml:"aviation_adsb"`
 	} `yaml:"profiles"`
 	Duties []struct {
 		ID      string   `yaml:"id"`
@@ -193,6 +200,12 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 			out.Audio = &profile.Audio{FrequencyHz: a.FrequencyHz, Seconds: or(a.Seconds, 30), Gains: gains(a.LNAGainDB, a.VGAGainDB, a.Amp, a.BiasTee)}
 			if p.MaxDuration == nil {
 				out.MaxDuration = time.Duration(out.Audio.Seconds)*time.Second + 30*time.Second
+			}
+		}
+		if d := p.ADSB; d != nil {
+			out.ADSB = &profile.Decode{Seconds: or(d.Seconds, 30), Gains: gains(d.LNAGainDB, d.VGAGainDB, d.Amp, d.BiasTee)}
+			if p.MaxDuration == nil {
+				out.MaxDuration = time.Duration(out.ADSB.Seconds)*time.Second + 30*time.Second
 			}
 		}
 		c.Profiles = append(c.Profiles, out)

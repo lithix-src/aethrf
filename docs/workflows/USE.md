@@ -68,7 +68,8 @@ state claims.
 
 ## What was recorded earlier?
 
-**Page:** Records. Filter by type of signal, or choose “Sound you can play”.
+**Page:** Records. Filter by type of signal, or choose “Sound you can play” or
+“Aircraft that were read”.
 
 **API:** filter the same way, or fetch many spectra at once for a waterfall:
 
@@ -123,6 +124,20 @@ head -c 4 broadcast.wav      # RIFF: a WAV file
 
 If the scan fails, the loop does not end: check the job's `state`. For an open-ended session
 see [Go live, listen and record](../CLIENTS.md#5-go-live-listen-and-record).
+
+## Which aircraft are near?
+
+**Page:** Find, “Aircraft positions, 1090 MHz”, **Read aircraft for 30 s**.
+
+**API** (`aetherrf_find_signals`, `aetherrf_submit_scan`, `aetherrf_read_observations`): request the
+recipe `find-aircraft-messages` as any other scan, then read `/v1/observations/{id}/aircraft`.
+[Read messages](../DECODERS.md) has the complete samples. Records that already have some:
+
+<!-- sample, prints "observations" -->
+```sh
+curl -s "$AETHERRF/v1/observations?holds=aircraft&limit=5" -H "Authorization: Bearer $TOKEN" |
+  jq '{observations: [.observations[] | {ended_at, id, aircraft: .decoded.count}]}'
+```
 
 ## Keep up with events
 

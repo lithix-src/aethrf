@@ -1,0 +1,40 @@
+# Schemas: what decoders read. Entry point: ../openapi.yaml
+Decoded:
+  type: object
+  additionalProperties: false
+  description: >-
+    What a decoder read. Present on every observation that was made to read messages, also if there were none.
+    count 0 does not mean that nothing was there
+  required: [kind, messages, count, heard_once]
+  properties:
+    kind: { type: string, enum: [aircraft], description: What sent the messages }
+    messages: { type: integer, minimum: 0, description: Whole messages. Damaged ones are thrown away and never repaired }
+    count: { type: integer, minimum: 0, description: Senders with at least two messages. Only these are listed }
+    heard_once: { type: integer, minimum: 0, description: Senders with a single message. That can be an error by chance }
+
+Aircraft:
+  type: object
+  additionalProperties: false
+  description: >-
+    What an aircraft said about itself. Each value is the last one it sent, and is absent if it was not received.
+    The station cannot check whether it is true
+  required: [address, address_kind, messages, first_heard_at, last_heard_at, level_db]
+  properties:
+    address: { type: string, pattern: "^[0-9a-f]{6}$", description: The 24 bits that identify the transmitter }
+    address_kind: { type: string, enum: [icao, other], description: "icao: assigned to one aircraft. other: chosen by the sender, and may change" }
+    callsign: { type: string, minLength: 1, maxLength: 8, description: A flight number or a registration }
+    category:
+      type: string
+      enum: [light, small, large, high_vortex, heavy, high_performance, rotorcraft, glider, lighter_than_air, parachutist, ultralight, drone, space, emergency_vehicle, service_vehicle, obstacle]
+    on_ground: { type: boolean, description: From its last message about its place }
+    altitude_ft: { type: integer, description: Barometric. Not a height above the ground }
+    latitude: { type: number, minimum: -90, maximum: 90, description: Only from a matching pair of messages. Never estimated }
+    longitude: { type: number, minimum: -180, maximum: 180 }
+    position_at: { $ref: "./common.yaml#/Timestamp" }
+    ground_speed_kt: { type: number, minimum: 0 }
+    track_deg: { type: number, minimum: 0, exclusiveMaximum: 360, description: "Direction of movement, clockwise from north" }
+    vertical_rate_fpm: { type: integer, description: Feet per minute. Negative is down }
+    messages: { type: integer, minimum: 2 }
+    first_heard_at: { $ref: "./common.yaml#/Timestamp" }
+    last_heard_at: { $ref: "./common.yaml#/Timestamp" }
+    level_db: { type: number, description: "Of its strongest message, relative to full scale. Not calibrated dBm" }

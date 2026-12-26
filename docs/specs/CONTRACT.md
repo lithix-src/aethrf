@@ -103,18 +103,32 @@ An observation of several sweeps stores the mean power of each bin.
 
 ### What a record is
 
-`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`.
-`playback` says whether there is sound, and if not, why: `power_only`, `nothing_recorded` or
+`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, `aircraft`.
+`playback` says whether there is sound, and if not, why: `power_only`, `data_only`, `nothing_recorded` or
 `audio_expired`. Its `listen_to` names public broadcasts that the record shows. Listening to
 one is a new request. Reading a record never uses the receiver.
 
 `signals` are the peaks well above the noise. Each has a `type` from the
 [band table](../BANDS.md) and its `basis`: `band_plan` is likely, from the frequency alone, and
-`received` means that the station recognized the signal while listening. An empty list means
+`received` means that the station recognized the signal while listening, and `decoded` that it
+read whole messages there. An empty list means
 that nothing stood out. No list means that the spectrum expired before it was examined.
 
 `capture` is `scan` or `live`. The spectrum of a `live` one is the mean of a session of any
 length, so leave it out of a baseline.
+
+### Messages
+
+An `aviation_adsb` profile reads what aircraft broadcast on 1090 MHz, and nothing else: it has no
+frequency, and `tune` is `400`. Its observations have `decoded`, also when nothing was read, and
+`GET /v1/observations/{id}/aircraft` lists the senders, last heard first.
+
+- Every value is the last one that the aircraft sent. A value that was not received is absent,
+  never zero and never estimated. The station cannot check whether it is true.
+- `count` has at least two messages each. `heard_once` counts the rest, which are not listed.
+- `count: 0` means that none was heard, not that none was there. Without `decoded`, nobody looked.
+- `address_kind: other` is an address that the sender chose. It may change.
+- What was read is kept as long as its observation, longer than the spectrum.
 
 ## Diffs
 
@@ -167,7 +181,8 @@ recorded, or who transmitted.
 ## Finder
 
 `GET /v1/finder` lists known kinds of signals with a `recipe` each, best first. `q` takes words
-or a frequency. [The finder](../FINDER.md) shows how to use it.
+or a frequency. An entry whose messages the
+station can read also has a `decoder`. [The finder](../FINDER.md) shows how to use it.
 
 `reception` comes from the records of the last 7 days with the antenna in force.
 
@@ -294,7 +309,7 @@ running job silently.
 A job with `live: true` runs until someone ends it. Everything else about jobs applies.
 
 - `GET /v1/jobs/{id}/live` sends one JSON object per line: `status` first and then every
-  second, `spectrum`, `audio`, and one `end`. Ignore types you do not know. It starts nothing.
+  second, `spectrum`, `audio`, `aircraft`, and one `end`. Ignore types you do not know. It starts nothing.
 - A watcher who is too slow loses messages. `skipped` counts them. Nobody else is slowed.
 - `POST /v1/jobs/{id}/finish` ends it and keeps what was measured. `cancel`, a revocation and
   the emergency stop keep nothing. Finishing one that still waits cancels it.

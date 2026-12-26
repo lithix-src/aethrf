@@ -26,7 +26,7 @@ export const advanced = () => Boolean(state.config?.ui.advanced_rf_controls);
 export const simulated = () => state.station?.mode === 'simulation';
 export const working = () => !['error', 'unavailable'].includes(state.station?.receiver.state);
 export const activeDuties = () => state.duties.filter((d) => d.state === 'active');
-export const profile = (id) => state.profiles.find((p) => p.id === id) || state.finds.find((e) => e.recipe.id === id)?.recipe;
+export const profile = (id) => state.profiles.find((p) => p.id === id) || state.finds.flatMap((e) => [e.recipe, e.decoder]).find((p) => p?.id === id);
 export const title = (id) => profile(id)?.title || (id === 'reception-check' ? 'Reception check' : id);
 export const running = () => state.jobs.find((j) => j.state === 'running' || j.state === 'stopping');
 export const waiting = () => state.jobs.filter((j) => j.state === 'queued').reverse();

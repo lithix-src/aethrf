@@ -50,6 +50,7 @@ func run() error {
 	empty := flag.Bool("empty", false, "start without a past")
 	unattended := flag.Duration("unattended", 20*time.Second, "how long a live session goes on when nobody watches")
 	mute := flag.Bool("mute", false, "start without a recipe for listening")
+	aircraft := flag.Bool("aircraft", false, "read the messages of made-up aircraft")
 	flag.Parse()
 	dir, err := os.MkdirTemp("", "aetherrf-ui-")
 	if err != nil {
@@ -87,7 +88,7 @@ func run() error {
 			return fmt.Errorf("seed: %w", err)
 		}
 	}
-	rx := &testkit.Receiver{AsMode: cfg.Mode, Now: time.Now, Took: 300 * time.Millisecond}
+	rx := &testkit.Receiver{AsMode: cfg.Mode, Now: time.Now, Took: 300 * time.Millisecond, Reads: *aircraft}
 	heal(rx, 300*time.Millisecond)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

@@ -12,14 +12,15 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | `internal/station` | Schedule, queue, admission, stopping, clock checks, judging evidence | Speak SQL or HTTP |
 | `internal/receiver` | The only path to hardware, and the only package that may start a process | Invent data |
 | `internal/receiver/hackrf` | Runs `hackrf_info`, `hackrf_sweep` and `aetherrf-rx`, reads their output and explains faults | Fall back to simulation |
-| `tools/aetherrf-rx` | A small C program that receives around one public broadcast | Transmit, or tune anywhere else |
+| `tools/aetherrf-rx` | A small C program that receives around one public broadcast, or with `-u adsb` around 1090 MHz | Transmit, or tune anywhere else |
 | `internal/demod` | Radio samples to sound and a live spectrum; pure | Keep samples |
+| `internal/adsb` | Radio samples to what aircraft say: finds messages, checks them, puts positions together; pure | Repair or estimate, or keep samples |
 | `internal/bands` | What each frequency is used for, and what may be played: [the table](BANDS.md) | Say what a signal is |
 | `internal/finder` | Known kinds of signals, a built-in recipe for each, and how they rank: [the list](SIGNALS.md) and [how it is used](FINDER.md); pure | Say what was received |
 | `internal/signals` | Finds the signals in a stored spectrum; pure | Do I/O |
 | `internal/changes` | Compares a scan with what is usual, and explains or marks each change; pure | Name a cause that nobody recorded |
 | `internal/live` | Hands live data to whoever watches, and keeps recordings until a session ends | Wait for a watcher |
-| `internal/receiver/simulated` | Made-up spectra and sound for simulation mode | Run in a live station |
+| `internal/receiver/simulated` | Made-up spectra, sound and aircraft for simulation mode | Run in a live station |
 | `internal/spectrum` | Bins, stored encoding, averages and diffs; pure | Do I/O, or interpolate |
 | `internal/journal` | All SQL. One writer, and a separate read-only `Reader` | Decide policy |
 | `internal/api` | The HTTP contract. Reads use `Reader` and a status snapshot; changes go through `Control` | Import the receiver or station |
@@ -124,6 +125,18 @@ written in the same transaction as the observation.
 
 Signals are found when an observation is written, and once at startup in what an older
 version stored. Their type is looked up in `internal/bands` when someone asks.
+
+## Messages
+
+`internal/adsb` takes samples from `aetherrf-rx` in the same way. It looks for the four pulses
+that start a message, reads 56 or 112 bits, and drops everything whose checksum is wrong. A
+tracker keeps the last value of each kind for every address. About once a second a live session
+gets those of the last minute. At the end the counts go on the observation, and each sender
+becomes a row in `decoded_items`, as JSON in the form of the contract. A trigger refuses to
+change it, and it goes when its observation goes.
+
+The next decoder brings its own package, profile class, kind and API path. The table, the live
+session and `tuned` in the HackRF adapter are made to be shared.
 
 ## Accounting for time
 

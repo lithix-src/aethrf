@@ -42,7 +42,7 @@ var guides = map[Type]Guide{
 	AircraftPosition: {
 		"Data, with no sound in it.",
 		"Pulses far shorter than a sweep. A scan catches a few of them by chance, as a peak at 978 or 1090 MHz.",
-		"Go live: more flicker at the exact frequency means more aircraft. Reading the messages is planned.",
+		"Open Find, choose “Aircraft positions, 1090 MHz” and read the messages: a list shows which aircraft are near.",
 		"ADS-B: 1090ES with 1 Mbit/s pulse position modulation in 112-bit frames, and UAT at 978 MHz.",
 	},
 	ShipPosition: {

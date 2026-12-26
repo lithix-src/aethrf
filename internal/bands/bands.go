@@ -39,8 +39,12 @@ type Output string
 const (
 	Audio          Output = "audio"
 	LevelsOnly     Output = "levels_only"
+	Messages       Output = "messages" // What they say, on the frequencies that have a decoder.
 	DecoderPlanned Output = "decoder_planned"
 )
+
+// AircraftMessagesHz is where aircraft broadcast what the station can read.
+const AircraftMessagesHz = 1_090_000_000
 
 // Kind describes a type.
 type Kind struct {
@@ -68,7 +72,7 @@ var Kinds = []Kind{
 	{TVBroadcast, "Television", LevelsOnly, guides[TVBroadcast]},
 	{AircraftVoice, "Aircraft voice", LevelsOnly, guides[AircraftVoice]},
 	{AircraftNavigation, "Aircraft navigation beacon", LevelsOnly, guides[AircraftNavigation]},
-	{AircraftPosition, "Aircraft position", DecoderPlanned, guides[AircraftPosition]},
+	{AircraftPosition, "Aircraft position", Messages, guides[AircraftPosition]},
 	{ShipPosition, "Ship position", DecoderPlanned, guides[ShipPosition]},
 	{MarineVoice, "Marine voice", LevelsOnly, guides[MarineVoice]},
 	{Amateur, "Amateur radio", LevelsOnly, guides[Amateur]},

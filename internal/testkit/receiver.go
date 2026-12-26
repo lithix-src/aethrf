@@ -34,6 +34,8 @@ type Receiver struct {
 	Took time.Duration
 	// Deaf means that it cannot listen to broadcasts.
 	Deaf bool
+	// Reads means that it can read the messages of aircraft.
+	Reads bool
 
 	mu     sync.Mutex
 	board  string
@@ -48,10 +50,14 @@ func (r *Receiver) Mode() evidence.Mode { return r.AsMode }
 
 // Classes implements receiver.Receiver.
 func (r *Receiver) Classes() []profile.Class {
-	if r.Deaf {
-		return []profile.Class{profile.SpectrumSweep}
+	out := []profile.Class{profile.SpectrumSweep}
+	if !r.Deaf {
+		out = append(out, profile.BroadcastAudio)
 	}
-	return []profile.Class{profile.SpectrumSweep, profile.BroadcastAudio}
+	if r.Reads {
+		out = append(out, profile.AviationADSB)
+	}
+	return out
 }
 
 // Script replaces the behavior of later calls. Nil restores the healthy default.
@@ -123,6 +129,9 @@ func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.
 
 // Healthy produces a plausible observation. A scan lasts Took.
 func (r *Receiver) Healthy(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
+	if req.Profile.ADSB != nil {
+		return r.read(ctx, req)
+	}
 	if req.Live || req.Profile.Audio != nil {
 		return r.stream(ctx, req)
 	}

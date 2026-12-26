@@ -109,10 +109,13 @@ func (s *Server) estimate(r *http.Request) (any, error) {
 	}
 	var takes time.Duration
 	out := object{}
-	if a := recipe.Audio; a != nil {
+	switch a := recipe.Audio; {
+	case a != nil:
 		takes = time.Duration(a.Seconds)*time.Second + spectrum.Overhead
 		out["audio_bytes"] = a.Seconds * evidence.AudioRateHz * 2
-	} else {
+	case recipe.ADSB != nil:
+		takes = time.Duration(recipe.ADSB.Seconds)*time.Second + spectrum.Overhead
+	default:
 		plan := spectrum.PlanSweep(*recipe.Sweep)
 		takes = plan.Duration
 		out["sweeps"], out["bin_width_hz"], out["bin_count"], out["spectrum_bytes"] = recipe.Sweep.Sweeps, plan.BinWidthHz, plan.Bins, plan.Bins

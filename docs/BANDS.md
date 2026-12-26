@@ -16,7 +16,7 @@ likely one, from the frequency alone. It is not proof of what was received.
 | Television | `tv_broadcast` | When it is there and how strongly, and nothing of its content | Digital television. Its sound needs a TV decoder, which the station does not have. |
 | Aircraft voice | `aircraft_voice` | When it is there and how strongly, and nothing of its content | Calls between people, and not a broadcast to the public. The station never plays them. |
 | Aircraft navigation beacon | `aircraft_navigation` | When it is there and how strongly, and nothing of its content | A beacon for instruments. There is nothing to hear but tones, and the station does not play them. |
-| Aircraft position | `aircraft_position` | Strength only. Reading its messages is planned | Data, with no sound in it. |
+| Aircraft position | `aircraft_position` | Its messages on 1090 MHz: who, where, how high and how fast. On 978 MHz only how strongly | Data, with no sound in it. |
 | Ship position | `ship_position` | Strength only. Reading its messages is planned | Data, with no sound in it. |
 | Marine voice | `marine_voice` | When it is there and how strongly, and nothing of its content | Calls between people, and not a broadcast to the public. The station never plays them. |
 | Amateur radio | `amateur` | When it is there and how strongly, and nothing of its content | Conversations between people, and not a broadcast to the public. The station never plays them. |
@@ -149,7 +149,7 @@ The first two lines need no knowledge of radio. The third is for those who want 
 ### Aircraft position
 
 - **Looks like:** Pulses far shorter than a sweep. A scan catches a few of them by chance, as a peak at 978 or 1090 MHz.
-- **What to do:** Go live: more flicker at the exact frequency means more aircraft. Reading the messages is planned.
+- **What to do:** Open Find, choose “Aircraft positions, 1090 MHz” and read the messages: a list shows which aircraft are near.
 - **Technical:** ADS-B: 1090ES with 1 Mbit/s pulse position modulation in 112-bit frames, and UAT at 978 MHz.
 
 ### Ship position

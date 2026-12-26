@@ -62,6 +62,9 @@ func observationJSON(o journal.Observation) object {
 	if len(o.Recordings) > 0 {
 		out["recordings"] = recordingsJSON(o)
 	}
+	if o.Decoded != nil {
+		out["decoded"] = o.Decoded
+	}
 	if o.Dropouts != nil {
 		out["dropouts"] = *o.Dropouts
 	}
@@ -91,8 +94,10 @@ func (s *Server) observations(r *http.Request) (any, error) {
 		f.Spectrum = true
 	case kind == "audio":
 		f.Audio = true
+	case kind == journal.Aircraft:
+		f.Decoded = kind
 	case p.values.Has("holds"):
-		p.fail("holds must be spectrum or audio")
+		p.fail("holds must be spectrum, audio or aircraft")
 	}
 	page := p.page()
 	if p.err != nil {
@@ -134,6 +139,19 @@ func (s *Server) spectrum(r *http.Request) (any, error) {
 		return nil, err
 	}
 	return spectrumJSON(id, sp), nil
+}
+
+// aircraft lists what was read for one record. Nothing is received for it.
+func (s *Server) aircraft(r *http.Request) (any, error) {
+	if p := query(r); p.err != nil {
+		return nil, p.err
+	}
+	id := r.PathValue("observation_id")
+	found, err := s.journal.DecodedItems(r.Context(), id, journal.Aircraft)
+	if err != nil {
+		return nil, err
+	}
+	return object{"observation_id": id, "aircraft": found}, nil
 }
 
 var jobStates = []string{"queued", "running", "stopping", "succeeded", "failed", "cancelled", "expired", "interrupted", "declined"}

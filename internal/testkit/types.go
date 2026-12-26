@@ -56,6 +56,7 @@ type Record struct {
 	Holds       []string
 	Signals     []Signal
 	Recordings  []Recording
+	Decoded     *Decoded
 	Playback    struct {
 		Available      bool
 		Reason, Detail string
@@ -70,6 +71,31 @@ type Signal struct {
 	AboveDB            float64 `json:"above_noise_db"`
 	Type, Title, Basis string
 	Playable           bool
+}
+
+// Decoded sums up what a decoder read.
+type Decoded struct {
+	Kind      string
+	Messages  int
+	Count     int
+	HeardOnce int `json:"heard_once"`
+}
+
+// Aircraft is what an aircraft said about itself.
+type Aircraft struct {
+	Address     string
+	AddressKind string `json:"address_kind"`
+	Callsign    string
+	Category    string
+	OnGround    *bool `json:"on_ground"`
+	AltitudeFt  *int  `json:"altitude_ft"`
+	Latitude    *float64
+	Longitude   *float64
+	PositionAt  time.Time `json:"position_at"`
+	SpeedKt     *float64  `json:"ground_speed_kt"`
+	Messages    int
+	FirstHeard  time.Time `json:"first_heard_at"`
+	LastHeard   time.Time `json:"last_heard_at"`
 }
 
 // Recording is stored sound.

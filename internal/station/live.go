@@ -13,7 +13,7 @@ import (
 // openSession lets others watch f. A scheduled or commissioned scan of a band is over
 // before anyone could, so it has no session.
 func (s *Station) openSession(f *flight) {
-	if !f.live && f.profile.Audio == nil {
+	if !f.live && f.profile.Audio == nil && f.profile.ADSB == nil {
 		return
 	}
 	o := live.Options{JobID: f.jobID, EndsAt: f.started.Add(f.limit), Open: f.live, Unattended: s.opts.Config.Live.Unattended, Now: s.wall}

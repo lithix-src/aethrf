@@ -1,9 +1,11 @@
 package hackrf
 
 import (
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"math"
+	"math/rand/v2"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -13,6 +15,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/lithix-src/aetherrf/internal/adsb/adsbtest"
 )
 
 const serial = "00000000000000000123456789abcdef"
@@ -148,6 +152,9 @@ func (f fake) listen() int {
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGTERM)
 	const rate = 8_000_000
+	if slices.Contains(os.Args, "-u") {
+		return traffic(stop)
+	}
 	iq, phase := make([]byte, rate/100*2), 0.0 // 10 ms, in which everything turns a whole number of times.
 	for n := range rate / 100 {
 		iq[2*n], iq[2*n+1] = byte(int8(60*math.Cos(phase))), byte(int8(60*math.Sin(phase)))
@@ -167,6 +174,25 @@ func (f fake) listen() int {
 		select {
 		case <-stop:
 			fmt.Fprintln(os.Stderr, "Lost samples: 2 times")
+			return 0
+		default:
+			_, _ = os.Stdout.Write(iq)
+		}
+	}
+}
+
+// traffic behaves like aetherrf-rx near two aircraft that send 500 messages a second each.
+func traffic(stop <-chan os.Signal) int {
+	var sent [][]byte
+	for _, m := range []string{"8D4840D6202CC371C32CE0576098", "8D485020994409940838175B284F"} {
+		raw, _ := hex.DecodeString(m)
+		sent = append(sent, raw)
+	}
+	iq := adsbtest.IQ(slices.Repeat(sent, 5), 50, 2, rand.New(rand.NewPCG(1, 2)))
+	for {
+		select {
+		case <-stop:
+			fmt.Fprintln(os.Stderr, "Lost samples: 0 times")
 			return 0
 		default:
 			_, _ = os.Stdout.Write(iq)

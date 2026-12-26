@@ -65,7 +65,7 @@ func tune(n int) int16 {
 }
 
 // stream makes a spectrum every frame, and calls also with each. It ends when it is told to,
-// or for a timed recording when that is long enough.
+// or for a timed observation when that is long enough.
 func (r *Receiver) stream(ctx context.Context, req receiver.Request, startHz int64, width float64, bins int, also func()) (evidence.Evidence, error) {
 	start, gains := r.now(), req.Profile.Gains()
 	noise := rand.New(rand.NewPCG(uint64(start.UnixNano()), 0))
@@ -97,8 +97,15 @@ func (r *Receiver) stream(ctx context.Context, req receiver.Request, startHz int
 			also()
 		}
 		n++
-		if a := req.Profile.Audio; a != nil && !req.Live {
-			done = time.Duration(n)*frame >= time.Duration(a.Seconds)*time.Second
+		seconds := 0
+		switch p := req.Profile; {
+		case p.Audio != nil:
+			seconds = p.Audio.Seconds
+		case p.ADSB != nil:
+			seconds = p.ADSB.Seconds
+		}
+		if seconds > 0 && !req.Live {
+			done = time.Duration(n)*frame >= time.Duration(seconds)*time.Second
 		}
 	}
 	summary, packed := all.Pack()

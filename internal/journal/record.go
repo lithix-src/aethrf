@@ -163,16 +163,22 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 	if e.Spectrum != nil {
 		spectrum = "available"
 	}
+	var kind, messages, count, once any
+	if d := e.Decoded; d != nil {
+		kind, messages, count, once = Aircraft, d.Messages, len(d.Aircraft), d.HeardOnce
+	}
 	g := e.AppliedGains
 	return j.write(ctx, now, func(w writer) error {
 		var seq int64
 		err := w.tx.QueryRowContext(ctx, `INSERT INTO observations (id, job_id, duty_id, station_id, hardware_serial, mode, profile_id, profile_json,
 				lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, config_source, started_at, ended_at, recorded_at,
-				peak_db, peak_hz, median_db, spectrum_state, capture, averaged_sweeps, dropouts)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING seq`,
+				peak_db, peak_hz, median_db, spectrum_state, capture, averaged_sweeps, dropouts,
+				decoded_kind, decoded_messages, decoded_count, decoded_once)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING seq`,
 			id, jobID, null(dutyID), stationID, e.HardwareSerial, e.Mode, p.ID, string(snapshot),
 			g.LNAGainDB, g.VGAGainDB, g.AmpEnabled, g.BiasTeeEnabled, src, start, end, w.now,
-			peakDB, peakHz, medianDB, spectrum, cmp.Or(e.Capture, evidence.Scan), sweeps, e.Dropouts).Scan(&seq)
+			peakDB, peakHz, medianDB, spectrum, cmp.Or(e.Capture, evidence.Scan), sweeps, e.Dropouts,
+			kind, messages, count, once).Scan(&seq)
 		if err != nil {
 			return err
 		}
@@ -183,6 +189,11 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 				return err
 			}
 			if err := w.signals(seq, *s, Averaged(p, e.Sweeps)); err != nil {
+				return err
+			}
+		}
+		if d := e.Decoded; d != nil {
+			if err := w.decoded(seq, *d); err != nil {
 				return err
 			}
 		}

@@ -260,7 +260,7 @@ func (s *Station) launch(ctx context.Context, now time.Time, f *flight) {
 		})
 	}}
 	if f.session != nil {
-		req.Stream = f.session
+		req.Stream, req.Decoded = f.session, f.session.Decoded
 	}
 	go func() {
 		defer cancel()

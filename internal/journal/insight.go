@@ -85,14 +85,17 @@ func (r *Reader) LastRun(ctx context.Context, p profile.Profile) (time.Duration,
 	var ms int64
 	var s profile.Sweep
 	seconds := 0
-	if p.Sweep != nil {
+	switch {
+	case p.Sweep != nil:
 		s = *p.Sweep
-	} else {
+	case p.Audio != nil:
 		seconds = p.Audio.Seconds
+	case p.ADSB != nil:
+		seconds = p.ADSB.Seconds
 	}
 	err := r.db.QueryRowContext(ctx, `SELECT j.ended_at - j.started_at FROM
 			(SELECT * FROM observations WHERE profile_id = ? AND capture = 'scan' ORDER BY started_at DESC LIMIT ?) o JOIN jobs j ON j.id = o.job_id
-		WHERE COALESCE(json_extract(profile_json, '$.broadcast_audio.seconds'), 0) = ?
+		WHERE COALESCE(json_extract(profile_json, '$.broadcast_audio.seconds'), json_extract(profile_json, '$.aviation_adsb.seconds'), 0) = ?
 			AND COALESCE(json_extract(profile_json, '$.spectrum_sweep.start_hz'), 0) = ? AND COALESCE(json_extract(profile_json, '$.spectrum_sweep.stop_hz'), 0) = ?
 			AND COALESCE(json_extract(profile_json, '$.spectrum_sweep.bin_width_hz'), 0) = ? AND COALESCE(json_extract(profile_json, '$.spectrum_sweep.sweeps'), 0) = ?
 		ORDER BY o.started_at DESC LIMIT 1`,
