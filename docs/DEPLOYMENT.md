@@ -129,7 +129,25 @@ task station:backup          # copies it to backups/, with a short pause in obse
 
 The pause appears in the timeline as `station_offline`, like any other.
 
+### Restore a backup
+
+This replaces everything recorded since that backup, logins included. If you may want that later,
+back it up too. The second line removes what a crash can leave of the journal that you replace.
+The station has to exist, so run `task up` first if you removed it.
+
+```sh
+docker compose stop station
+docker compose run --rm --no-deps --entrypoint sh station -c 'rm -f /var/lib/aetherrf/*/journal.db-*'
+docker compose cp backups/20261226-120000/. station:/var/lib/aetherrf    # the backup you want
+git switch --detach v0.1.0-beta.2    # only to go back to an older version: the one that made the backup
+task up
+```
+
+`task status` should then say `journal.state: ok`.
+
 ## Upgrade
+
+Read “Upgrading” in the [changelog](../CHANGELOG.md) first. Then:
 
 ```sh
 task station:backup
@@ -137,11 +155,10 @@ git switch main && git pull --ff-only
 task up
 ```
 
-Read “Upgrading” in the [changelog](../CHANGELOG.md) first. To run a certain version instead of
-the newest, see [Releases](RELEASES.md#run-a-certain-version).
-
-The journal is upgraded when the station starts. An older version refuses to open an
-upgraded journal, so keep the backup until you are happy.
+This runs the newest state of `main`. To run a released version instead, see
+[Releases](RELEASES.md#run-a-certain-version). The journal is upgraded when the station starts. An
+older version refuses to open an upgraded journal, so keep the backup until you are happy. To go
+back, [restore it](#restore-a-backup).
 
 ## Without Docker
 
@@ -156,4 +173,22 @@ sudo install -m 644 deploy/aetherrf.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now aetherrf
 ```
 
-This way the host does need the HackRF tools and udev rule: `sudo apt install hackrf`.
+This way the host does need the HackRF tools and udev rule: `sudo apt install hackrf`. Edit
+`/etc/aetherrf/aetherrf.yaml`, then:
+
+```sh
+aetherrf check-config --config /etc/aetherrf/aetherrf.yaml
+sudo systemctl restart aetherrf
+sudo aetherrf status         # receiver.state should become "ok"
+sudo aetherrf sign-in        # the link to the web page, once the port is open
+```
+
+**To open the port** with `network.listen`, also allow it in the service, which blocks every network
+connection otherwise. Run `sudo systemctl edit aetherrf`, add these lines, and restart it:
+
+```ini
+[Service]
+RestrictAddressFamilies=AF_INET AF_INET6
+```
+
+This setup has not been tried on a real machine yet.

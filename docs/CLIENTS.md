@@ -21,8 +21,10 @@ The owner's socket always works.
 
 On the station's host. The secret is printed once.
 
+<!-- login, sets BROKER_SECRET -->
 ```sh
 task access:enroll -- --name my-agents --kind broker --level operate
+export BROKER_SECRET=...     # the secret it printed
 ```
 
 Without Docker, the same options go to `aetherrf enroll`.
@@ -49,6 +51,18 @@ Instead of a level you can pick single scopes with `--scopes`:
 | `audit` | See everything everyone did, plus settings and clients. No secrets |
 | `manage` | Change standing duties, custom recipes, retention, hardware defaults, the expected HackRF, the antenna and the page's settings. Give it only to a system you trust to run the station: it can delete old evidence by shortening retention |
 
+For a program of your own that scans, listens and goes live, which the samples in steps 4 to 6 do:
+
+<!-- login, sets TOKEN -->
+```sh
+task access:enroll -- --name my-program --kind standalone --scopes observe,submit,cancel,live --profiles fm_baseline,listen
+export AETHERRF=http://127.0.0.1:8437
+export TOKEN=...             # the secret it printed
+```
+
+Give either `--level` or `--scopes`, not both. `live` is in no level, so a login that goes live needs
+`--scopes`. To change a login, revoke it and enroll it again.
+
 `audit` and `manage` cannot be passed on in a grant. To let a trusted agent system run the
 station for you:
 
@@ -60,11 +74,6 @@ The web page does the same under Settings, Access & agents. `task access:list` s
 with its grants and its work.
 
 ## 3. Mint a grant (brokers only)
-
-```sh
-export AETHERRF=http://127.0.0.1:8437
-export BROKER_SECRET=...     # printed when you enrolled it
-```
 
 <!-- sample, prints "token" -->
 ```sh
@@ -79,6 +88,8 @@ Give the `token` to the agent. When the run ends, revoke it:
 
 ## 4. Request an observation
 
+`TOKEN` is the secret of the program from step 2, or the `token` of a grant.
+
 <!-- sample, prints "job_" -->
 ```sh
 curl -s $AETHERRF/v1/jobs \
@@ -91,7 +102,7 @@ The answer is `202` with a job. Follow it with `GET /v1/jobs/{id}`, or read
 
 Rules for a well-behaved client:
 
-1. Make one key per intention, and store it before you send the request.
+1. Make one key per intention, of 8 to 128 characters, and store it before you send the request.
 2. No reply? Send the same request with the same key. It never scans twice.
 3. Branch on `code`, never on `detail`.
 

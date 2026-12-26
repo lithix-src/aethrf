@@ -31,10 +31,14 @@ answers on this computer only. For an agent elsewhere, use
 
 ## 2. Give the agent a login
 
-Start with `read`. You can enroll it again with more later.
+Choose the lowest level that its task needs. For [step 4](#4-work-through-a-task) that is `operate`,
+because it requests scans:
 
+<!-- login, sets TOKEN -->
 ```sh
-task access:enroll -- --name my-agent --kind standalone --level operate
+task access:enroll -- --name my-agent --kind standalone --level operate --profiles fm_baseline,finder
+export AETHERRF=http://127.0.0.1:8437
+export TOKEN=...      # the secret it printed
 ```
 
 | Level | The agent can |
@@ -44,18 +48,20 @@ task access:enroll -- --name my-agent --kind standalone --level operate
 | `manage` | Also change schedules, recipes and retention, and see what everyone did |
 | `full` | Also change gains for one scan |
 
-The secret is printed once. For the demo, use the page: Settings, Access & agents. If one
-system runs many agents, enroll that system as a `broker` and see [step 6](#6-run-many-agents).
+`--profiles` names the recipes that it may scan with, and `finder` all of the finder's. Without it, a
+level covers every recipe of the station but not the finder's. For an agent that only reads, use
+`--level read` and leave `--profiles` out.
+
+- The secret is printed once. To change what a login may do, revoke it (`task access:revoke -- cli_…`)
+  and enroll it again: a name can have only one active login.
+- For the demo, use its page instead: Settings, Access & agents. Its address is
+  `http://127.0.0.1:8438`.
+- If one system runs many agents, enroll that system as a `broker`: see [step 6](#6-run-many-agents).
 
 ## 3. Connect the client
 
 The client sends the secret as a header. Keep it in an environment variable, and out of files
-that you share.
-
-```sh
-export AETHERRF=http://127.0.0.1:8437
-export TOKEN=...      # the secret from step 2
-```
+that you share. The samples use `AETHERRF` and `TOKEN` from step 2.
 
 **Claude Code** (tried with version 2.1.358):
 
@@ -140,8 +146,8 @@ Reading never uses the radio and costs no scan.
 tool aetherrf_read_observations '{"profile_id":"fm_baseline","limit":1}'
 ```
 
-**Is it too old? See what a new scan costs**, then ask for one. Choose the key yourself, one
-per intention, and note it down before you call:
+**Is it too old? See what a new scan costs**, then ask for one. Choose the key yourself, 8 to 128
+characters and one per intention, and note it down before you call:
 
 <!-- sample, prints "job_" -->
 ```sh
@@ -245,8 +251,10 @@ HTTP `401` means that your access has ended. Do not retry.
 For a system that starts agents: enroll it once as a broker, and give each run a grant of its
 own. Mycelis with Soma is one example, and nothing here is special to it.
 
+<!-- login, sets BROKER_SECRET -->
 ```sh
 task access:enroll -- --name my-agents --kind broker --level operate
+export BROKER_SECRET=...     # the secret it printed
 ```
 
 **When a run starts**, mint a grant with only what this task needs. Minting is an API call and
@@ -289,8 +297,10 @@ A broker reads with its own login. It cannot submit scans itself.
 
 Only for a system that you trust to delete evidence: shorter retention does that.
 
+<!-- login, sets MANAGER_SECRET -->
 ```sh
 task access:enroll -- --name soma --kind broker --level full
+export MANAGER_SECRET=...    # the secret it printed
 ```
 
 It then has ten more tools, such as setting a duty. They act for the system itself. Its
@@ -315,7 +325,8 @@ with you. To end everything a client holds: `task access:revoke -- cli_…`.
 | Connection refused | The port is closed: [open it](../CLIENTS.md#1-open-the-port) |
 | `401` | The secret is wrong, revoked or expired. Check that the variable is set where the client runs |
 | `403` | The request came from a web page. Those cannot use MCP |
-| A tool is missing | The login's scopes do not include it. The [list](../specs/MCP.md#tools) says which one it needs |
+| A tool is missing | The login's scopes do not include it. The [list](../specs/MCP.md#tools) says which one it needs. [Enroll it again](#2-give-the-agent-a-login) with that |
+| `forbidden` for a recipe | It is not among the login's `--profiles`. [Enroll it again](#2-give-the-agent-a-login) with it |
 | `rate_limited` | More than 120 calls a minute. Wait with `wait_seconds` |
 
 ## What is not built
