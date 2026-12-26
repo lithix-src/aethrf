@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/finder"
 )
 
@@ -204,6 +205,9 @@ func profiles(c *call) (object, error) {
 				FrequencyHz int64 `json:"frequency_hz"`
 				Seconds     int   `json:"seconds"`
 			} `json:"broadcast_audio"`
+			ADSB *struct {
+				Seconds int `json:"seconds"`
+			} `json:"aviation_adsb"`
 		} `json:"profiles"`
 	}
 	if err := c.get("/v1/profiles", nil, &found); err != nil {
@@ -235,6 +239,9 @@ func profiles(c *call) (object, error) {
 		}
 		if a := p.Audio; a != nil {
 			o["frequency_hz"], o["seconds"] = a.FrequencyHz, a.Seconds
+		}
+		if d := p.ADSB; d != nil {
+			o["frequency_hz"], o["seconds"] = bands.AircraftMessagesHz, d.Seconds
 		}
 		items = append(items, o)
 	}

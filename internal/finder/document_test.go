@@ -39,7 +39,11 @@ func write() string {
 		line("| --- | --- | --- | --- | --- |")
 		for _, e := range Entries {
 			if e.Group == g.ID {
-				line("| %s | `%s` | %s to %s | %s | %s |", e.Title, e.ID, megahertz(e.FromHz), megahertz(e.ToHz), views[e.View()], eases[e.Ease])
+				view := views[e.View()]
+				if p, ok := e.Decoder(); ok {
+					view = "Messages, with `" + p.ID + "`. Or the spectrum"
+				}
+				line("| %s | `%s` | %s to %s | %s | %s |", e.Title, e.ID, megahertz(e.FromHz), megahertz(e.ToHz), view, eases[e.Ease])
 			}
 		}
 		for _, e := range Entries {

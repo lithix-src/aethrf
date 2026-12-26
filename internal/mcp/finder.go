@@ -29,6 +29,9 @@ type kind struct {
 	Recipe    struct {
 		ID string `json:"id"`
 	} `json:"recipe"`
+	Decoder *struct {
+		ID string `json:"id"`
+	} `json:"decoder"`
 }
 
 // mayScan reports whether the caller may request a scan with a profile.
@@ -42,6 +45,9 @@ func (c *call) showKind(k kind, whole bool) object {
 		"antenna": k.Antenna, "view": k.View, "reception": k.Reception, "profile_id": k.Recipe.ID, "usable": c.mayScan(k.Recipe.ID),
 	}
 	set(o, "signal_type", k.Type)
+	if k.Decoder != nil {
+		o["decoder_profile_id"], o["decoder_usable"] = k.Decoder.ID, c.mayScan(k.Decoder.ID)
+	}
 	if whole {
 		o["about"], o["look"], o["when"], o["needs"], o["output"] = k.About, k.Look, k.When, k.Needs, k.Output
 	}
@@ -100,6 +106,9 @@ func (c *call) afterFinding(kept []kind, one bool, check object) {
 			c.suggest("aetherrf_read_observations", object{"observation_id": id}, "Read the evidence for “"+first.Title+"”.")
 		}
 		if one {
+			if first.Decoder != nil && c.mayScan(first.Decoder.ID) {
+				c.suggest("aetherrf_submit_scan", newScan(first.Decoder.ID), "Read the messages once, if the records are too old for the question.")
+			}
 			if c.mayScan(first.Recipe.ID) {
 				c.suggest("aetherrf_submit_scan", newScan(first.Recipe.ID), "Look at this range once, if the records are too old for the question.")
 			}

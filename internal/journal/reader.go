@@ -79,6 +79,7 @@ type Observation struct {
 	Examined   bool
 	Signals    []signals.Signal
 	Recordings []Recording
+	Decoded    *Decoded // Nil unless it was made to read messages.
 }
 
 // ObservationFilter narrows a list. Zero values do not filter. An observation is in
@@ -91,25 +92,34 @@ type ObservationFilter struct {
 	SignalHz *[2]int64
 	// Spectrum and Audio keep what still holds one.
 	Spectrum, Audio bool
+	// Decoded keeps what holds something that was read, of this kind.
+	Decoded string
 }
 
 const observationColumns = `seq, id, job_id, COALESCE(duty_id, ''), station_id, hardware_serial, mode, profile_json,
 	lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, config_source, started_at, ended_at, recorded_at,
-	peak_db, peak_hz, median_db, spectrum_state, capture, COALESCE(averaged_sweeps, 0), dropouts, examined`
+	peak_db, peak_hz, median_db, spectrum_state, capture, COALESCE(averaged_sweeps, 0), dropouts, examined,
+	decoded_kind, COALESCE(decoded_messages, 0), COALESCE(decoded_count, 0), COALESCE(decoded_once, 0)`
 
 func scanObservation(row interface{ Scan(...any) error }) (Observation, error) {
 	var o Observation
 	var profileJSON string
 	var peakDB, medianDB sql.NullFloat64
 	var peakHz sql.NullInt64
+	var kind sql.NullString
+	var read Decoded
 	err := row.Scan(&o.Position.Seq, &o.ID, &o.JobID, &o.DutyID, &o.StationID, &o.HardwareSerial, &o.Mode, &profileJSON,
 		&o.Gains.LNAGainDB, &o.Gains.VGAGainDB, &o.Gains.AmpEnabled, &o.Gains.BiasTeeEnabled, &o.ConfigSource,
 		&o.StartedAt, &o.EndedAt, &o.RecordedAt, &peakDB, &peakHz, &medianDB, &o.SpectrumState,
-		&o.Capture, &o.Sweeps, &o.Dropouts, &o.Examined)
+		&o.Capture, &o.Sweeps, &o.Dropouts, &o.Examined,
+		&kind, &read.Messages, &read.Count, &read.HeardOnce)
 	o.Position.Time = o.StartedAt
 	o.Profile = json.RawMessage(profileJSON)
 	if peakDB.Valid {
 		o.Summary = &evidence.Summary{PeakDB: peakDB.Float64, PeakHz: peakHz.Int64, MedianDB: medianDB.Float64}
+	}
+	if kind.Valid {
+		read.Kind, o.Decoded = kind.String, &read
 	}
 	return o, err
 }
@@ -157,6 +167,9 @@ func (f ObservationFilter) where(p Page) where {
 	}
 	if f.Audio {
 		w.add("EXISTS (SELECT 1 FROM recordings WHERE observation_id = observations.id AND state = 'available')")
+	}
+	if f.Decoded != "" {
+		w.add("decoded_kind = ? AND decoded_count > 0", f.Decoded)
 	}
 	if p.Before != nil {
 		w.add("(started_at, seq) < (?, ?)", p.Before.Time, p.Before.Seq)

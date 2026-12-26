@@ -25,6 +25,12 @@ const (
 	vgaStepDB     = 2
 )
 
+// Limits for aviation_adsb.
+const (
+	minDecodeSeconds = 5
+	maxDecodeSeconds = 300
+)
+
 // Limits for broadcast_audio.
 const (
 	minAudioSeconds = 5
@@ -60,15 +66,31 @@ func (p Profile) Validate() error {
 		} else {
 			errs = append(errs, p.Audio.validate(p.MaxDuration)...)
 		}
-	case NarrowbandIQ, MaritimeAIS, ISMSensors, AviationADSB:
+	case AviationADSB:
+		if p.ADSB == nil {
+			errs = append(errs, errors.New("aviation_adsb parameters are missing"))
+		} else {
+			errs = append(errs, p.ADSB.validate(p.MaxDuration)...)
+		}
+	case NarrowbandIQ, MaritimeAIS, ISMSensors:
 		errs = append(errs, fmt.Errorf("class %s has no adapter in this version", p.Class))
 	default:
 		errs = append(errs, fmt.Errorf("unknown class %q", p.Class))
 	}
-	if p.Sweep != nil && p.Class != SpectrumSweep || p.Audio != nil && p.Class != BroadcastAudio {
+	if p.Sweep != nil && p.Class != SpectrumSweep || p.Audio != nil && p.Class != BroadcastAudio || p.ADSB != nil && p.Class != AviationADSB {
 		errs = append(errs, fmt.Errorf("class %s has parameters of another class", p.Class))
 	}
 	return errors.Join(errs...)
+}
+
+func (d Decode) validate(limit time.Duration) []error {
+	var errs []error
+	if d.Seconds < minDecodeSeconds || d.Seconds > maxDecodeSeconds {
+		errs = append(errs, fmt.Errorf("seconds %d is outside %d to %d", d.Seconds, minDecodeSeconds, maxDecodeSeconds))
+	} else if need := time.Duration(d.Seconds)*time.Second + TuningTime; limit < need {
+		errs = append(errs, fmt.Errorf("max_duration %v is too short to receive for %d seconds; it must be at least %v", limit, d.Seconds, need))
+	}
+	return append(errs, d.Gains.Validate()...)
 }
 
 func (a Audio) validate(limit time.Duration) []error {

@@ -9,12 +9,14 @@ import (
 	"sync"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/adsb"
 	"github.com/lithix-src/aetherrf/internal/demod"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 )
 
-// listenTool passes samples of a public broadcast on. Its source is in tools/aetherrf-rx.
+// listenTool passes samples of a public broadcast or of aircraft messages on. Its source is
+// in tools/aetherrf-rx.
 const listenTool = "aetherrf-rx"
 
 // stalledAfter is how long a program without an end may print nothing. A scan needs no such
@@ -81,11 +83,53 @@ func (a *Adapter) sweepOn(ctx context.Context, path, serial string, req receiver
 // settle is how much of the start is thrown away, while the receiver settles.
 const settle = 100 * time.Millisecond
 
+// sink makes something of samples as they come. It keeps none of them.
+type sink interface {
+	io.Writer
+	// Seconds is how much it has taken.
+	Seconds() float64
+	Flush()
+	Spectrum() (*evidence.Summary, *evidence.Spectrum)
+}
+
 // listen turns the samples around one station into sound. Nothing but the sound and the
 // spectrum leaves this function.
 func (a *Adapter) listen(ctx context.Context, path, serial string, req receiver.Request) (evidence.Evidence, error) {
 	s := *req.Profile.Audio
-	d := demod.New(s.FrequencyHz, req.Stream)
+	return tuned(ctx, path, serial, req, demod.CenterHz(s.FrequencyHz), s.Seconds, demod.New(s.FrequencyHz, req.Stream))
+}
+
+// reader calls tell once a second with what a decoder read lately.
+type reader struct {
+	*adsb.Decoder
+	tell func(evidence.Decoded)
+	told float64
+}
+
+func (r *reader) Write(b []byte) (int, error) {
+	n, err := r.Decoder.Write(b)
+	if at := r.Seconds(); r.tell != nil && at >= r.told+1 {
+		r.told = at
+		r.tell(r.Recent(time.Now()))
+	}
+	return n, err
+}
+
+// read turns the samples around 1090 MHz into what aircraft say about themselves.
+func (a *Adapter) read(ctx context.Context, path, serial string, req receiver.Request) (evidence.Evidence, error) {
+	d := &reader{Decoder: adsb.New(time.Now, req.Stream.Spectrum), tell: req.Decoded}
+	// The program opens this frequency only for a caller that names the use.
+	e, err := tuned(ctx, path, serial, req, adsb.CenterHz(), req.Profile.ADSB.Seconds, d, "-u", "adsb")
+	if err == nil {
+		read := d.Decoded()
+		e.Decoded = &read
+	}
+	return e, err
+}
+
+// tuned receives around one frequency for some seconds, or until it is told to finish.
+func tuned(ctx context.Context, path, serial string, req receiver.Request, centerHz int64, seconds int, d sink, use ...string) (evidence.Evidence, error) {
+	gains := req.Profile.Gains()
 	var began, ended time.Time
 	heard, full := make(chan struct{}), make(chan struct{})
 	finish := req.Finish
@@ -102,15 +146,15 @@ func (a *Adapter) listen(ctx context.Context, path, serial string, req receiver.
 		buf := make([]byte, 256<<10)
 		for {
 			n, err := from.Read(buf)
-			// What comes after the end of a timed recording is not part of it.
-			if req.Live || d.Seconds() < float64(s.Seconds) {
+			// What comes after the end of a timed observation is not part of it.
+			if req.Live || d.Seconds() < float64(seconds) {
 				_, _ = d.Write(buf[:n])
 				ended = time.Now()
 			}
 			if d.Seconds() >= 0.2 {
 				enough() // There was a spectrum by then.
 			}
-			if !req.Live && d.Seconds() >= float64(s.Seconds) {
+			if !req.Live && d.Seconds() >= float64(seconds) {
 				done()
 			}
 			if errors.Is(err, io.EOF) {
@@ -121,9 +165,9 @@ func (a *Adapter) listen(ctx context.Context, path, serial string, req receiver.
 			}
 		}
 	}
-	out, err := endless(ctx, finish, heard, path, read, append(gainArgs(serial, s.Gains),
-		"-f", strconv.FormatInt(demod.CenterHz(s.FrequencyHz), 10),
-		"-s", strconv.Itoa(demod.RateHz), "-b", strconv.Itoa(demod.FilterHz))...)
+	out, err := endless(ctx, finish, heard, path, read, append(append(gainArgs(serial, gains),
+		"-f", strconv.FormatInt(centerHz, 10),
+		"-s", strconv.Itoa(demod.RateHz), "-b", strconv.Itoa(demod.FilterHz)), use...)...)
 	if err != nil {
 		if !began.IsZero() {
 			err = &startedError{err}
@@ -132,7 +176,7 @@ func (a *Adapter) listen(ctx context.Context, path, serial string, req receiver.
 	}
 	summary, packed := d.Spectrum()
 	return evidence.Evidence{
-		Mode: evidence.ModeHackRF, HardwareSerial: serial, AppliedGains: s.Gains, Dropouts: out.lost(),
+		Mode: evidence.ModeHackRF, HardwareSerial: serial, AppliedGains: gains, Dropouts: out.lost(),
 		StartedAt: began, EndedAt: ended, Summary: summary, Spectrum: packed,
 	}, nil
 }

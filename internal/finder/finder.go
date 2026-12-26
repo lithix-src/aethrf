@@ -77,6 +77,22 @@ func (e Entry) Recipe() profile.Profile {
 	return sweep(prefix+e.ID, e.Title, e.FromHz/mhz, (e.ToHz+mhz-1)/mhz, e.BinWidthHz, e.Sweeps)
 }
 
+// aircraftMessages is the entry whose messages the station can read.
+const aircraftMessages = "aircraft-positions"
+
+// Decoder returns the recipe that reads the messages of an entry, if there is one. The
+// station still needs a receiver that can run it.
+func (e Entry) Decoder() (profile.Profile, bool) {
+	if e.ID != aircraftMessages {
+		return profile.Profile{}, false
+	}
+	return profile.Profile{
+		ID: prefix + "aircraft-messages", Title: "Aircraft messages, 1090 MHz", Class: profile.AviationADSB, MaxDuration: 2 * time.Minute,
+		// Far aircraft are weak, and nothing else is strong here. The amplifier stays off.
+		ADSB: &profile.Decode{Seconds: 30, Gains: profile.Gains{LNAGainDB: 40, VGAGainDB: 40}},
+	}, true
+}
+
 func sweep(id, title string, startMHz, stopMHz, binHz int64, sweeps int) profile.Profile {
 	return profile.Profile{
 		ID: id, Title: title, Class: profile.SpectrumSweep, MaxDuration: 2 * time.Minute,
@@ -91,6 +107,9 @@ var recipes = func() []profile.Profile {
 	out := []profile.Profile{sweep(Check, "Reception check", 1, 6000, 100*kHz, 20)}
 	for _, e := range Entries {
 		out = append(out, e.Recipe())
+		if p, ok := e.Decoder(); ok {
+			out = append(out, p)
+		}
 	}
 	return out
 }()
@@ -115,19 +134,22 @@ func (e Entry) View() string {
 	switch output(e.Type) {
 	case bands.Audio:
 		return "player"
-	case bands.DecoderPlanned:
+	case bands.Messages, bands.DecoderPlanned:
 		return "messages"
 	}
 	return "spectrum"
 }
 
-// Output says what this version of the station can show.
-func (e Entry) Output() string {
+// Output says what the station can show. reads is true if it has a decoder for the entry.
+func (e Entry) Output(reads bool) string {
+	if reads {
+		return "The station can read the messages, once or live: which aircraft are near, and what they say about themselves. A message that was damaged on the way is not repaired or guessed."
+	}
 	switch output(e.Type) {
 	case bands.Audio:
 		return "The station can play it, live and recorded."
-	case bands.DecoderPlanned:
-		return "Its messages cannot be read yet, because this version has no decoder for them. You see the spectrum: when something was sent, and how strongly."
+	case bands.Messages, bands.DecoderPlanned:
+		return "Its messages cannot be read, because this station has no decoder for them. You see the spectrum: when something was sent, and how strongly."
 	}
 	return "You see the spectrum: when it is there, and how strongly. The station does not decode or play it."
 }

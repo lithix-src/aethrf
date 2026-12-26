@@ -24,19 +24,25 @@ const (
 
 type entry struct {
 	finder.Entry
-	source string
-	recipe listedProfile
+	source  string
+	recipe  listedProfile
+	decoder *listedProfile // Nil if this station cannot read its messages.
 }
 
 func (s *Server) entries() []entry {
-	out := []entry{}
+	out, can := []entry{}, s.source.Live().Classes
 	for _, e := range finder.Entries {
-		out = append(out, entry{e, "built_in", listed(e.Recipe(), "built_in")})
+		one := entry{e, "built_in", listed(e.Recipe(), "built_in"), nil}
+		if p, ok := e.Decoder(); ok && slices.Contains(can, p.Class) {
+			d := listed(p, "built_in")
+			one.decoder = &d
+		}
+		out = append(out, one)
 	}
 	for _, p := range s.allProfiles() {
 		recipe, _ := s.profile(p.ID)
 		if e, ok := finder.Mine(recipe); ok {
-			out = append(out, entry{e, "own", p})
+			out = append(out, entry{e, "own", p, nil})
 		}
 	}
 	return out
@@ -78,9 +84,10 @@ func (s *Server) finder(r *http.Request) (any, error) {
 		out := object{
 			"id": e.ID, "source": e.source, "title": e.Title, "group": e.Group, "from_hz": e.FromHz, "to_hz": e.ToHz,
 			"about": e.About, "look": e.Look, "when": e.When, "needs": e.Needs, "ease": e.Ease, "rank": rank,
-			"antenna": antenna.Fit(e.Entry), "view": e.View(), "output": e.Output(), "reception": reception, "recipe": e.recipe,
+			"antenna": antenna.Fit(e.Entry), "view": e.View(), "output": e.Output(e.decoder != nil), "reception": reception, "recipe": e.recipe,
 		}
 		set(out, "signal_type", e.Type)
+		set(out, "decoder", e.decoder)
 		items = append(items, found{slices.Index(finder.Ranks, rank), out})
 	}
 	slices.SortStableFunc(items, func(a, b found) int { return a.rank - b.rank })
@@ -107,25 +114,38 @@ func (s *Server) reception(ctx context.Context, e finder.Entry, a journal.Antenn
 	if err != nil {
 		return nil, false, err
 	}
+	// Reading its messages is a look too, and the surest one.
+	var newest, read journal.Reading
+	if _, ok := e.Decoder(); ok {
+		if newest, read, err = s.journal.Readings(ctx, journal.Aircraft, since); err != nil {
+			return nil, false, err
+		}
+	}
 	out = object{}
-	if looked = max(looked, heard.At); looked != 0 {
+	if looked = max(looked, heard.At, newest.At); looked != 0 {
 		out["looked_at"] = journal.Stamp(looked)
 	}
 	switch {
 	case looked == 0:
 		out["state"], out["detail"] = "not_checked", "Nobody has looked at this range with this antenna in the last 7 days."
 		return out, false, nil
-	case heard.N == 0:
+	case heard.N == 0 && read.Count == 0:
 		out["state"], out["detail"] = "nothing", e.Silence(a.Antenna)
 		return out, false, nil
 	}
-	out["heard_at"], out["observation_id"], out["signals"] = journal.Stamp(heard.At), heard.ObservationID, heard.N
-	out["strongest_hz"], out["above_db"] = heard.StrongestHz, heard.AboveDB
-	if heard.At >= looked && now-heard.At <= activeFor.Milliseconds() {
-		out["state"], out["detail"] = "active", "Signals stood out in this range in the newest look at it."
+	at, id, what := heard.At, heard.ObservationID, "Signals stood out in this range"
+	if read.Count > 0 && read.At >= heard.At {
+		at, id, what = read.At, read.ObservationID, fmt.Sprintf("Messages of %d aircraft were read", read.Count)
+	}
+	out["heard_at"], out["observation_id"] = journal.Stamp(at), id
+	if id == heard.ObservationID {
+		out["signals"], out["strongest_hz"], out["above_db"] = heard.N, heard.StrongestHz, heard.AboveDB
+	}
+	if at >= looked && now-at <= activeFor.Milliseconds() {
+		out["state"], out["detail"] = "active", what+" in the newest look at it."
 		return out, true, nil
 	}
-	out["state"], out["detail"] = "earlier", "Signals stood out in an earlier look. Look again to see whether they are there now."
+	out["state"], out["detail"] = "earlier", what+" in an earlier look. Look again to see whether they are there now."
 	return out, false, nil
 }
 

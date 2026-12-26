@@ -1,7 +1,7 @@
-// Package hackrf observes with a HackRF One by running hackrf_sweep, and listens by running
-// aetherrf-rx. It never transmits: apart from these, the only program it can start is
-// hackrf_info. None of them can transmit, and their arguments are built here from checked
-// numbers.
+// Package hackrf observes with a HackRF One by running hackrf_sweep, and listens or reads
+// messages by running aetherrf-rx. It never transmits: apart from these, the only program it
+// can start is hackrf_info. None of them can transmit, and their arguments are built here
+// from checked numbers.
 package hackrf
 
 import (
@@ -38,9 +38,9 @@ type Adapter struct {
 func New(o Options) *Adapter {
 	o.Root = cmp.Or(o.Root, "/")
 	a := &Adapter{opts: o, classes: []profile.Class{profile.SpectrumSweep}}
-	// Without its program the station still scans, and says that it cannot listen.
+	// Without its program the station still scans, and says what it cannot do.
 	if _, err := a.tool(listenTool); err == nil {
-		a.classes = append(a.classes, profile.BroadcastAudio)
+		a.classes = append(a.classes, profile.BroadcastAudio, profile.AviationADSB)
 	}
 	return a
 }
@@ -74,10 +74,10 @@ func (a *Adapter) tool(name string) (string, error) {
 func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
 	name := "hackrf_sweep"
 	switch {
-	case req.Profile.Audio != nil:
+	case req.Profile.Audio != nil, req.Profile.ADSB != nil:
 		name = listenTool
 	case req.Profile.Sweep == nil:
-		return evidence.Evidence{}, fmt.Errorf("profile %s has neither a sweep nor a station", req.Profile.ID)
+		return evidence.Evidence{}, fmt.Errorf("profile %s has nothing that this receiver can do", req.Profile.ID)
 	}
 	path, err := a.tool(name)
 	if err != nil {
@@ -93,6 +93,8 @@ func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.E
 	switch {
 	case req.Profile.Audio != nil:
 		e, err = a.listen(ctx, path, a.board, req)
+	case req.Profile.ADSB != nil:
+		e, err = a.read(ctx, path, a.board, req)
 	case req.Live:
 		e, err = a.sweepOn(ctx, path, a.board, req)
 	default:
