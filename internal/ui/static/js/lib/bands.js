@@ -20,6 +20,9 @@ export const outputs = {
 };
 export const outputOf = (type) => outputs[typed(type)?.output] || outputs.levels_only;
 
+// soundOf says whether a type can be played, and if not, why.
+export const soundOf = (type) => (typed(type) || typed('unknown'))?.sound || '';
+
 // channel returns the station that a peak in a public broadcast band belongs to, or 0. FM
 // stations in the Americas are on odd tenths, so a peak between two is taken as one.
 export function channel(hz) {

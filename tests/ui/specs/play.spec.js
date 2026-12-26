@@ -83,3 +83,39 @@ test.describe('without a listening recipe', () => {
     expect(profiles.map((p) => p.id)).toContain('listen');
   });
 });
+
+// A grey button without a reason leaves people stuck, so this one always answers.
+test('when it cannot listen, a click says why and what to do', async ({ page, station, traffic }) => {
+  await station.idle();
+  await station.call('POST', '/v1/admin/emergency-stop');
+  await open(page, station, 'records');
+  await page.getByLabel('Type of signal').selectOption('fm_broadcast');
+  await page.getByTestId('record').first().getByRole('button', { name: /^Listen to/ }).click();
+  await expect(page.getByTestId('cannot-listen')).toContainText('emergency stop is in force');
+  await expect(page.getByTestId('cannot-listen')).toContainText('Release');
+  await openEntry(page, station, 'fm-radio');
+  await expect(page.locator('main')).toContainText('emergency stop is in force'); // Without a click.
+  expect(await jobs(station)).toHaveLength(0);
+
+  const reader = await station.call('POST', '/v1/admin/clients', { name: 'reader', kind: 'standalone', level: 'read' });
+  await page.goto(`${station.url}/#sign-in=${reader.secret}&to=find/fm-radio`);
+  await expect(page.locator('main')).toContainText('may not go live');
+  await expect(page.locator('main')).toContainText('task ui');
+});
+
+test('after a fault, Listen tries again and says what is wrong', async ({ page, station, traffic }) => {
+  await station.idle();
+  await station.fail('device_not_found');
+  await station.call('POST', '/v1/jobs', { profile_id: 'fm_baseline', start_within_seconds: 60 }, { key: 'break-it-01' });
+  await expect.poll(async () => (await station.call('GET', '/v1/station')).receiver.state).toBe('error');
+  await openEntry(page, station, 'fm-radio');
+  await expect(page.locator('main')).toContainText('last attempt failed');
+  await page.getByRole('button', { name: 'Listen to 94.9 MHz' }).click();
+  await ready(page, 'live');
+  await expect(page.locator('main')).toContainText('No HackRF found');
+  await expect(page.locator('main')).toContainText('usb:attach');
+  await station.heal();
+  await openEntry(page, station, 'fm-radio');
+  await page.getByRole('button', { name: 'Listen to 94.9 MHz' }).click();
+  await heard(page, 94.9);
+});

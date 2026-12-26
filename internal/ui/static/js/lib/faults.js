@@ -18,6 +18,8 @@ const reasons = {
   device_ambiguous: ['More than one receiver', 'Several HackRFs are connected', 'Leave only the one this station should use connected.'],
 };
 
+export const isFault = (reason) => reason in reasons;
+
 export function fault(reason) {
   const [title, short, fix] = reasons[reason] || ['Receiver not available', reason ? reason.replaceAll('_', ' ') : 'Unknown cause', 'Read the station log for the cause.'];
   return { title, short, fix };

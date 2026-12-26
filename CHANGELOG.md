@@ -7,6 +7,10 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
 
 ### Added
 
+- **Listen** from wherever a signal is shown: the finder's list, the list of records, and each
+  signal in a record. If no station is known yet, the finder looks for one and plays it.
+- Every type of signal says whether it can be played, and if not, why: on the page, in the
+  [band table](docs/BANDS.md) and as `sound` in `GET /v1/bands`.
 - **Find**: pick a known kind of signal or search by name or frequency, from 1 MHz to 6 GHz.
   Each says what to expect, and scans, goes live or shows its records. See the
   [finder](docs/FINDER.md).
@@ -27,6 +31,9 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
 
 ### Fixed
 
+- Listen is never a grey button without a reason. It adds the listening recipe that a
+  `config/station.yaml` from an early build lacks, tries again after a receiver fault, and
+  otherwise says what is in the way and what to do.
 - The sample for watching a live session in [Connecting clients](docs/CLIENTS.md) waits until the
   session has started.
 - `task check` and `task release:tag` fetch the linter by themselves, and `release:tag` tries

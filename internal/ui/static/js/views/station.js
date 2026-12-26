@@ -9,7 +9,7 @@ import { activeDuties, advanced, now, profile, simulated, state, title, waiting,
 import { badge, button, card, choice, facts, link, page } from '../parts/fields.js';
 import { changesCard, changesOf } from '../parts/changes.js';
 import { about as bandAbout, place } from '../parts/band.js';
-import { goLive, listenButton, soundNote } from '../parts/golive.js';
+import { goLive, listenButton, listenNote } from '../parts/golive.js';
 import { spectrumChart } from '../parts/spectrum.js';
 import { blind, parse } from '../parts/timeline.js';
 import { tuning } from '../parts/tuning.js';
@@ -17,7 +17,7 @@ import { legend, waterfall } from '../parts/waterfall.js';
 
 const ROWS = 48;
 
-export async function render({ query, again }) {
+export async function render({ query }) {
   const duties = activeDuties();
   let recipe = profile(query.get('recipe')) || profile(duties[0]?.profile_id) || state.profiles.find((p) => p.spectrum_sweep) || state.profiles[0];
   let data = await load(recipe);
@@ -55,7 +55,7 @@ export async function render({ query, again }) {
     const off = picked.db - typical;
     return card({}, h('p', { class: 'label' }, 'Selected frequency'), h('p', { class: 'big' }, megahertz(picked.hz, data.latest.binHz), h('small', {}, ' MHz')),
       facts([['Latest level', db(picked.db)], ['Typical level', data.typical ? db(typical) : 'Not known yet'], data.typical && ['Difference', change(off), Math.abs(off) >= 6 ? 'data' : '']]),
-      h('hr'), place(picked.hz), channel(picked.hz) > 0 && [listenButton(channel(picked.hz)), soundNote(picked.hz, again)],
+      h('hr'), place(picked.hz), channel(picked.hz) > 0 && [listenButton(channel(picked.hz)), listenNote()],
       h('hr'), link(`#/history?recipe=${recipe.id}&hz=${picked.hz}&span=6h`, 'Inspect change', 'wide', 'arrow'),
       h('p', { class: 'dim small' }, 'Opens stored history. It does not use the receiver.'));
   }

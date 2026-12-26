@@ -1,13 +1,14 @@
 // Finds a kind of signal by name, frequency or group, says what to expect, and opens the
 // view that suits it. Only the buttons on a kind, and the reception check, use the receiver.
 import { h, region, swap } from '../lib/dom.js';
-import { channel, guideTo } from '../lib/bands.js';
+import { guideTo, soundOf } from '../lib/bands.js';
 import { extent, hertz } from '../lib/format.js';
 import { get } from '../lib/api.js';
+import { speaker } from '../lib/sound.js';
 import { activeDuties, can, state } from '../lib/store.js';
 import { alarm, badge, card, facts, link, note, page, select } from '../parts/fields.js';
-import { antennaCard, blockedScan, checkCard, eases, ranks, receptionFacts, row, scanning, span } from '../parts/found.js';
-import { blockedLive, blockedSound, goLive, listenButton, soundNote } from '../parts/golive.js';
+import { antennaCard, blockedScan, checkCard, eases, ranks, receptionFacts, row, scanning, span, strongestOf } from '../parts/found.js';
+import { blockedListening, blockedLive, goLive, listenButton, listenNote, listenTo, trouble } from '../parts/golive.js';
 import { schedule } from './recipes.js';
 
 const chosen = { q: '', group: '' }; // Kept while someone looks at one kind and comes back.
@@ -69,17 +70,29 @@ function list(found, again) {
 function one(entry, found, again) {
   let e = entry;
   const { recipe } = e;
-  const strongest = () => (e.view === 'player' && channel(e.reception.strongest_hz || 0)) || 0;
+  let here = true;
+  let silent = false;
   // After a scan only what it changes is drawn again, so that its result stays on the screen.
-  const scan = scanning(recipe, 'Scan once', async () => {
+  const look = async () => {
     e = (await get('/v1/finder')).entries.find((other) => other.id === e.id) || e;
     [reception, live].forEach((r) => r.update());
-  });
+  };
+  const scan = scanning(recipe, 'Scan once', look);
+  // The click also allows the sound that follows a few seconds later.
+  const seek = scanning(recipe, 'Find a station and play it', async () => {
+    await look();
+    if (!here) return;
+    silent = e.reception.state !== 'active' || !strongestOf(e);
+    if (silent) live.update();
+    else await listenTo(strongestOf(e));
+  }, { tone: 'primary', mark: 'sound', before: () => { silent = false; speaker.on(); } });
   const reception = region({ class: 'stack' }, () => e.reception, () => receptionFacts(e));
-  const live = region({ class: 'stack' }, () => [strongest(), blockedLive(recipe), blockedSound(), state.profiles.length], () => [
-    strongest() > 0 && [h('div', { class: 'actions' }, listenButton(strongest())), soundNote(strongest(), again)],
-    e.view === 'player' && !strongest() && h('p', { class: 'soft small' }, 'Scan once first. Then the strongest station can be played here.'),
-    h('div', {}, goLive(recipe, 'Go live', strongest() ? '' : 'primary'))]);
+  const live = region({ class: 'stack' }, () => [strongestOf(e), silent, blockedLive(recipe), blockedListening(), trouble(), state.profiles.length], () => [
+    strongestOf(e) > 0 && [h('div', { class: 'actions' }, listenButton(strongestOf(e))), listenNote()],
+    e.view === 'player' && !strongestOf(e) && [!blockedListening() && seek, listenNote(),
+      silent && h('p', { role: 'status', 'data-testid': 'nothing-to-play' }, 'No station stood out, so there is nothing to play. A better place for the antenna may help.')],
+    e.view !== 'player' && (blockedLive(recipe) || trouble()) && h('p', { class: 'soft small' }, blockedLive(recipe) || trouble()),
+    h('div', {}, goLive(recipe, 'Go live', e.view === 'player' ? '' : 'primary'))]);
   const technical = e.signal_type && guideTo(e.signal_type).technical;
   const { gains } = recipe.spectrum_sweep;
   const mine = activeDuties().filter((d) => d.profile_id === recipe.id);
@@ -87,7 +100,8 @@ function one(entry, found, again) {
     el: h('div', {}, page(`Find / ${found.groups.find((g) => g.id === e.group)?.title || ''}`, e.title, link('#/find', 'All kinds'), link(`#/records?find=${e.id}`, 'Past records', '', 'records')),
       h('div', { class: 'split' }, h('div', { class: 'stack' },
         card({ 'data-testid': 'expect' }, h('header', {}, h('h2', {}, 'What to expect'), h('span', { class: 'mono dim' }, span(e))), h('p', {}, e.about), h('div', { class: 'guide' },
-          h('p', {}, h('strong', {}, 'What it looks like. '), e.look), h('p', {}, h('strong', {}, 'When. '), e.when), h('p', {}, h('strong', {}, 'What it takes. '), e.needs), h('p', {}, h('strong', {}, 'What you get. '), e.output)),
+          h('p', {}, h('strong', {}, 'What it looks like. '), e.look), h('p', {}, h('strong', {}, 'When. '), e.when), h('p', {}, h('strong', {}, 'What it takes. '), e.needs), h('p', {}, h('strong', {}, 'What you get. '), e.output),
+          e.view !== 'player' && h('p', { 'data-testid': 'silent' }, h('strong', {}, 'Can I hear it? '), soundOf(e.signal_type))),
         technical && h('details', { class: 'small' }, h('summary', {}, 'Technical details'), h('p', { class: 'soft' }, technical))),
         e.view === 'messages' && note('Reading these messages is not available yet', 'You can see when something is sent, and how strongly.', '', 'info'),
         card({}, h('h2', {}, 'Look for it now'), h('p', { class: 'soft' }, 'These buttons use the receiver. Go live runs until you stop it, and is best for signals that come and go. One scan takes a few seconds.'),
@@ -97,6 +111,7 @@ function one(entry, found, again) {
         card({}, h('h2', {}, 'With your antenna'), facts([[found.antenna.name, fits[e.antenna], e.antenna === 'fits' ? 'good' : 'warn'], ['How easy', eases[e.ease]]])),
         card({}, h('details', {}, h('summary', {}, 'Hardware Truth'), facts([['Scans', extent(recipe)], ['Bin width', hertz(recipe.spectrum_sweep.bin_width_hz)], ['Sweeps in one scan', recipe.spectrum_sweep.sweeps],
           ['Gain', `LNA ${gains.lna_gain_db} dB, VGA ${gains.vga_gain_db} dB`], ['Front-end amp', gains.amp_enabled ? 'on' : 'off'], ['Antenna power', gains.bias_tee_enabled ? 'on, 3.3 V' : 'off'], ['Recipe ID', h('span', { class: 'mono' }, recipe.id)]])))))),
-    update: () => [scan, live].forEach((r) => r.update()),
+    update: () => [scan, seek, live].forEach((r) => r.update()),
+    close: () => { here = false; },
   };
 }

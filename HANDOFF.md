@@ -1,6 +1,6 @@
 # Handoff
 
-Where the project stands after work package 7 and the MCP part of work package 5, for whoever
+Where the project stands after work package 8 and the MCP part of work package 5, for whoever
 starts the next one. Back to
 the [README](README.md).
 
@@ -22,6 +22,8 @@ the [README](README.md).
   for using, operating, connecting agents and developing, with samples that the tests run.
 - [Work package 7](docs/plans/WP7.md): the [finder](docs/FINDER.md) with 63 known kinds of
   signals from 1 MHz to 6 GHz, search, the reception check, and the antenna setting.
+- [Work package 8](docs/plans/WP8.md): a **Listen** button wherever a signal is shown, and the
+  reason where there is none.
 
 ## Verified
 
@@ -37,6 +39,14 @@ So the container reached the board, and at least one real sweep was stored. The 
 not show which of the two example duties it was, or what was measured.
 
 ### Without a radio
+
+#### Work package 8
+
+On Linux x86-64, 2026-12-26, with made-up signals: `task check` and `task ui:test` (41 passed),
+each command by itself. Eight new page tests cover playing from the finder, from the list of
+records and from one signal in a record, finding a station first, finding none, leaving while it
+looks, a station without a listening recipe, an emergency stop, a login that may not listen, and
+listening again after a fault.
 
 #### Work package 7
 
@@ -247,6 +257,12 @@ new ones were corrected after they were first committed:
 Keep the amplifier and the bias-tee off unless you know what is on the antenna port.
 
 ## Open edge cases
+
+New in work package 8:
+
+- “Listen now” plays what is on the air at that moment. The scan it stands next to has no sound.
+- AM, shortwave and time signals cannot be played. [The plan](docs/plans/WP8.md#not-in-this-package)
+  says what that would take.
 
 New in work package 7:
 
