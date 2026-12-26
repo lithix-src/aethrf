@@ -49,7 +49,7 @@ shared:
     required: [kind, messages, count, heard_once]
     description: Only on a record that was made to read messages. count 0 does not mean that nothing was there
     properties:
-      kind: { type: string, enum: [aircraft] }
+      kind: { type: string, enum: [aircraft, ships] }
       messages: { type: integer }
       count: { type: integer, description: Senders with at least two messages }
       heard_once: { type: integer, description: "Not listed, because a single message can be an error" }
@@ -71,6 +71,34 @@ shared:
       ground_speed_kt: { type: number }
       track_deg: { type: number }
       vertical_rate_fpm: { type: integer }
+      messages: { type: integer }
+      first_heard_at: { type: string, format: date-time }
+      last_heard_at: { type: string, format: date-time }
+      level_db: { type: number }
+  - &ship
+    type: object
+    additionalProperties: false
+    required: [mmsi, kind, messages, first_heard_at, last_heard_at, level_db]
+    description: What it said about itself. The station cannot check it. Absent values were not received, or the sender does not know them
+    properties:
+      mmsi: { type: string, description: The number of the sender }
+      kind: { type: string, enum: [class_a, class_b, base_station, aid_to_navigation, rescue_aircraft, emergency_device], description: "class_a: large ships. class_b: smaller boats. emergency_device is also heard when someone tests one, and never proves an emergency" }
+      name: { type: string }
+      callsign: { type: string }
+      imo: { type: integer }
+      category: { type: string }
+      status: { type: string, description: "Set by hand on board, and often out of date" }
+      latitude: { type: number }
+      longitude: { type: number }
+      position_at: { type: string, format: date-time, description: "When it was there. It may have moved since" }
+      speed_kt: { type: number }
+      course_deg: { type: number }
+      heading_deg: { type: integer }
+      length_m: { type: integer }
+      beam_m: { type: integer }
+      draught_m: { type: number }
+      destination: { type: string, description: Typed in by the crew }
+      virtual: { type: boolean, description: Only a mark on charts. Nothing floats there }
       messages: { type: integer }
       first_heard_at: { type: string, format: date-time }
       last_heard_at: { type: string, format: date-time }

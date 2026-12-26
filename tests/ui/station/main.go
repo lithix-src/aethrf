@@ -50,7 +50,7 @@ func run() error {
 	empty := flag.Bool("empty", false, "start without a past")
 	unattended := flag.Duration("unattended", 20*time.Second, "how long a live session goes on when nobody watches")
 	mute := flag.Bool("mute", false, "start without a recipe for listening")
-	aircraft := flag.Bool("aircraft", false, "read the messages of made-up aircraft")
+	aircraft := flag.Bool("aircraft", false, "read the messages of made-up aircraft and ships")
 	flag.Parse()
 	dir, err := os.MkdirTemp("", "aetherrf-ui-")
 	if err != nil {

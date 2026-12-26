@@ -40,6 +40,12 @@ try ok 1 0 "Lost samples: 3 times" $args -u adsb -f 1089700000
 for hz in 98200000 162250000 1080000000 1100000000 460000000; do
 	try ok 5 2 "not where aircraft send their messages" $args -u adsb -f $hz
 done
+# So are ship messages.
+try ok 1 0 "Lost samples: 3 times" $args -u ais -f 161700000
+for hz in 98200000 162250000 156800000 161400000 1089700000; do
+	try ok 5 2 "not where ships send their messages" $args -u ais -f $hz
+done
+try ok 5 2 "not in a public broadcast band" $args -f 161700000
 try ok 5 2 "argument error" $args -u anything -f 1089700000
 try ok 5 2 "argument error" $args
 try ok 5 2 "argument error" -d $serial -f 98200000 -s 8000000 -b 6000000 -l 16 -g 20

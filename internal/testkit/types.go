@@ -98,6 +98,23 @@ type Aircraft struct {
 	LastHeard   time.Time `json:"last_heard_at"`
 }
 
+// Ship is what a ship said about itself.
+type Ship struct {
+	MMSI, Kind, Name, Callsign, Category, Status, Destination string
+
+	IMO        int
+	Latitude   *float64
+	Longitude  *float64
+	PositionAt time.Time `json:"position_at"`
+	SpeedKt    *float64  `json:"speed_kt"`
+	HeadingDeg *int      `json:"heading_deg"`
+	LengthM    *int      `json:"length_m"`
+	DraughtM   *float64  `json:"draught_m"`
+	Virtual    *bool
+	Messages   int
+	LastHeard  time.Time `json:"last_heard_at"`
+}
+
 // Recording is stored sound.
 type Recording struct {
 	ID, State string

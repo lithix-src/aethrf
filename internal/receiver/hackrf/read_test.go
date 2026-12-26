@@ -80,3 +80,30 @@ func TestReadingFails(t *testing.T) {
 	_, err := a.Observe(context.Background(), planes(5))
 	_ = wantFault(t, err, evidence.ReceiverUnavailable, "tool_missing", listenTool)
 }
+
+func TestReadShips(t *testing.T) {
+	dir := install(t, fake{Info: "info-ok"})
+	a := host(t, dir, nil)
+	if !slices.Contains(a.Classes(), profile.MaritimeAIS) {
+		t.Errorf("classes %v", a.Classes())
+	}
+	shown := 0
+	req := receiver.Request{JobID: "job_1", Stream: &viewer{}, Decoded: func(d evidence.Decoded) { shown += len(d.Ships) }, Profile: profile.Profile{
+		ID: "ships", Class: profile.MaritimeAIS, MaxDuration: time.Minute,
+		AIS: &profile.Decode{Seconds: 2, Gains: profile.Gains{LNAGainDB: 32, VGAGainDB: 30}},
+	}}
+	e, err := a.Observe(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "env=[TZ=UTC] args=-d " + serial + " -a 0 -p 0 -l 32 -g 30 -f 161700000 -s 8000000 -b 6000000 -u ais"
+	if got := ran(t, dir, listenTool); len(got) != 1 || got[0] != want {
+		t.Errorf("ran  %q\nwant %q", got, want)
+	}
+	if e.Decoded == nil || len(e.Decoded.Ships) != 2 || e.Decoded.Messages < 28 || shown == 0 {
+		t.Fatalf("read %+v, shown %d", e.Decoded, shown)
+	}
+	if e.AppliedGains != req.Profile.AIS.Gains || e.Summary == nil {
+		t.Errorf("evidence %+v", e)
+	}
+}

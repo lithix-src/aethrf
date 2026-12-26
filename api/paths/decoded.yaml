@@ -26,3 +26,31 @@ observations_observation_id_aircraft:
           application/problem+json:
             schema: { $ref: "../schemas/common.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }
+
+observations_observation_id_ships:
+  parameters:
+    - { $ref: "./shared.yaml#/ObservationID" }
+  get:
+    operationId: listShips
+    summary: The ships and other stations whose messages were read in one observation, last heard first
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP9
+    responses:
+      "200":
+        description: Every sender that sent at least two whole messages. Empty means that none did
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [observation_id, ships]
+              properties:
+                observation_id: { type: string }
+                ships: { type: array, items: { $ref: "../schemas/decoded.yaml#/Ship" } }
+      "404":
+        description: No such observation, or it was not made to read ship messages
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
