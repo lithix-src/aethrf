@@ -78,6 +78,26 @@ var guides = map[Type]Guide{
 		"Go live during a pass, with the antenna outside. Weak signals need a special antenna.",
 		"Weather satellites at 137 MHz drift by about 3 kHz (Doppler). Balloons near 403 MHz use frequency-shift keying.",
 	},
+	SatelliteNavigation: {
+		"Normally nothing. The signals are spread out so far that they lie below the noise.",
+		"If something does stand out here, scan again. It is more likely interference than a satellite.",
+		"GPS L1 is at 1575.42 MHz with a code of 1.023 Mchip/s, about 20 dB below the noise. Others use the same range.",
+	},
+	ShortwaveBroadcast: {
+		"A line with a mirrored smear on both sides, about 10 kHz wide. It fades slowly up and down.",
+		"Look again at another time of day: which stations arrive changes with the sun. The station does not play them yet.",
+		"AM, channels 10 kHz apart on medium wave in the Americas and 5 kHz apart on shortwave.",
+	},
+	TimeSignal: {
+		"One thin line at exactly 2.5, 5, 10, 15, 20 or 25 MHz.",
+		"Compare these frequencies. Which of them arrives depends on the time of day. Receivers can show a false line there too.",
+		"WWV in Colorado and WWVH in Hawaii: an AM carrier with a tick every second.",
+	},
+	Radar: {
+		"Very short pulses that return every few seconds, whenever the antenna turns towards you. Many scans show nothing.",
+		"Go live and look for flashes at one frequency in a steady rhythm.",
+		"Pulses of about a microsecond, hundreds of them a second, from an antenna that turns once in 5 to 60 seconds.",
+	},
 	Unknown: {
 		"Something stands out where the station’s table has no entry.",
 		"Scan again. If it is still there, look at its History, then go live. Interference from electronics nearby is common.",

@@ -12,6 +12,9 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
   [finder](docs/FINDER.md).
 - A **reception check** that shows what your antenna really picks up, and a setting for which
   antenna that is. It starts as the ANT500.
+- Four more signal types: AM or shortwave radio, time signals, radar and satellite navigation.
+  The [band table](docs/BANDS.md) now covers shortwave, and more above 1 GHz. Older
+  records are named by the new table too.
 - Records can be filtered by a frequency range (`signal_from_hz`, `signal_to_hz`).
 
 ### Changed

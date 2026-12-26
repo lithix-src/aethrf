@@ -221,6 +221,7 @@ recipe, for example `find-fm-radio`. Sources are in the [plan](plans/WP7.md#sour
 | Kind | ID | MHz | You get | How easy |
 | --- | --- | --- | --- | --- |
 | AM radio, upper half | `am-radio` | 1 to 1.7 | Spectrum | Needs special equipment |
+| All of shortwave | `shortwave` | 2 to 26 | Spectrum | Needs special equipment |
 | Amateur radio, 80 m | `amateur-80m` | 3.5 to 4 | Spectrum | Needs special equipment |
 | Shortwave radio at night, 49 m | `shortwave-49m` | 5.9 to 6.2 | Spectrum | Needs special equipment |
 | Amateur radio, 40 m | `amateur-40m` | 7 to 7.3 | Spectrum | Needs special equipment |
@@ -230,6 +231,8 @@ recipe, for example `find-fm-radio`. Sources are in the [plan](plans/WP7.md#sour
 | Shortwave radio by day, 19 m | `shortwave-19m` | 15.1 to 15.8 | Spectrum | Needs special equipment |
 
 **AM radio, upper half.** Local talk and music stations. A HackRF starts at 1 MHz, so the lower half of the dial is missing. Looks like: Thin lines every 10 kHz. When: All day, and from far away at night. Needs: A long wire outside. A HackRF gets weaker towards 1 MHz, so expect only strong stations.
+
+**All of shortwave.** Distant broadcasts, radio amateurs and time signals, in one look. The narrower kinds show more detail. Looks like: Groups of thin lines. Which groups are busy changes with the hour. When: Lower frequencies at night, higher ones by day. Needs: A long wire outside. A HackRF gets weaker towards 1 MHz, so expect only strong stations.
 
 **Amateur radio, 80 m.** Radio amateurs within a few hundred kilometers. Looks like: Thin lines close together. When: Mostly at night. Needs: A long wire outside. A HackRF gets weaker towards 1 MHz, so expect only strong stations.
 

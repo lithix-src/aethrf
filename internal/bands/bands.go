@@ -11,21 +11,25 @@ type Type string
 
 // Signal types. The values are part of the contract.
 const (
-	FMBroadcast        Type = "fm_broadcast"
-	WeatherRadio       Type = "weather_radio"
-	TVBroadcast        Type = "tv_broadcast"
-	AircraftVoice      Type = "aircraft_voice"
-	AircraftNavigation Type = "aircraft_navigation"
-	AircraftPosition   Type = "aircraft_position"
-	ShipPosition       Type = "ship_position"
-	MarineVoice        Type = "marine_voice"
-	Amateur            Type = "amateur"
-	TwoWayRadio        Type = "two_way_radio"
-	MobilePhone        Type = "mobile_phone"
-	WirelessSensor     Type = "wireless_sensor"
-	WiFiBluetooth      Type = "wifi_bluetooth"
-	Satellite          Type = "satellite"
-	Unknown            Type = "unknown"
+	FMBroadcast         Type = "fm_broadcast"
+	WeatherRadio        Type = "weather_radio"
+	TVBroadcast         Type = "tv_broadcast"
+	AircraftVoice       Type = "aircraft_voice"
+	AircraftNavigation  Type = "aircraft_navigation"
+	AircraftPosition    Type = "aircraft_position"
+	ShipPosition        Type = "ship_position"
+	MarineVoice         Type = "marine_voice"
+	Amateur             Type = "amateur"
+	TwoWayRadio         Type = "two_way_radio"
+	MobilePhone         Type = "mobile_phone"
+	WirelessSensor      Type = "wireless_sensor"
+	WiFiBluetooth       Type = "wifi_bluetooth"
+	Satellite           Type = "satellite"
+	SatelliteNavigation Type = "satellite_navigation"
+	ShortwaveBroadcast  Type = "shortwave_broadcast"
+	TimeSignal          Type = "time_signal"
+	Radar               Type = "radar"
+	Unknown             Type = "unknown"
 )
 
 // Output is what this version of the station can show of a type.
@@ -73,6 +77,10 @@ var Kinds = []Kind{
 	{WirelessSensor, "Wireless sensor or remote", DecoderPlanned, guides[WirelessSensor]},
 	{WiFiBluetooth, "Wi-Fi or Bluetooth", LevelsOnly, guides[WiFiBluetooth]},
 	{Satellite, "Satellite", LevelsOnly, guides[Satellite]},
+	{SatelliteNavigation, "Satellite navigation", LevelsOnly, guides[SatelliteNavigation]},
+	{ShortwaveBroadcast, "AM or shortwave radio station", LevelsOnly, guides[ShortwaveBroadcast]},
+	{TimeSignal, "Time signal", LevelsOnly, guides[TimeSignal]},
+	{Radar, "Radar", LevelsOnly, guides[Radar]},
 	{Unknown, "Unknown signal", LevelsOnly, guides[Unknown]},
 }
 

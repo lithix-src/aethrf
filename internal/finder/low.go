@@ -18,23 +18,24 @@ const (
 // Entries lists everything built in, lowest frequency first.
 var Entries = slices.Concat(shortwave, vhf, uhf, microwave)
 
-// The band plan has no type for broadcasts below 30 MHz.
 var shortwave = []Entry{
-	{"am-radio", "AM radio, upper half", "far", "", 1_000 * kHz, 1_700 * kHz, 10 * kHz, 20, Hard,
+	{"am-radio", "AM radio, upper half", "far", bands.ShortwaveBroadcast, 1_000 * kHz, 1_700 * kHz, 10 * kHz, 20, Hard,
 		"Local talk and music stations. A HackRF starts at 1 MHz, so the lower half of the dial is missing.", "Thin lines every 10 kHz.", "All day, and from far away at night.", longWire, "medium wave broadcast"},
-	{"amateur-80m", "Amateur radio, 80 m", "far", "", 3_500 * kHz, 4_000 * kHz, 10 * kHz, 20, Hard,
+	{"shortwave", "All of shortwave", "far", bands.ShortwaveBroadcast, 2 * mhz, 26 * mhz, 10 * kHz, 20, Hard,
+		"Distant broadcasts, radio amateurs and time signals, in one look. The narrower kinds show more detail.", "Groups of thin lines. Which groups are busy changes with the hour.", "Lower frequencies at night, higher ones by day.", longWire, "hf world band sw wwv 41m 25m 22m 16m 13m 30m 17m 15m 12m"},
+	{"amateur-80m", "Amateur radio, 80 m", "far", bands.Amateur, 3_500 * kHz, 4_000 * kHz, 10 * kHz, 20, Hard,
 		"Radio amateurs within a few hundred kilometers.", "Thin lines close together.", "Mostly at night.", longWire, "ham 75m shortwave"},
-	{"shortwave-49m", "Shortwave radio at night, 49 m", "far", "", 5_900 * kHz, 6_200 * kHz, 10 * kHz, 20, Hard,
+	{"shortwave-49m", "Shortwave radio at night, 49 m", "far", bands.ShortwaveBroadcast, 5_900 * kHz, 6_200 * kHz, 10 * kHz, 20, Hard,
 		"Stations that broadcast to other countries.", "Lines about 10 kHz wide, 5 kHz apart.", "In the evening and at night.", longWire, "international broadcast world band sw"},
-	{"amateur-40m", "Amateur radio, 40 m", "far", "", 7_000 * kHz, 7_300 * kHz, 10 * kHz, 20, Hard,
+	{"amateur-40m", "Amateur radio, 40 m", "far", bands.Amateur, 7_000 * kHz, 7_300 * kHz, 10 * kHz, 20, Hard,
 		"Radio amateurs across the continent.", "Thin lines close together.", "Day and night. Farther at night.", longWire, "ham shortwave"},
-	{"shortwave-31m", "Shortwave radio, 31 m", "far", "", 9_400 * kHz, 9_900 * kHz, 10 * kHz, 20, Hard,
+	{"shortwave-31m", "Shortwave radio, 31 m", "far", bands.ShortwaveBroadcast, 9_400 * kHz, 9_900 * kHz, 10 * kHz, 20, Hard,
 		"Stations that broadcast to other countries. One of the busiest bands.", "Lines about 10 kHz wide, 5 kHz apart.", "Day and night. Best around sunset.", longWire, "international broadcast world band sw"},
-	{"time-signals", "Time signals (WWV)", "far", "", 9_995 * kHz, 10_005 * kHz, 10 * kHz, 20, Hard,
+	{"time-signals", "Time signals (WWV)", "far", bands.TimeSignal, 9_995 * kHz, 10_005 * kHz, 10 * kHz, 20, Hard,
 		"The official time of the United States, from Colorado and Hawaii, on 10 MHz. Also on 2.5, 5, 15, 20 and 25 MHz.", "One thin line at exactly 10 MHz. Receivers can show a false one there too.", "All day. Which frequency arrives depends on the time of day.", longWire, "clock nist wwvh atomic"},
-	{"amateur-20m", "Amateur radio, 20 m", "far", "", 14_000 * kHz, 14_350 * kHz, 10 * kHz, 20, Hard,
+	{"amateur-20m", "Amateur radio, 20 m", "far", bands.Amateur, 14_000 * kHz, 14_350 * kHz, 10 * kHz, 20, Hard,
 		"Radio amateurs all over the world.", "Thin lines close together.", "By day.", longWire, "ham shortwave ft8"},
-	{"shortwave-19m", "Shortwave radio by day, 19 m", "far", "", 15_100 * kHz, 15_800 * kHz, 10 * kHz, 20, Hard,
+	{"shortwave-19m", "Shortwave radio by day, 19 m", "far", bands.ShortwaveBroadcast, 15_100 * kHz, 15_800 * kHz, 10 * kHz, 20, Hard,
 		"Stations that broadcast to other countries.", "Lines about 10 kHz wide, 5 kHz apart.", "By day.", longWire, "international broadcast world band sw"},
 	{"cb-radio", "Citizens band (CB)", "voice", bands.TwoWayRadio, 26_965 * kHz, 27_410 * kHz, 10 * kHz, 20, Hard,
 		"Short-range voice radio for anyone, common in trucks.", thinLines, "Now and then. More along highways.", "An antenna for 27 MHz, which is meters long.", "trucker 11m"},

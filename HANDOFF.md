@@ -16,7 +16,7 @@ the [README](README.md).
 - [Work package 6](docs/plans/WP6.md): live view until Stop, listening to FM and
   NOAA weather radio, recordings, a type for every signal, records that say what they are, changes that are explained
   or marked as unexplained, and a guide to each type of signal.
-- [Work package 7](docs/plans/WP7.md): the [finder](docs/FINDER.md) with 62 known kinds of
+- [Work package 7](docs/plans/WP7.md): the [finder](docs/FINDER.md) with 63 known kinds of
   signals from 1 MHz to 6 GHz, search, the reception check, and the antenna setting.
 
 ## Verified
@@ -36,16 +36,16 @@ not show which of the two example duties it was, or what was measured.
 
 #### Work package 7
 
-On Linux x86-64, 2026-12-25. Each command that a task runs was run by itself.
+On Linux x86-64, 2026-12-26. Each command that a task runs was run by itself.
 
 ```
 $ task check
 golangci-lint run    0 issues
-go test -race ./...  all packages ok (finder 1.0s, signals 4.5s, contract 6.7s, scenario 108.2s)
+go test -race ./...  all packages ok (finder 1.0s, signals 4.3s, contract 5.9s, scenario 90.6s)
 deploy/aetherrf.example.yaml is valid: station roof-station, mode hackrf, 4 duties
 
 $ task ui:test
-33 passed (48.5s)
+33 passed (50.0s)
 $ task ui:shots
 10 passed
 ```
@@ -141,9 +141,8 @@ $ task ui:shots
 
 ### Changes to tests
 
-In work package 7 no earlier test changed. An earlier one expects exactly 15 signal types, so
-the finder's new kinds, such as shortwave and radar, still have the type `unknown` in records.
-The finder names them all the same. The owner was asked whether that test may change.
+In work package 7 one earlier test changed, with the owner's approval: the band table has 19
+signal types instead of 15. New are shortwave, time signals, radar and satellite navigation.
 
 In work package 6 no earlier test was weakened. The stand-in programs learned to run without
 an end, and `authority_test.go` gained the new operations. One line of a new test was
