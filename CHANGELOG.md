@@ -1,0 +1,46 @@
+# Changelog
+
+What each version brings to whoever runs or uses a station. Newest first. How versions are
+numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README.md).
+
+## [Unreleased]
+
+### Added
+
+- AI agents can use the station through [MCP](docs/workflows/AGENTS.md): 20 tools at `/mcp`, with
+  the logins and permissions of the API. Off until `AETHERRF_MCP=true` or `mcp.enabled` is set.
+- `GET /v1/me` tells an agent when its access ends and how many scans it used.
+- Workflows for using, operating, connecting agents and developing. Their samples are tested.
+
+### Fixed
+
+- The sample for watching a live session in [Connecting clients](docs/CLIENTS.md) waits until the
+  session has started.
+
+## [0.1.0-beta.1]
+
+The first version. A HackRF One recorded a real sweep with an early build of it. Live view
+and listening have not been tried with a radio yet, and no measurement has been compared with
+a known signal: see the [handoff](HANDOFF.md#not-verified).
+
+### Added
+
+- A receive-only station that sweeps bands on a schedule, survives power cuts, and accounts
+  for every moment in which it was not watching.
+- A web page: station, live view, history, queue, records, recipes and settings.
+- **Go live**, listening to FM radio and NOAA weather radio, and recordings.
+- A likely type for every signal, a guide to each band, and changes that are explained or
+  marked as not explained.
+- An API with logins, grants, permission levels, an emergency stop and optional agents.
+- A container for Linux, and for Windows with WSL 2 and Rancher Desktop. A simulated station
+  to try it without a radio.
+
+### Not there yet
+
+- Decoding ships, aircraft and sensors.
+- Connections from the station to agent systems and models.
+
+### Upgrading
+
+- From a build before this version: run `task station:backup` first. The journal is upgraded
+  at the first start, and older builds cannot open it any more.

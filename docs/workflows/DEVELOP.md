@@ -28,7 +28,9 @@ Without Task, run the command that the task in `taskfiles/` names.
    `task image:check` after one to the container.
 7. **[Handoff](../../HANDOFF.md)**: what was verified and how, and what was not. Say “with a
    radio” only if one was connected.
-8. **Pull request**, and nothing in it that belongs to another change.
+8. **[Changelog](../../CHANGELOG.md)**: a line under `Unreleased`, if a user or client can notice it.
+   [Releases](../RELEASES.md) says how versions work.
+9. **Pull request**, and nothing in it that belongs to another change.
 
 While you work, run only what you touched:
 

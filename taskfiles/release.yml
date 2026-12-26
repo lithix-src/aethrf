@@ -1,0 +1,38 @@
+# Versions. The git tag is the version, and nothing else stores it. See docs/RELEASES.md.
+version: "3"
+
+vars:
+  TAG: '{{index (splitList " " (.CLI_ARGS | default "")) 0}}'
+
+tasks:
+  version:
+    desc: Print the version that a build of this copy would have
+    silent: true
+    cmd: echo "{{.VERSION}}"
+
+  check:
+    desc: "Check that this copy can become a release: task release:check -- v0.2.0"
+    cmds:
+      - { task: ready }
+      # As a program of its own, or the version would reach "go test" as an argument.
+      - '"{{.TASK_EXE}}" check'
+
+  tag:
+    desc: "Check, then tag this commit and publish the tag: task release:tag -- v0.2.0"
+    prompt: Publish {{.TAG}} from this commit? A published version is never changed.
+    cmds:
+      - { task: check }
+      - git tag -a "{{.TAG}}" -m "AetherRF {{.TAG}}"
+      - git push origin "{{.TAG}}"
+
+  ready:
+    internal: true
+    silent: true
+    requires: { vars: [TAG] }
+    cmds:
+      - cmd: echo "{{.TAG}}" | grep -Eq '^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(beta|rc)\.[1-9][0-9]*)?$' || { echo 'Name a version, such as v0.2.0-beta.1, after "--".'; exit 1; }
+      - cmd: test -z "$(git status --porcelain)" || { echo "There are uncommitted changes."; exit 1; }
+      - cmd: git fetch --quiet --tags origin main
+      - cmd: test "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" || { echo "This is not the newest commit of main."; exit 1; }
+      - cmd: '! git rev-parse --quiet --verify "refs/tags/{{.TAG}}" >/dev/null || { echo "{{.TAG}} exists already. Choose the next number."; exit 1; }'
+      - cmd: grep -Fq "## [{{trimPrefix "v" .TAG}}]" CHANGELOG.md || { echo "CHANGELOG.md has no section for {{.TAG}}."; exit 1; }
