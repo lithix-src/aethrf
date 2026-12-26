@@ -16,10 +16,21 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
   The [band table](docs/BANDS.md) now covers shortwave, and more above 1 GHz. Older
   records are named by the new table too.
 - Records can be filtered by a frequency range (`signal_from_hz`, `signal_to_hz`).
+- AI agents can use the station through [MCP](docs/workflows/AGENTS.md): 20 tools at `/mcp`, with
+  the logins and permissions of the API. Off until `AETHERRF_MCP=true` or `mcp.enabled` is set.
+- `GET /v1/me` tells an agent when its access ends and how many scans it used.
+- Workflows for using, operating, connecting agents and developing. Their samples are tested.
 
 ### Changed
 
 - A scan wider than 200 MHz is judged piece by piece, and names up to 8 signals per band.
+
+### Fixed
+
+- The sample for watching a live session in [Connecting clients](docs/CLIENTS.md) waits until the
+  session has started.
+- `task check` and `task release:tag` fetch the linter by themselves, and `release:tag` tries
+  write access before the tests.
 
 ### Upgrading
 

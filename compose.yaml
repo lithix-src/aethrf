@@ -16,6 +16,7 @@ services:
       AETHERRF_MODE: ${AETHERRF_MODE:-}
       AETHERRF_STATION_ID: ${AETHERRF_STATION_ID:-}
       AETHERRF_LOG_LEVEL: ${AETHERRF_LOG_LEVEL:-}
+      AETHERRF_MCP: ${AETHERRF_MCP:-}
       TZ: UTC
     volumes:
       - journal:/var/lib/aetherrf

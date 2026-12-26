@@ -268,6 +268,7 @@ Configuration:
         open: { type: boolean }
         listen: { type: string }
         tls: { type: boolean }
+        mcp: { type: boolean, description: Whether agents can use the MCP endpoint at /mcp on this port }
     policy:
       type: object
       additionalProperties: false

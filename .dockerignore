@@ -3,6 +3,7 @@
 !go.sum
 !cmd
 !internal
+!api/mcp
 !tools/aetherrf-rx
 !tests/hackrf-tools
 !deploy/aetherrf.example.yaml

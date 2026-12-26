@@ -122,6 +122,19 @@ func (s *Server) OwnerHandler() http.Handler {
 	return s.mux(func(*http.Request) (authority.Principal, error) { return authority.SocketOwner(), nil })
 }
 
+// WithLogin serves h to callers of the network port with a valid credential, and refuses
+// everyone else as the API does.
+func (s *Server) WithLogin(h func(w http.ResponseWriter, r *http.Request, p authority.Principal)) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p, err := s.bearer(r)
+		if err != nil {
+			s.fail(w, r, err)
+			return
+		}
+		h(w, r, p)
+	})
+}
+
 // NetworkHandler serves everyone else. Every operation that is not public needs a
 // bearer credential.
 func (s *Server) NetworkHandler() http.Handler { return s.mux(s.bearer) }

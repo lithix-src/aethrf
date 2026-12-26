@@ -5,3 +5,7 @@ tasks:
   bands:
     desc: Write docs/BANDS.md and docs/SIGNALS.md from their tables
     cmd: go test ./internal/bands ./internal/finder -run TestTheDocumentShowsTheTable -count=1 -update
+
+  samples:
+    desc: Run the samples in the documents against a simulated station. Needs bash, curl and jq
+    cmd: go test ./tests/docs -count=1 {{.CLI_ARGS}}

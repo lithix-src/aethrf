@@ -76,8 +76,10 @@ Save a recipe with the range you want: **Tune** in RF engineer mode, or
 
 ## Over the API
 
-`BASE` is the [network address](CLIENTS.md#1-open-the-port), and `TOKEN` a
-credential. Reading needs `observe`, and starting something needs `submit`.
+`AETHERRF` is the [network address](CLIENTS.md#1-open-the-port), `TOKEN` the credential of a
+program, and `MANAGER_SECRET` that of a client with `manage`. Reading needs `observe`, and
+starting something needs `submit`. An agent on [MCP](workflows/AGENTS.md) starts the same
+recipes with its scan tool. A tool for the finder itself is planned.
 
 ### Allow it
 
@@ -93,40 +95,44 @@ A broker that has `finder` can put it, or one recipe such as `find-weather-radio
 
 ### Workflow: is there anything to hear?
 
+<!-- sample, prints "succeeded" -->
 ```sh
 AUTH="Authorization: Bearer $TOKEN"
 
 # 1. Which antenna, and was there a check? Uses no receiver.
-curl -s -H "$AUTH" "$BASE/v1/finder" | jq '{antenna, check}'
+curl -s -H "$AUTH" "$AETHERRF/v1/finder" | jq '{antenna, check}'
 
 # 2. No check, or an old one: ask for one. This uses the receiver.
-JOB=$(curl -s -H "$AUTH" -H "Idempotency-Key: check-2026-12-25" "$BASE/v1/jobs" \
+JOB=$(curl -s -H "$AUTH" -H "Idempotency-Key: check-2026-12-25" "$AETHERRF/v1/jobs" \
   -d '{"profile_id":"reception-check","start_within_seconds":600}' | jq -r .id)
 
-# 3. Wait until its state is succeeded.
-curl -s -H "$AUTH" "$BASE/v1/jobs/$JOB" | jq -r .state
+# 3. Wait for it. Stop also if it failed, expired or was cancelled.
+until curl -s -H "$AUTH" "$AETHERRF/v1/jobs/$JOB" | \
+  jq -e '.state | IN("queued", "running", "stopping") | not' > /dev/null; do sleep 2; done
+curl -s -H "$AUTH" "$AETHERRF/v1/jobs/$JOB" | jq -r .state
 
 # 4. What is active now, and what suits it?
-curl -s -H "$AUTH" "$BASE/v1/finder" |
+curl -s -H "$AUTH" "$AETHERRF/v1/finder" |
   jq '.entries[] | select(.rank=="active_now") | {id, title, view, recipe: .recipe.id}'
 ```
 
 ### Workflow: look at one kind
 
+<!-- sample, prints "find-aircraft-positions" -->
 ```sh
 # Find it by words or by frequency.
-curl -s -H "$AUTH" "$BASE/v1/finder?q=1090" | jq '.entries[] | {id, look, when, output, reception}'
+curl -s -H "$AUTH" "$AETHERRF/v1/finder?q=1090" | jq '.entries[] | {id, look, when, output, reception}'
 
 # Scan it once. The recipe is "find-" and the entry's ID.
-curl -s -H "$AUTH" -H "Idempotency-Key: planes-0001" "$BASE/v1/jobs" \
+curl -s -H "$AUTH" -H "Idempotency-Key: planes-0001" "$AETHERRF/v1/jobs" \
   -d '{"profile_id":"find-aircraft-positions","start_within_seconds":60}'
 
 # Or watch it: add "live": true, then read GET /v1/jobs/{id}/live, and finish it.
-curl -s -H "$AUTH" -H "Idempotency-Key: planes-0002" "$BASE/v1/jobs" \
+curl -s -H "$AUTH" -H "Idempotency-Key: planes-0002" "$AETHERRF/v1/jobs" \
   -d '{"profile_id":"find-aircraft-positions","start_within_seconds":60,"live":true}'
 
 # What was recorded in a range? Uses no receiver.
-curl -s -H "$AUTH" "$BASE/v1/observations?signal_from_hz=1085000000&signal_to_hz=1095000000&limit=5"
+curl -s -H "$AUTH" "$AETHERRF/v1/observations?signal_from_hz=1085000000&signal_to_hz=1095000000&limit=5"
 ```
 
 `view` says what to open: `player` ([listen](CLIENTS.md#5-go-live-listen-and-record)
@@ -137,8 +143,9 @@ yet.
 
 Needs `manage`. The shortest cadence is 120 seconds.
 
+<!-- sample, prints "find-weather-radio" -->
 ```sh
-curl -s -X PUT -H "$AUTH" "$BASE/v1/admin/duties/weather" \
+curl -s -X PUT -H "Authorization: Bearer $MANAGER_SECRET" "$AETHERRF/v1/admin/duties/weather" \
   -d '{"profile_id":"find-weather-radio","cadence_seconds":900}'
 ```
 
@@ -149,8 +156,9 @@ After 12 scans, `GET /v1/observations/{id}/changes` says
 
 Needs `manage`. Ask the person who can see it. Never guess it from what was received.
 
+<!-- sample, prints "Discone on the roof" -->
 ```sh
-curl -s -X PUT -H "$AUTH" "$BASE/v1/admin/antenna" \
+curl -s -X PUT -H "Authorization: Bearer $MANAGER_SECRET" "$AETHERRF/v1/admin/antenna" \
   -d '{"name":"Discone on the roof","from_hz":25000000,"to_hz":1300000000}'
 ```
 
@@ -158,8 +166,9 @@ curl -s -X PUT -H "$AUTH" "$BASE/v1/admin/antenna" \
 
 Needs `manage`. `find-…`, `finder` and `reception-check` are reserved.
 
+<!-- sample, prints "repeater_downtown" -->
 ```sh
-curl -s -X PUT -H "$AUTH" "$BASE/v1/admin/profiles/repeater_downtown" -d '{
+curl -s -X PUT -H "Authorization: Bearer $MANAGER_SECRET" "$AETHERRF/v1/admin/profiles/repeater_downtown" -d '{
   "title": "Repeater downtown", "class": "spectrum_sweep", "max_duration_seconds": 30,
   "spectrum_sweep": {"start_hz": 146000000, "stop_hz": 148000000, "bin_width_hz": 10000, "sweeps": 20,
     "gains": {"lna_gain_db": 16, "vga_gain_db": 20, "amp_enabled": false, "bias_tee_enabled": false}}}'

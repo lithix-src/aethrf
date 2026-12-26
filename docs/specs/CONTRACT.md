@@ -326,7 +326,8 @@ operation saves and deletes the `api` ones. A recipe that a standing duty or a w
 uses cannot change: `409 invalid_state`. Save it under another ID. So a baseline never
 changes silently, and an accepted job runs what was accepted.
 
-`GET /v1/me` tells a caller its own kind, scopes, recipes and attribution.
+`GET /v1/me` tells a caller its own kind, scopes, recipes and attribution. For an agent, `grant`
+also says when its access ends and how many scans it used.
 `ui` in the configuration only shows and hides controls. The station enforces `policy`.
 
 ## Emergency stop

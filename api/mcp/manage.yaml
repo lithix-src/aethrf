@@ -1,0 +1,162 @@
+# MCP tools that run the station. Only for clients that the owner gave audit or manage, and
+# for owners. Neither can be in a grant. See docs/specs/MCP.md.
+# A name with a * in front is defined in shared.yaml.
+manage:
+  - name: aetherrf_read_settings
+    title: Read station settings
+    needs: audit
+    description: >-
+      Retention, the default gains, the configuration, enrolled clients and grants. Never a secret. Changes nothing.
+    inputSchema: { type: object, additionalProperties: false }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [retention, hardware_defaults, configuration, clients, grants, next_actions]
+      properties:
+        retention: { type: object }
+        hardware_defaults: { type: object }
+        configuration: { type: object }
+        clients: { type: array, items: { type: object } }
+        grants: { type: array, items: { type: object }, description: "Usable ones first, 50 at most" }
+        next_actions: *next_actions
+
+  - name: aetherrf_set_duty
+    title: Set a standing duty
+    needs: manage
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }
+    description: >-
+      Creates or replaces a duty that repeats a profile until it is removed. It uses the shared receiver every time, so check
+      aetherrf_estimate_scan first. Duties of the config file cannot be changed.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [duty_id, profile_id, cadence_seconds]
+      properties:
+        duty_id: *slug
+        profile_id: *slug
+        cadence_seconds: { type: number, minimum: 1, maximum: 31536000, description: At least the profile's maximum duration }
+    outputSchema: *done
+
+  - name: aetherrf_remove_duty
+    title: Remove a standing duty
+    needs: manage
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }
+    description: Ends a duty that was made over the API. Its observations stay. The band is then no longer watched on a schedule.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [duty_id]
+      properties:
+        duty_id: *slug
+    outputSchema: *done
+
+  - name: aetherrf_save_profile
+    title: Save a custom profile
+    needs: manage
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }
+    description: >-
+      Creates or replaces a custom scan profile. Saving starts nothing. A profile of the config file, or one that a duty or a
+      waiting job uses, cannot change: save it under another ID. Your own list of profiles does not grow by it, so you may
+      need the owner to scan with it.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [profile_id, title, class, max_duration_seconds]
+      properties:
+        profile_id: *slug
+        title: { type: string, minLength: 1, maxLength: 200 }
+        class: { type: string, enum: [spectrum_sweep, broadcast_audio] }
+        max_duration_seconds: { type: number, minimum: 1, maximum: 3600 }
+        spectrum_sweep:
+          type: object
+          additionalProperties: false
+          required: [start_hz, stop_hz, bin_width_hz, sweeps, gains]
+          properties:
+            start_hz: { type: integer, minimum: 1000000, maximum: 6000000000, multipleOf: 1000000 }
+            stop_hz: { type: integer, minimum: 1000000, maximum: 6000000000, multipleOf: 1000000 }
+            bin_width_hz: { type: integer, minimum: 10000, maximum: 1000000 }
+            sweeps: { type: integer, minimum: 1, maximum: 1000 }
+            gains: *gains
+        broadcast_audio:
+          type: object
+          additionalProperties: false
+          required: [frequency_hz, seconds, gains]
+          properties:
+            frequency_hz: { type: integer, description: FM radio or a NOAA weather channel }
+            seconds: { type: integer, minimum: 5, maximum: 120 }
+            gains: *gains
+    outputSchema: *done
+
+  - name: aetherrf_remove_profile
+    title: Remove a custom profile
+    needs: manage
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false }
+    description: Removes a profile that was saved over the API and is not in use. Observations made with it stay.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [profile_id]
+      properties:
+        profile_id: *slug
+    outputSchema: *done
+
+  - name: aetherrf_set_retention
+    title: Change how long records are kept
+    needs: manage
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }
+    description: >-
+      Shortening a limit deletes older evidence for good at the next cleanup. Do it only if a person asked for exactly that.
+      Read the present limits with aetherrf_read_settings first, and repeat the ones that should stay.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [spectra_seconds, observations_seconds, events_seconds]
+      properties:
+        spectra_seconds: { type: integer, minimum: 1, maximum: 3153600000, description: Not longer than observations_seconds }
+        observations_seconds: { type: integer, minimum: 1, maximum: 3153600000 }
+        events_seconds: { type: integer, minimum: 1, maximum: 3153600000 }
+        audio_seconds: { type: integer, minimum: 1, maximum: 3153600000, description: Unchanged if left out }
+        audio_max_bytes: { type: integer, minimum: 1000000, maximum: 1000000000000, description: Unchanged if left out }
+    outputSchema: *done
+
+  - name: aetherrf_set_hardware_defaults
+    title: Change the default gains
+    needs: manage
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }
+    description: The gains that new custom profiles start with. Existing profiles keep theirs. The amplifier and the bias-tee stay off.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [lna_gain_db, vga_gain_db]
+      properties:
+        lna_gain_db: { type: integer, minimum: 0, maximum: 40, multipleOf: 8 }
+        vga_gain_db: { type: integer, minimum: 0, maximum: 62, multipleOf: 2 }
+    outputSchema: *done
+
+  - name: aetherrf_accept_receiver
+    title: Accept another HackRF
+    needs: manage
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }
+    description: >-
+      Makes a board the only one that the station accepts. For the fault device_identity_mismatch, after a person confirmed
+      that they changed the board. Its levels cannot be compared with those of the old one.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [expected_serial]
+      properties:
+        expected_serial: { type: string, pattern: "^[0-9a-f]{32}$" }
+    outputSchema: *done
+
+  - name: aetherrf_set_page_settings
+    title: Change the web page's settings
+    needs: manage
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+    description: Shows or hides manual tuning in the web page. It permits nothing.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [advanced_rf_controls]
+      properties:
+        advanced_rf_controls: { type: boolean }
+    outputSchema: *done

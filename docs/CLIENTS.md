@@ -1,7 +1,8 @@
 # Connecting clients
 
 How a program, an agent or a person on another machine talks to the station. Back to the
-[README](../README.md). The rules behind it are in the
+[README](../README.md). AI agents have [a workflow of their own](workflows/AGENTS.md), through MCP.
+The rules behind it are in the
 [authority matrix](specs/AUTH_MATRIX.md) and the [contract](specs/CONTRACT.md).
 
 ## 1. Open the port
@@ -62,6 +63,11 @@ with its grants and its work.
 
 ```sh
 export AETHERRF=http://127.0.0.1:8437
+export BROKER_SECRET=...     # printed when you enrolled it
+```
+
+<!-- sample, prints "token" -->
+```sh
 curl -s $AETHERRF/v1/grants \
   -H "Authorization: Bearer $BROKER_SECRET" -H "Idempotency-Key: run-42-scout" \
   -d '{"agent_id":"scout","team_id":"rf","run_id":"run-42","scopes":["observe","submit"],
@@ -73,6 +79,7 @@ Give the `token` to the agent. When the run ends, revoke it:
 
 ## 4. Request an observation
 
+<!-- sample, prints "job_" -->
 ```sh
 curl -s $AETHERRF/v1/jobs \
   -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: run-42-scan-1" \
@@ -105,16 +112,23 @@ Rules for a well-behaved client:
 A live session holds the receiver until you finish it. It needs the scope `live` besides
 `submit`, in the login and in the grant. This one plays an FM station:
 
+<!-- sample, prints "recordings" -->
 ```sh
 JOB=$(curl -s $AETHERRF/v1/jobs \
   -H "Authorization: Bearer $TOKEN" -H "Idempotency-Key: run-42-live-1" \
   -d '{"profile_id":"listen","start_within_seconds":60,"live":true,"tune":{"frequency_hz":98500000}}' | jq -r .id)
-curl -sN $AETHERRF/v1/jobs/$JOB/live -H "Authorization: Bearer $TOKEN"        # watch
+# Watch in the background. Until it is this session's turn, the answer is 409.
+until curl -sN --fail-with-body $AETHERRF/v1/jobs/$JOB/live -H "Authorization: Bearer $TOKEN" > live.jsonl; do sleep 1; done &
+until grep -q '"audio"' live.jsonl; do sleep 0.2; done     # it plays
 curl -s -X PUT $AETHERRF/v1/jobs/$JOB/recording -H "Authorization: Bearer $TOKEN" -d '{"on":true}'
-curl -s -X POST $AETHERRF/v1/jobs/$JOB/finish -H "Authorization: Bearer $TOKEN"
+sleep 3
+curl -s -X POST $AETHERRF/v1/jobs/$JOB/finish -H "Authorization: Bearer $TOKEN" > /dev/null
+wait                     # the stream ends
+OBS=$(curl -s $AETHERRF/v1/jobs/$JOB -H "Authorization: Bearer $TOKEN" | jq -r .observation_id)
+curl -s $AETHERRF/v1/observations/$OBS -H "Authorization: Bearer $TOKEN" | jq '{description, recordings}'
 ```
 
-Keep the stream open: without it, the session ends after a few seconds. A sweep profile works
+Keep the stream open: it has one JSON object per line, and without it, the session ends after a few seconds. A sweep profile works
 the same way, without `tune`. Leave out `live` for a recording of a fixed length.
 The observation then lists its `recordings`, and `GET /v1/recordings/{id}/audio` returns a
 WAV file.
@@ -126,6 +140,7 @@ find some, use `GET /v1/observations?signal_type=fm_broadcast&holds=audio`.
 
 ## 6. Ask what changed
 
+<!-- sample, prints "state" -->
 ```sh
 curl -s $AETHERRF/v1/observations/$OBS/changes -H "Authorization: Bearer $TOKEN"
 ```

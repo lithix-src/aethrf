@@ -63,7 +63,7 @@ func (f finder) entry(t *testing.T, id string) found {
 }
 
 // O. Someone picks what they want to receive, and need not know frequencies.
-func TestO_EveryEntrySaysHowToLookForIt(t *testing.T) {
+func TestP_EveryEntrySaysHowToLookForIt(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Cfg.Duties = nil
 		w.Start()
@@ -104,7 +104,7 @@ func TestO_EveryEntrySaysHowToLookForIt(t *testing.T) {
 	})
 }
 
-func TestO_SearchByNameAndFrequency(t *testing.T) {
+func TestP_SearchByNameAndFrequency(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Start()
 		defer w.Stop()
@@ -129,7 +129,7 @@ func TestO_SearchByNameAndFrequency(t *testing.T) {
 	})
 }
 
-func TestO_AnEntryCanBeScannedWatchedAndRepeated(t *testing.T) {
+func TestP_AnEntryCanBeScannedWatchedAndRepeated(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Cfg.Duties = nil
 		carriers(w, 98_500_000)
@@ -160,7 +160,7 @@ func TestO_AnEntryCanBeScannedWatchedAndRepeated(t *testing.T) {
 }
 
 // An upgrade gives nobody new ranges. The owner grants them with one word.
-func TestO_OtherClientsNeedPermission(t *testing.T) {
+func TestP_OtherClientsNeedPermission(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Start()
 		defer w.Stop()
@@ -184,7 +184,7 @@ func TestO_OtherClientsNeedPermission(t *testing.T) {
 	})
 }
 
-func TestO_TheReceptionCheckFindsWhatIsOnTheAir(t *testing.T) {
+func TestP_TheReceptionCheckFindsWhatIsOnTheAir(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Cfg.Duties = nil
 		carriers(w, 98_500_000, 162_550_000, 2_437_000_000)
@@ -221,7 +221,7 @@ func TestO_TheReceptionCheckFindsWhatIsOnTheAir(t *testing.T) {
 	})
 }
 
-func TestO_AnotherAntennaStartsAfresh(t *testing.T) {
+func TestP_AnotherAntennaStartsAfresh(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Cfg.Duties = nil
 		carriers(w, 98_500_000)
@@ -255,7 +255,7 @@ func TestO_AnotherAntennaStartsAfresh(t *testing.T) {
 	})
 }
 
-func TestO_OwnRecipesAreEntriesAndNamesAreReserved(t *testing.T) {
+func TestP_OwnRecipesAreEntriesAndNamesAreReserved(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Start()
 		defer w.Stop()
@@ -269,7 +269,7 @@ func TestO_OwnRecipesAreEntriesAndNamesAreReserved(t *testing.T) {
 	})
 }
 
-func TestO_RecordsCanBeFoundByFrequency(t *testing.T) {
+func TestP_RecordsCanBeFoundByFrequency(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		labels(w)
 		w.Start()

@@ -1,0 +1,110 @@
+# Develop AetherRF
+
+How a change is made, for people and coding agents. Back to the [README](../../README.md).
+The rules are in [CLAUDE.md](../../CLAUDE.md), and the parts in
+[Architecture](../ARCHITECTURE.md).
+
+## Set up
+
+You need Go 1.27, `golangci-lint`, `jq` and [Task](../TASKS.md#install-it). Node.js for the
+page's tests, Docker for the image. No radio: every test uses a scripted or a simulated one.
+
+```sh
+git clone https://github.com/lithix-src/aethrf && cd aethrf
+task check
+```
+
+Without Task, run the command that the task in `taskfiles/` names.
+
+## The way of a change
+
+1. **Branch** from `main`, for one purpose. It is deleted once it is merged.
+2. **Plan** in `docs/plans/`, if it is a work package. Look up today's behavior in the
+   [contract](../specs/CONTRACT.md) first.
+3. **Contract**: change `api/openapi.yaml` or `api/mcp/`, and the document that explains it.
+4. **Tests**: write and commit them before the code. Never weaken an existing one.
+5. **Code**, with its documents and samples in the same commit.
+6. **`task check`**, plus `task ui:test` after a change to the page or the API, and
+   `task image:check` after one to the container.
+7. **[Handoff](../../HANDOFF.md)**: what was verified and how, and what was not. Say “with a
+   radio” only if one was connected.
+8. **[Changelog](../../CHANGELOG.md)**: a line under `Unreleased`, if a user or client can notice it.
+   [Releases](../RELEASES.md) says how versions work.
+9. **Pull request**, and nothing in it that belongs to another change.
+
+While you work, run only what you touched:
+
+```sh
+task code:test -- -run TestO_ ./tests/scenario
+```
+
+## Run it from source
+
+```sh
+task code:build
+mkdir -p data
+export AETHERRF_CONFIG=$PWD/deploy/aetherrf.example.yaml AETHERRF_MODE=simulation
+export AETHERRF_DATA_DIR=$PWD/data AETHERRF_SOCKET=$PWD/data/aetherrf.sock
+export AETHERRF_LISTEN=127.0.0.1:8437 AETHERRF_MCP=true
+bin/aetherrf serve &
+bin/aetherrf enroll --name me --kind standalone --level manage
+bin/aetherrf sign-in
+```
+
+## Recipes for common changes
+
+### An API operation
+
+1. Add it to `api/paths/` and `api/schemas/`, with its `x-aetherrf-tier`.
+2. Add it to the [authority matrix](../specs/AUTH_MATRIX.md) and to
+   `tests/contract/authority_test.go`, which tries it as every kind of caller.
+3. Write its scenario in `tests/scenario`. Answers are checked against the contract for you.
+4. Add the route in `internal/api`. Reads use the `Reader`. Changes go through `Control` to
+   the station's loop, which checks the permission again.
+5. Decide whether agents need a tool for it.
+
+### An MCP tool
+
+1. Describe it in `api/mcp/`: what it needs, input, output. Write the description for a model
+   that knows nothing else: when to use it, and what it costs.
+2. Add it to `tests/contract/mcp_test.go`, and use it in a scenario with
+   `testkit.Use`, which checks the answer, its schema and its `next_actions`.
+3. Write the function in `internal/mcp` and name it in the `work` map in `manage.go`. It may
+   only call the API: `tests/arch` fails if it reaches for the station.
+4. Update the [MCP contract](../specs/MCP.md#tools), and [the agents' workflow](AGENTS.md) if it
+   changes how a task is done.
+
+Give a tool to a model only if no secret passes through it and it cannot raise permissions.
+Keep answers short.
+
+### A profile class or decoder
+
+Read [the hardware adapter](../specs/HARDWARE_ADAPTER.md#profile-classes). It needs a parameter
+type, limits, an adapter in `internal/receiver`, a simulated version, and typed parameters
+only: never a command or device string from a client.
+
+### A stored field
+
+Add the next file in `internal/journal/migrations`. Never edit one that was merged.
+
+### A setting
+
+Add it to `internal/config` with a test, to
+[the example](../../deploy/aetherrf.example.yaml) and to [Configuration](../CONFIGURATION.md).
+
+### A chore
+
+Add a task to the file in `taskfiles/` for the thing it manages, and to
+[Tasks](../TASKS.md).
+
+## Documents and samples
+
+- Every document is reachable from the README, and no file has more than 400 lines.
+  `tests/arch` checks both, and every link.
+- Say what is built and what is planned, and never mix the two.
+- A shell block that starts below `<!-- sample, prints "text" -->` runs in the tests, in
+  order with the others in its file. It fails if a request is refused or the text is missing.
+  The test sets `AETHERRF`, `TOKEN`, `MANAGER_SECRET` and `BROKER_SECRET`.
+- `task docs:samples` runs them, and checks that every `task` a document names exists.
+- `task docs:bands` writes [the band table](../BANDS.md) and [the list of signals](../SIGNALS.md)
+  from the code.

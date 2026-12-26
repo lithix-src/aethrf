@@ -145,3 +145,12 @@ Me:
     agent_id: { type: string }
     team_id: { type: string }
     run_id: { type: string }
+    grant:
+      type: object
+      additionalProperties: false
+      description: Only for an agent. What is left of the grant that it uses
+      required: [expires_at, max_jobs, jobs_used]
+      properties:
+        expires_at: { $ref: "./common.yaml#/Timestamp" }
+        max_jobs: { type: integer }
+        jobs_used: { type: integer }

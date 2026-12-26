@@ -49,3 +49,33 @@ func TestNetworkFromTheEnvironment(t *testing.T) {
 		t.Error("accepted AETHERRF_ALLOW_PLAINTEXT=maybe")
 	}
 }
+
+func TestAgentsAreOffUnlessTurnedOn(t *testing.T) {
+	for _, c := range []struct {
+		name, yaml, env string
+		want            bool
+	}{
+		{"default", "", "", false},
+		{"file", "mcp: { enabled: true }\n", "", true},
+		{"environment", "", "true", true},
+		{"environment wins", "mcp: { enabled: true }\n", "false", false},
+	} {
+		got, err := Parse([]byte(minimal+c.yaml), func(k string) string {
+			if k == "AETHERRF_MCP" {
+				return c.env
+			}
+			return ""
+		})
+		if err != nil || got.MCP.Enabled != c.want {
+			t.Errorf("%s: %v, %v", c.name, got.MCP.Enabled, err)
+		}
+	}
+	if _, err := Parse([]byte(minimal), func(k string) string {
+		if k == "AETHERRF_MCP" {
+			return "maybe"
+		}
+		return ""
+	}); err == nil {
+		t.Error("a switch that is neither on nor off was accepted")
+	}
+}

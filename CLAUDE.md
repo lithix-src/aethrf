@@ -16,7 +16,7 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
 - **Epistemic honesty:** never conflate no signal, no coverage, stale data,
   simulation, hardware fault and unavailable software. Simulated data lives in its
   own directory and never enters a live journal. Never interpolate a gap.
-- **Reads never actuate:** `internal/api` cannot import a receiver. Only `operate` and
+- **Reads never actuate:** `internal/api` cannot import a receiver, and `internal/mcp` only calls the API. Only `operate` and
   `admin` operations may reach `api.Control`.
 - **RF amp and bias-tee default OFF.**
 - **Contract first:** tests and `api/openapi.yaml` are committed before the code.
@@ -25,7 +25,7 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
 
 ## Specs (source of truth, in this order when they disagree)
 
-- `api/openapi.yaml`: the machine-checked contract
+- `api/openapi.yaml` and, for agents' tools, `api/mcp/` ([explained](docs/specs/MCP.md)): the machine-checked contracts
 - @docs/specs/CONTRACT.md
 - @docs/specs/AUTH_MATRIX.md
 - @docs/specs/HARDWARE_ADAPTER.md
@@ -41,6 +41,8 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.
+- Samples in `docs/CLIENTS.md` and `docs/workflows/` run in `tests/docs`. How to add an operation or a tool:
+  `docs/workflows/DEVELOP.md`.
 - No file over 400 lines, code or docs. Split by responsibility.
 - `README.md` is the entry point for people and agents. Every document is reachable
   from it, and a change in behavior changes its document in the same commit.

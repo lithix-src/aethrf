@@ -86,6 +86,8 @@ owner names that scope separately.
 | Enroll an owner credential | admin | socket only | no | no | no |
 | Emergency stop and release | admin | yes | no | no | no |
 
+The [MCP tools](MCP.md#tools) are these operations under other names. They add no rights.
+
 Tiers do not imply each other. `submit` does not grant `observe`.
 
 "Own" for an agent's `cancel` means jobs of its own grant. For reading it means its whole
