@@ -8,7 +8,7 @@ Some signals carry messages for everyone, and the station can say what is in the
 | Aircraft, 1090 MHz (ADS-B) | Built. Tested with made-up signals, **not yet with a radio** |
 | Small aircraft, 978 MHz (UAT) | Not built. The [finder](FINDER.md) shows the signal |
 | Ships (AIS) | Planned next |
-| Wireless sensors, such as weather stations | Planned after ships. Which kinds may be read is the owner's decision, because some identify a person's belongings |
+| Wireless sensors, such as weather stations | Planned after ships: every kind that can be decoded, also tire pressure, door, alarm and meter sensors. Some have fixed IDs that can show when someone's car or home is active |
 
 Phones, pagers, two-way radio and every other private message are never read.
 

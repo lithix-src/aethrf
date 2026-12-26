@@ -374,8 +374,9 @@ From earlier packages:
 
 ## Next
 
-The rest of [work package 9](docs/plans/WP9.md): ships, then sensors. The owner decides first whether
-signals that can identify a person's belongings, such as tire pressure sensors, are read at all.
+The rest of [work package 9](docs/plans/WP9.md): ships, then sensors. The owner decided on
+2026-12-26 that every sensor that can be decoded may be read, also tire pressure, door, alarm and
+meter sensors, knowing that their fixed IDs can show when someone's car or home is active.
 
 Then the rest of work package 5: [optional connections](docs/specs/CONNECTIONS.md) from the station to
 agent systems and self-hosted models, which go beyond Mycelis, stored interpretations, and the

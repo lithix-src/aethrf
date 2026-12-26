@@ -8,7 +8,7 @@ and connect with the agentry”.
 | --- | --- | --- |
 | 1 | [Aircraft](../DECODERS.md): ADS-B on 1090 MHz | Built, **not yet tried with a radio** |
 | 2 | Ships: AIS on 161.975 and 162.025 MHz | Planned, a pull request of its own |
-| 3 | Wireless sensors, such as weather stations | Planned. The owner is asked first which kinds may be read, because some, such as tire sensors, can identify a person's car |
+| 3 | Wireless sensors, such as weather stations | Planned. The owner decided on 2026-12-26: every sensor that can be decoded, also tire pressure, door, alarm and meter sensors, although fixed IDs can identify a person's car or home. Car keys and other remotes are not sensors, and are not read |
 
 ## Outcome of part 1
 
