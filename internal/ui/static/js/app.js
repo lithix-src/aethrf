@@ -54,7 +54,7 @@ function build() {
   frame = { bar, main, stale, top };
   swap(document.body, top, bar, stale,
     simulated() && h('div', { class: 'banner simulated', 'data-testid': 'simulation' }, 'Simulation mode. Nothing here was measured by a radio. It is kept apart from real observations.'),
-    main, h('footer', {}, h('span', {}, `${simulated() ? 'Simulated receiver' : 'HackRF One'} / Receive only / Stored on this station`), h('span', { class: 'mono' }, ticking(() => `${new Date(now()).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'medium', hour12: false })} ${zone()}`))));
+    main, h('footer', {}, h('span', {}, `${simulated() ? 'Simulated receiver' : 'HackRF One'} / Receive only / Stored on this station / ${state.station.version}`), h('span', { class: 'mono' }, ticking(() => `${new Date(now()).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'medium', hour12: false })} ${zone()}`))));
 }
 
 async function show() {

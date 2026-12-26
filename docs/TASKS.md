@@ -45,6 +45,7 @@ by itself.
 | `config:` | Create and check the station's settings | Go for `config:check` |
 | `docs:` | Write the documents that come from the code | Go 1.27 |
 | `image:` | Build and check the container image, and test its receiving program | Docker |
+| `release:` | Check and publish a [version](RELEASES.md) | Git, and what `task check` needs |
 | `station:` | Start, stop, hold, watch and back up the station | Docker |
 | `access:` | List, enroll and revoke network clients | Docker, and a running station |
 | `ui:` | Sign in to the web page, and test it in a browser | Docker for `sign-in`; Go and Node.js for the rest |
@@ -64,6 +65,8 @@ check ──┬──> code:check ──┬──> code:lint
         │                 └──> code:race
         └──> config:check
 
+release:tag ───> release:check ───> check
+
 ui:test, ui:shots ──> ui:install      (skipped if it is there)
 
 usb:check ─────> image:build, usb:bus
@@ -82,6 +85,7 @@ image:rx         (builds only the test of aetherrf-rx)
 | `task ui:test` | The browser tests. Also run them after a change to the page or the API |
 | `task code:test -- -run TestG ./tests/scenario` | Pass options through to `go test` |
 | `task docs:bands` | Update [the band table](BANDS.md) after a change to `internal/bands` |
+| `task release:version` | Print the version of this copy |
 | `task image:rx` | Test the program that receives for listening, without a radio |
 | `task usb:check` | Ask the HackRF who it is |
 | `task access:enroll -- --name x --kind standalone --level read` | Create a [login](CLIENTS.md) |
