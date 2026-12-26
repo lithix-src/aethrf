@@ -1,0 +1,95 @@
+# The MCP tool for looking up kinds of signals. It reads, like those in read.yaml.
+# See docs/specs/MCP.md and docs/FINDER.md.
+# A name with a * in front is defined in shared.yaml.
+find:
+  - name: aetherrf_find_signals
+    title: Find a kind of signal
+    needs: observe
+    description: >-
+      Known kinds of signals from 1 MHz to 6 GHz, such as aircraft, ships or weather radio: where each one is, which
+      profile looks for it, and whether it was received here lately. Use it when a question names a kind of signal or a
+      frequency. rank active_now lists what is on the air. Reads records only and never starts a scan.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        query:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: "Words, such as ships, or a frequency, such as 1090 or 2.4 GHz. A number without a unit is MHz"
+        rank:
+          type: string
+          enum: [active_now, good_start, worth_a_try, needs_more]
+          description: "Only these. active_now was received in the last hour. needs_more takes another antenna"
+        entry_id: { type: string, minLength: 1, maxLength: 64, description: One kind with all that is known about it. Give no other argument with it }
+        limit: { type: integer, minimum: 1, maximum: 100, default: 10 }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [region, antenna, check, entries, entries_total, next_actions]
+      properties:
+        region: { type: string, description: The table follows the rules of this country }
+        antenna:
+          type: object
+          additionalProperties: false
+          required: [name, from_hz, to_hz, assumed]
+          description: What a person said is connected. The station cannot recognize an antenna
+          properties:
+            name: { type: string }
+            from_hz: { type: integer }
+            to_hz: { type: integer }
+            assumed: { type: boolean, description: "If true, nobody has said which antenna it is" }
+            since: { type: string, format: date-time }
+        check:
+          type: object
+          additionalProperties: false
+          required: [profile_id, detail]
+          description: The last reception check, which looks once at everything
+          properties:
+            profile_id: { type: string, description: A scan with this profile is a new check }
+            detail: { type: string }
+            observation_id: { type: string }
+            looked_at: { type: string, format: date-time, description: Absent if there was no check with this antenna }
+            ranges_with_signals: { type: integer }
+            ranges: { type: integer }
+        entries:
+          type: array
+          description: Best first
+          items:
+            type: object
+            additionalProperties: false
+            required: [entry_id, title, from_hz, to_hz, rank, ease, antenna, view, reception, profile_id, usable]
+            properties:
+              entry_id: { type: string }
+              title: { type: string }
+              from_hz: { type: integer }
+              to_hz: { type: integer }
+              signal_type: { type: string }
+              rank: { type: string, enum: [active_now, good_start, worth_a_try, needs_more] }
+              ease: { type: string, enum: [easy, possible, hard] }
+              antenna: { type: string, enum: [fits, partly, outside], description: Whether the antenna is made for this range }
+              view: { type: string, enum: [player, messages, spectrum], description: "player: it can be listened to. messages: they cannot be read yet" }
+              reception:
+                type: object
+                additionalProperties: false
+                required: [state, detail]
+                description: From the records of the last 7 days
+                properties:
+                  state: { type: string, enum: [active, earlier, nothing, not_checked], description: "nothing means that nothing was received with this setup, and never that nothing is there" }
+                  detail: { type: string }
+                  looked_at: { type: string, format: date-time }
+                  heard_at: { type: string, format: date-time }
+                  observation_id: { type: string, description: The evidence }
+                  signals: { type: integer }
+                  strongest_hz: { type: integer }
+                  above_db: { type: number }
+              profile_id: { type: string, description: Scan with it to look for this kind }
+              usable: { type: boolean, description: You may request a scan with it }
+              about: { type: string, description: This and the rest only with entry_id }
+              look: { type: string }
+              when: { type: string }
+              needs: { type: string }
+              output: { type: string }
+        entries_total: { type: integer, description: How many fit. The list may be shorter }
+        next_actions: *next_actions
