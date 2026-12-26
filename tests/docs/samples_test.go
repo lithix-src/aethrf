@@ -45,12 +45,11 @@ var documents = []string{
 	"docs/workflows/USE.md",
 }
 
-// loginsElsewhere names the documents that say in words which logins they need. They get those.
-var loginsElsewhere = map[string]map[string]string{
-	"docs/DECODERS.md": {
-		"TOKEN":          "--name program --kind standalone --level operate --profiles finder",
-		"MANAGER_SECRET": "--name helper --kind standalone --level manage",
-	},
+// usualLogins are for a document that has its reader create none, and says in words, or by a
+// link, which ones it needs.
+var usualLogins = map[string]string{
+	"TOKEN":          "--name reader --kind standalone --scopes observe,submit,cancel,live --profiles finder",
+	"MANAGER_SECRET": "--name helper --kind standalone --level manage",
 }
 
 type sample struct {
@@ -72,9 +71,6 @@ func logins(t *testing.T, doc string) map[string]string {
 		t.Fatal(err)
 	}
 	out := map[string]string{}
-	for name, args := range loginsElsewhere[doc] {
-		out[name] = args
-	}
 	found := loginBlock.FindAllStringSubmatch(string(raw), -1)
 	if marks := strings.Count(string(raw), "<!-- login"); marks != len(found) {
 		t.Fatalf("%s has %d login marks and %d logins", doc, marks, len(found))
@@ -85,6 +81,9 @@ func logins(t *testing.T, doc string) map[string]string {
 			t.Fatalf("%s: the login for %s has to enroll a client and export its secret:\n%s", doc, m[1], m[2])
 		}
 		out[m[1]] = args[1]
+	}
+	if len(found) == 0 {
+		return usualLogins
 	}
 	return out
 }
