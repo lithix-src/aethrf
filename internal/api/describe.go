@@ -183,6 +183,9 @@ func length(d time.Duration) string {
 
 // usedFor names the band that a range is mostly in.
 func usedFor(start, stop int64) string {
+	if stop-start > 1_000_000_000 {
+		return "many bands at once"
+	}
 	best, most := "", int64(0)
 	for _, b := range bands.Within(start, stop) {
 		if n := min(stop, b.ToHz) - max(start, b.FromHz); n > most {

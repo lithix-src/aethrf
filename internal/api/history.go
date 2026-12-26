@@ -72,13 +72,19 @@ func observationJSON(o journal.Observation) object {
 }
 
 func (s *Server) observations(r *http.Request) (any, error) {
-	p := query(r, "from", "to", "duty_id", "profile_id", "signal_type", "holds", "limit", "page_token")
+	p := query(r, "from", "to", "duty_id", "profile_id", "signal_type", "signal_from_hz", "signal_to_hz", "holds", "limit", "page_token")
 	f := journal.ObservationFilter{
 		From: p.time("from", false), To: p.time("to", false), DutyID: p.slug("duty_id"), ProfileID: p.slug("profile_id"),
 		SignalType: bands.Type(p.values.Get("signal_type")),
 	}
 	if p.values.Has("signal_type") && !f.SignalType.Valid() {
 		p.fail("signal_type %q is not one of those in /v1/bands", f.SignalType)
+	}
+	if p.values.Has("signal_from_hz") || p.values.Has("signal_to_hz") {
+		f.SignalHz = &[2]int64{int64(p.integer("signal_from_hz", -1, 0, 1e10)), int64(p.integer("signal_to_hz", -1, 0, 1e10))}
+		if f.SignalHz[0] < 0 || f.SignalHz[0] >= f.SignalHz[1] {
+			p.fail("signal_from_hz and signal_to_hz go together, and the first must be lower")
+		}
 	}
 	switch kind := p.values.Get("holds"); {
 	case kind == "spectrum":

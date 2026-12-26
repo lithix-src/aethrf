@@ -1,0 +1,223 @@
+// Package finder knows what a HackRF can look for: known kinds of signals from 1 MHz to
+// 6 GHz, how to scan for each, and what to expect. The API, the web page and
+// docs/SIGNALS.md all come from it. It is pure, and it never says what was received.
+package finder
+
+import (
+	"math"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/bands"
+	"github.com/lithix-src/aetherrf/internal/profile"
+)
+
+const (
+	kHz = 1_000
+	mhz = 1_000_000
+)
+
+const (
+	// All stands for every built-in recipe in the list of a client's profiles.
+	All = "finder"
+	// Check is the recipe that looks at everything a HackRF can receive.
+	Check  = "reception-check"
+	prefix = "find-"
+)
+
+// Ease is how likely someone receives a signal with a HackRF and a simple antenna.
+type Ease string
+
+// Eases.
+const (
+	Easy     Ease = "easy"
+	Possible Ease = "possible"
+	Hard     Ease = "hard"
+)
+
+// Group is a heading for entries.
+type Group struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+}
+
+// Own is the group of the recipes that belong to the station's owner.
+const Own = "own"
+
+// Groups lists the headings in the order in which people look for them.
+var Groups = []Group{
+	{"broadcast", "Radio and television"}, {"weather", "Weather"}, {"aircraft", "Aircraft"}, {"sea", "Ships and boats"},
+	{"home", "Around the house"}, {"phones", "Phones and internet"}, {"space", "Satellites and space"},
+	{"voice", "Two-way radio"}, {"amateur", "Amateur radio"}, {"far", "Long distance, below 30 MHz"}, {Own, "Your own"},
+}
+
+// Entry is one thing to look for.
+type Entry struct {
+	ID    string
+	Title string
+	Group string
+	// Type is empty if the band table has no type for it.
+	Type         bands.Type
+	FromHz, ToHz int64
+	BinWidthHz   int64
+	Sweeps       int
+	Ease         Ease
+	About        string // What it is.
+	Look         string // How it looks in a spectrum.
+	When         string // When it is on the air.
+	Needs        string // What it takes to receive it.
+	Words        string // More that people may search for.
+}
+
+// Recipe returns the scan for an entry.
+func (e Entry) Recipe() profile.Profile {
+	return sweep(prefix+e.ID, e.Title, e.FromHz/mhz, (e.ToHz+mhz-1)/mhz, e.BinWidthHz, e.Sweeps)
+}
+
+func sweep(id, title string, startMHz, stopMHz, binHz int64, sweeps int) profile.Profile {
+	return profile.Profile{
+		ID: id, Title: title, Class: profile.SpectrumSweep, MaxDuration: 2 * time.Minute,
+		Sweep: &profile.Sweep{
+			StartHz: startMHz * mhz, StopHz: stopMHz * mhz, BinWidthHz: binHz, Sweeps: sweeps,
+			Gains: profile.Gains{LNAGainDB: profile.DefaultLNAGainDB, VGAGainDB: profile.DefaultVGAGainDB},
+		},
+	}
+}
+
+var recipes = func() []profile.Profile {
+	out := []profile.Profile{sweep(Check, "Reception check", 1, 6000, 100*kHz, 20)}
+	for _, e := range Entries {
+		out = append(out, e.Recipe())
+	}
+	return out
+}()
+
+// Recipes returns every built-in recipe.
+func Recipes() []profile.Profile { return slices.Clone(recipes) }
+
+// Recipe returns a built-in recipe by its ID.
+func Recipe(id string) (profile.Profile, bool) {
+	i := slices.IndexFunc(recipes, func(p profile.Profile) bool { return p.ID == id })
+	if i < 0 {
+		return profile.Profile{}, false
+	}
+	return recipes[i], true
+}
+
+// Reserved reports whether a recipe ID belongs to the finder.
+func Reserved(id string) bool { return id == All || id == Check || strings.HasPrefix(id, prefix) }
+
+// View is what suits the output of an entry.
+func (e Entry) View() string {
+	switch output(e.Type) {
+	case bands.Audio:
+		return "player"
+	case bands.DecoderPlanned:
+		return "messages"
+	}
+	return "spectrum"
+}
+
+// Output says what this version of the station can show.
+func (e Entry) Output() string {
+	switch output(e.Type) {
+	case bands.Audio:
+		return "The station can play it, live and recorded."
+	case bands.DecoderPlanned:
+		return "Its messages cannot be read yet, because this version has no decoder for them. You see the spectrum: when something was sent, and how strongly."
+	}
+	return "You see the spectrum: when it is there, and how strongly. The station does not decode or play it."
+}
+
+func output(t bands.Type) bands.Output {
+	for _, k := range bands.Kinds {
+		if k.Type == t {
+			return k.Output
+		}
+	}
+	return bands.LevelsOnly
+}
+
+// Bursts reports whether one scan often misses what is there.
+func (e Entry) Bursts() bool {
+	b := bands.At(e.FromHz + (e.ToHz-e.FromHz)/2)
+	return b.Pattern == bands.Bursts || b.Pattern == bands.Passes
+}
+
+var frequency = regexp.MustCompile(`^([0-9]+(?:\.[0-9]+)?)\s*(hz|khz|mhz|ghz)?$`)
+
+// Frequency reads "1090", "162.55 MHz" or "2.4ghz". Without a unit it is MHz.
+func Frequency(q string) (hz int64, ok bool) {
+	m := frequency.FindStringSubmatch(strings.ToLower(strings.TrimSpace(q)))
+	if m == nil {
+		return 0, false
+	}
+	n, err := strconv.ParseFloat(m[1], 64)
+	unit := map[string]float64{"hz": 1, "khz": 1e3, "": 1e6, "mhz": 1e6, "ghz": 1e9}[m[2]]
+	if err != nil || n*unit > 1e12 {
+		return 0, false
+	}
+	return int64(math.Round(n * unit)), true
+}
+
+// Matches reports whether an entry fits what someone typed: a frequency in its range, or
+// words that all occur in what is said about it.
+func (e Entry) Matches(q string) bool {
+	if hz, ok := Frequency(q); ok {
+		return hz >= e.FromHz && hz < e.ToHz
+	}
+	text := strings.ToLower(strings.Join([]string{e.ID, e.Title, e.groupTitle(), e.Type.Title(), e.Words}, " "))
+	for _, word := range strings.Fields(strings.ToLower(q)) {
+		if !strings.Contains(text, word) && !strings.Contains(text, strings.TrimSuffix(word, "s")) {
+			return false
+		}
+	}
+	return true
+}
+
+func (e Entry) groupTitle() string {
+	for _, g := range Groups {
+		if g.ID == e.Group {
+			return g.Title
+		}
+	}
+	return ""
+}
+
+// Mine turns a recipe of the station's owner into an entry, or returns false if it
+// measures no spectrum.
+func Mine(p profile.Profile) (Entry, bool) {
+	if p.Sweep == nil {
+		return Entry{}, false
+	}
+	e := Entry{
+		ID: p.ID, Title: p.Title, Group: Own, FromHz: p.Sweep.StartHz, ToHz: p.Sweep.StopHz, Ease: Possible,
+		About: "A recipe of this station.", Look: "As its range suggests.",
+		When: "The station has no note about it.", Needs: "The station has no note about it.",
+	}
+	if e.Title == "" {
+		e.Title = p.ID
+	}
+	var most int64
+	for _, b := range bands.Within(e.FromHz, e.ToHz) {
+		share := min(e.ToHz, b.ToHz) - max(e.FromHz, b.FromHz)
+		if share <= most {
+			continue
+		}
+		most, e.Type, e.Look = share, b.Type, lookOf(b.Type)
+		e.About = "A recipe of this station. Its range is mostly used for: " + b.Title + ". " + b.About
+	}
+	return e, true
+}
+
+func lookOf(t bands.Type) string {
+	for _, k := range bands.Kinds {
+		if k.Type == t {
+			return k.Look
+		}
+	}
+	return ""
+}

@@ -106,4 +106,5 @@ Add a task to the file in `taskfiles/` for the thing it manages, and to
   order with the others in its file. It fails if a request is refused or the text is missing.
   The test sets `AETHERRF`, `TOKEN`, `MANAGER_SECRET` and `BROKER_SECRET`.
 - `task docs:samples` runs them, and checks that every `task` a document names exists.
-- `task docs:bands` writes [the band table](../BANDS.md) from the code.
+- `task docs:bands` writes [the band table](../BANDS.md) and [the list of signals](../SIGNALS.md)
+  from the code.

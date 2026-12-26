@@ -38,22 +38,23 @@ func margin(sweeps int) float64 {
 // Find returns the signals in s, in order of frequency. sweeps is how many it averages.
 func Find(s evidence.Spectrum, sweeps int) []Signal {
 	db := spectrum.Decode(s.OffsetDB, s.ScaleDB, s.Data)
-	noise, ok := median(db)
-	if !ok {
-		return nil
-	}
+	noise := levels(db, s.BinWidthHz, sweeps)
 	hz := func(i int) int64 { return s.StartHz + int64(math.Round((float64(i)+0.5)*s.BinWidthHz)) }
 	var peaks []int
 	for i, v := range db {
-		if v >= noise+margin(sweeps) { // Never true for a bin without data.
+		if v >= noise[i]+margin(sweeps) { // Never true for a bin without data.
 			peaks = append(peaks, i)
 		}
 	}
 	slices.SortStableFunc(peaks, func(a, b int) int { return cmp.Compare(db[b], db[a]) })
 	taken := make([]bool, len(db))
 	var out []Signal
+	limit, perBand := most, map[int64]int{}
+	if isWide(len(db), s.BinWidthHz) {
+		limit = len(peaks)
+	}
 	for _, i := range peaks {
-		if len(out) == most {
+		if len(out) == limit {
 			break
 		}
 		// A bin next to a stronger one that already counts is part of that signal.
@@ -64,21 +65,74 @@ func Find(s evidence.Spectrum, sweeps int) []Signal {
 		for k := max(0, i-reach); k <= min(len(db)-1, i+reach); k++ {
 			taken[k] = true
 		}
-		out = append(out, Signal{Hz: center(s, db, i, hz), LevelDB: round(db[i]), AboveDB: round(db[i] - noise)})
+		if limit != most {
+			// The strongest few of each band are enough, or one crowded band would hide the rest.
+			b := bands.At(hz(i)).FromHz
+			if bands.At(hz(i)).Type == bands.Unknown {
+				b = -1 - hz(i)/windowHz
+			}
+			if perBand[b] == mostPerBand {
+				continue
+			}
+			perBand[b]++
+		}
+		out = append(out, Signal{Hz: center(s, db, i, hz), LevelDB: round(db[i]), AboveDB: round(db[i] - noise[i])})
 	}
 	slices.SortFunc(out, func(a, b Signal) int { return cmp.Compare(a.Hz, b.Hz) })
 	return out
 }
 
+// A scan of more than twice the window is wide.
+const (
+	windowHz    = 100_000_000
+	mostPerBand = 8
+)
+
+func isWide(bins int, width float64) bool { return float64(bins)*width > 2*windowHz }
+
+// levels returns the noise at every bin. A receiver is not equally sensitive across
+// gigahertz, so a wide scan is judged piece by piece. There the noise is taken from the
+// quietest quarter, because a band full of transmitters can fill most of a piece.
+func levels(db []float64, width float64, sweeps int) []float64 {
+	out := make([]float64, len(db))
+	fill := func(part []float64, v float64, ok bool) {
+		for i := range part {
+			if part[i] = v; !ok {
+				part[i] = math.Inf(1)
+			}
+		}
+	}
+	if !isWide(len(db), width) {
+		v, ok := quantile(db, 2)
+		fill(out, v, ok)
+		return out
+	}
+	step := int(windowHz / width)
+	for low := 0; low < len(db); low += step {
+		high := min(len(db), low+step)
+		if len(db)-high < step/2 {
+			high = len(db) // A short rest has too few bins of its own.
+		}
+		v, ok := quantile(db[low:high], 4)
+		// The middle level lies this much above it. Averaging brings the two together.
+		fill(out[low:high], v+3.8/math.Sqrt(float64(max(1, sweeps))), ok)
+		if high == len(db) {
+			break
+		}
+	}
+	return out
+}
+
 func round(v float64) float64 { return math.Round(v*10) / 10 }
 
-func median(db []float64) (float64, bool) {
+// quantile returns the level that one in n bins stays below: 2 for the median.
+func quantile(db []float64, n int) (float64, bool) {
 	have := slices.DeleteFunc(slices.Clone(db), math.IsNaN)
 	if len(have) == 0 {
 		return 0, false
 	}
 	slices.Sort(have)
-	return have[len(have)/2], true
+	return have[len(have)/n], true
 }
 
 // center weighs the bins around a peak, because a signal is often wider than one bin.

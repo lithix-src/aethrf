@@ -1,0 +1,51 @@
+# Operations: the finder and the antenna. Entry point: ../openapi.yaml
+finder:
+  get:
+    operationId: findSignals
+    summary: Known kinds of signals, how to look for them, and which are received here
+    description: >-
+      Each entry has a recipe. To scan or go live, submit a job with its ID as profile_id.
+      Those that are active now come first, then the easy ones. Reading this starts nothing.
+    tags: [finder]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP7
+    parameters:
+      - name: q
+        in: query
+        description: >-
+          Words, such as "ships", or a frequency, such as "1090" or "162.55 MHz". A number
+          without a unit is MHz
+        schema: { type: string, minLength: 1, maxLength: 100 }
+    responses:
+      "200":
+        description: Everything that fits, best first
+        content:
+          application/json:
+            schema: { $ref: "../schemas/finder.yaml#/Finder" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_antenna:
+  put:
+    operationId: putAntenna
+    summary: Say which antenna is connected
+    description: >-
+      The station cannot recognize an antenna. A change starts the reception results afresh,
+      because the older ones came from another antenna. It uses no receiver.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
+    x-aetherrf-package: WP7
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/finder.yaml#/AntennaRequest" }
+    responses:
+      "200":
+        description: In force; repeating the call is harmless
+        content:
+          application/json:
+            schema: { $ref: "../schemas/finder.yaml#/Antenna" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

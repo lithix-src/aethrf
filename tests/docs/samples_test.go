@@ -34,6 +34,7 @@ import (
 // documents have samples. Losing them all by accident is an error.
 var documents = []string{
 	"docs/CLIENTS.md",
+	"docs/FINDER.md",
 	"docs/workflows/AGENTS.md",
 	"docs/workflows/OPERATE.md",
 	"docs/workflows/USE.md",
@@ -141,7 +142,7 @@ func startStation(t *testing.T) []string {
 		"AETHERRF=http://" + addr,
 		"BROKER_SECRET=" + enroll(t, owner, `{"name":"my-agents","kind":"broker","level":"full"}`),
 		"MANAGER_SECRET=" + enroll(t, owner, `{"name":"helper","kind":"standalone","level":"manage"}`),
-		"TOKEN=" + enroll(t, owner, `{"name":"program","kind":"standalone","scopes":["observe","submit","cancel","live"],"profiles":["fm_baseline","listen"]}`),
+		"TOKEN=" + enroll(t, owner, `{"name":"program","kind":"standalone","scopes":["observe","submit","cancel","live"],"profiles":["fm_baseline","listen","finder"]}`),
 	}
 }
 

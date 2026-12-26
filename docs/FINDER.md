@@ -1,0 +1,185 @@
+# The finder
+
+Pick what you want to receive, and the station knows where to look. For people and for
+programs. Back to the [README](../README.md). The full list is in
+[What you can look for](SIGNALS.md).
+
+## On the page
+
+### Find something
+
+1. Open **Find**. Search by name, such as “ships”, or by frequency, such as `1090`,
+   `162.55` or `2.4 GHz`. A number without a unit is MHz. Or choose a group.
+2. What was received within the last hour comes first. Then come the easy ones, and last
+   those that need another antenna.
+3. Open one. It says what the signal looks like, when it is on the air, what it takes to
+   receive it, and what you get.
+4. Use the button that suits it:
+
+| Button | Does | Best for |
+| --- | --- | --- |
+| Listen | Plays the strongest station that was received | FM radio and NOAA weather radio |
+| Go live | Shows the band until you stop | Signals that come and go: aircraft, sensors, ships |
+| Scan once | One measurement of a few seconds, which is kept | Signals that are always there |
+| Watch it regularly | Makes a standing duty | Learning what is usual, so that [changes](UI.md#what-changed-and-what-it-means) are found |
+| Past records | Shows what was stored in this range | Looking back. Uses no receiver |
+
+Only the first four use the receiver. Searching and reading never do.
+
+### Check what you can receive
+
+Press **Check what I can receive** on the Find screen. The station steps once across
+everything from 1 MHz to 6 GHz, in well under a minute, and then marks each kind:
+
+| Mark | Means |
+| --- | --- |
+| Active now | Something stood out in this range in the newest look, at most an hour ago |
+| Received earlier | It stood out in an older look, up to 7 days back. Look again |
+| Nothing received | Someone looked and nothing stood out **with this setup**. It can still be there |
+| Not checked | Nobody has looked with this antenna in the last 7 days |
+
+Read the result with care:
+
+- The check looks at each frequency for a tiny part of its time. Sensors, aircraft and ships
+  send short bursts that it often misses. Go live to be sure.
+- Something in a range is likely that kind of signal, and not proof. A strong transmitter
+  close by can show up in other bands.
+- If nothing stands out at all, not even FM radio, check that the antenna is connected.
+
+### Say which antenna you have
+
+The station assumes the ANT500, the telescopic antenna that most HackRFs come with. Its
+maker made it for [75 MHz to 1 GHz](https://greatscottgadgets.com/ant500/). Stronger signals outside of that
+range can still arrive. Under **Antenna**, press **Change** if yours is another one. **A HackRF
+cannot recognize its antenna**, so the station never claims to have found one out. After a
+change, everything counts as not checked.
+
+Antenna power (bias-tee) is off in everything the finder does. An antenna or amplifier that
+needs it takes a separate, confirmed choice in [RF engineer mode](UI.md#rf-engineer-mode).
+Never switch it on for an antenna that is not made for it.
+
+### Add your own
+
+Save a recipe with the range you want: **Tune** in RF engineer mode, or
+[over the API](#add-a-kind-of-your-own). It then appears in the finder under “Your own”.
+
+## What it does not do
+
+- **Read messages.** Ships, aircraft and sensors show as a spectrum. No decoder is built in
+  yet, and each entry says so.
+- **Play anything but public broadcasts.** Phones, pagers and two-way radio are named, and
+  their strength is shown. Their content is never played or decoded.
+- **Know every country.** The table is for the United States. It is one table in
+  `internal/finder` and one in `internal/bands`, so another region can replace them.
+- **Find GPS or the hydrogen line with a simple antenna.** They are listed because people ask,
+  with what it would take.
+
+## Over the API
+
+`AETHERRF` is the [network address](CLIENTS.md#1-open-the-port), `TOKEN` the credential of a
+program, and `MANAGER_SECRET` that of a client with `manage`. Reading needs `observe`, and
+starting something needs `submit`. An agent on [MCP](workflows/AGENTS.md) starts the same
+recipes with its scan tool. A tool for the finder itself is planned.
+
+### Allow it
+
+An existing login gains nothing by an upgrade. The word `finder` in its list of recipes
+allows all of the finder's recipes. A single one can be named too.
+
+```sh
+task access:enroll -- --name scout --kind standalone --level operate --profiles finder
+```
+
+A broker that has `finder` can put it, or one recipe such as `find-weather-radio`, in a
+[grant](CLIENTS.md#3-mint-a-grant-brokers-only). Going live also takes the scope `live`.
+
+### Workflow: is there anything to hear?
+
+<!-- sample, prints "succeeded" -->
+```sh
+AUTH="Authorization: Bearer $TOKEN"
+
+# 1. Which antenna, and was there a check? Uses no receiver.
+curl -s -H "$AUTH" "$AETHERRF/v1/finder" | jq '{antenna, check}'
+
+# 2. No check, or an old one: ask for one. This uses the receiver.
+JOB=$(curl -s -H "$AUTH" -H "Idempotency-Key: check-2026-12-25" "$AETHERRF/v1/jobs" \
+  -d '{"profile_id":"reception-check","start_within_seconds":600}' | jq -r .id)
+
+# 3. Wait for it. Stop also if it failed, expired or was cancelled.
+until curl -s -H "$AUTH" "$AETHERRF/v1/jobs/$JOB" | \
+  jq -e '.state | IN("queued", "running", "stopping") | not' > /dev/null; do sleep 2; done
+curl -s -H "$AUTH" "$AETHERRF/v1/jobs/$JOB" | jq -r .state
+
+# 4. What is active now, and what suits it?
+curl -s -H "$AUTH" "$AETHERRF/v1/finder" |
+  jq '.entries[] | select(.rank=="active_now") | {id, title, view, recipe: .recipe.id}'
+```
+
+### Workflow: look at one kind
+
+<!-- sample, prints "find-aircraft-positions" -->
+```sh
+# Find it by words or by frequency.
+curl -s -H "$AUTH" "$AETHERRF/v1/finder?q=1090" | jq '.entries[] | {id, look, when, output, reception}'
+
+# Scan it once. The recipe is "find-" and the entry's ID.
+curl -s -H "$AUTH" -H "Idempotency-Key: planes-0001" "$AETHERRF/v1/jobs" \
+  -d '{"profile_id":"find-aircraft-positions","start_within_seconds":60}'
+
+# Or watch it: add "live": true, then read GET /v1/jobs/{id}/live, and finish it.
+curl -s -H "$AUTH" -H "Idempotency-Key: planes-0002" "$AETHERRF/v1/jobs" \
+  -d '{"profile_id":"find-aircraft-positions","start_within_seconds":60,"live":true}'
+
+# What was recorded in a range? Uses no receiver.
+curl -s -H "$AUTH" "$AETHERRF/v1/observations?signal_from_hz=1085000000&signal_to_hz=1095000000&limit=5"
+```
+
+`view` says what to open: `player` ([listen](CLIENTS.md#5-go-live-listen-and-record)
+with a listening recipe and `tune`), `spectrum`, or `messages`, for which there is no decoder
+yet.
+
+### Workflow: watch it from now on
+
+Needs `manage`. The shortest cadence is 120 seconds.
+
+<!-- sample, prints "find-weather-radio" -->
+```sh
+curl -s -X PUT -H "Authorization: Bearer $MANAGER_SECRET" "$AETHERRF/v1/admin/duties/weather" \
+  -d '{"profile_id":"find-weather-radio","cadence_seconds":900}'
+```
+
+After 12 scans, `GET /v1/observations/{id}/changes` says
+[what changed](CLIENTS.md#6-ask-what-changed).
+
+### Name the antenna
+
+Needs `manage`. Ask the person who can see it. Never guess it from what was received.
+
+<!-- sample, prints "Discone on the roof" -->
+```sh
+curl -s -X PUT -H "Authorization: Bearer $MANAGER_SECRET" "$AETHERRF/v1/admin/antenna" \
+  -d '{"name":"Discone on the roof","from_hz":25000000,"to_hz":1300000000}'
+```
+
+### Add a kind of your own
+
+Needs `manage`. `find-…`, `finder` and `reception-check` are reserved.
+
+<!-- sample, prints "repeater_downtown" -->
+```sh
+curl -s -X PUT -H "Authorization: Bearer $MANAGER_SECRET" "$AETHERRF/v1/admin/profiles/repeater_downtown" -d '{
+  "title": "Repeater downtown", "class": "spectrum_sweep", "max_duration_seconds": 30,
+  "spectrum_sweep": {"start_hz": 146000000, "stop_hz": 148000000, "bin_width_hz": 10000, "sweeps": 20,
+    "gains": {"lna_gain_db": 16, "vga_gain_db": 20, "amp_enabled": false, "bias_tee_enabled": false}}}'
+```
+
+### Rules for programs
+
+1. Read before you scan. If `reception.looked_at` is recent enough for the question, answer
+   from the records.
+2. Say what was received, with `observation_id` as the evidence. `nothing` means “nothing
+   received with this setup”, and never “nothing is there”.
+3. A kind comes from the frequency. Say “probably”, and never who transmitted.
+4. One check is enough for a while: it holds the receiver, and standing duties wait.
+5. Branch on `state`, `rank` and `view`. Show `detail` and `output` to people as they are.

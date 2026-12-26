@@ -21,6 +21,8 @@ tasks:
     desc: "Check, then tag this commit and publish the tag: task release:tag -- v0.2.0"
     prompt: Publish {{.TAG}} from this commit? A published version is never changed.
     cmds:
+      # Asked first, because the tests take minutes. It publishes nothing.
+      - cmd: git push --quiet --dry-run origin "HEAD:refs/tags/{{.TAG}}" || { echo "GitHub does not let you push here. See docs/RELEASES.md, “Publish one”."; exit 1; }
       - { task: check }
       - git tag -a "{{.TAG}}" -m "AetherRF {{.TAG}}"
       - git push origin "{{.TAG}}"

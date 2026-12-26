@@ -11,6 +11,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -186,6 +187,13 @@ func (s *Station) ExpectReceiver(ctx context.Context, p authority.Principal, ser
 func (s *Station) SetHardwareDefaults(ctx context.Context, p authority.Principal, g profile.Gains) error {
 	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
 		return s.journal.SetHardwareDefaults(disk, now, p.Attribution, g)
+	})
+}
+
+// SetAntenna implements api.Control.
+func (s *Station) SetAntenna(ctx context.Context, p authority.Principal, a finder.Antenna) error {
+	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		return s.journal.SetAntenna(disk, now, p.Attribution, a)
 	})
 }
 

@@ -12,7 +12,7 @@ import { speaker } from '../lib/sound.js';
 const cadences = [['0', 'Not scheduled'], ['60', 'Every minute'], ['300', 'Every 5 minutes'], ['900', 'Every 15 minutes'], ['3600', 'Every hour'], ['86400', 'Every day']];
 const day = 86400;
 
-function schedule(recipe, duties, again) {
+export function schedule(recipe, duties, again) {
   const fixed = duties.find((d) => d.source === 'config');
   if (fixed) return h('p', { class: 'dim small' }, `Standing duty ${fixed.id}, from the configuration file.`);
   if (!can('manage')) return null;
@@ -60,7 +60,7 @@ export async function render({ again }) {
   const estimates = await Promise.all(recipes.map((p) => get(`/v1/profiles/${p.id}/estimate`)));
   const missing = state.classes.filter((c) => !c.available && later[c.class]);
   return {
-    el: h('div', {}, page('Recipes / what this station can observe', 'Recipes', canListen() && !listener() && can('manage') && addListener(0, again)), recipes.length ? h('div', { class: 'grid' }, recipes.map((p, i) => show(p, estimates[i], again))) : h('p', { class: 'soft' }, 'The configuration file has no recipe.'),
+    el: h('div', {}, page('Recipes / what this station can observe', 'Recipes', link('#/find', 'Find more kinds', '', 'search'), canListen() && !listener() && can('manage') && addListener(0, again)), recipes.length ? h('div', { class: 'grid' }, recipes.map((p, i) => show(p, estimates[i], again))) : h('p', { class: 'soft' }, 'The configuration file has no recipe.'),
       missing.length > 0 && [h('h2', { class: 'after' }, 'Not available yet'), h('p', { class: 'soft' }, 'These need decoding software that this version does not include. They are listed so that nobody waits for them.'),
         h('div', { class: 'grid' }, missing.map((c) => card({}, h('header', {}, h('h3', {}, later[c.class][0]), badge('', 'Later')), h('p', { class: 'soft' }, later[c.class][1]))))]),
   };

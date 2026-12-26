@@ -16,6 +16,10 @@ SignalType:
     - wireless_sensor
     - wifi_bluetooth
     - satellite
+    - satellite_navigation
+    - shortwave_broadcast
+    - time_signal
+    - radar
     - unknown
 
 Output:

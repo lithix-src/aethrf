@@ -8,6 +8,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -39,6 +40,8 @@ type Control interface {
 	// ExpectReceiver names the only HackRF that is accepted from now on.
 	ExpectReceiver(ctx context.Context, p authority.Principal, serial string) error
 	SetHardwareDefaults(ctx context.Context, p authority.Principal, g profile.Gains) error
+	// SetAntenna notes which antenna is connected. Reception is judged afresh from then on.
+	SetAntenna(ctx context.Context, p authority.Principal, a finder.Antenna) error
 	Hold(ctx context.Context, p authority.Principal) error
 	Release(ctx context.Context, p authority.Principal) error
 }

@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP3, WP6 and the MCP part of WP5 are done: the last column says
+The owning package writes it before the code. WP1 to WP3, WP6, WP7 and the MCP part of WP5 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -20,6 +20,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
 | O. An agent over MCP | WP5 | all of it |
+| P. The finder | WP7 | all of it; the radio is scripted |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online
@@ -173,3 +174,15 @@ reads the result.
 - every answer matches its schema and suggests only tools that the caller may use;
 - the status says who holds the receiver, without details that the caller may not see;
 - revoking the grant ends its access at once, and `/mcp` does not exist unless it is turned on.
+
+## P. The finder
+
+**Given** someone who knows what they want to receive, and not where.
+**When** they pick or search for it, look for it, or run the reception check.
+**Then**
+- the entry supplies the range, the settings, what to expect and which view fits;
+- reading and searching never use the receiver, and only an explicit request does;
+- what this antenna receives now comes first, and “nothing received” is never “nothing there”;
+- another antenna starts the results afresh, and the station never claims to recognize one;
+- a type without a decoder says so, and only public broadcasts can be played;
+- no existing client can use the new ranges until the owner allows it.

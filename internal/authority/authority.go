@@ -7,6 +7,8 @@ import (
 	"crypto/sha256"
 	"slices"
 	"strings"
+
+	"github.com/lithix-src/aetherrf/internal/finder"
 )
 
 // Kind is a kind of caller.
@@ -84,9 +86,11 @@ func SocketOwner() Principal {
 // Has reports whether p holds a scope. An owner holds all of them.
 func (p Principal) Has(s Scope) bool { return p.Kind == Owner || slices.Contains(p.Scopes, s) }
 
-// MayUse reports whether p may use a profile, or delegate it.
+// MayUse reports whether p may use a profile, or delegate it. "finder" in its list stands
+// for every built-in recipe.
 func (p Principal) MayUse(profile string) bool {
-	return p.Kind == Owner || slices.Contains(p.Profiles, profile)
+	return p.Kind == Owner || slices.Contains(p.Profiles, profile) ||
+		finder.Reserved(profile) && slices.Contains(p.Profiles, finder.All)
 }
 
 // May reports whether p may attempt an action. Which resources it applies to, and with

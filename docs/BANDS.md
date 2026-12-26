@@ -25,13 +25,39 @@ likely one, from the frequency alone. It is not proof of what was received.
 | Wireless sensor or remote | `wireless_sensor` | Strength only. Reading its messages is planned |
 | Wi-Fi or Bluetooth | `wifi_bluetooth` | When it is there and how strongly, and nothing of its content |
 | Satellite | `satellite` | When it is there and how strongly, and nothing of its content |
+| Satellite navigation | `satellite_navigation` | When it is there and how strongly, and nothing of its content |
+| AM or shortwave radio station | `shortwave_broadcast` | When it is there and how strongly, and nothing of its content |
+| Time signal | `time_signal` | When it is there and how strongly, and nothing of its content |
+| Radar | `radar` | When it is there and how strongly, and nothing of its content |
 | Unknown signal | `unknown` | When it is there and how strongly, and nothing of its content |
 
 ## Bands
 
 | MHz | Band | What is there | On the air |
 | --- | --- | --- | --- |
+| 1 to 1.705 | AM radio | Local talk and music stations, and distant ones at night. Needs a long antenna. | Now and then |
 | 1.8 to 2 | Amateur radio, 160 m | Licensed radio amateurs, mostly at night. Needs a long antenna. | Now and then |
+| 2.495 to 2.505 | Time signal, 2.5 MHz | The official time of the United States, from Colorado and Hawaii. | Now and then |
+| 3.5 to 4 | Amateur radio, 80 m | Licensed radio amateurs, over long distances. Needs a long antenna. | Now and then |
+| 4.995 to 5.005 | Time signal, 5 MHz | The official time of the United States, from Colorado and Hawaii. | Now and then |
+| 5.9 to 6.2 | Shortwave radio, 49 m | Stations that broadcast to other countries. Which of them arrive depends on the time of day. | Now and then |
+| 7 to 7.3 | Amateur radio, 40 m | Licensed radio amateurs, over long distances. Needs a long antenna. | Now and then |
+| 7.3 to 7.4 | Shortwave radio, 41 m | Stations that broadcast to other countries. Which of them arrive depends on the time of day. | Now and then |
+| 9.4 to 9.9 | Shortwave radio, 31 m | Stations that broadcast to other countries. Which of them arrive depends on the time of day. | Now and then |
+| 9.995 to 10.005 | Time signal, 10 MHz | The official time of the United States, from Colorado and Hawaii. | Now and then |
+| 10.1 to 10.15 | Amateur radio, 30 m | Licensed radio amateurs, over long distances. Needs a long antenna. | Now and then |
+| 11.6 to 12.1 | Shortwave radio, 25 m | Stations that broadcast to other countries. Which of them arrive depends on the time of day. | Now and then |
+| 13.57 to 13.87 | Shortwave radio, 22 m | Stations that broadcast to other countries. Which of them arrive depends on the time of day. | Now and then |
+| 14 to 14.35 | Amateur radio, 20 m | Licensed radio amateurs, over long distances. Needs a long antenna. | Now and then |
+| 14.99 to 15.01 | Time signal, 15 MHz | The official time of the United States, from Colorado and Hawaii. | Now and then |
+| 15.1 to 15.8 | Shortwave radio, 19 m | Stations that broadcast to other countries. Which of them arrive depends on the time of day. | Now and then |
+| 17.48 to 17.9 | Shortwave radio, 16 m | Stations that broadcast to other countries. Which of them arrive depends on the time of day. | Now and then |
+| 18.068 to 18.168 | Amateur radio, 17 m | Licensed radio amateurs, over long distances. Needs a long antenna. | Now and then |
+| 19.99 to 20.01 | Time signal, 20 MHz | The official time of the United States, from Colorado and Hawaii. | Now and then |
+| 21 to 21.45 | Amateur radio, 15 m | Licensed radio amateurs, over long distances. Needs a long antenna. | Now and then |
+| 21.45 to 21.85 | Shortwave radio, 13 m | Stations that broadcast to other countries. Which of them arrive depends on the time of day. | Now and then |
+| 24.89 to 24.99 | Amateur radio, 12 m | Licensed radio amateurs, over long distances. Needs a long antenna. | Now and then |
+| 24.99 to 25.01 | Time signal, 25 MHz | The official time of the United States, from Colorado and Hawaii. | Now and then |
 | 26.965 to 27.41 | Citizens band | Short-range voice radio for anyone, common in trucks. | Now and then |
 | 28 to 29.7 | Amateur radio, 10 m | Licensed radio amateurs, over long distances when the sun is active. | Now and then |
 | 30 to 50 | Two-way radio, low band | Older radios of road crews, utilities and public services. | In short bursts |
@@ -69,11 +95,18 @@ likely one, from the frequency alone. It is not proof of what was received.
 | 1085 to 1095 | Aircraft positions, 1090 MHz | Aircraft report where they are, in very short bursts. A sweep often misses them. | In short bursts |
 | 1095 to 1215 | Aircraft distance beacons | Beacons and radar that tell aircraft how far they are. Very short pulses. | In short bursts |
 | 1240 to 1300 | Amateur radio, 23 cm | Licensed radio amateurs. Radar shares the band. | Now and then |
-| 1525 to 1660 | Satellites, L band | Satellite phones and navigation such as GPS. Too weak to see without a special antenna. | Now and then |
+| 1525 to 1559 | Satellites, 1.5 GHz | Satellite phones and messages. Too weak to see without a special antenna. | Now and then |
+| 1559 to 1610 | GPS and similar | Navigation satellites. Always there, and too weak to see without special processing. | Now and then |
+| 1610 to 1660 | Satellites, 1.6 GHz | Satellite phones and Iridium. Short bursts, and weak without a special antenna. | Now and then |
+| 1675 to 1695 | Weather satellites, 1.7 GHz | Pictures and data from weather satellites. Needs a dish. | Now and then |
 | 1695 to 2200 | Mobile phones, 1.7 to 2.2 GHz | Wide, steady blocks from cell towers, and phones close by. | Now and then |
+| 2320 to 2345 | Satellite radio | Paid radio from satellites, and from towers in cities. Its content is encrypted. | All the time |
 | 2400 to 2483.5 | Wi-Fi and Bluetooth, 2.4 GHz | Wi-Fi in blocks 20 MHz wide, Bluetooth hopping across, and microwave ovens. Changes all the time. | Now and then |
 | 2496 to 2690 | Mobile phones, 2.5 GHz | Wide, steady blocks from cell towers. | All the time |
+| 2700 to 3450 | Radar, 3 GHz | Weather and airport radar below 3 GHz, ships and the military above. Short pulses. | In short bursts |
 | 3450 to 3980 | Mobile phones, 3.5 to 4 GHz | Newer 5G networks, in very wide blocks. | All the time |
+| 3980 to 4200 | Satellite downlinks, 4 GHz | Television and data for large dishes. Phone networks take over part of it in the coming years. | Now and then |
+| 4200 to 4400 | Aircraft altimeters | Aircraft that measure their height above the ground. Weak and wide. | In short bursts |
 | 5150 to 5895 | Wi-Fi, 5 GHz | Wi-Fi in blocks 20 to 160 MHz wide. Radar shares part of it. | Now and then |
 
 A frequency outside these bands is `unknown`. Only the types with sound can be listened to,
@@ -166,6 +199,30 @@ The first two lines need no knowledge of radio. The third is for those who want 
 - **Looks like:** A weak line that grows, fades and drifts a little while a satellite or balloon passes. Often nothing at all.
 - **What to do:** Go live during a pass, with the antenna outside. Weak signals need a special antenna.
 - **Technical:** Weather satellites at 137 MHz drift by about 3 kHz (Doppler). Balloons near 403 MHz use frequency-shift keying.
+
+### Satellite navigation
+
+- **Looks like:** Normally nothing. The signals are spread out so far that they lie below the noise.
+- **What to do:** If something does stand out here, scan again. It is more likely interference than a satellite.
+- **Technical:** GPS L1 is at 1575.42 MHz with a code of 1.023 Mchip/s, about 20 dB below the noise. Others use the same range.
+
+### AM or shortwave radio station
+
+- **Looks like:** A line with a mirrored smear on both sides, about 10 kHz wide. It fades slowly up and down.
+- **What to do:** Look again at another time of day: which stations arrive changes with the sun. The station does not play them yet.
+- **Technical:** AM, channels 10 kHz apart on medium wave in the Americas and 5 kHz apart on shortwave.
+
+### Time signal
+
+- **Looks like:** One thin line at exactly 2.5, 5, 10, 15, 20 or 25 MHz.
+- **What to do:** Compare these frequencies. Which of them arrives depends on the time of day. Receivers can show a false line there too.
+- **Technical:** WWV in Colorado and WWVH in Hawaii: an AM carrier with a tick every second.
+
+### Radar
+
+- **Looks like:** Very short pulses that return every few seconds, whenever the antenna turns towards you. Many scans show nothing.
+- **What to do:** Go live and look for flashes at one frequency in a steady rhythm.
+- **Technical:** Pulses of about a microsecond, hundreds of them a second, from an antenna that turns once in 5 to 60 seconds.
 
 ### Unknown signal
 

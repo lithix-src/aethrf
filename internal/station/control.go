@@ -11,6 +11,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/api"
 	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
 )
 
@@ -223,7 +224,7 @@ func (s *Station) Mint(ctx context.Context, p authority.Principal, key string, r
 
 func (s *Station) knownProfiles(names []string) error {
 	for _, name := range names {
-		if _, ok := s.profiles[name]; !ok {
+		if _, ok := s.profiles[name]; !ok && name != finder.All {
 			return authority.Invalid("there is no profile " + name)
 		}
 	}

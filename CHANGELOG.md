@@ -7,15 +7,37 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
 
 ### Added
 
+- **Find**: pick a known kind of signal or search by name or frequency, from 1 MHz to 6 GHz.
+  Each says what to expect, and scans, goes live or shows its records. See the
+  [finder](docs/FINDER.md).
+- A **reception check** that shows what your antenna really picks up, and a setting for which
+  antenna that is. It starts as the ANT500.
+- Four more signal types: AM or shortwave radio, time signals, radar and satellite navigation.
+  The [band table](docs/BANDS.md) now covers shortwave, and more above 1 GHz. Older
+  records are named by the new table too.
+- Records can be filtered by a frequency range (`signal_from_hz`, `signal_to_hz`).
 - AI agents can use the station through [MCP](docs/workflows/AGENTS.md): 20 tools at `/mcp`, with
   the logins and permissions of the API. Off until `AETHERRF_MCP=true` or `mcp.enabled` is set.
 - `GET /v1/me` tells an agent when its access ends and how many scans it used.
 - Workflows for using, operating, connecting agents and developing. Their samples are tested.
 
+### Changed
+
+- A scan wider than 200 MHz is judged piece by piece, and names up to 8 signals per band.
+
 ### Fixed
 
 - The sample for watching a live session in [Connecting clients](docs/CLIENTS.md) waits until the
   session has started.
+- `task check` and `task release:tag` fetch the linter by themselves, and `release:tag` tries
+  write access before the tests.
+
+### Upgrading
+
+- Other logins cannot use the finder's recipes until the owner allows it: enroll them with
+  `finder` among their recipes.
+- Recipes in the config file may not be called `finder`, `reception-check` or `find-…` any
+  more. The station refuses to start and says which one to rename.
 
 ## [0.1.0-beta.1]
 

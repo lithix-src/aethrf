@@ -1,6 +1,7 @@
 # Handoff
 
-Where the project stands after work package 6 and the MCP part of work package 5, for whoever starts the next one. Back to
+Where the project stands after work package 7 and the MCP part of work package 5, for whoever
+starts the next one. Back to
 the [README](README.md).
 
 ## Done
@@ -19,6 +20,8 @@ the [README](README.md).
 - [Work package 5, MCP](docs/plans/WP5-MCP.md): agents connect to the station through
   [20 tools](docs/specs/MCP.md#tools), off by default, and [workflows](README.md#documentation)
   for using, operating, connecting agents and developing, with samples that the tests run.
+- [Work package 7](docs/plans/WP7.md): the [finder](docs/FINDER.md) with 63 known kinds of
+  signals from 1 MHz to 6 GHz, search, the reception check, and the antenna setting.
 
 ## Verified
 
@@ -34,6 +37,29 @@ So the container reached the board, and at least one real sweep was stored. The 
 not show which of the two example duties it was, or what was measured.
 
 ### Without a radio
+
+#### Work package 7
+
+On Linux x86-64, 2026-12-26. Each command that a task runs was run by itself.
+
+```
+$ task check
+golangci-lint run    0 issues
+go test -race ./...  all packages ok (finder 1.0s, signals 4.3s, contract 5.9s, scenario 90.6s)
+deploy/aetherrf.example.yaml is valid: station roof-station, mode hackrf, 4 duties
+
+$ task ui:test
+33 passed (50.0s)
+$ task ui:shots
+10 passed
+```
+
+- The shipped image with its real `hackrf_sweep` and the stand-in for `libhackrf`: a reception
+  check over 1 MHz to 6 GHz finished in about 10 s, found the stand-in's one carrier at
+  98.5 MHz, marked FM radio as active, and marked nothing else but recipes over that range.
+- The page's tests check that opening and searching the finder never start a scan.
+- After the merge with the MCP part, everything above but the image and the screenshots ran
+  again and passed. The samples in the [finder](docs/FINDER.md) now run in the tests as well.
 
 #### Work package 5, MCP
 
@@ -158,6 +184,9 @@ $ task ui:shots
 
 ### Changes to tests
 
+In work package 7 one earlier test changed, with the owner's approval: the band table has 19
+signal types instead of 15. New are shortwave, time signals, radar and satellite navigation.
+
 In the MCP part no earlier test was weakened. `boot` in `network_test.go` now calls a more
 general `bootWith`, with the same assertions.
 
@@ -182,6 +211,8 @@ new ones were corrected after they were first committed:
 
 ## Not verified
 
+- **The finder with a radio.** How long a real check takes, what it finds with an ANT500, and
+  whether 20 sweeps are enough. How easy each kind is to receive is a judgement.
 - **An agent doing real work over MCP**, whether models understand the tools well, and Soma or
   any other agent system.
 - **MCP on Rancher Desktop** or on a station with a radio.
@@ -210,9 +241,20 @@ new ones were corrected after they were first committed:
 5. While live, unplug the board. Expect a fault on the Live screen, and no record of the session.
 6. Close the page while live. The receiver should be free about 20 seconds later.
 
+7. Open **Find** and press **Check what I can receive**. Expect it to end in under a minute, and
+   FM radio under “On the air now”. Then unscrew the antenna, check again, and compare.
+
 Keep the amplifier and the bias-tee off unless you know what is on the antenna port.
 
 ## Open edge cases
+
+New in work package 7:
+
+- A strong transmitter can show up in other bands, and then counts as reception there.
+- A range counts as looked at only if one record covers all of it.
+- Nobody but an owner can use the finder's recipes until `finder` is among their profiles.
+- The strongest FM peak of a wide check is off by up to one bin (100 kHz). The page rounds it
+  to the nearest channel.
 
 New in the MCP part:
 

@@ -1,0 +1,190 @@
+package api
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/bands"
+	"github.com/lithix-src/aetherrf/internal/finder"
+	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/signals"
+)
+
+const (
+	// activeFor is how long a look says something about now.
+	activeFor = time.Hour
+	// receptionDays is how far back reception is judged.
+	receptionDays = 7
+)
+
+type entry struct {
+	finder.Entry
+	source string
+	recipe listedProfile
+}
+
+func (s *Server) entries() []entry {
+	out := []entry{}
+	for _, e := range finder.Entries {
+		out = append(out, entry{e, "built_in", listed(e.Recipe(), "built_in")})
+	}
+	for _, p := range s.allProfiles() {
+		recipe, _ := s.profile(p.ID)
+		if e, ok := finder.Mine(recipe); ok {
+			out = append(out, entry{e, "own", p})
+		}
+	}
+	return out
+}
+
+func (s *Server) finder(r *http.Request) (any, error) {
+	p := query(r, "q")
+	q := strings.TrimSpace(p.values.Get("q"))
+	if p.values.Has("q") && (q == "" || len(q) > 100) {
+		p.fail("q must have 1 to 100 characters")
+	}
+	if p.err != nil {
+		return nil, p.err
+	}
+	antenna, err := s.journal.Antenna(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	now := s.source.Live().NowMS
+	since := max(antenna.SinceMS, now-receptionDays*24*time.Hour.Milliseconds())
+	looks, err := s.journal.Looks(r.Context(), since)
+	if err != nil {
+		return nil, err
+	}
+	type found struct {
+		rank int
+		out  object
+	}
+	items := []found{}
+	for _, e := range s.entries() {
+		if q != "" && !e.Matches(q) {
+			continue
+		}
+		reception, active, err := s.reception(r.Context(), e.Entry, antenna, looks, since, now)
+		if err != nil {
+			return nil, err
+		}
+		rank := finder.Rank(e.Entry, antenna.Antenna, active)
+		out := object{
+			"id": e.ID, "source": e.source, "title": e.Title, "group": e.Group, "from_hz": e.FromHz, "to_hz": e.ToHz,
+			"about": e.About, "look": e.Look, "when": e.When, "needs": e.Needs, "ease": e.Ease, "rank": rank,
+			"antenna": antenna.Fit(e.Entry), "view": e.View(), "output": e.Output(), "reception": reception, "recipe": e.recipe,
+		}
+		set(out, "signal_type", e.Type)
+		items = append(items, found{slices.Index(finder.Ranks, rank), out})
+	}
+	slices.SortStableFunc(items, func(a, b found) int { return a.rank - b.rank })
+	sorted := []object{}
+	for _, i := range items {
+		sorted = append(sorted, i.out)
+	}
+	check, err := s.receptionCheck(r.Context(), looks)
+	if err != nil {
+		return nil, err
+	}
+	return object{"region": bands.Region, "antenna": antennaJSON(antenna), "check": check, "groups": finder.Groups, "entries": sorted}, nil
+}
+
+// reception says what was received of an entry, from records alone.
+func (s *Server) reception(ctx context.Context, e finder.Entry, a journal.Antenna, looks []journal.Look, since, now int64) (out object, active bool, err error) {
+	var looked int64
+	for _, l := range looks {
+		if l.FromHz <= e.FromHz && l.ToHz >= e.ToHz {
+			looked = max(looked, l.At)
+		}
+	}
+	heard, err := s.journal.Heard(ctx, since, e.FromHz, e.ToHz)
+	if err != nil {
+		return nil, false, err
+	}
+	out = object{}
+	if looked = max(looked, heard.At); looked != 0 {
+		out["looked_at"] = journal.Stamp(looked)
+	}
+	switch {
+	case looked == 0:
+		out["state"], out["detail"] = "not_checked", "Nobody has looked at this range with this antenna in the last 7 days."
+		return out, false, nil
+	case heard.N == 0:
+		out["state"], out["detail"] = "nothing", e.Silence(a.Antenna)
+		return out, false, nil
+	}
+	out["heard_at"], out["observation_id"], out["signals"] = journal.Stamp(heard.At), heard.ObservationID, heard.N
+	out["strongest_hz"], out["above_db"] = heard.StrongestHz, heard.AboveDB
+	if heard.At >= looked && now-heard.At <= activeFor.Milliseconds() {
+		out["state"], out["detail"] = "active", "Signals stood out in this range in the newest look at it."
+		return out, true, nil
+	}
+	out["state"], out["detail"] = "earlier", "Signals stood out in an earlier look. Look again to see whether they are there now."
+	return out, false, nil
+}
+
+// receptionCheck sums up the last look at everything.
+func (s *Server) receptionCheck(ctx context.Context, looks []journal.Look) (object, error) {
+	out := object{"profile_id": finder.Check, "detail": "No reception check was made with this antenna in the last 7 days."}
+	i := slices.IndexFunc(looks, func(l journal.Look) bool { return l.ProfileID == finder.Check })
+	if i < 0 {
+		return out, nil
+	}
+	o, err := s.journal.Observation(ctx, looks[i].ObservationID)
+	if err != nil {
+		return nil, err
+	}
+	with := 0
+	for _, e := range finder.Entries {
+		if slices.ContainsFunc(o.Signals, func(f signals.Signal) bool { return f.Hz >= e.FromHz && f.Hz < e.ToHz }) {
+			with++
+		}
+	}
+	out["observation_id"], out["looked_at"] = o.ID, journal.Stamp(o.EndedAt)
+	out["ranges_with_signals"], out["ranges"] = with, len(finder.Entries)
+	out["detail"] = fmt.Sprintf("Something stood out in %d of %d ranges. The others may still be in use: short bursts and weak signals are often missed.", with, len(finder.Entries))
+	if with == 0 {
+		out["detail"] = "Nothing stood out anywhere, not even strong broadcasts. Check that the antenna is connected, and try it at a window or outside."
+	}
+	return out, nil
+}
+
+func antennaJSON(a journal.Antenna) object {
+	out := object{"name": a.Name, "from_hz": a.FromHz, "to_hz": a.ToHz, "assumed": !a.Named}
+	if a.SinceMS != 0 {
+		out["since"] = journal.Stamp(a.SinceMS)
+	}
+	return out
+}
+
+func (o operations) putAntenna(r *http.Request, p authority.Principal) (any, error) {
+	var b struct {
+		Name *string `json:"name"`
+		From *int64  `json:"from_hz"`
+		To   *int64  `json:"to_hz"`
+	}
+	if err := decode(r, &b); err != nil {
+		return nil, err
+	}
+	const low, high = 100_000, 10_000_000_000
+	f := &fields{}
+	a := finder.Antenna{Name: f.label("name", b.Name), FromHz: f.integer("from_hz", b.From, low, high), ToHz: f.integer("to_hz", b.To, low, high)}
+	f.check(a.FromHz < a.ToHz, "from_hz must be below to_hz")
+	if f.err != nil {
+		return nil, f.err
+	}
+	if err := o.control.SetAntenna(r.Context(), p, a); err != nil {
+		return nil, err
+	}
+	now, err := o.journal.Antenna(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	return antennaJSON(now), nil
+}

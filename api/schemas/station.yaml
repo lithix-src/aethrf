@@ -146,8 +146,8 @@ Profile:
     broadcast_audio: { $ref: "#/BroadcastAudio" }
     source:
       type: string
-      enum: [config, api]
-      description: Who owns the recipe. Present when listed or saved, not on an observation
+      enum: [config, api, built_in]
+      description: Who owns the recipe. built_in ones come with the finder. Present when listed or saved, not on an observation
 
 ProfileRequest:
   type: object

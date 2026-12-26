@@ -1,0 +1,88 @@
+// Pieces of the finder: how a kind of signal is shown in a list, the reception check, and
+// the antenna. The words come from the station, so that the API says the same.
+import { h, region, swap } from '../lib/dom.js';
+import { hertz, plural, when } from '../lib/format.js';
+import { replace } from '../lib/api.js';
+import { intention } from '../lib/scan.js';
+import { can, isOwner, mayUse, running, title } from '../lib/store.js';
+import { alarm, badge, button, card, facts } from './fields.js';
+import { blocked } from './tuning.js';
+
+const states = { active: ['good', 'Active now'], earlier: ['data', 'Received earlier'], nothing: ['', 'Nothing received'], not_checked: ['', 'Not checked'] };
+export const eases = { easy: 'Easy', possible: 'Takes some luck', hard: 'Needs special equipment' };
+
+export const ranks = {
+  active_now: ['On the air now', 'Something stood out in these ranges within the last hour.'],
+  good_start: ['Good to start with', 'Usually strong enough for a simple antenna.'],
+  worth_a_try: ['Worth a try', 'Possible with luck, patience or a better place for the antenna.'],
+  needs_more: ['Needs more', 'Another antenna, or an amplifier and a view of the sky.'],
+};
+
+export const span = (e) => `${hertz(e.from_hz)} – ${hertz(e.to_hz)}`;
+export const heard = (e) => badge(...states[e.reception.state]);
+export const blockedScan = (recipe) => blocked() || (!mayUse(recipe) ? 'This login may not use the finder. The owner can allow it.' : '');
+
+export const row = (e) => h('li', { 'data-testid': 'entry', 'data-id': e.id }, h('div', {}, h('a', { class: 'title', href: `#/find/${e.id}` }, e.title), h('span', { class: 'soft small' }, e.about)),
+  h('div', { class: 'aside' }, h('span', { class: 'mono dim small' }, span(e)), h('div', { class: 'actions tags' }, e.view === 'player' && badge('data', 'Sound'), heard(e), e.reception.state !== 'active' && badge(e.ease === 'easy' ? 'good' : '', eases[e.ease]))));
+
+// scanning runs one scan and shows how it goes. `done` is called once it is saved.
+export function scanning(recipe, text, done, { tone = '', mark = 'play' } = {}) {
+  const scan = intention();
+  let step = null;
+  const busy = () => Boolean(step && !step.over && !['unsure', 'refused'].includes(step.phase));
+  const el = region({ class: 'stack' }, () => [step, blockedScan(recipe), running()?.id], () => {
+    const why = blockedScan(recipe);
+    return [h('div', { class: 'actions' }, button(text, () => scan.run({ profile_id: recipe.id, start_within_seconds: 600 }, (next) => {
+      step = next;
+      el.update();
+      if (next.phase === 'succeeded') done?.(next.job);
+    }), { tone, mark, disabled: Boolean(why) || busy() })),
+    why ? h('p', { class: 'soft small' }, why) : !busy() && running() && h('p', { class: 'soft small' }, `The receiver is busy with ${title(running().profile_id)}. This would wait its turn.`),
+    step && h('div', { 'data-testid': 'outcome', role: 'status' }, h('p', { class: step.phase === 'refused' || step.phase === 'failed' ? 'alarm' : '' }, step.text),
+      step.job?.observation_id && h('a', { href: `#/record/${step.job.observation_id}` }, 'Open the record'))];
+  });
+  return el;
+}
+
+export function checkCard(found, recipe, again) {
+  const { check } = found;
+  const run = scanning(recipe, check.observation_id ? 'Check again' : 'Check what I can receive', again, { tone: 'primary' });
+  const el = card({ 'data-testid': 'check' }, h('header', {}, h('h2', {}, 'What can I receive here?'), check.looked_at && h('span', { class: 'dim small' }, `Last check ${when(check.looked_at)}`)),
+    h('p', {}, check.detail), check.observation_id && h('p', {}, h('a', { href: `#/record/${check.observation_id}` }, 'Open its record')), h('hr'),
+    h('p', { class: 'soft small' }, 'Steps once across everything from 1 MHz to 6 GHz, which takes under half a minute. It uses the receiver, and starts only when you press the button.'), run);
+  return { el, update: () => run.update() };
+}
+
+function change(antenna, again) {
+  const field = (label, value, props) => {
+    const input = h('input', { value, required: true, ...props });
+    return [input, h('label', { class: 'field' }, h('span', {}, label), input)];
+  };
+  const number = { type: 'number', min: 0.1, max: 10000, step: 'any' };
+  const [name, nameField] = field('Name', antenna.name, { type: 'text', maxlength: 100 });
+  const [from, fromField] = field('From, MHz', antenna.from_hz / 1e6, number);
+  const [to, toField] = field('To, MHz', antenna.to_hz / 1e6, number);
+  const problem = h('div', {});
+  const save = async (event) => {
+    event.preventDefault();
+    try {
+      await replace('/v1/admin/antenna', { name: name.value.trim(), from_hz: Math.round(from.value * 1e6), to_hz: Math.round(to.value * 1e6) });
+      box.close();
+      again();
+    } catch (err) { swap(problem, alarm(err.message)); }
+  };
+  const box = h('dialog', { 'aria-label': 'Which antenna is connected?', onclose: () => box.remove() }, h('form', { onsubmit: save }, h('h2', {}, 'Which antenna is connected?'),
+    h('p', { class: 'soft' }, 'Its maker says which range it is made for. After a change, everything counts as not checked, because the earlier results came from another antenna.'),
+    nameField, h('div', { class: 'inline' }, fromField, toField), problem, h('div', { class: 'actions' }, button('Cancel', () => box.close()), h('button', { class: 'button primary' }, 'Save'))));
+  document.body.append(box);
+  box.showModal();
+}
+
+export const antennaCard = (antenna, again) => card({ 'data-testid': 'antenna' }, h('header', {}, h('h2', {}, 'Antenna'), (isOwner() || can('manage')) && button('Change', () => change(antenna, again), { mark: 'settings' })),
+  facts([['Connected', antenna.name], ['Made for', `${hertz(antenna.from_hz)} – ${hertz(antenna.to_hz)}`]]),
+  h('p', { class: 'dim small' }, antenna.assumed ? 'Assumed, because most HackRFs come with it. A HackRF cannot recognize its antenna, so say so if yours is another one.' : 'As you said. A HackRF cannot recognize its antenna.'));
+
+export const receptionFacts = (e) => [h('p', {}, heard(e)), h('p', { class: 'soft' }, e.reception.detail), facts([
+  e.reception.heard_at && ['Received', when(e.reception.heard_at)], e.reception.looked_at && ['Last looked', when(e.reception.looked_at)],
+  e.reception.signals && ['Signals', plural(e.reception.signals, 'signal')], e.reception.strongest_hz && ['Strongest', `${hertz(e.reception.strongest_hz)}, ${Math.round(e.reception.above_db)} dB above the noise`],
+])];

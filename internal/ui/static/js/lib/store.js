@@ -4,7 +4,7 @@ import { get, NoAnswer, Refused } from './api.js';
 
 export const state = {
   me: null, station: null, duties: [], profiles: [], jobs: [], latest: null, classes: [], levels: [],
-  plan: { bands: [], types: [] }, config: null, clients: [], grants: [], silentSince: 0,
+  plan: { bands: [], types: [] }, finds: [], config: null, clients: [], grants: [], silentSince: 0,
 };
 
 let skew = 0;
@@ -19,15 +19,15 @@ export const isOwner = () => state.me?.kind === 'owner';
 export const mayScan = () => can('submit') && state.me.kind !== 'broker';
 // Live view holds the receiver until someone ends it, so it needs a permission of its own.
 export const mayGoLive = () => mayScan() && (isOwner() || can('live'));
-export const mayUse = (recipe) => isOwner() || Boolean(state.me?.profiles?.includes(recipe?.id));
+export const mayUse = (recipe) => isOwner() || Boolean(state.me?.profiles?.includes(recipe?.id) || (state.me?.profiles?.includes('finder') && /^(find-|reception-check$)/.test(recipe?.id)));
 export const listener = () => state.profiles.find((p) => p.broadcast_audio && mayUse(p));
 export const canListen = () => state.classes.some((c) => c.class === 'broadcast_audio' && c.available);
 export const advanced = () => Boolean(state.config?.ui.advanced_rf_controls);
 export const simulated = () => state.station?.mode === 'simulation';
 export const working = () => !['error', 'unavailable'].includes(state.station?.receiver.state);
 export const activeDuties = () => state.duties.filter((d) => d.state === 'active');
-export const profile = (id) => state.profiles.find((p) => p.id === id);
-export const title = (id) => profile(id)?.title || id;
+export const profile = (id) => state.profiles.find((p) => p.id === id) || state.finds.find((e) => e.recipe.id === id)?.recipe;
+export const title = (id) => profile(id)?.title || (id === 'reception-check' ? 'Reception check' : id);
 export const running = () => state.jobs.find((j) => j.state === 'running' || j.state === 'stopping');
 export const waiting = () => state.jobs.filter((j) => j.state === 'queued').reverse();
 export const nextDuty = () => activeDuties().sort((a, b) => a.next_due_at.localeCompare(b.next_due_at))[0];
@@ -86,8 +86,8 @@ async function poll(mine) {
 export async function start() {
   stop();
   state.me = await get('/v1/me');
-  const [about, plan] = await Promise.all([get('/v1/capabilities'), get('/v1/bands')]);
-  Object.assign(state, { plan, classes: about.profile_classes, levels: about.permission_levels });
+  const [about, plan, finder] = await Promise.all([get('/v1/capabilities'), get('/v1/bands'), get('/v1/finder')]);
+  Object.assign(state, { plan, finds: finder.entries, classes: about.profile_classes, levels: about.permission_levels });
   await refresh();
   round = 1;
   const mine = ++generation;

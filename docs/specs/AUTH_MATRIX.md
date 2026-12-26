@@ -40,6 +40,12 @@ is revoked, and work for any client.
   can raise its own permissions or anyone else's.
 - Each change is an event that names the client.
 
+## The finder
+
+The finder's recipes, `find-…` and `reception-check`, are not part of any list until an owner
+puts them there. `finder` among a client's or a grant's profiles stands for all of them. A
+broker can pass on `finder`, or a single one of them. Owners may always use them.
+
 ## Permission levels
 
 A level is a name for a set of scopes, so that an owner can choose with one click or one
@@ -65,7 +71,7 @@ owner names that scope separately.
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
 | Station, capabilities, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
-| Coverage, observations, spectra, sound, bands, diffs, changes, estimates, events | observe | yes | `observe` | `observe` | `observe` |
+| Coverage, observations, spectra, sound, bands, finder, diffs, changes, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |
@@ -75,7 +81,7 @@ owner names that scope separately.
 | Mint or revoke grant | operate | yes | own grants | no | no |
 | Read a grant | operate | any | own, or any with `audit` | no | no |
 | Read retention, configuration, hardware defaults, clients and grants | admin | yes | `audit` | no | `audit` |
-| Change duties, retention, recipes, hardware defaults, the expected HackRF, page settings | admin | yes | `manage` | no | `manage` |
+| Change duties, retention, recipes, hardware defaults, the expected HackRF, the antenna, page settings | admin | yes | `manage` | no | `manage` |
 | Enroll or revoke a client | admin | yes | no | no | no |
 | Enroll an owner credential | admin | socket only | no | no | no |
 | Emergency stop and release | admin | yes | no | no | no |

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -145,6 +146,9 @@ func (c Config) validate() error {
 	for _, p := range c.Profiles {
 		if err := p.Validate(); err != nil {
 			fail("profile %q: %w", p.ID, err)
+		}
+		if finder.Reserved(p.ID) {
+			fail("profile %q: this name is reserved for the finder; choose another one", p.ID)
 		}
 		if _, dup := profiles[p.ID]; dup {
 			fail("duplicate profile %q", p.ID)

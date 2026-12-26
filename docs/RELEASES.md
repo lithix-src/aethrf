@@ -61,6 +61,11 @@ radio, wherever a radio takes part.
    task release:tag -- v0.2.0-beta.1      # asks first, then publishes the tag
    ```
 
+Pushing a tag needs write access. A deploy key is read-only unless “Allow write access” was
+ticked when it was added to the repository on GitHub, and a key that lacks it has to be added
+again. `release:tag` tries this before the tests. If the tag was made and only the push failed,
+run `git push origin v0.2.0-beta.1`.
+
 A published tag is never moved or deleted. A mistake gets the next number.
 
 ## Run a certain version

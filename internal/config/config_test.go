@@ -118,3 +118,14 @@ func TestExampleConfigIsValid(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// A built-in recipe must always run what the finder says it does.
+func TestTheFindersNamesAreReserved(t *testing.T) {
+	for _, id := range []string{"finder", "reception-check", "find-fm-radio"} {
+		yaml := strings.Replace(minimal, "id: fm\n", "id: "+id+"\n", 1)
+		_, err := Parse([]byte(strings.Replace(yaml, "profile: fm", "profile: "+id, 1)), none)
+		if err == nil || !strings.Contains(err.Error(), "reserved") {
+			t.Errorf("%s: %v", id, err)
+		}
+	}
+}

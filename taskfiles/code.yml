@@ -1,7 +1,8 @@
-# The Go code: format, lint, test, compile. Needs Go, and golangci-lint for lint.
+# The Go code: format, lint, test, compile. Needs only Go: it fetches the linter.
 version: "3"
 
 vars:
+  LINTER: github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
   LDFLAGS: -s -w -X main.version={{.VERSION}}
 
 tasks:
@@ -15,7 +16,8 @@ tasks:
 
   lint:
     desc: Check formatting and run the linters
-    cmd: golangci-lint run
+    # Go builds the pinned linter once and keeps it, so nobody has to install it or to agree on a version.
+    cmd: go run {{.LINTER}} run
 
   test:
     desc: Run all tests
