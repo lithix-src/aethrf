@@ -65,7 +65,7 @@ profiles:
       stop_hz: 440_000_000
       bin_width_hz: 50_000
 
-  # Shows that ships transmit, not which ones: decoding AIS is not built yet.
+  # Shows that ships transmit. To read which ones, use "Ship positions (AIS)" in the finder.
   - id: maritime_ais_band
     title: Puget Sound maritime AIS
     class: spectrum_sweep

@@ -16,8 +16,8 @@ likely one, from the frequency alone. It is not proof of what was received.
 | Television | `tv_broadcast` | When it is there and how strongly, and nothing of its content | Digital television. Its sound needs a TV decoder, which the station does not have. |
 | Aircraft voice | `aircraft_voice` | When it is there and how strongly, and nothing of its content | Calls between people, and not a broadcast to the public. The station never plays them. |
 | Aircraft navigation beacon | `aircraft_navigation` | When it is there and how strongly, and nothing of its content | A beacon for instruments. There is nothing to hear but tones, and the station does not play them. |
-| Aircraft position | `aircraft_position` | Its messages on 1090 MHz: who, where, how high and how fast. On 978 MHz only how strongly | Data, with no sound in it. |
-| Ship position | `ship_position` | Strength only. Reading its messages is planned | Data, with no sound in it. |
+| Aircraft position | `aircraft_position` | Its messages: who, where and how fast. See [Read messages](DECODERS.md). On 978 MHz only how strongly | Data, with no sound in it. |
+| Ship position | `ship_position` | Its messages: who, where and how fast. See [Read messages](DECODERS.md) | Data, with no sound in it. |
 | Marine voice | `marine_voice` | When it is there and how strongly, and nothing of its content | Calls between people, and not a broadcast to the public. The station never plays them. |
 | Amateur radio | `amateur` | When it is there and how strongly, and nothing of its content | Conversations between people, and not a broadcast to the public. The station never plays them. |
 | Two-way radio | `two_way_radio` | When it is there and how strongly, and nothing of its content | Private calls between people. The station never plays them. |
@@ -155,7 +155,7 @@ The first two lines need no knowledge of radio. The third is for those who want 
 ### Ship position
 
 - **Looks like:** Short dashes on two frequencies, 161.975 and 162.025 MHz. Not every scan has one.
-- **What to do:** Go live near a harbor and watch both lines. Reading the messages is planned.
+- **What to do:** Open Find, choose “Ship positions (AIS)” and read the messages: a list shows which ships are near.
 - **Technical:** AIS: GMSK at 9600 bit/s in slots of 26.7 ms, on channels 87B and 88B.
 
 ### Marine voice

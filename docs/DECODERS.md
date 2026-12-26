@@ -7,10 +7,28 @@ Some signals carry messages for everyone, and the station can say what is in the
 | --- | --- |
 | Aircraft, 1090 MHz (ADS-B) | Built. Tested with made-up signals, **not yet with a radio** |
 | Small aircraft, 978 MHz (UAT) | Not built. The [finder](FINDER.md) shows the signal |
-| Ships (AIS) | Planned next |
-| Wireless sensors, such as weather stations | Planned after ships: every kind that can be decoded, also tire pressure, door, alarm and meter sensors. Some have fixed IDs that can show when someone's car or home is active |
+| [Ships](SHIPS.md), boats and buoys, 161.975 and 162.025 MHz (AIS) | Built. Tested with made-up signals, **not yet with a radio** |
+| Wireless sensors, such as weather stations | Planned next: every kind that can be decoded, also tire pressure, door, alarm and meter sensors. Some have fixed IDs that can show when someone's car or home is active |
+| Car keys and garage remotes | Planned with the sensors: that one was received, its kind, the button where it can be read, and whether its code is fixed or changes. The code itself [only for remotes registered as your own](#car-keys-and-remotes) |
 
 Phones, pagers, two-way radio and every other private message are never read.
+
+## How everything that is read is shown
+
+Each kind has its own name, badge and columns, so that a ship is never mistaken for an aircraft.
+The parts around them are always the same, on the page, in the API and for agents:
+
+| Question | On the page | In the API |
+| --- | --- | --- |
+| What is it? | The badge, such as **Ships**, in every list and record | `decoded.kind` |
+| Which ones? | One row for each sender | `/v1/observations/{id}/aircraft` or `/ships` |
+| What does each value mean? | **What the values mean, and how sure they are**, under each table | The field's description in the [contract](../api/schemas/decoded.yaml) |
+| When was it received? | “Received between …”, and the last time for each sender and position | `first_heard_at`, `last_heard_at`, `position_at` |
+| How sure is it? | Only whole messages count, and only senders with two or more are listed | `messages`, `decoded.heard_once` |
+| What was not said? | “Not received” | The field is absent |
+
+In **Records**, choose one kind under Contents to see only its records, with the newest reading
+above them.
 
 ## See which aircraft are near
 
@@ -43,7 +61,8 @@ It does not mean that nothing flies there. In this order:
 
 ## What the station promises
 
-- **Only what aircraft broadcast to everyone** is read. Answers to a radar are not.
+- **Only what is broadcast to everyone** is read. An aircraft's answers to a radar are not, and
+  neither are a ship's messages to one receiver.
 - **Nothing is repaired or estimated.** A message with a wrong checksum is thrown away. A
   position needs two matching messages within 10 seconds.
 - **One message is not enough.** Noise can look like a message by chance. A sender is listed
@@ -58,10 +77,37 @@ It does not mean that nothing flies there. In this order:
 A record keeps the last value of each kind for every aircraft, and not its path. It is kept as
 long as [observations](CONFIGURATION.md#retention) are, which is longer than their spectrum.
 
+## Car keys and remotes
+
+Planned, not built. The fixed code of a remote opens the door that it belongs to, every time. So:
+
+- **Any remote:** that one was received and when, its kind, the button where it can be read, how
+  strong it was, and whether its code is fixed or changes. The code itself is never shown, stored,
+  logged or handed out, and neither is anything it could be rebuilt from.
+- **Your own remote:** its fixed code can be shown after an owner registered it. You press it
+  several times within a short time, the page shows what it heard, and you confirm that it is
+  yours. Nothing has to be typed in, nothing is registered by itself, and neither agents nor other
+  logins can do it.
+
+The station cannot transmit, so it cannot open anything, also not with a registered code.
+
+## Allow it
+
+You are the owner on the page that `task ui` opens, so everything works there. A login for a
+program or an agent needs the recipes of the finder, which no permission level includes. Without
+them a reading is refused with `403`. This login may read messages once and live:
+
+```sh
+task access:enroll -- --name reader --kind standalone --scopes observe,submit,cancel,live --profiles finder
+```
+
+It cannot be added to a login that exists. Enroll a new one with every recipe that it needs,
+such as `--profiles fm_baseline,listen,finder`, and revoke the old one.
+
 ## Over the API
 
-`AETHERRF` is the [network address](CLIENTS.md#1-open-the-port) and `TOKEN` the credential of a
-program with `submit` and the recipe `finder` ([allow it](FINDER.md#allow-it)).
+`AETHERRF` is the [network address](CLIENTS.md#1-open-the-port) and `TOKEN` the secret of
+[such a login](#allow-it).
 
 <!-- sample, prints "Aircraft messages on 1090 MHz" -->
 ```sh

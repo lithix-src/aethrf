@@ -10,12 +10,13 @@ import (
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/adsb"
+	"github.com/lithix-src/aetherrf/internal/ais"
 	"github.com/lithix-src/aetherrf/internal/demod"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 )
 
-// listenTool passes samples of a public broadcast or of aircraft messages on. Its source is
+// listenTool passes samples of a public broadcast, or of aircraft or ship messages, on. Its source is
 // in tools/aetherrf-rx.
 const listenTool = "aetherrf-rx"
 
@@ -99,15 +100,23 @@ func (a *Adapter) listen(ctx context.Context, path, serial string, req receiver.
 	return tuned(ctx, path, serial, req, demod.CenterHz(s.FrequencyHz), s.Seconds, demod.New(s.FrequencyHz, req.Stream))
 }
 
+// decoder is a sink that reads messages.
+type decoder interface {
+	sink
+	Decoded() evidence.Decoded
+	// Recent leaves out who was not heard for a while.
+	Recent(now time.Time) evidence.Decoded
+}
+
 // reader calls tell once a second with what a decoder read lately.
 type reader struct {
-	*adsb.Decoder
+	decoder
 	tell func(evidence.Decoded)
 	told float64
 }
 
 func (r *reader) Write(b []byte) (int, error) {
-	n, err := r.Decoder.Write(b)
+	n, err := r.decoder.Write(b)
 	if at := r.Seconds(); r.tell != nil && at >= r.told+1 {
 		r.told = at
 		r.tell(r.Recent(time.Now()))
@@ -115,11 +124,16 @@ func (r *reader) Write(b []byte) (int, error) {
 	return n, err
 }
 
-// read turns the samples around 1090 MHz into what aircraft say about themselves.
+// read turns samples into what aircraft or ships say about themselves.
 func (a *Adapter) read(ctx context.Context, path, serial string, req receiver.Request) (evidence.Evidence, error) {
-	d := &reader{Decoder: adsb.New(time.Now, req.Stream.Spectrum), tell: req.Decoded}
-	// The program opens this frequency only for a caller that names the use.
-	e, err := tuned(ctx, path, serial, req, adsb.CenterHz(), req.Profile.ADSB.Seconds, d, "-u", "adsb")
+	var from decoder = adsb.New(time.Now, req.Stream.Spectrum)
+	use, centerHz := "adsb", adsb.CenterHz()
+	if req.Profile.AIS != nil {
+		from, use, centerHz = ais.New(time.Now, req.Stream.Spectrum), "ais", ais.CenterHz()
+	}
+	d := &reader{decoder: from, tell: req.Decoded}
+	// The program opens these frequencies only for a caller that names the use.
+	e, err := tuned(ctx, path, serial, req, centerHz, req.Profile.Reading().Seconds, d, "-u", use)
 	if err == nil {
 		read := d.Decoded()
 		e.Decoded = &read

@@ -9,12 +9,14 @@ import (
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
+
+	"github.com/lithix-src/aetherrf/internal/bands"
 )
 
 const (
 	signalsInList = 5
 	mostGaps      = 20
-	mostAircraft  = 100
+	mostSenders   = 100
 )
 
 type signal struct {
@@ -86,13 +88,15 @@ func (o observation) show(whole bool) object {
 	return out
 }
 
-// aircraft returns what was read for a record, as far as it fits an answer.
-func (c *call) aircraft(id string) ([]json.RawMessage, error) {
-	var found struct {
-		Aircraft []json.RawMessage `json:"aircraft"`
+// senders returns who was read in a record, as far as it fits an answer.
+func (c *call) senders(id, kind string) ([]json.RawMessage, error) {
+	var found map[string]json.RawMessage
+	if err := c.get(in("/v1/observations", id)+"/"+kind, nil, &found); err != nil {
+		return nil, err
 	}
-	err := c.get(in("/v1/observations", id)+"/aircraft", nil, &found)
-	return found.Aircraft[:min(len(found.Aircraft), mostAircraft)], err
+	var all []json.RawMessage
+	err := json.Unmarshal(found[kind], &all)
+	return all[:min(len(all), mostSenders)], err
 }
 
 func observations(c *call) (object, error) {
@@ -120,8 +124,11 @@ func observations(c *call) (object, error) {
 			return nil, err
 		}
 		one := o.show(true)
-		if slices.Contains(o.Holds, "aircraft") {
-			if one["aircraft"], err = c.aircraft(o.ID); err != nil {
+		for _, r := range bands.Readings {
+			if !slices.Contains(o.Holds, r.Kind) {
+				continue
+			}
+			if one[r.Kind], err = c.senders(o.ID, r.Kind); err != nil {
 				return nil, err
 			}
 		}

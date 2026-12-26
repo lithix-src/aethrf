@@ -15,8 +15,8 @@ export function range(sweep) {
   return `${sweep.start_hz / scale[0]} – ${sweep.stop_hz / scale[0]} ${scale[1]}`;
 }
 
-// extent says what a recipe looks at: a range, one station, or the one frequency of a decoder.
-export const extent = (recipe) => (recipe?.spectrum_sweep ? range(recipe.spectrum_sweep) : recipe?.broadcast_audio ? hertz(recipe.broadcast_audio.frequency_hz) : recipe?.aviation_adsb ? '1090 MHz' : '');
+// extent says what a recipe looks at: a range, one station, or the frequencies of a decoder.
+export const extent = (recipe) => (recipe?.spectrum_sweep ? range(recipe.spectrum_sweep) : recipe?.broadcast_audio ? hertz(recipe.broadcast_audio.frequency_hz) : recipe?.aviation_adsb ? '1090 MHz' : recipe?.maritime_ais ? '161.975 and 162.025 MHz' : '');
 
 export const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n);
 export const db = (n) => (n === null || Number.isNaN(n) ? 'no data' : `${n < 0 ? '−' : ''}${Math.abs(Math.round(n))} dB`);

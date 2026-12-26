@@ -92,19 +92,30 @@ type file struct {
 			Amp         bool  `yaml:"amp_enabled"`
 			BiasTee     bool  `yaml:"bias_tee_enabled"`
 		} `yaml:"broadcast_audio"`
-		ADSB *struct {
-			Seconds   *int `yaml:"seconds"`
-			LNAGainDB *int `yaml:"lna_gain_db"`
-			VGAGainDB *int `yaml:"vga_gain_db"`
-			Amp       bool `yaml:"amp_enabled"`
-			BiasTee   bool `yaml:"bias_tee_enabled"`
-		} `yaml:"aviation_adsb"`
+		ADSB *reading `yaml:"aviation_adsb"`
+		AIS  *reading `yaml:"maritime_ais"`
 	} `yaml:"profiles"`
 	Duties []struct {
 		ID      string   `yaml:"id"`
 		Profile string   `yaml:"profile"`
 		Cadence duration `yaml:"cadence"`
 	} `yaml:"duties"`
+}
+
+// reading holds the settings of a profile that reads messages.
+type reading struct {
+	Seconds   *int `yaml:"seconds"`
+	LNAGainDB *int `yaml:"lna_gain_db"`
+	VGAGainDB *int `yaml:"vga_gain_db"`
+	Amp       bool `yaml:"amp_enabled"`
+	BiasTee   bool `yaml:"bias_tee_enabled"`
+}
+
+func (r *reading) settings(seconds int) *profile.Decode {
+	if r == nil {
+		return nil
+	}
+	return &profile.Decode{Seconds: or(r.Seconds, seconds), Gains: gains(r.LNAGainDB, r.VGAGainDB, r.Amp, r.BiasTee)}
 }
 
 const day = 24 * time.Hour
@@ -202,11 +213,9 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 				out.MaxDuration = time.Duration(out.Audio.Seconds)*time.Second + 30*time.Second
 			}
 		}
-		if d := p.ADSB; d != nil {
-			out.ADSB = &profile.Decode{Seconds: or(d.Seconds, 30), Gains: gains(d.LNAGainDB, d.VGAGainDB, d.Amp, d.BiasTee)}
-			if p.MaxDuration == nil {
-				out.MaxDuration = time.Duration(out.ADSB.Seconds)*time.Second + 30*time.Second
-			}
+		out.ADSB, out.AIS = p.ADSB.settings(30), p.AIS.settings(120)
+		if d := out.Reading(); d != nil && p.MaxDuration == nil {
+			out.MaxDuration = time.Duration(d.Seconds)*time.Second + 30*time.Second
 		}
 		c.Profiles = append(c.Profiles, out)
 	}

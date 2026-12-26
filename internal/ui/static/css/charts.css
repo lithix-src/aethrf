@@ -1,4 +1,6 @@
 /* Charts. The color of a state is the same everywhere, and a pattern or a word repeats it. */
+/* Clipped, because a chart is redrawn only a moment after its box became narrower. */
+.chart, .waterfall { overflow-x: clip; }
 .chart { position: relative; min-height: 60px; }
 .chart svg { display: block; }
 .chart text { font: 11px Mono, monospace; fill: var(--dim); }

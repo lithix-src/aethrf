@@ -42,11 +42,7 @@ type Demod struct {
 	out    Sink
 	wide   bool // An FM broadcast, rather than a narrow voice channel.
 	odd    []byte
-	at     int // Position in the turn.
-	sin    [turn]float32
-	cos    [turn]float32
-	first  *fir
-	second *fir
+	front  front
 	narrow *fir // Only for a voice channel.
 	sound  *fir
 
@@ -56,21 +52,15 @@ type Demod struct {
 	view         *View
 	total        int64 // Samples of sound.
 
-	i, q, i2, q2, i3, q3, freq, pcm []float32
-	ints                            []int16
+	i2, q2, freq, pcm []float32
+	ints              []int16
 }
 
 // New prepares to listen to a station.
 func New(stationHz int64, out Sink) *Demod {
 	d := &Demod{
 		out: out, wide: bands.At(stationHz).Type == bands.FMBroadcast,
-		first:  lowPass(31, 400_000, RateHz, RateHz/firstHz),
-		second: lowPass(73, 145_000, firstHz, firstHz/wideHz),
-		view:   NewView(stationHz),
-	}
-	for k := range turn {
-		s, c := math.Sincos(-2 * math.Pi * offsetHz / RateHz * float64(k))
-		d.sin[k], d.cos[k] = float32(s), float32(c)
+		front: newFront(), view: NewView(stationHz),
 	}
 	if d.wide {
 		// Everything above 17 kHz goes: the pilot tone is at 19, and stereo above it.
@@ -107,20 +97,10 @@ func (d *Demod) samples(iq []byte) {
 	if s, ok := d.view.Add(iq); ok {
 		d.out.Spectrum(s)
 	}
-	d.i, d.q = d.i[:0], d.q[:0]
-	for k := 0; k < len(iq); k += 2 {
-		i, q := float32(int8(iq[k]))/128, float32(int8(iq[k+1]))/128 //nolint:gosec // They are signed bytes.
-		s, c := d.sin[d.at], d.cos[d.at]
-		d.i, d.q = append(d.i, i*c-q*s), append(d.q, i*s+q*c)
-		if d.at++; d.at == turn {
-			d.at = 0
-		}
-	}
-	d.i2, d.q2 = d.first.complex(d.i, d.q, d.i2[:0], d.q2[:0])
-	d.i3, d.q3 = d.second.complex(d.i2, d.q2, d.i3[:0], d.q3[:0])
-	chI, chQ, deviation := d.i3, d.q3, float32(75_000.0/wideHz)
+	chI, chQ := d.front.add(iq)
+	deviation := float32(75_000.0 / wideHz)
 	if !d.wide {
-		d.i2, d.q2 = d.narrow.complex(d.i3, d.q3, d.i2[:0], d.q2[:0])
+		d.i2, d.q2 = d.narrow.complex(chI, chQ, d.i2[:0], d.q2[:0])
 		chI, chQ, deviation = d.i2, d.q2, float32(5_000.0/audioHz)
 	}
 	d.freq = d.freq[:0]

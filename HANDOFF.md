@@ -1,6 +1,6 @@
 # Handoff
 
-Where the project stands after the aircraft part of work package 9, for whoever
+Where the project stands after the aircraft and ship parts of work package 9, for whoever
 starts the next one. Back to
 the [README](README.md).
 
@@ -24,8 +24,8 @@ the [README](README.md).
   signals from 1 MHz to 6 GHz, search, the reception check, and the antenna setting.
 - [Work package 8](docs/plans/WP8.md): a **Listen** button wherever a signal is shown, and the
   reason where there is none.
-- [Work package 9](docs/plans/WP9.md), first part: [reading aircraft](docs/DECODERS.md) on 1090 MHz,
-  once, live or on a schedule. Ships and sensors are not started.
+- [Work package 9](docs/plans/WP9.md), first two parts: [reading aircraft](docs/DECODERS.md) and
+  [ships](docs/SHIPS.md), once, live or on a schedule. Sensors and remotes are not started.
 
 ## Verified
 
@@ -46,6 +46,15 @@ reported: not the station heard, how it sounded, whether samples were lost, or w
 was recorded.
 
 ### Without a radio
+
+#### Work package 9, ships
+
+On Linux x86-64, 2026-12-26, each command by itself, because `task` was not installed there:
+`golangci-lint run`, `go vet ./...`, `go test -race ./...` without the document samples, those
+samples without the race detector, and the page tests (46 passed). The decoder reads
+messages that gpsd publishes for tests, from made-up samples with noise and a frequency error, and none from
+noise alone. `aetherrf-rx` was compiled and passed `rx.sh` with its new cases outside of Docker, as
+for aircraft. `task image:rx` was **not** run.
 
 #### Work package 9, aircraft
 
@@ -222,7 +231,9 @@ $ task ui:shots
 ### Changes to tests
 
 In work package 9 no earlier assertion changed. The document tests know the new column and text,
-and the stand-in programs learned to send aircraft.
+and the stand-in programs learned to send aircraft and ships. In the
+page tests' made-up FM band, the strongest station became 4 dB stronger: its random noise sometimes
+let the second one win.
 
 In work package 7 one earlier test changed, with the owner's approval: the band table has 19
 signal types instead of 15. New are shortwave, time signals, radar and satellite navigation.
@@ -235,24 +246,15 @@ an end, and `authority_test.go` gained the new operations. One line of a new tes
 corrected after it was committed: it expected no FM channel for a peak at 107.98 MHz. A peak
 that close belongs to 107.9 MHz, so that line now uses 107.97 MHz and expects that channel.
 
-
-Tests were committed before the code, and no test from work package 1 or 2 changed. These
-new ones were corrected after they were first committed:
-
-- The scripted receiver's board was set without a lock, which the race detector caught. It
-  now goes through `testkit.Receiver.Connect`. The assertions are the same.
-- In the recipe tests, the scripted receiver's speed is now set before the station starts,
-  also because of a race. A helper no longer returns an unclosed response.
-- A page test expected 400 bins. The right number is 404, because `hackrf_sweep` rounds bins.
-- The page test for agents now waits until the receiver is idle before it slows it down, and
-  its clients have names that the station accepts.
-- The test of a custom recipe expected exactly one observation, but the schedule also adds
-  its own. It now looks for the one from that recipe.
+In work packages 3 and 4 no test from work package 1 or 2 changed. Of the new ones, three were
+corrected after their first commit without weakening an assertion: two races in the scripted
+receiver, and page tests that expected 400 bins where `hackrf_sweep` makes 404, or exactly one
+observation while the schedule adds its own.
 
 ## Not verified
 
-- **Reading aircraft with a radio.** No real message has been read. The recipe's gains, 40 and
-  40 dB, are a guess, and so is whether WSL keeps up without losing samples.
+- **Reading aircraft and ships with a radio.** No real message has been read. The gains of the two
+  recipes are a guess, and so is whether WSL keeps up without losing samples.
 - **The finder with a radio.** How long a real check takes, what it finds with an ANT500, and
   whether 20 sweeps are enough. How easy each kind is to receive is a judgement.
 - **An agent doing real work over MCP**, whether models understand the tools well, and Soma or
@@ -291,6 +293,7 @@ new ones were corrected after they were first committed:
 8. Open **Find**, then “Aircraft positions, 1090 MHz”, and press **Read aircraft for 30 s** with the
    antenna at a window, pushed together. Expect aircraft, and “Lost samples: Never” in the record.
    [If nothing is heard](docs/DECODERS.md#if-nothing-is-heard) says what to try.
+9. Near water, the same with “Ship positions (AIS)” and **Read ships live** for 10 minutes.
 
 Keep the amplifier and the bias-tee off unless you know what is on the antenna port.
 
@@ -301,6 +304,7 @@ New in work package 9:
 - The journal is upgraded at the first start, and older versions cannot open it any more.
 - Messages that overlap are lost, and near a busy airport many do.
 - A record keeps the last position of an aircraft, not its path.
+- One AIS message that spans a lost sample is lost. Two ships that send at once hide each other.
 - Heights in steps of 100 feet, positions on the ground and airspeed are not read.
 
 New in work package 8:

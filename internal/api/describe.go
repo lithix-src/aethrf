@@ -26,9 +26,6 @@ const (
 // sameStation is how far a peak in the spectrum can be from the station it belongs to.
 const sameStation = 100_000
 
-// messageWidth is how far from its middle an aircraft message can show in the spectrum.
-const messageWidth = 1_500_000
-
 // mostListenTo bounds the suggestions in one record.
 const mostListenTo = 20
 
@@ -50,11 +47,15 @@ func recordingsJSON(o journal.Observation) []object {
 	return out
 }
 
-// read reports whether messages of any aircraft are in the record.
+// read reports whether messages of anyone are in the record.
 func read(o journal.Observation) bool { return o.Decoded != nil && o.Decoded.Count > 0 }
 
 func signalsJSON(o journal.Observation) []object {
 	out := []object{}
+	var messages bands.Reading
+	if read(o) {
+		messages, _ = bands.ReadingOf(o.Decoded.Kind)
+	}
 	for _, f := range o.Signals {
 		t, basis := bands.At(f.Hz).Type, basisBandPlan
 		_, playable := bands.Channel(f.Hz)
@@ -64,7 +65,7 @@ func signalsJSON(o journal.Observation) []object {
 				basis = basisReceived
 			}
 		}
-		if d := f.Hz - bands.AircraftMessagesHz; read(o) && d > -messageWidth && d < messageWidth {
+		if messages.Near(f.Hz) {
 			basis = basisDecoded
 		}
 		out = append(out, object{
@@ -101,7 +102,7 @@ func playback(o journal.Observation, p profile.Profile) object {
 		out["reason"], out["detail"] = "audio_expired", "The sound was removed by retention. The rest of the record is kept."
 	case p.Audio != nil:
 		out["reason"], out["detail"] = "nothing_recorded", "Someone listened live, and recorded nothing."
-	case p.ADSB != nil:
+	case p.Reading() != nil:
 		out["reason"], out["detail"] = "data_only", "This record was made to read messages. They are data, with no sound in them."
 	default:
 		out["reason"] = "power_only"
@@ -166,18 +167,23 @@ func describe(o journal.Observation, p profile.Profile) string {
 }
 
 func describeMessages(o journal.Observation, took time.Duration, say func(string, ...any)) {
-	how, d := "Aircraft messages on %s MHz, read for %s.", o.Decoded
+	how, d := "%s on %s MHz, read for %s.", o.Decoded
 	if o.Capture == evidence.Live {
-		how = "Aircraft messages on %s MHz, read live for %s."
+		how = "%s on %s MHz, read live for %s."
 	}
-	say(how, mhz(bands.AircraftMessagesHz), length(took))
+	about, _ := bands.ReadingOf(d.Kind)
+	var where []string
+	for _, hz := range about.Hz {
+		where = append(where, mhz(hz))
+	}
+	say(how, about.Title, strings.Join(where, " and "), length(took))
 	switch {
 	case d.Count > 0:
-		say("%d aircraft in %d messages.", d.Count, d.Messages)
+		say("%d %s in %d messages.", d.Count, about.Many, d.Messages)
 	case d.Messages > 0:
-		say("No aircraft was heard more than once, so none is listed. %d messages came in.", d.Messages)
+		say("%s more than once, so none is listed. %d messages came in.", about.None, d.Messages)
 	default:
-		say("No aircraft was heard. That does not mean that none was near.")
+		say("%s. That does not mean that none was near.", about.None)
 	}
 	if d.Count > 0 && d.HeardOnce > 0 {
 		say("Not listed, because they were heard only once: %d.", d.HeardOnce)

@@ -11,14 +11,18 @@ import (
 	"github.com/lithix-src/aetherrf/internal/receiver"
 )
 
-// read invents a few aircraft. Their callsigns start with SIM and their addresses belong to
-// no aircraft, so that nobody takes them for real ones, wherever they are copied to.
+// read invents a few aircraft or ships. Their names start with SIM and their numbers belong
+// to nobody, so that nobody takes them for real ones, wherever they are copied to.
 func (r *Receiver) read(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
 	start, frames := r.now(), 0
+	invent, hz := traffic, int64(bands.AircraftMessagesHz)
+	if req.Profile.AIS != nil {
+		invent, hz = harbor, bands.ShipMessagesLowHz
+	}
 	var last evidence.Decoded
-	e, err := r.stream(ctx, req, bands.AircraftMessagesHz-aroundHz/2, liveBinHz, aroundHz/liveBinHz, func() {
+	e, err := r.stream(ctx, req, hz-aroundHz/2, liveBinHz, aroundHz/liveBinHz, func() {
 		frames++
-		last = traffic(start, r.now(), frames)
+		last = invent(start, r.now(), frames)
 		if req.Decoded != nil && time.Duration(frames)*frame%time.Second == 0 {
 			req.Decoded(last)
 		}

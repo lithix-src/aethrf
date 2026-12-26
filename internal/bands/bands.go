@@ -46,6 +46,12 @@ const (
 // AircraftMessagesHz is where aircraft broadcast what the station can read.
 const AircraftMessagesHz = 1_090_000_000
 
+// The two channels on which ships broadcast what the station can read.
+const (
+	ShipMessagesLowHz  = 161_975_000
+	ShipMessagesHighHz = 162_025_000
+)
+
 // Kind describes a type.
 type Kind struct {
 	Type   Type   `json:"type"`
@@ -73,7 +79,7 @@ var Kinds = []Kind{
 	{AircraftVoice, "Aircraft voice", LevelsOnly, guides[AircraftVoice]},
 	{AircraftNavigation, "Aircraft navigation beacon", LevelsOnly, guides[AircraftNavigation]},
 	{AircraftPosition, "Aircraft position", Messages, guides[AircraftPosition]},
-	{ShipPosition, "Ship position", DecoderPlanned, guides[ShipPosition]},
+	{ShipPosition, "Ship position", Messages, guides[ShipPosition]},
 	{MarineVoice, "Marine voice", LevelsOnly, guides[MarineVoice]},
 	{Amateur, "Amateur radio", LevelsOnly, guides[Amateur]},
 	{TwoWayRadio, "Two-way radio", LevelsOnly, guides[TwoWayRadio]},

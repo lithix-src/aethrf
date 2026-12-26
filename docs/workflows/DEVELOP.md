@@ -89,7 +89,7 @@ Read [the hardware adapter](../specs/HARDWARE_ADAPTER.md#profile-classes). It ne
 type, limits, an adapter in `internal/receiver`, a simulated version, and typed parameters
 only: never a command or device string from a client.
 
-A decoder is best a pure package that turns samples into results, like `internal/adsb`, with
+A decoder is best a pure package that turns samples into results, like `internal/adsb` or `internal/ais`, with
 samples made for its tests. Do not decode what is private, and ask the owner first if a signal can
 identify a person or their belongings. [Architecture](../ARCHITECTURE.md#messages) says which parts
 are shared, and [work package 9](../plans/WP9.md) which decoders come next.

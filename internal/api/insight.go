@@ -113,8 +113,8 @@ func (s *Server) estimate(r *http.Request) (any, error) {
 	case a != nil:
 		takes = time.Duration(a.Seconds)*time.Second + spectrum.Overhead
 		out["audio_bytes"] = a.Seconds * evidence.AudioRateHz * 2
-	case recipe.ADSB != nil:
-		takes = time.Duration(recipe.ADSB.Seconds)*time.Second + spectrum.Overhead
+	case recipe.Reading() != nil:
+		takes = time.Duration(recipe.Reading().Seconds)*time.Second + spectrum.Overhead
 	default:
 		plan := spectrum.PlanSweep(*recipe.Sweep)
 		takes = plan.Duration

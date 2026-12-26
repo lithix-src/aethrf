@@ -11,18 +11,24 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
   broadcast on 1090 MHz. Once, live or on a schedule, on the page, over the API
   (`GET /v1/observations/{id}/aircraft`) and through the agents' tools. Tested with made-up
   signals, and not yet with a radio. See [Read messages](docs/DECODERS.md).
-- The profile class `aviation_adsb`, and the recipe `find-aircraft-messages`, which needs no
-  configuration.
-- Records can be filtered by what was read in them: `holds=aircraft`.
+- **Read ships**, boats and buoys in the same ways, from their AIS messages
+  (`GET /v1/observations/{id}/ships`): name, kind, where, how fast and where to. Also not yet tested
+  with a radio. See [Read ship messages](docs/SHIPS.md).
+- Everything that was read is shown in the same way: a badge with its kind, what each value means,
+  when it was received and how sure it is.
+- The profile classes `aviation_adsb` and `maritime_ais`, and the recipes `find-aircraft-messages`
+  and `find-ship-messages`, which need no configuration.
+- Records can be filtered by what was read in them: `holds=aircraft` or `holds=ships`. The page then
+  shows the newest reading above the list.
 
 ### Upgrading
 
 - The journal gets a new format at the first start, and older versions cannot open it any more.
   Run `task station:backup` first.
-- Lists of allowed values grew: `aircraft` in `holds`, `data_only` in `playback.reason`, `decoded`
+- Lists of allowed values grew: `aircraft` and `ships` in `holds`, `data_only` in `playback.reason`, `decoded`
   in a signal's `basis`, and `messages` in the `output` of a type. A program that expects only
   the old ones needs a change.
-- A login that may use `finder` may also read aircraft.
+- A login that may use `finder` may also read aircraft and ships.
 
 ## [0.1.0-beta.2]
 

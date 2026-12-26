@@ -2,17 +2,17 @@
 // starts nothing: only the buttons on it do.
 import { h, region, swap, ticking } from '../lib/dom.js';
 import { get } from '../lib/api.js';
-import { bandAt, channel, describe } from '../lib/bands.js';
+import { bandAt, channel, describe, reads } from '../lib/bands.js';
 import { fault, isFault, why } from '../lib/faults.js';
 import { clock, db, extent, megahertz, plural, span } from '../lib/format.js';
 import { finish, forget, going, join, live, mayFinish, record, watch } from '../lib/live.js';
 import { levelAt, stopHz, strongest } from '../lib/spectra.js';
 import { speaker } from '../lib/sound.js';
 import { activeDuties, canListen, now, profile, running, state, title } from '../lib/store.js';
-import { aircraftNote, aircraftTable } from '../parts/aircraft.js';
 import { about, place } from '../parts/band.js';
 import { alarm, badge, button, card, link, note, page } from '../parts/fields.js';
 import { blockedLive, goLive, listenButton, listenNote, listenTo, soundNote, trouble } from '../parts/golive.js';
+import { kinds, messages } from '../parts/messages.js';
 import { scroller } from '../parts/scroll.js';
 import { spectrumChart } from '../parts/spectrum.js';
 import { legend } from '../parts/waterfall.js';
@@ -22,7 +22,7 @@ const weather = [162_400_000, 162_425_000, 162_450_000, 162_475_000, 162_500_000
 const since = (at) => ticking(() => span(now() - Date.parse(at)));
 const hearing = () => Boolean(live.status?.frequency_hz || live.job?.tune || profile(live.job?.profile_id)?.broadcast_audio);
 
-const reading = () => Boolean(profile(live.job?.profile_id)?.aviation_adsb);
+const reading = () => reads(profile(live.job?.profile_id));
 
 export async function render({ again }) {
   // The stations that the last scan of the FM band saw.
@@ -91,8 +91,10 @@ export async function render({ again }) {
     h('p', { class: 'dim small' }, st?.record_limit_reached ? 'One session keeps at most 10 minutes of sound.' : heard === false ? 'If this should be a station, try another one or move the antenna.' : 'Recorded sound is saved when you press Stop.'));
   });
 
-  const planes = region({}, () => [reading(), live.read], () => reading() && card({}, h('header', {}, h('h2', {}, 'Aircraft heard in the last minute'), live.read && badge(live.read.aircraft.length ? 'good' : '', plural(live.read.messages, 'message'))),
-    live.read?.aircraft.length ? [aircraftTable(live.read.aircraft), aircraftNote()] : h('p', { class: 'soft' }, 'None yet. That does not mean that none is near: the antenna needs a clear view of the sky, best at a window or outside.')));
+  let explained = false; // The list is drawn anew every second, and must not fold up what someone reads.
+  const said = region({}, () => [reading(), live.read], () => reading() && h('div', { onclick: (event) => { if (event.target.matches('summary')) explained = !explained; } },
+    card({}, h('header', {}, h('h2', {}, kinds[reading()].live), live.read && badge(live.read.list.length ? 'good' : '', plural(live.read.messages, 'message'))),
+      live.read?.list.length ? messages(live.read.kind, live.read.list, { open: explained }) : h('p', { class: 'soft' }, kinds[reading()].hint))));
 
   const selected = region({ class: 'card' }, () => [picked?.hz, live.status?.frequency_hz, hearing(), canListen(), blockedLive(), state.profiles.length], () => {
     if (!picked) return [h('h2', {}, 'What am I seeing?'), h('p', { class: 'soft' }, 'Each peak is a transmitter. Higher means stronger. Click one to see what it probably is.'), h('p', { class: 'dim small' }, 'The dashed line is the highest level since you started. It keeps short signals visible.')];
@@ -121,13 +123,13 @@ export async function render({ again }) {
 
   const body = region({}, () => [going(), live.job?.id, live.phase === 'over' && live.end, blockedLive(), trouble(), state.profiles.length], () => {
     if (!going()) return h('div', { class: 'stack' }, over(), choose());
-    return h('div', { class: 'split' }, h('div', { class: 'stack' }, held, sound, planes, picture, range),
+    return h('div', { class: 'split' }, h('div', { class: 'stack' }, held, sound, said, picture, range),
       h('div', { class: 'stack' }, selected, card({}, h('h2', {}, hearing() ? 'Change the station' : 'Listen instead'), soundNote(0, again) || tuner()),
         hearing() && card({}, h('h2', {}, 'Back to a whole band'), h('div', { class: 'actions' }, recipes.slice(0, 4).map((p) => goLive(p, p.title || p.id, ''))))));
   });
   const head = region({}, () => [going(), live.job?.profile_id, live.job?.tune], () => page('Live / the receiver works until you stop it', !going() || !live.job ? 'Live view' : hearing() ? 'Listening live' : `Live: ${title(live.job.profile_id)}`));
 
-  const everything = [head, bar, problem, held, sound, planes, selected, range, body];
+  const everything = [head, bar, problem, held, sound, said, selected, range, body];
   const off = watch((what) => {
     if (what === 'state') { everything.forEach((r) => r.update()); return; }
     const { frame } = live;

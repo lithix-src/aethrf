@@ -121,7 +121,7 @@ when something is removed. Its space is used again.
 ## Profiles
 
 A profile is a recipe for one observation. The web page calls it a recipe. This version has
-three classes: `spectrum_sweep`, `broadcast_audio` and `aviation_adsb`.
+four classes: `spectrum_sweep`, `broadcast_audio`, `aviation_adsb` and `maritime_ais`.
 The names `finder`, `reception-check` and `find-…` belong to the built-in recipes of the
 [finder](FINDER.md), which need no configuration.
 
@@ -193,6 +193,21 @@ length or other gains, or to read on a schedule from this file.
 | gains, `amp_enabled`, `bias_tee_enabled` | as for a sweep | As for a sweep |
 
 There is no frequency to set. It is always 1090 MHz.
+
+### Ship messages
+
+Not needed to [read ships](SHIPS.md) either. The settings are those for aircraft, with two
+differences: `seconds` is `120` by default and 5 to 600, and it always reads both AIS channels.
+
+```yaml
+  - id: ships
+    title: Ship messages
+    class: maritime_ais
+    maritime_ais:
+      seconds: 600
+      lna_gain_db: 32
+      vga_gain_db: 30
+```
 
 ### Custom recipes
 

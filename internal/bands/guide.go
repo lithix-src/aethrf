@@ -48,7 +48,7 @@ var guides = map[Type]Guide{
 	ShipPosition: {
 		"Data, with no sound in it.",
 		"Short dashes on two frequencies, 161.975 and 162.025 MHz. Not every scan has one.",
-		"Go live near a harbor and watch both lines. Reading the messages is planned.",
+		"Open Find, choose “Ship positions (AIS)” and read the messages: a list shows which ships are near.",
 		"AIS: GMSK at 9600 bit/s in slots of 26.7 ms, on channels 87B and 88B.",
 	},
 	MarineVoice: {

@@ -1,7 +1,7 @@
 // The recipes: what each one looks at in plain words, how often, and what it costs. The
 // radio settings are one click away, for people who want them.
 import { h, swap } from '../lib/dom.js';
-import { describe, known, later } from '../lib/bands.js';
+import { describe, known, later, reading } from '../lib/bands.js';
 import { bytes, every, extent, hertz, range, span, stored } from '../lib/format.js';
 import { get, remove, replace } from '../lib/api.js';
 import { activeDuties, can, canListen, listener, mayScan, refresh, state } from '../lib/store.js';
@@ -32,8 +32,9 @@ export function schedule(recipe, duties, again) {
 }
 
 function show(recipe, estimate, again) {
-  const { spectrum_sweep: sweep, broadcast_audio: audio, aviation_adsb: adsb } = recipe;
-  const { gains } = sweep || audio || adsb;
+  const { spectrum_sweep: sweep, broadcast_audio: audio } = recipe;
+  const messages = reading(recipe);
+  const { gains } = sweep || audio || messages;
   const size = stored(estimate.spectrum_bytes || 0) + (estimate.audio_bytes || 0);
   const duties = activeDuties().filter((d) => d.profile_id === recipe.id);
   const perDay = duties.reduce((sum, d) => sum + (size * day) / d.cadence_seconds, 0);
@@ -45,14 +46,14 @@ function show(recipe, estimate, again) {
   };
   return card({ class: 'recipe', 'data-testid': 'recipe' }, h('header', {}, h('h2', {}, recipe.title || recipe.id), own ? badge('data', 'Custom') : duties.length ? badge('good', 'Standing duty') : badge('', 'On demand')),
     h('p', { class: 'soft' }, describe(recipe)), facts([
-      sweep ? ['Frequency range', range(sweep)] : [adsb ? 'Frequency' : 'Station', extent(recipe)], ['Runs', duties.length ? duties.map((d) => every(d.cadence_seconds)).join(', ') : 'Only when you start it'],
-      ['Storage', perDay ? `about ${bytes(perDay)} a day` : `about ${bytes(size)} a ${audio ? 'recording' : adsb ? 'reading, and more with many aircraft' : 'scan'}`], ['Uses the receiver for', `about ${span(estimate.duration_ms)}`],
+      sweep ? ['Frequency range', range(sweep)] : [messages ? 'Frequency' : 'Station', extent(recipe)], ['Runs', duties.length ? duties.map((d) => every(d.cadence_seconds)).join(', ') : 'Only when you start it'],
+      ['Storage', perDay ? `about ${bytes(perDay)} a day` : `about ${bytes(size)} a ${audio ? 'recording' : messages ? 'reading, and more with many senders' : 'scan'}`], ['Uses the receiver for', `about ${span(estimate.duration_ms)}`],
     ]), schedule(recipe, duties, again),
     h('details', {}, h('summary', {}, 'Hardware Truth'), facts([
       ['Gain', `LNA ${gains.lna_gain_db} dB, VGA ${gains.vga_gain_db} dB`], ['Front-end amp', gains.amp_enabled ? 'on' : 'off'], ['Antenna power', gains.bias_tee_enabled ? 'on, 3.3 V' : 'off'],
-      ...(sweep ? [['Bin width asked for', hertz(sweep.bin_width_hz)], ['Bin width applied', `${hertz(estimate.bin_width_hz)}, ${estimate.bin_count.toLocaleString('en-US')} bins`], ['Sweeps in one scan', sweep.sweeps], ['Sampling', '20 MS/s, 15 MHz filter (fixed)']] : [audio ? ['Sound', `${audio.seconds} s, 32 kHz mono`] : ['Reads for', `${adsb.seconds} s`], ['Sampling', '8 MS/s, 6 MHz filter (fixed)']]),
+      ...(sweep ? [['Bin width asked for', hertz(sweep.bin_width_hz)], ['Bin width applied', `${hertz(estimate.bin_width_hz)}, ${estimate.bin_count.toLocaleString('en-US')} bins`], ['Sweeps in one scan', sweep.sweeps], ['Sampling', '20 MS/s, 15 MHz filter (fixed)']] : [audio ? ['Sound', `${audio.seconds} s, 32 kHz mono`] : ['Reads for', `${messages.seconds} s`], ['Sampling', '8 MS/s, 6 MHz filter (fixed)']]),
       ['Stopped after', span(recipe.max_duration_seconds * 1000)], ['Recipe ID', h('span', { class: 'mono' }, recipe.id)],
-    ])), h('div', { class: 'actions' }, h('span', { onclick: () => audio && !blockedSound() && speaker.on() }, goLive(recipe, audio ? 'Listen live' : adsb ? 'Read live' : 'Go live')), link(`#/plan?recipe=${recipe.id}`, audio ? 'Record now' : adsb ? 'Read once' : 'Plan a scan', mayScan() ? '' : 'off'), sweep ? link(`#/station?recipe=${recipe.id}`, 'Latest reading') : link(`#/records?recipe=${recipe.id}`, 'Its records'), own && can('manage') && button('Delete', drop, { tone: 'quiet-danger' })), problem);
+    ])), h('div', { class: 'actions' }, h('span', { onclick: () => audio && !blockedSound() && speaker.on() }, goLive(recipe, audio ? 'Listen live' : messages ? 'Read live' : 'Go live')), link(`#/plan?recipe=${recipe.id}`, audio ? 'Record now' : messages ? 'Read once' : 'Plan a scan', mayScan() ? '' : 'off'), sweep ? link(`#/station?recipe=${recipe.id}`, 'Latest reading') : link(`#/records?recipe=${recipe.id}`, 'Its records'), own && can('manage') && button('Delete', drop, { tone: 'quiet-danger' })), problem);
 }
 
 export async function render({ again }) {

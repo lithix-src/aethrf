@@ -30,11 +30,15 @@ func write() string {
 	words := map[Output]string{
 		Audio:          "Sound, live and recorded",
 		LevelsOnly:     "When it is there and how strongly, and nothing of its content",
-		Messages:       "Its messages on 1090 MHz: who, where, how high and how fast. On 978 MHz only how strongly",
+		Messages:       "Its messages: who, where and how fast. See [Read messages](DECODERS.md)",
 		DecoderPlanned: "Strength only. Reading its messages is planned",
 	}
 	for _, k := range Kinds {
-		line("| %s | `%s` | %s | %s |", k.Title, k.Type, words[k.Output], k.Sound)
+		shows := words[k.Output]
+		if k.Type == AircraftPosition {
+			shows += ". On 978 MHz only how strongly"
+		}
+		line("| %s | `%s` | %s | %s |", k.Title, k.Type, shows, k.Sound)
 	}
 	line("\n## Bands\n")
 	line("| MHz | Band | What is there | On the air |")

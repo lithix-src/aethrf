@@ -89,15 +89,16 @@ func (s *Server) observations(r *http.Request) (any, error) {
 			p.fail("signal_from_hz and signal_to_hz go together, and the first must be lower")
 		}
 	}
-	switch kind := p.values.Get("holds"); {
+	kind := p.values.Get("holds")
+	switch _, readable := bands.ReadingOf(kind); {
 	case kind == "spectrum":
 		f.Spectrum = true
 	case kind == "audio":
 		f.Audio = true
-	case kind == journal.Aircraft:
+	case readable:
 		f.Decoded = kind
 	case p.values.Has("holds"):
-		p.fail("holds must be spectrum, audio or aircraft")
+		p.fail("holds must be spectrum, audio, aircraft or ships")
 	}
 	page := p.page()
 	if p.err != nil {
@@ -141,17 +142,19 @@ func (s *Server) spectrum(r *http.Request) (any, error) {
 	return spectrumJSON(id, sp), nil
 }
 
-// aircraft lists what was read for one record. Nothing is received for it.
-func (s *Server) aircraft(r *http.Request) (any, error) {
-	if p := query(r); p.err != nil {
-		return nil, p.err
+// readings lists who was read in one record. Nothing is received for it.
+func (s *Server) readings(kind string) func(*http.Request) (any, error) {
+	return func(r *http.Request) (any, error) {
+		if p := query(r); p.err != nil {
+			return nil, p.err
+		}
+		id := r.PathValue("observation_id")
+		found, err := s.journal.DecodedItems(r.Context(), id, kind)
+		if err != nil {
+			return nil, err
+		}
+		return object{"observation_id": id, kind: found}, nil
 	}
-	id := r.PathValue("observation_id")
-	found, err := s.journal.DecodedItems(r.Context(), id, journal.Aircraft)
-	if err != nil {
-		return nil, err
-	}
-	return object{"observation_id": id, "aircraft": found}, nil
 }
 
 var jobStates = []string{"queued", "running", "stopping", "succeeded", "failed", "cancelled", "expired", "interrupted", "declined"}

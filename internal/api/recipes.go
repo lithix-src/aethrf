@@ -57,10 +57,8 @@ func (o operations) putProfile(r *http.Request, p authority.Principal) (any, err
 			Seconds     *int       `json:"seconds"`
 			Gains       *gainsBody `json:"gains"`
 		} `json:"broadcast_audio"`
-		ADSB *struct {
-			Seconds *int       `json:"seconds"`
-			Gains   *gainsBody `json:"gains"`
-		} `json:"aviation_adsb"`
+		ADSB *readingBody `json:"aviation_adsb"`
+		AIS  *readingBody `json:"maritime_ais"`
 	}
 	if err := decode(r, &b); err != nil {
 		return nil, err
@@ -73,18 +71,21 @@ func (o operations) putProfile(r *http.Request, p authority.Principal) (any, err
 		ID: id, Title: f.label("title", b.Title), Class: given(f, "class", b.Class),
 		MaxDuration: time.Duration(math.Round(seconds*1000)) * time.Millisecond,
 	}
-	switch recipe.Class {
-	case profile.SpectrumSweep:
-		f.check(b.Sweep != nil && b.Sweep.Gains != nil && b.Audio == nil && b.ADSB == nil, "spectrum_sweep with its gains, and no other settings, is required")
-	case profile.BroadcastAudio:
-		f.check(b.Audio != nil && b.Audio.Gains != nil && b.Sweep == nil && b.ADSB == nil, "broadcast_audio with its gains, and no other settings, is required")
-	case profile.AviationADSB:
-		f.check(b.ADSB != nil && b.ADSB.Gains != nil && b.Sweep == nil && b.Audio == nil, "aviation_adsb with its gains, and no other settings, is required")
-	default:
-		f.check(false, "class must be %s, %s or %s", profile.SpectrumSweep, profile.BroadcastAudio, profile.AviationADSB)
+	own := map[profile.Class]bool{ // Whether the settings of the class are there, and whole.
+		profile.SpectrumSweep: b.Sweep != nil && b.Sweep.Gains != nil, profile.BroadcastAudio: b.Audio != nil && b.Audio.Gains != nil,
+		profile.AviationADSB: b.ADSB != nil && b.ADSB.Gains != nil, profile.MaritimeAIS: b.AIS != nil && b.AIS.Gains != nil,
 	}
-	if f.err == nil && b.ADSB != nil {
-		recipe.ADSB = &profile.Decode{Seconds: given(f, "seconds", b.ADSB.Seconds), Gains: *f.gains(b.ADSB.Gains)}
+	whole, known := own[recipe.Class]
+	f.check(known, "class must be %s, %s, %s or %s", profile.SpectrumSweep, profile.BroadcastAudio, profile.AviationADSB, profile.MaritimeAIS)
+	groups := 0
+	for _, there := range []bool{b.Sweep != nil, b.Audio != nil, b.ADSB != nil, b.AIS != nil} {
+		if there {
+			groups++
+		}
+	}
+	f.check(whole && groups == 1, "%s with its gains, and no other settings, is required", recipe.Class)
+	if f.err == nil {
+		recipe.ADSB, recipe.AIS = b.ADSB.settings(f), b.AIS.settings(f)
 	}
 	if f.err == nil && b.Audio != nil {
 		recipe.Audio = &profile.Audio{
@@ -132,4 +133,17 @@ func (o operations) putUI(r *http.Request, p authority.Principal) (any, error) {
 		return nil, err
 	}
 	return uiJSON(ui), nil
+}
+
+// readingBody holds the settings of a recipe that reads messages.
+type readingBody struct {
+	Seconds *int       `json:"seconds"`
+	Gains   *gainsBody `json:"gains"`
+}
+
+func (b *readingBody) settings(f *fields) *profile.Decode {
+	if b == nil {
+		return nil
+	}
+	return &profile.Decode{Seconds: given(f, "seconds", b.Seconds), Gains: *f.gains(b.Gains)}
 }

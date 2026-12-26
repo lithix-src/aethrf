@@ -165,7 +165,7 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 	}
 	var kind, messages, count, once any
 	if d := e.Decoded; d != nil {
-		kind, messages, count, once = Aircraft, d.Messages, len(d.Aircraft), d.HeardOnce
+		kind, messages, count, once = p.Reads(), d.Messages, d.Count(), d.HeardOnce
 	}
 	g := e.AppliedGains
 	return j.write(ctx, now, func(w writer) error {

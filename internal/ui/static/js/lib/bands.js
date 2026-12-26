@@ -1,7 +1,7 @@
 // Says what a frequency is normally used for. The words come from the station's own table,
 // so that the page, the API and the documentation agree. A band never says what a signal
 // is, only what is likely.
-import { extent, plural } from './format.js';
+import { extent, plural, span } from './format.js';
 import { state } from './store.js';
 
 const unknown = { type: 'unknown', pattern: 'varies', title: 'Unknown', about: 'The station’s table has no entry for this frequency.', playable: false };
@@ -16,7 +16,7 @@ export const bandsIn = (low, high) => state.plan.bands.filter((b) => share(b, lo
 const typed = (type) => state.plan.types.find((t) => t.type === type);
 export const typeTitle = (type) => typed(type)?.title || 'Unknown';
 export const outputs = {
-  audio: 'The station can play it.', messages: 'On 1090 MHz the station can read its messages.', decoder_planned: 'Its messages cannot be read yet. A later version is planned to.', levels_only: 'The station shows when and how strongly it is there, and nothing of its content.',
+  audio: 'The station can play it.', messages: 'The station can read its messages if it has a decoder for them. The finder says so.', decoder_planned: 'Its messages cannot be read yet. A later version is planned to.', levels_only: 'The station shows when and how strongly it is there, and nothing of its content.',
 };
 export const outputOf = (type) => outputs[typed(type)?.output] || outputs.levels_only;
 
@@ -38,12 +38,18 @@ export const guideTo = (type) => typed(type) || typed('unknown');
 
 export const patterns = { steady: 'Signals here are on the air all the time.', bursts: 'Signals here come in short bursts. One scan often misses them.', passes: 'Signals here appear for some minutes, a few times a day.', varies: 'Signals here come and go without a pattern.' };
 
+// reads says which kind of message a recipe reads, by the name that the API uses for it, and
+// reading returns its settings.
+export const reads = (profile) => (profile?.aviation_adsb ? 'aircraft' : profile?.maritime_ais ? 'ships' : '');
+export const reading = (profile) => profile?.aviation_adsb || profile?.maritime_ais;
+
 // known leaves out the classes that this page cannot show.
-export const known = (profile) => Boolean(profile.spectrum_sweep || profile.broadcast_audio || profile.aviation_adsb);
+export const known = (profile) => Boolean(profile.spectrum_sweep || profile.broadcast_audio || reads(profile));
 
 export function describe(profile) {
-  const { spectrum_sweep: sweep, broadcast_audio: audio, aviation_adsb: adsb } = profile;
-  if (adsb) return `Reads what aircraft say about themselves on 1090 MHz, for ${plural(adsb.seconds, 'second')}: who they are, where, how high and how fast.`;
+  const { spectrum_sweep: sweep, broadcast_audio: audio } = profile;
+  const said = { aircraft: 'who they are, where, how high and how fast', ships: 'who they are, where, how fast and where to' }[reads(profile)];
+  if (said) return `Reads what ${reads(profile)} say about themselves on ${extent(profile)}, for ${span(reading(profile).seconds * 1000)}: ${said}.`;
   if (audio) return `Listens to one public broadcast, now set to ${extent(profile)}, and keeps up to ${plural(audio.seconds, 'second')} of sound.`;
   if (!sweep) return 'A kind of measurement this page cannot describe.';
   const [most] = bandsIn(sweep.start_hz, sweep.stop_hz);

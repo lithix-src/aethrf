@@ -77,20 +77,26 @@ func (e Entry) Recipe() profile.Profile {
 	return sweep(prefix+e.ID, e.Title, e.FromHz/mhz, (e.ToHz+mhz-1)/mhz, e.BinWidthHz, e.Sweeps)
 }
 
-// aircraftMessages is the entry whose messages the station can read.
-const aircraftMessages = "aircraft-positions"
+// decoders are the recipes that read messages, by the entry that they belong to. In none is
+// the amplifier on.
+var decoders = map[string]profile.Profile{
+	"aircraft-positions": {
+		ID: prefix + "aircraft-messages", Title: "Aircraft messages, 1090 MHz", Class: profile.AviationADSB, MaxDuration: 2 * time.Minute,
+		// Far aircraft are weak, and nothing else is strong here.
+		ADSB: &profile.Decode{Seconds: 30, Gains: profile.Gains{LNAGainDB: 40, VGAGainDB: 40}},
+	},
+	"ship-positions": {
+		ID: prefix + "ship-messages", Title: "Ship messages (AIS)", Class: profile.MaritimeAIS, MaxDuration: 4 * time.Minute,
+		// Weather radio and pagers close by can be strong, so this leaves some room.
+		AIS: &profile.Decode{Seconds: 120, Gains: profile.Gains{LNAGainDB: 32, VGAGainDB: 30}},
+	},
+}
 
 // Decoder returns the recipe that reads the messages of an entry, if there is one. The
 // station still needs a receiver that can run it.
 func (e Entry) Decoder() (profile.Profile, bool) {
-	if e.ID != aircraftMessages {
-		return profile.Profile{}, false
-	}
-	return profile.Profile{
-		ID: prefix + "aircraft-messages", Title: "Aircraft messages, 1090 MHz", Class: profile.AviationADSB, MaxDuration: 2 * time.Minute,
-		// Far aircraft are weak, and nothing else is strong here. The amplifier stays off.
-		ADSB: &profile.Decode{Seconds: 30, Gains: profile.Gains{LNAGainDB: 40, VGAGainDB: 40}},
-	}, true
+	p, ok := decoders[e.ID]
+	return p, ok
 }
 
 func sweep(id, title string, startMHz, stopMHz, binHz int64, sweeps int) profile.Profile {
@@ -143,7 +149,9 @@ func (e Entry) View() string {
 // Output says what the station can show. reads is true if it has a decoder for the entry.
 func (e Entry) Output(reads bool) string {
 	if reads {
-		return "The station can read the messages, once or live: which aircraft are near, and what they say about themselves. A message that was damaged on the way is not repaired or guessed."
+		decoder, _ := e.Decoder()
+		about, _ := bands.ReadingOf(decoder.Reads())
+		return "The station can read the messages, once or live: which " + about.Many + " are near, and what they say about themselves. A message that was damaged on the way is not repaired or guessed."
 	}
 	switch output(e.Type) {
 	case bands.Audio:

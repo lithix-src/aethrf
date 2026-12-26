@@ -2,7 +2,11 @@
 // must respect.
 package profile
 
-import "time"
+import (
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/bands"
+)
 
 // Class is a kind of observation. Each class has its own parameters and adapter.
 type Class string
@@ -14,10 +18,11 @@ const (
 	// BroadcastAudio listens to one public broadcast. Package bands says which are.
 	BroadcastAudio Class = "broadcast_audio"
 	NarrowbandIQ   Class = "narrowband_iq"
-	MaritimeAIS    Class = "maritime_ais"
 	ISMSensors     Class = "ism_sensors"
 	// AviationADSB reads what aircraft broadcast about themselves.
 	AviationADSB Class = "aviation_adsb"
+	// MaritimeAIS reads what ships broadcast about themselves.
+	MaritimeAIS Class = "maritime_ais"
 )
 
 // Classes lists every class in the contract, in a stable order.
@@ -70,6 +75,26 @@ type Profile struct {
 	Sweep *Sweep
 	Audio *Audio
 	ADSB  *Decode
+	AIS   *Decode
+}
+
+// Reading returns the parameters of a profile that reads messages, and nil for any other.
+func (p Profile) Reading() *Decode {
+	if p.ADSB != nil {
+		return p.ADSB
+	}
+	return p.AIS
+}
+
+// Reads returns the kind of message that a profile reads, and nothing for any other.
+func (p Profile) Reads() string {
+	switch {
+	case p.ADSB != nil:
+		return bands.ReadAircraft
+	case p.AIS != nil:
+		return bands.ReadShips
+	}
+	return ""
 }
 
 // Gains returns the settings of the front end.
@@ -79,8 +104,8 @@ func (p Profile) Gains() Gains {
 		return p.Sweep.Gains
 	case p.Audio != nil:
 		return p.Audio.Gains
-	case p.ADSB != nil:
-		return p.ADSB.Gains
+	case p.Reading() != nil:
+		return p.Reading().Gains
 	}
 	return Gains{}
 }

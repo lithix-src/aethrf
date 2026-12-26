@@ -46,7 +46,7 @@ settles it. Simulation has no identity to check.
 | `spectrum_sweep` | `hackrf_sweep` | works |
 | `broadcast_audio` | `aetherrf-rx` | works |
 | `narrowband_iq` | `hackrf_transfer -r` | seam only |
-| `maritime_ais` | `AIS-catcher` through SoapySDR | seam only |
+| `maritime_ais` | `aetherrf-rx`, read by `internal/ais` | built, not yet tried with a radio |
 | `ism_sensors` | `rtl_433` through SoapySDR | seam only |
 | `aviation_adsb` | `aetherrf-rx`, read by `internal/adsb` | built, not yet tried with a radio |
 
@@ -92,6 +92,16 @@ writes samples until `SIGTERM`. It refuses a center outside of the two bands by 
 - Read are formats 11, 17 and 18, of which the last only if the sender speaks for itself. The
   24-bit checksum must be right. Nothing is repaired.
 - Not read: heights in steps of 100 feet, positions on the ground, and airspeed.
+
+## `maritime_ais` parameters
+
+`seconds` is 5 to 600. Gains are those of a sweep. There is no frequency: it is both AIS channels,
+161.975 and 162.025 MHz.
+
+- 8 MS/s centered on 161.7 MHz. Each channel is filtered and brought to 64 kHz.
+- `aetherrf-rx` opens that range, 161.5 to 161.9 MHz, only with `-u ais`, and then nothing else.
+- Read are the types 1 to 5, 9, 18, 19, 21 and 24. The 16-bit checksum must be right. Nothing is
+  repaired.
 
 ## Live sweeps
 
