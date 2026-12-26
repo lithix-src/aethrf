@@ -5,6 +5,12 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
 
 ## [Unreleased]
 
+## [0.1.0-beta.2]
+
+Listening works with a HackRF One, as the owner of one reported. The finder, the reception check
+and recordings have not been confirmed with a radio yet, and no measurement has been compared with
+a known signal: see the [handoff](HANDOFF.md#not-verified).
+
 ### Added
 
 - **Listen** from wherever a signal is shown: the finder's list, the list of records, and each
@@ -41,6 +47,7 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
 
 ### Upgrading
 
+- The journal format is the same as in `v0.1.0-beta.1`.
 - Other logins cannot use the finder's recipes until the owner allows it: enroll them with
   `finder` among their recipes.
 - Recipes in the config file may not be called `finder`, `reception-check` or `find-…` any

@@ -38,6 +38,11 @@ The station says that only after a complete sweep was accepted and written to th
 So the container reached the board, and at least one real sweep was stored. The output does
 not show which of the two example duties it was, or what was measured.
 
+On 2026-12-26, after work package 8 was merged, the owner wrote about that station: “listening
+works”. So `aetherrf-rx` works with the board, and its sound could be heard. Nothing else was
+reported: not the station heard, how it sounded, whether samples were lost, or whether anything
+was recorded.
+
 ### Without a radio
 
 #### Work package 8
@@ -236,15 +241,16 @@ new ones were corrected after they were first committed:
 - **An agent doing real work over MCP**, whether models understand the tools well, and Soma or
   any other agent system.
 - **MCP on Rancher Desktop** or on a station with a radio.
-- **Live view and listening with a radio.** `aetherrf-rx` has never talked to a real HackRF.
-  Whether USB in WSL keeps up with 16 MB per second is unknown: the page shows lost samples.
-- **How a real station sounds**, and whether 10 dB is the right limit for “a station was heard”.
+- **Whether listening loses samples** on WSL, where USB must keep up with 16 MB per second. The
+  page shows it.
+- **Recordings, NOAA weather radio, and the live view of the spectrum alone** with a radio.
+- **How well a real station sounds**, and whether 10 dB is the right limit for “a station was heard”.
 - **Whether changes between real scans are judged well.** The limits, 6 or 8 dB and 8 of 10
   earlier levels, were chosen with made-up signals. Real bands may need others.
 - **Whether the measurements are right.** No spectrum from the radio has been looked at yet.
 - **Faults on a real board:** unplugging, replugging, a busy board, a different board.
 - **Restarting** Rancher Desktop, WSL or Windows with the board attached.
-- **The web page on Rancher Desktop**, or on any station with a radio.
+- **The rest of the web page** on a station with a radio. Only listening was reported.
 - Browsers other than Chromium.
 - `task usb:check` with a board: its output was not sent.
 - The ARM64 image, TLS on the network port in an automated test, and the systemd unit.
@@ -256,8 +262,8 @@ new ones were corrected after they were first committed:
    and attach it again. Expect `receiver.recovered`.
 3. Restart Rancher Desktop with the board attached. The station should come back by itself.
 
-4. Press **Go live** on the FM band, then listen to a strong station. Expect clear sound, and
-   “Lost samples: Never” in its record. Record a few seconds and play them from Records.
+4. Press **Go live** on the FM band. Then listen to a strong station, record a few seconds, and
+   play them from Records. Expect clear sound, and “Lost samples: Never” in the record.
 5. While live, unplug the board. Expect a fault on the Live screen, and no record of the session.
 6. Close the page while live. The receiver should be free about 20 seconds later.
 
