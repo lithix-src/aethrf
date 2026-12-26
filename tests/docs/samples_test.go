@@ -7,12 +7,16 @@
 // The samples of one document run in order, in one shell, against a simulated station that
 // uses the example configuration. A sample fails if a command in it fails, if a request is
 // refused, or if it does not print the text in its comment.
+//
+// The logins that samples use are the ones that the document tells its reader to create, so
+// that a step which such a login may not take fails here too. A comment marks the command:
+//
+//	<!-- login, sets TOKEN -->
 package docs
 
 import (
 	"context"
 	"encoding/json"
-	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -41,11 +45,49 @@ var documents = []string{
 	"docs/workflows/USE.md",
 }
 
+// loginsElsewhere names the documents that say in words which logins they need. They get those.
+var loginsElsewhere = map[string]map[string]string{
+	"docs/DECODERS.md": {
+		"TOKEN":          "--name program --kind standalone --level operate --profiles finder",
+		"MANAGER_SECRET": "--name helper --kind standalone --level manage",
+	},
+}
+
 type sample struct {
 	code, prints string
 }
 
 var sampleBlock = regexp.MustCompile("(?s)<!-- sample, prints \"([^\"]+)\" -->\n+```sh\n(.*?)```")
+
+var (
+	loginBlock = regexp.MustCompile("(?s)<!-- login, sets ([A-Z_]+) -->\n+```sh\n(.*?)```")
+	enrollArgs = regexp.MustCompile(`(?m)^task access:enroll -- ([^#\n]+)`)
+)
+
+// logins returns the options of the enroll command for each variable that holds a secret.
+func logins(t *testing.T, doc string) map[string]string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(testkit.Root(), doc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]string{}
+	for name, args := range loginsElsewhere[doc] {
+		out[name] = args
+	}
+	found := loginBlock.FindAllStringSubmatch(string(raw), -1)
+	if marks := strings.Count(string(raw), "<!-- login"); marks != len(found) {
+		t.Fatalf("%s has %d login marks and %d logins", doc, marks, len(found))
+	}
+	for _, m := range found {
+		args := enrollArgs.FindStringSubmatch(m[2])
+		if args == nil || !strings.Contains(m[2], "export "+m[1]+"=") {
+			t.Fatalf("%s: the login for %s has to enroll a client and export its secret:\n%s", doc, m[1], m[2])
+		}
+		out[m[1]] = args[1]
+	}
+	return out
+}
 
 func samples(t *testing.T, doc string) []sample {
 	t.Helper()
@@ -64,10 +106,16 @@ func samples(t *testing.T, doc string) []sample {
 }
 
 func TestSamplesWork(t *testing.T) {
+	program := filepath.Join(t.TempDir(), "aetherrf")
+	build := exec.CommandContext(t.Context(), "go", "build", "-o", program, "./cmd/aetherrf")
+	build.Dir = testkit.Root()
+	if out, err := build.CombinedOutput(); err != nil {
+		t.Fatalf("%v: %s", err, out)
+	}
 	for _, doc := range documents {
 		t.Run(filepath.Base(doc), func(t *testing.T) {
 			t.Parallel()
-			run(t, samples(t, doc), startStation(t))
+			run(t, samples(t, doc), startStation(t, program, logins(t, doc)))
 		})
 	}
 }
@@ -98,9 +146,9 @@ func run(t *testing.T, all []sample, env []string) {
 	}
 }
 
-// startStation runs the example configuration with a simulated receiver, and returns the
-// variables that the documents tell readers to set.
-func startStation(t *testing.T) []string {
+// startStation runs the example configuration with a simulated receiver, creates the logins with
+// the station's own command, and returns the variables that the document tells readers to set.
+func startStation(t *testing.T, program string, logins map[string]string) []string {
 	t.Helper()
 	l, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	if err != nil {
@@ -110,7 +158,8 @@ func startStation(t *testing.T) []string {
 	_ = l.Close()
 	dir := t.TempDir()
 	socket := filepath.Join(dir, "s.sock")
-	raw, err := os.ReadFile(filepath.Join(testkit.Root(), "deploy/aetherrf.example.yaml"))
+	file := filepath.Join(testkit.Root(), "deploy/aetherrf.example.yaml")
+	raw, err := os.ReadFile(file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,12 +188,15 @@ func startStation(t *testing.T) []string {
 		return new(net.Dialer).DialContext(ctx, "unix", socket)
 	}}}
 	waitForFirstScans(t, owner, addr)
-	return []string{
-		"AETHERRF=http://" + addr,
-		"BROKER_SECRET=" + enroll(t, owner, `{"name":"my-agents","kind":"broker","level":"full"}`),
-		"MANAGER_SECRET=" + enroll(t, owner, `{"name":"helper","kind":"standalone","level":"manage"}`),
-		"TOKEN=" + enroll(t, owner, `{"name":"program","kind":"standalone","scopes":["observe","submit","cancel","live"],"profiles":["fm_baseline","listen","finder"]}`),
+	vars := []string{"AETHERRF=http://" + addr}
+	owns := append(os.Environ(), "AETHERRF_CONFIG="+file)
+	for k, v := range env {
+		owns = append(owns, k+"="+v)
 	}
+	for name, args := range logins {
+		vars = append(vars, name+"="+enroll(t, program, owns, args))
+	}
+	return vars
 }
 
 // waitForFirstScans waits until every duty has run once, so that there is something to read.
@@ -169,17 +221,14 @@ func waitForFirstScans(t *testing.T, owner *http.Client, addr string) {
 	t.Fatal("the station did not get ready")
 }
 
-func enroll(t *testing.T, owner *http.Client, body string) string {
+func enroll(t *testing.T, program string, env []string, args string) string {
 	t.Helper()
-	resp, err := owner.Post("http://localhost/v1/admin/clients", "application/json", strings.NewReader(body))
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = resp.Body.Close() }()
-	raw, err := io.ReadAll(resp.Body)
+	cmd := exec.CommandContext(t.Context(), program, append([]string{"enroll"}, strings.Fields(args)...)...)
+	cmd.Env = env
+	raw, err := cmd.Output()
 	var client struct{ Secret string }
 	if err != nil || json.Unmarshal(raw, &client) != nil || client.Secret == "" {
-		t.Fatalf("enroll: %s, %v", raw, err)
+		t.Fatalf("enroll %s: %s, %v", args, raw, err)
 	}
 	return client.Secret
 }
