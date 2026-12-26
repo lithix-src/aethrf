@@ -25,15 +25,15 @@ func write() string {
 	line("It follows the rules of the %s, simplified. A type taken from this table is a", Region)
 	line("likely one, from the frequency alone. It is not proof of what was received.\n")
 	line("## Types\n")
-	line("| Type | In the API | What this version shows |")
-	line("| --- | --- | --- |")
+	line("| Type | In the API | What this version shows | Can it be played? |")
+	line("| --- | --- | --- | --- |")
 	words := map[Output]string{
 		Audio:          "Sound, live and recorded",
 		LevelsOnly:     "When it is there and how strongly, and nothing of its content",
 		DecoderPlanned: "Strength only. Reading its messages is planned",
 	}
 	for _, k := range Kinds {
-		line("| %s | `%s` | %s |", k.Title, k.Type, words[k.Output])
+		line("| %s | `%s` | %s | %s |", k.Title, k.Type, words[k.Output], k.Sound)
 	}
 	line("\n## Bands\n")
 	line("| MHz | Band | What is there | On the air |")

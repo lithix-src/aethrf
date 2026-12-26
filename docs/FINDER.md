@@ -18,7 +18,7 @@ programs. Back to the [README](../README.md). The full list is in
 
 | Button | Does | Best for |
 | --- | --- | --- |
-| Listen | Plays the strongest station that was received | FM radio and NOAA weather radio |
+| Listen | Plays the strongest station that was received. If none is known, it looks for one first | FM radio and NOAA weather radio |
 | Go live | Shows the band until you stop | Signals that come and go: aircraft, sensors, ships |
 | Scan once | One measurement of a few seconds, which is kept | Signals that are always there |
 | Watch it regularly | Makes a standing duty | Learning what is usual, so that [changes](UI.md#what-changed-and-what-it-means) are found |

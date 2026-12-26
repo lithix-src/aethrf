@@ -9,27 +9,27 @@ likely one, from the frequency alone. It is not proof of what was received.
 
 ## Types
 
-| Type | In the API | What this version shows |
-| --- | --- | --- |
-| FM radio station | `fm_broadcast` | Sound, live and recorded |
-| Weather radio | `weather_radio` | Sound, live and recorded |
-| Television | `tv_broadcast` | When it is there and how strongly, and nothing of its content |
-| Aircraft voice | `aircraft_voice` | When it is there and how strongly, and nothing of its content |
-| Aircraft navigation beacon | `aircraft_navigation` | When it is there and how strongly, and nothing of its content |
-| Aircraft position | `aircraft_position` | Strength only. Reading its messages is planned |
-| Ship position | `ship_position` | Strength only. Reading its messages is planned |
-| Marine voice | `marine_voice` | When it is there and how strongly, and nothing of its content |
-| Amateur radio | `amateur` | When it is there and how strongly, and nothing of its content |
-| Two-way radio | `two_way_radio` | When it is there and how strongly, and nothing of its content |
-| Mobile phone network | `mobile_phone` | When it is there and how strongly, and nothing of its content |
-| Wireless sensor or remote | `wireless_sensor` | Strength only. Reading its messages is planned |
-| Wi-Fi or Bluetooth | `wifi_bluetooth` | When it is there and how strongly, and nothing of its content |
-| Satellite | `satellite` | When it is there and how strongly, and nothing of its content |
-| Satellite navigation | `satellite_navigation` | When it is there and how strongly, and nothing of its content |
-| AM or shortwave radio station | `shortwave_broadcast` | When it is there and how strongly, and nothing of its content |
-| Time signal | `time_signal` | When it is there and how strongly, and nothing of its content |
-| Radar | `radar` | When it is there and how strongly, and nothing of its content |
-| Unknown signal | `unknown` | When it is there and how strongly, and nothing of its content |
+| Type | In the API | What this version shows | Can it be played? |
+| --- | --- | --- | --- |
+| FM radio station | `fm_broadcast` | Sound, live and recorded | The station can play it, live and recorded. |
+| Weather radio | `weather_radio` | Sound, live and recorded | The station can play it, live and recorded. |
+| Television | `tv_broadcast` | When it is there and how strongly, and nothing of its content | Digital television. Its sound needs a TV decoder, which the station does not have. |
+| Aircraft voice | `aircraft_voice` | When it is there and how strongly, and nothing of its content | Calls between people, and not a broadcast to the public. The station never plays them. |
+| Aircraft navigation beacon | `aircraft_navigation` | When it is there and how strongly, and nothing of its content | A beacon for instruments. There is nothing to hear but tones, and the station does not play them. |
+| Aircraft position | `aircraft_position` | Strength only. Reading its messages is planned | Data, with no sound in it. |
+| Ship position | `ship_position` | Strength only. Reading its messages is planned | Data, with no sound in it. |
+| Marine voice | `marine_voice` | When it is there and how strongly, and nothing of its content | Calls between people, and not a broadcast to the public. The station never plays them. |
+| Amateur radio | `amateur` | When it is there and how strongly, and nothing of its content | Conversations between people, and not a broadcast to the public. The station never plays them. |
+| Two-way radio | `two_way_radio` | When it is there and how strongly, and nothing of its content | Private calls between people. The station never plays them. |
+| Mobile phone network | `mobile_phone` | When it is there and how strongly, and nothing of its content | Private and encrypted. The station never plays or reads it. |
+| Wireless sensor or remote | `wireless_sensor` | Strength only. Reading its messages is planned | Data, with no sound in it. |
+| Wi-Fi or Bluetooth | `wifi_bluetooth` | When it is there and how strongly, and nothing of its content | Private data, mostly encrypted. The station never plays or reads it. |
+| Satellite | `satellite` | When it is there and how strongly, and nothing of its content | Data, or private and encrypted. The station has nothing to play from it. |
+| Satellite navigation | `satellite_navigation` | When it is there and how strongly, and nothing of its content | Data, with no sound in it. |
+| AM or shortwave radio station | `shortwave_broadcast` | When it is there and how strongly, and nothing of its content | A public broadcast with sound, but the station cannot play it yet. It needs an AM decoder, and a long antenna. |
+| Time signal | `time_signal` | When it is there and how strongly, and nothing of its content | A public broadcast with a voice and ticks, but the station cannot play it yet. It needs an AM decoder, and a long antenna. |
+| Radar | `radar` | When it is there and how strongly, and nothing of its content | Pulses, with no sound in them. |
+| Unknown signal | `unknown` | When it is there and how strongly, and nothing of its content | It is not known what this is, so the station does not play it. It could be private. |
 
 ## Bands
 

@@ -3,21 +3,28 @@ import { h } from '../lib/dom.js';
 import { channel } from '../lib/bands.js';
 import { replace } from '../lib/api.js';
 import { megahertz } from '../lib/format.js';
+import { fault, why } from '../lib/faults.js';
 import { start } from '../lib/live.js';
 import { speaker } from '../lib/sound.js';
 import { can, canListen, listener, mayGoLive, mayUse, refresh, state, working } from '../lib/store.js';
 import { button } from './fields.js';
 
 export function blockedLive(recipe) {
-  if (!mayGoLive()) return 'This login may not go live. The owner can give it the permission “live”.';
-  if (state.station.hold) return 'The emergency stop is in force.';
-  if (!working()) return 'The receiver is not available.';
+  if (!mayGoLive()) return 'This login may not go live. Sign in as the owner with the link from “task ui”, or ask the owner for a login with the permission “live”.';
+  if (state.station.hold) return 'The emergency stop is in force. Release it at the top of the page first.';
   return recipe && !mayUse(recipe) ? 'This login may not use this recipe.' : '';
 }
 
+// trouble says that the last attempt failed. That blocks nothing: trying again is the way to
+// find out whether the receiver is back.
+export function trouble() {
+  const { reason } = state.station.receiver;
+  return working() ? '' : `The receiver's last attempt failed: ${why(reason)} ${fault(reason).fix} Then try again here.`;
+}
+
 export function blockedSound() {
-  if (!canListen()) return 'This station has no program for listening. The container image has it.';
-  if (!listener()) return can('manage') ? 'Listening needs a recipe first.' : 'This station has no recipe for listening. The owner can add one.';
+  if (!canListen()) return 'This station has no program for listening. The container has it: get the newest version and run “task up”.';
+  if (!listener()) return can('manage') ? 'Listening needs a recipe first.' : 'This login has no recipe for listening. The owner can add one, or allow this login to use it.';
   return blockedLive();
 }
 
@@ -27,30 +34,64 @@ export function goLive(recipe, text = 'Go live', tone = 'primary') {
   return button(text, () => { start({ profile_id: recipe.id }); show(); }, { tone, mark: 'live', disabled: Boolean(blockedLive(recipe)), title: blockedLive(recipe) || undefined });
 }
 
-export function listenTo(hz) {
+// Without a recipe for listening, the first click adds one, if this login may.
+const mayAdd = () => canListen() && !listener() && can('manage');
+export const blockedListening = () => (mayAdd() ? blockedLive() : blockedSound());
+
+export async function listenTo(hz) {
   const at = channel(hz);
-  const recipe = listener();
-  if (!at || !recipe) return;
+  if (!at) return;
   speaker.on(); // This runs in a click, which is when a browser allows it.
+  if (mayAdd()) await saveListener(at);
+  const recipe = listener();
+  if (!recipe) return;
   start({ profile_id: recipe.id, tune: { frequency_hz: at } });
   show();
 }
 
-export const listenButton = (hz, text = `Listen to ${megahertz(channel(hz), 2.5e4).replace(/0$/, '')} MHz`, tone = 'primary') => button(text, () => listenTo(hz), { tone, mark: 'sound', disabled: Boolean(blockedSound()), title: blockedSound() || undefined });
+const named = (hz) => `Listen to ${megahertz(channel(hz), 2.5e4).replace(/0$/, '')} MHz`;
 
-// addListener makes the recipe that listening needs. It uses no receiver.
-export const addListener = (hz, done) => button('Add a listening recipe', async () => {
+export function listenButton(hz, text = named(hz), tone = 'primary') {
+  let said = null;
+  const say = (words) => { said?.remove(); said = words && h('p', { class: 'alarm small', role: 'alert', 'data-testid': 'cannot-listen' }, words); if (said) el.after(said); };
+  // It is never grey: a click on it says why it cannot listen, and what to do.
+  const el = button(text, async () => {
+    say(blockedListening());
+    if (said) return;
+    el.disabled = true;
+    try { await listenTo(hz); } catch (err) { say(err.message); }
+    el.disabled = false;
+  }, { tone, mark: 'sound' });
+  return el;
+}
+
+// listenNow is the small one for lists and tables.
+export function listenNow(hz) {
+  const el = listenButton(hz, 'Listen now', 'small');
+  el.setAttribute('aria-label', `${named(hz)} now`);
+  return el;
+}
+
+// saveListener makes the recipe that listening needs. It uses no receiver.
+async function saveListener(hz) {
   const gains = state.profiles.find((p) => p.spectrum_sweep)?.spectrum_sweep.gains || { lna_gain_db: 16, vga_gain_db: 20 };
   await replace('/v1/admin/profiles/listen', {
     title: 'Listen to a broadcast', class: 'broadcast_audio', max_duration_seconds: 60,
     broadcast_audio: { frequency_hz: channel(hz) || 98_100_000, seconds: 30, gains: { ...gains, amp_enabled: false, bias_tee_enabled: false } },
   });
   await refresh();
-  done();
-}, { mark: 'plus' });
+}
+
+export const addListener = (hz, done) => button('Add a listening recipe', () => saveListener(hz).then(done), { mark: 'plus' });
 
 export const soundNote = (hz, done) => {
-  const why = blockedSound();
-  if (!why) return null;
-  return h('div', { class: 'stack' }, h('p', { class: 'soft small' }, why), canListen() && !listener() && can('manage') && h('div', {}, addListener(hz, done)));
+  const reason = blockedSound();
+  if (!reason) return null;
+  return h('div', { class: 'stack' }, h('p', { class: 'soft small' }, reason), mayAdd() && h('div', {}, addListener(hz, done)));
+};
+
+// listenNote goes below a listen button: what stands in its way, or what the click also does.
+export const listenNote = () => {
+  const words = blockedListening() || trouble() || (mayAdd() && 'The first click also adds a listening recipe to the station.');
+  return words && h('p', { class: 'soft small' }, words);
 };

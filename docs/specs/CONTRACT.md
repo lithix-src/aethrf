@@ -316,6 +316,8 @@ Every other frequency is `400`, for the owner too. `tune` replaces its frequency
 A timed job records `seconds`. A live one records while
 `PUT /v1/jobs/{id}/recording` is on, up to 10 minutes. A failed session keeps no sound.
 
+`sound` of a type in `GET /v1/bands` says whether the station can play it, and if not, why.
+
 `station_heard: false` means that it is probably only static. `dropouts` counts how often
 the receiver lost samples, and is absent if it cannot tell. The gaps are not filled.
 

@@ -26,4 +26,7 @@ test('the record of a reception check', async ({ page, station }) => {
   await page.getByRole('link', { name: 'Open its record' }).click();
   await ready(page, 'record');
   await shot(page, '26-check-record');
+  await page.goto(`${station.url}/#/records?type=fm_broadcast`);
+  await ready(page, 'records');
+  await shot(page, '27-records-listen');
 });

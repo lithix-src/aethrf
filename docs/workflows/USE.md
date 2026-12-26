@@ -104,9 +104,10 @@ that got no answer.
 
 ## Listen to a broadcast
 
-FM radio and NOAA weather radio only. Everything else is marked and never played.
+FM radio and NOAA weather radio only. For everything else the [band table](../BANDS.md) says why
+not, and so does `sound` in `GET /v1/bands`.
 
-**Page:** Live, pick a station. **Record** keeps the sound.
+**Page:** Press **Listen** next to a station, or open Live and pick one. **Record** keeps the sound.
 
 **API:** a recording of a fixed length needs only `submit`:
 

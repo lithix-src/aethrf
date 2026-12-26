@@ -6,6 +6,7 @@ import { typeTitle } from '../lib/bands.js';
 import { who } from '../lib/people.js';
 import { profile, simulated, state } from '../lib/store.js';
 import { alarm, badge, button, card, link, page, select } from '../parts/fields.js';
+import { listenNow } from '../parts/golive.js';
 import { player } from '../parts/player.js';
 
 const PAGE = 50;
@@ -56,7 +57,7 @@ export async function render({ query, go }) {
         select('Type of signal', [['', 'Any type'], ...state.plan.types.map((t) => [t.type, t.title])], filter.type, (type) => to({ type })),
         select('Contents', [['', 'Anything'], ['audio', 'Sound you can play'], ['spectrum', 'A spectrum']], filter.holds, (holds) => to({ holds })),
         state.profiles.length > 1 && select('Recipe', [['', 'All recipes'], ...state.profiles.map((p) => [p.id, p.title || p.id])], filter.recipe, (recipe) => to({ recipe }))),
-      h('p', { class: 'dim small' }, 'A type is what a signal probably is, from its frequency. Reading and playing never use the receiver.'), table, problem, h('div', { class: 'actions' }, older))),
+      h('p', { class: 'dim small' }, 'A type is what a signal probably is, from its frequency. Reading and playing a record never use the receiver. “Listen now” does: it plays the strongest station of a scan as it is at this moment.'), table, problem, h('div', { class: 'actions' }, older))),
     close: () => player.release(),
   };
 }
@@ -64,6 +65,7 @@ export async function render({ query, go }) {
 function row(o, by, go) {
   const name = o.profile.title || profile(o.profile.id)?.title || o.profile.id;
   const heard = (o.recordings || []).find((r) => r.state === 'available');
+  const now = o.playback?.listen_to?.[0];
   const seen = kinds(o);
   const stop = (event) => event.stopPropagation();
   return h('tr', { class: 'go', 'data-testid': 'record', onclick: () => go(`/record/${o.id}`) },
@@ -71,7 +73,7 @@ function row(o, by, go) {
     h('td', {}, h('a', { href: `#/record/${o.id}` }, `${name} · ${extent(o.profile)}`), h('div', { class: 'soft small' }, what(o)), h('div', { class: 'actions tags' }, o.capture === 'live' && badge('data', 'Live'), o.config_source === 'manual_override' && badge('warn', 'Manual override'), by?.kind === 'agent' && badge('agent', 'Agent'), simulated() && badge('simulated', 'Simulated'))),
     h('td', {}, h('div', { class: 'tags actions' }, !o.signals ? h('span', { class: 'dim small' }, 'Not examined') : seen.length ? seen.slice(0, 3).map(([type, n]) => badge('', `${n} × ${typeTitle(type)}`)) : h('span', { class: 'dim small' }, 'Nothing stands out'))),
     h('td', { class: 'soft' }, by ? `${by.name}${by.detail ? ` · ${by.detail}` : ''}` : 'Another caller'),
-    h('td', { onclick: heard && stop }, heard ? player(heard) : h('span', { class: 'soft small' }, o.holds.includes('spectrum') ? 'See its spectrum' : 'Read its summary')));
+    h('td', { onclick: heard && stop }, heard ? player(heard) : now ? h('div', { onclick: stop }, listenNow(now)) : h('span', { class: 'soft small' }, o.holds.includes('spectrum') ? 'See its spectrum' : 'Read its summary')));
 }
 
 // what says in a few words what a record holds.

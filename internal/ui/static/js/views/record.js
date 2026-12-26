@@ -18,7 +18,7 @@ const warnings = {
 };
 const onOff = (v) => (v ? 'on' : 'off');
 
-export async function render({ rest: [id], again }) {
+export async function render({ rest: [id] }) {
   const o = await get(`/v1/observations/${id}`);
   const earlier = { profile_id: o.profile.id, to: o.started_at, limit: 30 };
   const scan = o.profile.spectrum_sweep && o.capture === 'scan' && o.spectrum_state === 'available';
@@ -67,7 +67,7 @@ export async function render({ rest: [id], again }) {
   const steps = [[o.started_at, 'Observation started'], [o.ended_at, `Measured for ${span(Date.parse(o.ended_at) - Date.parse(o.started_at))}`], [o.recorded_at, 'Saved on this station']];
   return {
     el: h('div', {}, page(`Records / ${o.id}`, name, button('Export JSON', () => save(o), { mark: 'down' }), link('#/records', 'All records', '', 'records')),
-      h('div', { class: 'split' }, h('div', { class: 'stack' }, contents(o, again), changesCard(changed, o.profile), evidence, said), h('div', { class: 'stack' },
+      h('div', { class: 'split' }, h('div', { class: 'stack' }, contents(o), changesCard(changed, o.profile), evidence, said), h('div', { class: 'stack' },
         card({ 'data-testid': 'provenance' }, h('header', {}, h('h2', {}, 'Record details')), facts([
           ['Requested by', by?.name || 'Another caller', by?.kind === 'agent' ? 'data' : ''], by?.detail && [{ duty: 'Duty', agent: 'Run' }[by.kind] || 'Login', by.detail],
           ['Station', o.station_id], ['Receiver', h('span', { class: 'mono' }, o.hardware_serial)], ['Recipe', o.profile.id], ['Settings', manual ? 'Manual override' : 'As in the recipe', manual ? 'warn' : ''],

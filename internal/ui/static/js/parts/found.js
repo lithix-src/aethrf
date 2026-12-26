@@ -5,7 +5,9 @@ import { hertz, plural, when } from '../lib/format.js';
 import { replace } from '../lib/api.js';
 import { intention } from '../lib/scan.js';
 import { can, isOwner, mayUse, running, title } from '../lib/store.js';
+import { channel } from '../lib/bands.js';
 import { alarm, badge, button, card, facts } from './fields.js';
+import { listenButton } from './golive.js';
 import { blocked } from './tuning.js';
 
 const states = { active: ['good', 'Active now'], earlier: ['data', 'Received earlier'], nothing: ['', 'Nothing received'], not_checked: ['', 'Not checked'] };
@@ -22,21 +24,25 @@ export const span = (e) => `${hertz(e.from_hz)} – ${hertz(e.to_hz)}`;
 export const heard = (e) => badge(...states[e.reception.state]);
 export const blockedScan = (recipe) => blocked() || (!mayUse(recipe) ? 'This login may not use the finder. The owner can allow it.' : '');
 
+// strongestOf returns the station to play for an entry, or 0 if none was received.
+export const strongestOf = (e) => (e.view === 'player' && channel(e.reception.strongest_hz || 0)) || 0;
+
 export const row = (e) => h('li', { 'data-testid': 'entry', 'data-id': e.id }, h('div', {}, h('a', { class: 'title', href: `#/find/${e.id}` }, e.title), h('span', { class: 'soft small' }, e.about)),
-  h('div', { class: 'aside' }, h('span', { class: 'mono dim small' }, span(e)), h('div', { class: 'actions tags' }, e.view === 'player' && badge('data', 'Sound'), heard(e), e.reception.state !== 'active' && badge(e.ease === 'easy' ? 'good' : '', eases[e.ease]))));
+  h('div', { class: 'aside' }, h('span', { class: 'mono dim small' }, span(e)), h('div', { class: 'actions tags' }, e.view === 'player' && badge('data', 'Sound'), heard(e), e.reception.state !== 'active' && badge(e.ease === 'easy' ? 'good' : '', eases[e.ease])),
+    strongestOf(e) > 0 && listenButton(strongestOf(e), undefined, 'small')));
 
 // scanning runs one scan and shows how it goes. `done` is called once it is saved.
-export function scanning(recipe, text, done, { tone = '', mark = 'play' } = {}) {
+export function scanning(recipe, text, done, { tone = '', mark = 'play', before } = {}) {
   const scan = intention();
   let step = null;
   const busy = () => Boolean(step && !step.over && !['unsure', 'refused'].includes(step.phase));
   const el = region({ class: 'stack' }, () => [step, blockedScan(recipe), running()?.id], () => {
     const why = blockedScan(recipe);
-    return [h('div', { class: 'actions' }, button(text, () => scan.run({ profile_id: recipe.id, start_within_seconds: 600 }, (next) => {
+    return [h('div', { class: 'actions' }, button(text, () => { before?.(); scan.run({ profile_id: recipe.id, start_within_seconds: 600 }, (next) => {
       step = next;
       el.update();
       if (next.phase === 'succeeded') done?.(next.job);
-    }), { tone, mark, disabled: Boolean(why) || busy() })),
+    }); }, { tone, mark, disabled: Boolean(why) || busy() })),
     why ? h('p', { class: 'soft small' }, why) : !busy() && running() && h('p', { class: 'soft small' }, `The receiver is busy with ${title(running().profile_id)}. This would wait its turn.`),
     step && h('div', { 'data-testid': 'outcome', role: 'status' }, h('p', { class: step.phase === 'refused' || step.phase === 'failed' ? 'alarm' : '' }, step.text),
       step.job?.observation_id && h('a', { href: `#/record/${step.job.observation_id}` }, 'Open the record'))];

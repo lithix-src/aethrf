@@ -22,6 +22,9 @@
 .button.quiet, .button.quiet-danger { background: none; border-color: transparent; color: var(--soft); font-weight: 500; }
 .button.quiet-danger { color: var(--red-ink); border-color: var(--red-line); }
 .button.wide { width: 100%; }
+.button.small { padding: 5px 10px; font-size: 12px; }
+.finds .aside .button { margin-top: 2px; }
+td.sound { min-width: 150px; max-width: 260px; }
 .actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
 .badge { font: 500 11px Mono, monospace; padding: 3px 9px; border-radius: 4px; background: var(--raised); color: var(--soft); white-space: nowrap; }

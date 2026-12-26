@@ -44,7 +44,7 @@ screen offers every recipe, and listening. One click starts, and **Stop** ends i
 
 - **See.** The line is the signal strength now, the dashed line the highest so far, and the
   picture below shows the last seconds. Click a peak to see what it probably is.
-- **Listen.** Pick an FM station or a NOAA weather channel, or type its frequency.
+- **Listen.** Press **Listen** next to a station anywhere on the page, or pick an FM station or a NOAA weather channel, or type its frequency.
   **Record** keeps the sound, up to 10 minutes in one session.
 - **Stop** keeps a record of the session, with everything you recorded. Changing the station
   without having recorded keeps nothing.
@@ -63,18 +63,22 @@ page says that there is only static, try a stronger station or move the antenna.
 ## Read and play a record
 
 **Records** says what each one is, which signals were seen, and what you can do with it.
-Filter by a known kind or the type of signal, or choose “Sound you can play”. Neither uses the receiver.
+Filter by a known kind or the type of signal, or choose “Sound you can play”. Neither uses the receiver;
+**Listen now** does.
 
 - A **recording** has a Play button, and can be saved as a WAV file.
 - A **scan** holds only how strong each frequency was. It cannot be played: a sweep looks at
-  each frequency for a fraction of a second. If it saw public broadcasts, the record offers
-  to listen to them now, as a new session.
+  each frequency for a fraction of a second. If it saw public broadcasts, **Listen now** plays
+  what is on the air there at this moment, as a new session. The first click adds a listening
+  recipe if the station has none. If it cannot listen, a click says why and what to do.
 - Each signal has a **type**. “Likely, from the frequency alone” means that the
   [band table](BANDS.md) says what is normally there. “Recognized while listening” means that
   the station heard an FM stereo signal there. No type says who transmitted.
 
-Only FM radio and NOAA weather radio can be turned into sound. Everything else is marked
-with its type and never played, because it is not meant for the public.
+Only FM radio and NOAA weather radio can be turned into sound. Calls
+between people and private data are never played. Other signals have no sound, or need a decoder
+that the station lacks. The page says which it is, next to each signal and in the
+[band table](BANDS.md).
 
 ## What changed, and what it means
 

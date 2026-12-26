@@ -3,7 +3,7 @@
 import { h, region, swap, ticking } from '../lib/dom.js';
 import { get } from '../lib/api.js';
 import { bandAt, channel, describe } from '../lib/bands.js';
-import { why } from '../lib/faults.js';
+import { fault, isFault, why } from '../lib/faults.js';
 import { clock, db, extent, megahertz, span } from '../lib/format.js';
 import { finish, forget, going, join, live, mayFinish, record, watch } from '../lib/live.js';
 import { levelAt, stopHz, strongest } from '../lib/spectra.js';
@@ -11,7 +11,7 @@ import { speaker } from '../lib/sound.js';
 import { activeDuties, canListen, now, profile, running, state, title } from '../lib/store.js';
 import { about, place } from '../parts/band.js';
 import { alarm, badge, button, card, link, note, page } from '../parts/fields.js';
-import { blockedLive, goLive, listenButton, listenTo, soundNote } from '../parts/golive.js';
+import { blockedLive, goLive, listenButton, listenNote, listenTo, soundNote, trouble } from '../parts/golive.js';
 import { scroller } from '../parts/scroll.js';
 import { spectrumChart } from '../parts/spectrum.js';
 import { legend } from '../parts/waterfall.js';
@@ -92,7 +92,7 @@ export async function render({ again }) {
     if (!picked) return [h('h2', {}, 'What am I seeing?'), h('p', { class: 'soft' }, 'Each peak is a transmitter. Higher means stronger. Click one to see what it probably is.'), h('p', { class: 'dim small' }, 'The dashed line is the highest level since you started. It keeps short signals visible.')];
     const at = channel(picked.hz);
     return [h('p', { class: 'label' }, 'Selected frequency'), h('p', { class: 'big' }, megahertz(picked.hz, live.frame?.binHz), h('small', {}, ' MHz ')), h('p', { class: 'mono soft' }, 'Now ', level), place(picked.hz),
-      at > 0 && !listening(at) && [listenButton(at), soundNote(at, again), h('p', { class: 'dim small' }, 'The receiver does one thing at a time, so this view ends when the sound begins.')]];
+      at > 0 && !listening(at) && [listenButton(at), listenNote(), h('p', { class: 'dim small' }, 'The receiver does one thing at a time, so this view ends when the sound begins.')]];
   });
 
   const picture = card({ 'data-testid': 'live-view' }, h('header', {}, h('h2', {}, 'Right now'), h('div', { class: 'keys' }, h('span', {}, h('i'), 'Now'), h('span', {}, h('i', { class: 'usual' }), 'Highest so far'))), chart,
@@ -100,20 +100,20 @@ export async function render({ again }) {
   const range = region({ class: 'card' }, () => [live.frame?.startHz, live.frame?.levels.length], () => live.frame && [h('h2', {}, 'What lives here'), about(live.frame.startHz, stopHz(live.frame))]);
 
   const recipes = state.profiles.filter((p) => p.spectrum_sweep);
-  const choose = () => h('div', { class: 'stack' }, blockedLive() && note('Cannot go live now', blockedLive(), 'warn', 'lock'),
+  const choose = () => h('div', { class: 'stack' }, blockedLive() && note('Cannot go live now', blockedLive(), 'warn', 'lock'), !blockedLive() && trouble() && note('The receiver had a problem', trouble(), 'warn', 'warn'),
     card({}, h('header', {}, h('div', {}, h('h2', {}, 'Watch a band'), h('p', { class: 'soft' }, 'Runs until you press Stop. Nothing else can use the receiver meanwhile.')), link('#/find', 'Find more kinds', '', 'search')),
       h('ul', { class: 'list' }, recipes.map((p) => h('li', {}, h('div', {}, h('strong', {}, p.title || p.id), h('span', { class: 'soft small' }, describe(p))), h('span', { class: 'mono dim small' }, extent(p)), goLive(p))))),
-    card({}, h('h2', {}, 'Listen to a broadcast'), h('p', { class: 'soft' }, 'FM radio and NOAA weather radio. Nothing else can be turned into sound, because it is not meant for the public.'), soundNote(0, again) || tuner()));
+    card({}, h('h2', {}, 'Listen to a broadcast'), h('p', { class: 'soft' }, 'FM radio and NOAA weather radio. Nothing else can be turned into sound: calls between people are private, and the rest has no sound or needs a decoder that the station lacks.'), soundNote(0, again) || tuner()));
 
   function over() {
     const e = live.end;
     if (!e) return null;
     const kept = e.observation_id;
-    return card({ 'data-testid': 'live-over' }, h('div', { class: 'setting' }, h('div', {}, h('h2', {}, kept ? 'Live view ended and saved' : 'Live view ended'), h('p', { class: 'soft' }, e.reason ? why(e.reason) : 'Nothing was kept.')),
+    return card({ 'data-testid': 'live-over' }, h('div', { class: 'setting' }, h('div', {}, h('h2', {}, kept ? 'Live view ended and saved' : 'Live view ended'), h('p', { class: 'soft' }, e.reason ? why(e.reason) : 'Nothing was kept.', isFault(e.reason) && ` ${fault(e.reason).fix} Then try again.`)),
       kept && link(`#/record/${kept}`, 'Open the record', 'primary', 'records')));
   }
 
-  const body = region({}, () => [going(), live.job?.id, live.phase === 'over' && live.end, blockedLive(), state.profiles.length], () => {
+  const body = region({}, () => [going(), live.job?.id, live.phase === 'over' && live.end, blockedLive(), trouble(), state.profiles.length], () => {
     if (!going()) return h('div', { class: 'stack' }, over(), choose());
     return h('div', { class: 'split' }, h('div', { class: 'stack' }, held, sound, picture, range),
       h('div', { class: 'stack' }, selected, card({}, h('h2', {}, hearing() ? 'Change the station' : 'Listen instead'), soundNote(0, again) || tuner()),
