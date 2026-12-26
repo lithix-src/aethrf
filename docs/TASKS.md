@@ -41,7 +41,7 @@ by itself.
 
 | Group | Manages | Needs |
 | --- | --- | --- |
-| `code:` | Format, lint, test and compile the Go code | Go 1.27, `golangci-lint` for lint |
+| `code:` | Format, lint, test and compile the Go code | Go 1.27. The first `lint` also fetches the linter, which takes a minute or so |
 | `config:` | Create and check the station's settings | Go for `config:check` |
 | `docs:` | Write the documents that come from the code | Go 1.27 |
 | `image:` | Build and check the container image, and test its receiving program | Docker |
