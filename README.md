@@ -31,13 +31,13 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | Simulation mode, diffs, scan estimates, spectra for a waterfall | Works |
 | Sweeps with a HackRF, recognizing the board | Works: a HackRF One recorded its first sweep on 2026-12-24. Its measurements have not been compared with a known signal yet |
 | Fault messages, such as for an unplugged or busy board | Built, and tested with the real HackRF programs but **not yet with a radio** |
-| [Live view](docs/UI.md#go-live), listening to FM and NOAA weather radio, recordings | Built, and tested with simulated and made-up signals but **not yet with a radio** |
+| [Live view](docs/UI.md#go-live), listening to FM and NOAA weather radio, recordings | Listening **works with a HackRF One**, as the owner reported on 2026-12-26. A live view of the spectrum alone and recordings are tested with simulated and made-up signals |
 | [Finder](docs/FINDER.md): pick a known kind of signal from 1 MHz to 6 GHz, or search, and check what your antenna picks up | Built, and tested with made-up signals but **not yet with a radio** |
 | Every signal marked with its likely type, records filtered by it | Works. The type comes from the frequency: see [the bands](docs/BANDS.md) |
 | [What changed](docs/UI.md#what-changed-and-what-it-means) in a scan, explained or marked as unexplained, and a guide to each band | Works, tested with made-up signals. Real ones may need other limits |
 | Reading the messages of ships, aircraft and sensors | Not yet |
 | Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
-| [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data. Not yet opened on a station with a radio |
+| [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data, and used by the owner to listen with a HackRF |
 | [AI agents through MCP](docs/workflows/AGENTS.md), with the same logins and limits as every program | Works, off until you turn it on. Tried with Claude Code and the official Go and Python clients on simulated data |
 | Connections from the station to agent systems (such as Mycelis) and self-hosted models | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
