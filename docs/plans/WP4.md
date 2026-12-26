@@ -29,7 +29,7 @@ says so where a user would look for them.
 | How does the owner sign in? | `aetherrf sign-in` enrolls an owner credential over the socket and prints a link. The credential is in the fragment, which browsers do not send | Works offline, and nothing new can create an owner |
 | Who switches advanced controls? | `ui.advanced_rf_controls` in the config, or an API change by someone who may manage the station. Latest change wins, like retention | It shows and hides. The station still decides who may override |
 | May a custom recipe change under a standing duty? | No: `409` while a duty or a waiting job uses it | A tweak must never change a baseline silently |
-| Live view? | Poll the station's state and draw each finished observation | A sweep takes seconds. Streaming would add a second truth |
+| Live view? | Poll the station's state and draw each finished observation | A sweep takes seconds. Streaming would add a second truth. [WP6](WP6.md) later added a live view |
 
 ## API additions
 

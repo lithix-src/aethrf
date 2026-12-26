@@ -42,7 +42,7 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.
-- Samples in `docs/CLIENTS.md` and `docs/workflows/` run in `tests/docs`. How to add an operation or a tool:
+- Samples in `docs/CLIENTS.md`, `docs/DECODERS.md`, `docs/FINDER.md` and `docs/workflows/` run in `tests/docs`. How to add an operation or a tool:
   `docs/workflows/DEVELOP.md`.
 - No file over 400 lines, code or docs. Split by responsibility.
 - `README.md` is the entry point for people and agents. Every document is reachable

@@ -30,7 +30,7 @@ is revoked, and work for any client.
 | Scope | Allows |
 | --- | --- |
 | `audit` | Read everything: with `observe`, every caller's jobs and events with who did what. Also clients, grants, retention and configuration. Never a secret |
-| `manage` | Change standing duties, retention, recipes, hardware defaults, the expected HackRF and the page's settings |
+| `manage` | Change standing duties, retention, recipes, hardware defaults, the expected HackRF, the antenna and the page's settings |
 
 - Neither can be put in a grant, so a managing client cannot pass them to its agents.
 - `audit` shows other callers' jobs and grants. It does not allow cancelling or revoking them.

@@ -6,8 +6,8 @@ The rules are in [CLAUDE.md](../../CLAUDE.md), and the parts in
 
 ## Set up
 
-You need Go 1.27, `golangci-lint`, `jq` and [Task](../TASKS.md#install-it). Node.js for the
-page's tests, Docker for the image. No radio: every test uses a scripted or a simulated one.
+You need Go 1.27, `curl`, `jq` and [Task](../TASKS.md#install-it), which fetches the linter. Node.js
+for the page's tests, Docker for the image. No radio: every test uses a scripted or a simulated one.
 
 ```sh
 git clone https://github.com/lithix-src/aethrf && cd aethrf
@@ -76,6 +76,12 @@ bin/aetherrf sign-in
 
 Give a tool to a model only if no secret passes through it and it cannot raise permissions.
 Keep answers short.
+
+### A kind of signal
+
+A band or a type goes into `internal/bands`, with its guide and why it can or cannot be played. What
+people look for goes into `internal/finder`. Then run `task docs:bands`. What may be played is a
+limit of its own: widening it is the owner's decision.
 
 ### A profile class or decoder
 

@@ -19,7 +19,7 @@ There is no unauthenticated TCP listener, on loopback or anywhere else. Only
 Every operation carries `x-aetherrf-tier` (`public`, `observe`, `operate`, `admin`)
 and `x-aetherrf-package`. An `admin` operation that an owner may delegate also names the
 scope in `x-aetherrf-scope`; without it, the operation is for owners only. Operations owned by a later package answer `501` with code
-`not_implemented`.
+`not_implemented`. Today every operation in the contract is built.
 
 ## Errors
 
@@ -44,7 +44,7 @@ All errors are `application/problem+json` with a stable `code`. Clients branch o
 | 429 | `budget_exhausted` | Grant has no jobs left |
 | 500 | `internal` | Station failure |
 | 503 | `shutting_down` | The station is stopping and did not act on the request |
-| 501 | `not_implemented` | Owned by a later work package |
+| 501 | `not_implemented` | Owned by a later work package. No operation is today |
 
 ## Time
 

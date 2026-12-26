@@ -247,7 +247,8 @@ new ones were corrected after they were first committed:
 - **How well a real station sounds**, and whether 10 dB is the right limit for “a station was heard”.
 - **Whether changes between real scans are judged well.** The limits, 6 or 8 dB and 8 of 10
   earlier levels, were chosen with made-up signals. Real bands may need others.
-- **Whether the measurements are right.** No spectrum from the radio has been looked at yet.
+- **Whether the measurements are right.** No spectrum from the radio has been compared with a known
+  signal yet.
 - **Faults on a real board:** unplugging, replugging, a busy board, a different board.
 - **Restarting** Rancher Desktop, WSL or Windows with the board attached.
 - **The rest of the web page** on a station with a radio. Only listening was reported.
@@ -307,8 +308,8 @@ New in work package 6:
 - A type comes from the frequency for the United States. Other countries use some bands
   differently, and a strong false signal inside the receiver gets a type like any other.
 - Peaks closer together than the bins allow are found as one signal.
-- A `config/station.yaml` from before this package has no listening recipe. The page offers
-  to add one.
+- A `config/station.yaml` from before this package has no listening recipe. The first
+  click on Listen adds one.
 
 New in work package 4:
 

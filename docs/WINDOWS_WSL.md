@@ -64,7 +64,7 @@ is also in `/dev/bus/usb` of the distribution where Rancher Desktop runs its eng
 container gets it from there.
 
 On 2026-12-24 a station on Windows with WSL 2 and Rancher Desktop recorded a real sweep this
-way. **Not tried yet:** a replug while the station runs, a restart of Windows or Rancher
+way, and on 2026-12-26 its owner reported that listening works. **Not tried yet:** a replug while the station runs, a restart of Windows or Rancher
 Desktop, and Docker Engine inside WSL. What this page says about those follows from the
 documentation and source code of WSL and Rancher Desktop.
 

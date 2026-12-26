@@ -76,7 +76,7 @@ nothing that the [authority matrix](specs/AUTH_MATRIX.md) does not allow. In `st
 | Folder | Holds |
 | --- | --- |
 | `lib` | API calls, the shared state, and working out what is typical. No page elements |
-| `parts` | Charts, the bar that shows who has the receiver, the tuning drawer |
+| `parts` | Charts, the bar that shows who has the receiver, the Listen buttons and why they cannot play, the finder's rows, the tuning drawer |
 | `views` | One file per screen, loaded when it is opened |
 
 `lib/store.js` polls once a second, with reads. Only `lib/scan.js` starts a scan and only

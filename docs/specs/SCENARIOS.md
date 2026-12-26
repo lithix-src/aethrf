@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP3, WP6, WP7, the MCP part of WP5 and the aircraft part of WP9 are done: the last column says
+The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP part of WP5 and the aircraft part of WP9 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -16,7 +16,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | H. Long disconnect | WP5 | cursor replay and `410` |
 | I. Standalone client | WP2 | all of it |
 | K. Live session | WP6 | all of it; the radio is scripted |
-| L. Listening | WP6 | all of it; the sound comes from made-up samples |
+| L. Listening | WP6, reasons in WP8 | all of it; the sound comes from made-up samples |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
 | O. An agent over MCP | WP5 | all of it |
@@ -138,7 +138,8 @@ and no network or Mycelis.
 - the sound can be played later, without the receiver being used again;
 - every other frequency is refused with `400`, whoever asks;
 - sound has its own age and size limit, and `audio_expired` is not "nothing was recorded";
-- a station that cannot listen says `adapter_unavailable`.
+- a station that cannot listen says `adapter_unavailable`;
+- every type of signal says whether it can be played, and if not, why.
 
 ## M. Labelled records
 
