@@ -69,7 +69,8 @@ func TestP_AnAgentUsesTheFinder(t *testing.T) {
 		wait(testkit.Use[mcpSubmitted](agent, "aetherrf_submit_scan", all.Next[i].Arguments).Job.ID)
 
 		now := find(args{"rank": "active_now"})
-		if now.Total != 1 || now.Entries[0].ID != "fm-radio" || now.Entries[0].Reception.State != "active" || now.Entries[0].Look != "" {
+		// The station's own FM recipe is an entry too.
+		if now.Total != 2 || now.Entries[1].ID != "fm_baseline" || now.Entries[0].ID != "fm-radio" || now.Entries[0].Reception.State != "active" || now.Entries[0].Look != "" {
 			t.Fatalf("on the air %+v", now)
 		}
 		if suggests(now.Next, "aetherrf_submit_scan") || !suggests(now.Next, "aetherrf_read_observations") {
