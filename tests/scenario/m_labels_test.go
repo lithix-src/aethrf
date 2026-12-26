@@ -168,7 +168,7 @@ func TestM_TheBandTableIsPublic(t *testing.T) {
 				playable++
 			}
 		}
-		if playable != 2 || p.Region == "" || len(p.Types) != 15 {
+		if playable != 2 || p.Region == "" || len(p.Types) != 19 {
 			t.Errorf("%d playable bands, region %q, %d types", playable, p.Region, len(p.Types))
 		}
 	})

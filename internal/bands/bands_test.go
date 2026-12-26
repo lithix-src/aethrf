@@ -30,6 +30,20 @@ func TestAt(t *testing.T) {
 	}
 }
 
+// The lesser-known ranges have types too, from 1 MHz up.
+func TestLesserKnownTypes(t *testing.T) {
+	for hz, want := range map[int64]Type{
+		1_000_000: ShortwaveBroadcast, 6_000_000: ShortwaveBroadcast, 7_200_000: Amateur, 9_600_000: ShortwaveBroadcast,
+		10_000_000: TimeSignal, 14_200_000: Amateur, 15_000_000: TimeSignal, 15_400_000: ShortwaveBroadcast,
+		1_575_420_000: SatelliteNavigation, 1_621_000_000: Satellite, 1_694_100_000: Satellite, 2_332_000_000: Satellite,
+		2_800_000_000: Radar, 4_100_000_000: Satellite, 4_300_000_000: AircraftNavigation, 5_800_000_000: WiFiBluetooth,
+	} {
+		if got := At(hz).Type; got != want {
+			t.Errorf("%d Hz is %s, want %s", hz, got, want)
+		}
+	}
+}
+
 // Only public broadcasts may become sound.
 func TestPlayable(t *testing.T) {
 	weather := 0
