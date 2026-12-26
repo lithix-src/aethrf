@@ -18,7 +18,7 @@ the [README](README.md).
   NOAA weather radio, recordings, a type for every signal, records that say what they are, changes that are explained
   or marked as unexplained, and a guide to each type of signal.
 - [Work package 5, MCP](docs/plans/WP5-MCP.md): agents connect to the station through
-  [20 tools](docs/specs/MCP.md#tools), off by default, and [workflows](README.md#documentation)
+  [22 tools](docs/specs/MCP.md#tools), off by default, and [workflows](README.md#documentation)
   for using, operating, connecting agents and developing, with samples that the tests run.
 - [Work package 7](docs/plans/WP7.md): the [finder](docs/FINDER.md) with 63 known kinds of
   signals from 1 MHz to 6 GHz, search, the reception check, and the antenna setting.
@@ -47,6 +47,16 @@ each command by itself. Eight new page tests cover playing from the finder, from
 records and from one signal in a record, finding a station first, finding none, leaving while it
 looks, a station without a listening recipe, an emergency stop, a login that may not listen, and
 listening again after a fault.
+
+#### The finder's MCP tools
+
+On Linux x86-64, 2026-12-26. Everything that `task check` runs passed, with the race detector and in
+parts: all packages, all 137 scenario tests, lint and the example configuration. `task ui:test` did
+not run again, because neither the page nor the API changed.
+
+An agent with a grant for `finder` found the FM station of a scripted radio: it searched, asked for
+a reception check, read what was active, and scanned one kind. The test of the official MCP client
+now expects 12 tools instead of 11, because there is one more for that login.
 
 #### Work package 7
 
@@ -332,6 +342,3 @@ From earlier packages:
 The rest of work package 5: [optional connections](docs/specs/CONNECTIONS.md) from the station to
 agent systems and self-hosted models, which go beyond Mycelis, stored interpretations, and the
 follow-up limit of scenario J. The Mycelis side needs its repository.
-
-The signal finder is being built separately. Once it is merged, it needs MCP tools:
-[how to add one](docs/workflows/DEVELOP.md#an-mcp-tool).

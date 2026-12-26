@@ -62,6 +62,16 @@ it, and so does any other client.
    empty list alone.
 8. MCP is on but the port is closed: a warning in the log. The station runs.
 
+## Added later: the finder
+
+[Work package 7](WP7.md) came after the first tools. Two were added for it.
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| One tool for search and details? | Yes. `entry_id` returns everything about one kind | 63 kinds with all their text are too long for a list |
+| May an agent start a reception check? | Yes, as a scan with the profile `reception-check`. It is suggested only if there was none lately | It is a job like any other. It holds the receiver for longer than most |
+| May an agent name the antenna? | Only with `manage`, and the tool says to ask a person | Nobody else can see it |
+
 ## Not in this part
 
 Mycelis's own side (`capability_gate.go`, `policy.yaml`, NATS events), connections *from* the

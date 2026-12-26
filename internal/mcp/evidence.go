@@ -86,6 +86,8 @@ func observations(c *call) (object, error) {
 		ID         string `json:"observation_id"`
 		ProfileID  string `json:"profile_id"`
 		SignalType string `json:"signal_type"`
+		SignalFrom *int64 `json:"signal_from_hz"`
+		SignalTo   *int64 `json:"signal_to_hz"`
 		Holds      string `json:"holds"`
 		From       string `json:"from"`
 		To         string `json:"to"`
@@ -96,7 +98,7 @@ func observations(c *call) (object, error) {
 		return nil, err
 	}
 	if a.ID != "" {
-		if a.ProfileID+a.SignalType+a.Holds+a.From+a.To+a.Page != "" || a.Limit != 0 {
+		if a.ProfileID+a.SignalType+a.Holds+a.From+a.To+a.Page != "" || a.Limit != 0 || a.SignalFrom != nil || a.SignalTo != nil {
 			return nil, badArgument("observation_id names one record, so give no other argument with it")
 		}
 		var o observation
@@ -114,6 +116,11 @@ func observations(c *call) (object, error) {
 	} {
 		if v != "" {
 			q.Set(name, v)
+		}
+	}
+	for name, hz := range map[string]*int64{"signal_from_hz": a.SignalFrom, "signal_to_hz": a.SignalTo} {
+		if hz != nil {
+			q.Set(name, strconv.FormatInt(*hz, 10))
 		}
 	}
 	var page struct {

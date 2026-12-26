@@ -78,8 +78,9 @@ Save a recipe with the range you want: **Tune** in RF engineer mode, or
 
 `AETHERRF` is the [network address](CLIENTS.md#1-open-the-port), `TOKEN` the credential of a
 program, and `MANAGER_SECRET` that of a client with `manage`. Reading needs `observe`, and
-starting something needs `submit`. An agent on [MCP](workflows/AGENTS.md) starts the same
-recipes with its scan tool. A tool for the finder itself is planned.
+starting something needs `submit`. An agent on [MCP](workflows/AGENTS.md#find-a-kind-of-signal)
+does the same with tools: `aetherrf_find_signals` to search, `aetherrf_submit_scan` to look, and
+`aetherrf_set_antenna`, with `manage`, to name the antenna.
 
 ### Allow it
 

@@ -160,3 +160,20 @@ manage:
       properties:
         advanced_rf_controls: { type: boolean }
     outputSchema: *done
+
+  - name: aetherrf_set_antenna
+    title: Say which antenna is connected
+    needs: manage
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }
+    description: >-
+      Ask the person who can see the antenna, and never guess it from what was received. With another antenna, what
+      aetherrf_find_signals says about reception starts afresh. Records stay.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [name, from_hz, to_hz]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200, description: "Such as Discone on the roof" }
+        from_hz: { type: integer, minimum: 100000, maximum: 10000000000, description: The lowest frequency that it is made for }
+        to_hz: { type: integer, minimum: 100000, maximum: 10000000000 }
+    outputSchema: *done

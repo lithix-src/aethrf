@@ -49,6 +49,7 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_read_events` | `observe` | `GET /v1/events` |
 | `aetherrf_read_jobs` | `observe` | `GET /v1/jobs`, `/v1/jobs/{id}` |
 | `aetherrf_read_bands` | `observe` | `GET /v1/bands` |
+| `aetherrf_find_signals` | `observe` | `GET /v1/finder` |
 | `aetherrf_submit_scan` | `submit` | `POST /v1/jobs` |
 | `aetherrf_cancel_scan` | `cancel` | `POST /v1/jobs/{id}/cancel` |
 | `aetherrf_read_settings` | `audit` | `GET /v1/admin/…` |
@@ -58,6 +59,7 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_set_hardware_defaults` | `manage` | `PUT /v1/admin/hardware-defaults` |
 | `aetherrf_accept_receiver` | `manage` | `PUT /v1/admin/receiver` |
 | `aetherrf_set_page_settings` | `manage` | `PUT /v1/admin/ui-settings` |
+| `aetherrf_set_antenna` | `manage` | `PUT /v1/admin/antenna` |
 
 Only `aetherrf_submit_scan` can lead to a new observation. A new duty does so as well, on its
 schedule. Every tool that needs `observe` or `audit` only reads, and says so with `readOnlyHint`.

@@ -17,6 +17,7 @@ var work = map[string]func(*call) (object, error){
 	"aetherrf_read_events":           events,
 	"aetherrf_read_jobs":             readJobs,
 	"aetherrf_read_bands":            bandTable,
+	"aetherrf_find_signals":          findSignals,
 	"aetherrf_submit_scan":           submit,
 	"aetherrf_cancel_scan":           cancel,
 	"aetherrf_read_settings":         settings,
@@ -28,6 +29,7 @@ var work = map[string]func(*call) (object, error){
 	"aetherrf_set_hardware_defaults": hardwareDefaults,
 	"aetherrf_accept_receiver":       put("/v1/admin/receiver", "", "aetherrf_get_status", "See whether the receiver works now."),
 	"aetherrf_set_page_settings":     put("/v1/admin/ui-settings", "", "aetherrf_read_settings", "Check the settings that are in force."),
+	"aetherrf_set_antenna":           put("/v1/admin/antenna", "", "aetherrf_find_signals", "See what is known with this antenna."),
 }
 
 // put sends the arguments to the API as they are, except for the ID, which goes in the path.
