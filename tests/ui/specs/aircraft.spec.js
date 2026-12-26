@@ -49,6 +49,9 @@ test('watching aircraft live', async ({ page, station, traffic }) => {
   const table = page.getByTestId('aircraft');
   await expect(table).toContainText('KLM1023');
   await expect(page.getByTestId('listening')).toHaveCount(0);
+  // On a phone the table scrolls by itself, and the page is not wider than the screen.
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.getByTestId('live-bar').getByRole('button', { name: 'Stop' }).click();
   await page.getByTestId('live-over').getByRole('link', { name: 'Open the record' }).click();
   await ready(page, 'record');
