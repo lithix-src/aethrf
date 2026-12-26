@@ -44,7 +44,7 @@ settles it. Simulation has no identity to check.
 | Class | Tool | v1 |
 | --- | --- | --- |
 | `spectrum_sweep` | `hackrf_sweep` | works |
-| `broadcast_audio` | `aetherrf-rx` | built, not yet tried with a radio |
+| `broadcast_audio` | `aetherrf-rx` | works |
 | `narrowband_iq` | `hackrf_transfer -r` | seam only |
 | `maritime_ais` | `AIS-catcher` through SoapySDR | seam only |
 | `ism_sensors` | `rtl_433` through SoapySDR | seam only |
@@ -80,8 +80,8 @@ writes samples until `SIGTERM`. It refuses a center outside of the two bands by 
 - The board counts how often USB was too slow. That is read before stopping, needs USB API
   1.06, and is unknown on older firmware.
 - No data for a second, or a stream that stops, ends it with exit code 1.
-- `task image:rx` tests it against the same stand-in for `libhackrf`. It has **not run with a
-  radio yet**.
+- `task image:rx` tests it against the same stand-in for `libhackrf`. Listening with a
+  HackRF One has worked ([handoff](../../HANDOFF.md#with-a-radio)). Lost samples there are unknown.
 
 A live sweep is `hackrf_sweep` without `-N`. It then sweeps until `SIGTERM`.
 
