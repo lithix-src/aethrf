@@ -31,8 +31,8 @@ curl -s "$AETHERRF/v1/observations?profile_id=fm_baseline&limit=1" -H "Authoriza
 An empty `signals` list means that nothing stood out. No list at all means that the spectrum
 expired before it was examined. [Bands](../BANDS.md) explains each type.
 
-Looking for something in particular, such as aircraft or weather radio? [The finder](../FINDER.md)
-knows where to look, with samples for programs.
+Looking for something in particular (`aetherrf_find_signals`), such as aircraft or weather
+radio? [The finder](../FINDER.md) knows where to look, with samples for programs.
 
 ## Did anything change?
 

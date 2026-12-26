@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/finder"
 )
 
 // These are the parts of the API's answers that the tools use.
@@ -171,6 +172,8 @@ func (c *call) afterStatus(st station, open []job, mayScan []string, left int) {
 	case broken:
 		c.suggest("aetherrf_read_coverage", nil, "See since when the station has not been watching.")
 	case st.Hold != nil || left == 0 || len(mayScan) == 0:
+	case c.mayScan(finder.Check) && slices.Equal(mayScan, []string{finder.All}):
+		c.suggest("aetherrf_find_signals", nil, "Choose what to look for, if the recorded observations do not answer the question.")
 	case len(mayScan) == 1:
 		c.suggest("aetherrf_submit_scan", newScan(mayScan[0]), "Take a new observation, if the recorded ones do not answer the question.")
 	default:

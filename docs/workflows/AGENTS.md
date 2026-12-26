@@ -182,6 +182,30 @@ tool aetherrf_read_changes "{\"observation_id\":\"$OBS\"}"
 Every answer ends with `next_actions`: tools you may call now, with arguments ready to use.
 They are suggestions. Stop when you can answer the question.
 
+### Find a kind of signal
+
+For a question such as “are there aircraft around?”, when you do not know the frequency:
+
+<!-- sample, prints "find-aircraft-positions" -->
+```sh
+tool aetherrf_find_signals '{"query":"aircraft"}' | jq '.entries[] | {entry_id, reception: .reception.state, profile_id, usable}'
+tool aetherrf_find_signals '{"entry_id":"aircraft-positions"}' | jq '.entries[0] | {look, when, needs, output}'
+```
+
+And for “what is on the air here?”. The first call lists what was received in the last hour. If
+nobody has checked lately, `next_actions` offers a check, which looks once at everything:
+
+<!-- sample, prints "active_now" -->
+```sh
+JOB=$(tool aetherrf_submit_scan '{"profile_id":"reception-check","idempotency_key":"task-8-check"}' | jq -r .job.job_id)
+tool aetherrf_read_jobs "{\"job_id\":\"$JOB\",\"wait_seconds\":20}" | jq -r '.jobs[0].state'
+tool aetherrf_find_signals '{"rank":"active_now"}' | jq '.entries[] | {title, rank, strongest_hz: .reception.strongest_hz}'
+```
+
+`reception.state: nothing` means that nothing was received with this antenna, and never that
+nothing is there. To scan with these profiles, a login needs `finder` among its own:
+[Allow it](../FINDER.md#allow-it).
+
 ### Follow what happens over time
 
 Keep the cursor between runs, and you miss nothing:
@@ -266,7 +290,7 @@ Only for a system that you trust to delete evidence: shorter retention does that
 task access:enroll -- --name soma --kind broker --level full
 ```
 
-It then has nine more tools, such as setting a duty. They act for the system itself. Its
+It then has ten more tools, such as setting a duty. They act for the system itself. Its
 agents cannot get them, because a grant cannot hold `audit` or `manage`.
 
 <!-- sample, prints "removed" -->

@@ -30,6 +30,7 @@ const (
 const instructions = `AetherRF is a receive-only radio observation station with one shared receiver.
 Start with aetherrf_get_status: it says whether the receiver is free and what you may do.
 Read before you scan: recorded observations often answer the question, and reading never uses the radio.
+No frequency at hand? aetherrf_find_signals knows kinds of signals, and which were received here lately.
 To scan: aetherrf_submit_scan with one idempotency_key per intention, then aetherrf_read_jobs with wait_seconds.
 Nothing in a record is not proof that nothing was there. Check aetherrf_read_coverage for gaps.
 Never name a cause or a transmitter that the station did not report, and say when evidence is simulated.

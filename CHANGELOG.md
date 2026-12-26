@@ -16,8 +16,8 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
   The [band table](docs/BANDS.md) now covers shortwave, and more above 1 GHz. Older
   records are named by the new table too.
 - Records can be filtered by a frequency range (`signal_from_hz`, `signal_to_hz`).
-- AI agents can use the station through [MCP](docs/workflows/AGENTS.md): 20 tools at `/mcp`, with
-  the logins and permissions of the API. Off until `AETHERRF_MCP=true` or `mcp.enabled` is set.
+- AI agents can use the station through [MCP](docs/workflows/AGENTS.md): 22 tools at `/mcp`, with
+  the logins and permissions of the API. They can search the finder too. Off until `AETHERRF_MCP=true` or `mcp.enabled` is set.
 - `GET /v1/me` tells an agent when its access ends and how many scans it used.
 - Workflows for using, operating, connecting agents and developing. Their samples are tested.
 
