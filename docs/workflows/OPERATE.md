@@ -10,7 +10,8 @@ Most of it is also in the [web page](../UI.md), under Settings and Station healt
 3. `task up` builds and starts the station. `task ui` prints your sign-in link.
 4. `task status` says how it is. `receiver.state: ok` means that a scan has worked.
 
-The antenna decides what you can hear. Amplifier and antenna power stay off unless you turn
+The antenna decides what you can hear. [Name yours, and check what it
+receives](../FINDER.md#check-what-you-can-receive). Amplifier and antenna power stay off unless you turn
 them on in a recipe.
 
 ## Look after it
@@ -78,7 +79,9 @@ curl -s -X PUT $AETHERRF/v1/admin/retention -H "Authorization: Bearer $MANAGER_S
 1. [Open the port](../CLIENTS.md#1-open-the-port), if it is closed.
 2. Choose the lowest [level](../specs/AUTH_MATRIX.md#permission-levels) that is enough, and
    enroll the client: `task access:enroll -- --name x --kind standalone --level read`.
-3. For AI agents, also turn on [MCP](AGENTS.md#1-turn-mcp-on).
+3. To let it scan with the [finder's](../FINDER.md#allow-it) recipes too, list every recipe it may use:
+   `--profiles fm_baseline,listen,finder`.
+4. For AI agents, also turn on [MCP](AGENTS.md#1-turn-mcp-on).
 
 Who did what is in the events, for every login with `audit`:
 

@@ -168,11 +168,11 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Agent connections](docs/specs/CONNECTIONS.md) | See the plan for optional agent systems and self-hosted models | Everyone |
 | [Scenarios](docs/specs/SCENARIOS.md) | See what has to be proven, and by which work package | Developers, agents |
 | [Work package 1 plan](docs/plans/WP1.md) | See why the core station is built the way it is | Developers, agents |
-| [Work package 3 plan](docs/plans/WP3.md) | See why the receiver works the way it does | Developers, agents |
 | [Work package 2 plan](docs/plans/WP2.md) | See why logins, grants and the queue work the way they do | Developers, agents |
+| [Work package 3 plan](docs/plans/WP3.md) | See why the receiver works the way it does | Developers, agents |
 | [Work package 4 plan](docs/plans/WP4.md) | See why the web UI works the way it does | Developers, agents |
-| [Work package 6 plan](docs/plans/WP6.md) | See why live view, listening and labels work the way they do | Developers, agents |
 | [Work package 5 plan, MCP](docs/plans/WP5-MCP.md) | See why the MCP endpoint works the way it does | Developers, agents |
+| [Work package 6 plan](docs/plans/WP6.md) | See why live view, listening and labels work the way they do | Developers, agents |
 | [Work package 7 plan](docs/plans/WP7.md) | See why the finder works the way it does, and its sources | Developers, agents |
 | [Work package 8 plan](docs/plans/WP8.md) | See how a signal is played from where it is shown, and what cannot be played | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
@@ -182,7 +182,7 @@ The samples in them are run by the tests. Everything else, by subject:
 
 1. Read [CLAUDE.md](CLAUDE.md). Its invariants outrank convenience.
 2. Check [Status](#status) above and the [handoff](HANDOFF.md). Documents under `docs/specs` describe the target, and
-   each names the work package that delivers it.
+   each says what is not built yet.
 3. Follow [Develop AetherRF](docs/workflows/DEVELOP.md) for the steps of a change.
 4. Look up the behavior in the [contract](docs/specs/CONTRACT.md) before you read code.
 5. Change the document in the same commit as the behavior. `tests/arch` fails if a link

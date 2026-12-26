@@ -47,7 +47,7 @@ Instead of a level you can pick single scopes with `--scopes`:
 | `override_rf_params` | Change gains or bin width for one job, if the station's [policy](CONFIGURATION.md#policy) allows that too |
 | `live` | Go live: hold the receiver until it finishes. No level includes it, so name it |
 | `audit` | See everything everyone did, plus settings and clients. No secrets |
-| `manage` | Change standing duties, custom recipes, retention and the page's settings. Give it only to a system you trust to run the station: it can delete old evidence by shortening retention |
+| `manage` | Change standing duties, custom recipes, retention, hardware defaults, the expected HackRF, the antenna and the page's settings. Give it only to a system you trust to run the station: it can delete old evidence by shortening retention |
 
 `audit` and `manage` cannot be passed on in a grant. To let a trusted agent system run the
 station for you:
