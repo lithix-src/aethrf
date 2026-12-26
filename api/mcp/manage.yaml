@@ -65,7 +65,7 @@ manage:
       properties:
         profile_id: *slug
         title: { type: string, minLength: 1, maxLength: 200 }
-        class: { type: string, enum: [spectrum_sweep, broadcast_audio] }
+        class: { type: string, enum: [spectrum_sweep, broadcast_audio, aviation_adsb] }
         max_duration_seconds: { type: number, minimum: 1, maximum: 3600 }
         spectrum_sweep:
           type: object
@@ -84,6 +84,14 @@ manage:
           properties:
             frequency_hz: { type: integer, description: FM radio or a NOAA weather channel }
             seconds: { type: integer, minimum: 5, maximum: 120 }
+            gains: *gains
+        aviation_adsb:
+          type: object
+          additionalProperties: false
+          required: [seconds, gains]
+          description: Reads the messages of aircraft on 1090 MHz
+          properties:
+            seconds: { type: integer, minimum: 5, maximum: 300 }
             gains: *gains
     outputSchema: *done
 

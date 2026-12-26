@@ -88,6 +88,10 @@ FinderEntry:
     output: { type: string, description: What this version of the station can show of it }
     reception: { $ref: "#/Reception" }
     recipe: { $ref: "./station.yaml#/Profile" }
+    decoder:
+      description: >-
+        Reads its messages instead of measuring the spectrum. Absent if this station cannot, and output then says so
+      $ref: "./station.yaml#/Profile"
 
 Reception:
   type: object
@@ -105,6 +109,6 @@ Reception:
     looked_at: { $ref: "./common.yaml#/Timestamp" }
     heard_at: { $ref: "./common.yaml#/Timestamp" }
     observation_id: { type: string, description: Where the signals were received }
-    signals: { type: integer, minimum: 1 }
+    signals: { type: integer, minimum: 1, description: "This and the next two: only if they stood out in a spectrum" }
     strongest_hz: { type: integer }
     above_db: { type: number, description: The strongest one, above the noise }

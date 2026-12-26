@@ -7,15 +7,17 @@ import "time"
 // Class is a kind of observation. Each class has its own parameters and adapter.
 type Class string
 
-// Profile classes. Only SpectrumSweep and BroadcastAudio can be configured.
+// Profile classes. The ones without a comment have no adapter yet.
 const (
+	// SpectrumSweep measures how strong each frequency is.
 	SpectrumSweep Class = "spectrum_sweep"
 	// BroadcastAudio listens to one public broadcast. Package bands says which are.
 	BroadcastAudio Class = "broadcast_audio"
 	NarrowbandIQ   Class = "narrowband_iq"
 	MaritimeAIS    Class = "maritime_ais"
 	ISMSensors     Class = "ism_sensors"
-	AviationADSB   Class = "aviation_adsb"
+	// AviationADSB reads what aircraft broadcast about themselves.
+	AviationADSB Class = "aviation_adsb"
 )
 
 // Classes lists every class in the contract, in a stable order.
@@ -51,6 +53,13 @@ type Audio struct {
 	Gains       Gains `json:"gains"`
 }
 
+// Decode holds the parameters of a profile that reads messages. Its class says which, and
+// with that the frequency.
+type Decode struct {
+	Seconds int   `json:"seconds"` // Of a timed observation. A live one has no set length.
+	Gains   Gains `json:"gains"`
+}
+
 // Profile is a station-owned recipe for one observation.
 type Profile struct {
 	ID          string
@@ -60,6 +69,7 @@ type Profile struct {
 	// The parameters of its class. The others are nil.
 	Sweep *Sweep
 	Audio *Audio
+	ADSB  *Decode
 }
 
 // Gains returns the settings of the front end.
@@ -69,6 +79,8 @@ func (p Profile) Gains() Gains {
 		return p.Sweep.Gains
 	case p.Audio != nil:
 		return p.Audio.Gains
+	case p.ADSB != nil:
+		return p.ADSB.Gains
 	}
 	return Gains{}
 }

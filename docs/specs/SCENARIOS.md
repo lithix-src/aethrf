@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP3, WP6, WP7 and the MCP part of WP5 are done: the last column says
+The owning package writes it before the code. WP1 to WP3, WP6, WP7, the MCP part of WP5 and the aircraft part of WP9 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -21,6 +21,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | N. Explained changes | WP6 | all of it |
 | O. An agent over MCP | WP5 | all of it |
 | P. The finder | WP7 | all of it; the radio is scripted |
+| Q. Reading aircraft | WP9 | all of it; the radio is scripted, and the decoder reads published messages from made-up samples |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online
@@ -186,3 +187,18 @@ reads the result.
 - another antenna starts the results afresh, and the station never claims to recognize one;
 - a type without a decoder says so, and only public broadcasts can be played;
 - no existing client can use the new ranges until the owner allows it.
+
+## Q. Reading aircraft
+
+**Given** someone who wants to know which aircraft are near.
+**When** they read the messages on 1090 MHz, once or live, or ask an agent to.
+**Then**
+- the record lists each aircraft with what it said, and every value that was not received is
+  absent, never zero and never estimated;
+- a message with a wrong checksum is thrown away, and a sender of one message is counted and
+  not listed;
+- no aircraft is an answer, and never means that nothing flies there; a record that did not
+  look for any says neither;
+- the decoder cannot be pointed at another frequency, by anyone;
+- a station without the decoder says so, as before;
+- made-up aircraft say that they are made up.

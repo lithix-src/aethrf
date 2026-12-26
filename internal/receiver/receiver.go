@@ -24,6 +24,8 @@ type Request struct {
 	Finish <-chan struct{}
 	// Stream, if set, gets what is measured as it comes.
 	Stream Stream
+	// Decoded, if set, is told about once a second what was read lately. It must return at once.
+	Decoded func(evidence.Decoded)
 }
 
 // Stream takes live measurements. Its methods return at once and keep nothing they are

@@ -69,7 +69,7 @@ find:
               rank: { type: string, enum: [active_now, good_start, worth_a_try, needs_more] }
               ease: { type: string, enum: [easy, possible, hard] }
               antenna: { type: string, enum: [fits, partly, outside], description: Whether the antenna is made for this range }
-              view: { type: string, enum: [player, messages, spectrum], description: "player: it can be listened to. messages: they cannot be read yet" }
+              view: { type: string, enum: [player, messages, spectrum], description: "player: it can be listened to. messages: they can be read if there is a decoder_profile_id" }
               reception:
                 type: object
                 additionalProperties: false
@@ -86,6 +86,8 @@ find:
                   above_db: { type: number }
               profile_id: { type: string, description: Scan with it to look for this kind }
               usable: { type: boolean, description: You may request a scan with it }
+              decoder_profile_id: { type: string, description: "Scan with it to read the messages, such as which aircraft are near. Absent if this station cannot" }
+              decoder_usable: { type: boolean, description: You may request a scan with decoder_profile_id }
               about: { type: string, description: This and the rest only with entry_id }
               look: { type: string }
               when: { type: string }

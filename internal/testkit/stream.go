@@ -91,6 +91,8 @@ type LiveMessage struct {
 	EndsAt        time.Time `json:"ends_at"`
 	Skipped       int
 	Data          []byte
+	Read          int `json:"messages"`
+	Aircraft      []Aircraft
 }
 
 // Watching is one open live stream.

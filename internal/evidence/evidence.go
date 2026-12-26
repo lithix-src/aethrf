@@ -99,6 +99,8 @@ type Evidence struct {
 	// EndedBecause says why a live session ended.
 	EndedBecause string
 	Recordings   []Recording
+	// Decoded is what was read, for a profile that reads messages. Nil for any other.
+	Decoded *Decoded
 }
 
 // FaultKind separates "the hardware failed" from "there is no software to ask it".

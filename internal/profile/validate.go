@@ -122,11 +122,12 @@ type Listed struct {
 	MaxDuration float64 `json:"max_duration_seconds"`
 	Sweep       *Sweep  `json:"spectrum_sweep,omitempty"`
 	Audio       *Audio  `json:"broadcast_audio,omitempty"`
+	ADSB        *Decode `json:"aviation_adsb,omitempty"`
 }
 
 // Listed returns the profile as the contract shows it.
 func (p Profile) Listed() Listed {
-	return Listed{p.ID, p.Title, p.Class, p.MaxDuration.Seconds(), p.Sweep, p.Audio}
+	return Listed{p.ID, p.Title, p.Class, p.MaxDuration.Seconds(), p.Sweep, p.Audio, p.ADSB}
 }
 
 // MarshalJSON writes the contract's Profile schema.
@@ -138,6 +139,6 @@ func (p *Profile) UnmarshalJSON(raw []byte) error {
 	if err := json.Unmarshal(raw, &l); err != nil {
 		return err
 	}
-	*p = Profile{l.ID, l.Title, l.Class, time.Duration(math.Round(l.MaxDuration*1000)) * time.Millisecond, l.Sweep, l.Audio}
+	*p = Profile{l.ID, l.Title, l.Class, time.Duration(math.Round(l.MaxDuration*1000)) * time.Millisecond, l.Sweep, l.Audio, l.ADSB}
 	return nil
 }

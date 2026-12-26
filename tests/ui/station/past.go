@@ -63,6 +63,10 @@ func measure(mode evidence.Mode, sw profile.Sweep, at time.Time, age, took time.
 
 func heal(rx *testkit.Receiver, took time.Duration) {
 	rx.Script(func(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
+		if d := req.Profile.ADSB; d != nil {
+			req.Profile.ADSB = &profile.Decode{Seconds: 1, Gains: d.Gains} // Nobody waits longer in a test.
+			return rx.Healthy(ctx, req)
+		}
 		if req.Live || req.Profile.Audio != nil {
 			return stream(ctx, rx.AsMode, req)
 		}
