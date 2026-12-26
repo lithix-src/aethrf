@@ -60,10 +60,17 @@ its page is closed, and after 1 hour at the latest. Both are
 If no sound comes, press **Turn sound on**: a browser allows sound only after a click. If the
 page says that there is only static, try a stronger station or move the antenna.
 
+## Read aircraft messages
+
+Under **Find**, “Aircraft positions, 1090 MHz” has **Read aircraft for 30 s** and **Read aircraft
+live**. Both list which aircraft are near, how high, how fast and where, and keep a record.
+“Not received” means that the aircraft did not say it, or that the message was damaged.
+[Read messages](DECODERS.md) explains each column, and what to do if none is heard.
+
 ## Read and play a record
 
 **Records** says what each one is, which signals were seen, and what you can do with it.
-Filter by a known kind or the type of signal, or choose “Sound you can play”. Neither uses the receiver;
+Filter by a known kind or the type of signal, or choose “Sound you can play” or “Aircraft that were read”. None of this uses the receiver;
 **Listen now** does.
 
 - A **recording** has a Play button, and can be saved as a WAV file.
@@ -73,7 +80,8 @@ Filter by a known kind or the type of signal, or choose “Sound you can play”
   recipe if the station has none. If it cannot listen, a click says why and what to do.
 - Each signal has a **type**. “Likely, from the frequency alone” means that the
   [band table](BANDS.md) says what is normally there. “Recognized while listening” means that
-  the station heard an FM stereo signal there. No type says who transmitted.
+  the station heard an FM stereo signal there. “Read from its messages” means that it read
+  whole messages of aircraft there. No type says who transmitted.
 
 Only FM radio and NOAA weather radio can be turned into sound. Calls
 between people and private data are never played. Other signals have no sound, or need a decoder
@@ -117,7 +125,7 @@ observation** and **Emergency stop**.
 
 ## What it promises
 
-- **Looking never scans.** Only buttons that say so use the radio: Go live, Listen, Start
+- **Looking never scans.** Only buttons that say so use the radio: Go live, Listen, Read aircraft, Start
   scan, Scan once, Check what I can receive, Run one-off scan, Check receiver, and accepting a new receiver, which then checks
   it. A second click or a lost reply does not start anything twice.
 - **Blind time is marked, never filled in.** Solid cyan is observed, amber stripes a
@@ -165,7 +173,8 @@ queue and the record.
 | --- | --- |
 | Connections from the station to agent systems and models | [Work package 5](specs/CONNECTIONS.md). The switch is shown, off and disabled |
 | Agent comments beside the evidence, and approving an agent's scan | Work package 5 |
-| Decoding ships, aircraft or sensors | No adapter yet. Their signals are marked, but their messages are not read |
+| Reading the messages of ships and sensors | No decoder yet. Their signals are marked. [Aircraft](DECODERS.md) can be read |
+| A map of aircraft | Its pictures would have to come from the internet, and the page works without it |
 | Stereo sound, station names (RDS), AM and shortwave | Not built |
 | Choosing the number of sweeps for one scan | The API has no such setting. Each recipe fixes it |
 | Keeping the first sweeps of a stopped scan | A stopped job stores nothing ([contract](specs/CONTRACT.md#jobs)) |

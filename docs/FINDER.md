@@ -19,12 +19,13 @@ programs. Back to the [README](../README.md). The full list is in
 | Button | Does | Best for |
 | --- | --- | --- |
 | Listen | Plays the strongest station that was received. If none is known, it looks for one first | FM radio and NOAA weather radio |
+| Read aircraft | Lists which aircraft are near, and what they say: [Read messages](DECODERS.md) | Aircraft positions on 1090 MHz |
 | Go live | Shows the band until you stop | Signals that come and go: aircraft, sensors, ships |
 | Scan once | One measurement of a few seconds, which is kept | Signals that are always there |
 | Watch it regularly | Makes a standing duty | Learning what is usual, so that [changes](UI.md#what-changed-and-what-it-means) are found |
 | Past records | Shows what was stored in this range | Looking back. Uses no receiver |
 
-Only the first four use the receiver. Searching and reading never do.
+All but the last use the receiver. Searching and reading never do.
 
 ### Check what you can receive
 
@@ -65,8 +66,8 @@ Save a recipe with the range you want: **Tune** in RF engineer mode, or
 
 ## What it does not do
 
-- **Read messages.** Ships, aircraft and sensors show as a spectrum. No decoder is built in
-  yet, and each entry says so.
+- **Read every message.** Aircraft on 1090 MHz can be [read](DECODERS.md). Ships, sensors and
+  aircraft on 978 MHz show as a spectrum. There is no decoder for them yet, and each entry says so.
 - **Play anything but public broadcasts.** Phones, pagers and two-way radio are named, and
   their strength is shown. Their content is never played or decoded.
 - **Know every country.** The table is for the United States. It is one table in
@@ -137,8 +138,9 @@ curl -s -H "$AUTH" "$AETHERRF/v1/observations?signal_from_hz=1085000000&signal_t
 ```
 
 `view` says what to open: `player` ([listen](CLIENTS.md#5-go-live-listen-and-record)
-with a listening recipe and `tune`), `spectrum`, or `messages`, for which there is no decoder
-yet.
+with a listening recipe and `tune`), `spectrum`, or `messages`. If the station can read them, the entry has a
+`decoder`: a recipe that reads them, such as `find-aircraft-messages`. [Read messages](DECODERS.md)
+shows the rest.
 
 ### Workflow: watch it from now on
 

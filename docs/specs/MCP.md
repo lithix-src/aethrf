@@ -43,7 +43,7 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_get_status` | `observe` | `GET /v1/station`, `/v1/me`, `/v1/jobs`, `/v1/duties` |
 | `aetherrf_list_profiles` | `observe` | `GET /v1/profiles`, `/v1/duties`, `/v1/me` |
 | `aetherrf_estimate_scan` | `observe` | `GET /v1/profiles/{id}/estimate` |
-| `aetherrf_read_observations` | `observe` | `GET /v1/observations`, `/v1/observations/{id}` |
+| `aetherrf_read_observations` | `observe` | `GET /v1/observations`, `/v1/observations/{id}`, `/v1/observations/{id}/aircraft` |
 | `aetherrf_read_changes` | `observe` | `GET /v1/observations/{id}/changes` |
 | `aetherrf_read_coverage` | `observe` | `GET /v1/coverage` |
 | `aetherrf_read_events` | `observe` | `GET /v1/events` |

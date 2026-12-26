@@ -189,8 +189,11 @@ For a question such as “are there aircraft around?”, when you do not know th
 <!-- sample, prints "find-aircraft-positions" -->
 ```sh
 tool aetherrf_find_signals '{"query":"aircraft"}' | jq '.entries[] | {entry_id, reception: .reception.state, profile_id, usable}'
-tool aetherrf_find_signals '{"entry_id":"aircraft-positions"}' | jq '.entries[0] | {look, when, needs, output}'
+tool aetherrf_find_signals '{"entry_id":"aircraft-positions"}' | jq '.entries[0] | {look, when, needs, output, decoder_profile_id, decoder_usable}'
 ```
+
+If an entry has a `decoder_profile_id`, a scan with it reads the messages: not only that something
+is there, but which aircraft. [Read messages](../DECODERS.md#as-an-agent) shows it to the end.
 
 And for “what is on the air here?”. The first call lists what was received in the last hour. If
 nobody has checked lately, `next_actions` offers a check, which looks once at everything:

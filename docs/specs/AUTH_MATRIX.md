@@ -45,6 +45,8 @@ is revoked, and work for any client.
 The finder's recipes, `find-…` and `reception-check`, are not part of any list until an owner
 puts them there. `finder` among a client's or a grant's profiles stands for all of them. A
 broker can pass on `finder`, or a single one of them. Owners may always use them.
+That includes `find-aircraft-messages`, which [reads aircraft](../DECODERS.md): whoever may use
+`finder` may use it, and whoever has `observe` may read what was found.
 
 ## Permission levels
 
@@ -71,7 +73,7 @@ owner names that scope separately.
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
 | Station, capabilities, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
-| Coverage, observations, spectra, sound, bands, finder, diffs, changes, estimates, events | observe | yes | `observe` | `observe` | `observe` |
+| Coverage, observations, spectra, sound, aircraft, bands, finder, diffs, changes, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |

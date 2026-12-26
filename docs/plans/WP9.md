@@ -6,7 +6,7 @@ and connect with the agentry”.
 
 | Part | What | State |
 | --- | --- | --- |
-| 1 | Aircraft: ADS-B on 1090 MHz | Built, **not yet tried with a radio** |
+| 1 | [Aircraft](../DECODERS.md): ADS-B on 1090 MHz | Built, **not yet tried with a radio** |
 | 2 | Ships: AIS on 161.975 and 162.025 MHz | Planned, a pull request of its own |
 | 3 | Wireless sensors, such as weather stations | Planned. The owner is asked first which kinds may be read, because some, such as tire sensors, can identify a person's car |
 

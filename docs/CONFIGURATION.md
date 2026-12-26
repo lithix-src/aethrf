@@ -121,7 +121,7 @@ when something is removed. Its space is used again.
 ## Profiles
 
 A profile is a recipe for one observation. The web page calls it a recipe. This version has
-two classes: `spectrum_sweep` and `broadcast_audio`.
+three classes: `spectrum_sweep`, `broadcast_audio` and `aviation_adsb`.
 The names `finder`, `reception-check` and `find-…` belong to the built-in recipes of the
 [finder](FINDER.md), which need no configuration.
 
@@ -170,6 +170,29 @@ profiles:
 
 One such profile is enough: whoever may use it can tune it to any station in these bands.
 Without one, the page offers to add it.
+
+### Aircraft messages
+
+Not needed to [read aircraft](DECODERS.md): the finder has a recipe for it. Add one for another
+length or other gains, or to read on a schedule from this file.
+
+```yaml
+  - id: planes
+    title: Aircraft messages
+    class: aviation_adsb
+    aviation_adsb:
+      seconds: 60
+      lna_gain_db: 40
+      vga_gain_db: 40
+```
+
+| Setting | Default | Limits |
+| --- | --- | --- |
+| `seconds` | `30` | 5 to 300. A live session does not use it |
+| `max_duration` | `seconds` plus 30 s | At least `seconds` plus 10 s |
+| gains, `amp_enabled`, `bias_tee_enabled` | as for a sweep | As for a sweep |
+
+There is no frequency to set. It is always 1090 MHz.
 
 ### Custom recipes
 

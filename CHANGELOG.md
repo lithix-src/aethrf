@@ -5,6 +5,25 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
 
 ## [Unreleased]
 
+### Added
+
+- **Read aircraft**: which aircraft are near, how high, how fast and where, from the messages they
+  broadcast on 1090 MHz. Once, live or on a schedule, on the page, over the API
+  (`GET /v1/observations/{id}/aircraft`) and through the agents' tools. Tested with made-up
+  signals, and not yet with a radio. See [Read messages](docs/DECODERS.md).
+- The profile class `aviation_adsb`, and the recipe `find-aircraft-messages`, which needs no
+  configuration.
+- Records can be filtered by what was read in them: `holds=aircraft`.
+
+### Upgrading
+
+- The journal gets a new format at the first start, and older versions cannot open it any more.
+  Run `task station:backup` first.
+- Lists of allowed values grew: `aircraft` in `holds`, `data_only` in `playback.reason`, `decoded`
+  in a signal's `basis`, and `messages` in the `output` of a type. A program that expects only
+  the old ones needs a change.
+- A login that may use `finder` may also read aircraft.
+
 ## [0.1.0-beta.2]
 
 Listening works with a HackRF One, as the owner of one reported. The finder, the reception check
