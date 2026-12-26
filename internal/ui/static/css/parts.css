@@ -64,6 +64,7 @@ td:last-child, th:last-child { text-align: right; }
 tr.go { cursor: pointer; }
 tr.go:hover td { background: #141e24; }
 .scroll { overflow-x: auto; margin-inline: -10px; }
+.scroll > .wide { min-width: 640px; }
 td a { color: var(--ink); font-weight: 600; text-decoration: none; }
 
 .list { list-style: none; margin: 0; padding: 0; }

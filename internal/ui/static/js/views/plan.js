@@ -1,6 +1,6 @@
 // Plans one scan. Everything here only reads, until "Start scan" is pressed.
 import { h, icon, region, ticking } from '../lib/dom.js';
-import { channel, describe } from '../lib/bands.js';
+import { channel, describe, known } from '../lib/bands.js';
 import { bytes, countdown, extent, hertz, megahertz, plural, span, stored, when } from '../lib/format.js';
 import { get } from '../lib/api.js';
 import { intention } from '../lib/scan.js';
@@ -14,7 +14,7 @@ const width = (p) => p.spectrum_sweep.stop_hz - p.spectrum_sweep.start_hz;
 
 export async function render({ query }) {
   const hz = Number(query.get('hz')) || 0;
-  const recipes = state.profiles.filter((p) => p.spectrum_sweep || p.broadcast_audio);
+  const recipes = state.profiles.filter(known);
   // A listening recipe takes the station that was asked for, if it is a public broadcast.
   const tuned = (p) => (p?.broadcast_audio && channel(hz)) || 0;
   const shown = (p) => (tuned(p) ? hertz(tuned(p)) : extent(p));
@@ -42,7 +42,7 @@ export async function render({ query }) {
 
   const picks = h('div', { class: 'picks', role: 'radiogroup', 'aria-label': 'Recipe' }, recipes.map((p) => h('label', { class: 'pick' }, h('strong', {}, p.title || p.id),
     h('input', { type: 'radio', name: 'recipe', checked: p === chosen, onchange: () => choose(p) }), h('span', {}, describe(p)),
-    h('span', { class: 'mono' }, p.spectrum_sweep ? `${extent(p)} · ${hertz(p.spectrum_sweep.bin_width_hz)} bins` : `Sound · ${shown(p)}`),
+    h('span', { class: 'mono' }, p.spectrum_sweep ? `${extent(p)} · ${hertz(p.spectrum_sweep.bin_width_hz)} bins` : `${p.aviation_adsb ? 'Messages' : 'Sound'} · ${shown(p)}`),
     hz > 0 && holds(p, hz) && h('span', { class: 'small' }, `Covers ${megahertz(hz)} MHz`))));
 
   const review = region({}, () => [chosen?.id, estimate, wait, why(), nextDuty(), running()?.id, waiting().length, Boolean(busy()), step?.phase === 'unsure'], () => {
@@ -51,9 +51,9 @@ export async function render({ query }) {
     const conflict = running() ? ['The receiver is busy now', wait === '0' ? 'This scan would be declined. Allow it to wait.' : `It is running ${title(running().profile_id)}. This scan waits its turn.`, 'warn']
       : late ? ['A standing duty would wait', `Duty ${estimate.next_duty.duty_id} would start about ${span(late)} late. It is not skipped.`, 'warn'] : ['No schedule conflict expected', 'The station checks again when you start.', 'good'];
     return [h('header', {}, h('h2', {}, 'Review before starting')), chosen && facts([
-      ['Requested by', state.me.kind === 'owner' ? 'Owner' : state.me.name || state.me.agent_id], ['Recipe', chosen.title || chosen.id], [chosen.broadcast_audio ? 'Station' : 'Range', shown(chosen)],
-      ['Work limit', `${chosen.broadcast_audio ? `${plural(chosen.broadcast_audio.seconds, 'second')} of sound` : plural(chosen.spectrum_sweep.sweeps, 'sweep')} · ${span(chosen.max_duration_seconds * 1000)} at most`],
-      estimate && ['Expected time', `about ${span(estimate.duration_ms)}`], estimate && ['Storage', `about ${bytes(stored(estimate.spectrum_bytes) + (estimate.audio_bytes || 0))}`],
+      ['Requested by', state.me.kind === 'owner' ? 'Owner' : state.me.name || state.me.agent_id], ['Recipe', chosen.title || chosen.id], [chosen.broadcast_audio ? 'Station' : chosen.aviation_adsb ? 'Frequency' : 'Range', shown(chosen)],
+      ['Work limit', `${chosen.broadcast_audio ? `${plural(chosen.broadcast_audio.seconds, 'second')} of sound` : chosen.aviation_adsb ? plural(chosen.aviation_adsb.seconds, 'second') : plural(chosen.spectrum_sweep.sweeps, 'sweep')} · ${span(chosen.max_duration_seconds * 1000)} at most`],
+      estimate && ['Expected time', `about ${span(estimate.duration_ms)}`], estimate && ['Storage', `about ${bytes(stored(estimate.spectrum_bytes || 0) + (estimate.audio_bytes || 0))}`],
       duty && ['Next scheduled sweep', h('span', {}, when(duty.next_due_at, true), ' · in ', ticking(() => countdown(Date.parse(duty.next_due_at) - now())))],
     ]), h('hr'), why() ? note('Cannot start now', why(), 'warn', 'lock') : note(conflict[0], conflict[1], conflict[2], conflict[2] === 'good' ? 'check' : 'warn'), h('hr'),
     h('div', { class: 'actions' }, button('Start scan', start, { tone: 'primary', mark: 'play', disabled: Boolean(why()) || Boolean(busy()) }), link(hz ? `#/history?hz=${hz}` : '#/station', 'Cancel')),

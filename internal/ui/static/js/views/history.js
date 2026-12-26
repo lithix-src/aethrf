@@ -19,7 +19,7 @@ const MOST = 2100; // A week at the usual 5 minutes.
 
 export async function render({ query }) {
   const at = {
-    recipe: profile(query.get('recipe')) || profile(activeDuties()[0]?.profile_id) || sweeps()[0],
+    recipe: profile(query.get('recipe')) || activeDuties().map((d) => profile(d.profile_id)).find((p) => p?.spectrum_sweep) || sweeps()[0],
     hz: Number(query.get('hz')) || 0, span: spans[query.get('span')] ? query.get('span') : '24h', end: Date.parse(query.get('end')) || 0,
   };
   let data;

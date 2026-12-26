@@ -180,7 +180,7 @@ func describeMessages(o journal.Observation, took time.Duration, say func(string
 		say("No aircraft was heard. That does not mean that none was near.")
 	}
 	if d.Count > 0 && d.HeardOnce > 0 {
-		say("%d more were heard only once and are not listed.", d.HeardOnce)
+		say("Not listed, because they were heard only once: %d.", d.HeardOnce)
 	}
 	if o.Dropouts != nil && *o.Dropouts > 0 {
 		say("Samples were lost %d times, so some messages were missed.", *o.Dropouts)

@@ -69,7 +69,7 @@ function list(found, again) {
 
 function one(entry, found, again) {
   let e = entry;
-  const { recipe } = e;
+  const { recipe, decoder } = e;
   let here = true;
   let silent = false;
   // After a scan only what it changes is drawn again, so that its result stays on the screen.
@@ -86,16 +86,18 @@ function one(entry, found, again) {
     if (silent) live.update();
     else await listenTo(strongestOf(e));
   }, { tone: 'primary', mark: 'sound', before: () => { silent = false; speaker.on(); } });
-  const reception = region({ class: 'stack' }, () => e.reception, () => receptionFacts(e));
+  const read = decoder && scanning(decoder, `Read aircraft for ${decoder.aviation_adsb.seconds} s`, look, { tone: 'primary' });
+  const readLive = decoder && region({ class: 'stack' }, () => blockedLive(decoder), () => [h('div', {}, goLive(decoder, 'Read aircraft live', '')), blockedLive(decoder) && h('p', { class: 'soft small' }, blockedLive(decoder))]);
+  const reception = region({ class: 'stack', 'data-testid': 'reception' }, () => e.reception, () => receptionFacts(e));
   const live = region({ class: 'stack' }, () => [strongestOf(e), silent, blockedLive(recipe), blockedListening(), trouble(), state.profiles.length], () => [
     strongestOf(e) > 0 && [h('div', { class: 'actions' }, listenButton(strongestOf(e))), listenNote()],
     e.view === 'player' && !strongestOf(e) && [!blockedListening() && seek, listenNote(),
       silent && h('p', { role: 'status', 'data-testid': 'nothing-to-play' }, 'No station stood out, so there is nothing to play. A better place for the antenna may help.')],
     e.view !== 'player' && (blockedLive(recipe) || trouble()) && h('p', { class: 'soft small' }, blockedLive(recipe) || trouble()),
-    h('div', {}, goLive(recipe, 'Go live', e.view === 'player' ? '' : 'primary'))]);
+    h('div', {}, goLive(recipe, 'Go live', e.view === 'player' || decoder ? '' : 'primary'))]);
   const technical = e.signal_type && guideTo(e.signal_type).technical;
   const { gains } = recipe.spectrum_sweep;
-  const mine = activeDuties().filter((d) => d.profile_id === recipe.id);
+  const regular = (p) => schedule(p, activeDuties().filter((d) => d.profile_id === p.id), again);
   return {
     el: h('div', {}, page(`Find / ${found.groups.find((g) => g.id === e.group)?.title || ''}`, e.title, link('#/find', 'All kinds'), link(`#/records?find=${e.id}`, 'Past records', '', 'records')),
       h('div', { class: 'split' }, h('div', { class: 'stack' },
@@ -103,15 +105,18 @@ function one(entry, found, again) {
           h('p', {}, h('strong', {}, 'What it looks like. '), e.look), h('p', {}, h('strong', {}, 'When. '), e.when), h('p', {}, h('strong', {}, 'What it takes. '), e.needs), h('p', {}, h('strong', {}, 'What you get. '), e.output),
           e.view !== 'player' && h('p', { 'data-testid': 'silent' }, h('strong', {}, 'Can I hear it? '), soundOf(e.signal_type))),
         technical && h('details', { class: 'small' }, h('summary', {}, 'Technical details'), h('p', { class: 'soft' }, technical))),
-        e.view === 'messages' && note('Reading these messages is not available yet', 'You can see when something is sent, and how strongly.', '', 'info'),
-        card({}, h('h2', {}, 'Look for it now'), h('p', { class: 'soft' }, 'These buttons use the receiver. Go live runs until you stop it, and is best for signals that come and go. One scan takes a few seconds.'),
+        e.view === 'messages' && !decoder && note('Reading these messages is not available yet', 'You can see when something is sent, and how strongly.', '', 'info'),
+        read && card({}, h('h2', {}, 'Read the messages'), h('p', { class: 'soft' }, 'Shows which aircraft are near, and what they say about themselves. These buttons use the receiver. Live runs until you stop it.'),
+          h('div', { class: 'actions starts' }, read, readLive)),
+        card({}, h('h2', {}, decoder ? 'Look at the signal' : 'Look for it now'), h('p', { class: 'soft' }, 'These buttons use the receiver. Go live runs until you stop it, and is best for signals that come and go. One scan takes a few seconds.'),
           h('div', { class: 'actions starts' }, live, scan)),
-        can('manage') && !blockedScan(recipe) && card({}, h('h2', {}, 'Watch it regularly'), h('p', { class: 'soft' }, 'The station then scans it by itself, and tells you what changes.'), schedule(recipe, mine, again))),
+        can('manage') && !blockedScan(recipe) && card({}, h('h2', {}, 'Watch it regularly'), h('p', { class: 'soft' }, 'The station then scans it by itself, and tells you what changes.'), regular(recipe)),
+        can('manage') && decoder && !blockedScan(decoder) && card({}, h('h2', {}, 'Read the messages regularly'), h('p', { class: 'soft' }, 'The station then notes by itself which aircraft are near.'), regular(decoder))),
       h('div', { class: 'stack' }, card({}, h('h2', {}, 'Received here'), reception),
         card({}, h('h2', {}, 'With your antenna'), facts([[found.antenna.name, fits[e.antenna], e.antenna === 'fits' ? 'good' : 'warn'], ['How easy', eases[e.ease]]])),
         card({}, h('details', {}, h('summary', {}, 'Hardware Truth'), facts([['Scans', extent(recipe)], ['Bin width', hertz(recipe.spectrum_sweep.bin_width_hz)], ['Sweeps in one scan', recipe.spectrum_sweep.sweeps],
           ['Gain', `LNA ${gains.lna_gain_db} dB, VGA ${gains.vga_gain_db} dB`], ['Front-end amp', gains.amp_enabled ? 'on' : 'off'], ['Antenna power', gains.bias_tee_enabled ? 'on, 3.3 V' : 'off'], ['Recipe ID', h('span', { class: 'mono' }, recipe.id)]])))))),
-    update: () => [scan, seek, live].forEach((r) => r.update()),
+    update: () => [scan, seek, live, read, readLive].forEach((r) => r?.update()),
     close: () => { here = false; },
   };
 }

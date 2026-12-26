@@ -3,6 +3,7 @@
 import { h } from '../lib/dom.js';
 import { channel, outputOf, soundOf, typeTitle } from '../lib/bands.js';
 import { db, megahertz } from '../lib/format.js';
+import { aircraftNote, aircraftTable } from './aircraft.js';
 import { badge, button, card, note } from './fields.js';
 import { listenButton, listenNote, listenNow } from './golive.js';
 import { player } from './player.js';
@@ -29,10 +30,11 @@ function signals(o) {
   return h('details', { open: true, 'data-testid': 'signal-list' }, h('summary', {}, `Signals in it: ${list.length}`), h('div', { class: 'scroll' }, h('table', {}, body)), all);
 }
 
-export function contents(o) {
+export function contents(o, aircraft) {
   const types = [...new Set((o.signals || []).map((s) => s.type))];
-  return card({ 'data-testid': 'contents' }, h('header', {}, h('h2', {}, 'What this is'), h('div', { class: 'actions tags' }, o.holds.includes('audio') && badge('good', 'Sound'), o.holds.includes('spectrum') && badge('data', 'Signal strength'), types.slice(0, 3).map((t) => badge('', typeTitle(t))))),
+  return card({ 'data-testid': 'contents' }, h('header', {}, h('h2', {}, 'What this is'), h('div', { class: 'actions tags' }, aircraft && badge('good', 'Aircraft'), o.holds.includes('audio') && badge('good', 'Sound'), o.holds.includes('spectrum') && badge('data', 'Signal strength'), types.slice(0, 3).map((t) => badge('', typeTitle(t))))),
     h('p', { 'data-testid': 'description' }, o.description),
+    aircraft && [aircraftTable(aircraft), aircraftNote()],
     (o.recordings || []).map(player),
     !o.playback.available && note('No sound in this record', o.playback.detail), offer(o), signals(o));
 }
