@@ -121,11 +121,12 @@ BandPlan:
       items:
         type: object
         additionalProperties: false
-        required: [type, title, output, look, next, technical]
+        required: [type, title, output, sound, look, next, technical]
         properties:
           type: { $ref: "#/SignalType" }
           title: { type: string }
           output: { type: string, enum: [audio, levels_only, decoder_planned], description: What this version can show of it }
+          sound: { type: string, description: "Whether the station can play it, and if not, why" }
           look: { type: string, description: How it looks in a spectrum }
           next: { type: string, description: What to do with it }
           technical: { type: string, description: For those who want the details }
