@@ -1,0 +1,71 @@
+# Schemas: connections from the station to other programs. Entry point: ../openapi.yaml
+Connection:
+  type: object
+  additionalProperties: false
+  required: [name, type, url, model, level, has_key, allow_public, timeout_seconds]
+  properties:
+    name: { $ref: "./common.yaml#/Slug" }
+    type: { type: string, enum: [openai_compatible] }
+    url: { type: string, description: "Where it is, such as http://192.168.1.20:11434/v1" }
+    model: { type: string }
+    level: { type: string, enum: [read], description: What the model may do. It cannot use the receiver }
+    has_key: { type: boolean, description: Whether a key is configured and present. The key itself is never shown }
+    allow_public: { type: boolean, description: Whether it may be outside of this computer and private networks }
+    timeout_seconds: { type: integer, minimum: 1, description: The longest that one answer may take }
+    test: { $ref: "#/ConnectionTest" }
+
+ConnectionTest:
+  type: object
+  additionalProperties: false
+  required: [state, started_at, summary, checks]
+  description: The last test since the station started. Absent if there was none. It says nothing about how good answers are
+  properties:
+    state:
+      type: string
+      enum: [testing, ready, limited, failed]
+      description: "limited: it answers, but cannot look things up or reads only little text at once"
+    started_at: { type: string, format: date-time }
+    finished_at: { type: string, format: date-time }
+    summary: { type: string, minLength: 1 }
+    available_models:
+      type: array
+      maxItems: 20
+      description: What the server offers instead, if it does not have the model. Names from that server
+      items: { type: string }
+    checks:
+      type: array
+      minItems: 5
+      maxItems: 5
+      description: In the order in which they run
+      items:
+        type: object
+        additionalProperties: false
+        required: [id, title, state]
+        properties:
+          id: { type: string, enum: [server, model, answer, tools, context] }
+          title: { type: string }
+          state: { type: string, enum: [waiting, passed, failed, unknown, skipped] }
+          reason:
+            type: string
+            enum:
+              - no_such_host
+              - refused
+              - no_answer
+              - public_address
+              - not_encrypted
+              - bad_certificate
+              - key_missing
+              - key_refused
+              - not_an_api
+              - server_error
+              - model_missing
+              - no_text
+              - tools_refused
+              - no_tool_call
+              - bad_arguments
+              - ignored_result
+              - small_context
+              - not_reported
+              - interrupted
+          detail: { type: string }
+          advice: { type: string, description: What to do about it }

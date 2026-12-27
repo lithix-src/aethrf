@@ -71,6 +71,20 @@ func TestReadAPICannotReachTheReceiver(t *testing.T) {
 	}
 }
 
+// Evidence leaves only for the address that the owner configured, so one package has the way out.
+func TestOnlyModelsConnectsToTheOutside(t *testing.T) {
+	out := regexp.MustCompile(`http\.(Client|Transport|Get|Post|PostForm|Head|DefaultClient|DefaultTransport)\b|\bnet\.(Dial|Dialer|DialTimeout|DefaultResolver|Lookup\w+)\b|tls\.Dial`)
+	for _, f := range files(t) {
+		if !strings.HasPrefix(f, "internal/") || !strings.HasSuffix(f, ".go") || strings.HasSuffix(f, "_test.go") ||
+			strings.HasPrefix(f, "internal/models/") || strings.HasPrefix(f, "internal/testkit/") {
+			continue
+		}
+		if m := out.FindString(read(t, f)); m != "" {
+			t.Errorf("%s uses %s", f, m)
+		}
+	}
+}
+
 // Tools go through the API, so that they cannot get around its checks.
 func TestMCPReachesTheStationOnlyThroughTheAPI(t *testing.T) {
 	for _, dep := range run(t, "go", "list", "-deps", "./internal/mcp") {

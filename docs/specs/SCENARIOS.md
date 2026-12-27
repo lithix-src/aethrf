@@ -22,6 +22,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | U. The map | WP10 | all of it; the traffic is scripted |
 | V. Highlights and reviews | WP11 | all of it; the radio is scripted |
 | W. Looking things up | WP11 | all of it; the radio is scripted |
+| X. A model of your own | WP11 | all of it; the model is scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
@@ -283,3 +284,17 @@ station works.
 - every frequency has an answer that says how much is known, also outside of the band table and the receiver's range;
 - the steps from the antenna to a record come with the numbers of the running program;
 - a model gets all of it with `observe`, and none of it uses the receiver.
+
+## X. A model of your own
+
+**Given** an owner who runs a model on their computer or network, or none.
+**When** they configure a connection to it, look at it, or test it.
+**Then**
+- without one everything else works as before, and nothing looks broken;
+- the test finds the first problem, names it and says what to do: not there, no key, another model, no tools, or
+  too little text at once;
+- the station connects only to the configured address, not where that one sends it, and to one on the internet
+  only if the owner allowed it, and then encrypted;
+- the key is in no answer and not in the log, and the test sends nothing that the station recorded;
+- a model that hangs delays no observation;
+- only owners and logins with `audit` see connections, only owners and those with `manage` test them, and no agent does.

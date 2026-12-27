@@ -1,0 +1,47 @@
+# Operations: connections from the station to a model that the owner configured. Entry
+# point: ../openapi.yaml
+admin_connections:
+  get:
+    operationId: listConnections
+    summary: Connections from the station to other programs
+    description: >-
+      Those of the configuration file and the environment. None is the normal state. A key is never shown, only whether
+      there is one.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: audit
+    x-aetherrf-package: WP11
+    responses:
+      "200":
+        description: Every connection
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [connections]
+              properties:
+                connections: { type: array, items: { $ref: "../schemas/connections.yaml#/Connection" } }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_connections_connection_name_test:
+  parameters:
+    - { name: connection_name, in: path, required: true, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+  post:
+    operationId: testConnection
+    summary: Find out whether a model can be reached and used
+    description: >-
+      Starts a test and answers at once. Read the connections to follow it. While one runs, this returns that one. The
+      test sends made-up text and nothing that the station recorded, and never uses the receiver.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
+    x-aetherrf-package: WP11
+    responses:
+      "202":
+        description: The test is running
+        content:
+          application/json:
+            schema: { $ref: "../schemas/connections.yaml#/Connection" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
