@@ -20,6 +20,8 @@ export const ranks = {
   needs_more: ['Needs more', 'Another antenna, or an amplifier and a view of the sky.'],
 };
 
+const builds = { telescopic: 'Telescopic, can be pulled out', coiled: 'Short and coiled, of fixed length', other: 'Another kind' };
+
 export const span = (e) => `${hertz(e.from_hz)} – ${hertz(e.to_hz)}`;
 export const heard = (e) => badge(...states[e.reception.state]);
 export const blockedScan = (recipe) => blocked() || (!mayUse(recipe) ? 'This login may not use the finder. The owner can allow it.' : '');
@@ -61,31 +63,34 @@ export function checkCard(found, recipe, again) {
 
 function change(antenna, again) {
   const field = (label, value, props) => {
-    const input = h('input', { value, required: true, ...props });
+    const input = h('input', { value: value || '', required: true, ...props });
     return [input, h('label', { class: 'field' }, h('span', {}, label), input)];
   };
-  const number = { type: 'number', min: 0.1, max: 10000, step: 'any' };
+  const number = { type: 'number', min: 0.1, max: 10000, step: 'any', required: false };
   const [name, nameField] = field('Name', antenna.name, { type: 'text', maxlength: 100 });
   const [from, fromField] = field('From, MHz', antenna.from_hz / 1e6, number);
   const [to, toField] = field('To, MHz', antenna.to_hz / 1e6, number);
+  // Another kind is another antenna, so what was said about the old one goes.
+  const kind = h('select', { onchange: () => { if (antenna.kind) [name, from, to].forEach((i) => { i.value = ''; }); } }, !antenna.kind && h('option', { value: '' }, 'Not said'), Object.entries(builds).map(([id, text]) => h('option', { value: id, selected: id === antenna.kind }, text)));
   const problem = h('div', {});
   const save = async (event) => {
     event.preventDefault();
     try {
-      await replace('/v1/admin/antenna', { name: name.value.trim(), from_hz: Math.round(from.value * 1e6), to_hz: Math.round(to.value * 1e6) });
+      await replace('/v1/admin/antenna', { name: name.value.trim(), ...(kind.value && { kind: kind.value }), ...(from.value && { from_hz: Math.round(from.value * 1e6) }), ...(to.value && { to_hz: Math.round(to.value * 1e6) }) });
       box.close();
       again();
     } catch (err) { swap(problem, alarm(err.message)); }
   };
   const box = h('dialog', { 'aria-label': 'Which antenna is connected?', onclose: () => box.remove() }, h('form', { onsubmit: save }, h('h2', {}, 'Which antenna is connected?'),
-    h('p', { class: 'soft' }, 'Its maker says which range it is made for. After a change, everything counts as not checked, because the earlier results came from another antenna.'),
-    nameField, h('div', { class: 'inline' }, fromField, toField), problem, h('div', { class: 'actions' }, button('Cancel', () => box.close()), h('button', { class: 'button primary' }, 'Save'))));
+    h('p', { class: 'soft' }, 'With another name, everything counts as not checked, because the earlier results came from another antenna. Keep the name to describe the same one better.'),
+    h('label', { class: 'field' }, h('span', {}, 'Kind'), kind), nameField, h('div', { class: 'inline' }, fromField, toField),
+    h('p', { class: 'soft small' }, 'The range is what its maker made it for. If you do not know it, leave both empty and do not guess: the length of a coiled antenna does not tell it.'), problem, h('div', { class: 'actions' }, button('Cancel', () => box.close()), h('button', { class: 'button primary' }, 'Save'))));
   document.body.append(box);
   box.showModal();
 }
 
 export const antennaCard = (antenna, again) => card({ 'data-testid': 'antenna' }, h('header', {}, h('h2', {}, 'Antenna'), (isOwner() || can('manage')) && button('Change', () => change(antenna, again), { mark: 'settings' })),
-  facts([['Connected', antenna.name], ['Made for', `${hertz(antenna.from_hz)} – ${hertz(antenna.to_hz)}`]]),
+  facts([['Connected', antenna.name], antenna.kind && ['Kind', builds[antenna.kind]], ['Made for', antenna.to_hz ? span(antenna) : 'Not known']]),
   h('p', { class: 'dim small' }, antenna.assumed ? 'Assumed, because most HackRFs come with it. A HackRF cannot recognize its antenna, so say so if yours is another one.' : 'As you said. A HackRF cannot recognize its antenna.'));
 
 export const receptionFacts = (e) => [h('p', {}, heard(e)), h('p', { class: 'soft' }, e.reception.detail), facts([

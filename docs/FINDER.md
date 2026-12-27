@@ -54,8 +54,21 @@ Read the result with care:
 The station assumes the ANT500, the telescopic antenna that most HackRFs come with. Its
 maker made it for [75 MHz to 1 GHz](https://greatscottgadgets.com/ant500/). Stronger signals outside of that
 range can still arrive. Under **Antenna**, press **Change** if yours is another one. **A HackRF
-cannot recognize its antenna**, so the station never claims to have found one out. After a
-change, everything counts as not checked.
+cannot recognize its antenna**, so the station never claims to have found one out.
+
+| Kind | It is | The finder then says |
+| --- | --- | --- |
+| Telescopic | A rod that can be pulled out, such as the ANT500 | How far to pull it out: about a quarter of the wavelength |
+| Short and coiled | A short one of fixed length with a coil in it, also called helical, base-loaded or rubber duck | That there is nothing to adjust, and that it is best near one frequency |
+| Another kind | Anything else, such as a discone | Only whether it is made for the range |
+
+**You do not know which range it is made for?** Leave the range empty. Its maker may have printed
+it on the antenna or its base. Do not work it out from the length: the coil makes an antenna act longer
+than it is. The finder then says “not known” for every kind of signal, and sorts by how easy each
+is to receive. The [reception check](#check-what-you-can-receive) shows what the antenna really picks up.
+
+With another name, everything counts as not checked. With the same name you describe the same
+antenna better, for example once you found its marking, and what it received stays.
 
 Antenna power (bias-tee) is off in everything the finder does. An antenna or amplifier that
 needs it takes a separate, confirmed choice in [RF engineer mode](UI.md#rf-engineer-mode).
@@ -177,6 +190,15 @@ Needs `manage`. Ask the person who can see it. Never guess it from what was rece
 ```sh
 curl -s -X PUT -H "Authorization: Bearer $MANAGER_SECRET" "$AETHERRF/v1/admin/antenna" \
   -d '{"name":"Discone on the roof","from_hz":25000000,"to_hz":1300000000}'
+```
+
+If the person does not know the range, leave it out, and say the `kind` if they can: `telescopic`,
+`coiled` or `other`. Then `antenna` of every entry is `unknown`. `antenna_advice` says what that means.
+
+<!-- sample, prints "coiled" -->
+```sh
+curl -s -X PUT -H "Authorization: Bearer $MANAGER_SECRET" "$AETHERRF/v1/admin/antenna" \
+  -d '{"name":"Short coiled antenna","kind":"coiled"}'
 ```
 
 ### Add a kind of your own

@@ -217,7 +217,7 @@ station can read also has a `decoder`. [The finder](../FINDER.md) shows how to u
 | `not_checked` | Nobody looked at the whole range |
 
 The recipes are not in `GET /v1/profiles`. Jobs and duties name them like any other. The
-station cannot recognize an antenna: `assumed` is true until someone names it.
+station cannot recognize an antenna: `assumed` is true until someone names it. Without `from_hz` and `to_hz` its range is not known.
 
 ## Estimates
 
@@ -267,7 +267,7 @@ a cursor point at a different event.
 | `receiver.expected_changed` | A HackRF was accepted as the station's own | `expected_serial`, `previous_serial` if there was one |
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
 | `device.registered`, `device.removed` | An owner registered or removed a remote | `device_id`, and `name` when registered |
-| `antenna.changed` | Someone named the antenna | `name`, `from_hz`, `to_hz` |
+| `antenna.changed` | Someone named or described the antenna | `name`, and `kind`, `from_hz`, `to_hz` if known |
 | `retention.pruned` | Retention removed records | counts per kind |
 
 A successful commissioned job has no event of its own: `observation.recorded` names it.

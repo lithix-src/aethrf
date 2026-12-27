@@ -13,7 +13,7 @@ import { kinds } from '../parts/messages.js';
 import { schedule } from './recipes.js';
 
 const chosen = { q: '', group: '' }; // Kept while someone looks at one kind and comes back.
-const fits = { fits: 'Made for this range', partly: 'Made for part of this range', outside: 'Not made for this range' };
+const fits = { fits: 'Made for this range', partly: 'Made for part of this range', outside: 'Not made for this range', unknown: 'Not known if made for this range' };
 
 export async function render(params) {
   const found = await get('/v1/finder');
@@ -116,7 +116,7 @@ function one(entry, found, again) {
         can('manage') && !blockedScan(recipe) && card({}, h('h2', {}, 'Watch it regularly'), h('p', { class: 'soft' }, 'The station then scans it by itself, and tells you what changes.'), regular(recipe)),
         can('manage') && decoder && !blockedScan(decoder) && card({}, h('h2', {}, 'Read the messages regularly'), h('p', { class: 'soft' }, `The station then notes by itself which ${readers(decoder)} are near.`), regular(decoder))),
       h('div', { class: 'stack' }, card({}, h('h2', {}, 'Received here'), reception),
-        card({}, h('h2', {}, 'With your antenna'), facts([[found.antenna.name, fits[e.antenna], e.antenna === 'fits' ? 'good' : 'warn'], ['How easy', eases[e.ease]]])),
+        card({ 'data-testid': 'with-antenna' }, h('h2', {}, 'With your antenna'), facts([[found.antenna.name, fits[e.antenna], e.antenna === 'fits' ? 'good' : 'warn'], ['How easy', eases[e.ease]]]), h('p', { class: 'soft' }, e.antenna_advice)),
         card({}, h('details', {}, h('summary', {}, 'Hardware Truth'), facts([['Scans', extent(recipe)], ['Bin width', hertz(recipe.spectrum_sweep.bin_width_hz)], ['Sweeps in one scan', recipe.spectrum_sweep.sweeps],
           ['Gain', `LNA ${gains.lna_gain_db} dB, VGA ${gains.vga_gain_db} dB`], ['Front-end amp', gains.amp_enabled ? 'on' : 'off'], ['Antenna power', gains.bias_tee_enabled ? 'on, 3.3 V' : 'off'], ['Recipe ID', h('span', { class: 'mono' }, recipe.id)]])))))),
     update: () => [scan, seek, live, read, readLive].forEach((r) => r?.update()),

@@ -82,10 +82,12 @@ test('a login without the finder sees it and cannot start it', async ({ page, st
 });
 
 test('an antenna of fixed length, of which nobody knows the range', async ({ page, station }) => {
-  await open(page, station, 'find/ship-positions');
+  await open(page, station, 'find');
   const mine = page.getByTestId('with-antenna');
+  await page.getByLabel('Search').fill('AIS');
+  await entry(page, 'ship-positions').getByRole('link').first().click();
   await expect(mine).toContainText('about 45 cm');
-  await page.goto('#/find');
+  await page.getByRole('link', { name: 'All kinds' }).click();
   const card = page.getByTestId('antenna');
   await card.getByRole('button', { name: 'Change' }).click();
   const box = page.getByRole('dialog');

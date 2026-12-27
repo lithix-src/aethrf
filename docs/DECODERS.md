@@ -55,6 +55,7 @@ It does not mean that nothing flies there. In this order:
 1. Put the antenna at a window or outside. Aircraft are heard only in a straight line of sight,
    and walls take most of the signal.
 2. Push a telescopic antenna together completely. At 1090 MHz a shorter one fits better.
+   One of [fixed length](FINDER.md#say-which-antenna-you-have) has nothing to adjust.
 3. Look at **Lost samples** in the record. If samples were lost, the computer or the USB
    connection is too slow, and messages were missed.
 4. Try other gains. The recipe's 40 dB and 40 dB are a starting point that nobody has measured
