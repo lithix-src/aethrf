@@ -297,8 +297,13 @@ station works.
 - the station connects only to the configured address, not where that one sends it, and to one on the internet
   only if the owner allowed it, and then encrypted;
 - the key is in no answer and not in the log, and the test sends nothing that the station recorded;
+- the server is asked for its models only on request, and someone picks one, which survives a restart;
+- each model comes with memory, context and what it can do, in the server's words. What it did not say is absent,
+  and memory in use is known only while the model is loaded;
+- a model that the server passes on to the internet is refused unless the owner allowed that;
 - a model that hangs delays no observation;
-- only owners and logins with `audit` see connections, only owners and those with `manage` test them, and no agent does.
+- only owners and logins with `audit` see connections, only owners and those with `manage` choose and
+  test them, and no agent does.
 
 ## Y. Connecting an agent from the page
 

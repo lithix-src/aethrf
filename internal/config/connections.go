@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"net/url"
 	"strings"
 	"time"
@@ -27,9 +28,10 @@ func (s Secret) MarshalText() ([]byte, error) { return []byte("…"), nil }
 
 // Connection leads from the station to a program that the owner chose.
 type Connection struct {
-	Name  string
-	Type  string
-	URL   string
+	Name string
+	Type string
+	URL  string
+	// Model is empty if someone is to choose it from what the server offers.
 	Model string
 	// KeyEnv names the variable that holds the key, or is empty. Key is empty if that
 	// variable is not set, which only stops this connection and not the station.
@@ -45,7 +47,7 @@ type connection struct {
 	Name        string    `yaml:"name"`
 	Type        string    `yaml:"type"`
 	URL         string    `yaml:"url"`
-	Model       string    `yaml:"model"`
+	Model       *string   `yaml:"model"`
 	KeyEnv      string    `yaml:"key_env"`
 	Level       string    `yaml:"level"`
 	AllowPublic bool      `yaml:"allow_public"`
@@ -59,9 +61,12 @@ const (
 )
 
 // connections reads those of the file, and the one of the environment.
-func connections(in []connection, getenv func(string) string) []Connection {
+func connections(in []connection, getenv func(string) string) ([]Connection, error) {
 	if at := getenv("AETHERRF_MODEL_URL"); at != "" {
-		c := connection{Name: EnvironmentConnection, Type: OpenAICompatible, URL: at, Model: getenv("AETHERRF_MODEL_NAME")}
+		c := connection{Name: EnvironmentConnection, Type: OpenAICompatible, URL: at}
+		if name := getenv("AETHERRF_MODEL_NAME"); name != "" {
+			c.Model = &name
+		}
 		if getenv("AETHERRF_MODEL_KEY") != "" {
 			c.KeyEnv = "AETHERRF_MODEL_KEY"
 		}
@@ -70,8 +75,13 @@ func connections(in []connection, getenv func(string) string) []Connection {
 	var out []Connection
 	for _, c := range in {
 		one := Connection{
-			Name: c.Name, Type: c.Type, URL: strings.TrimRight(c.URL, "/"), Model: c.Model, KeyEnv: c.KeyEnv,
+			Name: c.Name, Type: c.Type, URL: strings.TrimRight(c.URL, "/"), KeyEnv: c.KeyEnv,
 			Level: c.Level, AllowPublic: c.AllowPublic, Timeout: time.Duration(or(c.Timeout, duration(defaultAnswer))),
+		}
+		if c.Model != nil {
+			if one.Model = *c.Model; strings.TrimSpace(one.Model) == "" || len(one.Model) > 200 {
+				return nil, fmt.Errorf("agent_connections %q: model is empty or too long. Leave the line out to choose one on the page", c.Name)
+			}
 		}
 		if one.Level == "" {
 			one.Level = "read"
@@ -81,7 +91,7 @@ func connections(in []connection, getenv func(string) string) []Connection {
 		}
 		out = append(out, one)
 	}
-	return out
+	return out, nil
 }
 
 func validateConnections(all []Connection, fail func(format string, args ...any)) {
@@ -104,9 +114,6 @@ func validateConnections(all []Connection, fail func(format string, args ...any)
 			fail("agent_connections %q: url must look like http://192.168.1.20:11434/v1", c.Name)
 		case u.User != nil || u.RawQuery != "" || u.Fragment != "":
 			fail("agent_connections %q: url must hold no login, ? or #. A key goes into the variable that key_env names", c.Name)
-		}
-		if strings.TrimSpace(c.Model) == "" || len(c.Model) > 200 {
-			fail("agent_connections %q: model is missing. It is the name that the server gives it (AETHERRF_MODEL_NAME for the one from the environment)", c.Name)
 		}
 		if c.Level != "read" {
 			fail("agent_connections %q: level %q must be read. A model cannot scan", c.Name, c.Level)

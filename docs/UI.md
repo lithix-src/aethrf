@@ -201,7 +201,8 @@ Work by an agent carries its agent and run in the bar, the queue and the record.
 ## Models
 
 The page is as complete without one. Settings, **Models** shows the [connections](MODELS.md) of the configuration, and
-**Test connection** finds out whether a model can be used and what to do if not. Opening the page tests nothing.
+**Show its models** lists what a server offers, with memory, context and what each one can do, to pick one.
+**Test connection** finds out whether a model can be used and what to do if not. Opening the page connects to nothing.
 
 ## Not there yet
 
