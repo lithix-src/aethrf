@@ -49,6 +49,7 @@ type file struct {
 		Interval     *duration `yaml:"interval"`
 		Audio        *duration `yaml:"audio"`
 		AudioBytes   *int64    `yaml:"audio_max_bytes"`
+		Discussions  *duration `yaml:"discussions"`
 	} `yaml:"retention"`
 	Live struct {
 		MaxSession *duration `yaml:"max_session"`
@@ -185,6 +186,7 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 			Events:       time.Duration(or(r.Events, duration(90*day))),
 			Interval:     time.Duration(or(r.Interval, hour)),
 			Audio:        time.Duration(or(r.Audio, duration(DefaultAudioAge))), AudioMaxBytes: or(r.AudioBytes, DefaultAudioBytes),
+			Discussions: time.Duration(or(r.Discussions, duration(DefaultDiscussions))),
 		},
 		Live: Live{
 			MaxSession: time.Duration(or(f.Live.MaxSession, hour)),

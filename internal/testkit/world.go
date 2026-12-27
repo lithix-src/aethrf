@@ -78,7 +78,7 @@ func NewWorld(t testing.TB) *World {
 		Retention: config.Retention{
 			Spectra: 30 * 24 * time.Hour, Observations: 365 * 24 * time.Hour,
 			Events: 90 * 24 * time.Hour, Interval: time.Hour,
-			Audio: 30 * 24 * time.Hour, AudioMaxBytes: config.DefaultAudioBytes,
+			Audio: 30 * 24 * time.Hour, AudioMaxBytes: config.DefaultAudioBytes, Discussions: 30 * 24 * time.Hour,
 		},
 		Live:     config.Live{MaxSession: time.Hour, Unattended: 20 * time.Second},
 		Profiles: []profile.Profile{FM("fm_baseline")},

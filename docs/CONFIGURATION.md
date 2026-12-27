@@ -134,6 +134,7 @@ What was measured until then is kept.
 | `retention.events` | `90d` | Events. A client that was away longer is told how many it missed |
 | `retention.audio` | `30d` | Recorded sound. The rest of its record stays |
 | `retention.audio_max_bytes` | `1_000_000_000` | The oldest sound, as soon as all of it together takes more bytes than this |
+| `retention.discussions` | `30d` | [Questions to a model](DISCUSS.md) and its answers, counted from the last question |
 | `retention.interval` | `1h` | How often this runs |
 
 Grants that have ended and idempotency keys go with the jobs they belong to.

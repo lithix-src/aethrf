@@ -72,12 +72,16 @@ type Retention struct {
 	// AudioMaxBytes of it, oldest first.
 	Audio         time.Duration
 	AudioMaxBytes int64
+	// Discussions with a model go this long after their last question.
+	Discussions time.Duration
 }
 
 // Defaults for recorded sound. An hour takes about 230 MB.
 const (
 	DefaultAudioAge   = 30 * 24 * time.Hour
 	DefaultAudioBytes = 1_000_000_000
+	// DefaultDiscussions is how long discussions are kept.
+	DefaultDiscussions = 30 * 24 * time.Hour
 	// MinAudioBytes is about 15 seconds.
 	MinAudioBytes = 1_000_000
 	MaxAudioBytes = 1_000_000_000_000
@@ -127,7 +131,7 @@ func (c Config) validate() error {
 	for _, d := range []struct {
 		name  string
 		value time.Duration
-	}{{"spectra", r.Spectra}, {"observations", r.Observations}, {"events", r.Events}, {"interval", r.Interval}, {"audio", r.Audio}} {
+	}{{"spectra", r.Spectra}, {"observations", r.Observations}, {"events", r.Events}, {"interval", r.Interval}, {"audio", r.Audio}, {"discussions", r.Discussions}} {
 		if d.value < time.Second {
 			fail("retention.%s must be at least 1s", d.name)
 		}

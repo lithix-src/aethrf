@@ -289,6 +289,11 @@ Retention:
       minimum: 1000000
       maximum: 1000000000000
       description: The oldest sound is removed above this. A request without it leaves it as it is
+    discussions_seconds:
+      type: integer
+      minimum: 1
+      maximum: 3153600000
+      description: Discussions with a model, since the last question. A request without it leaves it as it is
 
 Configuration:
   type: object

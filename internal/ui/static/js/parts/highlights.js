@@ -10,6 +10,12 @@ import { offers } from './changes.js';
 export const highlightsOf = (id) => get(`/v1/observations/${id}/highlights`);
 
 const DEPTH = 'aetherrf.depth';
+export const depth = () => (localStorage.getItem(DEPTH) === 'technical' ? 'technical' : 'plain');
+// depthChoice is one choice for the whole page: what stands out, and what a model answers.
+export const depthChoice = (label, change) => choice(label, [{ value: 'plain', label: 'Plain' }, { value: 'technical', label: 'Technical' }], depth(), (to) => {
+  localStorage.setItem(DEPTH, to);
+  change?.();
+});
 const weights = { look: ['warn', 'Worth a look'], notable: ['data', 'Good to know'], context: ['', 'Background'] };
 const bases = {
   measured: 'Measured in the spectrum.', compared: 'Compared with earlier scans.', received: 'Recognized while listening.', decoded: 'Read from whole messages.',
@@ -32,7 +38,6 @@ function reviewed(x, id) {
 // point at what a highlight is about, and return nothing if they cannot.
 export function highlightsCard(found, o, show) {
   const body = h('div', { class: 'stack' });
-  let deep = localStorage.getItem(DEPTH) === 'technical';
 
   async function change(send, problem) {
     try {
@@ -52,7 +57,7 @@ export function highlightsCard(found, o, show) {
     const next = o.profile.spectrum_sweep && !x.review && x.weight !== 'context' ? offers(x, o.profile).children : [];
     return h('li', { class: 'change', 'data-kind': x.kind, 'data-weight': x.weight }, h('div', { class: 'stack' },
       h('header', {}, h('strong', {}, x.title), badge(...(x.review ? ['good', 'Reviewed'] : weights[x.weight]))),
-      h('p', {}, deep ? x.technical : x.plain), reviewed(x, o.id), known(x), problem,
+      h('p', {}, x[depth()]), reviewed(x, o.id), known(x), problem,
       h('div', { class: 'actions' }, x.frequency_hz && show.signal && button('Show in the spectrum', () => show.signal(x.frequency_hz)),
         x.sender && show.sender && button('Show it in the list', () => show.sender(x.sender.index)),
         x.weight !== 'context' && mayReview() && (x.review ? button('Open it again', () => change(() => remove(path), problem)) : button('Mark as reviewed', review)), [...next])));
@@ -67,12 +72,7 @@ export function highlightsCard(found, o, show) {
   }
 
   draw();
-  const depth = choice('Depth of the explanations', [{ value: 'plain', label: 'Plain' }, { value: 'technical', label: 'Technical' }], deep ? 'technical' : 'plain', (to) => {
-    deep = to === 'technical';
-    localStorage.setItem(DEPTH, to);
-    draw();
-  });
-  return card({ 'data-testid': 'highlights' }, h('header', {}, h('h2', {}, 'What stands out'), depth), body);
+  return card({ 'data-testid': 'highlights' }, h('header', {}, h('h2', {}, 'What stands out'), depthChoice('Depth of the explanations', draw)), body);
 }
 
 // alike says whether two records show the same thing. A frequency is measured a little

@@ -7,7 +7,7 @@ slow, wrong or gone delays no observation. Back to the [README](../README.md).
 | | State |
 | --- | --- |
 | Set up a connection, choose a model from what the server offers, and test it | **Built.** Tried with Ollama 0.40.26 on Linux. LM Studio, vLLM, and a container on Windows are **not tried yet** |
-| Ask the model about a record or a frequency, on the page | **Planned**, [part 4](plans/WP11.md#part-4-discussion). Until then the station sends the model nothing but the test |
+| [Ask the model](DISCUSS.md) about a record or a frequency, on the first page | **Built**. It only reads and proposes. More is [planned](plans/WP11.md#part-4-the-local-agent) |
 | Keep an answer with a record, approve a scan that it proposes | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
 
 An agent works the other way round: it brings its own model and connects *to* the station. That is
@@ -116,8 +116,8 @@ About **16,000 tokens** are enough for a record. More is slower and needs more m
 | What the server gives it, **which is what counts** | 4,096, until you set `OLLAMA_CONTEXT_LENGTH` |
 
 If a text does not fit, a server refuses it or leaves a part out, and an answer without that part can be wrong. That is
-why the test sends a long text and looks at how much was read. Today the test is the only thing that uses tokens.
-**Planned** with [part 4](plans/WP11.md#part-4-discussion): how many tokens each answer took, and how full the context is.
+why the test sends a long text and looks at how much was read. Only the test and your questions use tokens. Each
+[answer](DISCUSS.md#on-the-page) says how many it took, and how full the context is.
 
 ## 4. Test it
 
@@ -169,6 +169,7 @@ Each check that did not pass has a `reason` for programs, a `detail`, and `advic
 
 ## What can leave the station
 
+- Nothing that was recorded is sent until someone [asks](DISCUSS.md#what-the-model-gets).
 - It connects only to the addresses in the configuration, and never follows a redirect to another one.
 - An address counts as yours if it is on the same computer, in a private network, or in the range that VPNs such as
   Tailscale use (`100.64.0.0/10`). The address is checked at each connection, after its name was looked up.

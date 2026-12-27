@@ -53,6 +53,15 @@ func (j *Journal) Prune(ctx context.Context, now time.Time, keep config.Retentio
 		removed["recordings"] = n
 	}
 
+	cut = now.Add(-keep.Discussions).UnixMilli()
+	err = batches("discussions", func(w writer) (int64, error) {
+		return w.changed(`DELETE FROM discussions WHERE id IN
+			(SELECT id FROM discussions WHERE updated_at < ? AND state != 'answering' LIMIT ?)`, cut, pruneBatch)
+	})
+	if err != nil {
+		return err
+	}
+
 	cut = now.Add(-keep.Observations).UnixMilli()
 	for _, t := range []struct{ name, key string }{
 		{"observations", "seq"}, {"coverage_intervals", "id"}, {"jobs", "seq"}, {"station_sessions", "id"},

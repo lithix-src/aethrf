@@ -17,7 +17,7 @@
 ## Handoff
 
 This belongs to [part 3 of work package 11](../docs/plans/WP11.md#built-choosing-a-model). Next is
-[part 4](../docs/plans/WP11.md#part-4-discussion), the discussion on the page, with the tokens of each answer.
+[part 4](../docs/plans/WP11.md#part-4-the-local-agent), the discussion on the page, with the tokens of each answer.
 
 On Linux x86-64, 2026-12-27: lint (0 issues), `go vet ./...`, all packages and all scenario tests with the race
 detector, the document samples, `tests/arch` and the example configuration passed. Of the 66 page tests 65 passed. The

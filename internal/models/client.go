@@ -62,6 +62,8 @@ type Reply struct {
 	Cut bool
 	// Read is how many tokens the model says it read, or zero if it does not say.
 	Read int
+	// Wrote is how many it says it wrote, its thoughts included.
+	Wrote int
 }
 
 // Failure is a connection that did not work. Reason is one of the contract, and Detail is

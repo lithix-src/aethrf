@@ -53,7 +53,7 @@ func run() error {
 	mute := flag.Bool("mute", false, "start without a recipe for listening")
 	aircraft := flag.Bool("aircraft", false, "read the messages of made-up aircraft, ships, sensors and remotes")
 	flag.BoolVar(&jumping, "jumps", false, "let the level of 94.9 MHz fall by 25 dB three times a day")
-	model := flag.String("model", "", "connect a scripted model: works, limited, missing or choose")
+	model := flag.String("model", "", "connect a scripted model: works, limited, missing, choose, or agent, which answers questions")
 	flag.Parse()
 	dir, err := os.MkdirTemp("", "aetherrf-ui-")
 	if err != nil {
@@ -68,7 +68,7 @@ func run() error {
 	cfg := config.Config{
 		StationID: "test-station", Mode: evidence.Mode(*mode), DataDir: dir, Socket: filepath.Join(dir, "s.sock"),
 		LogLevel: "error", Heartbeat: 5 * time.Second, Network: config.Network{Listen: addr},
-		Retention: config.Retention{Spectra: 90 * day, Observations: 365 * day, Events: 90 * day, Interval: time.Hour, Audio: 30 * day, AudioMaxBytes: 1_000_000_000},
+		Retention: config.Retention{Spectra: 90 * day, Observations: 365 * day, Events: 90 * day, Interval: time.Hour, Audio: 30 * day, AudioMaxBytes: 1_000_000_000, Discussions: 30 * day},
 		Live:      config.Live{MaxSession: time.Hour, Unattended: *unattended},
 		Profiles: []profile.Profile{
 			sweep("fm_baseline", "FM baseline", 88, 108, 100_000, 1),
@@ -131,11 +131,30 @@ func scripted(kind string, cfg *config.Config) models.Network {
 	if kind == "choose" {
 		m.Kind, name = "ollama", ""
 	}
+	if kind == "agent" {
+		m.Script = agent
+	}
 	m.Start()
 	cfg.Connections = []config.Connection{{
 		Name: "model", Type: config.OpenAICompatible, URL: "http://model.lan:11434/v1", Model: name, Level: "read", Timeout: time.Minute,
 	}}
 	return m
+}
+
+// agent looks at the newest record, proposes a scan and answers, with one figure and one
+// source that it made up. It thinks long about a question with the word slowly.
+func agent(a testkit.ModelAsk) testkit.ModelSay {
+	switch last := a.Last(); {
+	case len(a.Tools) == 0:
+		return testkit.ModelSay{Text: "ready"}
+	case strings.Contains(last, "slowly"):
+		return testkit.ModelSay{Text: "At last.", Wait: time.Minute}
+	case a.Messages[len(a.Messages)-1].Role == "tool" && strings.HasPrefix(last, "Source ["):
+		return testkit.ModelSay{Uses: []testkit.ModelUse{{Tool: "propose_scan", Arguments: `{"profile_id":"focused_check","why":"A closer look shows whether 98.5 MHz stays."}`}}}
+	case strings.HasPrefix(last, "The person sees the proposal"):
+		return testkit.ModelSay{Text: "The newest scan covers FM radio from 88 to 108 MHz [2]. The strongest signal is most likely a broadcast station [2], and nothing says who sends it.\n\nA line at 123.4 MHz would be something else [9]."}
+	}
+	return testkit.ModelSay{Uses: []testkit.ModelUse{{Tool: "aetherrf_read_observations", Arguments: `{"profile_id":"fm_baseline","limit":1}`}}}
 }
 
 // controls lets a test break, heal and slow down the receiver.
