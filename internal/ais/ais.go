@@ -39,7 +39,9 @@ const (
 
 // A bit is a frequency above or below the sender's own, by 2.4 kHz. Neither that frequency
 // nor when a bit begins is known, because a HackRF can be off by some kHz. So every channel
-// is read in several ways at once, and the checksum says which of them was right.
+// is read in several ways at once, and the checksum says which of them was right. The
+// slicers here take a bit for a frequency, and the followers in wave.go for a turn of the
+// wave. Followers read weaker messages, and slicers do not care how exactly the wave turns.
 const (
 	phases = 5
 	stepHz = 800
@@ -124,6 +126,8 @@ type channel struct {
 	before       float64 // The smoothed frequency one sample ago.
 	level        float64 // Mean power of late.
 	slicers      []slicer
+	waves        []wave
+	followers    []follower
 	last         []byte // The message read last, and when.
 	lastAt       int64
 }
@@ -137,6 +141,7 @@ type slicer struct {
 }
 
 func (c *channel) start() {
+	c.waves, c.followers = waves()
 	for p := range phases {
 		for k := -steps; k <= steps; k++ {
 			c.slicers = append(c.slicers, slicer{next: 1 + perBit*float64(p)/phases, aboveHz: float64(k * stepHz)})
@@ -176,6 +181,20 @@ func (c *channel) read(is, qs []float32, found func(message []byte, levelDB floa
 			}
 		}
 		c.before = now
+		for k := range c.waves {
+			c.waves[k].add(i, q)
+		}
+		for k := range c.followers {
+			f := &c.followers[k]
+			if f.next > float64(c.at) {
+				continue
+			}
+			part := f.next - float64(c.at-1)
+			f.next += perBit
+			if message := f.read(&c.waves[f.wave], part); message != nil && c.isNew(message) {
+				found(message, 10*math.Log10(c.level+1e-12))
+			}
+		}
 	}
 }
 

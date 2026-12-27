@@ -153,7 +153,8 @@ change it, and it goes when its observation goes.
 
 `internal/ais` does the same for ships, after `internal/demod` has filtered the two channels. It
 tries several timings and frequency errors side by side, and the checksum decides which one was
-right. Its live list goes back 10 minutes.
+right. Each is read twice: as frequencies, and as turns of the wave (`wave.go`), which works with
+weaker signals. Its live list goes back 10 minutes.
 
 Sensors and remotes take one more step, because `rtl_433` reads them. `internal/demod` cuts out the
 band, the adapter writes it to that program's standard input, and gives each line that it prints to

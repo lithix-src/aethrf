@@ -106,7 +106,14 @@ the decoder adds up each pulse as a wave, which cancels noise and echoes, and fa
 for aircraft that are off their frequency. With made-up signals it reads 98 of 100 messages at 6.5 dB
 above the noise, where it read 76. The antenna matters as much, and its part is not known.
 
-It also had a thin line at 1088.0 MHz, 18 dB above the noise. That is 136 times the sample rate of
+The ship decoder got the same treatment before it met a real ship. It took each bit for a frequency,
+which is simple and makes noise worse. Now it also follows the phase of the wave from bit to bit, with
+more guesses at the frequency. With made-up signals it reads at least 95 of 100 position reports when a
+bit has 8 dB more energy than the noise in one hertz. Before, it read none there, and needed about
+14 dB for the same. In 160 s of noise it read nothing. One second of samples takes a third of a second of
+one processor core of the test machine instead of a fifth.
+
+The aircraft record also had a thin line at 1088.0 MHz, 18 dB above the noise. That is 136 times the sample rate of
 8 MHz, so it is most likely the receiver's own clock. Such lines are marked and never count as reception.
 
 ## Edge cases

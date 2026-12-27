@@ -87,7 +87,7 @@ var ships = []Step{
 	{
 		"find", "Find messages",
 		"Ships send short dashes. The station reads each channel in several ways at once, because it knows neither the exact frequency nor the moment at which a bit starts.",
-		"The bits are frequencies above or below the sender's own. A message lies between two flags.",
+		"A bit turns the wave a quarter forward or back. The station reads that both as a frequency and as a direction, which is less disturbed by noise. A message lies between two flags.",
 		"Messages of two ships that sent at the same time.",
 		"A dash that spans a lost sample cannot be read.",
 		[]Number{{"Lower channel", bands.ShipMessagesLowHz, "Hz"}, {"Upper channel", bands.ShipMessagesHighHz, "Hz"}, {"Speed", ais.BitHz, "bit/s"}},
