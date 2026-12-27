@@ -11,7 +11,10 @@
 [Part 3 of work package 11](../docs/plans/WP11.md#part-3-a-connection-to-a-model). Next is
 [part 4](../docs/plans/WP11.md#part-4-discussion), the discussion on the page.
 
-@@RUN@@
+On Linux x86-64, 2026-12-27: lint (0 issues), `go vet ./...`, all packages and all scenario tests with the race
+detector, the document samples, `tests/arch` and the example configuration passed. Of the 65 page tests one failed,
+because the new tab made the settings wider than a phone. That is fixed, and it and the tests of remotes, agents
+and models passed after it. No earlier test was changed, and no radio was connected.
 
 ### With a real model
 

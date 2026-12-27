@@ -29,6 +29,8 @@ test.describe('a model that works', () => {
     await expect(card(page).locator('[data-state="passed"]')).toHaveCount(5);
     await expect(card(page)).toContainText('only you can judge');
     expect(tests(traffic)).toHaveLength(1);
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     await page.getByRole('link', { name: 'Access & agents' }).click();
     await expect(page.getByTestId('connections')).toContainText('1 model');
   });
