@@ -3,6 +3,7 @@
 package profile
 
 import (
+	"cmp"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/bands"
@@ -18,7 +19,8 @@ const (
 	// BroadcastAudio listens to one public broadcast. Package bands says which are.
 	BroadcastAudio Class = "broadcast_audio"
 	NarrowbandIQ   Class = "narrowband_iq"
-	ISMSensors     Class = "ism_sensors"
+	// ISMSensors reads wireless sensors, car keys and other remotes.
+	ISMSensors Class = "ism_sensors"
 	// AviationADSB reads what aircraft broadcast about themselves.
 	AviationADSB Class = "aviation_adsb"
 	// MaritimeAIS reads what ships broadcast about themselves.
@@ -61,8 +63,10 @@ type Audio struct {
 // Decode holds the parameters of a profile that reads messages. Its class says which, and
 // with that the frequency.
 type Decode struct {
-	Seconds int   `json:"seconds"` // Of a timed observation. A live one has no set length.
-	Gains   Gains `json:"gains"`
+	// FrequencyHz is only for ISMSensors, and one of bands.DevicesHz.
+	FrequencyHz int64 `json:"frequency_hz,omitempty"`
+	Seconds     int   `json:"seconds"` // Of a timed observation. A live one has no set length.
+	Gains       Gains `json:"gains"`
 }
 
 // Profile is a station-owned recipe for one observation.
@@ -76,14 +80,12 @@ type Profile struct {
 	Audio *Audio
 	ADSB  *Decode
 	AIS   *Decode
+	ISM   *Decode
 }
 
 // Reading returns the parameters of a profile that reads messages, and nil for any other.
 func (p Profile) Reading() *Decode {
-	if p.ADSB != nil {
-		return p.ADSB
-	}
-	return p.AIS
+	return cmp.Or(p.ADSB, p.AIS, p.ISM)
 }
 
 // Reads returns the kind of message that a profile reads, and nothing for any other.
@@ -93,6 +95,8 @@ func (p Profile) Reads() string {
 		return bands.ReadAircraft
 	case p.AIS != nil:
 		return bands.ReadShips
+	case p.ISM != nil:
+		return bands.ReadDevices
 	}
 	return ""
 }

@@ -61,6 +61,18 @@ func measure(mode evidence.Mode, sw profile.Sweep, at time.Time, age, took time.
 	}
 }
 
+// house is what is heard around a house, and owner what an owner does who registers a remote.
+func house(second int) []string {
+	return map[int][]string{1: {testkit.Thermometer}, 2: {testkit.GateRemote}, 3: {testkit.CarKey}, 4: {testkit.Stranger}, 5: {testkit.Stranger}}[second]
+}
+
+func owner(second int) []string {
+	if second == 2 || second == 4 || second == 6 {
+		return []string{testkit.GateRemote}
+	}
+	return nil
+}
+
 func heal(rx *testkit.Receiver, took time.Duration) {
 	rx.Script(func(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
 		if d := req.Profile.ADSB; d != nil {
@@ -69,6 +81,15 @@ func heal(rx *testkit.Receiver, took time.Duration) {
 		}
 		if d := req.Profile.AIS; d != nil {
 			req.Profile.AIS = &profile.Decode{Seconds: 1, Gains: d.Gains}
+			return rx.Healthy(ctx, req)
+		}
+		if d := req.Profile.ISM; d != nil {
+			req.Profile.ISM = &profile.Decode{FrequencyHz: d.FrequencyHz, Seconds: 5, Gains: d.Gains}
+			if req.Pressed == nil {
+				rx.Hears(house)
+			} else {
+				rx.Hears(owner)
+			}
 			return rx.Healthy(ctx, req)
 		}
 		if req.Live || req.Profile.Audio != nil {

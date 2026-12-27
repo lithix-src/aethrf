@@ -34,13 +34,14 @@ type Decoded struct {
 	// HeardOnce counts the senders of a single message. By chance, noise can look like one,
 	// so they are counted and not listed.
 	HeardOnce int
-	// The ones with at least two messages, last heard first. A decoder fills in one of these.
+	// The senders that are sure enough to be listed, last heard first. A decoder fills in one of these.
 	Aircraft []Aircraft
 	Ships    []Ship
+	Devices  []Device
 }
 
 // Count is how many senders are listed.
-func (d Decoded) Count() int { return len(d.Aircraft) + len(d.Ships) }
+func (d Decoded) Count() int { return len(d.Aircraft) + len(d.Ships) + len(d.Devices) }
 
 // Kinds of address.
 const (

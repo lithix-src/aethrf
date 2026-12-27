@@ -16,7 +16,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/receiver"
 )
 
-// listenTool passes samples of a public broadcast, or of aircraft or ship messages, on. Its source is
+// listenTool passes samples of a public broadcast, or of messages that a decoder reads, on. Its source is
 // in tools/aetherrf-rx.
 const listenTool = "aetherrf-rx"
 
@@ -124,16 +124,31 @@ func (r *reader) Write(b []byte) (int, error) {
 	return n, err
 }
 
-// read turns samples into what aircraft or ships say about themselves.
+// read turns samples into what aircraft, ships, sensors and remotes say.
 func (a *Adapter) read(ctx context.Context, path, serial string, req receiver.Request) (evidence.Evidence, error) {
 	var from decoder = adsb.New(time.Now, req.Stream.Spectrum)
 	use, centerHz := "adsb", adsb.CenterHz()
 	if req.Profile.AIS != nil {
 		from, use, centerHz = ais.New(time.Now, req.Stream.Spectrum), "ais", ais.CenterHz()
 	}
+	if p := req.Profile.ISM; p != nil {
+		tool, err := a.tool(sensorTool)
+		if err != nil {
+			return evidence.Evidence{}, err
+		}
+		s, err := newSensors(ctx, tool, req)
+		if err != nil {
+			return evidence.Evidence{}, err
+		}
+		defer s.Flush()
+		from, use, centerHz = s, "ism", demod.CenterHz(p.FrequencyHz)
+	}
 	d := &reader{decoder: from, tell: req.Decoded}
 	// The program opens these frequencies only for a caller that names the use.
 	e, err := tuned(ctx, path, serial, req, centerHz, req.Profile.Reading().Seconds, d, "-u", use)
+	if s, ok := from.(*sensors); ok && err == nil {
+		err = s.end()
+	}
 	if err == nil {
 		read := d.Decoded()
 		e.Decoded = &read
@@ -162,7 +177,9 @@ func tuned(ctx context.Context, path, serial string, req receiver.Request, cente
 			n, err := from.Read(buf)
 			// What comes after the end of a timed observation is not part of it.
 			if req.Live || d.Seconds() < float64(seconds) {
-				_, _ = d.Write(buf[:n])
+				if _, err := d.Write(buf[:n]); err != nil {
+					return err
+				}
 				ended = time.Now()
 			}
 			if d.Seconds() >= 0.2 {

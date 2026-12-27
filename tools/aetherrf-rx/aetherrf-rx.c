@@ -1,5 +1,5 @@
 /* Receives samples around one public broadcast station, or around the frequencies on which
- * aircraft and ships broadcast their position, and writes them to standard output until it gets
+ * aircraft and ships broadcast their position or sensors and remotes send, and writes them to standard output until it gets
  * SIGTERM. The station runs it to listen and to read those messages, because
  * hackrf_transfer, which could do the same, can also transmit. This program calls no
  * function that transmits, writes no file, and refuses every frequency outside of the bands
@@ -25,11 +25,18 @@ static const struct { long long low, high; } allowed[] = {
 	{162000000, 162600000},
 };
 
-/* With -u it is the range of that use instead, and only this one. Aircraft send on 1090 MHz,
- * and ships on 161.975 and 162.025 MHz. */
+/* With -u it is one of the ranges of that use instead, and nothing else. Aircraft send on
+ * 1090 MHz, ships on 161.975 and 162.025 MHz, and sensors and remotes around 315, 319.5, 345,
+ * 390, 433.92 and 915 MHz. */
 static const struct { const char *name, *who; long long low, high; } uses[] = {
 	{"adsb", "aircraft", 1089000000, 1091000000},
 	{"ais", "ships", 161500000, 161900000},
+	{"ism", "sensors and remotes", 314600000, 314800000},
+	{"ism", "sensors and remotes", 319100000, 319300000},
+	{"ism", "sensors and remotes", 344600000, 344800000},
+	{"ism", "sensors and remotes", 389600000, 389800000},
+	{"ism", "sensors and remotes", 433520000, 433720000},
+	{"ism", "sensors and remotes", 914600000, 914800000},
 };
 #define USES (sizeof uses / sizeof *uses)
 
@@ -165,7 +172,7 @@ static int number(const char *text, long long low, long long high, long long *ou
 static int usage(void)
 {
 	fprintf(stderr, "argument error\nusage: aetherrf-rx -d SERIAL -f CENTER_HZ -s RATE_HZ -b FILTER_HZ "
-		"-l LNA_DB -g VGA_DB -a 0|1 -p 0|1 [-u adsb|ais]\n");
+		"-l LNA_DB -g VGA_DB -a 0|1 -p 0|1 [-u adsb|ais|ism]\n");
 	return 2;
 }
 
@@ -174,7 +181,7 @@ int main(int argc, char **argv)
 	const char *serial = NULL;
 	long long hz = 0, rate = 0, filter = 0, lna = -1, vga = -1, amp = -1, bias = -1;
 	int opt, bad = 0;
-	size_t use = USES;
+	const char *use = NULL;
 	while ((opt = getopt(argc, argv, "d:f:s:b:l:g:a:p:u:")) != -1) {
 		switch (opt) {
 		case 'd': serial = optarg; break;
@@ -186,9 +193,7 @@ int main(int argc, char **argv)
 		case 'a': bad |= number(optarg, 0, 1, &amp); break;
 		case 'p': bad |= number(optarg, 0, 1, &bias); break;
 		case 'u':
-			for (use = 0; use < USES && strcmp(optarg, uses[use].name); use++)
-				;
-			bad |= use == USES;
+			use = optarg;
 			break;
 		default: bad = 1;
 		}
@@ -196,12 +201,21 @@ int main(int argc, char **argv)
 	/* Nothing has a default, so that the station always says what it wants. */
 	if (bad || optind != argc || !serial || !hz || !rate || !filter || lna < 0 || vga < 0 || amp < 0 || bias < 0)
 		return usage();
-	if (use < USES && (hz < uses[use].low || hz > uses[use].high)) {
-		fprintf(stderr, "argument error: %lld Hz is not where %s send their messages\n", hz, uses[use].who);
+	int open = 0;
+	const char *who = NULL;
+	for (size_t i = 0; use && i < USES; i++) {
+		if (strcmp(use, uses[i].name))
+			continue;
+		who = uses[i].who;
+		open |= hz >= uses[i].low && hz <= uses[i].high;
+	}
+	if (use && !who)
+		return usage();
+	if (use && !open) {
+		fprintf(stderr, "argument error: %lld Hz is not where %s send their messages\n", hz, who);
 		return 2;
 	}
-	int open = use < USES;
-	for (size_t i = 0; i < sizeof allowed / sizeof *allowed; i++)
+	for (size_t i = 0; !use && i < sizeof allowed / sizeof *allowed; i++)
 		open |= hz >= allowed[i].low && hz <= allowed[i].high;
 	if (!open) {
 		fprintf(stderr, "argument error: %lld Hz is not in a public broadcast band\n", hz);

@@ -104,7 +104,7 @@ test('a scan can only be looked at, and says why', async ({ page, station, traff
   await page.getByLabel('Type of signal').selectOption('wireless_sensor');
   await page.getByTestId('record').first().click();
   await ready(page, 'record');
-  await expect(contents.getByTestId('signal-list')).toContainText('cannot be read yet');
+  await expect(contents.getByTestId('signal-list')).toContainText('can read its messages');
   await expect(contents.getByTestId('offer')).toHaveCount(0);
 });
 

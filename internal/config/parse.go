@@ -94,6 +94,10 @@ type file struct {
 		} `yaml:"broadcast_audio"`
 		ADSB *reading `yaml:"aviation_adsb"`
 		AIS  *reading `yaml:"maritime_ais"`
+		ISM  *struct {
+			FrequencyHz int64 `yaml:"frequency_hz"`
+			reading     `yaml:",inline"`
+		} `yaml:"ism_sensors"`
 	} `yaml:"profiles"`
 	Duties []struct {
 		ID      string   `yaml:"id"`
@@ -214,6 +218,10 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 			}
 		}
 		out.ADSB, out.AIS = p.ADSB.settings(30), p.AIS.settings(120)
+		if p.ISM != nil {
+			out.ISM = p.ISM.settings(120)
+			out.ISM.FrequencyHz = p.ISM.FrequencyHz
+		}
 		if d := out.Reading(); d != nil && p.MaxDuration == nil {
 			out.MaxDuration = time.Duration(d.Seconds)*time.Second + 30*time.Second
 		}

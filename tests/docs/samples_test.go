@@ -40,6 +40,7 @@ var documents = []string{
 	"docs/CLIENTS.md",
 	"docs/DECODERS.md",
 	"docs/SHIPS.md",
+	"docs/SENSORS.md",
 	"docs/FINDER.md",
 	"docs/workflows/AGENTS.md",
 	"docs/workflows/OPERATE.md",
@@ -51,6 +52,7 @@ var documents = []string{
 var usualLogins = map[string]string{
 	"TOKEN":          "--name reader --kind standalone --scopes observe,submit,cancel,live --profiles finder",
 	"MANAGER_SECRET": "--name helper --kind standalone --level manage",
+	"OWNER_SECRET":   "--name me --kind owner",
 }
 
 type sample struct {

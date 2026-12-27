@@ -32,7 +32,7 @@ function signals(o) {
 
 export function contents(o, read) {
   const types = [...new Set((o.signals || []).map((s) => s.type))];
-  return card({ 'data-testid': 'contents' }, h('header', {}, h('h2', {}, 'What this is'), h('div', { class: 'actions tags' }, read && tag(o.decoded.kind), o.holds.includes('audio') && badge('good', 'Sound'), o.holds.includes('spectrum') && badge('data', 'Signal strength'), types.slice(0, 3).map((t) => badge('', typeTitle(t))))),
+  return card({ 'data-testid': 'contents' }, h('header', {}, h('h2', {}, 'What this is'), h('div', { class: 'actions tags' }, read && tag(o.decoded.kind, o.decoded.groups), o.holds.includes('audio') && badge('good', 'Sound'), o.holds.includes('spectrum') && badge('data', 'Signal strength'), types.slice(0, 3).map((t) => badge('', typeTitle(t))))),
     h('p', { 'data-testid': 'description' }, o.description),
     read && messages(o.decoded.kind, read),
     (o.recordings || []).map(player),

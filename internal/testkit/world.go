@@ -4,13 +4,13 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
@@ -34,6 +34,7 @@ type World struct {
 	Other receiver.Receiver
 
 	skew   atomic.Int64 // Nanoseconds; the station reads it while a test steps it.
+	logged logged
 	st     *station.Station
 	cancel context.CancelFunc
 	done   chan error
@@ -103,7 +104,31 @@ func (w *World) Open() (*station.Station, error) {
 	})
 }
 
-func (w *World) log() *slog.Logger { return slog.New(slog.NewTextHandler(io.Discard, nil)) }
+func (w *World) log() *slog.Logger {
+	return slog.New(slog.NewTextHandler(&w.logged, &slog.HandlerOptions{Level: slog.LevelDebug}))
+}
+
+// Logged returns everything that the station logged.
+func (w *World) Logged() string { return w.logged.String() }
+
+// logged is a buffer for several goroutines.
+type logged struct {
+	mu  sync.Mutex
+	buf []byte
+}
+
+func (l *logged) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.buf = append(l.buf, p...)
+	return len(p), nil
+}
+
+func (l *logged) String() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return string(l.buf)
+}
 
 // Start boots the station.
 func (w *World) Start() {

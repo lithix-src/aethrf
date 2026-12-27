@@ -55,6 +55,11 @@ func (r *Receiver) read(ctx context.Context, req receiver.Request) (evidence.Evi
 	if p.AIS != nil {
 		hear, hz = Harbor, 161_975_000
 	}
+	second := 0
+	if p.ISM != nil {
+		house := r.house(req)
+		hear, hz = func(_, _ time.Time) evidence.Decoded { return house(second) }, p.ISM.FrequencyHz
+	}
 	out := evidence.Evidence{
 		Mode: r.AsMode, HardwareSerial: r.connected(), StartedAt: start, AppliedGains: p.Gains(), Dropouts: new(int),
 		Spectrum: Band(hz-2_500_000, liveHz, 625, hz),
@@ -68,7 +73,7 @@ func (r *Receiver) read(ctx context.Context, req receiver.Request) (evidence.Evi
 			return out, nil
 		case <-time.After(time.Second):
 		}
-		out.EndedAt = r.Now()
+		out.EndedAt, second = r.Now(), n
 		heard := hear(start, out.EndedAt)
 		out.Decoded = &heard
 		req.Stream.Spectrum(*out.Spectrum)

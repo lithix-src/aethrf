@@ -36,7 +36,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | Every signal marked with its likely type, records filtered by it | Works. The type comes from the frequency: see [the bands](docs/BANDS.md) |
 | [What changed](docs/UI.md#what-changed-and-what-it-means) in a scan, explained or marked as unexplained, and a guide to each band | Works, tested with made-up signals. Real ones may need other limits |
 | [Reading the messages of aircraft](docs/DECODERS.md) and [ships](docs/SHIPS.md): who, where and how fast | Built, and tested with made-up signals but **not yet with a radio** |
-| Reading wireless sensors, and recognizing car keys and garage remotes | Not yet: the rest of [work package 9](docs/plans/WP9.md) |
+| [Reading wireless sensors](docs/SENSORS.md), and recognizing car keys and garage remotes without ever showing their codes, except of remotes that an owner registers as their own | Built, and tested with recordings of real devices but **not yet with a radio** |
 | Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
 | [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data, and used by the owner to listen with a HackRF |
 | [AI agents through MCP](docs/workflows/AGENTS.md), with the same logins and limits as every program | Works, off until you turn it on. Tried with Claude Code and the official Go and Python clients on simulated data |
@@ -155,6 +155,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Finder](docs/FINDER.md) | Pick what to receive, check your reception, and do both from a program. With samples | Everyone, agents |
 | [Read messages](docs/DECODERS.md) | See what can be read and how it is shown, and which aircraft are near, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Read ship messages](docs/SHIPS.md) | See which ships are near, in the same ways. With samples | Everyone, agents |
+| [Read sensors and remotes](docs/SENSORS.md) | See what sensors near you measure and which remotes are pressed, what is never shown, and how to register a remote of your own. With samples | Everyone, agents |
 | [What you can look for](docs/SIGNALS.md) | See every kind of signal the finder knows, and how easy it is to receive | Everyone |
 | [Bands](docs/BANDS.md) | See what is on each frequency, how to read it, and what the station can do with it | Everyone |
 | [Changelog](CHANGELOG.md) | See what each version brings, and what to do when upgrading | Everyone |

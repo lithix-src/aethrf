@@ -143,7 +143,7 @@ func describe(o journal.Observation, p profile.Profile) string {
 		describeSound(o, p, took, say)
 		return strings.Join(out, " ")
 	case o.Decoded != nil:
-		describeMessages(o, took, say)
+		describeMessages(o, p, took, say)
 		return strings.Join(out, " ")
 	case p.Sweep == nil:
 		say("An observation of the class %s.", p.Class)
@@ -166,18 +166,26 @@ func describe(o journal.Observation, p profile.Profile) string {
 	return strings.Join(out, " ")
 }
 
-func describeMessages(o journal.Observation, took time.Duration, say func(string, ...any)) {
+func describeMessages(o journal.Observation, p profile.Profile, took time.Duration, say func(string, ...any)) {
 	how, d := "%s on %s MHz, read for %s.", o.Decoded
 	if o.Capture == evidence.Live {
 		how = "%s on %s MHz, read live for %s."
 	}
 	about, _ := bands.ReadingOf(d.Kind)
+	if d.Kind == bands.ReadDevices {
+		about.Hz = []int64{p.Reading().FrequencyHz}
+	}
 	var where []string
 	for _, hz := range about.Hz {
 		where = append(where, mhz(hz))
 	}
 	say(how, about.Title, strings.Join(where, " and "), length(took))
 	switch {
+	case d.Kind == bands.ReadDevices && d.Count > 0:
+		say("%s, in %d messages.", grouped(d.Groups), d.Messages)
+		if d.Groups[evidence.Remote]+d.Groups[evidence.OtherDevice] > 0 {
+			say("Codes of remotes are not kept.")
+		}
 	case d.Count > 0:
 		say("%d %s in %d messages.", d.Count, about.Many, d.Messages)
 	case d.Messages > 0:
@@ -191,6 +199,21 @@ func describeMessages(o journal.Observation, took time.Duration, say func(string
 	if o.Dropouts != nil && *o.Dropouts > 0 {
 		say("Samples were lost %d times, so some messages were missed.", *o.Dropouts)
 	}
+}
+
+// grouped says how many sensors and remotes there are.
+func grouped(n map[string]int) string {
+	var out []string
+	for _, g := range []struct{ group, one, many string }{
+		{evidence.Sensor, "sensor", "sensors"}, {evidence.Remote, "remote", "remotes"}, {evidence.OtherDevice, "not recognized", "not recognized"},
+	} {
+		if n[g.group] == 1 {
+			out = append(out, "1 "+g.one)
+		} else if n[g.group] > 1 {
+			out = append(out, fmt.Sprintf("%d %s", n[g.group], g.many))
+		}
+	}
+	return strings.Join(out, ", ")
 }
 
 func describeSound(o journal.Observation, p profile.Profile, took time.Duration, say func(string, ...any)) {

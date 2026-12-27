@@ -93,14 +93,23 @@ recipe, for example `find-fm-radio`. Sources are in the [plan](plans/WP7.md#sour
 
 | Kind | ID | MHz | You get | How easy |
 | --- | --- | --- | --- | --- |
-| Car keys and garage doors, 315 MHz | `remotes-315` | 314 to 316 | Spectrum. No decoder yet | Easy |
-| Sensors at home, 433 MHz | `sensors-433` | 433.05 to 434.79 | Spectrum. No decoder yet | Easy |
-| Smart meters | `meters` | 902 to 928 | Spectrum. No decoder yet | Takes some luck |
+| Car keys and garage doors, 315 MHz | `remotes-315` | 314 to 316 | Messages, with `find-devices-315`. Or the spectrum | Easy |
+| Alarm sensors, 319.5 MHz | `alarms-319` | 319 to 320 | Messages, with `find-devices-319`. Or the spectrum | Takes some luck |
+| Alarm sensors, 345 MHz | `alarms-345` | 344 to 346 | Messages, with `find-devices-345`. Or the spectrum | Takes some luck |
+| Garage doors, 390 MHz | `garage-390` | 389 to 391 | Messages, with `find-devices-390`. Or the spectrum | Takes some luck |
+| Sensors at home, 433 MHz | `sensors-433` | 433.05 to 434.79 | Messages, with `find-devices-433`. Or the spectrum | Easy |
+| Smart meters | `meters` | 902 to 928 | Messages, with `find-devices-915`. Or the spectrum | Takes some luck |
 | LoRa and other gadgets, 915 MHz | `lora` | 902 to 928 | Spectrum. No decoder yet | Takes some luck |
 | Drone video, 5.8 GHz | `drone-video` | 5725 to 5850 | Spectrum | Takes some luck |
 | Cars and traffic lights, 5.9 GHz | `cars` | 5895 to 5925 | Spectrum | Needs special equipment |
 
 **Car keys and garage doors, 315 MHz.** Remotes and tire pressure sensors. Looks like: Short dashes while a button is pressed. When: When someone presses a remote. Try your own. Needs: The usual antenna, within some 20 meters.
+
+**Alarm sensors, 319.5 MHz.** Door, window and motion sensors of some alarm systems, and their remotes. Looks like: Short dashes near 319.5 MHz. When: When a door opens, and about every hour. Needs: The usual antenna, within some 50 meters.
+
+**Alarm sensors, 345 MHz.** Door, window and motion sensors of some alarm systems, and their remotes. Looks like: Short dashes near 345 MHz. When: When a door opens, and about every hour. Needs: The usual antenna, within some 50 meters.
+
+**Garage doors, 390 MHz.** Garage and gate remotes. Newer ones also use 310 and 315 MHz. Looks like: Short dashes while a button is pressed. When: When someone presses a remote. Try your own. Needs: The usual antenna, within some 20 meters.
 
 **Sensors at home, 433 MHz.** Weather stations, thermometers and remotes. Looks like: Short dashes, most of them at 433.92 MHz. When: Every minute or so if there is a sensor nearby. Needs: The usual antenna, within some 50 meters.
 

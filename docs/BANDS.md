@@ -22,7 +22,7 @@ likely one, from the frequency alone. It is not proof of what was received.
 | Amateur radio | `amateur` | When it is there and how strongly, and nothing of its content | Conversations between people, and not a broadcast to the public. The station never plays them. |
 | Two-way radio | `two_way_radio` | When it is there and how strongly, and nothing of its content | Private calls between people. The station never plays them. |
 | Mobile phone network | `mobile_phone` | When it is there and how strongly, and nothing of its content | Private and encrypted. The station never plays or reads it. |
-| Wireless sensor or remote | `wireless_sensor` | Strength only. Reading its messages is planned | Data, with no sound in it. |
+| Wireless sensor or remote | `wireless_sensor` | Its messages: who, where and how fast. See [Read messages](DECODERS.md) | Data, with no sound in it. |
 | Wi-Fi or Bluetooth | `wifi_bluetooth` | When it is there and how strongly, and nothing of its content | Private data, mostly encrypted. The station never plays or reads it. |
 | Satellite | `satellite` | When it is there and how strongly, and nothing of its content | Data, or private and encrypted. The station has nothing to play from it. |
 | Satellite navigation | `satellite_navigation` | When it is there and how strongly, and nothing of its content | Data, with no sound in it. |
@@ -77,6 +77,9 @@ likely one, from the frequency alone. It is not proof of what was received.
 | 222 to 225 | Amateur radio, 1.25 m | Licensed radio amateurs. | Now and then |
 | 225 to 314 | Military aircraft | Military aircraft and their controllers. Short bursts. | In short bursts |
 | 314 to 316 | Remotes and sensors, 315 MHz | Car keys, garage doors and tire pressure sensors. Bursts of a fraction of a second. | In short bursts |
+| 319 to 320 | Alarm sensors, 319.5 MHz | Door, window and motion sensors of alarm systems, and their remotes. Bursts of a fraction of a second. | In short bursts |
+| 344 to 346 | Alarm sensors, 345 MHz | Door, window and motion sensors of alarm systems, and their remotes. Bursts of a fraction of a second. | In short bursts |
+| 389 to 391 | Garage doors, 390 MHz | Garage and gate remotes. Bursts of a fraction of a second. | In short bursts |
 | 400 to 406 | Weather balloons and satellites | Balloons that measure the upper air, usually launched twice a day. | For minutes, a few times a day |
 | 420 to 433.05 | Amateur radio, 70 cm | Licensed radio amateurs. Radar shares the band. | Now and then |
 | 433.05 to 434.79 | Sensors, 433 MHz | Weather stations, thermometers and remotes at home. Bursts of a fraction of a second, every minute or so. Amateurs share the band. | In short bursts |
@@ -185,7 +188,7 @@ The first two lines need no knowledge of radio. The third is for those who want 
 ### Wireless sensor or remote
 
 - **Looks like:** Short dashes in the waterfall. Many scans show nothing, because a sensor sends for a fraction of a second and then waits.
-- **What to do:** Go live, then press a remote or wait a minute for a thermometer. Reading the values is planned.
+- **What to do:** Open Find, choose an entry for sensors, car keys or garage doors, and read the messages. Then press a remote, or wait a minute for a thermometer.
 - **Technical:** On-off or frequency-shift keying, often 1 to 20 kbit/s. Some 915 MHz devices use LoRa or hop between channels.
 
 ### Wi-Fi or Bluetooth

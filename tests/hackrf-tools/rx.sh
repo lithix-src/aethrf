@@ -46,6 +46,14 @@ for hz in 98200000 162250000 156800000 161400000 1089700000; do
 	try ok 5 2 "not where ships send their messages" $args -u ais -f $hz
 done
 try ok 5 2 "not in a public broadcast band" $args -f 161700000
+# Sensors and remotes send on a few frequencies, and nothing between them is open.
+for hz in 314700000 319200000 344700000 389700000 433620000 914700000; do
+	try ok 1 0 "Lost samples: 3 times" $args -u ism -f $hz
+done
+for hz in 98200000 316000000 360000000 446000000 462562500 851000000 902300000 1089700000; do
+	try ok 5 2 "not where sensors and remotes send their messages" $args -u ism -f $hz
+done
+try ok 5 2 "not in a public broadcast band" $args -f 433620000
 try ok 5 2 "argument error" $args -u anything -f 1089700000
 try ok 5 2 "argument error" $args
 try ok 5 2 "argument error" -d $serial -f 98200000 -s 8000000 -b 6000000 -l 16 -g 20

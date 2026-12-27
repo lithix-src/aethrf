@@ -98,7 +98,7 @@ func (s *Server) observations(r *http.Request) (any, error) {
 	case readable:
 		f.Decoded = kind
 	case p.values.Has("holds"):
-		p.fail("holds must be spectrum, audio, aircraft or ships")
+		p.fail("holds must be spectrum, audio, aircraft, ships or devices")
 	}
 	page := p.page()
 	if p.err != nil {

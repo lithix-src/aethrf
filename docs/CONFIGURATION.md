@@ -121,7 +121,7 @@ when something is removed. Its space is used again.
 ## Profiles
 
 A profile is a recipe for one observation. The web page calls it a recipe. This version has
-four classes: `spectrum_sweep`, `broadcast_audio`, `aviation_adsb` and `maritime_ais`.
+five classes: `spectrum_sweep`, `broadcast_audio`, `aviation_adsb`, `maritime_ais` and `ism_sensors`.
 The names `finder`, `reception-check` and `find-…` belong to the built-in recipes of the
 [finder](FINDER.md), which need no configuration.
 
@@ -208,6 +208,25 @@ differences: `seconds` is `120` by default and 5 to 600, and it always reads bot
       lna_gain_db: 32
       vga_gain_db: 30
 ```
+
+### Sensors and remotes
+
+Not needed to [read sensors and remotes](SENSORS.md) either. The settings are those for ships, and
+`frequency_hz`, which has no default. It is `315000000`, `319500000`, `345000000`, `390000000`,
+`433920000` or `915000000`:
+
+```yaml
+  - id: garden_sensors
+    title: Garden sensors
+    class: ism_sensors
+    ism_sensors:
+      frequency_hz: 433920000
+      seconds: 300
+      lna_gain_db: 24
+      vga_gain_db: 24
+```
+
+Remotes of your own are registered on the page, and never in this file.
 
 ### Custom recipes
 

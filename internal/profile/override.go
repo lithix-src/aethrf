@@ -66,10 +66,13 @@ func (p Profile) With(o Overrides) (Profile, error) {
 		if o.Gains != nil {
 			decode.Gains = *o.Gains
 		}
-		if p.ADSB != nil {
+		switch {
+		case p.ADSB != nil:
 			p.ADSB = &decode
-		} else {
+		case p.AIS != nil:
 			p.AIS = &decode
+		default:
+			p.ISM = &decode
 		}
 	}
 	return p, p.Validate()

@@ -34,12 +34,13 @@ type Receiver struct {
 	Took time.Duration
 	// Deaf means that it cannot listen to broadcasts.
 	Deaf bool
-	// Reads means that it can read the messages of aircraft and ships.
+	// Reads means that it can read the messages of aircraft, ships, sensors and remotes.
 	Reads bool
 
 	mu     sync.Mutex
 	board  string
 	script func(ctx context.Context, req receiver.Request) (evidence.Evidence, error)
+	lines  func(second int) []string // See Hears.
 	calls  []Call
 	active int
 	peak   int
@@ -55,7 +56,7 @@ func (r *Receiver) Classes() []profile.Class {
 		out = append(out, profile.BroadcastAudio)
 	}
 	if r.Reads {
-		out = append(out, profile.AviationADSB, profile.MaritimeAIS)
+		out = append(out, profile.AviationADSB, profile.MaritimeAIS, profile.ISMSensors)
 	}
 	return out
 }

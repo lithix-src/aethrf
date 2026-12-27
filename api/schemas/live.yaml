@@ -24,8 +24,8 @@ SignalType:
 
 Output:
   type: string
-  enum: [spectrum, audio, aircraft, ships]
-  description: spectrum is power per frequency, and cannot be played. aircraft and ships are lists of what these said about themselves
+  enum: [spectrum, audio, aircraft, ships, devices]
+  description: spectrum is power per frequency, and cannot be played. aircraft, ships and devices are lists of what these said about themselves. devices are wireless sensors and remotes
 
 Basis:
   type: string
@@ -139,6 +139,7 @@ LiveMessage:
     - $ref: "#/LiveAudio"
     - $ref: "#/LiveAircraft"
     - $ref: "#/LiveShips"
+    - $ref: "#/LiveDevices"
     - $ref: "#/LiveEnd"
 
 LiveStatus:
@@ -196,6 +197,20 @@ LiveAircraft:
       type: array
       description: Those heard in the last 60 seconds. The record at the end holds all of them
       items: { $ref: "./decoded.yaml#/Aircraft" }
+
+LiveDevices:
+  type: object
+  additionalProperties: false
+  description: About once a second while sensors and remotes are read
+  required: [type, at, messages, devices]
+  properties:
+    type: { type: string, const: devices }
+    at: { $ref: "./common.yaml#/Timestamp" }
+    messages: { type: integer, minimum: 0, description: Transmissions in this session so far }
+    devices:
+      type: array
+      description: Those heard in the last 10 minutes. The record at the end holds all of them
+      items: { $ref: "./devices.yaml#/Device" }
 
 LiveShips:
   type: object

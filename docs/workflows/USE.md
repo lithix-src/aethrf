@@ -77,7 +77,7 @@ state claims.
 ## What was recorded earlier?
 
 **Page:** Records. Filter by type of signal, or choose “Sound you can play” or
-“Aircraft that were read” or “Ships that were read”.
+“Aircraft”, “Ships” or “Sensors and remotes that were read”.
 
 **API:** filter the same way, or fetch many spectra at once for a waterfall:
 
@@ -158,6 +158,13 @@ curl -s "$AETHERRF/v1/observations?holds=aircraft&limit=5" -H "Authorization: Be
 
 The same with “Ship positions (AIS)”, **Read ships for 2 min**, `find-ship-messages` and
 `/v1/observations/{id}/ships`. [Read ship messages](../SHIPS.md) has the samples.
+
+## What do the sensors near me say?
+
+**Page:** Find, one of the entries for sensors, car keys, garage doors or meters, **Read sensors and
+remotes for 2 min**. **API:** `find-devices-433` and `/v1/observations/{id}/devices`.
+[Read sensors and remotes](../SENSORS.md) has the samples, and says how to register a remote of your
+own.
 
 ## Keep up with events
 

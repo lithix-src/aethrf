@@ -49,9 +49,17 @@ shared:
     required: [kind, messages, count, heard_once]
     description: Only on a record that was made to read messages. count 0 does not mean that nothing was there
     properties:
-      kind: { type: string, enum: [aircraft, ships] }
+      kind: { type: string, enum: [aircraft, ships, devices] }
       messages: { type: integer }
-      count: { type: integer, description: Senders with at least two messages }
+      count: { type: integer, description: Senders that are listed }
+      groups:
+        type: object
+        additionalProperties: false
+        description: Only for devices. How many are sensors, remotes, or could not be placed
+        properties:
+          sensor: { type: integer }
+          remote: { type: integer }
+          other: { type: integer }
       heard_once: { type: integer, description: "Not listed, because a single message can be an error" }
   - &aircraft
     type: object
@@ -72,6 +80,40 @@ shared:
       track_deg: { type: number }
       vertical_rate_fpm: { type: integer }
       messages: { type: integer }
+      first_heard_at: { type: string, format: date-time }
+      last_heard_at: { type: string, format: date-time }
+      level_db: { type: number }
+  - &device
+    type: object
+    additionalProperties: false
+    required: [number, group, kind, model, checked, messages, first_heard_at, last_heard_at, level_db]
+    description: What a wireless sensor or a remote sent. The station cannot check it. The code of a remote is never given, also not if it is registered
+    properties:
+      number: { type: integer, description: Only within this record }
+      group: { type: string, enum: [sensor, remote, other], description: "remote: a person presses it. other: could not be placed, and may be a remote" }
+      kind: { type: string, enum: [thermometer, weather, soil, air, tank, energy, meter, tire, leak, smoke, door, security, car_key, garage_remote, switch_remote, doorbell, tv_remote, alarm_remote, remote, unknown] }
+      model: { type: string, description: "As the decoder names it. In the group other, only a guess" }
+      id: { type: string, description: The number of a sensor }
+      channel: { type: string }
+      checked: { type: boolean, description: A checksum was right }
+      values:
+        type: array
+        items:
+          type: object
+          additionalProperties: false
+          required: [quantity, value]
+          properties:
+            quantity: { type: string }
+            number: { type: integer }
+            value: { type: number }
+            unit: { type: string }
+      states: { type: array, items: { type: string } }
+      button: { type: string }
+      code_type: { type: string, enum: [fixed, rolling, unknown] }
+      withheld: { type: string, enum: [remote, may_be_remote, unchecked], description: Why its number or code is left out. Nobody can ask for it }
+      registered_id: { type: string, description: An owner registered it as their own }
+      name: { type: string, description: That its owner gave it }
+      messages: { type: integer, description: "Transmissions, such as presses" }
       first_heard_at: { type: string, format: date-time }
       last_heard_at: { type: string, format: date-time }
       level_db: { type: number }

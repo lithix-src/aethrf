@@ -4,6 +4,7 @@ import { bytes, span } from '../lib/format.js';
 import { get, replace } from '../lib/api.js';
 import { advanced, can, isOwner, refresh, simulated, state } from '../lib/store.js';
 import { access } from '../parts/access.js';
+import { remotes } from '../parts/remotes.js';
 import { alarm, badge, card, confirm, facts, link, note, page, select, toggle } from '../parts/fields.js';
 
 const day = 86400;
@@ -11,7 +12,7 @@ const terms = [7, 30, 90, 180, 365, 730].map((d) => [String(d * day), d === 365 
 
 const sizes = [100e6, 500e6, 1e9, 5e9, 20e9].map((n) => [String(n), n >= 1e9 ? `${n / 1e9} GB` : bytes(n)]);
 
-const tabs = (now) => h('div', { class: 'tabs', role: 'navigation', 'aria-label': 'Settings' }, [['settings', 'General'], ['settings/access', 'Access & agents'], ['setup', 'Local setup']].map(([to, text]) => h('a', { href: `#/${to}`, 'aria-current': to === now && 'page' }, text)));
+const tabs = (now) => h('div', { class: 'tabs', role: 'navigation', 'aria-label': 'Settings' }, [['settings', 'General'], ['settings/access', 'Access & agents'], ['settings/remotes', 'My remotes'], ['setup', 'Local setup']].map(([to, text]) => h('a', { href: `#/${to}`, 'aria-current': to === now && 'page' }, text)));
 
 export { tabs };
 
@@ -52,9 +53,15 @@ function retentionCard(keep) {
   return card({}, h('h2', {}, 'How long data is kept'), h('p', { class: 'soft' }, 'Removed time shows as “Nothing known”, never as quiet.'), form, problem);
 }
 
-export async function render({ rest }) {
-  const part = rest[0] === 'access' ? 'settings/access' : 'settings';
-  const head = page(`Settings / ${state.station.station_id}`, rest[0] === 'access' ? 'Access & agents' : 'Settings', isOwner() && badge('good', 'Signed in as owner'));
+const parts = { access: 'Access & agents', remotes: 'My remotes' };
+
+export async function render({ rest, query }) {
+  const part = parts[rest[0]] ? `settings/${rest[0]}` : 'settings';
+  const head = page(`Settings / ${state.station.station_id}`, parts[rest[0]] || 'Settings', isOwner() && badge('good', 'Signed in as owner'));
+  if (rest[0] === 'remotes') {
+    const view = await remotes(Number(query.get('hz')));
+    return { el: h('div', {}, head, tabs(part), view.el), close: view.close };
+  }
   if (!can('audit') || !state.config) {
     return { el: h('div', {}, head, tabs(part), note('This login cannot see settings', 'Ask the owner for a login with the level “manage”.', '', 'lock')) };
   }

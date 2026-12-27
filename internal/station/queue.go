@@ -239,6 +239,9 @@ func (s *Station) launch(ctx context.Context, now time.Time, f *flight) {
 	if f.live {
 		// It ends by being asked to, at the limit or at a shutdown, so that nothing is lost.
 		f.limit, f.finish = s.opts.Config.Live.MaxSession, make(chan struct{})
+		if s.search != nil && s.search.jobID == f.jobID {
+			f.limit, f.search = min(f.limit, searchTime), s.search
+		}
 		allowed, ctx = f.limit+receiverGrace, context.WithoutCancel(ctx)
 	}
 	f.overdue = time.NewTimer(allowed + receiverGrace)
@@ -252,7 +255,7 @@ func (s *Station) launch(ctx context.Context, now time.Time, f *flight) {
 		}
 	})
 	s.openSession(f)
-	req := receiver.Request{JobID: f.jobID, Profile: f.profile, Serial: s.expected, Live: f.live, Finish: f.finish, Progress: func(done int) {
+	req := receiver.Request{JobID: f.jobID, Profile: f.profile, Serial: s.expected, Live: f.live, Finish: f.finish, Registered: s.mine, Progress: func(done int) {
 		s.update(func(l *liveState) {
 			if l.receiver.ActiveJobID == f.jobID {
 				l.receiver.SweepsDone = min(done, l.receiver.SweepsTotal)
@@ -261,6 +264,9 @@ func (s *Station) launch(ctx context.Context, now time.Time, f *flight) {
 	}}
 	if f.session != nil {
 		req.Stream, req.Decoded = f.session, f.session.Decoded
+	}
+	if f.search != nil {
+		req.Pressed = s.hear(f.search)
 	}
 	go func() {
 		defer cancel()

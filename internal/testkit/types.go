@@ -79,6 +79,7 @@ type Decoded struct {
 	Messages  int
 	Count     int
 	HeardOnce int `json:"heard_once"`
+	Groups    map[string]int
 }
 
 // Aircraft is what an aircraft said about itself.

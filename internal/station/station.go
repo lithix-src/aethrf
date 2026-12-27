@@ -17,6 +17,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/api"
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/devices"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/profile"
@@ -54,6 +55,9 @@ type Station struct {
 	keep         config.Retention
 	expected     string // The only receiver that is accepted. Empty until one has worked.
 	flight       *flight
+	search       *search              // For an owner's remote. Nil if there is none.
+	mine         []devices.Registered // Remotes that owners registered.
+	found        chan struct{}        // Tells Run that the search is over.
 	results      chan result
 	lastWall     time.Time
 	lastMono     time.Time
@@ -108,7 +112,7 @@ func Open(ctx context.Context, opts Options) (*Station, error) {
 	}
 	s := &Station{
 		opts: opts, log: opts.Logger, lock: lock, journal: j, results: make(chan result, 1),
-		commands: make(chan func(context.Context)), done: make(chan struct{}), profiles: map[string]profile.Profile{},
+		commands: make(chan func(context.Context)), found: make(chan struct{}, 1), done: make(chan struct{}), profiles: map[string]profile.Profile{},
 	}
 	if err := s.begin(ctx); err != nil {
 		return nil, errors.Join(err, s.Close())
@@ -158,6 +162,9 @@ func (s *Station) begin(ctx context.Context) error {
 		return fmt.Errorf("load expected receiver: %w", err)
 	}
 	s.live.receiver.Expected = s.expected
+	if err := s.loadDevices(ctx); err != nil {
+		return fmt.Errorf("load registered devices: %w", err)
+	}
 	s.offlineUntil, s.lastWall, s.lastMono = offlineUntil, now, time.Now()
 	s.live.receiver.State, s.unexamined = "unknown", true
 	s.newSession(now)

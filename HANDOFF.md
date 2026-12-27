@@ -1,8 +1,7 @@
 # Handoff
 
-Where the project stands after the aircraft and ship parts of work package 9, for whoever
-starts the next one. Back to
-the [README](README.md).
+Where the project stands after work package 9, for whoever starts the next one. Back to the
+[README](README.md).
 
 ## Done
 
@@ -20,12 +19,13 @@ the [README](README.md).
 - [Work package 5, MCP](docs/plans/WP5-MCP.md): agents connect to the station through
   [22 tools](docs/specs/MCP.md#tools), off by default, and [workflows](README.md#documentation)
   for using, operating, connecting agents and developing, with samples that the tests run.
-- [Work package 7](docs/plans/WP7.md): the [finder](docs/FINDER.md) with 63 known kinds of
+- [Work package 7](docs/plans/WP7.md): the [finder](docs/FINDER.md) with 66 known kinds of
   signals from 1 MHz to 6 GHz, search, the reception check, and the antenna setting.
 - [Work package 8](docs/plans/WP8.md): a **Listen** button wherever a signal is shown, and the
   reason where there is none.
-- [Work package 9](docs/plans/WP9.md), first two parts: [reading aircraft](docs/DECODERS.md) and
-  [ships](docs/SHIPS.md), once, live or on a schedule. Sensors and remotes are not started.
+- [Work package 9](docs/plans/WP9.md): reading [aircraft](docs/DECODERS.md), [ships](docs/SHIPS.md)
+  and [sensors and remotes](docs/SENSORS.md), once, live or on a schedule, and registering a
+  remote of the owner.
 
 ## Verified
 
@@ -47,24 +47,24 @@ was recorded.
 
 ### Without a radio
 
-#### Work package 9, ships
+#### Work package 9, sensors and remotes
 
-On Linux x86-64, 2026-12-26, each command by itself, because `task` was not installed there:
-`golangci-lint run`, `go vet ./...`, `go test -race ./...` without the document samples, those
-samples without the race detector, and the page tests (46 passed). The decoder reads
-messages that gpsd publishes for tests, from made-up samples with noise and a frequency error, and none from
-noise alone. `aetherrf-rx` was compiled and passed `rx.sh` with its new cases outside of Docker, as
-for aircraft. `task image:rx` was **not** run.
-
-#### Work package 9, aircraft
-
-On Linux x86-64, 2026-12-26, each command by itself, because `task` was not installed there:
+On Linux x86-64, 2026-12-27, each command by itself, because `task` was not installed there:
 `golangci-lint run` (0 issues), `go vet ./...`, `go test -race ./...` without the document samples,
-those samples without the race detector, and the page tests (43 passed). The decoder reads
-published example messages from made-up samples, with noise, and none from noise alone.
-`aetherrf-rx` was compiled and passed `rx.sh`, with its new cases, against a stand-in for
-`libhackrf` outside of Docker. The stand-in's self-test function was left out, because that
-machine's `libhackrf` is older. `task image:rx` was **not** run.
+those samples without the race detector, and the page tests (50 passed).
+
+- The image was built, with changes only for that machine's proxy. `rtl_433` in it is 25.12, and it
+  has no `hackrf_transfer`. `task image:rx`'s test passed in Docker, with all cases of all decoders.
+- Recordings of real devices from rtl_433's own tests were mixed into made-up samples of a HackRF and
+  read through the whole adapter with rtl_433 23.11: a thermometer, a tire, an alarm sensor and two kinds of
+  remotes. All 242 recordings gave the same kinds with 23.11 and 25.12, but for three oddities.
+- No code of a remote was in any answer, in the log or in the journal of the scenario tests.
+
+#### Work package 9, aircraft and ships
+
+On Linux x86-64, 2026-12-26, in the same way. The decoders read published example messages of
+aircraft, and those that gpsd publishes for ships, from made-up samples with noise and, for ships, a
+frequency error. They read none from noise alone.
 
 #### Work package 8
 
@@ -230,8 +230,9 @@ $ task ui:shots
 
 ### Changes to tests
 
-In work package 9 no earlier assertion changed. The document tests know the new column and text,
-and the stand-in programs learned to send aircraft and ships. In the
+In work package 9 one line of an earlier page test changed: a 433 MHz signal said “cannot be read yet”,
+and now says that the station can read its messages. The document tests know the new column and text,
+and the stand-in programs learned to send aircraft, ships and sensors. In the
 page tests' made-up FM band, the strongest station became 4 dB stronger: its random noise sometimes
 let the second one win.
 
@@ -253,8 +254,8 @@ observation while the schedule adds its own.
 
 ## Not verified
 
-- **Reading aircraft and ships with a radio.** No real message has been read. The gains of the two
-  recipes are a guess, and so is whether WSL keeps up without losing samples.
+- **Reading aircraft, ships, sensors and remotes with a radio.** No real message has been received
+  by a HackRF here. The gains of the recipes are a guess, and so is whether WSL keeps up without losing samples.
 - **The finder with a radio.** How long a real check takes, what it finds with an ANT500, and
   whether 20 sweeps are enough. How easy each kind is to receive is a judgement.
 - **An agent doing real work over MCP**, whether models understand the tools well, and Soma or
@@ -294,6 +295,8 @@ observation while the schedule adds its own.
    antenna at a window, pushed together. Expect aircraft, and “Lost samples: Never” in the record.
    [If nothing is heard](docs/DECODERS.md#if-nothing-is-heard) says what to try.
 9. Near water, the same with “Ship positions (AIS)” and **Read ships live** for 10 minutes.
+10. Find “Sensors at home, 433 MHz” and press **Read sensors and remotes live**. Then register a remote
+    of your own under **Settings**, **My remotes**.
 
 Keep the amplifier and the bias-tee off unless you know what is on the antenna port.
 
@@ -305,6 +308,11 @@ New in work package 9:
 - Messages that overlap are lost, and near a busy airport many do.
 - A record keeps the last position of an aircraft, not its path.
 - One AIS message that spans a lost sample is lost. Two ships that send at once hide each other.
+- Models that rtl_433 leaves off by default are not read, such as Honda keys and Nice gate remotes: it
+  takes too much else for them.
+- Two remotes without a number of their own count as one, and cannot be registered.
+- Pressing two buttons of one remote counts as two remotes in a search if the button is part of its number.
+- A backup contains the codes of registered remotes.
 - Heights in steps of 100 feet, positions on the ground and airspeed are not read.
 
 New in work package 8:
@@ -378,10 +386,7 @@ From earlier packages:
 
 ## Next
 
-The rest of [work package 9](docs/plans/WP9.md): ships, then sensors. The owner decided on
-2026-12-26 that every sensor that can be decoded may be read, also tire pressure, door, alarm and
-meter sensors, knowing that their fixed IDs can show when someone's car or home is active.
-
-Then the rest of work package 5: [optional connections](docs/specs/CONNECTIONS.md) from the station to
-agent systems and self-hosted models, which go beyond Mycelis, stored interpretations, and the
-follow-up limit of scenario J. The Mycelis side needs its repository.
+A try of all three decoders with a radio. Then the rest of work package 5:
+[optional connections](docs/specs/CONNECTIONS.md) from the station to agent systems and self-hosted
+models, which go beyond Mycelis, stored interpretations, and the follow-up limit of scenario J. The
+Mycelis side needs its repository.

@@ -36,7 +36,7 @@ is revoked, and work for any client.
 - `audit` shows other callers' jobs and grants. It does not allow cancelling or revoking them.
 - `manage` is a lot of trust. A duty may use any profile, whatever the client's own list
   says, and shorter retention deletes evidence at the next cleanup.
-- Enrolling and revoking clients, and the emergency stop, stay with owners. So no client
+- Enrolling and revoking clients, registered remotes and their codes, and the emergency stop, stay with owners. So no client
   can raise its own permissions or anyone else's.
 - Each change is an event that names the client.
 
@@ -45,7 +45,7 @@ is revoked, and work for any client.
 The finder's recipes, `find-…` and `reception-check`, are not part of any list until an owner
 puts them there. `finder` among a client's or a grant's profiles stands for all of them. A
 broker can pass on `finder`, or a single one of them. Owners may always use them.
-That includes `find-aircraft-messages` and `find-ship-messages`, which [read messages](../DECODERS.md): whoever may use
+That includes `find-aircraft-messages`, `find-ship-messages` and `find-devices-…`, which [read messages](../DECODERS.md): whoever may use
 `finder` may use it, and whoever has `observe` may read what was found.
 
 ## Permission levels
@@ -73,7 +73,7 @@ owner names that scope separately.
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
 | Station, capabilities, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
-| Coverage, observations, spectra, sound, aircraft, ships, bands, finder, diffs, changes, estimates, events | observe | yes | `observe` | `observe` | `observe` |
+| Coverage, observations, spectra, sound, aircraft, ships, sensors and remotes, bands, finder, diffs, changes, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |
@@ -84,6 +84,7 @@ owner names that scope separately.
 | Read a grant | operate | any | own, or any with `audit` | no | no |
 | Read retention, configuration, hardware defaults, clients and grants | admin | yes | `audit` | no | `audit` |
 | Change duties, retention, recipes, hardware defaults, the expected HackRF, the antenna, page settings | admin | yes | `manage` | no | `manage` |
+| Search for, register, list or remove a [remote of the owner](../SENSORS.md#register-a-remote-of-your-own), and see its code | admin | yes | no | no | no |
 | Enroll or revoke a client | admin | yes | no | no | no |
 | Enroll an owner credential | admin | socket only | no | no | no |
 | Emergency stop and release | admin | yes | no | no | no |

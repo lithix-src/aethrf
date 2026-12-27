@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP part of WP5 and the aircraft and ship parts of WP9 are done: the last column says
+The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP part of WP5 and WP9 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -18,6 +18,8 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | K. Live session | WP6 | all of it; the radio is scripted |
 | L. Listening | WP6, reasons in WP8 | all of it; the sound comes from made-up samples |
 | R. Reading ships | WP9 | all of it, in the same way |
+| S. Reading sensors and remotes | WP9 | all of it; the receiver is scripted, with lines as rtl_433 prints them |
+| T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
 | O. An agent over MCP | WP5 | all of it |
@@ -215,3 +217,27 @@ reads the result.
 - a message to one receiver or with free text is never shown or kept;
 - a beacon is never called an emergency;
 - records from before the upgrade keep what was read in them.
+
+## S. Reading sensors and remotes
+
+**Given** someone who wants to know which sensors and remotes are near.
+**When** they read the messages on one of the frequencies, once or live, or ask an agent to.
+**Then**
+- sensors, remotes and what could not be recognized are three groups, in the record and on the page;
+- a sensor has its values with units, and says whether a checksum was right;
+- a remote has its kind, and whether its code is fixed or changes, and never the code: it is in no
+  answer, not in the log and not on the disk;
+- what cannot be told apart from a remote is treated like one;
+- the decoder reads only its six frequencies, and what was heard on one says nothing about another.
+
+## T. Registering a remote
+
+**Given** an owner with a remote of their own.
+**When** they search, press it three times, and confirm it.
+**Then**
+- records call it by its name, and the owner alone can see its fixed code;
+- hearing it registers nothing, and what is not confirmed is forgotten;
+- two presses, slow presses, two remotes at once, a sensor, and a remote without a number of its
+  own lead to no registration;
+- a code that changes is recognized and not kept;
+- no other login can search, register or see a code, whatever its level.

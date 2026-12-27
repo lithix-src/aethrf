@@ -47,7 +47,7 @@ settles it. Simulation has no identity to check.
 | `broadcast_audio` | `aetherrf-rx` | works |
 | `narrowband_iq` | `hackrf_transfer -r` | seam only |
 | `maritime_ais` | `aetherrf-rx`, read by `internal/ais` | built, not yet tried with a radio |
-| `ism_sensors` | `rtl_433` through SoapySDR | seam only |
+| `ism_sensors` | `aetherrf-rx`, read by `rtl_433` and `internal/devices` | built, not yet tried with a radio |
 | `aviation_adsb` | `aetherrf-rx`, read by `internal/adsb` | built, not yet tried with a radio |
 
 A new class adds a parameter type and an adapter. It does not change the envelope in
@@ -102,6 +102,20 @@ writes samples until `SIGTERM`. It refuses a center outside of the two bands by 
 - `aetherrf-rx` opens that range, 161.5 to 161.9 MHz, only with `-u ais`, and then nothing else.
 - Read are the types 1 to 5, 9, 18, 19, 21 and 24. The 16-bit checksum must be right. Nothing is
   repaired.
+
+## `ism_sensors` parameters
+
+`frequency_hz` is 315, 319.5, 345, 390, 433.92 or 915 MHz, and `seconds` 5 to 600. Gains are those
+of a sweep.
+
+- 8 MS/s, centered 300 kHz below. 90 kHz on either side are kept at 250 kHz, and at 915 MHz 400 kHz
+  at 1 MHz.
+- `aetherrf-rx` opens 200 kHz around each of these centers, only with `-u ism`, and then nothing else.
+- `rtl_433 -c 0 -r cs16:- -s RATE -F json -M level -M time:usec -C si` gets the samples on its
+  standard input. It opens no radio, and reads no configuration file.
+- What it prints holds codes. It goes to `internal/devices`, and neither into the log nor into a fault.
+- Without `rtl_433` the class is not available, and the others are. If it stops by itself, the fault
+  is `receiver_unavailable` / `adapter_error`.
 
 ## Live sweeps
 
@@ -189,5 +203,5 @@ User-facing guidance is in [Windows and WSL](../WINDOWS_WSL.md) and
 ## SoapySDR seam
 
 An adapter registers the profile classes it serves. The station picks by class. A
-SoapySDR-based decoder is one more adapter that runs one fixed program, receive-only,
+SoapySDR-based receiver is one more adapter that runs one fixed program, receive-only,
 with typed parameters. Nothing accepts a device string or arguments from a client.

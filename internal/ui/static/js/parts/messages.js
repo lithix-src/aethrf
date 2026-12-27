@@ -5,20 +5,29 @@ import { h } from '../lib/dom.js';
 import { get } from '../lib/api.js';
 import { when } from '../lib/format.js';
 import { aircraft } from './aircraft.js';
+import { devices } from './devices.js';
 import { badge } from './fields.js';
 import { ships } from './ships.js';
 
 // kinds have the names that the API uses, in the order in which the page offers them.
-export const kinds = { aircraft, ships };
+export const kinds = { aircraft, ships, devices };
 
 export const senders = async (o) => (o.decoded?.count ? (await get(`/v1/observations/${o.id}/${o.decoded.kind}`))[o.decoded.kind] : null);
 
-export const counted = (kind, n) => (n ? `${n} ${n === 1 ? kinds[kind].many.replace(/ships$/, 'ship') : kinds[kind].many}` : kinds[kind].none);
+// counted says how many there are. If a kind has groups, it names each of them.
+export const counted = (kind, n, groups) => (n && kinds[kind].count ? kinds[kind].count(groups) : n ? `${n} ${n === 1 ? kinds[kind].many.replace(/ships$/, 'ship') : kinds[kind].many}` : kinds[kind].none);
 
-export const tag = (kind) => badge('good', kinds[kind].title);
+export const tag = (kind, groups) => (kinds[kind].tags && groups ? kinds[kind].tags(groups) : badge('good', kinds[kind].title));
 
 function table(kind, list) {
-  const { columns, row } = kinds[kind];
+  const { groups } = kinds[kind];
+  if (!groups) return rows(kind, kinds[kind], list);
+  // Each group has a heading and columns of its own.
+  return groups.map((g) => [g, list.filter((one) => one.group === g.id)]).filter(([, some]) => some.length)
+    .map(([g, some]) => h('section', { class: 'group' }, h('h3', {}, g.title, ' ', badge(g.tone, String(some.length))), h('p', { class: 'soft small' }, g.about), rows(g.id, g, some)));
+}
+
+function rows(kind, { columns, row }, list) {
   return h('div', { class: 'scroll' }, h('table', { class: 'wide', 'data-testid': kind }, h('thead', {}, h('tr', { class: 'label' }, columns.map((t) => h('th', {}, t)))), h('tbody', {}, list.map((one) => h('tr', {}, row(one))))));
 }
 
@@ -32,4 +41,4 @@ function heard(list) {
 export const messages = (kind, list, { open = false } = {}) => [heard(list), table(kind, list), h('p', { class: 'dim small' }, kinds[kind].note),
   h('details', { open, 'data-testid': 'meaning' }, h('summary', {}, 'What the values mean, and how sure they are'), h('div', { class: 'guide small' },
     kinds[kind].meaning.map(([name, text]) => h('p', {}, h('strong', {}, `${name}. `), text)),
-    h('p', {}, h('strong', {}, 'How sure. '), 'Only messages that arrived whole count, and only senders with at least two of them are listed. So these were really sent. Whether they are true, only the sender knows. “Not received” means that the sender did not say it, or that the message was damaged. It is never a zero.')))];
+    h('p', {}, h('strong', {}, 'How sure. '), kinds[kind].sure || 'Only messages that arrived whole count, and only senders with at least two of them are listed. So these were really sent. Whether they are true, only the sender knows. “Not received” means that the sender did not say it, or that the message was damaged. It is never a zero.')))];

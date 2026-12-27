@@ -16,13 +16,22 @@ type Reading struct {
 const (
 	ReadAircraft = "aircraft"
 	ReadShips    = "ships"
+	ReadDevices  = "devices"
 )
 
 // Readings lists what can be read.
 var Readings = []Reading{
 	{ReadAircraft, "Aircraft messages", "aircraft", "No aircraft was heard", []int64{AircraftMessagesHz}, 1_500_000},
 	{ReadShips, "Ship messages", "ships and other stations", "No ship was heard", []int64{ShipMessagesLowHz, ShipMessagesHighHz}, 25_000},
+	{ReadDevices, "Messages of sensors and remotes", "sensors and remotes", "No sensor or remote was heard", DevicesHz, DevicesWidthHz},
 }
+
+// DevicesHz are the frequencies around which the station can read wireless sensors and
+// remotes, and DevicesWidthHz is how far from there.
+var DevicesHz = []int64{315 * mhz, 319_500 * kHz, 345 * mhz, 390 * mhz, 433_920 * kHz, 915 * mhz}
+
+// DevicesWidthHz is what is received at least on either side of one of DevicesHz.
+const DevicesWidthHz = 90 * kHz
 
 // ReadingOf returns the messages of a kind.
 func ReadingOf(kind string) (Reading, bool) {

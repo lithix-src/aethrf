@@ -119,7 +119,7 @@ func (s *Server) reception(ctx context.Context, e finder.Entry, a journal.Antenn
 	decoder, _ := e.Decoder()
 	about, readable := bands.ReadingOf(decoder.Reads())
 	if readable {
-		if newest, read, err = s.journal.Readings(ctx, about.Kind, since); err != nil {
+		if newest, read, err = s.journal.Readings(ctx, about.Kind, decoder.Reading().FrequencyHz, since); err != nil {
 			return nil, false, err
 		}
 	}

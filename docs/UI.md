@@ -60,7 +60,7 @@ its page is closed, and after 1 hour at the latest. Both are
 If no sound comes, press **Turn sound on**: a browser allows sound only after a click. If the
 page says that there is only static, try a stronger station or move the antenna.
 
-## Read the messages of aircraft and ships
+## Read the messages of aircraft, ships and sensors
 
 Under **Find**, “Aircraft positions, 1090 MHz” has **Read aircraft for 30 s** and **Read aircraft
 live**, and “Ship positions (AIS)” has the same for **ships**. Each lists who is near, where and how
@@ -68,11 +68,16 @@ fast, and keeps a record. **What the values mean, and how sure they are** explai
 “Not received” means that the sender did not say it, or that the message was damaged.
 [Read messages](DECODERS.md) says what to do if none is heard, also [for ships](SHIPS.md).
 
+The entries for sensors, car keys, garage doors and meters have **Read sensors and remotes**. Their
+records have a table each for sensors, remotes and what was not recognized. The code of a remote is
+never shown, except for one of your own: under **Settings**, **My remotes**, an owner
+[registers it](SENSORS.md#register-a-remote-of-your-own) by pressing it three times.
+
 ## Read and play a record
 
 **Records** says what each one is, which signals were seen, and what you can do with it.
 Filter by a known kind or the type of signal, or choose “Sound you can play”,
-“Aircraft that were read” or “Ships that were read”. The last two show the newest reading above
+“Aircraft that were read”, “Ships that were read” or “Sensors and remotes that were read”. The last three show the newest reading above
 the list, and every record has a badge with its kind. None of this uses the receiver;
 **Listen now** does.
 
@@ -128,7 +133,7 @@ observation** and **Emergency stop**.
 
 ## What it promises
 
-- **Looking never scans.** Only buttons that say so use the radio: Go live, Listen, Read aircraft or ships, Start
+- **Looking never scans.** Only buttons that say so use the radio: Go live, Listen, Read, Start
   scan, Scan once, Check what I can receive, Run one-off scan, Check receiver, and accepting a new receiver, which then checks
   it. A second click or a lost reply does not start anything twice.
 - **Blind time is marked, never filled in.** Solid cyan is observed, amber stripes a
@@ -176,7 +181,6 @@ queue and the record.
 | --- | --- |
 | Connections from the station to agent systems and models | [Work package 5](specs/CONNECTIONS.md). The switch is shown, off and disabled |
 | Agent comments beside the evidence, and approving an agent's scan | Work package 5 |
-| Reading sensors and remotes | No decoder yet. Their signals are marked. [Aircraft and ships](DECODERS.md) can be read |
 | A map of aircraft and ships | Its pictures would have to come from the internet, and the page works without it |
 | Stereo sound, station names (RDS), AM and shortwave | Not built |
 | Choosing the number of sweeps for one scan | The API has no such setting. Each recipe fixes it |

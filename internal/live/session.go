@@ -189,6 +189,8 @@ func (s *Session) Decoded(d evidence.Decoded) {
 		line[s.o.Reads] = append([]evidence.Aircraft{}, d.Aircraft...)
 	case bands.ReadShips:
 		line[s.o.Reads] = append([]evidence.Ship{}, d.Ships...)
+	case bands.ReadDevices:
+		line[s.o.Reads] = append([]evidence.Device{}, d.Devices...)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
