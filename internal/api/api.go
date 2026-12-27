@@ -16,6 +16,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/live"
+	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -55,6 +56,8 @@ type Source interface {
 	Live() Live
 	// Session returns what can be watched of a job, or nil if there is nothing.
 	Session(jobID string) *live.Session
+	// Connections lists the models that the owner configured. It connects to nothing.
+	Connections() []models.State
 }
 
 // Server handles requests.
@@ -122,6 +125,8 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/admin/ui-settings":                                                    {"PUT": {authority.ManageStation, o.putUI}},
 		"/v1/admin/retention":                                                      {"GET": {authority.Inspect, anyone(s.retention)}, "PUT": {authority.ManageStation, o.putRetention}},
 		"/v1/admin/configuration":                                                  {"GET": {authority.Inspect, anyone(s.configuration)}},
+		"/v1/admin/connections":                                                    {"GET": {authority.Inspect, anyone(s.connections)}},
+		"/v1/admin/connections/{connection_name}/test":                             {"POST": {authority.ManageStation, o.testConnection}},
 		"/v1/admin/clients":                                                        {"GET": {authority.Inspect, anyone(s.clients)}, "POST": {authority.Administer, o.enroll}},
 		"/v1/admin/clients/{client_id}/revoke":                                     {"POST": {authority.Administer, o.revokeClient}},
 		"/v1/admin/hardware-defaults":                                              {"GET": {authority.Inspect, anyone(s.hardwareDefaults)}, "PUT": {authority.ManageStation, o.putHardwareDefaults}},

@@ -63,7 +63,8 @@ type file struct {
 	MCP struct {
 		Enabled bool `yaml:"enabled"`
 	} `yaml:"mcp"`
-	Policy struct {
+	Connections []connection `yaml:"agent_connections"`
+	Policy      struct {
 		AllowManualOverrides bool `yaml:"allow_manual_overrides"`
 	} `yaml:"policy"`
 	UI struct {
@@ -230,6 +231,7 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 	for _, d := range f.Duties {
 		c.Duties = append(c.Duties, Duty{ID: d.ID, ProfileID: d.Profile, Cadence: time.Duration(d.Cadence)})
 	}
+	c.Connections = connections(f.Connections, getenv)
 	if err := c.validate(); err != nil {
 		return Config{}, fmt.Errorf("invalid config:\n%w", err)
 	}

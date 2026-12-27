@@ -28,6 +28,8 @@ type Config struct {
 	Live      Live
 	Profiles  []profile.Profile
 	Duties    []Duty
+	// Connections lead from the station to other programs. None is normal.
+	Connections []Connection
 }
 
 // Network describes the optional port. An empty Listen means there is none.
@@ -120,6 +122,7 @@ func (c Config) validate() error {
 		fail("heartbeat %v must be between %v and %v", c.Heartbeat, minHeartbeat, maxHeartbeat)
 	}
 	c.Network.validate(fail)
+	validateConnections(c.Connections, fail)
 	r := c.Retention
 	for _, d := range []struct {
 		name  string
