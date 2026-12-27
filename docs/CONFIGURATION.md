@@ -168,7 +168,7 @@ when something is removed. Its space is used again.
 
 A profile is a recipe for one observation. The web page calls it a recipe. This version has
 five classes: `spectrum_sweep`, `broadcast_audio`, `aviation_adsb`, `maritime_ais` and `ism_sensors`.
-The names `finder`, `reception-check` and `find-…` belong to the built-in recipes of the
+The names `finder`, `reception-check`, `look-closer` and `find-…` belong to the built-in recipes of the
 [finder](FINDER.md), which need no configuration.
 
 ### Sweeps

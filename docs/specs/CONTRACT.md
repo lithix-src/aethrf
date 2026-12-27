@@ -193,11 +193,10 @@ begun and is not an explanation. No answer names a cause that was not recorded, 
 
 ## Highlights
 
-`GET /v1/observations/{id}/highlights` says what stands out in a record, by [fixed
-rules](../HIGHLIGHTS.md#the-rules) over what is stored. Changes in it have the words and actions of `/changes`.
-`sources` lead to the data. `complete: false` means that something needed is gone, not that nothing else stood out.
-A review covers the same thing in records of the same recipe up to 7 days away; `review.observation_id` names its
-own.
+`GET /v1/observations/{id}/highlights` says what stands out in a record, by [fixed rules](../HIGHLIGHTS.md#the-rules)
+over what is stored. Changes in it have the words and actions of `/changes`. `sources` lead to the data. `complete:
+false` means that something needed is gone, not that nothing else stood out. A review covers the same thing in records
+of the same recipe up to 7 days away; `review.observation_id` names its own.
 
 ## Looking things up
 
@@ -227,15 +226,15 @@ entry whose messages the station can read also has a `decoder`. [The finder](../
 | `nothing` | The whole range was looked at and nothing stood out. Not the same as nothing there |
 | `not_checked` | Nobody looked at the whole range |
 
-The recipes are not in `GET /v1/profiles`. Jobs and duties name them like any other. The station cannot recognize an
+The recipes are not in `GET /v1/profiles`. Jobs and duties name them like any other. Only `look-closer` takes, and
+needs, a `range` in the job: up to 200 whole MHz. The station picks its bins and sweeps. The station cannot recognize an
 antenna: `assumed` is true until someone names it. Without `from_hz` and `to_hz` its range is not known.
 
 ## Estimates
 
 `GET /v1/profiles/{id}/estimate` says what one scan would cost if it started now: time, storage, and by how much it
-would delay the next duty. It reads the profile, the schedule and past runs, and never the receiver.
-`duration_basis` is `measured` when the last finished run with the same settings supplied the time, and `modelled`
-when there was none.
+would delay the next duty. It reads the profile, the schedule and past runs, and never the receiver. `duration_basis`
+is `measured` when the last finished run with the same settings supplied the time, and `modelled` when there was none.
 
 Lists are newest first. `next_page_token` is absent on the last page.
 

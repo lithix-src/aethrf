@@ -60,7 +60,11 @@ func explainFrequency(c *call) (object, error) {
 		}
 		able["usable"] = c.mayScan(profile)
 		if able["usable"] == true && able["what"] != "listen" {
-			c.suggest("aetherrf_submit_scan", newScan(profile), "Look now, if the records are too old for the question.")
+			scan := newScan(profile)
+			if able["range"] != nil {
+				scan["range"] = able["range"]
+			}
+			c.suggest("aetherrf_submit_scan", scan, "Look now, if the records are too old for the question.")
 		}
 	}
 	all["entries"], all["abilities"] = found.Entries, found.Abilities

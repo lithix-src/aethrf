@@ -126,7 +126,7 @@ func TestZ_AnAgentFollowsEveryMethod(t *testing.T) {
 			values := args{
 				"observation_id": w.Records()[0].ID, "frequency_hz": 98_500_000, "entry_id": "two-way-uhf",
 				"profile_id": "fm_baseline", "from": testkit.Stamp(w.Now().Add(-15 * time.Minute)), "to": testkit.Stamp(w.Now()),
-				"tune": args{"frequency_hz": 98_500_000, "seconds": 5}, "signal_from_hz": 98_000_000, "signal_to_hz": 99_000_000,
+				"tune": args{"frequency_hz": 98_500_000, "seconds": 5}, "range": args{"from_hz": 94_000_000, "to_hz": 104_000_000}, "signal_from_hz": 98_000_000, "signal_to_hz": 99_000_000,
 				"from_hz": 98_000_000, "to_hz": 99_000_000, "duty_id": "often", "query": "radio",
 				"gain_overrides": args{"lna_gain_db": 24, "vga_gain_db": 20, "amp_enabled": false, "bias_tee_enabled": false},
 			}

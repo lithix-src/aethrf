@@ -51,6 +51,9 @@ func (s *Station) checkDuty(d config.Duty) error {
 	if !ok {
 		return authority.Invalid("there is no profile " + d.ProfileID)
 	}
+	if _, err := p.With(profile.Overrides{}); err != nil {
+		return authority.Invalid(d.ProfileID + " has no range of its own. Save a recipe for the range, and use that one")
+	}
 	if d.Cadence < p.MaxDuration {
 		return authority.Invalid(fmt.Sprintf("the cadence must be at least the profile's max_duration, %v", p.MaxDuration))
 	}

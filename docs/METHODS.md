@@ -17,7 +17,7 @@ agents' tool `aetherrf_read_library` use. Do not edit it here.
 
 | Task | ID | Tried with a radio |
 | --- | --- | --- |
-| [Survey everything that is on the air](methods/signals.md#survey-everything-that-is-on-the-air) | `survey-the-air` | no |
+| [Survey everything that is on the air, and look closer where it is interesting](methods/signals.md#survey-everything-that-is-on-the-air-and-look-closer-where-it-is-interesting) | `survey-the-air` | no |
 | [Look for one kind of signal](methods/signals.md#look-for-one-kind-of-signal) | `look-for-a-kind` | partly |
 | [Catch something that comes and goes](methods/signals.md#catch-something-that-comes-and-goes) | `catch-short-bursts` | no |
 | [Work out what a signal probably is](methods/signals.md#work-out-what-a-signal-probably-is) | `name-a-signal` | no |

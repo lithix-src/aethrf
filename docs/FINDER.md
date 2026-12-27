@@ -49,6 +49,21 @@ Read the result with care:
   close by can show up in other bands.
 - If nothing stands out at all, not even FM radio, check that the antenna is connected.
 
+### Look closer, anywhere
+
+The finder lists what people know. Your air may hold more. **Look closer, anywhere** on the Find screen goes on from the
+last check:
+
+1. It lists the strongest signals that have no name in the station's table. **Look closer** measures 5 MHz on either side
+   of one, with bins about ten times as fine as those of the check.
+2. Or give any range, in whole MHz and at most 200 MHz wide, and press **Look at this range**.
+
+You get a record with the shape of what is there. It stays “Unknown” if nobody has a name for it: the station never
+guesses. A look takes a few seconds, waits its turn, and is not repeated. To watch a range, [save a recipe](#add-your-own).
+
+An agent can do the same by itself, and decide where to look: ask it for a general scan, or to survey everything. It
+follows the method [`survey-the-air`](methods/signals.md).
+
 ### Say which antenna you have
 
 The station assumes the ANT500, the telescopic antenna that most HackRFs come with. Its
@@ -169,6 +184,31 @@ with a listening recipe and `tune`), `spectrum`, or `messages`. If the station c
 `decoder`: a recipe that reads them, such as `find-aircraft-messages` or `find-ship-messages`. [Read messages](DECODERS.md)
 shows the rest.
 
+### Workflow: a general scan
+
+First the check, as [above](#workflow-is-there-anything-to-hear). It covers everything, and its record names every signal
+`unknown` that the table has no entry for. Then look closer where you choose. `look-closer` is the one recipe that takes a
+`range`, and it needs one: whole MHz, 1 to 200 MHz wide. The station chooses bins and sweeps from the width, so two looks
+at the same range can be compared.
+
+<!-- sample, prints "380000000" -->
+```sh
+# 1. What did the last check find that has no name?
+CHECK=$(curl -s -H "$AUTH" "$AETHERRF/v1/finder" | jq -r .check.observation_id)
+curl -s -H "$AUTH" "$AETHERRF/v1/observations/$CHECK" |
+  jq '[.signals[] | select(.type=="unknown")] | sort_by(-.above_noise_db) | .[:5]'
+
+# 2. What would a closer look cost? Uses no receiver.
+curl -s -H "$AUTH" "$AETHERRF/v1/profiles/look-closer/estimate?from_hz=380000000&to_hz=390000000" | jq '{duration_ms, next_duty}'
+
+# 3. Look closer. The job and its record name the range.
+curl -s -H "$AUTH" -H "Idempotency-Key: closer-0001" "$AETHERRF/v1/jobs" \
+  -d '{"profile_id":"look-closer","start_within_seconds":60,"range":{"from_hz":380000000,"to_hz":390000000}}' | jq .range
+```
+
+Every look counts against the `max_jobs` of a grant, like any scan. Set that number to limit how far an agent goes. A
+duty and a live session cannot use `look-closer`.
+
 ### Workflow: watch it from now on
 
 Needs `manage`. The shortest cadence is 120 seconds.
@@ -203,7 +243,7 @@ curl -s -X PUT -H "Authorization: Bearer $MANAGER_SECRET" "$AETHERRF/v1/admin/an
 
 ### Add a kind of your own
 
-Needs `manage`. `find-…`, `finder` and `reception-check` are reserved.
+Needs `manage`. `find-…`, `finder`, `look-closer` and `reception-check` are reserved.
 
 <!-- sample, prints "repeater_downtown" -->
 ```sh

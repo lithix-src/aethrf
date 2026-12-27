@@ -13,6 +13,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
 const (
@@ -108,10 +109,12 @@ func (s *Station) admissible(ctx context.Context, p authority.Principal, r api.J
 			return authority.Forbidden("this credential lacks override_rf_params")
 		}
 	}
+	settings := profile.Overrides{} // Checked too, because one recipe needs some.
 	if r.Overrides != nil {
-		if _, err := recipe.With(*r.Overrides); err != nil {
-			return authority.Invalid(err.Error())
-		}
+		settings = *r.Overrides
+	}
+	if _, err := recipe.With(settings); err != nil {
+		return authority.Invalid(err.Error())
 	}
 	if r.ParentJobID != "" {
 		parent, err := s.journal.Reader().Job(ctx, r.ParentJobID)

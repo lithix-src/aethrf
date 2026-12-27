@@ -35,7 +35,7 @@ Without Docker, set `network.listen: 127.0.0.1:8437`
 
 **Find** lists known kinds of signals, from FM radio to weather balloons. Search by name or
 frequency, see what your antenna picks up now, and look, listen or go live with one click.
-[The finder](FINDER.md) explains it, with the reception check and the antenna setting.
+[The finder](FINDER.md) explains it, with the reception check, the antenna setting and [a closer look](FINDER.md#look-closer-anywhere) at any range.
 
 ## Go live
 

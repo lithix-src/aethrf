@@ -270,7 +270,8 @@ tool aetherrf_find_signals '{"rank":"active_now"}' | jq '.entries[] | {title, ra
 ```
 
 `reception.state: nothing` means that nothing was received with this antenna, and never that
-nothing is there. To scan with these profiles, a login needs `finder` among its own:
+nothing is there. What the check could not name, `look-closer` shows better, at any `range`:
+[a general scan](../FINDER.md#look-closer-anywhere). To scan with these profiles, a login needs `finder` among its own:
 [Allow it](../FINDER.md#allow-it).
 
 ### Follow what happens over time

@@ -4,22 +4,24 @@ Back to [all methods](../METHODS.md) or the [README](../../README.md). This page
 written by `task docs:bands` from `internal/library/methods`, the same files that `GET /v1/library` and the
 agents' tool `aetherrf_read_library` use. Do not edit it here.
 
-## Survey everything that is on the air
+## Survey everything that is on the air, and look closer where it is interesting
 
-Someone asks what can be received here, or wants to explore without a kind of signal in mind. ID: `survey-the-air`.
+Someone asks what can be received here, wants a general scan, or wants you to explore and decide yourself where to look. ID: `survey-the-air`.
 
 - **Needs:** Any antenna. What it finds depends on it.
 - **Time:** One look at everything takes under a minute. The closer looks take most of the time.
-- **Recipes:** `reception-check`
+- **Recipes:** `reception-check`, `look-closer`
 
 1. See what was received in the last hour. check.looked_at says when somebody last looked at everything.<br>`aetherrf_find_signals` with `{"limit":20,"rank":"active_now"}`
 2. If that is older than an hour, look at everything from 1 MHz to 6 GHz once.<br>`aetherrf_submit_scan` with `{"profile_id":"reception-check","start_within_seconds":300}`
 3. Wait for it. Repeat while the state is queued, running or stopping. If it ends without observation_id, reason says why, and nothing was measured.<br>`aetherrf_read_jobs` with `{"wait_seconds":20}`; `job_id`: job.job_id of the scan
 4. Read every signal of the check, not only the strongest five. Group them by type. Those with the type unknown and the basis band_plan are the ones that nobody has a name for.<br>`aetherrf_read_observations`; `observation_id`: observation_id of the finished job
-5. Choose 3 to 5 for a closer look, such as the strongest of each type, the unknown ones, and kinds that carry messages. See what is known about each.<br>`aetherrf_explain_frequency`; `frequency_hz`: frequency_hz of the signal
-6. Follow the method for each kind. read-aircraft, read-ships and read-sensors are worth a try even if the check showed nothing there, because it misses short bursts.
+5. Decide where to look closer, at 5 places at most. Take unknown ones first, then what is unusual here, then the strongest of a type. A place needs no name to be worth it. Look at each, one after the other.<br>`aetherrf_submit_scan` with `{"profile_id":"look-closer","start_within_seconds":300}`; `range`: An object with from_hz and to_hz, in whole MHz: from 5 MHz below the signal to 5 MHz above it
+6. Wait for it. Repeat while the state is queued, running or stopping. If it ends without observation_id, reason says why, and nothing was measured.<br>`aetherrf_read_jobs` with `{"wait_seconds":20}`; `job_id`: job.job_id of the scan
+7. Read it. It shows width and shape much better than the check. For one that stays unknown, use name-a-signal.<br>`aetherrf_read_observations`; `observation_id`: observation_id of the closer look
+8. Follow the method for kinds that carry messages. read-aircraft, read-ships and read-sensors are worth a try even if the check showed nothing there, because it misses short bursts.
 
-**Complete when:** Each group of signals is named or called unknown, and each chosen one had its closer look. Say which ranges you did not look at closely.
+**Complete when:** Each group of signals is named or called unknown, and each place that you chose had its closer look. Stop then. Say what you chose and why, and which ranges you did not look at closely.
 
 | You see | It means | Then |
 | --- | --- | --- |
@@ -89,12 +91,14 @@ A signal stands out and nobody knows what it is, or the name that it got looks d
 
 - **Needs:** Nothing more than what recorded it.
 - **Time:** Reading is enough at first. One narrow scan shows its width.
+- **Recipes:** `look-closer`
 
 1. Read the record. Note its frequency, above_noise_db and basis. If basis is receiver, it is most likely no signal, and you are done.<br>`aetherrf_read_observations`; `observation_id`: The record that shows it
 2. See what is normally there, and what it looks like.<br>`aetherrf_explain_frequency`; `frequency_hz`: frequency_hz of the signal
 3. See its shape. Take 5 MHz on either side first, and then a range about three times as wide as the signal.<br>`aetherrf_read_spectrum` with `{"points":60}`; `from_hz`: Below the signal; `observation_id`: The same record; `to_hz`: Above the signal
 4. See whether it is always there. It takes several scans with the same settings.<br>`aetherrf_read_history`; `frequency_hz`: frequency_hz of the signal
-5. Compare width, shape and pattern with guide.look. If the bins are too wide to see the width, scan again with the recipe of the narrowest entry in step 2.
+5. Are the bins too wide to see the width? Then look closer once, and repeat step 3 with the new record.<br>`aetherrf_submit_scan` with `{"profile_id":"look-closer","start_within_seconds":300}`; `range`: An object with from_hz and to_hz, in whole MHz: from 5 MHz below the signal to 5 MHz above it
+6. Compare width, shape and pattern with guide.look.
 
 **Complete when:** You have four facts, which are frequency, width, shape and whether it stays. Then say what fits, and what does not.
 
@@ -119,7 +123,7 @@ Someone gives a frequency and asks what it is, or whether something is there. ID
 
 1. Start here. case says how much is known, abilities what can be done there, and records who looked last.<br>`aetherrf_explain_frequency`; `frequency_hz`: The frequency in Hz, so 98.5 MHz is 98500000
 2. See how strong it was in the last 24 hours.<br>`aetherrf_read_history`; `frequency_hz`: The same frequency
-3. Too old, or nobody looked? Scan with a recipe that step 1 names. The one to read messages is best where there is one.<br>`aetherrf_submit_scan` with `{"start_within_seconds":300}`; `profile_id`: profile_id of the ability read_messages, or else of measure
+3. Too old, or nobody looked? Scan with a recipe that step 1 names. The one to read messages is best where there is one.<br>`aetherrf_submit_scan` with `{"start_within_seconds":300}`; `profile_id`: profile_id of the ability read_messages, or else of measure. If measure has a range, add it as range
 4. Wait for it. Repeat while the state is queued, running or stopping. If it ends without observation_id, reason says why, and nothing was measured.<br>`aetherrf_read_jobs` with `{"wait_seconds":20}`; `job_id`: job.job_id of the scan
 5. Read the new record.<br>`aetherrf_read_observations`; `observation_id`: observation_id of the finished job
 

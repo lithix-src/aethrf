@@ -153,7 +153,7 @@ func TestAB_OnlyThisRecipeTakesARangeAndOnlyASensibleOne(t *testing.T) {
 }
 
 func TestAB_ItNeedsPermission(t *testing.T) {
-	quiet(t, func(t *testing.T, w *testkit.World) {
+	quiet(t, func(_ *testing.T, w *testkit.World) {
 		scopes := []string{"observe", "submit"}
 		w.As(w.Enroll("plain", "standalone", scopes, []string{"fm_baseline"}).Secret).Refused(403, "forbidden", "POST", "/v1/jobs", "look-0001", look(380, 390))
 		w.As(w.Enroll("roamer", "standalone", scopes, []string{closer}).Secret).Submit("look-0001", look(380, 390))
@@ -193,7 +193,9 @@ func TestAB_ItsCostIsKnownBeforeAndNothingIsStarted(t *testing.T) {
 		if a := e.Abilities[0]; a.What != "measure" || a.ProfileID != closer || !a.Usable || a.Range == nil || *a.Range != (rangeHz{380e6, 390e6}) {
 			t.Errorf("abilities %+v", e.Abilities)
 		}
-		if !slices.ContainsFunc(e.Next, func(n testkit.NextAction) bool { return n.Arguments["profile_id"] == closer && n.Arguments["range"] != nil }) {
+		if !slices.ContainsFunc(e.Next, func(n testkit.NextAction) bool {
+			return n.Arguments["profile_id"] == closer && n.Arguments["range"] != nil
+		}) {
 			t.Errorf("next %+v", e.Next)
 		}
 		if n := len(w.Rx.Calls()); n != 0 {

@@ -77,6 +77,7 @@ func (s *Server) recipeOf(id string) object {
 	}
 	o["title"], o["class"], o["gains"] = p.Title, p.Class, p.Gains()
 	switch {
+	case p.ID == profile.LookCloser: // Its settings depend on the range of the job.
 	case p.Class == profile.SpectrumSweep:
 		o["from_hz"], o["to_hz"], o["bin_width_hz"], o["sweeps"] = p.Sweep.StartHz, p.Sweep.StopHz, p.Sweep.BinWidthHz, p.Sweep.Sweeps
 	case p.Audio != nil:

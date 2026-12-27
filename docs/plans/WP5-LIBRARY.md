@@ -33,4 +33,4 @@ written in documents that a model on the owner's computer never sees.
 
 ## Not in this part
 
-A scan of a range that no recipe covers. It follows as a change of its own, and `survey-the-air` will then use it.
+A scan of a range that no recipe covers: [a general scan](WP5-GENERAL.md), which came right after.

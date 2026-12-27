@@ -130,7 +130,10 @@ func sweep(id, title string, startMHz, stopMHz, binHz int64, sweeps int) profile
 }
 
 var recipes = func() []profile.Profile {
-	out := []profile.Profile{sweep(Check, "Reception check", 1, 6000, 100*kHz, 20)}
+	out := []profile.Profile{
+		sweep(Check, "Reception check", 1, 6000, 100*kHz, 20),
+		sweep(profile.LookCloser, "Closer look", 1, 6000, 10*kHz, 1), // Each job replaces the range and what depends on it.
+	}
 	for _, e := range Entries {
 		out = append(out, e.Recipe())
 		if p, ok := e.Decoder(); ok {
@@ -153,7 +156,9 @@ func Recipe(id string) (profile.Profile, bool) {
 }
 
 // Reserved reports whether a recipe ID belongs to the finder.
-func Reserved(id string) bool { return id == All || id == Check || strings.HasPrefix(id, prefix) }
+func Reserved(id string) bool {
+	return id == All || id == Check || id == profile.LookCloser || strings.HasPrefix(id, prefix)
+}
 
 // View is what suits the output of an entry.
 func (e Entry) View() string {

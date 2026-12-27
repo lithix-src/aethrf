@@ -1,11 +1,11 @@
 # Methods that look for signals. The form of an entry is explained in docs/LIBRARY.md.
 - id: survey-the-air
-  title: Survey everything that is on the air
-  use_when: Someone asks what can be received here, or wants to explore without a kind of signal in mind.
-  words: survey explore everything anything around overview air spectrum receive check whole general interesting discover
+  title: Survey everything that is on the air, and look closer where it is interesting
+  use_when: Someone asks what can be received here, wants a general scan, or wants you to explore and decide yourself where to look.
+  words: survey explore everything anything around overview air spectrum receive check whole general interesting discover scan unknown decide
   needs: Any antenna. What it finds depends on it.
   time: One look at everything takes under a minute. The closer looks take most of the time.
-  recipes: [reception-check]
+  recipes: [reception-check, look-closer]
   steps:
     - do: See what was received in the last hour. check.looked_at says when somebody last looked at everything.
       tool: aetherrf_find_signals
@@ -21,11 +21,16 @@
     - do: Read every signal of the check, not only the strongest five. Group them by type. Those with the type unknown and the basis band_plan are the ones that nobody has a name for.
       tool: aetherrf_read_observations
       fill_in: { observation_id: observation_id of the finished job }
-    - do: Choose 3 to 5 for a closer look, such as the strongest of each type, the unknown ones, and kinds that carry messages. See what is known about each.
-      tool: aetherrf_explain_frequency
-      fill_in: { frequency_hz: frequency_hz of the signal }
-    - do: Follow the method for each kind. read-aircraft, read-ships and read-sensors are worth a try even if the check showed nothing there, because it misses short bursts.
-  complete_when: Each group of signals is named or called unknown, and each chosen one had its closer look. Say which ranges you did not look at closely.
+    - do: Decide where to look closer, at 5 places at most. Take unknown ones first, then what is unusual here, then the strongest of a type. A place needs no name to be worth it. Look at each, one after the other.
+      tool: aetherrf_submit_scan
+      arguments: { profile_id: look-closer, start_within_seconds: 300 }
+      fill_in: { range: "An object with from_hz and to_hz, in whole MHz: from 5 MHz below the signal to 5 MHz above it" }
+    - *wait
+    - do: Read it. It shows width and shape much better than the check. For one that stays unknown, use name-a-signal.
+      tool: aetherrf_read_observations
+      fill_in: { observation_id: observation_id of the closer look }
+    - do: Follow the method for kinds that carry messages. read-aircraft, read-ships and read-sensors are worth a try even if the check showed nothing there, because it misses short bursts.
+  complete_when: Each group of signals is named or called unknown, and each place that you chose had its closer look. Stop then. Say what you chose and why, and which ranges you did not look at closely.
   results:
     - see: Many signals in FM radio, television and phone bands
       means: Reception works, and these are always on the air.
@@ -124,6 +129,7 @@
   title: Work out what a signal probably is
   use_when: A signal stands out and nobody knows what it is, or the name that it got looks doubtful.
   words: identify unknown unidentified strange name what's which source type classify mystery peak
+  recipes: [look-closer]
   needs: Nothing more than what recorded it.
   time: Reading is enough at first. One narrow scan shows its width.
   steps:
@@ -140,7 +146,11 @@
     - do: See whether it is always there. It takes several scans with the same settings.
       tool: aetherrf_read_history
       fill_in: { frequency_hz: frequency_hz of the signal }
-    - do: Compare width, shape and pattern with guide.look. If the bins are too wide to see the width, scan again with the recipe of the narrowest entry in step 2.
+    - do: Are the bins too wide to see the width? Then look closer once, and repeat step 3 with the new record.
+      tool: aetherrf_submit_scan
+      arguments: { profile_id: look-closer, start_within_seconds: 300 }
+      fill_in: { range: "An object with from_hz and to_hz, in whole MHz: from 5 MHz below the signal to 5 MHz above it" }
+    - do: Compare width, shape and pattern with guide.look.
   complete_when: You have four facts, which are frequency, width, shape and whether it stays. Then say what fits, and what does not.
   results:
     - see: A rounded hill about 200 kHz wide at 88 to 108 MHz
@@ -180,7 +190,7 @@
     - do: Too old, or nobody looked? Scan with a recipe that step 1 names. The one to read messages is best where there is one.
       tool: aetherrf_submit_scan
       arguments: { start_within_seconds: 300 }
-      fill_in: { profile_id: "profile_id of the ability read_messages, or else of measure" }
+      fill_in: { profile_id: "profile_id of the ability read_messages, or else of measure. If measure has a range, add it as range" }
     - *wait
     - do: Read the new record.
       tool: aetherrf_read_observations

@@ -1,7 +1,7 @@
 # WP5 plan: a general scan
 
-Back to the [README](../../README.md). Builds on the [finder](WP7.md) and the [scan library](WP5-LIBRARY.md). Asked for by
-the owner on 2026-12-27: “there should also be a general scan option to just have the agent scan available spectrum
+**State: built.** [How to use it](../FINDER.md#look-closer-anywhere). Back to the [README](../../README.md). Builds on the
+[finder](WP7.md) and the [scan library](WP5-LIBRARY.md). Asked for by the owner on 2026-12-27: “there should also be a general scan option to just have the agent scan available spectrum
 decided so we're not too secluded in reading signal”.
 
 ## What is there, and what is missing
