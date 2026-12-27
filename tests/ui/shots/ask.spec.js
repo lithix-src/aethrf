@@ -16,6 +16,13 @@ test.describe('with a model', () => {
     await open(page, station);
     await page.getByTestId('ask').waitFor();
     await shot(page, '57-ask');
+    await page.getByRole('checkbox', { name: 'Let it start scans itself' }).check();
+    await page.getByRole('textbox', { name: 'Your question' }).fill('Look again');
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await page.locator('[data-state="answered"]').waitFor();
+    await shot(page, '60-operate');
+    await page.getByRole('checkbox', { name: 'Let it start scans itself' }).uncheck();
+    await page.getByRole('button', { name: 'New discussion' }).click();
     await page.getByRole('button', { name: 'What stands out in the newest scan?' }).click();
     await page.locator('[data-state="answered"]').waitFor();
     await page.getByTestId('sources').locator('summary').click();

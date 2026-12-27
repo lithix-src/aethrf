@@ -34,6 +34,10 @@ type Station interface {
 	StillValid(ctx context.Context, p authority.Principal) error
 	// Recipe is the title of a recipe that a job can use, or why it cannot. A nil range is none.
 	Recipe(id string, at *profile.Range) (title string, err error)
+	// Permit lets the model start a few scans for p, and returns who it is while it does.
+	Permit(ctx context.Context, p authority.Principal, discussionID string, question int) (authority.Principal, error)
+	// Withdraw ends that, and scans that were not finished.
+	Withdraw(ctx context.Context, agent authority.Principal) error
 }
 
 // Engine answers one question at a time, apart from the station's loop.
@@ -139,6 +143,8 @@ func (e *Engine) Ready() []models.State {
 type Ask struct {
 	Question, Depth, Connection string
 	About                       About
+	// Operate lets the model start scans while it answers. The caller has checked that the asker may.
+	Operate bool
 }
 
 func (e *Engine) pick(name string) (models.State, error) {
@@ -187,7 +193,7 @@ func (e *Engine) begin(ctx context.Context, p authority.Principal, row journal.D
 	now := e.station.Now()
 	d.Turns = append(d.Turns, Turn{
 		Question: a.Question, Depth: a.Depth, State: Answering, Model: model.Model, AskedAt: stamp(now),
-		Doing: "Collecting what the station knows", Parts: []Part{}, Proposals: []Proposal{},
+		Doing: "Collecting what the station knows", Parts: []Part{}, Proposals: []Proposal{}, Operate: a.Operate,
 	})
 	row.UpdatedAt = now.UnixMilli()
 	row, err := d.row(row)

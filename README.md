@@ -46,7 +46,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Looking things up](docs/LOOKUP.md): what a frequency is, how strong it was over time, the shape of a spectrum, and how each value comes about, for programs and agents | Works. Tested with made-up signals. The page does not use it yet |
 | [Scan library](docs/LIBRARY.md): for each task the steps, how long to listen, and how to read the result, for agents and programs | Works. Every step is tested with a scripted radio, and each method says what was tried with a real one |
 | [Connecting a model of your own](docs/MODELS.md), with Ollama, LM Studio or vLLM, and testing it | Works with Ollama on Linux. On 2026-12-28 a station in a container on Windows also found the owner's Ollama and its models. LM Studio and vLLM are **not tried yet**. No model is needed for anything |
-| [Asking that model](docs/DISCUSS.md) on the first page about records and frequencies, with sources | Works. It only reads. Tried with one very small model, so how good answers are is **not known**. Letting it scan and search the internet is [planned](docs/plans/WP11.md#part-4-the-local-agent) |
+| [Asking that model](docs/DISCUSS.md) on the first page about records and frequencies, with sources | Works. It reads, and [scans](docs/DISCUSS.md#let-it-scan) if you tick that. Tried with one very small model, so how good answers are is **not known**. Searching the internet is [planned](docs/plans/WP11.md#part-4-the-local-agent) |
 | Connections from the station to agent systems (such as Mycelis) | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
 The [handoff](HANDOFF.md#verified) says exactly what was verified on a physical HackRF.

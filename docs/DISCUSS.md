@@ -7,7 +7,7 @@ none**: without one everything else works as before. Back to the [README](../REA
 | | State |
 | --- | --- |
 | Ask on the **Station** page, over the API, and see the sources and the tokens of each answer | **Built.** Tried with one very small model, which shows that it works and not that answers are good |
-| Let it start scans itself, with a checkbox next to the question | **Planned**, [part 4b](plans/WP11.md#part-4-the-local-agent). Today it only proposes, and you start |
+| [Let it start scans itself](#let-it-scan), with a checkbox next to the question | **Built.** Tested with a scripted model and receiver, not with a real one |
 | Let it look things up on the internet | **Planned**, [part 4c](plans/WP11.md#research-outside-the-station) |
 | Ask from a record, a highlight or a frequency on the page | **Planned**, part 4d. The [API](#over-the-api) can already do it |
 | Keep an answer with a record | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
@@ -31,6 +31,18 @@ You can look at other screens meanwhile, and the answer goes on. **Stop** ends i
 | Read 4,200 tokens and wrote 310 | What [this answer](MODELS.md#tokens-and-context) took. Each lookup is a request of its own and reads everything again |
 | Its context is 28% full | How much of the model's memory the discussion needs at its end. Near 100%, start a new one |
 
+### Let it scan
+
+Tick **Let it start scans itself** next to the question. It starts unticked, this browser remembers it, and only a login
+that may scan has it. Then the model can start a scan while it answers, wait for it, and read what it measured.
+
+- Up to 3 scans for each question, with the recipes that you may use yourself, in the usual queue. Duties keep their turn.
+- Each appears in the bar, the queue and the record with the agent `local-agent` and the discussion as its run.
+- **Stop** ends the answer and its scans. So do the emergency stop, revoking its grant under Access & agents, and the end of
+  your login.
+- It can do nothing else: no live view, schedules, settings, retention, logins or emergency stop.
+- Text that strangers sent, such as a ship's name, could mislead it into a scan that you did not mean. That is all it could do.
+
 **An answer is no evidence.** The marks catch invented numbers, and cannot tell whether a sentence is right. What counts
 is in the records.
 
@@ -41,7 +53,7 @@ is in the records.
 - What it looks up, with the [reading tools](specs/MCP.md#tools) of every agent and **the rights of the person who asks**.
 - Never a code of a [remote](SENSORS.md#what-is-never-shown), a key, a login's secret or raw samples.
 - Names of ships, callsigns and notes come from strangers. They are passed on marked as data. A model can still be
-  misled by them, and then it can only say something wrong, because it cannot act.
+  misled by them, and then it can only say something wrong, because it cannot act, or [scan](#let-it-scan) if you allowed that.
 
 One answer has up to 10 requests, 10 new sources and 3 proposals, and at most 30 minutes. A model that cannot use tools
 gets a little more at the start and answers from that, and the answer says so. One question is answered at a time.
@@ -108,6 +120,9 @@ wait_for_it
 jq -r '"\(.turns | length) questions"' <<<"$ANSWER"
 curl -s -X DELETE -H "$AUTH" $AETHERRF/v1/discussions/$ID
 ```
+
+With `submit`, a login can [let the model scan](#let-it-scan) for one question: `"operate": true` next to `question`. Without
+that scope the answer is `403`. `scans` in the answer names their jobs and records.
 
 `POST /v1/discussions/{id}/stop` ends an answer. A proposal is a `profile_id`, and a `range` if it has one, for
 [`POST /v1/jobs`](CLIENTS.md), if `may_start` is true. There is no tool for discussions: an agent has a model already.

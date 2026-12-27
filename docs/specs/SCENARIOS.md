@@ -357,6 +357,8 @@ station works.
 - the answer comes from the station's own data, each source has a number that leads to it, and a number without a
   source or a figure that is in none of them is marked;
 - the model only reads, and only what the person may read. It can propose a scan, which only a person can start;
+- only if the one who asks may scan and allowed it for this question, the model starts scans itself: a few, in the usual
+  queue, under a grant that names it, and never anything else. Stopping the answer or ending the login ends them;
 - no code of a remote reaches it, and what strangers wrote comes marked as data;
 - a model without tools still explains, and one that is slow, gone or never satisfied has an end and delays no duty;
 - what it said is kept apart from the evidence, with its model and sources, for a limited time, and goes on request;

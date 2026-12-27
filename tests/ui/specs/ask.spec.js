@@ -71,6 +71,34 @@ test.describe('with a model', () => {
     expect(jobs.find((j) => j.profile_id === 'look-closer').range).toEqual({ from_hz: 380e6, to_hz: 390e6 });
   });
 
+  test('with the checkbox it scans by itself, and the page remembers that', async ({ page, station, traffic }) => {
+    await station.idle();
+    await open(page, station);
+    const box = page.getByRole('checkbox', { name: 'Let it start scans itself' });
+    await expect(box).not.toBeChecked();
+    await box.check();
+    await expect(page.getByTestId('ask')).toContainText('It may start up to 3 scans');
+    await ask(page, 'Look again');
+    await expect(turns(page)).toHaveAttribute('data-state', 'answered');
+    await expect(page.getByTestId('started-scan')).toContainText('Focused anomaly check');
+    await expect(page.getByTestId('started-scan').getByRole('link', { name: 'Open the record' })).toBeVisible();
+    expect(writes(traffic)).toEqual(['POST /v1/discussions']); // The station scanned, not the page.
+    const { jobs } = await station.call('GET', '/v1/jobs?limit=1');
+    expect(jobs[0].agent_id).toBe('local-agent');
+    await page.reload();
+    await expect(box).toBeChecked();
+    await box.uncheck();
+    await page.reload();
+    await expect(box).not.toBeChecked();
+  });
+
+  test('a login that may not scan has no such checkbox', async ({ page, station }) => {
+    const asker = await station.call('POST', '/v1/admin/clients', { name: 'asker', kind: 'standalone', scopes: ['observe', 'discuss'], profiles: [] });
+    await page.goto(`${station.url}/#sign-in=${asker.secret}`);
+    await expect(page.getByTestId('ask')).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Let it start scans itself' })).toHaveCount(0);
+  });
+
   test('a discussion goes on, stays while someone looks elsewhere, and can be deleted', async ({ page, station }) => {
     await open(page, station);
     await field(page).fill('First question');

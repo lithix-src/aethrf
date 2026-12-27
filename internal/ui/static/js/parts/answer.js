@@ -1,9 +1,9 @@
 // One question and its answer: the text with its sources, what it cost, and the scans that
-// the model proposes. Nothing here is evidence, and nothing starts by itself.
+// the model proposes or, if someone allowed it, started. Nothing here is evidence, and nothing starts by itself.
 import { h, swap } from '../lib/dom.js';
 import { get } from '../lib/api.js';
 import { megahertz, when } from '../lib/format.js';
-import { intention } from '../lib/scan.js';
+import { describe, intention } from '../lib/scan.js';
 import { mayScan } from '../lib/store.js';
 import { alarm, button, link, note } from './fields.js';
 
@@ -65,6 +65,9 @@ function proposal(p) {
     p.may_start && mayScan() ? start : h('span', { class: 'dim small' }, 'Your login may not start it'));
 }
 
+const started = (x) => h('li', { 'data-testid': 'started-scan' }, h('div', {}, h('strong', {}, `It scanned: ${x.title}`), h('div', { class: 'soft' }, x.why)),
+  x.observation_id ? link(`#/record/${x.observation_id}`, 'Open the record') : h('span', { class: 'soft small' }, describe(x).text));
+
 const failed = (t) => {
   if (t.state !== 'failed' && t.state !== 'stopped') return null;
   const title = t.state === 'failed' ? 'No answer' : t.reason === 'stop_requested' ? 'Stopped' : 'The answer was interrupted';
@@ -81,6 +84,7 @@ export function turn(d, t) {
     t.cut && note('', 'The answer reached its limit and ends too early. Ask for the rest, or for a shorter one.', 'warn', 'warn'),
     has('not_found') && h('p', { class: 'small soft' }, 'A marked figure is in none of the sources. The model worked it out, knows it from elsewhere or made it up.'),
     has('unknown_source') && h('p', { class: 'small soft' }, 'A crossed-out number leads nowhere: there is no such source.'),
+    t.scans?.length > 0 && h('ul', { class: 'list' }, t.scans.map(started)),
     t.proposals.length > 0 && h('ul', { class: 'list' }, t.proposals.map(proposal)),
     over && !t.looked_up && t.parts.length > 0 && h('p', { class: 'small soft' }, 'This model cannot look things up. It knew only what it was given at the start, so ask about one record or choose a model that uses tools.'),
     over && crowded(t) && note('', 'The model’s memory for this discussion is nearly full. Start a new one, or give the model more context.', 'warn', 'warn'),
