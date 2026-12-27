@@ -1,15 +1,19 @@
 # Agent connections
 
-**Planned, not built:** connections *from* the station to an agent system or a model. The
-[web page](../UI.md) works without any and shows them as off and not available yet.
-**Built:** the other direction. Agents connect *to* the station through [MCP](MCP.md). Back to the [README](../../README.md).
+| Connection | State |
+| --- | --- |
+| To a self-hosted model | **Built**: set up, see and test it ([Connect a model](../MODELS.md)). **Planned**: asking it something |
+| To an agent system, such as Mycelis | **Planned, not built** |
+| From an agent *to* the station | **Built**: [MCP](MCP.md) and [logins](../CLIENTS.md) |
+
+Back to the [README](../../README.md).
 
 ## What is true today
 
 AetherRF is a standalone app. Nothing in it needs an agent system or a model:
 
 - the station observes, records and serves its API with no connection configured;
-- there is no setting for one, and nothing in the code names a particular system;
+- without the section `agent_connections` it connects to nothing, and nothing in the code names a particular system;
 - any program can connect *to* the station with its own login
   ([Connecting clients](../CLIENTS.md)), and AI agents through MCP
   ([Connect and run an agent](../workflows/AGENTS.md)). Mycelis is one `broker` among others.
@@ -26,7 +30,8 @@ agent system or a model is an option that the owner turns on.
 
 One section of the [configuration](../CONFIGURATION.md), `agent_connections`, lists every
 connection the same way, whatever is at the other end: a name, a type, how to reach it,
-and how much it may do. A sketch, not yet accepted by the station:
+and how much it may do. The station accepts the second one today. The type `mycelis` and levels above
+`read` are a sketch, and refused:
 
 ```yaml
 agent_connections:
@@ -37,6 +42,7 @@ agent_connections:
   - name: local-model
     type: openai_compatible
     url: http://127.0.0.1:8000/v1
+    model: name-of-your-model
     level: read
 ```
 
@@ -45,7 +51,7 @@ that clients are enrolled with today. The UI should offer them as one choice, wi
 scopes behind it.
 
 vLLM, Ollama and LM Studio all document an
-OpenAI-compatible API, so one adapter should be able to serve all three.
+OpenAI-compatible API, so one adapter serves all three.
 
 ## Rules the design must keep
 
@@ -59,10 +65,10 @@ OpenAI-compatible API, so one adapter should be able to serve all three.
 5. Evidence leaves the station only for connections the owner configured.
 6. Secrets are not echoed by the API or written to logs.
 
-## Planned next
+## Next
 
-[Work package 11](../plans/WP11.md) plans the connection to a self-hosted model in detail: its fields, how a
-container reaches it, and what it may see. Agent systems such as Mycelis stay in work package 5.
+[Work package 11](../plans/WP11.md) has the reasons behind the connection to a model, and plans what it is for:
+discussing records. Agent systems such as Mycelis stay in work package 5.
 
 ## Open for the rest of work package 5
 

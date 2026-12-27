@@ -20,12 +20,12 @@ const none = () => card({ 'data-testid': 'no-model' }, h('header', {}, h('h2', {
   h('p', { class: 'soft' }, 'The station needs none: it observes, highlights and explains by itself. You can connect a model that you run with Ollama, LM Studio, vLLM or another server with the same API.'), h('hr'),
   h('p', {}, 'Where the station is started, add two lines to the file .env, and start it again with “task up”:'),
   h('pre', { class: 'secret' }, sample),
-  h('p', { class: 'soft small' }, 'The address is that of a server on the same computer as the container. The address and a key can be set only there, so that a stolen login cannot send your records elsewhere.'));
+  h('p', { class: 'soft small' }, 'This example is for Ollama on the computer that runs the container. If the test does not find it, use the address of that computer in your network. The address and a key can be set only there, so that a stolen login cannot send your records elsewhere.'));
 
 const line = (c) => {
   const [tone, mark] = marks[c.state];
   return h('li', { 'data-check': c.id, 'data-state': c.state }, h('span', { class: `mark ${tone}` }, icon(mark)), h('div', {}, h('strong', {}, c.title),
-    h('span', { class: 'soft' }, c.detail || words[c.state] || ''), c.advice && h('span', {}, c.advice)));
+    h('div', { class: 'soft' }, c.detail || words[c.state] || ''), c.advice && h('div', {}, c.advice)));
 };
 
 export async function models() {

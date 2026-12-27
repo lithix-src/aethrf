@@ -44,8 +44,9 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [AI agents through MCP](docs/workflows/AGENTS.md), with the same logins and limits as every program | Works, off until you turn it on. Tried with Claude Code and the official Go and Python clients on simulated data |
 | [Highlights](docs/HIGHLIGHTS.md) in each record, with their sources, and reviews | Yes. Tested with made-up signals |
 | [Looking things up](docs/LOOKUP.md): what a frequency is, how strong it was over time, the shape of a spectrum, and how each value comes about, for programs and agents | Works. Tested with made-up signals. The page does not use it yet |
-| Discussing records and frequencies with a self-hosted model | Not yet: [planned](docs/plans/WP11.md) as parts 3 to 5 of work package 11 |
-| Connections from the station to agent systems (such as Mycelis) and self-hosted models | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
+| [Connecting a model of your own](docs/MODELS.md), with Ollama, LM Studio or vLLM, and testing it | Works with Ollama on Linux. The others, and a container on Windows, are **not tried yet**. No model is needed for anything |
+| Discussing records and frequencies with that model | Not yet: [planned](docs/plans/WP11.md) as parts 4 and 5 of work package 11 |
+| Connections from the station to agent systems (such as Mycelis) | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
 The [handoff](HANDOFF.md#verified) says exactly what was verified on a physical HackRF.
 Without one, the station keeps running and its timeline shows a `hardware_fault` with what to check, never invented data.
@@ -166,6 +167,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Read ship messages](docs/SHIPS.md) | See which ships are near, in the same ways. With samples | Everyone, agents |
 | [See aircraft and ships on a map](docs/MAP.md) | See where they were, what each marker means, and get the positions into your own program. With samples | Everyone, agents |
 | [Read sensors and remotes](docs/SENSORS.md) | See what sensors near you measure and which remotes are pressed, what is never shown, and how to register a remote of your own. With samples | Everyone, agents |
+| [Connect a model](docs/MODELS.md) | Connect a model that you run yourself, test it, and see what can leave the station. With samples | Operators, agents |
 | [What you can look for](docs/SIGNALS.md) | See every kind of signal the finder knows, and how easy it is to receive | Everyone |
 | [Bands](docs/BANDS.md) | See what is on each frequency, how to read it, and what the station can do with it | Everyone |
 | [Changelog](CHANGELOG.md) | See what each version brings, and what to do when upgrading | Everyone |
@@ -180,7 +182,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [MCP contract](docs/specs/MCP.md) | See the tools that agents get, their answers and errors | Agents, client authors |
 | [Authority matrix](docs/specs/AUTH_MATRIX.md) | See who may do what | Client authors, agents |
 | [Hardware adapter](docs/specs/HARDWARE_ADAPTER.md) | See profile limits, HackRF facts and fault meanings | Developers, agents |
-| [Agent connections](docs/specs/CONNECTIONS.md) | See the plan for optional agent systems and self-hosted models | Everyone |
+| [Agent connections](docs/specs/CONNECTIONS.md) | See the rules for optional models and agent systems, and what is planned | Everyone |
 | [Scenarios](docs/specs/SCENARIOS.md) | See what has to be proven, and by which work package | Developers, agents |
 | [Work package 1 plan](docs/plans/WP1.md) | See why the core station is built the way it is | Developers, agents |
 | [Work package 2 plan](docs/plans/WP2.md) | See why logins, grants and the queue work the way they do | Developers, agents |
@@ -192,7 +194,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 8 plan](docs/plans/WP8.md) | See how a signal is played from where it is shown, and what cannot be played | Developers, agents |
 | [Work package 9 plan](docs/plans/WP9.md) | See how aircraft and ship messages are read, and what comes next for sensors and remotes | Developers, agents |
 | [Work package 10 plan](docs/plans/WP10.md) | See why the map works the way it does, and where its coasts come from | Developers, agents |
-| [Work package 11 plan](docs/plans/WP11.md) | See why highlights and lookups work the way they do, and what is planned: discussing records with a model of your own | Everyone |
+| [Work package 11 plan](docs/plans/WP11.md) | See why highlights, lookups and the connection to a model work the way they do, and what is planned: discussing records with it | Everyone |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 8 | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |

@@ -137,7 +137,7 @@ covers every type.
 | Queue | Who has the receiver, who is next, what ran lately? |
 | Records | What is worth a look? What does each observation hold? Then its highlights, sound, signals, settings, who asked for it, and a comparison. Export as JSON |
 | Recipes | What can this station look at, how often, and what does it cost? |
-| Settings | Local setup, how long data is kept, logins, agent grants, RF engineer mode |
+| Settings | Local setup, how long data is kept, logins, agent grants, [models of your own](MODELS.md), RF engineer mode |
 | Station health | Behind the status at the top right: what is broken and how to fix it |
 
 The bar under the menu is on every screen. It says who has the receiver and holds **Stop
@@ -187,11 +187,17 @@ see and revoke what agents hold. How they connect: [Connect and run an agent](wo
 Work by an agent carries its agent and run in the bar, the
 queue and the record.
 
+## Models
+
+The page is as complete without one. Settings, **Models** shows the [connections](MODELS.md) of the configuration, and
+**Test connection** finds out whether a model can be used and what to do if not. Opening the page tests nothing.
+
 ## Not there yet
 
 | Missing | Why |
 | --- | --- |
-| Connections from the station to agent systems and models | [Work package 5](specs/CONNECTIONS.md). The switch is shown, off and disabled |
+| Asking a model about a record | [Planned](plans/WP11.md#part-4-discussion). Settings, Models already [connects and tests one](MODELS.md) |
+| Connections from the station to agent systems | [Work package 5](specs/CONNECTIONS.md) |
 | Agent comments beside the evidence, and approving an agent's scan | Work package 5 |
 | Streets on the map, and paths over time | [Not built](MAP.md#not-there-yet) |
 | Stereo sound, station names (RDS), AM and shortwave | Not built |
