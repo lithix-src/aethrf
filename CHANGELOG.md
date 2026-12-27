@@ -37,7 +37,8 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
   `antenna` of an entry can be `unknown`.
 - Three more kinds in the finder: garage doors on 390 MHz, and alarm sensors on 319.5 and 345 MHz.
 - A thin line that the receiver makes itself, at a multiple of its clock, is marked as such in records of
-  messages, and no longer called an aircraft (`basis: receiver`).
+  messages and in the list of records, and no longer called an aircraft or an unknown signal
+  (`basis: receiver`).
 - Everything that was read is shown in the same way: a badge with its kind, what each value means,
   when it was received and how sure it is.
 - The profile classes `aviation_adsb`, `maritime_ais` and `ism_sensors`, and the recipes

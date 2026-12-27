@@ -22,7 +22,10 @@ export async function origin(o) {
 // kinds counts the signals of a record by what they probably are, most common first.
 export function kinds(o) {
   const count = {};
-  for (const s of o.signals || []) count[s.type] = (count[s.type] || 0) + 1;
+  for (const s of o.signals || []) {
+    const type = s.basis === 'receiver' ? 'receiver' : s.type;
+    count[type] = (count[type] || 0) + 1;
+  }
   return Object.entries(count).sort((a, b) => b[1] - a[1]);
 }
 
@@ -77,7 +80,7 @@ function row(o, by, go) {
   return h('tr', { class: 'go', 'data-testid': 'record', onclick: () => go(`/record/${o.id}`) },
     h('td', { class: 'mono' }, when(o.started_at, true)),
     h('td', {}, h('a', { href: `#/record/${o.id}` }, `${name} · ${extent(o.profile)}`), h('div', { class: 'soft small' }, what(o)), h('div', { class: 'actions tags' }, o.decoded && tag(o.decoded.kind, o.decoded.groups), o.capture === 'live' && badge('data', 'Live'), o.config_source === 'manual_override' && badge('warn', 'Manual override'), by?.kind === 'agent' && badge('agent', 'Agent'), simulated() && badge('simulated', 'Simulated'))),
-    h('td', {}, h('div', { class: 'tags actions' }, !o.signals ? h('span', { class: 'dim small' }, 'Not examined') : seen.length ? seen.slice(0, 3).map(([type, n]) => badge('', `${n} × ${typeTitle(type)}`)) : h('span', { class: 'dim small' }, 'Nothing stands out'))),
+    h('td', {}, h('div', { class: 'tags actions' }, !o.signals ? h('span', { class: 'dim small' }, 'Not examined') : seen.length ? seen.slice(0, 3).map(([type, n]) => badge('', `${n} × ${type === 'receiver' ? 'Made by the receiver' : typeTitle(type)}`)) : h('span', { class: 'dim small' }, 'Nothing stands out'))),
     h('td', { class: 'soft' }, by ? `${by.name}${by.detail ? ` · ${by.detail}` : ''}` : 'Another caller'),
     h('td', { onclick: heard && stop }, heard ? player(heard) : now ? h('div', { onclick: stop }, listenNow(now)) : h('span', { class: 'soft small' }, o.decoded?.count ? `See the ${read[o.decoded.kind].many}` : o.holds.includes('spectrum') ? 'See its spectrum' : 'Read its summary')));
 }
