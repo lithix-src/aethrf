@@ -38,6 +38,8 @@ that may scan has it. Then the model can start a scan while it answers, wait for
 
 - Up to 3 scans for each question, with the recipes that you may use yourself, in the usual queue. Duties keep their turn.
 - Each appears in the bar, the queue and the record with the agent `local-agent` and the discussion as its run.
+- The page and `scans` say what it really started. Small models can claim a scan that never was: the smallest Qwen3 did so in a
+  trial with a real Ollama, and the page then says that there was none.
 - **Stop** ends the answer and its scans. So do the emergency stop, revoking its grant under Access & agents, and the end of
   your login.
 - It can do nothing else: no live view, schedules, settings, retention, logins or emergency stop.

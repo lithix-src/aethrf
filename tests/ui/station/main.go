@@ -162,7 +162,7 @@ func agent(a testkit.ModelAsk) testkit.ModelSay {
 	case a.Messages[len(a.Messages)-1].Role == "tool" && strings.HasPrefix(last, "Source [") &&
 		slices.ContainsFunc(a.Messages, func(m testkit.ModelMessage) bool { return strings.Contains(m.Content, "decide yourself") }):
 		return testkit.ModelSay{Uses: []testkit.ModelUse{{Tool: "propose_scan", Arguments: `{"profile_id":"look-closer","why":"Nobody has a name for it.","range":{"from_hz":380000000,"to_hz":390000000}}`}}}
-	case slices.Contains(a.Tools, "start_scan") && a.Messages[len(a.Messages)-1].Role != "tool":
+	case slices.Contains(a.Tools, "start_scan") && a.Messages[len(a.Messages)-1].Role != "tool" && strings.Contains(a.Last(), "Look again"):
 		return testkit.ModelSay{Uses: []testkit.ModelUse{{Tool: "start_scan", Arguments: `{"profile_id":"focused_check","why":"The newest one is old."}`}}}
 	case slices.Contains(a.Tools, "start_scan"):
 		return testkit.ModelSay{Text: "I looked again [3]."}

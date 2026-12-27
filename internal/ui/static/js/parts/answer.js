@@ -84,6 +84,7 @@ export function turn(d, t) {
     t.cut && note('', 'The answer reached its limit and ends too early. Ask for the rest, or for a shorter one.', 'warn', 'warn'),
     has('not_found') && h('p', { class: 'small soft' }, 'A marked figure is in none of the sources. The model worked it out, knows it from elsewhere or made it up.'),
     has('unknown_source') && h('p', { class: 'small soft' }, 'A crossed-out number leads nowhere: there is no such source.'),
+    t.operate && t.state === 'answered' && !t.scans?.length && h('p', { class: 'soft small', 'data-testid': 'no-scan' }, 'It started no scan for this answer, whatever it says.'),
     t.scans?.length > 0 && h('ul', { class: 'list' }, t.scans.map(started)),
     t.proposals.length > 0 && h('ul', { class: 'list' }, t.proposals.map(proposal)),
     over && !t.looked_up && t.parts.length > 0 && h('p', { class: 'small soft' }, 'This model cannot look things up. It knew only what it was given at the start, so ask about one record or choose a model that uses tools.'),

@@ -14,4 +14,5 @@ HANDOFF
 
 ### Not verified
 
-- A real model that scans, and a radio.
+- A real model that scans. The smallest Qwen3 with Ollama 0.40.26 claimed that it did and started nothing, which the page now says.
+- A radio.

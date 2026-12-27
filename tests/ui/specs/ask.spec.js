@@ -85,6 +85,9 @@ test.describe('with a model', () => {
     expect(writes(traffic)).toEqual(['POST /v1/discussions']); // The station scanned, not the page.
     const { jobs } = await station.call('GET', '/v1/jobs?limit=1');
     expect(jobs[0].agent_id).toBe('local-agent');
+    await expect(page.getByTestId('no-scan')).toHaveCount(0);
+    await ask(page, 'What is there?');
+    await expect(page.getByTestId('no-scan')).toBeVisible(); // A model can claim a scan that never was.
     await page.reload();
     await expect(box).toBeChecked();
     await box.uncheck();
