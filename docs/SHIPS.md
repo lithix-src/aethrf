@@ -11,6 +11,7 @@ radio**. Back to [Read messages](DECODERS.md) or the [README](../README.md).
 3. Open the record. It stays, and **Records** finds it again under Contents, “Ships that were
    read”. The newest reading then stands above the list.
 
+To see them on a map, open **Map**, or press **Show on the map** in the record: [the map](MAP.md).
 To collect data over time, choose how often under **Read the messages regularly**.
 
 | You see | It means |

@@ -9,7 +9,7 @@ import { alarm, button } from './parts/fields.js';
 import { strip } from './parts/strip.js';
 import { signInPage } from './views/signin.js';
 
-const menu = [['station', 'Station', 'pulse'], ['find', 'Find', 'search'], ['live', 'Live', 'live'], ['history', 'History', 'history'], ['queue', 'Queue', 'queue'], ['records', 'Records', 'records'], ['recipes', 'Recipes', 'recipes'], ['settings', 'Settings', 'settings']];
+const menu = [['station', 'Station', 'pulse'], ['find', 'Find', 'search'], ['live', 'Live', 'live'], ['map', 'Map', 'map'], ['history', 'History', 'history'], ['queue', 'Queue', 'queue'], ['records', 'Records', 'records'], ['recipes', 'Recipes', 'recipes'], ['settings', 'Settings', 'settings']];
 const under = { plan: 'station', health: 'health', record: 'records', setup: 'settings' };
 const names = [...menu.map(([name]) => name), 'plan', 'health', 'record', 'setup'];
 

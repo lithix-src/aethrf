@@ -159,6 +159,19 @@ curl -s "$AETHERRF/v1/observations?holds=aircraft&limit=5" -H "Authorization: Be
 The same with “Ship positions (AIS)”, **Read ships for 2 min**, `find-ship-messages` and
 `/v1/observations/{id}/ships`. [Read ship messages](../SHIPS.md) has the samples.
 
+## Where are they?
+
+**Page:** Map. It shows the last hour from records, and **Read aircraft live** or **Read ships live**
+fills it. **API:** the last position of each, without using the receiver:
+
+<!-- sample, prints "looked" -->
+```sh
+curl -s "$AETHERRF/v1/positions" -H "Authorization: Bearer $TOKEN" |
+  jq '{looked, positions: [.positions[] | {kind, observation_id, at: (.aircraft // .ship).position_at}]}'
+```
+
+[See aircraft and ships on a map](../MAP.md) says what an empty answer means.
+
 ## What do the sensors near me say?
 
 **Page:** Find, one of the entries for sensors, car keys, garage doors or meters, **Read sensors and

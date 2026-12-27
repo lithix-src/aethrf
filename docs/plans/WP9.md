@@ -31,7 +31,7 @@ reads the same through the API or MCP.
 | How does someone start it? | A built-in recipe, `find-aircraft-messages`, next to the sweep that the entry always had | Queue, stop, records and permissions stay as they are. `finder` covers it |
 | How is it stored? | A count on the observation, and one row per aircraft that nothing can change | The record says what was heard, and the last value of each kind. Not a track |
 | A new tool for agents? | No. `aetherrf_find_signals` names the recipe, `aetherrf_read_observations` returns the aircraft | Fewer tools are easier to choose from |
-| A map? | Not yet | Map pictures would have to come from the internet, and the page works without it |
+| A map? | Not in this package. [Work package 10](WP10.md) added one | Map pictures would have to come from the internet, until the station had a map of its own |
 
 ## Decisions for ships
 

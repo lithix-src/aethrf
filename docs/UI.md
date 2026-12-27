@@ -68,6 +68,9 @@ fast, and keeps a record. **What the values mean, and how sure they are** explai
 “Not received” means that the sender did not say it, or that the message was damaged.
 [Read messages](DECODERS.md) says what to do if none is heard, also [for ships](SHIPS.md).
 
+**Map** shows the same aircraft and ships where they were, from records or live.
+[See them on a map](MAP.md) explains the markers.
+
 The entries for sensors, car keys, garage doors and meters have **Read sensors and remotes**. Their
 records have a table each for sensors, remotes and what was not recognized. The code of a remote is
 never shown, except for one of your own: under **Settings**, **My remotes**, an owner
@@ -121,6 +124,7 @@ covers every type.
 | Station | What did the last sweep show? What changed from the usual level? |
 | Find | What can I receive, and where is it? What does my antenna pick up? |
 | Live | What is there right now, and how does it sound? |
+| Map | Where were the aircraft and ships that the station heard, and how old is each position? |
 | History | How did one frequency behave? When was nobody watching, and why? |
 | Queue | Who has the receiver, who is next, what ran lately? |
 | Records | What does each observation hold? Then its sound, signals, settings, who asked for it, and a comparison. Export as JSON |
@@ -181,7 +185,7 @@ queue and the record.
 | --- | --- |
 | Connections from the station to agent systems and models | [Work package 5](specs/CONNECTIONS.md). The switch is shown, off and disabled |
 | Agent comments beside the evidence, and approving an agent's scan | Work package 5 |
-| A map of aircraft and ships | Its pictures would have to come from the internet, and the page works without it |
+| Streets on the map, and paths over time | [Not built](MAP.md#not-there-yet) |
 | Stereo sound, station names (RDS), AM and shortwave | Not built |
 | Choosing the number of sweeps for one scan | The API has no such setting. Each recipe fixes it |
 | Keeping the first sweeps of a stopped scan | A stopped job stores nothing ([contract](specs/CONTRACT.md#jobs)) |

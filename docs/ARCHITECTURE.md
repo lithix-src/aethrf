@@ -84,6 +84,17 @@ nothing that the [authority matrix](specs/AUTH_MATRIX.md) does not allow. In `st
 `lib/store.js` polls once a second, with reads. Only `lib/scan.js` starts a scan and only
 `lib/live.js` starts a live session, with one idempotency key per intention.
 
+### The map
+
+`tools/basemap` turns files of Natural Earth into one file for the whole world and one for each 15
+degrees, in `static/map`. They are committed, so building the station needs no internet;
+`task ui:basemap` makes them anew. `lib/basemap.js` loads the parts in view and draws them on a canvas,
+`parts/worldmap.js` moves it and places the markers, and `views/map.js` decides who is on it.
+
+`GET /v1/positions` takes the newest position of each sender from `decoded_items`. `lib/positions.js`
+adds those of the page's own live session, and drops them when it ends: then the record has them, or
+nothing does.
+
 ## Waiting and stopping
 
 The queue is the `queued` rows of the `jobs` table. The station keeps a copy and reads it

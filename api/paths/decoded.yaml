@@ -82,3 +82,37 @@ observations_observation_id_devices:
           application/problem+json:
             schema: { $ref: "../schemas/common.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }
+
+positions:
+  get:
+    operationId: listPositions
+    summary: Where aircraft and ships were, by their own messages. The last position of each in a period
+    description: >-
+      Reads records only and never uses the receiver. A live session is not in it until it has ended. Nothing is
+      moved on or estimated: position_at says when the sender was there
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP10
+    parameters:
+      - name: from
+        in: query
+        description: Default is one hour before to. The two may be at most 7 days apart
+        schema: { $ref: "../schemas/common.yaml#/Timestamp" }
+      - name: to
+        in: query
+        description: Default is now
+        schema: { $ref: "../schemas/common.yaml#/Timestamp" }
+      - name: kind
+        in: query
+        description: Default is both
+        schema: { type: string, enum: [aircraft, ships] }
+      - name: limit
+        in: query
+        schema: { type: integer, minimum: 1, maximum: 1000, default: 500 }
+    responses:
+      "200":
+        description: The newest positions first
+        content:
+          application/json:
+            schema: { $ref: "../schemas/decoded.yaml#/Positions" }
+      default: { $ref: "./shared.yaml#/Problem" }

@@ -77,3 +77,19 @@ func TestUI_IsServedOnTheNetworkPort(t *testing.T) {
 		}
 	}
 }
+
+// The map comes from the station too, so that it works without the internet and no other
+// host learns which part of the world someone looks at.
+func TestU_TheMapIsServedByTheStation(t *testing.T) {
+	addr := freeAddress(t)
+	boot(t, config.Network{Listen: addr})
+	base := "http://" + addr
+	eventually(t, "the port answers", func() bool { return status(&http.Client{}, base+"/v1/health", "") == 200 })
+	// The whole world, and the part with Los Angeles.
+	for name, want := range map[string]string{"world": `"land"`, "30_-120": "Los Angeles"} {
+		resp, body := fetch(t, "GET", base+"/assets/map/"+name+".json")
+		if resp.StatusCode != 200 || !strings.HasPrefix(resp.Header.Get("Content-Type"), "application/json") || !strings.Contains(body, want) {
+			t.Errorf("%s: %d %s, %d bytes", name, resp.StatusCode, resp.Header.Get("Content-Type"), len(body))
+		}
+	}
+}

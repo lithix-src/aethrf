@@ -3,7 +3,7 @@
 import { h } from '../lib/dom.js';
 import { channel, outputOf, soundOf, typeTitle } from '../lib/bands.js';
 import { db, megahertz } from '../lib/format.js';
-import { badge, button, card, note } from './fields.js';
+import { badge, button, card, link, note } from './fields.js';
 import { listenButton, listenNote, listenNow } from './golive.js';
 import { messages, tag } from './messages.js';
 import { player } from './player.js';
@@ -34,6 +34,7 @@ export function contents(o, read) {
   const types = [...new Set((o.signals || []).map((s) => s.type))];
   return card({ 'data-testid': 'contents' }, h('header', {}, h('h2', {}, 'What this is'), h('div', { class: 'actions tags' }, read && tag(o.decoded.kind, o.decoded.groups), o.holds.includes('audio') && badge('good', 'Sound'), o.holds.includes('spectrum') && badge('data', 'Signal strength'), types.slice(0, 3).map((t) => badge('', typeTitle(t))))),
     h('p', { 'data-testid': 'description' }, o.description),
+    read?.some((one) => one.latitude !== undefined) && h('div', {}, link(`#/map?record=${o.id}`, 'Show on the map', '', 'map')),
     read && messages(o.decoded.kind, read),
     (o.recordings || []).map(player),
     !o.playback.available && note('No sound in this record', o.playback.detail), offer(o), signals(o));

@@ -41,6 +41,7 @@ var documents = []string{
 	"docs/DECODERS.md",
 	"docs/SHIPS.md",
 	"docs/SENSORS.md",
+	"docs/MAP.md",
 	"docs/FINDER.md",
 	"docs/workflows/AGENTS.md",
 	"docs/workflows/OPERATE.md",

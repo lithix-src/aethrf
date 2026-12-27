@@ -14,6 +14,8 @@ export const aircraft = {
   shows: 'Shows which aircraft are near, and what they say about themselves.',
   hint: 'None yet. That does not mean that none is near: the antenna needs a clear view of the sky, best at a window or outside.',
   columns: ['Flight', 'Height', 'Speed', 'Position', 'Last heard'],
+  // How one is drawn on the map. fresh is for how long a position counts as new.
+  place: { name: (a) => a.callsign || a.address, direction: (a) => a.track_deg, shape: (a, turn) => (turn === undefined ? 'dot' : 'plane'), fresh: 60_000 },
   row(a) {
     const height = a.altitude_ft !== undefined ? `${whole(a.altitude_ft)} ft` : a.on_ground ? 'On the ground' : '';
     return [

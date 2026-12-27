@@ -20,6 +20,12 @@ export const ships = {
   shows: 'Shows which ships are near, and what they say about themselves.',
   hint: 'None yet. That does not mean that none is near: a ship at anchor sends only every 3 minutes, and the antenna needs a clear view of the water.',
   columns: ['Name', 'Kind', 'Speed', 'Destination', 'Position', 'Last heard'],
+  // How one is drawn on the map. A ship that lies still has no direction of movement, and only some send where the bow points.
+  place: {
+    name: (s) => s.name || s.mmsi, fresh: 600_000,
+    direction: (s) => s.heading_deg ?? (s.speed_kt > 0.5 ? s.course_deg : undefined),
+    shape: (s, turn) => (['class_a', 'class_b'].includes(s.kind) ? (turn === undefined ? 'dot' : 'boat') : s.kind === 'rescue_aircraft' && turn !== undefined ? 'plane' : 'fixed'),
+  },
   row: (s) => [
     h('td', {}, s.name ? h('strong', {}, s.name) : missing(), h('div', { class: 'dim small' }, h('span', { class: 'mono' }, s.mmsi), s.callsign && ` · ${s.callsign}`)),
     h('td', {}, [kinds[s.kind] || s.kind, s.category && (categories[s.category] || s.category).toLowerCase()].filter(Boolean).join(', '), s.virtual && ', only on charts', h('div', { class: 'dim small' }, size(s))),
