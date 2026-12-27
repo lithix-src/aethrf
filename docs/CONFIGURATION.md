@@ -65,14 +65,15 @@ If the port cannot open, the station logs why, keeps trying and keeps observing.
 | --- | --- | --- |
 | `mcp.enabled` | `false` | Lets agents connect to `/mcp` on the network port, with the same logins and permissions as the API |
 
+An owner can also switch it on the page, under **Agents**, without a restart. That holds until this setting changes.
 It needs an open port: without one, the station logs a warning and runs on.
 [Connect and run an agent](workflows/AGENTS.md) has the steps.
 
 ## Models of your own
 
-Optional, and none is the normal state. [Connect a model](MODELS.md) has the steps. For one model, three environment
-variables are enough: `AETHERRF_MODEL_URL`, `AETHERRF_MODEL_NAME` and, if the server wants one, `AETHERRF_MODEL_KEY`.
-They make a connection with the name `model`. For more, use the file:
+Optional, and none is the normal state. [Connect a model](MODELS.md) has the steps. For one server, its address in
+`AETHERRF_MODEL_URL` is enough, because you can [choose the model on the page](MODELS.md#3-choose-a-model).
+`AETHERRF_MODEL_NAME` fixes one here, and `AETHERRF_MODEL_KEY` is for a server that wants a key. They make a connection with the name `model`. For more, use the file:
 
 ```yaml
 agent_connections:
@@ -88,7 +89,7 @@ agent_connections:
 | `name` | required | Lowercase name, used once |
 | `type` | required | `openai_compatible`, which Ollama, LM Studio and vLLM are. No other one is built |
 | `url` | required | Where the server is, normally ending in `/v1`. No key or password in it |
-| `model` | required | The name that the server gives the model |
+| `model` | none | The name that the server gives the model. Without it, choose one on the page. A change here replaces that choice |
 | `key_env` | none | The **name** of the environment variable that holds the key, never the key. Compose passes on only `AETHERRF_MODEL_KEY` |
 | `level` | `read` | What the model may do. Only `read` is accepted |
 | `allow_public` | `false` | Accepts a server outside of this computer and private networks, with `https` only |

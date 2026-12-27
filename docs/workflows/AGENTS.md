@@ -15,15 +15,42 @@ the station checks every call. The exact rules are in the [MCP contract](../spec
 The `curl` samples need `jq`. The project's tests [run them](DEVELOP.md#documents-and-samples)
 against a simulated station.
 
+## The short way: the page
+
+Open **Agents** in the [web page](../UI.md#agents). It asks what you have, turns agent access on, makes the
+login, gives you the setup to paste, and says when the agent has connected. The steps below are the
+same without the page, and explain each part.
+
+**You have a model, for example in Ollama?** A model answers and calls nobody. The station connects to
+it: [Connect a model](../MODELS.md). It needs no login and none of this. Only a program that runs the
+model as an agent, such as LM Studio, connects to the station.
+
 ## 1. Turn MCP on
 
-It is off until you turn it on.
+It is off until you turn it on, in one of these ways:
 
 | Setup | Do this |
 | --- | --- |
+| Any, on the page | **Agents**, then **Turn on agent access**. No restart |
 | Docker | Put `AETHERRF_MCP=true` in `.env`, then `task up` |
 | Without Docker | Set `mcp.enabled: true` and `network.listen` in the [configuration](../CONFIGURATION.md#agents-mcp) |
 | Just trying | `task demo`. MCP is on there, at `http://127.0.0.1:8438/mcp` |
+
+Over the API, only an owner's login can do it. It can do everything, so revoke it when you are done:
+
+<!-- login, sets OWNER_SECRET -->
+```sh
+task access:enroll -- --name my-setup --kind owner
+export AETHERRF=http://127.0.0.1:8437
+export OWNER_SECRET=...      # the secret it printed
+```
+
+<!-- sample, prints "mcp" -->
+```sh
+curl -s -X PUT $AETHERRF/v1/admin/agent-access -H "Authorization: Bearer $OWNER_SECRET" -d '{"mcp":true}'
+```
+
+The latest change wins, whether it was made on the page or in the configuration.
 
 The address is that of the web page with `/mcp` at the end: `http://127.0.0.1:8437/mcp`. It
 answers on this computer only. For an agent elsewhere, use
@@ -54,7 +81,7 @@ level covers every recipe of the station but not the finder's. For an agent that
 
 - The secret is printed once. To change what a login may do, revoke it (`task access:revoke -- cli_…`)
   and enroll it again: a name can have only one active login.
-- For the demo, use its page instead: Settings, Access & agents. Its address is
+- For the demo, use its page instead: Agents. Its address is
   `http://127.0.0.1:8438`.
 - If one system runs many agents, enroll that system as a `broker`: see [step 6](#6-run-many-agents).
 
@@ -84,6 +111,10 @@ client fills in the variable, so the file holds no secret:
   }
 }
 ```
+
+**LM Studio**: the Program tab, Install, Edit mcp.json. It takes the same file without `type`, and **VS Code**
+calls the list `servers` in `.vscode/mcp.json`. The page writes both for you, with the secret in it. They
+follow the documentation of these programs and are **not tried yet**.
 
 **Python**, with the official SDK (`pip install mcp`, tried with version 2.4.1):
 
@@ -348,7 +379,8 @@ with you. To end everything a client holds: `task access:revoke -- cli_…`.
 
 | You see | Do |
 | --- | --- |
-| `404` | MCP is off. See [step 1](#1-turn-mcp-on), and run `task up` after a change |
+| `404` | MCP is off. See [step 1](#1-turn-mcp-on) |
+| The page still says “Waiting” | The program has not used the login since the station started. Many connect only after a restart |
 | Connection refused | The port is closed: [open it](../CLIENTS.md#1-open-the-port) |
 | `401` | The secret is wrong, revoked or expired. Check that the variable is set where the client runs |
 | `403` | The request came from a web page. Those cannot use MCP |

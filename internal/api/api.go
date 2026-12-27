@@ -34,6 +34,7 @@ type Live struct {
 	Retention     config.Retention
 	Recipes       []profile.Profile // Custom ones only.
 	UI            config.UI
+	AgentAccess   bool // Whether agents can use the MCP endpoint.
 }
 
 // Receiver is the receiver's part of Live.
@@ -70,6 +71,7 @@ type Server struct {
 	log     *slog.Logger
 	library library.Library
 	routes  map[string]map[string]route
+	used    lastUse
 }
 
 // New returns a server for the whole contract.
@@ -126,10 +128,13 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/admin/duties/{duty_id}":                                               {"PUT": {authority.ManageStation, o.putDuty}, "DELETE": {authority.ManageStation, o.deleteDuty}},
 		"/v1/admin/profiles/{profile_id}":                                          {"PUT": {authority.ManageStation, o.putProfile}, "DELETE": {authority.ManageStation, o.deleteProfile}},
 		"/v1/admin/grants":                                                         {"GET": {authority.Inspect, anyone(s.grants)}},
+		"/v1/admin/agent-access":                                                   {"PUT": {authority.Administer, o.putAgentAccess}},
 		"/v1/admin/ui-settings":                                                    {"PUT": {authority.ManageStation, o.putUI}},
 		"/v1/admin/retention":                                                      {"GET": {authority.Inspect, anyone(s.retention)}, "PUT": {authority.ManageStation, o.putRetention}},
 		"/v1/admin/configuration":                                                  {"GET": {authority.Inspect, anyone(s.configuration)}},
 		"/v1/admin/connections":                                                    {"GET": {authority.Inspect, anyone(s.connections)}},
+		"/v1/admin/connections/{connection_name}/model":                            {"PUT": {authority.ManageStation, o.chooseModel}},
+		"/v1/admin/connections/{connection_name}/models":                           {"POST": {authority.ManageStation, o.askForModels}},
 		"/v1/admin/connections/{connection_name}/test":                             {"POST": {authority.ManageStation, o.testConnection}},
 		"/v1/admin/clients":                                                        {"GET": {authority.Inspect, anyone(s.clients)}, "POST": {authority.Administer, o.enroll}},
 		"/v1/admin/clients/{client_id}/revoke":                                     {"POST": {authority.Administer, o.revokeClient}},

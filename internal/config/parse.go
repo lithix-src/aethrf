@@ -233,7 +233,11 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 	for _, d := range f.Duties {
 		c.Duties = append(c.Duties, Duty{ID: d.ID, ProfileID: d.Profile, Cadence: time.Duration(d.Cadence)})
 	}
-	c.Connections, c.Library = connections(f.Connections, getenv), f.Library
+	c.Library = f.Library
+	var err error
+	if c.Connections, err = connections(f.Connections, getenv); err != nil {
+		return Config{}, fmt.Errorf("invalid config:\n%w", err)
+	}
 	if err := c.validate(); err != nil {
 		return Config{}, fmt.Errorf("invalid config:\n%w", err)
 	}

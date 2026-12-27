@@ -38,6 +38,8 @@ type Control interface {
 	PutProfile(ctx context.Context, p authority.Principal, recipe profile.Profile) error
 	RemoveProfile(ctx context.Context, p authority.Principal, profileID string) error
 	SetUI(ctx context.Context, p authority.Principal, ui config.UI) error
+	// SetAgentAccess turns the MCP endpoint on or off.
+	SetAgentAccess(ctx context.Context, p authority.Principal, on bool) error
 	// ExpectReceiver names the only HackRF that is accepted from now on.
 	ExpectReceiver(ctx context.Context, p authority.Principal, serial string) error
 	SetHardwareDefaults(ctx context.Context, p authority.Principal, g profile.Gains) error
@@ -56,6 +58,9 @@ type Control interface {
 	RemoveReviews(ctx context.Context, p authority.Principal, observationID, highlightID string, all []journal.Review) error
 	// TestConnection starts to find out whether a configured model can be used.
 	TestConnection(ctx context.Context, p authority.Principal, name string) (models.State, error)
+	// OfferedModels connects to the server and asks. A failure to do so is in the list.
+	OfferedModels(ctx context.Context, p authority.Principal, name string) (models.List, error)
+	ChooseModel(ctx context.Context, p authority.Principal, name, model string) (models.State, error)
 	Hold(ctx context.Context, p authority.Principal) error
 	Release(ctx context.Context, p authority.Principal) error
 }
@@ -83,5 +88,10 @@ func (s *Server) bearer(r *http.Request) (authority.Principal, error) {
 	if !strings.EqualFold(scheme, "Bearer") || secret == "" {
 		return authority.Principal{}, journal.ErrUnauthenticated
 	}
-	return s.journal.Authenticate(r.Context(), authority.Hash(secret), s.source.Live().NowMS)
+	now := s.source.Live().NowMS
+	p, err := s.journal.Authenticate(r.Context(), authority.Hash(secret), now)
+	if err == nil && p.Kind != authority.Agent {
+		s.used.note(p.ClientID, now)
+	}
+	return p, err
 }

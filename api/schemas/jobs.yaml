@@ -121,6 +121,9 @@ Client:
     scopes: { type: array, items: { $ref: "#/ClientScope" } }
     profiles: { type: array, items: { $ref: "./common.yaml#/Slug" } }
     state: { type: string, enum: [active, revoked] }
+    last_used_at:
+      $ref: "./common.yaml#/Timestamp"
+      description: When this login was last used. Absent if it was not used since the station started. What its grants do does not count
 
 EnrolledClient:
   allOf:

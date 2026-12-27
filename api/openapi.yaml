@@ -70,10 +70,13 @@ paths:
   /v1/admin/duties/{duty_id}: { $ref: "./paths/admin.yaml#/admin_duties_duty_id" }
   /v1/admin/profiles/{profile_id}: { $ref: "./paths/admin.yaml#/admin_profiles_profile_id" }
   /v1/admin/grants: { $ref: "./paths/admin.yaml#/admin_grants" }
+  /v1/admin/agent-access: { $ref: "./paths/admin.yaml#/admin_agent_access" }
   /v1/admin/ui-settings: { $ref: "./paths/admin.yaml#/admin_ui_settings" }
   /v1/admin/retention: { $ref: "./paths/admin.yaml#/admin_retention" }
   /v1/admin/configuration: { $ref: "./paths/admin.yaml#/admin_configuration" }
   /v1/admin/connections: { $ref: "./paths/connections.yaml#/admin_connections" }
+  /v1/admin/connections/{connection_name}/model: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_model" }
+  /v1/admin/connections/{connection_name}/models: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_models" }
   /v1/admin/connections/{connection_name}/test: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_test" }
   /v1/admin/clients: { $ref: "./paths/admin.yaml#/admin_clients" }
   /v1/admin/clients/{client_id}/revoke: { $ref: "./paths/admin.yaml#/admin_clients_client_id_revoke" }

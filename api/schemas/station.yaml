@@ -195,6 +195,13 @@ ProfileRequest:
     maritime_ais: { $ref: "#/MaritimeAIS" }
     ism_sensors: { $ref: "#/ISMSensors" }
 
+AgentAccess:
+  type: object
+  additionalProperties: false
+  required: [mcp]
+  properties:
+    mcp: { type: boolean, description: Whether agents can use the MCP endpoint at /mcp on the network port }
+
 UISettings:
   type: object
   additionalProperties: false

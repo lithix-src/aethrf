@@ -90,6 +90,7 @@ type liveState struct {
 	keep                   config.Retention
 	recipes                []profile.Profile
 	ui                     config.UI
+	agentAccess            bool
 	session                *live.Session // Of the active job, if it can be watched.
 }
 
@@ -121,7 +122,11 @@ func Open(ctx context.Context, opts Options) (*Station, error) {
 		opts: opts, log: opts.Logger, lock: lock, journal: j, results: make(chan result, 1),
 		commands: make(chan func(context.Context)), found: make(chan struct{}, 1), done: make(chan struct{}), profiles: map[string]profile.Profile{},
 	}
-	s.models = models.Open(cfg.Connections, opts.Outside, s.wall, opts.Logger)
+	chosen, err := j.Reader().ChosenModels(ctx, cfg.Connections)
+	s.models = models.Open(cfg.Connections, chosen, opts.Outside, s.wall, opts.Logger)
+	if err != nil {
+		return nil, errors.Join(fmt.Errorf("load chosen models: %w", err), s.Close())
+	}
 	if err := s.begin(ctx); err != nil {
 		return nil, errors.Join(err, s.Close())
 	}
@@ -165,6 +170,9 @@ func (s *Station) begin(ctx context.Context) error {
 	s.live.keep = s.keep
 	if s.live.ui, err = s.journal.Reader().UI(ctx, s.opts.Config.UI); err != nil {
 		return fmt.Errorf("load UI settings: %w", err)
+	}
+	if s.live.agentAccess, err = s.journal.Reader().AgentAccess(ctx, s.opts.Config.MCP.Enabled); err != nil {
+		return fmt.Errorf("load agent access: %w", err)
 	}
 	if s.expected, err = s.journal.Reader().ExpectedSerial(ctx); err != nil {
 		return fmt.Errorf("load expected receiver: %w", err)
@@ -216,7 +224,7 @@ func (s *Station) Live() api.Live {
 	l := api.Live{
 		NowMS: s.wall().UnixMilli(), SessionID: s.live.sessionID, StartedMS: s.live.startedMS,
 		HeartbeatMS: s.live.heartbeatMS, Receiver: s.live.receiver, Classes: s.opts.Receiver.Classes(),
-		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep, Recipes: s.live.recipes, UI: s.live.ui,
+		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep, Recipes: s.live.recipes, UI: s.live.ui, AgentAccess: s.live.agentAccess,
 	}
 	if err := errors.Join(s.live.evidenceErr, s.live.beatErr); err != nil {
 		l.JournalDetail = err.Error()

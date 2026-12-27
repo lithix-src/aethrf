@@ -137,6 +137,7 @@ covers every type.
 | Queue | Who has the receiver, who is next, what ran lately? |
 | Records | What is worth a look? What does each observation hold? Then its highlights, sound, signals, settings, who asked for it, and a comparison. Export as JSON |
 | Recipes | What can this station look at, how often, and what does it cost? |
+| Agents | How do I connect an agent, and which ones have a login? |
 | Settings | Local setup, how long data is kept, logins, agent grants, [models of your own](MODELS.md), RF engineer mode |
 | Station health | Behind the status at the top right: what is broken and how to fix it |
 
@@ -181,16 +182,27 @@ and VGA gain, front-end amp, antenna power and bin width, for one scan.
 
 ## Agents
 
-The page is complete without any. Under Access & agents you can add a login for an agent
-system or a program with one of four [levels](specs/AUTH_MATRIX.md#permission-levels), and
-see and revoke what agents hold. How they connect: [Connect and run an agent](workflows/AGENTS.md).
-Work by an agent carries its agent and run in the bar, the
-queue and the record.
+The page is complete without any. **Agents** connects one in four steps:
+
+1. **What do you have?** An agent program, a model, or a system that runs many agents. A model, such as
+   one in Ollama, needs no login: the page leads you to [Models](#models).
+2. **Let agents connect.** Agent access is off until you turn it on here. It works at once.
+3. **Give it a login**, with one of four [levels](specs/AUTH_MATRIX.md#permission-levels). **Allow everything**
+   chooses all that a login can have, in one click. Live sessions, logins and the emergency stop stay with you.
+4. **Set it up.** Copy the text for your program. It holds the secret, which is shown once. The page says
+   when the agent has connected.
+
+Below are the logins there are, and when each was last used. “Not since the station started” does not
+mean never. Only an owner can do any of this. Settings, Access & agents also shows and revokes what
+systems gave to their agents. More: [Connect and run an agent](workflows/AGENTS.md).
+
+Work by an agent carries its agent and run in the bar, the queue and the record.
 
 ## Models
 
 The page is as complete without one. Settings, **Models** shows the [connections](MODELS.md) of the configuration, and
-**Test connection** finds out whether a model can be used and what to do if not. Opening the page tests nothing.
+**Show its models** lists what a server offers, with memory, context and what each one can do, to pick one.
+**Test connection** finds out whether a model can be used and what to do if not. Opening the page connects to nothing.
 
 ## Not there yet
 
