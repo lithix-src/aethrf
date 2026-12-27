@@ -1,7 +1,7 @@
 # See aircraft and ships on a map
 
-The **Map** screen shows where the aircraft and ships were that the station heard. Built, and tested
-with made-up traffic, but **not yet with a radio**. Back to the [README](../README.md).
+The **Map** screen shows where the aircraft and ships were that the station heard. It has shown
+real aircraft, and **not yet a real ship**. Back to the [README](../README.md).
 
 It draws what [aircraft](DECODERS.md) and [ships](SHIPS.md) say about themselves. The map is part of
 the station: no internet, no account, and no map service that learns where you are looking.

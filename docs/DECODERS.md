@@ -5,7 +5,7 @@ Some signals carry messages for everyone, and the station can say what is in the
 
 | Messages of | State |
 | --- | --- |
-| Aircraft, 1090 MHz (ADS-B) | Built. Tested with made-up signals, **not yet with a radio** |
+| Aircraft, 1090 MHz (ADS-B) | **Works with a HackRF One**, as the owner showed on 2026-12-27. How many aircraft are missed is not known yet |
 | Small aircraft, 978 MHz (UAT) | Not built. The [finder](FINDER.md) shows the signal |
 | [Ships](SHIPS.md), boats and buoys, 161.975 and 162.025 MHz (AIS) | Built. Tested with made-up signals, **not yet with a radio** |
 | [Wireless sensors](SENSORS.md): weather, tires, doors, alarm systems, meters, on six frequencies from 315 to 915 MHz | Built. Tested with recordings of real devices, **not yet with a radio** |
