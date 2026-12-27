@@ -32,6 +32,14 @@ shared:
       live: { type: boolean }
       agent_id: { type: string }
       run_id: { type: string }
+  - &range
+    type: object
+    additionalProperties: false
+    required: [from_hz, to_hz]
+    description: "Only for look-closer, which needs it: where to look. Whole MHz, 1 to 200 MHz wide. 10 MHz around a signal shows it best"
+    properties:
+      from_hz: { type: integer, minimum: 1000000, maximum: 5999000000 }
+      to_hz: { type: integer, minimum: 2000000, maximum: 6000000000 }
   - &signal
     type: object
     additionalProperties: false

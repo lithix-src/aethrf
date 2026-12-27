@@ -98,6 +98,7 @@ Ability:
     detail: { type: string, minLength: 1, description: "How, or why not" }
     frequency_hz: { type: integer, description: The nearest frequency for it }
     profile_id: { type: string, description: A recipe for it }
+    range: { $ref: "./jobs.yaml#/Range" }
 
 Frequency:
   type: object

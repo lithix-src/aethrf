@@ -24,6 +24,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | W. Looking things up | WP11 | all of it; the radio is scripted |
 | X. A model of your own | WP11 | all of it; the model is scripted |
 | Z. The scan library | WP5 | all of it; the radio is scripted |
+| AB. A general scan | WP5 | all of it; the radio is scripted |
 | Y. Connecting an agent from the page | WP5 | all of it; the agent is scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
@@ -330,3 +331,15 @@ station works.
 - recipes are shown as the station has them now, and steps that the caller may not do are marked;
 - owners add methods in the configuration, and a mistake in one is found when the station starts;
 - reading it never uses the receiver, and a method is short enough for a small model.
+
+## AB. A general scan
+
+**Given** an agent or a person who wants to know what is on the air, also where no known kind of signal is.
+**When** they look at everything once, choose what stands out, and look closer there.
+**Then**
+- what has no name is reported as unknown, with its frequency, and nobody guesses;
+- a closer look works at any range up to 200 MHz wide, and its record names that range;
+- the station chooses its settings, the same for the same range, so that looks can be compared;
+- it waits its turn, counts against the scans of a grant, ends by itself, and duties go on;
+- it needs the finder's permission, or its own, and no other recipe can be pointed elsewhere;
+- only levels are measured there. No sound and no message comes from it.

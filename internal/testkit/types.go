@@ -141,6 +141,7 @@ type Job struct {
 	EndedAt       time.Time `json:"ended_at"`
 	ObservationID string    `json:"observation_id"`
 	Live          bool
+	Range         *profile.Range
 	Attribution
 }
 

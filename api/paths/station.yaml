@@ -99,6 +99,13 @@ profiles_profile_id_estimate:
         in: query
         description: As in a job request; the profile's own if left out
         schema: { type: integer, minimum: 10000, maximum: 1000000 }
+      - name: from_hz
+        in: query
+        description: The range of a job request, and to_hz with it. Only for look-closer, which needs both
+        schema: { type: integer, minimum: 1000000, maximum: 5999000000, multipleOf: 1000000 }
+      - name: to_hz
+        in: query
+        schema: { type: integer, minimum: 2000000, maximum: 6000000000, multipleOf: 1000000 }
     responses:
       "200":
         description: The estimate
