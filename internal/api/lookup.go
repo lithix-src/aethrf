@@ -122,7 +122,11 @@ func (s *Server) levels(r *http.Request) (any, error) {
 	}
 	out["summary"] = "Nobody scanned " + mhz(hz) + " MHz in this time. That does not mean that nothing was there."
 	if len(found.Levels) > 0 {
-		out["summary"] = sumUpLevels(out, hz, found.Levels, len(blind))
+		text := sumUpLevels(out, hz, found.Levels, len(blind))
+		if found.Unread {
+			text += " Only the newest scans were read, because there are too many. Ask for a shorter time to see older ones."
+		}
+		out["summary"] = text
 	}
 	return out, nil
 }

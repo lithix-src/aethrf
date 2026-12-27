@@ -61,7 +61,7 @@ The station looks up what is normally on that frequency.
 
 - **Technical:** From the band table for the United States, with the basis `band_plan`. Nothing in the signal itself is examined.
 - **Lost:** Nothing.
-- **Can go wrong:** It can be something else. Other countries use some bands differently, and a false signal inside the receiver gets a name like any other.
+- **Can go wrong:** It can be something else. Other countries use some bands differently, and a false signal inside the receiver gets a name like any other, except for the lines of its own clock that the station knows.
 
 ## Listen to a broadcast
 

@@ -185,6 +185,16 @@ tool aetherrf_read_observations "{\"observation_id\":\"$OBS\"}" | jq '.observati
 tool aetherrf_read_changes "{\"observation_id\":\"$OBS\"}"
 ```
 
+**Look up what you are asked about.** Do not answer from memory what a frequency is or how the station
+measures. The tools say it, also when the answer is that nobody knows ([more](../LOOKUP.md#as-an-agent)):
+
+<!-- sample, prints "can_go_wrong" -->
+```sh
+tool aetherrf_explain_frequency '{"frequency_hz":98500000}' | jq '{case, summary, guide}'
+tool aetherrf_read_history '{"frequency_hz":98500000}' | jq '{summary, gaps_total}'
+tool aetherrf_read_processing '{"id":"spectrum_sweep"}' | jq '.steps[] | {plain, can_go_wrong}'
+```
+
 **Answer honestly.** Four things that a good answer keeps apart:
 
 - *Nothing stood out* is a scan with an empty list of signals. *Nobody was looking* is a gap:

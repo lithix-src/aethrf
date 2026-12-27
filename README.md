@@ -43,7 +43,8 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data, and used by the owner to listen with a HackRF |
 | [AI agents through MCP](docs/workflows/AGENTS.md), with the same logins and limits as every program | Works, off until you turn it on. Tried with Claude Code and the official Go and Python clients on simulated data |
 | [Highlights](docs/HIGHLIGHTS.md) in each record, with their sources, and reviews | Yes. Tested with made-up signals |
-| Discussing records and frequencies with a self-hosted model | Not yet: [planned](docs/plans/WP11.md) as parts 2 to 5 of work package 11 |
+| [Looking things up](docs/LOOKUP.md): what a frequency is, how strong it was over time, the shape of a spectrum, and how each value comes about, for programs and agents | Works. Tested with made-up signals. The page does not use it yet |
+| Discussing records and frequencies with a self-hosted model | Not yet: [planned](docs/plans/WP11.md) as parts 3 to 5 of work package 11 |
 | Connections from the station to agent systems (such as Mycelis) and self-hosted models | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
 The [handoff](HANDOFF.md#verified) says exactly what was verified on a physical HackRF.
@@ -159,6 +160,8 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Web page](docs/UI.md) | Open the page, use each screen, and see what it cannot do yet | Everyone |
 | [Finder](docs/FINDER.md) | Pick what to receive, check your reception, and do both from a program. With samples | Everyone, agents |
 | [Highlights](docs/HIGHLIGHTS.md) | See what stands out in a record, by which rules, and mark it as reviewed. With samples | Everyone, agents |
+| [Look things up](docs/LOOKUP.md) | Ask what a frequency is, how it behaved and how a value came about, from a program or as an agent. With samples | Everyone, agents |
+| [How the station gets its results](docs/PROCESSING.md) | Follow each step from the antenna to a record, with its numbers and what it loses | Everyone, agents |
 | [Read messages](docs/DECODERS.md) | See what can be read and how it is shown, and which aircraft are near, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Read ship messages](docs/SHIPS.md) | See which ships are near, in the same ways. With samples | Everyone, agents |
 | [See aircraft and ships on a map](docs/MAP.md) | See where they were, what each marker means, and get the positions into your own program. With samples | Everyone, agents |
@@ -188,7 +191,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 8 plan](docs/plans/WP8.md) | See how a signal is played from where it is shown, and what cannot be played | Developers, agents |
 | [Work package 9 plan](docs/plans/WP9.md) | See how aircraft and ship messages are read, and what comes next for sensors and remotes | Developers, agents |
 | [Work package 10 plan](docs/plans/WP10.md) | See why the map works the way it does, and where its coasts come from | Developers, agents |
-| [Work package 11 plan](docs/plans/WP11.md) | See why highlights work the way they do, and what is planned: discussing records with a model of your own | Everyone |
+| [Work package 11 plan](docs/plans/WP11.md) | See why highlights and lookups work the way they do, and what is planned: discussing records with a model of your own | Everyone |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 8 | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |

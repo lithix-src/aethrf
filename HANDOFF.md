@@ -1,6 +1,6 @@
 # Handoff
 
-Where the project stands after part 1 of work package 11, for whoever starts the next one. Back to the
+Where the project stands after part 2 of work package 11, for whoever starts the next one. Back to the
 [README](README.md).
 
 ## Done
@@ -17,7 +17,7 @@ Where the project stands after part 1 of work package 11, for whoever starts the
   NOAA weather radio, recordings, a type for every signal, records that say what they are, changes that are explained
   or marked as unexplained, and a guide to each type of signal.
 - [Work package 5, MCP](docs/plans/WP5-MCP.md): agents connect to the station through
-  [22 tools](docs/specs/MCP.md#tools), off by default, and [workflows](README.md#documentation)
+  [26 tools](docs/specs/MCP.md#tools), off by default, and [workflows](README.md#documentation)
   for using, operating, connecting agents and developing, with samples that the tests run.
 - [Work package 7](docs/plans/WP7.md): the [finder](docs/FINDER.md) with 66 known kinds of
   signals from 1 MHz to 6 GHz, search, the reception check, and the antenna setting.
@@ -30,6 +30,8 @@ Where the project stands after part 1 of work package 11, for whoever starts the
   internet, and `GET /v1/positions`.
 - [Work package 11, part 1](docs/plans/WP11.md#part-1-highlights): [highlights](docs/HIGHLIGHTS.md) in every
   record with their sources, reviews, and levels that jump, on the page, over the API and for agents.
+- [Work package 11, part 2](docs/plans/WP11.md#part-2-everything-a-model-can-look-up): [lookups](docs/LOOKUP.md) of a
+  frequency, its levels, the outline of a spectrum and [the processing](docs/PROCESSING.md), over the API and for agents.
 
 ## Verified
 
@@ -52,6 +54,17 @@ board. A record of 26 s had 2 aircraft in 34 messages and no lost samples. Far m
 and the decoder [were changed](docs/plans/WP9.md#sources), not yet tried. No ship was on the map.
 
 ### Without a radio
+
+#### Work package 11, lookups
+
+On Linux x86-64, 2026-12-27: `golangci-lint run` (0 issues), `go vet ./...`, all packages and all scenario tests with
+the race detector, the document samples, `tests/arch`, the example configuration, and the page tests (60 passed).
+
+- Every edge and middle of every band and of every finder entry has an explanation with its case ([scenario
+  W](docs/specs/SCENARIOS.md#w-looking-things-up)). Not tried: a real model, real signals, and a journal with a week of
+  frequent scans, where a history reads at most 25,000 of them and says so.
+- Changes to tests: the count of tools for one login went from 12 to 16, the reader of `api/mcp` knows the new file,
+  and the test that reading never uses the receiver also calls the four new tools.
 
 #### Work package 11, highlights
 

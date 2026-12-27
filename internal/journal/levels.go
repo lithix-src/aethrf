@@ -27,10 +27,11 @@ type Levels struct {
 	Gains      profile.Gains
 	Levels     []Level // Oldest first.
 	LeftOut    int     // Scans of the frequency that were made otherwise.
+	Unread     bool    // There were older ones like these, too many to read at once.
 }
 
-// mostLevels bounds how much is read at once. A scan every 2 minutes for a week is less.
-const mostLevels = 6000
+// mostLevels bounds how much is read at once. A scan every 30 seconds for a week is less.
+const mostLevels = 25_000
 
 const scansOf = ` FROM observations JOIN observation_spectra ON observation_id = id
 	WHERE capture = 'scan' AND ended_at > ? AND started_at < ? AND start_hz <= ? AND start_hz + bin_width_hz * length(data) > ?`
@@ -58,12 +59,12 @@ func (r *Reader) LevelsOf(ctx context.Context, hz, from, to int64, profileID str
 	at, reach := int64(float64(hz-startHz)/l.BinWidthHz), int64(changes.Reach(hz, l.BinWidthHz))
 	first := max(0, at-reach)
 	// Only these bins leave the disk. SQLite counts from 1.
-	found, _, err := list(ctx, r.db, `SELECT id, started_at, ended_at, offset_db, scale_db, substr(data, ?, ?)`+scansOf+` AND profile_id = ? AND hardware_serial = ?
+	alike := scansOf + ` AND profile_id = ? AND hardware_serial = ?
 			AND lna_gain_db = ? AND vga_gain_db = ? AND amp_enabled = ? AND bias_tee_enabled = ?
-			AND start_hz = ? AND abs(bin_width_hz - ?) < 0.001 AND length(data) = ? ORDER BY started_at DESC, seq DESC LIMIT ?`,
-		append(append([]any{first + 1, at + reach + 1 - first}, window...),
-			l.ProfileID, serial, g.LNAGainDB, g.VGAGainDB, g.AmpEnabled, g.BiasTeeEnabled, startHz, l.BinWidthHz, bins),
-		mostLevels, func(rows *sql.Rows) (one Level, err error) {
+			AND start_hz = ? AND abs(bin_width_hz - ?) < 0.001 AND length(data) = ?`
+	same := append(window[:4:4], l.ProfileID, serial, g.LNAGainDB, g.VGAGainDB, g.AmpEnabled, g.BiasTeeEnabled, startHz, l.BinWidthHz, bins)
+	found, _, err := list(ctx, r.db, `SELECT id, started_at, ended_at, offset_db, scale_db, substr(data, ?, ?)`+alike+` ORDER BY started_at DESC, seq DESC LIMIT ?`,
+		append([]any{first + 1, at + reach + 1 - first}, same...), mostLevels, func(rows *sql.Rows) (one Level, err error) {
 			var s evidence.Spectrum
 			err = rows.Scan(&one.ObservationID, &one.From, &one.To, &s.OffsetDB, &s.ScaleDB, &s.Data)
 			_, _, one.DB = spectrum.Range(spectrum.Decode(s.OffsetDB, s.ScaleDB, s.Data))
@@ -77,9 +78,12 @@ func (r *Reader) LevelsOf(ctx context.Context, hz, from, to int64, profileID str
 			l.Levels = append(l.Levels, found[i])
 		}
 	}
-	all := 0
-	err = r.db.QueryRowContext(ctx, `SELECT COUNT(*)`+scansOf, window...).Scan(&all)
-	l.LeftOut = all - len(found)
+	all, like := 0, 0
+	if err = r.db.QueryRowContext(ctx, `SELECT COUNT(*)`+scansOf, window...).Scan(&all); err != nil {
+		return l, err
+	}
+	err = r.db.QueryRowContext(ctx, `SELECT COUNT(*)`+alike, same...).Scan(&like)
+	l.LeftOut, l.Unread = all-like, like > len(found)
 	return l, err
 }
 

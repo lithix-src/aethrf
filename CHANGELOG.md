@@ -24,6 +24,10 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
   `GET /v1/highlights`) and in the agents' `aetherrf_read_observations`. See [Highlights](docs/HIGHLIGHTS.md).
 - **Levels that jump**: a steady signal that becomes much weaker and stronger again and again is highlighted.
   History lists each jump, and how many other signals jumped with it.
+- **Look things up**: what a frequency is and what can be done there (`GET /v1/frequencies/{hz}`), how strong it was
+  over time (`…/levels`), a spectrum in at most 200 points (`GET /v1/observations/{id}/spectrum/outline`), and the
+  steps from the antenna to a record (`GET /v1/processing`). Agents get four more tools for it, 26 in all. See
+  [Look things up](docs/LOOKUP.md) and [how the station gets its results](docs/PROCESSING.md).
 - **Read sensors and remotes** on six frequencies from 315 to 915 MHz: what thermometers, weather
   stations, tires, doors, alarm systems and meters say, and that a car key, garage remote or doorbell
   was pressed (`GET /v1/observations/{id}/devices`). The code of a remote is never kept or shown. Also

@@ -14,10 +14,10 @@ matrix](AUTH_MATRIX.md), the [hardware adapter](HARDWARE_ADAPTER.md) and the [sc
 There is no unauthenticated TCP listener, on loopback or anywhere else. Only `GET /v1/health` answers without a
 credential. The TCP port is closed unless the [configuration](../CONFIGURATION.md#network) opens it.
 
-Every operation carries `x-aetherrf-tier` (`public`, `observe`, `operate`, `admin`)
-and `x-aetherrf-package`. An `admin` operation that an owner may delegate also names the
-scope in `x-aetherrf-scope`; without it, the operation is for owners only. Operations owned by a later package answer `501` with code
-`not_implemented`. Today every operation in the contract is built.
+Every operation carries `x-aetherrf-tier` (`public`, `observe`, `operate`, `admin`) and `x-aetherrf-package`. An
+`admin` operation that an owner may delegate also names the scope in `x-aetherrf-scope`; without it, the operation
+is for owners only. Operations owned by a later package answer `501` with code `not_implemented`. Today every
+operation in the contract is built.
 
 ## Errors
 
@@ -49,8 +49,8 @@ RFC 3339, UTC, millisecond precision. Windows are half-open: `[from, to)`.
 
 ## Coverage
 
-`GET /v1/coverage` tiles the whole requested window with adjacent, non-overlapping
-segments. Nothing is left out and nothing is interpolated.
+`GET /v1/coverage` tiles the whole requested window with adjacent, non-overlapping segments. Nothing is left out and
+nothing is interpolated.
 
 | State | Meaning |
 | --- | --- |
@@ -63,35 +63,33 @@ segments. Nothing is left out and nothing is interpolated.
 | `no_record` | Nothing is known: future, before first start, or removed by retention |
 
 Rules:
-- When spans overlap, the first state in this order wins: `observed`/`simulation`,
-  `hardware_fault`, `receiver_unavailable`, `station_offline`, `idle`, `no_record`.
+- When spans overlap, the first state in this order wins: `observed`/`simulation`, `hardware_fault`,
+  `receiver_unavailable`, `station_offline`, `idle`, `no_record`.
 - `idle` is not "no signal". No signal is an observation whose power is at the floor.
-- A fault runs from the start of the first failed attempt to the start of the next
-  successful one.
-- `reason` says why. Offline: `planned_shutdown`, `unclean_shutdown`,
-  `time_discontinuity`. No record: `before_first_start`, `retention_expired`, `future`.
-- When the wall clock goes back, the station starts a new session at the new time and
-  keeps observing. It does not guess how long the outage was.
-- An offline gap starts at the last proof of life. After a crash that is the last
-  heartbeat, so a gap can start up to one heartbeat early and never late.
+- A fault runs from the start of the first failed attempt to the start of the next successful one.
+- `reason` says why. Offline: `planned_shutdown`, `unclean_shutdown`, `time_discontinuity`. No record:
+  `before_first_start`, `retention_expired`, `future`.
+- When the wall clock goes back, the station starts a new session at the new time and keeps observing. It does not
+  guess how long the outage was.
+- An offline gap starts at the last proof of life. After a crash that is the last heartbeat, so a gap can start up
+  to one heartbeat early and never late.
 
-`freshness` on a duty is a separate fact: `never`, `fresh`, or `stale` once the last
-evidence is older than twice the cadence.
+`freshness` on a duty is a separate fact: `never`, `fresh`, or `stale` once the last evidence is older than twice
+the cadence.
 
 ## Observations
 
-Observations are immutable. Retention may remove the per-bin spectrum first
-(`spectrum_state: expired`) and the record later.
+Observations are immutable. Retention may remove the per-bin spectrum first (`spectrum_state: expired`) and the
+record later.
 
 Encoding `q8_linear_v1`: one byte per bin, `power_db = offset_db + scale_db * code` for codes 0 to 254. Code 255
 means no data for that bin. Power is relative dB as reported by the receiver, not calibrated dBm.
 
 `config_source` is `profile_default` or `manual_override`.
 
-`applied_gains` is what the station set. The HackRF tools do not read gains back, so a
-client may call these values applied, but not confirmed by the hardware. The bin width that
-was applied is the spectrum's own `bin_width_hz`, which differs a little from the one in
-the profile, because the tool rounds it.
+`applied_gains` is what the station set. The HackRF tools do not read gains back, so a client may call these values
+applied, but not confirmed by the hardware. The bin width that was applied is the spectrum's own `bin_width_hz`,
+which differs a little from the one in the profile, because the tool rounds it.
 
 An observation of several sweeps stores the mean power of each bin.
 
@@ -99,62 +97,61 @@ An observation of several sweeps stores the mean power of each bin.
 
 ### What a record is
 
-`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, `aircraft`, `ships`, `devices`.
-`playback` says whether there is sound, and if not, why: `power_only`, `data_only`, `nothing_recorded` or
-`audio_expired`. Its `listen_to` names public broadcasts that the record shows. Listening to
-one is a new request. Reading a record never uses the receiver.
+`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, `aircraft`, `ships`,
+`devices`. `playback` says whether there is sound, and if not, why: `power_only`, `data_only`, `nothing_recorded` or
+`audio_expired`. Its `listen_to` names public broadcasts that the record shows. Listening to one is a new request.
+Reading a record never uses the receiver.
 
-`signals` are the peaks well above the noise. Each has a `type` from the [band table](../BANDS.md) and its
-`basis`: `band_plan` is likely, from the frequency alone, and `received` means that the station recognized the
-signal while listening, and `decoded` that it read whole messages there. `receiver` is probably no signal, but
-a line that the receiver makes at multiples of its own clock. No filter and no reception finds it. An empty
-list means that nothing stood out. No list means that the spectrum expired before it was examined.
+`signals` are the peaks well above the noise. Each has a `type` from the [band table](../BANDS.md) and its `basis`:
+`band_plan` is likely, from the frequency alone, and `received` means that the station recognized the signal while
+listening, and `decoded` that it read whole messages there. `receiver` is probably no signal, but a line that the
+receiver makes at multiples of its own clock. No filter and no reception finds it. An empty list means that nothing
+stood out. No list means that the spectrum expired before it was examined.
 
-`capture` is `scan` or `live`. The spectrum of a `live` one is the mean of a session of any length, so leave it
-out of a baseline.
+`capture` is `scan` or `live`. The spectrum of a `live` one is the mean of a session of any length, so leave it out
+of a baseline.
 
 ### Messages
 
-An `aviation_adsb` profile reads what aircraft broadcast on 1090 MHz, and a `maritime_ais` one what
-ships broadcast on 161.975 and 162.025 MHz, and nothing else. An `ism_sensors` one reads sensors and
-remotes around its `frequency_hz`, one of six. `tune` is `400` for all of them. Their observations have `decoded`, also when nothing was read. Its `kind` is also the last
-part of the path that lists the senders, last heard first: `GET /v1/observations/{id}/aircraft`,
-`/ships` or `/devices`. The other paths are `404`.
+An `aviation_adsb` profile reads what aircraft broadcast on 1090 MHz, and a `maritime_ais` one what ships broadcast
+on 161.975 and 162.025 MHz, and nothing else. An `ism_sensors` one reads sensors and remotes around its
+`frequency_hz`, one of six. `tune` is `400` for all of them. Their observations have `decoded`, also when nothing
+was read. Its `kind` is also the last part of the path that lists the senders, last heard first: `GET
+/v1/observations/{id}/aircraft`, `/ships` or `/devices`. The other paths are `404`.
 
-- Every value is the last one that the sender sent. A value that was not received is absent,
-  never zero and never estimated. The station cannot check whether it is true.
+- Every value is the last one that the sender sent. A value that was not received is absent, never zero and never
+  estimated. The station cannot check whether it is true.
 - `count` has at least two messages each. `heard_once` counts the rest, which are not listed.
 - `count: 0` means that none was heard, not that none was there. Without `decoded`, nobody looked.
 - `address_kind: other` is an address that the sender chose. It may change.
 - `kind: emergency_device` is a beacon, or a test of one. It does not say that someone is in danger.
 - Messages from ships to one receiver, and free text, are never read.
-- `devices` have a `group`: `sensor`, `remote` or `other`, and `decoded.groups` counts them. A remote
-  is listed after one press, and a sensor after one message if it is `checked`.
+- `devices` have a `group`: `sensor`, `remote` or `other`, and `decoded.groups` counts them. A remote is listed
+  after one press, and a sensor after one message if it is `checked`.
 - The code of a remote is never in an answer, an event or the log. `withheld` says that one was left out, and why.
 - What was read is kept as long as its observation, longer than the spectrum.
 
-- `GET /v1/positions` has the last position of each aircraft and ship in a period, the last hour by
-  default, with its record. Nothing is moved on. In `looked`, `records: 0` means that nobody looked,
-  `senders: 0` that none was heard, and `with_position` how many said where they were.
+- `GET /v1/positions` has the last position of each aircraft and ship in a period, the last hour by default, with
+  its record. Nothing is moved on. In `looked`, `records: 0` means that nobody looked, `senders: 0` that none was
+  heard, and `with_position` how many said where they were.
 
 ### Remotes of the owner
 
-An owner can register a remote of their own. Records then have its `registered_id` and `name`, and
-`GET /v1/admin/devices/{id}/code` has its fixed code. No scope allows any of this to anyone else.
+An owner can register a remote of their own. Records then have its `registered_id` and `name`, and `GET
+/v1/admin/devices/{id}/code` has its fixed code. No scope allows any of this to anyone else.
 
-- `POST /v1/admin/devices/discovery` listens for up to 2 minutes, as a live job in the usual queue.
-  It is `found` when one remote was pressed 3 times within 20 s, and `several` if another one was
-  heard twice meanwhile. Then nothing can be registered.
-- `POST /v1/admin/devices` with its `id` and a name registers the candidate. Without a search there
-  is no way to register anything. The candidate has no code in it, and is forgotten after 5 minutes.
+- `POST /v1/admin/devices/discovery` listens for up to 2 minutes, as a live job in the usual queue. It is `found`
+  when one remote was pressed 3 times within 20 s, and `several` if another one was heard twice meanwhile. Then
+  nothing can be registered.
+- `POST /v1/admin/devices` with its `id` and a name registers the candidate. Without a search there is no way to
+  register anything. The candidate has no code in it, and is forgotten after 5 minutes.
 - A code that changes with every press is not kept: `409 invalid_state`.
 
 ## Diffs
 
-`GET /v1/observations/{id}/diff` is the observation minus the baseline, in dB, over the frequencies that both
-cover. If the bin widths differ, the power of the narrower bins is added up on the wider grid. Nothing is
-interpolated: a bin without data on either side is `null`. Without common frequencies the answer is `409
-invalid_state`.
+`GET /v1/observations/{id}/diff` is the observation minus the baseline, in dB, over the frequencies that both cover.
+If the bin widths differ, the power of the narrower bins is added up on the wider grid. Nothing is interpolated: a
+bin without data on either side is `null`. Without common frequencies the answer is `409 invalid_state`.
 
 | Warning | The two differ in |
 | --- | --- |
@@ -168,9 +165,9 @@ The station does not know which antenna was connected, so it cannot warn about t
 
 ## Changes
 
-`GET /v1/observations/{id}/changes` lists what stands out in a scan, compared with what is usual: the middle
-level of up to 200 earlier scans of the same recipe with the same range, bins, gains and board. With
-`baseline_id` it compares with that record.
+`GET /v1/observations/{id}/changes` lists what stands out in a scan, compared with what is usual: the middle level
+of up to 200 earlier scans of the same recipe with the same range, bins, gains and board. With `baseline_id` it
+compares with that record.
 
 | `state` | Meaning |
 | --- | --- |
@@ -178,9 +175,8 @@ level of up to 200 earlier scans of the same recipe with the same range, bins, g
 | `too_few_scans` | Fewer than `scans_needed` earlier scans. Nothing is called unusual yet |
 | `not_comparable` | A live view or a recording. Name a baseline |
 
-A change counts from 6 dB, or 8 dB if either side averages fewer than 4 sweeps. A signal that
-was there before and still is must also lie outside of 8 of 10 earlier levels. The background
-counts from 4 dB.
+A change counts from 6 dB, or 8 dB if either side averages fewer than 4 sweeps. A signal that was there before and
+still is must also lie outside of 8 of 10 earlier levels. The background counts from 4 dB.
 
 | `reason` | `explained` | Meaning |
 | --- | --- | --- |
@@ -198,16 +194,25 @@ begun and is not an explanation. No answer names a cause that was not recorded, 
 
 ## Highlights
 
-`GET /v1/observations/{id}/highlights` says what stands out in a record, by [fixed rules](../HIGHLIGHTS.md#the-rules)
-over what is stored. Changes in it have the words and actions of `/changes`. `sources` lead to the data.
-`complete: false` means that something needed is gone, not that nothing else stood out. A review covers
-the same thing in records of the same recipe up to 7 days away; `review.observation_id` names its own.
+`GET /v1/observations/{id}/highlights` says what stands out in a record, by [fixed
+rules](../HIGHLIGHTS.md#the-rules) over what is stored. Changes in it have the words and actions of `/changes`.
+`sources` lead to the data. `complete: false` means that something needed is gone, not that nothing else stood out.
+A review covers the same thing in records of the same recipe up to 7 days away; `review.observation_id` names its
+own.
+
+## Looking things up
+
+`GET /v1/frequencies/{hz}` answers for every frequency, and `case` says how much is known: `messages`, `sound`,
+`levels`, `unknown` or `out_of_range`. `…/levels` has its level over time, only from scans made like the newest one
+in the window; `scans_left_out` counts the others. `gaps` names when the station could not look, and no point fills
+one in. `GET /v1/observations/{id}/spectrum/outline` is a spectrum in at most 200 points that keep the highest and
+lowest bin. `null` is a hole. `GET /v1/processing` has the steps behind each kind of record, with the numbers of the
+running program. [Samples](../LOOKUP.md).
 
 ## Finder
 
-`GET /v1/finder` lists known kinds of signals with a `recipe` each, best first. `q` takes words
-or a frequency. An entry whose messages the
-station can read also has a `decoder`. [The finder](../FINDER.md) shows how to use it.
+`GET /v1/finder` lists known kinds of signals with a `recipe` each, best first. `q` takes words or a frequency. An
+entry whose messages the station can read also has a `decoder`. [The finder](../FINDER.md) shows how to use it.
 
 `reception` comes from the records of the last 7 days with the antenna in force.
 
@@ -218,33 +223,31 @@ station can read also has a `decoder`. [The finder](../FINDER.md) shows how to u
 | `nothing` | The whole range was looked at and nothing stood out. Not the same as nothing there |
 | `not_checked` | Nobody looked at the whole range |
 
-The recipes are not in `GET /v1/profiles`. Jobs and duties name them like any other. The station cannot
-recognize an antenna: `assumed` is true until someone names it. Without `from_hz` and `to_hz` its range is not
-known.
+The recipes are not in `GET /v1/profiles`. Jobs and duties name them like any other. The station cannot recognize an
+antenna: `assumed` is true until someone names it. Without `from_hz` and `to_hz` its range is not known.
 
 ## Estimates
 
-`GET /v1/profiles/{id}/estimate` says what one scan would cost if it started now: time, storage, and by how much
-it would delay the next duty. It reads the profile, the schedule and past runs, and never the receiver.
-`duration_basis` is `measured` when the last finished run with the same settings supplied the time, and
-`modelled` when there was none.
+`GET /v1/profiles/{id}/estimate` says what one scan would cost if it started now: time, storage, and by how much it
+would delay the next duty. It reads the profile, the schedule and past runs, and never the receiver.
+`duration_basis` is `measured` when the last finished run with the same settings supplied the time, and `modelled`
+when there was none.
 
 Lists are newest first. `next_page_token` is absent on the last page.
 
 ## Events and cursors
 
-Events are durable, ordered, and never renumbered. A cursor is opaque and names both
-the journal and the position.
+Events are durable, ordered, and never renumbered. A cursor is opaque and names both the journal and the position.
 
 - `after` omitted: start from the oldest retained event.
 - `after` valid: events strictly after it. An empty page returns the same cursor.
-- Cursor older than retention: `410 cursor_expired`, with `oldest_cursor` to resume
-  from and `missed_events`, the number removed. The client records the gap.
+- Cursor older than retention: `410 cursor_expired`, with `oldest_cursor` to resume from and `missed_events`, the
+  number removed. The client records the gap.
 - Cursor from another journal (replaced disk, other mode): `410 cursor_unknown_journal`.
 - Replayed events are history. Consumers must not raise alerts for them again.
 
-The station flushes each event to disk before serving it, so a power cut cannot make
-a cursor point at a different event.
+The station flushes each event to disk before serving it, so a power cut cannot make a cursor point at a different
+event.
 
 | Type | When | `data` |
 | --- | --- | --- |
@@ -276,28 +279,26 @@ a cursor point at a different event.
 
 A successful commissioned job has no event of its own: `observation.recorded` names it.
 
-An event about a commissioned job, a grant or a client carries `client_id`, `grant_id`, `agent_id`, `team_id`
-and `run_id` where they apply. Callers who may not see that job get the evidence and station events without
-these fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed
-event.
+An event about a commissioned job, a grant or a client carries `client_id`, `grant_id`, `agent_id`, `team_id` and
+`run_id` where they apply. Callers who may not see that job get the evidence and station events without these
+fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
-`duty.*`, `recipe.*`, `ui.changed`, `retention.changed`, `hardware_defaults.changed`,
-`receiver.expected_changed`, `antenna.changed`, `device.*`, `highlight.*`, `station.held` and `station.released`
-carry the `client_id` of whoever caused them over the API, or `owner` for the local socket. A `duty.*` event
-without one came from the config file. A client with `audit` sees every event in full.
+`duty.*`, `recipe.*`, `ui.changed`, `retention.changed`, `hardware_defaults.changed`, `receiver.expected_changed`,
+`antenna.changed`, `device.*`, `highlight.*`, `station.held` and `station.released` carry the `client_id` of whoever
+caused them over the API, or `owner` for the local socket. A `duty.*` event without one came from the config file. A
+client with `audit` sees every event in full.
 
 ## Idempotency
 
-`POST /v1/jobs` and `POST /v1/grants` require `Idempotency-Key`, scoped to the
-authenticated principal.
+`POST /v1/jobs` and `POST /v1/grants` require `Idempotency-Key`, scoped to the authenticated principal.
 
 - Same key, same canonical request: `200` with the original resource.
 - Same key, different request: `409 idempotency_conflict`.
 - Same key, a request that was declined: `422` again, with the same reason.
 - Keys are kept at least as long as the job or grant they created.
 - Refusals that create nothing (`400`, `401`, `403`, `429`) do not use up the key.
-- A repeated mint does not repeat the token. If the first reply was lost, revoke the grant
-  and mint another under a new key.
+- A repeated mint does not repeat the token. If the first reply was lost, revoke the grant and mint another under a
+  new key.
 
 ## Jobs
 
@@ -309,17 +310,15 @@ running | stopping -> interrupted        (station stopped or lost power)
 declined                                 (never queued; carries a reason)
 ```
 
-Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a
-running job silently.
+Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a running job silently.
 
-- One observation runs at a time. The next is whoever has waited longest: a duty since its
-  slot, a commissioned job since its request. A tie goes to the duty, in config order, and
-  then to the job that was accepted first.
+- One observation runs at a time. The next is whoever has waited longest: a duty since its slot, a commissioned job
+  since its request. A tie goes to the duty, in config order, and then to the job that was accepted first.
 - `start_within_seconds: 0` means now or not at all.
 - Queued jobs survive a restart. Their deadline does not move.
 - Jobs of another caller answer `404`, not `403`.
-- Cancelling a job that is already `stopping` or `cancelled` returns it unchanged. Any
-  other finished job answers `409 invalid_state`.
+- Cancelling a job that is already `stopping` or `cancelled` returns it unchanged. Any other finished job answers
+  `409 invalid_state`.
 
 | Reason | On a job that is | Meaning |
 | --- | --- | --- |
@@ -336,13 +335,13 @@ running job silently.
 
 A job with `live: true` runs until someone ends it. Everything else about jobs applies.
 
-- `GET /v1/jobs/{id}/live` sends one JSON object per line: `status` first and then every
-  second, `spectrum`, `audio`, `aircraft`, `ships` or `devices`, and one `end`. Ignore types you do not know. It starts nothing.
+- `GET /v1/jobs/{id}/live` sends one JSON object per line: `status` first and then every second, `spectrum`,
+  `audio`, `aircraft`, `ships` or `devices`, and one `end`. Ignore types you do not know. It starts nothing.
 - A watcher who is too slow loses messages. `skipped` counts them. Nobody else is slowed.
-- `POST /v1/jobs/{id}/finish` ends it and keeps what was measured. `cancel`, a revocation and
-  the emergency stop keep nothing. Finishing one that still waits cancels it.
-- It also ends, and is kept, when nobody who may finish it is watching any more, at the
-  station's limit, when its grant expires, and when the station stops. The job then says why.
+- `POST /v1/jobs/{id}/finish` ends it and keeps what was measured. `cancel`, a revocation and the emergency stop
+  keep nothing. Finishing one that still waits cancels it.
+- It also ends, and is kept, when nobody who may finish it is watching any more, at the station's limit, when its
+  grant expires, and when the station stops. The job then says why.
 - Duties wait, run once afterwards and report the slots they missed.
 
 | Reason of a `succeeded` live job | It ended because |
@@ -354,44 +353,41 @@ A job with `live: true` runs until someone ends it. Everything else about jobs a
 
 ### Sound
 
-Only a `broadcast_audio` profile makes sound, and only of FM radio and NOAA weather radio.
-Every other frequency is `400`, for the owner too. `tune` replaces its frequency for one job.
-A timed job records `seconds`. A live one records while
-`PUT /v1/jobs/{id}/recording` is on, up to 10 minutes. A failed session keeps no sound.
+Only a `broadcast_audio` profile makes sound, and only of FM radio and NOAA weather radio. Every other frequency is
+`400`, for the owner too. `tune` replaces its frequency for one job. A timed job records `seconds`. A live one
+records while `PUT /v1/jobs/{id}/recording` is on, up to 10 minutes. A failed session keeps no sound.
 
 `sound` of a type in `GET /v1/bands` says whether the station can play it, and if not, why.
 
-`station_heard: false` means that it is probably only static. `dropouts` counts how often
-the receiver lost samples, and is absent if it cannot tell. The gaps are not filled.
+`station_heard: false` means that it is probably only static. `dropouts` counts how often the receiver lost samples,
+and is absent if it cannot tell. The gaps are not filled.
 
 ## Recipes
 
-`GET /v1/profiles` lists every recipe with its `source`: `config` or `api`. An `admin` operation saves and
-deletes the `api` ones. A recipe that a standing duty or a waiting job uses cannot change: `409 invalid_state`.
-Save it under another ID. So a baseline never changes silently, and an accepted job runs what was accepted.
+`GET /v1/profiles` lists every recipe with its `source`: `config` or `api`. An `admin` operation saves and deletes
+the `api` ones. A recipe that a standing duty or a waiting job uses cannot change: `409 invalid_state`. Save it
+under another ID. So a baseline never changes silently, and an accepted job runs what was accepted.
 
-`GET /v1/me` tells a caller its own kind, scopes, recipes and attribution. For an agent, `grant` also says when
-its access ends and how many scans it used. `ui` in the configuration only shows and hides controls. The station
+`GET /v1/me` tells a caller its own kind, scopes, recipes and attribution. For an agent, `grant` also says when its
+access ends and how many scans it used. `ui` in the configuration only shows and hides controls. The station
 enforces `policy`.
 
 ## Emergency stop
 
 `POST /v1/admin/emergency-stop` stops the running job, holds every duty and waiting job, and declines new ones.
 `hold` in `GET /v1/station` shows it. It survives a restart and ends only with `DELETE`. Waiting jobs keep their
-deadlines, so most expire. Both calls can be repeated safely. If the journal cannot record the stop, the
-receiver stops anyway and the call answers `500`.
+deadlines, so most expire. Both calls can be repeated safely. If the journal cannot record the stop, the receiver
+stops anyway and the call answers `500`.
 
 ## Duties
 
-`source: config` duties belong to the config file, and the API cannot change them.
-`source: api` duties are managed through the admin operations,
-survive restarts, and are retired at startup if their profile has left the config. After an outage a duty
-runs once and reports how many slots it missed. It does not catch up.
+`source: config` duties belong to the config file, and the API cannot change them. `source: api` duties are managed
+through the admin operations, survive restarts, and are retired at startup if their profile has left the config.
+After an outage a duty runs once and reports how many slots it missed. It does not catch up.
 
 ## Retention
 
-Sound has a limit on its age and one on its total size. A request that leaves them out does
-not change them.
+Sound has a limit on its age and one on its total size. A request that leaves them out does not change them.
 
-`PUT /v1/admin/retention` applies from the next cleanup and survives a restart. It ends
-when someone changes `retention` in the config file: the latest change wins.
+`PUT /v1/admin/retention` applies from the next cleanup and survives a restart. It ends when someone changes
+`retention` in the config file: the latest change wins.

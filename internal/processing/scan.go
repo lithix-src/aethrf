@@ -54,7 +54,7 @@ var sweep = []Step{
 		"The station looks up what is normally on that frequency.",
 		"From the band table for the " + bands.Region + ", with the basis `band_plan`. Nothing in the signal itself is examined.",
 		"Nothing.",
-		"It can be something else. Other countries use some bands differently, and a false signal inside the receiver gets a name like any other.",
+		"It can be something else. Other countries use some bands differently, and a false signal inside the receiver gets a name like any other, except for the lines of its own clock that the station knows.",
 		nil,
 	},
 }
