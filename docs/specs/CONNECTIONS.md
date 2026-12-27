@@ -2,7 +2,7 @@
 
 | Connection | State |
 | --- | --- |
-| To a self-hosted model | **Built**: set up, see and test it ([Connect a model](../MODELS.md)). **Planned**: asking it something |
+| To a self-hosted model | **Built**: set up, see and test it ([Connect a model](../MODELS.md)), and [ask it](../DISCUSS.md). **Planned**: letting it scan and do research |
 | To an agent system, such as Mycelis | **Planned, not built** |
 | From an agent *to* the station | **Built**: [MCP](MCP.md) and [logins](../CLIENTS.md) |
 
@@ -67,8 +67,8 @@ OpenAI-compatible API, so one adapter serves all three.
 
 ## Next
 
-[Work package 11](../plans/WP11.md) has the reasons behind the connection to a model, and plans what it is for:
-discussing records. Agent systems such as Mycelis stay in work package 5.
+[Work package 11](../plans/WP11.md) has the reasons behind the connection to a model, and behind what it is for:
+[discussing records](../DISCUSS.md). Agent systems such as Mycelis stay in work package 5.
 
 ## Open for the rest of work package 5
 

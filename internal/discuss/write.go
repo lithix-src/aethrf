@@ -1,0 +1,317 @@
+package discuss
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/models"
+)
+
+const (
+	mostRequests = 10
+	mostSources  = 10    // New ones for one answer.
+	mostText     = 8000  // Characters of one source, for the model.
+	mostNew      = 28000 // Characters that are looked up for one answer.
+	mostHistory  = 8000  // Characters of earlier questions and answers.
+	mostWords    = 3000  // Tokens of one answer, thoughts included.
+	mostProposed = 3
+)
+
+// writer is the work on one answer.
+type writer struct {
+	*Engine
+	one    *answer
+	client *models.Client
+	talk   []models.Message
+	size   int
+	fresh  int
+	tools  []models.Tool
+}
+
+// write asks the model, and gives it what it looks up, until it answers.
+func (e *Engine) write(ctx context.Context, one *answer) error {
+	w := &writer{Engine: e, one: one, client: e.client(one.model)}
+	if len(one.doc.Sources) == 0 {
+		if err := w.open(ctx); err != nil {
+			return err
+		}
+	}
+	for _, t := range e.tools.Tools() {
+		if !quiet[t.Name] {
+			w.tools = append(w.tools, models.Tool{Name: t.Name, Description: t.Description, Parameters: t.Parameters})
+		}
+	}
+	w.tools = append(w.tools, proposeTool)
+	e.change(one, func(_ *document, t *Turn) { t.LookedUp = true })
+	w.prepare(true)
+	for request := 1; ; request++ {
+		if err := e.allowed(ctx, one); err != nil {
+			return err
+		}
+		if request == mostRequests || w.fresh >= mostSources || w.size >= mostNew {
+			w.tools = nil // It has to answer with what it has.
+		}
+		got, err := w.request(ctx)
+		if f := (*models.Failure)(nil); errors.As(err, &f) && request == 1 && f.Reason == "server_error" && f.Status >= 400 && f.Status < 500 {
+			// It refuses tools altogether, so it gets a little more at the start instead.
+			if err := w.without(ctx); err != nil {
+				return err
+			}
+			got, err = w.request(ctx)
+		}
+		if err != nil {
+			return err
+		}
+		if len(got.Calls) == 0 || w.tools == nil {
+			return w.finish(got)
+		}
+		w.talk = append(w.talk, models.Message{Role: "assistant", Content: got.Text, Calls: got.Calls})
+		for _, c := range got.Calls {
+			text, err := w.use(ctx, c)
+			if err != nil {
+				return err
+			}
+			w.talk = append(w.talk, models.Message{Role: "tool", CallID: c.ID, Content: text})
+		}
+	}
+}
+
+// open gives the model what the first question is about.
+func (w *writer) open(ctx context.Context) error {
+	about := w.one.doc.About
+	add := func(tool string, arguments map[string]any) error {
+		raw, _ := json.Marshal(arguments)
+		text, ok, err := w.lookUp(ctx, tool, raw)
+		if err != nil {
+			return err
+		}
+		if !ok {
+			return &models.Failure{Reason: "internal", Detail: "What the question is about could not be read."}
+		}
+		w.add(tool, raw, text)
+		return nil
+	}
+	var err error
+	if about.ObservationID != "" {
+		err = add("aetherrf_read_observations", map[string]any{"observation_id": about.ObservationID})
+	}
+	if about.FrequencyHz > 0 && err == nil {
+		err = add("aetherrf_explain_frequency", map[string]any{"frequency_hz": about.FrequencyHz})
+	}
+	if about == (About{}) {
+		// Small models rarely look up even the newest records, which most questions are about.
+		if err = add("aetherrf_get_status", map[string]any{}); err == nil {
+			err = add("aetherrf_read_observations", map[string]any{"limit": 2})
+		}
+	}
+	w.change(w.one, func(d *document, _ *Turn) { d.Opening = len(d.Sources) })
+	return err
+}
+
+func (w *writer) lookUp(ctx context.Context, tool string, raw json.RawMessage) (string, bool, error) {
+	return w.Engine.tools.Use(ctx, w.one.asker, tool, raw)
+}
+
+// add keeps a source and returns how the model is told about it.
+func (w *writer) add(tool string, arguments json.RawMessage, text string) string {
+	text, short := shorten(text, mostText)
+	title := w.title(tool)
+	var n int
+	w.change(w.one, func(d *document, _ *Turn) {
+		n = len(d.Sources) + 1
+		d.Sources = append(d.Sources, Source{Number: n, Title: title, Tool: tool, Arguments: arguments, At: stamp(w.station.Now()), Shortened: short})
+		d.Texts = append(d.Texts, text)
+	})
+	w.size += len(text)
+	return given(n, title, text, short)
+}
+
+func (w *writer) title(tool string) string {
+	for _, t := range w.Engine.tools.Tools() {
+		if t.Name == tool {
+			return t.Title
+		}
+	}
+	return tool
+}
+
+// prepare puts the conversation together: the rules, what it is about, what was said, and
+// the question.
+func (w *writer) prepare(lookUp bool) {
+	d := w.one.doc
+	last := d.Turns[len(d.Turns)-1]
+	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now(), lookUp)}}
+	var first strings.Builder
+	for i := range d.Opening {
+		s := d.Sources[i]
+		first.WriteString(given(s.Number, s.Title, d.Texts[i], s.Shortened) + "\n\n")
+	}
+	if d.About.HighlightID != "" {
+		fmt.Fprintf(&first, "The person asks about the highlight with highlight_id %q in source [1].\n\n", d.About.HighlightID)
+	}
+	// The newest of what was said matters most.
+	from, size := len(d.Turns)-1, 0
+	for from > 0 {
+		before := d.Turns[from-1]
+		if size += len(before.Question) + len(before.text()); size > mostHistory {
+			break
+		}
+		from--
+	}
+	if from > 0 {
+		first.WriteString("(The beginning of the conversation is left out here.)\n\n")
+	}
+	lead := first.String()
+	for _, t := range d.Turns[from : len(d.Turns)-1] {
+		if said := t.text(); said != "" {
+			w.talk = append(w.talk, models.Message{Role: "user", Content: lead + t.Question}, models.Message{Role: "assistant", Content: said})
+			lead = ""
+		}
+	}
+	w.talk = append(w.talk, models.Message{Role: "user", Content: lead + last.Question})
+}
+
+// without is for a model that cannot use tools.
+func (w *writer) without(ctx context.Context) error {
+	w.tools = nil
+	w.change(w.one, func(_ *document, t *Turn) { t.LookedUp = false })
+	d := w.one.doc
+	if tool, arguments := instead(d); tool != "" && len(d.Turns) == 1 {
+		raw, _ := json.Marshal(arguments)
+		text, ok, err := w.lookUp(ctx, tool, raw)
+		if err != nil {
+			return err
+		}
+		if ok {
+			w.add(tool, raw, text)
+			w.change(w.one, func(d *document, _ *Turn) { d.Opening = len(d.Sources) })
+		}
+	}
+	w.prepare(false)
+	return nil
+}
+
+// instead is what a model that cannot look things up gets as well.
+func instead(d document) (string, map[string]any) {
+	if d.About.ObservationID == "" || d.About.FrequencyHz > 0 {
+		return "", nil
+	}
+	var record struct {
+		Observations []struct {
+			Signals []struct {
+				Hz int64 `json:"frequency_hz"`
+			} `json:"signals"`
+		} `json:"observations"`
+	}
+	_ = json.Unmarshal([]byte(d.Texts[0]), &record)
+	if len(record.Observations) > 0 && len(record.Observations[0].Signals) > 0 {
+		return "aetherrf_explain_frequency", map[string]any{"frequency_hz": record.Observations[0].Signals[0].Hz}
+	}
+	return "aetherrf_get_status", map[string]any{}
+}
+
+// request sends the conversation once, and shows the answer as it comes in.
+func (w *writer) request(ctx context.Context) (models.Reply, error) {
+	w.change(w.one, func(_ *document, t *Turn) { t.Doing, t.Parts = "The model is reading and thinking", []Part{} })
+	var sofar strings.Builder
+	got, err := w.client.Chat(ctx, models.Request{Messages: w.talk, Tools: w.tools, MaxTokens: mostWords}, func(more string) {
+		sofar.WriteString(more)
+		if text := tidy(sofar.String()); text != "" {
+			w.change(w.one, func(_ *document, t *Turn) {
+				t.Doing, t.Parts = "The model is writing", []Part{{Text: text, Kind: "text"}}
+			})
+		}
+	})
+	if got.Read > 0 {
+		w.change(w.one, func(_ *document, t *Turn) {
+			if t.Tokens == nil {
+				t.Tokens = &Tokens{}
+			}
+			t.Tokens.In += got.Read
+			t.Tokens.Out += got.Wrote
+			t.Tokens.Used = got.Read + got.Wrote
+			if a := w.one.model.Test; a != nil && a.About != nil {
+				t.Tokens.Context = a.About.Context
+			}
+		})
+	}
+	return got, err
+}
+
+// use does what the model asked for, or tells it why not.
+func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
+	name, raw := c.Function.Name, json.RawMessage(c.Function.Arguments)
+	if strings.TrimSpace(c.Function.Arguments) == "" {
+		raw = json.RawMessage("{}")
+	}
+	if !json.Valid(raw) {
+		return "The arguments of " + name + " are not valid JSON. Correct them.", nil
+	}
+	if name == proposeName {
+		return w.propose(raw), nil
+	}
+	if w.fresh >= mostSources || w.size >= mostNew {
+		return "You have looked up enough. Answer now with what you have.", nil
+	}
+	w.change(w.one, func(_ *document, t *Turn) { t.Doing = "Looking up: " + w.title(name) })
+	text, ok, err := w.lookUp(ctx, name, raw)
+	if err != nil || !ok {
+		return text, err
+	}
+	w.fresh++
+	return w.add(name, raw, text), nil
+}
+
+func (w *writer) propose(raw json.RawMessage) string {
+	var a struct {
+		ProfileID string `json:"profile_id"`
+		Why       string `json:"why"`
+	}
+	if json.Unmarshal(raw, &a) != nil || strings.TrimSpace(a.Why) == "" {
+		return "A proposal needs a profile_id and a why."
+	}
+	title, ok := w.station.Recipe(a.ProfileID)
+	if !ok {
+		return "There is no recipe " + a.ProfileID + ". aetherrf_list_profiles and aetherrf_find_signals name those there are."
+	}
+	why, _ := shorten(strings.Join(strings.Fields(a.Why), " "), 300)
+	full := false
+	w.change(w.one, func(_ *document, t *Turn) {
+		for _, p := range t.Proposals {
+			full = full || p.ProfileID == a.ProfileID
+		}
+		if full = full || len(t.Proposals) >= mostProposed; !full {
+			may := w.one.asker.May(authority.SubmitJob) && w.one.asker.MayUse(a.ProfileID)
+			t.Proposals = append(t.Proposals, Proposal{a.ProfileID, title, why, may})
+		}
+	})
+	if full {
+		return "It was proposed already, or there are enough proposals. Answer now."
+	}
+	return "The person sees the proposal and decides. Nothing was started. Answer now."
+}
+
+// finish checks the answer.
+func (w *writer) finish(got models.Reply) error {
+	text := tidy(got.Text)
+	if text == "" {
+		return &models.Failure{Reason: "no_text", Detail: "The model ended without an answer."}
+	}
+	w.change(w.one, func(d *document, t *Turn) {
+		t.Parts, t.Cut = parts(text, len(d.Sources), d.known()), got.Cut
+	})
+	return nil
+}
+
+// known are the figures that the model was given, also by the person.
+func (d document) known() []float64 {
+	all := append([]string(nil), d.Texts...)
+	for _, t := range d.Turns {
+		all = append(all, t.Question)
+	}
+	return figures(all...)
+}

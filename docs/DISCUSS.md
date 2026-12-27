@@ -1,0 +1,126 @@
+# Ask the local agent
+
+A [model of your own](MODELS.md) can answer questions about what the station recorded, what a frequency is for, and how
+a reading came about, in plain or technical words. On the page it is called the **local agent**. **The station needs
+none**: without one everything else works as before. Back to the [README](../README.md).
+
+| | State |
+| --- | --- |
+| Ask on the **Station** page, over the API, and see the sources and the tokens of each answer | **Built.** Tried with one very small model, which shows that it works and not that answers are good |
+| Let it start scans itself, with a checkbox next to the question | **Planned**, [part 4b](plans/WP11.md#part-4-the-local-agent). Today it only proposes, and you start |
+| Let it look things up on the internet | **Planned**, [part 4c](plans/WP11.md#research-outside-the-station) |
+| Ask from a record, a highlight or a frequency on the page | **Planned**, part 4d. The [API](#over-the-api) can already do it |
+| Keep an answer with a record | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
+
+## On the page
+
+1. [Connect a model](MODELS.md), and choose it under **Settings**, **Models**. Its test should end as **Ready**.
+2. Open **Station**. Type a question under **Ask the local agent**, or pick one of the examples, and press **Ask**.
+3. Choose **Plain** or **Technical** for the next answer. It changes the words and not the facts.
+4. Ask again in the same discussion, up to 20 times. **New discussion** starts afresh, and **Earlier discussions** has the
+   last ones, to open or delete.
+
+You can look at other screens meanwhile, and the answer goes on. **Stop** ends it and keeps what was written.
+
+| In an answer | Means |
+| --- | --- |
+| `[2]` | It comes from source 2. Press it to see exactly what the model got, with a link to the data |
+| A marked figure | It is in none of the sources. The model worked it out, knows it from elsewhere or made it up |
+| A crossed-out number | There is no such source, so ignore it |
+| **It proposes a scan** | Nothing was started. **Start this scan** asks the receiver, as **Scan once** does |
+| Read 4,200 tokens and wrote 310 | What [this answer](MODELS.md#tokens-and-context) took. Each lookup is a request of its own and reads everything again |
+| Its context is 28% full | How much of the model's memory the discussion needs at its end. Near 100%, start a new one |
+
+**An answer is no evidence.** The marks catch invented numbers, and cannot tell whether a sentence is right. What counts
+is in the records.
+
+## What the model gets
+
+- The question, the discussion so far, and the record or frequency that it is about. If it is about none, the station's
+  status and its two newest records.
+- What it looks up, with the [reading tools](specs/MCP.md#tools) of every agent and **the rights of the person who asks**.
+- Never a code of a [remote](SENSORS.md#what-is-never-shown), a key, a login's secret or raw samples.
+- Names of ships, callsigns and notes come from strangers. They are passed on marked as data. A model can still be
+  misled by them, and then it can only say something wrong, because it cannot act.
+
+One answer has up to 10 requests, 10 new sources and 3 proposals, and at most 30 minutes. A model that cannot use tools
+gets a little more at the start and answers from that, and the answer says so. One question is answered at a time.
+The receiver and the duties never wait for it.
+
+## Who may ask, and what is kept
+
+Owners may. Another login needs `observe` and the scope `discuss`, which is in no [level](specs/AUTH_MATRIX.md#permission-levels),
+because it uses the owner's computer. Agents cannot have it. Everyone sees their own discussions, and owners see all.
+
+Discussions are kept apart from the records, for 30 days after their last question. `retention.discussions` in the
+[configuration](CONFIGURATION.md#retention) changes that. The log and the events never contain a question. If the login
+ends while the model answers, that answer is thrown away.
+
+## Over the API
+
+Create a login once. It is enough for the samples here, and with `submit` it could also start what is proposed:
+
+<!-- login, sets TOKEN -->
+```sh
+task access:enroll -- --name my-questions --kind standalone --scopes observe,discuss --profiles fm_baseline
+export AETHERRF=http://127.0.0.1:8437
+export TOKEN=...      # the secret it printed
+```
+
+Is there a model, and may this login ask it? Without `discuss` in the answer, no:
+
+<!-- sample, prints "test-model" -->
+```sh
+AUTH="Authorization: Bearer $TOKEN"
+curl -s -H "$AUTH" $AETHERRF/v1/me | jq -r '.discuss.connections[].model'
+```
+
+Ask about the newest record, and read the discussion until it is answered. Without `about` it is about the station.
+`about` can also have a `frequency_hz`, or a `highlight_id` with its record:
+
+<!-- sample, prints "answered" -->
+```sh
+OBS=$(curl -s -H "$AUTH" "$AETHERRF/v1/observations?limit=1" | jq -r '.observations[0].id')
+ID=$(curl -s -H "$AUTH" $AETHERRF/v1/discussions \
+  -d "{\"question\":\"What stands out here?\",\"depth\":\"plain\",\"about\":{\"observation_id\":\"$OBS\"}}" | jq -r .id)
+
+wait_for_it() {
+  while ANSWER=$(curl -s -H "$AUTH" $AETHERRF/v1/discussions/$ID); [ "$(jq -r .state <<<"$ANSWER")" = answering ]; do sleep 1; done
+}
+wait_for_it
+jq '.turns[-1] | {state, model, answer: ([.parts[].text] | add), tokens, proposals, reason, advice}' <<<"$ANSWER"
+```
+
+`parts` are the pieces of the answer. Their `kind` is `text`, `source`, `unknown_source` or `not_found`. What the model got:
+
+<!-- sample, prints "aetherrf_read_observations" -->
+```sh
+jq '.sources[] | {number, title, tool, arguments}' <<<"$ANSWER"
+curl -s -H "$AUTH" $AETHERRF/v1/discussions/$ID/sources/1 | jq -r .text | head -c 300
+```
+
+Ask again, then delete it all:
+
+<!-- sample, prints "2 questions" -->
+```sh
+curl -s -H "$AUTH" $AETHERRF/v1/discussions/$ID/questions -d '{"question":"Why?","depth":"technical"}' >/dev/null
+wait_for_it
+jq -r '"\(.turns | length) questions"' <<<"$ANSWER"
+curl -s -X DELETE -H "$AUTH" $AETHERRF/v1/discussions/$ID
+```
+
+`POST /v1/discussions/{id}/stop` ends an answer. A proposal is a `profile_id` for [`POST /v1/jobs`](CLIENTS.md), if
+`may_start` is true. There is no tool for discussions: an agent has a model already.
+
+## When there is no answer
+
+| `state` | `reason` | What to do |
+| --- | --- | --- |
+| `failed` | One of a [connection's test](MODELS.md#what-the-reasons-mean) | Test the model under Settings, Models |
+| `failed` | `no_text` | Some models spend all of their answer on thinking. Ask in other words, or choose another one |
+| `failed` | `no_answer` | It was slower than the [timeout](CONFIGURATION.md#models-of-your-own) of its connection |
+| `stopped` | `stop_requested`, `station_stopped` | Ask again |
+| `stopped` | `access_ended` | The login was revoked or has ended |
+
+`409 invalid_state` when asking means that no model is chosen, that another question is being answered, or that the
+discussion has its 20 questions. Why it is built this way: [the plan](plans/WP11.md#part-4-the-local-agent).

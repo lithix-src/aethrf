@@ -33,7 +33,8 @@ type chunk struct {
 		Finish  string `json:"finish_reason"`
 	} `json:"choices"`
 	Usage *struct {
-		Read int `json:"prompt_tokens"`
+		Read  int `json:"prompt_tokens"`
+		Wrote int `json:"completion_tokens"`
 	} `json:"usage"`
 	Error json.RawMessage `json:"error"`
 }
@@ -53,7 +54,7 @@ func read(from io.Reader, more func(string)) (Reply, error) {
 		}
 		understood = true
 		if c.Usage != nil && c.Usage.Read > 0 {
-			out.Read = c.Usage.Read
+			out.Read, out.Wrote = c.Usage.Read, max(c.Usage.Wrote, 0)
 		}
 		if len(c.Choices) == 0 {
 			return nil

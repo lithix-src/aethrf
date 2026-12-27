@@ -70,6 +70,7 @@ func (j *Journal) SetRetention(ctx context.Context, now time.Time, by authority.
 			"spectra_seconds": int64(policy.Spectra / time.Second), "observations_seconds": int64(policy.Observations / time.Second),
 			"events_seconds": int64(policy.Events / time.Second),
 			"audio_seconds":  int64(policy.Audio / time.Second), "audio_max_bytes": policy.AudioMaxBytes,
+			"discussions_seconds": int64(policy.Discussions / time.Second),
 		})
 	})
 }
@@ -90,6 +91,10 @@ func (r *Reader) Retention(ctx context.Context, configured config.Retention) (co
 		for _, r := range []*config.Retention{&s.Configured, &s.Policy} {
 			r.Audio, r.AudioMaxBytes = configured.Audio, configured.AudioMaxBytes
 		}
+	}
+	if s.Configured.Discussions == 0 {
+		// The same for discussions.
+		s.Configured.Discussions, s.Policy.Discussions = configured.Discussions, configured.Discussions
 	}
 	if err != nil || s.Configured != configured {
 		return configured, err
