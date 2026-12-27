@@ -8,7 +8,8 @@ Most of it is also in the [web page](../UI.md), under Settings and Station healt
 1. Windows only: [hand the HackRF to WSL](../WINDOWS_WSL.md#each-time).
 2. `task usb:check` prints the board and its firmware.
 3. `task up` builds and starts the station. `task ui` prints your sign-in link.
-4. `task status` says how it is. `receiver.state: ok` means that a scan has worked.
+4. `task status` says how it is. Wait for `receiver.state: ok`: it means that a scan has worked.
+   Anything else: [find the reason](#when-something-is-wrong).
 
 The antenna decides what you can hear. [Name yours, and check what it
 receives](../FINDER.md#check-what-you-can-receive). Amplifier and antenna power stay off unless you turn
@@ -22,7 +23,14 @@ them on in a recipe.
 | Before an upgrade | `task station:backup` |
 | When access changes | `task access:list`, and `task access:revoke -- cli_…` for logins that nobody uses |
 
-To watch from a script, give it a login with the level `read`:
+To watch from a script, give it a login that can only read:
+
+<!-- login, sets TOKEN -->
+```sh
+task access:enroll -- --name watcher --kind standalone --level read
+export AETHERRF=http://127.0.0.1:8437
+export TOKEN=...            # the secret it printed
+```
 
 <!-- sample, prints "ok" -->
 ```sh
@@ -38,6 +46,7 @@ Recipes and duties of `config/station.yaml` change there, followed by `task up`.
 changed while it runs, in the page under Recipes, over the API, or by an agent
 (`aetherrf_save_profile`, `aetherrf_set_duty`). That needs the scope `manage`:
 
+<!-- login, sets MANAGER_SECRET -->
 ```sh
 task access:enroll -- --name helper --kind standalone --level manage
 export MANAGER_SECRET=...   # the secret it printed
@@ -100,16 +109,35 @@ either.
 
 ## When something is wrong
 
-| Station health says | Usual cause |
-| --- | --- |
-| `device_not_found`, `usb_disconnected` | Cable or power. On Windows, [attach it again](../WINDOWS_WSL.md#each-time) |
-| `device_busy`, `access_denied` | Another program has it, or the udev rule is missing |
-| `device_identity_mismatch` | Another HackRF is connected. Accept it in the page, or connect the old one |
-| `firmware_too_old` | [Update it](../WINDOWS_WSL.md#update-old-firmware) |
+Run `task status`, or open Station health. Look up `receiver.reason`:
 
-The timeline shows the gap as what it was. [All faults](../specs/HARDWARE_ADAPTER.md#pre-flight-checks).
-`task station:logs` follows the log.
+| Reason | Do |
+| --- | --- |
+| `device_not_found`, `usb_disconnected` | Check cable and power. On Windows, [attach it again](../WINDOWS_WSL.md#each-time). With a PortaPack, choose HackRF mode |
+| `device_busy` | Close the other program that uses the HackRF |
+| `access_denied` | Without Docker: install the udev rule (`sudo apt install hackrf`), add the service's user to `plugdev`, and plug the board in again. In the container this should not happen: run `task down`, then `task usb:check` |
+| `device_identity_mismatch` | Connect the old board, or accept the new one in Station health |
+| `device_ambiguous` | Unplug all but the one that the station should use |
+| `firmware_too_old` | [Update it](../WINDOWS_WSL.md#update-old-firmware) |
+| `tool_missing`, `adapter_unavailable` | Run `task up` to build the image again. Without Docker, install the program that `detail` names |
+| Any other | Read `detail`, then `task station:logs`. Unplug the board and plug it in again |
+
+The station keeps trying, so it needs no restart afterwards. The timeline shows the gap as what
+it was. [What each fault means](../specs/HARDWARE_ADAPTER.md#receiver-interface).
 
 ## Upgrade, back up, remove
 
-See [Deployment](../DEPLOYMENT.md#data). In short: `task station:backup`, `git pull`, `task up`.
+1. Read “Upgrading” in the [changelog](../../CHANGELOG.md).
+2. `task station:backup` copies the journal to `backups/`.
+3. Get the new code, and start it. Choose one:
+
+   | You want | Run |
+   | --- | --- |
+   | A [released version](../RELEASES.md#run-a-certain-version) | `git fetch --tags && git switch --detach v0.1.0-beta.2`, with the version you want |
+   | The newest state of `main` | `git switch main && git pull --ff-only` |
+
+   Then `task up`.
+4. `task status` shows the new `version`, and `receiver.state: ok` after the first scan.
+
+If it went wrong, [go back](../DEPLOYMENT.md#restore-a-backup). `task down` stops the station and
+keeps its data. [Deployment](../DEPLOYMENT.md#data) says how to delete that too.

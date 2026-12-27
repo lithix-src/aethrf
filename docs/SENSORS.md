@@ -157,8 +157,8 @@ curl -s -H "$AUTH" "$AETHERRF/v1/observations/$OBS/devices" |
 
 ### Register one from a program
 
-For a program that an owner runs. `OWNER_SECRET` is the secret of a login of the kind `owner`. Every
-other login gets `403`:
+For a program that an owner runs. `OWNER_SECRET` is the secret of a login of the kind `owner`, from
+`task access:enroll -- --name me --kind owner`. Every other login gets `403`:
 
 <!-- sample, prints "My gate" -->
 ```sh
