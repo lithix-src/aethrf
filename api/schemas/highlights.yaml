@@ -18,6 +18,7 @@ Highlight:
       enum:
         - unexplained_change
         - more_changes
+        - level_jumps
         - explained_changes
         - as_usual
         - usual_unknown
