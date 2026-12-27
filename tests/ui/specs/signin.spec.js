@@ -41,7 +41,7 @@ test('only the owner can change how long data is kept', async ({ page, station, 
   await ready(page, 'settings');
   const kept = page.getByTestId('retention');
   await expect(kept).toContainText('Only the owner can change this.');
-  await expect(kept.getByRole('combobox')).toHaveCount(5);
+  await expect(kept.getByRole('combobox')).toHaveCount(6);
   for (const list of await kept.getByRole('combobox').all()) await expect(list).toBeDisabled();
   // What else a manager may do still works.
   await expect(page.getByRole('switch', { name: 'Advanced RF controls' })).toBeEnabled();

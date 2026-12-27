@@ -67,8 +67,9 @@ word. The station stores the scopes, and any other combination can still be chos
 stay out of it. Enrolling with a level and no profile list gives every profile the station has at that
 moment. `GET /v1/capabilities` lists the levels for user interfaces.
 
-No level includes `live`. A live session holds the receiver for longer than any scan, so an
-owner names that scope separately.
+No level includes `live` or `discuss`. `discuss` lets a login [ask the owner's model](../DISCUSS.md), which works on the
+owner's computer and gets only what that login may read. A live session holds the receiver for longer than any scan, so an
+owner names these scopes separately.
 
 ## Operations
 
@@ -81,6 +82,7 @@ owner names that scope separately.
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |
 | Go live | operate | yes | no | `submit` + `live` | `submit` + `live` |
+| [Ask a model](../DISCUSS.md), read, stop and delete discussions | operate | all | no | no | own, `observe` + `discuss` |
 | Finish a live session, switch its recording | operate | any | no | own, `live` | own, `live` |
 | Cancel job | operate | any | own grants | own, `cancel` | own, `cancel` |
 | Mint or revoke grant | operate | yes | own grants | no | no |
@@ -108,8 +110,8 @@ observer.
 
 `agent_id`, `team_id`, `run_id`, `scopes`, `profiles`, `ttl_seconds`, `max_jobs`.
 
-- Scopes: `observe`, `submit`, `cancel`, `override_rf_params`, `live`. `audit` and `manage` are
-  refused, also when an owner mints.
+- Scopes: `observe`, `submit`, `cancel`, `override_rf_params`, `live`. `audit`, `manage` and
+  `discuss` are refused, also when an owner mints.
 - A broker can mint only scopes and profiles its own enrollment allows.
 - Attribution on jobs and events comes from the grant, never from the request body.
 - The station stores a hash of the token. The token is returned once.

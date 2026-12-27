@@ -8,6 +8,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/discuss"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/models"
@@ -60,6 +61,8 @@ type Control interface {
 	TestConnection(ctx context.Context, p authority.Principal, name string) (models.State, error)
 	// OfferedModels connects to the server and asks. A failure to do so is in the list.
 	OfferedModels(ctx context.Context, p authority.Principal, name string) (models.List, error)
+	// Discussions answers questions with the owner's model. It never uses the receiver.
+	Discussions() *discuss.Engine
 	ChooseModel(ctx context.Context, p authority.Principal, name, model string) (models.State, error)
 	Hold(ctx context.Context, p authority.Principal) error
 	Release(ctx context.Context, p authority.Principal) error

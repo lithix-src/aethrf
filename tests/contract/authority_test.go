@@ -37,10 +37,11 @@ func TestAuthorityMatrix(t *testing.T) {
 			"standalone":      w.As(w.Enroll("alone", "standalone", testkit.AllScopes, every).Secret),
 			"auditor":         w.As(w.Enroll("auditor", "standalone", []string{"audit"}, nil).Secret),
 			"manager":         w.As(w.Enroll("manager", "broker", []string{"manage"}, nil).Secret),
+			"discusser":       w.As(w.Enroll("discusser", "standalone", []string{"observe", "discuss"}, nil).Secret),
 			"idle standalone": w.As(w.Enroll("idle", "standalone", nil, nil).Secret),
 		}
 		owners := []string{"socket owner", "remote owner"}
-		observers := append([]string{"broker", "observing agent", "standalone"}, owners...)
+		observers := append([]string{"broker", "observing agent", "standalone", "discusser"}, owners...)
 		brokers := append([]string{"broker", "blind broker", "manager"}, owners...)
 		delegated := map[string]string{"audit": "auditor", "manage": "manager"}
 		operate := map[string][]string{
@@ -50,8 +51,12 @@ func TestAuthorityMatrix(t *testing.T) {
 			"getGrant":    brokers,
 			"revokeGrant": brokers,
 			// With the scope live, which of these only broker and standalone hold.
-			"finishJob":    append([]string{"broker", "standalone"}, owners...),
-			"setRecording": append([]string{"broker", "standalone"}, owners...),
+			"listDiscussions": append([]string{"discusser"}, owners...), "startDiscussion": append([]string{"discusser"}, owners...),
+			"getDiscussion": append([]string{"discusser"}, owners...), "deleteDiscussion": append([]string{"discusser"}, owners...),
+			"askAgain": append([]string{"discusser"}, owners...), "stopAnswer": append([]string{"discusser"}, owners...),
+			"getDiscussionSource": append([]string{"discusser"}, owners...),
+			"finishJob":           append([]string{"broker", "standalone"}, owners...),
+			"setRecording":        append([]string{"broker", "standalone"}, owners...),
 		}
 		for _, o := range ops {
 			path := o.path
@@ -121,6 +126,11 @@ func TestRequestBodiesAreStrict(t *testing.T) {
 			{"admin scope", "POST", grants, "key-00002", grant + `"scopes":["admin"],"ttl_seconds":1}`},
 			{"audit in a grant", "POST", grants, "key-00002", grant + `"scopes":["audit"],"ttl_seconds":1}`},
 			{"manage in a grant", "POST", grants, "key-00002", grant + `"scopes":["manage"],"ttl_seconds":1}`},
+			{"discuss in a grant", "POST", grants, "key-00002", grant + `"scopes":["discuss"],"ttl_seconds":1}`},
+			{"no question", "POST", "/v1/discussions", "", `{"depth":"plain"}`},
+			{"long question", "POST", "/v1/discussions", "", `{"question":"` + strings.Repeat("a", 2001) + `"}`},
+			{"bad depth", "POST", "/v1/discussions", "", `{"question":"a","depth":"deep"}`},
+			{"highlight of nothing", "POST", "/v1/discussions", "", `{"question":"a","about":{"highlight_id":"x"}}`},
 			{"scope twice", "POST", grants, "key-00002", grant + `"scopes":["observe","observe"],"ttl_seconds":1}`},
 			{"endless", "POST", grants, "key-00002", grant + `"scopes":["observe"],"ttl_seconds":86401}`},
 			{"no ttl", "POST", grants, "key-00002", grant + `"scopes":["observe"]}`},

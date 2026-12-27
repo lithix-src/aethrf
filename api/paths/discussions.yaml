@@ -1,0 +1,145 @@
+# Operations: asking the owner's model about records and frequencies. Entry point: ../openapi.yaml
+discussions:
+  get:
+    operationId: listDiscussions
+    summary: Your discussions, last changed first
+    description: Owners see everyone's.
+    tags: [discussions]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP11
+    parameters:
+      - { name: observation_id, in: query, description: Only those that began with this record, schema: { type: string, minLength: 1 } }
+      - { $ref: "./shared.yaml#/Limit" }
+      - { $ref: "./shared.yaml#/PageToken" }
+    responses:
+      "200":
+        description: One page
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [discussions]
+              properties:
+                discussions: { type: array, items: { $ref: "../schemas/discussions.yaml#/DiscussionSummary" } }
+                next_page_token: { type: string }
+      default: { $ref: "./shared.yaml#/Problem" }
+  post:
+    operationId: startDiscussion
+    summary: Ask the owner's model a question
+    description: >-
+      Answers at once with the state answering. Read the discussion, for example every second, to follow it. The model gets
+      what the station recorded and what the caller may read, and can only read. One question is answered at a time:
+      another one gets 409. It never uses the receiver.
+    tags: [discussions]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP11
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/discussions.yaml#/DiscussionRequest" }
+    responses:
+      "202":
+        description: The model is answering
+        content:
+          application/json:
+            schema: { $ref: "../schemas/discussions.yaml#/Discussion" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+discussions_discussion_id:
+  parameters:
+    - { $ref: "./shared.yaml#/DiscussionID" }
+  get:
+    operationId: getDiscussion
+    summary: Questions, answers and the sources behind them
+    tags: [discussions]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP11
+    responses:
+      "200":
+        description: The discussion
+        content:
+          application/json:
+            schema: { $ref: "../schemas/discussions.yaml#/Discussion" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: deleteDiscussion
+    summary: Delete a discussion for good
+    description: The records that it was about stay.
+    tags: [discussions]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP11
+    responses:
+      "204": { description: It is gone }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+discussions_discussion_id_questions:
+  parameters:
+    - { $ref: "./shared.yaml#/DiscussionID" }
+  post:
+    operationId: askAgain
+    summary: Ask another question in the same discussion
+    description: The model gets the questions and answers so far, and can look up more. Up to 20 questions.
+    tags: [discussions]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP11
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/discussions.yaml#/QuestionRequest" }
+    responses:
+      "202":
+        description: The model is answering
+        content:
+          application/json:
+            schema: { $ref: "../schemas/discussions.yaml#/Discussion" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+discussions_discussion_id_stop:
+  parameters:
+    - { $ref: "./shared.yaml#/DiscussionID" }
+  post:
+    operationId: stopAnswer
+    summary: Stop the answer that is being written
+    description: What was written so far is kept. Stopping one that has ended changes nothing.
+    tags: [discussions]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP11
+    responses:
+      "200":
+        description: The discussion
+        content:
+          application/json:
+            schema: { $ref: "../schemas/discussions.yaml#/Discussion" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+discussions_discussion_id_sources_number:
+  parameters:
+    - { $ref: "./shared.yaml#/DiscussionID" }
+    - { name: number, in: path, required: true, schema: { type: integer, minimum: 1 } }
+  get:
+    operationId: getDiscussionSource
+    summary: What the station gave the model
+    tags: [discussions]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP11
+    responses:
+      "200":
+        description: The text
+        content:
+          application/json:
+            schema: { $ref: "../schemas/discussions.yaml#/SourceText" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

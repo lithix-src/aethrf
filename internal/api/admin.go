@@ -158,6 +158,7 @@ func (o operations) putRetention(r *http.Request, p authority.Principal) (any, e
 		Events       *int64 `json:"events_seconds"`
 		Audio        *int64 `json:"audio_seconds"`
 		AudioBytes   *int64 `json:"audio_max_bytes"`
+		Discussions  *int64 `json:"discussions_seconds"`
 	}
 	if err := decode(r, &b); err != nil {
 		return nil, err
@@ -175,6 +176,9 @@ func (o operations) putRetention(r *http.Request, p authority.Principal) (any, e
 	}
 	if b.AudioBytes != nil {
 		keep.AudioMaxBytes = f.integer("audio_max_bytes", b.AudioBytes, config.MinAudioBytes, config.MaxAudioBytes)
+	}
+	if b.Discussions != nil {
+		keep.Discussions = time.Duration(f.integer("discussions_seconds", b.Discussions, 1, century)) * time.Second
 	}
 	f.check(keep.Spectra <= keep.Observations, "spectra_seconds must not be longer than observations_seconds")
 	if f.err != nil {

@@ -4,7 +4,7 @@ import { h, icon, region, swap } from '../lib/dom.js';
 import { get, post, replace } from '../lib/api.js';
 import { plural, when } from '../lib/format.js';
 import { can } from '../lib/store.js';
-import { alarm, badge, button, card, facts, note } from './fields.js';
+import { alarm, badge, button, card, facts, link } from './fields.js';
 import { main, offers, remarks, technical } from './offers.js';
 
 const root = '/v1/admin/connections';
@@ -96,8 +96,8 @@ export async function models() {
   next();
   return {
     el: h('div', { class: 'split' }, h('div', { class: 'stack' }, problem, list),
-      h('div', { class: 'stack' }, tokens(), card({}, h('h2', {}, 'What a model is for'), h('p', { class: 'soft' }, 'It will discuss what the station recorded, in plain or technical words, and look things up for that.'),
-        note('Not available yet', 'You can already choose and test a model. Asking it comes in a later version.')))),
+      h('div', { class: 'stack' }, tokens(), card({}, h('h2', {}, 'What a model is for'), h('p', { class: 'soft' }, 'It is the station’s local agent. Ask it on the first page what was recorded, what a frequency is for, or how a reading came about, in plain or technical words.'),
+        h('p', { class: 'soft' }, 'It gets what you may read yourself, and nothing else. What it says is kept apart from the records.'), h('div', { class: 'actions' }, link('#/station', 'Ask it on the first page'))))),
     close: () => { here = false; clearTimeout(timer); },
   };
 }

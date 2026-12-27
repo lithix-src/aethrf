@@ -19,6 +19,7 @@ const fits = { fits: 'Made for this range', partly: 'Made for part of this range
 export async function render(params) {
   const found = await get('/v1/finder');
   state.finds = found.entries;
+  if (params.query.has('q')) chosen.q = params.query.get('q');
   if (!params.rest[0]) return list(found, params.again);
   const entry = found.entries.find((e) => e.id === params.rest[0]);
   return entry ? one(entry, found, params.again) : { el: h('div', {}, page('Find', 'Unknown kind of signal'), alarm('The station has no such entry.'), link('#/find', 'All kinds')) };

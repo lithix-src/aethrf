@@ -129,6 +129,11 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/admin/profiles/{profile_id}":                                          {"PUT": {authority.ManageStation, o.putProfile}, "DELETE": {authority.ManageStation, o.deleteProfile}},
 		"/v1/admin/grants":                                                         {"GET": {authority.Inspect, anyone(s.grants)}},
 		"/v1/admin/agent-access":                                                   {"PUT": {authority.Administer, o.putAgentAccess}},
+		"/v1/discussions":                                                          {"GET": {authority.Converse, o.discussions}, "POST": {authority.Converse, o.startDiscussion}},
+		"/v1/discussions/{discussion_id}":                                          {"GET": {authority.Converse, o.discussion}, "DELETE": {authority.Converse, o.deleteDiscussion}},
+		"/v1/discussions/{discussion_id}/questions":                                {"POST": {authority.Converse, o.askAgain}},
+		"/v1/discussions/{discussion_id}/stop":                                     {"POST": {authority.Converse, o.stopAnswer}},
+		"/v1/discussions/{discussion_id}/sources/{number}":                         {"GET": {authority.Converse, o.discussionSource}},
 		"/v1/admin/ui-settings":                                                    {"PUT": {authority.ManageStation, o.putUI}},
 		"/v1/admin/retention":                                                      {"GET": {authority.Inspect, anyone(s.retention)}, "PUT": {authority.Administer, o.putRetention}},
 		"/v1/admin/configuration":                                                  {"GET": {authority.Inspect, anyone(s.configuration)}},
@@ -150,6 +155,11 @@ type identify func(r *http.Request) (authority.Principal, error)
 // OwnerHandler serves the station's own socket, where opening it is the login.
 func (s *Server) OwnerHandler() http.Handler {
 	return s.mux(func(*http.Request) (authority.Principal, error) { return authority.SocketOwner(), nil })
+}
+
+// HandlerAs serves p, whom the station has recognized already.
+func (s *Server) HandlerAs(p authority.Principal) http.Handler {
+	return s.mux(func(*http.Request) (authority.Principal, error) { return p, nil })
 }
 
 // WithLogin serves h to callers of the network port with a valid credential, and refuses

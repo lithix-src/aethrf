@@ -12,6 +12,8 @@
   no known kind of signal is, and looks closer there. For that there is a new recipe, `look-closer`, which takes any range up to 200 MHz
   wide. On the page it is under Find, **Look closer, anywhere**. See
   [the finder](../docs/FINDER.md#look-closer-anywhere).
+- **The local agent on the Station page** uses the library too. Asked for a general scan, it proposes where to look closer, and
+  you start each look.
 
 ## Changed
 

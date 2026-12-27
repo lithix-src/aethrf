@@ -22,6 +22,12 @@ JobID:
   required: true
   schema: { type: string }
 
+DiscussionID:
+  name: discussion_id
+  in: path
+  required: true
+  schema: { type: string }
+
 GrantID:
   name: grant_id
   in: path

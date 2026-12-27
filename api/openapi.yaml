@@ -23,6 +23,7 @@ tags:
   - name: live
   - name: finder
   - name: library
+  - name: discussions
   - name: grants
   - name: admin
 
@@ -64,6 +65,11 @@ paths:
   /v1/jobs/{job_id}/live: { $ref: "./paths/live.yaml#/jobs_job_id_live" }
   /v1/jobs/{job_id}/finish: { $ref: "./paths/live.yaml#/jobs_job_id_finish" }
   /v1/jobs/{job_id}/recording: { $ref: "./paths/live.yaml#/jobs_job_id_recording" }
+  /v1/discussions: { $ref: "./paths/discussions.yaml#/discussions" }
+  /v1/discussions/{discussion_id}: { $ref: "./paths/discussions.yaml#/discussions_discussion_id" }
+  /v1/discussions/{discussion_id}/questions: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_questions" }
+  /v1/discussions/{discussion_id}/stop: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_stop" }
+  /v1/discussions/{discussion_id}/sources/{number}: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_sources_number" }
   /v1/grants: { $ref: "./paths/work.yaml#/grants" }
   /v1/grants/{grant_id}: { $ref: "./paths/work.yaml#/grants_grant_id" }
   /v1/grants/{grant_id}/revoke: { $ref: "./paths/work.yaml#/grants_grant_id_revoke" }

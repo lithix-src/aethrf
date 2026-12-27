@@ -14,6 +14,7 @@ retention:
   events: 90d                # clients that stay away longer get an explicit gap
   audio: 30d                 # recorded sound of public broadcasts
   audio_max_bytes: 1_000_000_000 # the oldest sound goes first above this
+  discussions: 30d           # questions to a model of your own, and its answers
 
 live:                        # a live view holds the receiver, so it ends by itself
   max_session: 1h            # after this long at most

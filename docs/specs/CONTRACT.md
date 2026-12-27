@@ -207,10 +207,11 @@ one in. `GET /v1/observations/{id}/spectrum/outline` is a spectrum in at most 20
 lowest bin. `null` is a hole. `GET /v1/processing` has the steps behind each kind of record, with the numbers of the
 running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md) for tasks. It allows nothing.
 
-## Connections
+## Connections and discussions
 
 `GET /v1/admin/connections` lists the [models](../MODELS.md) that the owner configured; none is normal. A test answers
 `202` at once and is read there. `POST …/{name}/models` asks for the list, `PUT …/{name}/model` chooses. A `GET` never connects.
+`POST /v1/discussions` asks one, and `GET` follows it. [What it says is no evidence](../DISCUSS.md), and has no event.
 
 ## Finder
 
@@ -393,7 +394,7 @@ After an outage a duty runs once and reports how many slots it missed. It does n
 
 ## Retention
 
-Sound has a limit on its age and one on its total size. A request that leaves them out does not change them.
+Sound has a limit on its age and one on its total size. A request without these or `discussions_seconds` keeps them.
 
 Only an owner may change it. `PUT /v1/admin/retention` applies from the next cleanup and survives a restart. It ends when someone changes
 `retention` in the config file: the latest change wins.

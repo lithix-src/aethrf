@@ -203,3 +203,31 @@ func TestAB_ItsCostIsKnownBeforeAndNothingIsStarted(t *testing.T) {
 		}
 	})
 }
+
+// The local agent on the page proposes the same looks, and the person starts them.
+func TestAB_TheLocalAgentProposesWhereToLook(t *testing.T) {
+	s := says(
+		uses("propose_scan", `{"profile_id":"look-closer","why":"Something is there."}`),
+		uses("propose_scan", `{"profile_id":"look-closer","why":"All of it.","range":{"from_hz":100000000,"to_hz":900000000}}`),
+		uses("propose_scan", `{"profile_id":"look-closer","why":"No name at 385 MHz.","range":{"from_hz":380000000,"to_hz":390000000}}`),
+		uses("propose_scan", `{"profile_id":"look-closer","why":"The same again.","range":{"from_hz":380000000,"to_hz":390000000}}`),
+		uses("propose_scan", `{"profile_id":"look-closer","why":"Nor at 425 MHz.","range":{"from_hz":420000000,"to_hz":430000000}}`),
+		testkit.ModelSay{Text: "Two places have no name."},
+	)
+	discussing(t, s, func(w *testkit.World) {
+		p := ask(w, w.Owner(), discussPath, question("Scan generally, and decide yourself where to look.", nil)).last().Proposals
+		if len(p) != 2 || p[0].Range == nil || *p[0].Range != (profile.Range{FromHz: 380e6, ToHz: 390e6}) || p[1].Range.FromHz != 420e6 || p[0].Title != "Closer look, 380 to 390 MHz" {
+			t.Fatalf("%+v", p)
+		}
+		asks := s.asks()
+		if !strings.Contains(asks[0].Messages[0].Content, "aetherrf_read_library") || !slices.Contains(asks[0].Tools, "aetherrf_read_library") {
+			t.Error("nothing leads to the library")
+		}
+		for i, want := range map[int]string{1: "needs a range", 2: "200 MHz", 4: "already"} {
+			if !strings.Contains(asks[i].Last(), want) {
+				t.Errorf("answer %d: %q", i, asks[i].Last())
+			}
+		}
+		w.Owner().Submit("proposed-1", testkit.Scan{ProfileID: p[0].ProfileID, StartWithin: 60, Range: p[0].Range})
+	})
+}

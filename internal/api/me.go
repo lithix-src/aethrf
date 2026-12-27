@@ -29,6 +29,17 @@ func (s *Server) me(r *http.Request, p authority.Principal) (any, error) {
 		}
 		out["name"] = c.Name
 	}
+	if p.May(authority.Converse) {
+		var all []object
+		for _, c := range s.source.Connections() {
+			if c.Model != "" {
+				all = append(all, object{"name": c.Name, "model": c.Model})
+			}
+		}
+		if all != nil {
+			out["discuss"] = object{"connections": all}
+		}
+	}
 	if p.Kind == authority.Agent {
 		g, err := s.journal.Grant(r.Context(), p.GrantID)
 		if err != nil {

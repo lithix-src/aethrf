@@ -81,6 +81,7 @@ function loginCard(kind, made, problem) {
 const modelCard = () => card({ 'data-testid': 'use-model' }, step(2, 'Let the station connect to it'),
   h('p', {}, 'A model in Ollama, LM Studio or vLLM needs no login. It is the other way round: you tell the station where the model is.'),
   h('p', { class: 'soft' }, 'If you want your model to use the station by itself, you also need a program that runs it as an agent. LM Studio can do that. Then choose “An agent program” above.'),
+  h('p', { class: 'soft' }, 'Once it is connected, you can ask it about what the station records, at the top of the first page.'),
   h('div', { class: 'actions' }, link('#/settings/models', 'Connect a model', 'primary', 'link')));
 
 export async function render() {

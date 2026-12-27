@@ -48,6 +48,7 @@ Instead of a level you can pick single scopes with `--scopes`:
 | `cancel` | Cancel its own jobs |
 | `override_rf_params` | Change gains or bin width for one job, if the station's [policy](CONFIGURATION.md#policy) allows that too |
 | `live` | Go live: hold the receiver until it finishes. No level includes it, so name it |
+| `discuss` | [Ask the owner's model](DISCUSS.md). Needs `observe`, and no level includes it |
 | `audit` | See everything everyone did, plus settings and clients. No secrets |
 | `manage` | Change standing duties, custom recipes, hardware defaults, the expected HackRF, the antenna and the page's settings. Give it only to a system you trust to run the station. [How long records are kept](CONFIGURATION.md#retention) stays with the owner |
 

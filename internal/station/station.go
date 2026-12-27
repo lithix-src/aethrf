@@ -18,8 +18,10 @@ import (
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/devices"
+	"github.com/lithix-src/aetherrf/internal/discuss"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/live"
+	"github.com/lithix-src/aetherrf/internal/mcp"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/receiver"
@@ -44,6 +46,7 @@ type Station struct {
 	lock    *dirLock
 	journal *journal.Journal
 	models  *models.Set
+	discuss *discuss.Engine
 	api     *api.Server
 	// Other goroutines change the station only by sending a command to Run.
 	commands chan func(disk context.Context)
@@ -131,6 +134,8 @@ func Open(ctx context.Context, opts Options) (*Station, error) {
 		return nil, errors.Join(err, s.Close())
 	}
 	s.api = api.New(cfg, opts.Version, j.Reader(), s, s, opts.Logger)
+	client := func(c models.State) *models.Client { return models.NewClient(c.Connection, opts.Outside) }
+	s.discuss = discuss.New(talks{s}, j.Reader(), mcp.NewToolbox(s.api.HandlerAs, opts.Logger), client, opts.Logger)
 	return s, nil
 }
 
@@ -139,6 +144,10 @@ func (s *Station) begin(ctx context.Context) error {
 	offlineUntil, err := s.journal.Begin(ctx, now, s.opts.Version)
 	if err != nil {
 		return fmt.Errorf("begin session: %w", err)
+	}
+	err = discuss.Recover(ctx, s.journal.Reader(), func(d journal.Discussion) error { return s.journal.PutDiscussion(ctx, now, d) })
+	if err != nil {
+		return fmt.Errorf("end answers: %w", err)
 	}
 	due, err := s.journal.SyncDuties(ctx, now, s.opts.Config.Duties)
 	if err != nil {
@@ -210,6 +219,9 @@ func (s *Station) WithLogin(h func(w http.ResponseWriter, r *http.Request, p aut
 
 // Close releases the journal and the data directory. Call it after Run returns.
 func (s *Station) Close() error {
+	if s.discuss != nil {
+		s.discuss.Close()
+	}
 	s.models.Close()
 	return errors.Join(s.journal.Close(), s.lock.release())
 }
