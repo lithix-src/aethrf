@@ -35,8 +35,9 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Finder](docs/FINDER.md): pick a known kind of signal from 1 MHz to 6 GHz, or search, and check what your antenna picks up | Built, and tested with made-up signals but **not yet with a radio** |
 | Every signal marked with its likely type, records filtered by it | Works. The type comes from the frequency: see [the bands](docs/BANDS.md) |
 | [What changed](docs/UI.md#what-changed-and-what-it-means) in a scan, explained or marked as unexplained, and a guide to each band | Works, tested with made-up signals. Real ones may need other limits |
-| [Reading the messages of aircraft](docs/DECODERS.md) and [ships](docs/SHIPS.md): who, where and how fast | Built, and tested with made-up signals but **not yet with a radio** |
-| [Map](docs/MAP.md) of those aircraft and ships, live or from records, without the internet | Built, and tested with made-up traffic but **not yet with a radio** |
+| [Reading the messages of aircraft](docs/DECODERS.md): who, where and how fast | **Works with a HackRF One**, as the owner showed on 2026-12-27. How many are missed is not known yet |
+| [Reading the messages of ships](docs/SHIPS.md), in the same way | Built, and tested with made-up signals. **No real ship has been read yet** |
+| [Map](docs/MAP.md) of those aircraft and ships, live or from records, without the internet | Works: it showed real aircraft on 2026-12-27. **No real ship yet** |
 | [Reading wireless sensors](docs/SENSORS.md), and recognizing car keys and garage remotes without ever showing their codes, except of remotes that an owner registers as their own | Built, and tested with recordings of real devices but **not yet with a radio** |
 | Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
 | [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data, and used by the owner to listen with a HackRF |
