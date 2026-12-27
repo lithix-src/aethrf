@@ -86,8 +86,11 @@ You are the owner on the page that `task ui` opens, so everything works there. A
 program or an agent needs the recipes of the finder, which no permission level includes. Without
 them a reading is refused with `403`. This login may read messages once and live:
 
+<!-- login, sets TOKEN -->
 ```sh
 task access:enroll -- --name reader --kind standalone --scopes observe,submit,cancel,live --profiles finder
+export AETHERRF=http://127.0.0.1:8437
+export TOKEN=...            # the secret it printed
 ```
 
 It cannot be added to a login that exists. Enroll a new one with every recipe that it needs,
@@ -170,6 +173,12 @@ When you answer a person:
 A recipe in the [configuration](CONFIGURATION.md#aircraft-messages), or over the API with
 `manage`, can read for 5 to 300 seconds and with other gains. The amplifier and the antenna
 power stay off unless you turn them on.
+
+<!-- login, sets MANAGER_SECRET -->
+```sh
+task access:enroll -- --name helper --kind standalone --level manage
+export MANAGER_SECRET=...   # the secret it printed
+```
 
 <!-- sample, prints "aviation_adsb" -->
 ```sh

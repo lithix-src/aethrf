@@ -22,7 +22,7 @@ Agents use tools with the same meaning, named here in brackets. They start at
 **No radio?** Run `task demo`. Its port is 8438, so set `AETHERRF=http://127.0.0.1:8438`. Create its
 login on its page, under Agents: `task access:enroll` is for the real station.
 
-Everything in the first four parts only reads, so it never uses the radio.
+Everything before [Look again, now](#look-again-now) only reads, so it never uses the radio.
 
 ## What is on this band now?
 
@@ -105,8 +105,8 @@ state claims.
 
 ## What was recorded earlier?
 
-**Page:** Records. Filter by type of signal, or choose “Sound you can play” or
-“Aircraft”, “Ships” or “Sensors and remotes that were read”.
+**Page:** Records. Filter by type of signal, or choose “Sound you can play”,
+“Aircraft that were read”, “Ships that were read” or “Sensors and remotes that were read”.
 
 **API:** filter the same way, or fetch many spectra at once for a waterfall:
 

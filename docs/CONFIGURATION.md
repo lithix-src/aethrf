@@ -30,7 +30,10 @@ Durations are written like `30s`, `5m`, `36h` or `90d`.
 These environment variables override the file: `AETHERRF_STATION_ID`, `AETHERRF_MODE`,
 `AETHERRF_DATA_DIR`, `AETHERRF_SOCKET`, `AETHERRF_LOG_LEVEL`, `AETHERRF_LISTEN`,
 `AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`. Three more
-[connect a model](#models-of-your-own).
+[connect a model](#models-of-your-own). `AETHERRF_PAGE_URL` changes only the address in the link that
+`aetherrf sign-in` prints. Two in `.env` or the shell are for Docker Compose, and not for the station:
+`AETHERRF_CONFIG_FILE` names the file that goes into the image, and `AETHERRF_VERSION` the version that
+it reports. `task` sets the second one.
 
 ## Simulation
 
@@ -143,8 +146,8 @@ Removed time reads as `no_record`, never as `idle`.
 The owner, and no other login, can also change all but the interval, in the page or over the API. That lasts until you next edit
 `retention` in this file: the latest change wins.
 
-A spectrum takes one byte per bin. The two example duties, 200 and 1,000 bins every
-5 minutes, produce about 350 KB of spectra a day, plus some overhead per record.
+A spectrum takes one byte per bin. The four duties of the example, 200 and 1,000 bins every 5 minutes
+and 200 and 80 bins every 15, produce about 380 KB of spectra a day, plus some overhead per record.
 
 Sound takes 64 KB a second, so 1 GB holds about 4 hours. The file on disk does not shrink
 when something is removed. Its space is used again.

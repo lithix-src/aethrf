@@ -1,7 +1,7 @@
 # Hardware adapter
 
-The interface is from WP1, the adapters from [WP3](../plans/WP3.md), and live sessions and
-listening from [WP6](../plans/WP6.md):
+The interface is from WP1, the adapters from [WP3](../plans/WP3.md), live sessions and
+listening from [WP6](../plans/WP6.md), and reading messages from [WP9](../plans/WP9.md):
 `internal/receiver/hackrf` for the radio and `internal/receiver/simulated` for simulation.
 
 ## Receiver interface
@@ -73,7 +73,8 @@ seam is listed by `/v1/capabilities` as `available: false`, and config refuses i
 
 [`aetherrf-rx`](../../tools/aetherrf-rx/aetherrf-rx.c) is our own program, because
 `hackrf_transfer` can also transmit. It takes a serial, a center, rate, filter and gains, and
-writes samples until `SIGTERM`. It refuses a center outside of the two bands by itself.
+writes samples until `SIGTERM`. It refuses a center outside of the two bands by itself, unless `-u` names
+one of the three kinds of messages below.
 
 - The adapter samples at 8 MS/s behind a 6 MHz filter, 300 kHz below the station: a HackRF
   has a false signal at its center.

@@ -93,7 +93,7 @@ only: never a command or device string from a client.
 A decoder is best a pure package that turns samples into results, like `internal/adsb`, `internal/ais` or `internal/devices`, with
 samples made for its tests. Do not decode what is private, and ask the owner first if a signal can
 identify a person or their belongings. [Architecture](../ARCHITECTURE.md#messages) says which parts
-are shared, and [work package 9](../plans/WP9.md) which decoders come next.
+are shared, and [work package 9](../plans/WP9.md#what-it-does-not-do) what is not read, and why.
 
 ### A stored field
 
@@ -119,10 +119,12 @@ Add a task to the file in `taskfiles/` for the thing it manages, and to
   A document with its first sample also goes into `documents` in `tests/docs/samples_test.go`.
 - The samples run with the logins that the document has its reader create, so that a login which
   cannot do a later step fails the test. Put `<!-- login, sets TOKEN -->` above a shell block with one
-  `task access:enroll` and `export TOKEN=...`. `MANAGER_SECRET` and `BROKER_SECRET` work the
+  `task access:enroll` and `export TOKEN=...`. `MANAGER_SECRET`, `BROKER_SECRET` and `OWNER_SECRET` work the
   same way. The test sets `AETHERRF` by itself.
 - Write steps, not descriptions: the command, what it should show, and what to do if it does not.
-- `task docs:samples` runs them, and checks that every `task` a document names exists.
+- `task docs:samples` runs them. It also fails if a document names a `task` that does not exist, or if a new
+  setting, variable, event, API operation, tool, package or document is not described where it belongs. It
+  cannot tell whether a sentence is still true: search the documents for what your change replaces.
 - `task docs:bands` writes [the band table](../BANDS.md), [the list of signals](../SIGNALS.md) and [the
   processing](../PROCESSING.md) from the code. A new step or limit in how something is received belongs in
   `internal/processing`, so that the station can explain it.

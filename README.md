@@ -3,7 +3,7 @@
 AetherRF is a receive-only radio observation station for the HackRF One. It watches the
 bands you choose on a schedule, remembers what it measured, and is explicit about every
 moment it was not watching. People, agents and other authorized programs can ask
-it what happened, and later, within limits you set, ask it to look again.
+it what happened and, within limits you set, ask it to look again.
 
 It never transmits.
 
@@ -32,7 +32,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | Sweeps with a HackRF, recognizing the board | Works: a HackRF One recorded its first sweep on 2026-12-24. Its measurements have not been compared with a known signal yet |
 | Fault messages, such as for an unplugged or busy board | Built, and tested with the real HackRF programs but **not yet with a radio** |
 | [Live view](docs/UI.md#go-live), listening to FM and NOAA weather radio, recordings | Listening **works with a HackRF One**, as the owner reported on 2026-12-26. A live view of the spectrum alone and recordings are tested with simulated and made-up signals |
-| [Finder](docs/FINDER.md): pick a known kind of signal from 1 MHz to 6 GHz, or search, and check what your antenna picks up | Built, and tested with made-up signals but **not yet with a radio** |
+| [Finder](docs/FINDER.md): pick a known kind of signal from 1 MHz to 6 GHz, or search, and check what your antenna picks up | Reading aircraft from it **works with a HackRF One**. The reception check and the other entries are tested with made-up signals but **not yet with a radio** |
 | Every signal marked with its likely type, records filtered by it | Works. The type comes from the frequency: see [the bands](docs/BANDS.md) |
 | [What changed](docs/UI.md#what-changed-and-what-it-means) in a scan, explained or marked as unexplained, and a guide to each band | Works, tested with made-up signals. Real ones may need other limits |
 | [Reading the messages of aircraft](docs/DECODERS.md): who, where and how fast | **Works with a HackRF One**, as the owner showed on 2026-12-27. How many are missed is not known yet |
@@ -40,9 +40,9 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Map](docs/MAP.md) of those aircraft and ships, live or from records, without the internet | Works: it showed real aircraft on 2026-12-27. **No real ship yet** |
 | [Reading wireless sensors](docs/SENSORS.md), and recognizing car keys and garage remotes without ever showing their codes, except of remotes that an owner registers as their own | Built, and tested with recordings of real devices but **not yet with a radio** |
 | Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
-| [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data, and used by the owner to listen with a HackRF |
+| [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data, and used by the owner with a HackRF to listen, read aircraft and see them on the map |
 | [AI agents through MCP](docs/workflows/AGENTS.md), with the same logins and limits as every program, [set up on one screen](docs/UI.md#agents) | Works, off until you turn it on. Tried with Claude Code and the official Go and Python clients on simulated data |
-| [Highlights](docs/HIGHLIGHTS.md) in each record, with their sources, and reviews | Yes. Tested with made-up signals |
+| [Highlights](docs/HIGHLIGHTS.md) in each record, with their sources, and reviews | Works. Tested with made-up signals |
 | [Looking things up](docs/LOOKUP.md): what a frequency is, how strong it was over time, the shape of a spectrum, and how each value comes about, for programs and agents | Works. Tested with made-up signals. The page does not use it yet |
 | [Connecting a model of your own](docs/MODELS.md), with Ollama, LM Studio or vLLM, and testing it | Works with Ollama on Linux. The others, and a container on Windows, are **not tried yet**. No model is needed for anything |
 | Discussing records and frequencies with that model | Not yet: [planned](docs/plans/WP11.md) as parts 4 and 5 of work package 11 |
@@ -76,7 +76,7 @@ To work on the code you also need Go 1.27. `task check` runs every test and lint
 ```
  config file ──> station ──> receiver ──> HackRF One, or a simulated one
                     │
-                    └─ writes ──> journal (SQLite) <── reads ── API <── you, agents
+                    └─ writes ──> journal (SQLite) <── reads ── API <── web page, programs, agents
 ```
 
 - The **station** runs standing duties, such as "sweep the FM band every 5 minutes".
@@ -84,6 +84,8 @@ To work on the code you also need Go 1.27. `task check` runs every test and lint
 - The **journal** keeps evidence, gaps, jobs and events on disk. It survives a power cut.
 - The **API** can read the journal and has no path to the receiver, so a question can
   never cause a scan. Only an explicit, authorized request can.
+- The station connects to nothing by itself. The one exception is a
+  [model of your own](docs/MODELS.md), if you configure one.
 
 [Architecture](docs/ARCHITECTURE.md) explains the parts and why they are split this way.
 
@@ -132,10 +134,12 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | `internal/` | The station itself; [Architecture](docs/ARCHITECTURE.md) describes each package |
 | `tests/scenario` | Acceptance scenarios run against a whole station |
 | `tests/contract` | Checks of the server against the API contract |
-| `tests/docs` | Runs the samples in these documents |
+| `tests/docs` | Runs the samples in these documents, and checks that they name what is built |
 | `tests/ui` | Browser tests of the web page, and the station with made-up data that they use |
 | `tools/aetherrf-rx` | The receive-only program that listening and reading messages use |
 | `tools/basemap` | Makes the page's map from the files of Natural Earth |
+| `tools/notes` | Checks and joins the notes in `changes/` |
+| [`changes/`](changes/README.md) | One note for each change that is in no version yet |
 | `tests/hackrf-tools` | Records what the real HackRF programs print, for the receiver's tests, and tests `aetherrf-rx` |
 | `tests/arch` | Checks of the rules above, file sizes and these documents |
 | `Taskfile.yml`, `taskfiles/` | Every chore, grouped by what it manages; see [Tasks](docs/TASKS.md) |
@@ -148,9 +152,9 @@ Start with what you want to do:
 
 | Workflow | For |
 | --- | --- |
-| [Use the station](docs/workflows/USE.md): see a band, find changes, scan, listen | Everyone |
+| [Use the station](docs/workflows/USE.md): see a band and what is worth a look, find changes, scan, listen, read aircraft, ships and sensors | Everyone |
 | [Operate a station](docs/workflows/OPERATE.md): start, look after, change, share, fix | Operators |
-| [Connect and run an agent](docs/workflows/AGENTS.md): set up, work through a task, run many | Operators, agents, client authors |
+| [Connect and run an agent](docs/workflows/AGENTS.md): set up on the page or by hand, work through a task, run many | Operators, agents, client authors |
 | [Develop AetherRF](docs/workflows/DEVELOP.md): the way of a change, and recipes for common ones | Developers, coding agents |
 
 The samples in them are run by the tests. Everything else, by subject:
@@ -193,7 +197,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 6 plan](docs/plans/WP6.md) | See why live view, listening and labels work the way they do | Developers, agents |
 | [Work package 7 plan](docs/plans/WP7.md) | See why the finder works the way it does, and its sources | Developers, agents |
 | [Work package 8 plan](docs/plans/WP8.md) | See how a signal is played from where it is shown, and what cannot be played | Developers, agents |
-| [Work package 9 plan](docs/plans/WP9.md) | See how aircraft and ship messages are read, and what comes next for sensors and remotes | Developers, agents |
+| [Work package 9 plan](docs/plans/WP9.md) | See why the messages of aircraft, ships, sensors and remotes are read the way they are, and what stays unread | Developers, agents |
 | [Work package 10 plan](docs/plans/WP10.md) | See why the map works the way it does, and where its coasts come from | Developers, agents |
 | [Work package 11 plan](docs/plans/WP11.md) | See why highlights, lookups and the connection to a model work the way they do, and what is planned: discussing records with it | Everyone |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |

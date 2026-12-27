@@ -49,7 +49,7 @@ Instead of a level you can pick single scopes with `--scopes`:
 | `override_rf_params` | Change gains or bin width for one job, if the station's [policy](CONFIGURATION.md#policy) allows that too |
 | `live` | Go live: hold the receiver until it finishes. No level includes it, so name it |
 | `audit` | See everything everyone did, plus settings and clients. No secrets |
-| `manage` | Change standing duties, custom recipes, hardware defaults, the expected HackRF, the antenna and the page's settings. Give it only to a system you trust to run the station. [How long records are kept](CONFIGURATION.md#retention) stays with the owner |
+| `manage` | Change standing duties, custom recipes, hardware defaults, the expected HackRF, the antenna and the page's settings, review highlights, choose and test models. Give it only to a system you trust to run the station. [How long records are kept](CONFIGURATION.md#retention) stays with the owner |
 
 For a program of your own that scans, listens and goes live, which the samples in steps 4 to 6 do:
 
@@ -73,6 +73,16 @@ task access:enroll -- --name soma --kind broker --level full
 The web page does the same under **Agents**, with a setup to paste, and under Settings, Access & agents.
 `task access:list` shows every client, and when it was last used (`last_used_at`, absent if not since the
 station started). `task access:revoke -- cli_…` ends one at once, with its grants and its work.
+
+A program can do it over the API:
+
+| Request | Does | Needs |
+| --- | --- | --- |
+| `GET /v1/admin/clients` | List the logins | `audit` |
+| `POST /v1/admin/clients` | Enroll one. The answer has its secret, once | An owner |
+| `POST /v1/admin/clients/{client_id}/revoke` | End one | An owner |
+| `GET /v1/admin/grants` | List every grant, without its token | `audit` |
+| `GET /v1/admin/configuration` | Read the settings in force, without secrets | `audit` |
 
 ## 3. Mint a grant (brokers only)
 
