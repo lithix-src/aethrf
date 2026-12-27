@@ -168,6 +168,13 @@ func TestDocsAreLinked(t *testing.T) {
 			} else if strings.HasSuffix(path, ".md") {
 				queue = append(queue, path)
 			}
+			// A list of the notes would be one more file that every pull request changes.
+			if path == "changes/README.md" {
+				notes, _ := filepath.Glob(filepath.Join(testkit.Root(), "changes", "*.md"))
+				for _, n := range notes {
+					queue = append(queue, filepath.Join("changes", filepath.Base(n)))
+				}
+			}
 		}
 	}
 	for _, f := range files(t) {

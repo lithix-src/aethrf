@@ -127,7 +127,8 @@ it was. [What each fault means](../specs/HARDWARE_ADAPTER.md#receiver-interface)
 
 ## Upgrade, back up, remove
 
-1. Read “Upgrading” in the [changelog](../../CHANGELOG.md).
+1. Read “Upgrading” in the [changelog](../../CHANGELOG.md), and in the [notes](../../changes/README.md) if you
+   run `main`.
 2. `task station:backup` copies the journal to `backups/`.
 3. Get the new code, and start it. Choose one:
 

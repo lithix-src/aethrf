@@ -166,6 +166,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [What you can look for](docs/SIGNALS.md) | See every kind of signal the finder knows, and how easy it is to receive | Everyone |
 | [Bands](docs/BANDS.md) | See what is on each frequency, how to read it, and what the station can do with it | Everyone |
 | [Changelog](CHANGELOG.md) | See what each version brings, and what to do when upgrading | Everyone |
+| [Notes](changes/README.md) | See what is on `main` and in no version yet, and write the note of a change | Everyone, agents |
 | [Releases](docs/RELEASES.md) | See what a version number promises, and how to publish or run one | Operators, developers |
 | [Deployment](docs/DEPLOYMENT.md) | Run, back up and upgrade a station | Operators |
 | [Windows and WSL](docs/WINDOWS_WSL.md) | Connect a HackRF through usbipd, update its firmware, fix problems | Operators |
@@ -196,7 +197,7 @@ The samples in them are run by the tests. Everything else, by subject:
 ## For coding agents
 
 1. Read [CLAUDE.md](CLAUDE.md). Its invariants outrank convenience.
-2. Check [Status](#status) above and the [handoff](HANDOFF.md). Documents under `docs/specs` describe the target, and
+2. Check [Status](#status) above, the [handoff](HANDOFF.md) and the newer [notes](changes/README.md). Documents under `docs/specs` describe the target, and
    each says what is not built yet.
 3. Follow [Develop AetherRF](docs/workflows/DEVELOP.md) for the steps of a change.
 4. Look up the behavior in the [contract](docs/specs/CONTRACT.md) before you read code.

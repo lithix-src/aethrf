@@ -147,7 +147,8 @@ task up
 
 ## Upgrade
 
-Read “Upgrading” in the [changelog](../CHANGELOG.md) first. Then:
+Read “Upgrading” in the [changelog](../CHANGELOG.md) first, and in the [notes](../changes/README.md) if
+you run `main`. Then:
 
 ```sh
 task station:backup

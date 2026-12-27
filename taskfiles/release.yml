@@ -10,6 +10,16 @@ tasks:
     silent: true
     cmd: echo "{{.VERSION}}"
 
+  notes:
+    desc: Print what is on main and in no version yet, as one changelog
+    silent: true
+    cmd: go run ./tools/notes
+
+  join:
+    desc: "Join the notes in changes/ into the changelog and the handoff: task release:join -- v0.2.0"
+    requires: { vars: [TAG] }
+    cmd: go run ./tools/notes "{{.TAG}}"
+
   check:
     desc: "Check that this copy can become a release: task release:check -- v0.2.0"
     cmds:
@@ -37,4 +47,5 @@ tasks:
       - cmd: git fetch --quiet --tags origin main
       - cmd: test "$(git rev-parse HEAD)" = "$(git rev-parse FETCH_HEAD)" || { echo "This is not the newest commit of main."; exit 1; }
       - cmd: '! git rev-parse --quiet --verify "refs/tags/{{.TAG}}" >/dev/null || { echo "{{.TAG}} exists already. Choose the next number."; exit 1; }'
+      - cmd: test -z "$(find changes -name '*.md' ! -name README.md)" || { echo "There are notes in changes/ that are in no version. Run task release:join in a pull request."; exit 1; }
       - cmd: grep -Fq "## [{{trimPrefix "v" .TAG}}]" CHANGELOG.md || { echo "CHANGELOG.md has no section for {{.TAG}}."; exit 1; }
