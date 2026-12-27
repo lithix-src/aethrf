@@ -53,7 +53,7 @@ func run() error {
 	mute := flag.Bool("mute", false, "start without a recipe for listening")
 	aircraft := flag.Bool("aircraft", false, "read the messages of made-up aircraft, ships, sensors and remotes")
 	flag.BoolVar(&jumping, "jumps", false, "let the level of 94.9 MHz fall by 25 dB three times a day")
-	model := flag.String("model", "", "connect a scripted model: works, limited or missing")
+	model := flag.String("model", "", "connect a scripted model: works, limited, missing or choose")
 	flag.Parse()
 	dir, err := os.MkdirTemp("", "aetherrf-ui-")
 	if err != nil {
@@ -127,9 +127,13 @@ func scripted(kind string, cfg *config.Config) models.Network {
 	if kind == "missing" {
 		m.Names = []string{"another-model"}
 	}
+	name := "test-model"
+	if kind == "choose" {
+		m.Kind, name = "ollama", ""
+	}
 	m.Start()
 	cfg.Connections = []config.Connection{{
-		Name: "model", Type: config.OpenAICompatible, URL: "http://model.lan:11434/v1", Model: "test-model", Level: "read", Timeout: time.Minute,
+		Name: "model", Type: config.OpenAICompatible, URL: "http://model.lan:11434/v1", Model: name, Level: "read", Timeout: time.Minute,
 	}}
 	return m
 }

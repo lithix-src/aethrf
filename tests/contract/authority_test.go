@@ -134,6 +134,8 @@ func TestRequestBodiesAreStrict(t *testing.T) {
 			{"fast duty", "PUT", "/v1/admin/duties/x", "", `{"profile_id":"fm_baseline","cadence_seconds":0}`},
 			{"bad duty ID", "PUT", "/v1/admin/duties/X", "", `{"profile_id":"fm_baseline","cadence_seconds":60}`},
 			{"zero retention", "PUT", "/v1/admin/retention", "", `{"spectra_seconds":0,"observations_seconds":1,"events_seconds":1}`},
+			{"no model", "PUT", "/v1/admin/connections/x/model", "", `{"name":""}`},
+			{"a model elsewhere", "PUT", "/v1/admin/connections/x/model", "", `{"name":"m","url":"http://203.0.113.9/v1"}`},
 		} {
 			code, body := w.Owner().Call(c.method, c.path, c.key, c.body)
 			if code != http.StatusBadRequest || !strings.Contains(string(body), `"invalid_parameter"`) {

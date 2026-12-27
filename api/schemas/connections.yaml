@@ -2,12 +2,19 @@
 Connection:
   type: object
   additionalProperties: false
-  required: [name, type, url, model, level, has_key, allow_public, timeout_seconds]
+  required: [name, type, url, level, has_key, allow_public, timeout_seconds]
   properties:
     name: { $ref: "./common.yaml#/Slug" }
     type: { type: string, enum: [openai_compatible] }
     url: { type: string, description: "Where it is, such as http://192.168.1.20:11434/v1" }
-    model: { type: string }
+    model: { type: string, minLength: 1, description: Absent until one is configured or chosen }
+    model_source:
+      type: string
+      enum: [config, chosen]
+      description: "Beside model. chosen: over the API or on the page, and newer than the configuration"
+    about:
+      description: What the server said about this model at the end of the last test, when it was loaded
+      $ref: "./models.yaml#/ListedModel"
     level: { type: string, enum: [read], description: What the model may do. It cannot use the receiver }
     has_key: { type: boolean, description: Whether a key is configured and present. The key itself is never shown }
     allow_public: { type: boolean, description: Whether it may be outside of this computer and private networks }
@@ -58,7 +65,9 @@ ConnectionTest:
               - key_refused
               - not_an_api
               - server_error
+              - no_model_chosen
               - model_missing
+              - model_elsewhere
               - no_text
               - tools_refused
               - no_tool_call
