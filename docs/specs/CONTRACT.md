@@ -1,9 +1,8 @@
 # Contract
 
-[`api/openapi.yaml`](../../api/openapi.yaml) (OpenAPI 3.1) is the contract. It
-references `api/paths/` and `api/schemas/`. This file explains the semantics a schema
-cannot carry. See also the [authority matrix](AUTH_MATRIX.md), the
-[hardware adapter](HARDWARE_ADAPTER.md) and the [scenarios](SCENARIOS.md).
+[`api/openapi.yaml`](../../api/openapi.yaml) (OpenAPI 3.1) is the contract. It references `api/paths/` and
+`api/schemas/`. This file explains the semantics a schema cannot carry. See also the [authority
+matrix](AUTH_MATRIX.md), the [hardware adapter](HARDWARE_ADAPTER.md) and the [scenarios](SCENARIOS.md).
 
 ## Transports
 
@@ -12,9 +11,8 @@ cannot carry. See also the [authority matrix](AUTH_MATRIX.md), the
 | Unix socket | Owner, on the station | File permissions. An `Authorization` header is ignored | WP1 |
 | TCP | Brokers, agents, standalone clients, UI | Bearer credential | WP2 |
 
-There is no unauthenticated TCP listener, on loopback or anywhere else. Only
-`GET /v1/health` answers without a credential. The TCP port is closed unless the
-[configuration](../CONFIGURATION.md#network) opens it.
+There is no unauthenticated TCP listener, on loopback or anywhere else. Only `GET /v1/health` answers without a
+credential. The TCP port is closed unless the [configuration](../CONFIGURATION.md#network) opens it.
 
 Every operation carries `x-aetherrf-tier` (`public`, `observe`, `operate`, `admin`)
 and `x-aetherrf-package`. An `admin` operation that an owner may delegate also names the
@@ -23,8 +21,7 @@ scope in `x-aetherrf-scope`; without it, the operation is for owners only. Opera
 
 ## Errors
 
-All errors are `application/problem+json` with a stable `code`. Clients branch on
-`code`, never on `detail`.
+All errors are `application/problem+json` with a stable `code`. Clients branch on `code`, never on `detail`.
 
 | Status | Code | Meaning |
 | --- | --- | --- |
@@ -86,9 +83,8 @@ evidence is older than twice the cadence.
 Observations are immutable. Retention may remove the per-bin spectrum first
 (`spectrum_state: expired`) and the record later.
 
-Encoding `q8_linear_v1`: one byte per bin, `power_db = offset_db + scale_db * code`
-for codes 0 to 254. Code 255 means no data for that bin. Power is relative dB as
-reported by the receiver, not calibrated dBm.
+Encoding `q8_linear_v1`: one byte per bin, `power_db = offset_db + scale_db * code` for codes 0 to 254. Code 255
+means no data for that bin. Power is relative dB as reported by the receiver, not calibrated dBm.
 
 `config_source` is `profile_default` or `manual_override`.
 
