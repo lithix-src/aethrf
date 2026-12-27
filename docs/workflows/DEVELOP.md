@@ -26,13 +26,12 @@ Without Task, run the command that the task in `taskfiles/` names.
 5. **Code**, with its documents and samples in the same commit.
 6. **`task check`**, plus `task ui:test` after a change to the page or the API, and
    `task image:check` after one to the container.
-7. **[Handoff](../../HANDOFF.md)**: what was verified and how, and what was not. Say “with a
-   radio” only if one was connected.
-8. **[Changelog](../../CHANGELOG.md)**: a line under `Unreleased`, if a user or client can notice it.
-   [Releases](../RELEASES.md) says how versions work.
-9. **Pull request** to `main`, and nothing in it that belongs to another change. Say what was run,
+7. **[Note](../../changes/README.md#write-one)**: one new file in `changes/`, with what a user or client can
+   notice, what was verified and how, and what was not. Leave the changelog and the handoff alone:
+   they get it when a [version](../RELEASES.md#publish-one) is made.
+8. **Pull request** to `main`, and nothing in it that belongs to another change. Say what was run,
    and what was not.
-10. **Delete the branch** once it is merged.
+9. **Delete the branch** once it is merged.
 
 While you work, run only what you touched:
 

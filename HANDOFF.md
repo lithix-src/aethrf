@@ -3,6 +3,9 @@
 Where the project stands after part 1 of work package 11, for whoever starts the next one. Back to the
 [README](README.md).
 
+What a pull request checked and left open is in its [note](changes/README.md), until a version is made.
+This page is brought up to date then.
+
 ## Done
 
 - [Work package 1](docs/plans/WP1.md): core station and journal, container, task runner.
@@ -272,6 +275,11 @@ From earlier packages:
   remove real history.
 - Time spent in simulation mode is `station_offline` in the live journal.
 - `/v1/coverage` accepts at most 7 days.
+
+## Notes of each version
+
+What each pull request in a version checked, newest version first. They
+start with the version after `v0.1.0-beta.2`.
 
 ## Next
 

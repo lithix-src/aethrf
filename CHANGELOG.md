@@ -3,6 +3,9 @@
 What each version brings to whoever runs or uses a station. Newest first. How versions are
 numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README.md).
 
+What is on `main` and in no version yet is also in the [notes](changes/README.md), one file for each
+pull request. `task release:notes` prints all of it. Do not add lines here.
+
 ## [Unreleased]
 
 ### Added

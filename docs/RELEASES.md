@@ -50,9 +50,18 @@ radio, wherever a radio takes part.
 
 ## Publish one
 
-1. In a pull request, rename `Unreleased` in the changelog to the version, start a new empty
-   `Unreleased`, and set `info.version`. Say under “Upgrading” if the journal format changed.
-2. Merge it. Then, on the newest `main`:
+1. On a new branch from the newest `main`, join the [notes](../changes/README.md) of the pull requests:
+
+   ```sh
+   task release:join -- v0.2.0-beta.1
+   ```
+
+   It moves them into the changelog and into `docs/handoff/v0.2.0-beta.1.md`, lists that page in the
+   [handoff](../HANDOFF.md#notes-of-each-version), and sets `info.version` in the contract.
+2. Read the result. Put a few lines under the version's heading that say what is proven with a radio and
+   what is not. Join lines about the same thing. “Upgrading” says if the journal format changed. Bring the
+   rest of the handoff up to date. Open a pull request with it.
+3. Merge it. Then, on the newest `main`:
 
    ```sh
    git switch main && git pull --ff-only
