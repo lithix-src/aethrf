@@ -57,3 +57,22 @@ test('watching aircraft live', async ({ page, station, traffic }) => {
   await ready(page, 'record');
   await expect(page.getByTestId('aircraft')).toContainText('KLM1023');
 });
+
+test('the list says that a line comes from the receiver, and does not call it unknown', async ({ page, station, traffic }) => {
+  await station.idle();
+  await find(page, station);
+  await page.getByRole('button', { name: 'Read aircraft for 30 s' }).click();
+  await expect(page.getByTestId('outcome')).toContainText('Observation saved.');
+  const line = { frequency_hz: 1_088_000_000, level_db: -40, above_noise_db: 12, type: 'unknown', title: 'Unknown signal', basis: 'receiver', playable: false };
+  await page.route('**/v1/observations?*', async (route) => {
+    const response = await route.fetch();
+    const body = await response.json();
+    for (const o of body.observations) if (o.decoded) o.signals = [line];
+    await route.fulfill({ response, json: body });
+  });
+  await go(page, 'records');
+  await page.getByLabel('Contents').selectOption('aircraft');
+  await ready(page, 'records');
+  await expect(page.getByTestId('record')).toContainText('1 × Made by the receiver');
+  await expect(page.getByTestId('record')).not.toContainText('Unknown signal');
+});
