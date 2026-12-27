@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP part of WP5, WP9, WP10 and part 1 of WP11 are done: the last column says
+The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP part of WP5, WP9, WP10 and parts 1 and 2 of WP11 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -21,6 +21,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | S. Reading sensors and remotes | WP9 | all of it; the receiver is scripted, with lines as rtl_433 prints them |
 | U. The map | WP10 | all of it; the traffic is scripted |
 | V. Highlights and reviews | WP11 | all of it; the radio is scripted |
+| W. Looking things up | WP11 | all of it; the radio is scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
@@ -270,3 +271,15 @@ reads the result.
 - a review covers the same thing in the records around it, and nothing else. It never changes the
   record, only owners and clients with `manage` can make one, and it goes when its record goes;
 - reading highlights never uses the receiver.
+
+## W. Looking things up
+
+**Given** a person, a program or a model with a question about a frequency or a record.
+**When** they ask for the shape of a spectrum, the levels of a frequency, what a frequency is, or how the
+station works.
+**Then**
+- an outline of a spectrum has at most 200 points and loses no peak, and a hole in it stays a hole;
+- levels come only from scans that can be compared, the others are counted, and gaps and jumps are named;
+- every frequency has an answer that says how much is known, also outside of the band table and the receiver's range;
+- the steps from the antenna to a record come with the numbers of the running program;
+- a model gets all of it with `observe`, and none of it uses the receiver.

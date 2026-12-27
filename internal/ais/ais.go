@@ -27,8 +27,9 @@ const (
 )
 
 const (
-	bitHz  = 9600
-	perBit = demod.ChannelRateHz / float64(bitHz) // Samples.
+	// BitHz is how many bits a ship sends in a second.
+	BitHz  = 9600
+	perBit = demod.ChannelRateHz / float64(BitHz) // Samples.
 	block  = RateHz / 100
 	// passHz lets a message through whose sender is off by as much as the slicers allow.
 	passHz = 9_500
@@ -180,7 +181,7 @@ func (c *channel) read(is, qs []float32, found func(message []byte, levelDB floa
 
 // isNew leaves out a message that another slicer just read.
 func (c *channel) isNew(message []byte) bool {
-	const same = 2 * (demod.ChannelRateHz/bitHz + 1) // Two bits.
+	const same = 2 * (demod.ChannelRateHz/BitHz + 1) // Two bits.
 	if c.at-c.lastAt <= same && string(message) == string(c.last) {
 		return false
 	}

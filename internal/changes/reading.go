@@ -43,7 +43,7 @@ func (r Reading) level(hz int64) float64 {
 	if at < 0 || at >= len(s.Data) {
 		return math.NaN()
 	}
-	reach := max(1, int(float64(bands.At(hz).ApartHz)/3/s.BinWidthHz))
+	reach := Reach(hz, s.BinWidthHz)
 	out := math.NaN()
 	for _, code := range s.Data[max(0, at-reach):min(len(s.Data), at+reach+1)] {
 		if v := r.db(code); math.IsNaN(out) || v > out {
@@ -52,6 +52,9 @@ func (r Reading) level(hz int64) float64 {
 	}
 	return out
 }
+
+// Reach is how many bins on either side of a frequency can hold its signal.
+func Reach(hz int64, width float64) int { return max(1, int(float64(bands.At(hz).ApartHz)/3/width)) }
 
 // noise is the middle level of all bins.
 func (r Reading) noise() float64 {
@@ -63,9 +66,4 @@ func (r Reading) noise() float64 {
 	return quantile(db, 0.5)
 }
 
-func quantile(sorted []float64, q float64) float64 {
-	at := float64(len(sorted)-1) * q
-	low := int(at)
-	high := min(low+1, len(sorted)-1)
-	return sorted[low] + (sorted[high]-sorted[low])*(at-float64(low))
-}
+func quantile(sorted []float64, q float64) float64 { return spectrum.Quantile(sorted, q) }

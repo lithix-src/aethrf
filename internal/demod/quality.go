@@ -7,9 +7,9 @@ import (
 )
 
 const (
-	// heardSNR is what it takes to call something a station. Around 10 dB, speech over FM
+	// HeardDB is what it takes to call something a station. Around 10 dB, speech over FM
 	// becomes easy to understand.
-	heardSNR = 10
+	HeardDB = 10
 	// What is reported when there is no carrier at all, or no noise.
 	lowestSNR, highestSNR = -20, 60
 
@@ -54,7 +54,7 @@ func (q *quality) add(i, qu, freq []float32, wide bool) (r evidence.Reception, o
 		return r, false
 	}
 	r = evidence.Reception{SNRDB: math.Round(q.snr()*10) / 10}
-	r.Heard = r.SNRDB >= heardSNR
+	r.Heard = r.SNRDB >= HeardDB
 	r.StereoPilot = wide && r.Heard && q.stereo()
 	*q = quality{}
 	return r, true

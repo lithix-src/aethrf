@@ -56,6 +56,21 @@ curl -s $AETHERRF/v1/observations/$OBS/highlights -H "Authorization: Bearer $TOK
 
 [Highlights](../HIGHLIGHTS.md) explains the rules, and how to mark one as reviewed.
 
+## What is this frequency, and how did it behave?
+
+**Page:** Station. Click the frequency in the spectrum. **History** shows its level over time.
+
+**API** (`aetherrf_explain_frequency`, `aetherrf_read_history`):
+
+<!-- sample, prints "The station can play it" -->
+```sh
+HZ=98500000
+curl -s $AETHERRF/v1/frequencies/$HZ -H "Authorization: Bearer $TOKEN" | jq '{case, summary, abilities}'
+curl -s $AETHERRF/v1/frequencies/$HZ/levels -H "Authorization: Bearer $TOKEN" | jq '{summary, jumps, gaps}'
+```
+
+[Look things up](../LOOKUP.md) has the shape of a spectrum and how each value comes about, too.
+
 ## Did anything change?
 
 **Page:** Station, **What changed**.

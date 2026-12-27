@@ -46,6 +46,10 @@ paths:
   /v1/observations/{observation_id}/highlights: { $ref: "./paths/highlights.yaml#/observations_observation_id_highlights" }
   /v1/admin/observations/{observation_id}/highlights/{highlight_id}/review: { $ref: "./paths/highlights.yaml#/admin_observations_observation_id_highlights_highlight_id_review" }
   /v1/highlights: { $ref: "./paths/highlights.yaml#/highlights" }
+  /v1/observations/{observation_id}/spectrum/outline: { $ref: "./paths/lookup.yaml#/observations_observation_id_spectrum_outline" }
+  /v1/frequencies/{frequency_hz}: { $ref: "./paths/lookup.yaml#/frequencies_frequency_hz" }
+  /v1/frequencies/{frequency_hz}/levels: { $ref: "./paths/lookup.yaml#/frequencies_frequency_hz_levels" }
+  /v1/processing: { $ref: "./paths/lookup.yaml#/processing" }
   /v1/spectra: { $ref: "./paths/evidence.yaml#/spectra" }
   /v1/recordings/{recording_id}/audio: { $ref: "./paths/live.yaml#/recordings_recording_id_audio" }
   /v1/bands: { $ref: "./paths/live.yaml#/bands" }

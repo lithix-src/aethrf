@@ -50,6 +50,10 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_read_jobs` | `observe` | `GET /v1/jobs`, `/v1/jobs/{id}` |
 | `aetherrf_read_bands` | `observe` | `GET /v1/bands` |
 | `aetherrf_find_signals` | `observe` | `GET /v1/finder` |
+| `aetherrf_explain_frequency` | `observe` | `GET /v1/frequencies/{hz}` |
+| `aetherrf_read_spectrum` | `observe` | `GET /v1/observations/{id}/spectrum/outline` |
+| `aetherrf_read_history` | `observe` | `GET /v1/frequencies/{hz}/levels` |
+| `aetherrf_read_processing` | `observe` | `GET /v1/processing` |
 | `aetherrf_submit_scan` | `submit` | `POST /v1/jobs` |
 | `aetherrf_cancel_scan` | `cancel` | `POST /v1/jobs/{id}/cancel` |
 | `aetherrf_read_settings` | `audit` | `GET /v1/admin/…` |
@@ -72,7 +76,7 @@ schedule. Every tool that needs `observe` or `audit` only reads, and says so wit
 | Enrolling clients, emergency stop | Only owners may | The page, `task access:enroll`, `task station:hold` |
 | Marking a highlight as reviewed | An agent could hide something from people | The page, or [`…/review`](../HIGHLIGHTS.md#over-the-api) |
 | Live sessions | They need an open stream | [`/v1/jobs/{id}/live`](CONTRACT.md#live-sessions), with the scope `live` |
-| Spectra, diffs and sound | Too big for a model | `/v1/observations/{id}/spectrum`, `/diff`, `/v1/recordings/{id}/audio` |
+| Whole spectra, diffs and sound | Too big for a model, or nothing that it can hear. `aetherrf_read_spectrum` has the outline | `/v1/observations/{id}/spectrum`, `/diff`, `/v1/recordings/{id}/audio` |
 
 ## Answers
 

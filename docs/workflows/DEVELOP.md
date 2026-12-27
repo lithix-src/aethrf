@@ -123,5 +123,6 @@ Add a task to the file in `taskfiles/` for the thing it manages, and to
   same way. The test sets `AETHERRF` by itself.
 - Write steps, not descriptions: the command, what it should show, and what to do if it does not.
 - `task docs:samples` runs them, and checks that every `task` a document names exists.
-- `task docs:bands` writes [the band table](../BANDS.md) and [the list of signals](../SIGNALS.md)
-  from the code.
+- `task docs:bands` writes [the band table](../BANDS.md), [the list of signals](../SIGNALS.md) and [the
+  processing](../PROCESSING.md) from the code. A new step or limit in how something is received belongs in
+  `internal/processing`, so that the station can explain it.

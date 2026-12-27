@@ -9,8 +9,8 @@ import (
 
 // The page draws the same jumps, with the same limits, in js/lib/change.js.
 const (
-	jump   = 10.0 // dB by which a level must move.
-	hold   = 3    // Scans in a row for which it must stay there.
+	JumpDB = 10.0 // By which a level must move.
+	Hold   = 3    // Scans in a row for which it must stay there.
 	recent = 12   // Scans that say what the level was.
 	habit  = 2    // Jumps that make a signal unsteady. A single one is an ordinary change.
 )
@@ -45,6 +45,9 @@ func Jumps(readings []Reading, hz int64) []Jump {
 	return jumps(levels)
 }
 
+// JumpsIn finds them in levels alone. NaN stands for a scan without data.
+func JumpsIn(levels []float64) []Jump { return jumps(levels) }
+
 func jumps(levels []float64) (out []Jump) {
 	var at []int
 	for i, v := range levels {
@@ -55,30 +58,30 @@ func jumps(levels []float64) (out []Jump) {
 	var held []float64 // What the level was lately.
 	for k := 0; k < len(at); k++ {
 		v := levels[at[k]]
-		if len(held) < hold {
+		if len(held) < Hold {
 			held = append(held, v)
 			continue
 		}
 		was := median(held)
-		if math.Abs(v-was) < jump {
+		if math.Abs(v-was) < JumpDB {
 			held = append(held[max(0, len(held)-recent+1):], v)
 			continue
 		}
-		if k+hold > len(at) {
+		if k+Hold > len(at) {
 			break
 		}
-		next := make([]float64, 0, hold)
-		for _, i := range at[k : k+hold] {
-			if (levels[i]-was)*(v-was) > 0 && math.Abs(levels[i]-was) >= jump {
+		next := make([]float64, 0, Hold)
+		for _, i := range at[k : k+Hold] {
+			if (levels[i]-was)*(v-was) > 0 && math.Abs(levels[i]-was) >= JumpDB {
 				next = append(next, levels[i])
 			}
 		}
-		if len(next) < hold {
+		if len(next) < Hold {
 			continue // Too short to say that it stayed.
 		}
 		out = append(out, Jump{At: at[k], FromDB: was, ToDB: median(next)})
 		held = next
-		k += hold - 1
+		k += Hold - 1
 	}
 	return out
 }

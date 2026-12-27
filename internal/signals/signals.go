@@ -24,10 +24,10 @@ type Signal struct {
 	Own bool
 }
 
-// margin is how far above the median a bin must be. One sweep measures each bin once, and
+// Margin is how far above the median a bin must be. One sweep measures each bin once, and
 // noise then varies so much that 1 bin in 100 is 8 dB above the median by chance. With 13 dB
 // that happens about once in a million bins. Averaging makes noise steadier.
-func margin(sweeps int) float64 {
+func Margin(sweeps int) float64 {
 	switch {
 	case sweeps <= 1:
 		return 13
@@ -44,7 +44,7 @@ func Find(s evidence.Spectrum, sweeps int) []Signal {
 	hz := func(i int) int64 { return s.StartHz + int64(math.Round((float64(i)+0.5)*s.BinWidthHz)) }
 	var peaks []int
 	for i, v := range db {
-		if v >= noise[i]+margin(sweeps) { // Never true for a bin without data.
+		if v >= noise[i]+Margin(sweeps) { // Never true for a bin without data.
 			peaks = append(peaks, i)
 		}
 	}

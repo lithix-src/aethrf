@@ -16,8 +16,18 @@ const NoData = 255
 
 const maxCode = 254
 
-// hackrf_sweep's fixed sample rate, which is also how far one tuning step reaches.
-const stepHz = 20_000_000
+// What hackrf_sweep fixes. The sample rate is also how far one tuning step reaches.
+const (
+	SampleRateHz = 20_000_000
+	FilterHz     = 15_000_000
+)
+
+// Codes is how many different levels one spectrum can store, and FinestDB the smallest step
+// between them. A finer one would only store noise.
+const (
+	Codes    = maxCode + 1
+	FinestDB = 0.05
+)
 
 // Plan is what hackrf_sweep will do with a sweep.
 type Plan struct {
@@ -38,11 +48,11 @@ const (
 
 // PlanSweep returns what hackrf_sweep will do with s.
 func PlanSweep(s profile.Sweep) Plan {
-	n := int(stepHz / s.BinWidthHz)
+	n := int(SampleRateHz / s.BinWidthHz)
 	for (n+4)%8 != 0 {
 		n++
 	}
-	p := Plan{FFTBins: n, BinWidthHz: float64(stepHz) / float64(n), Steps: int((s.StopHz - s.StartHz + stepHz - 1) / stepHz)}
+	p := Plan{FFTBins: n, BinWidthHz: float64(SampleRateHz) / float64(n), Steps: int((s.StopHz - s.StartHz + SampleRateHz - 1) / SampleRateHz)}
 	p.Bins = BinsIn(s, p.BinWidthHz)
 	p.Duration = Overhead + time.Duration(s.Sweeps*p.Steps)*perStep
 	return p
@@ -112,8 +122,7 @@ func Quantize(db []float64) (offset, scale float64, data []byte) {
 	if low > high {
 		return 0, 1, data
 	}
-	// A step finer than 0.05 dB would only store noise.
-	offset, scale = low, max(0.05, (high-low)/maxCode)
+	offset, scale = low, max(FinestDB, (high-low)/maxCode)
 	for _, i := range measured(db) {
 		data[i] = byte(min(maxCode, math.Round((db[i]-offset)/scale)))
 	}

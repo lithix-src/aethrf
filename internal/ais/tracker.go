@@ -49,7 +49,7 @@ func (t *tracker) decoded(since time.Time) evidence.Decoded {
 	out := evidence.Decoded{Messages: t.messages}
 	for _, s := range t.seen {
 		switch {
-		case s.Messages < 2:
+		case s.Messages < evidence.EnoughMessages:
 			out.HeardOnce++
 		case since.IsZero() || s.LastHeard >= evidence.At(since):
 			// Pointers in it are replaced and never written through, so a copy stays as it is.
