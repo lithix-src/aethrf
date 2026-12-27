@@ -56,6 +56,9 @@ type Control interface {
 	RemoveReviews(ctx context.Context, p authority.Principal, observationID, highlightID string, all []journal.Review) error
 	// TestConnection starts to find out whether a configured model can be used.
 	TestConnection(ctx context.Context, p authority.Principal, name string) (models.State, error)
+	// OfferedModels connects to the server and asks. A failure to do so is in the list.
+	OfferedModels(ctx context.Context, p authority.Principal, name string) (models.List, error)
+	ChooseModel(ctx context.Context, p authority.Principal, name, model string) (models.State, error)
 	Hold(ctx context.Context, p authority.Principal) error
 	Release(ctx context.Context, p authority.Principal) error
 }

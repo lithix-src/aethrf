@@ -13,7 +13,10 @@ import (
 // State is a connection and its last test, which is nil if there was none.
 type State struct {
 	config.Connection
-	Test *Test
+	// Chosen is true if the model is not the one of the configuration.
+	Chosen bool
+	Test   *Test
+	stop   context.CancelFunc // Ends the test.
 }
 
 // Set holds every configured connection. It works apart from the station's loop, so that a
@@ -31,12 +34,17 @@ type Set struct {
 	ended bool
 }
 
-// Open connects to nothing until someone asks for it.
-func Open(all []config.Connection, n Network, now func() time.Time, log *slog.Logger) *Set {
+// Open connects to nothing until someone asks for it. Chosen has the models that someone
+// chose, by the name of their connection.
+func Open(all []config.Connection, chosen map[string]string, n Network, now func() time.Time, log *slog.Logger) *Set {
 	s := &Set{network: n, now: now, log: log}
 	s.ctx, s.stop = context.WithCancel(context.Background())
 	for _, c := range all {
-		s.all = append(s.all, State{Connection: c})
+		one := State{Connection: c}
+		if name := chosen[c.Name]; name != "" {
+			one.Model, one.Chosen = name, true
+		}
+		s.all = append(s.all, one)
 	}
 	return s
 }
@@ -57,28 +65,72 @@ func (s *Set) All() []State {
 	return slices.Clone(s.all)
 }
 
+func (s *Set) find(name string) int {
+	return slices.IndexFunc(s.all, func(c State) bool { return c.Name == name })
+}
+
+// Offers asks a server for its models. It returns false if there is no such connection.
+func (s *Set) Offers(ctx context.Context, name string) (List, bool) {
+	s.mu.Lock()
+	i := s.find(name)
+	if i < 0 || s.ended {
+		s.mu.Unlock()
+		return List{Asked: s.now(), Problem: &Failure{Reason: "interrupted", Detail: "The station is stopping."}}, i >= 0
+	}
+	conn := s.all[i].Connection
+	s.running.Add(1)
+	s.mu.Unlock()
+	defer s.running.Done()
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	defer context.AfterFunc(s.ctx, cancel)()
+	return NewClient(conn, s.network).Offers(ctx, s.now()), true
+}
+
+// Choose sets the model of a connection. What was known about the one before is forgotten.
+func (s *Set) Choose(name, model string) (State, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	i := s.find(name)
+	if i < 0 {
+		return State{}, false
+	}
+	c := &s.all[i]
+	if c.stop != nil {
+		c.stop()
+	}
+	c.Model, c.Chosen, c.Test, c.stop = model, true, nil, nil
+	return *c, true
+}
+
 // Test starts a test, unless one is running. It returns false if there is no such connection.
 func (s *Set) Test(name string) (State, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	i := slices.IndexFunc(s.all, func(c State) bool { return c.Name == name })
+	i := s.find(name)
 	if i < 0 {
 		return State{}, false
 	}
 	if c := s.all[i]; s.ended || c.Test != nil && c.Test.State == Testing {
 		return c, true
 	}
+	ctx, stop := context.WithCancel(s.ctx)
 	t := newTest(s.now())
 	s.show(i, *t)
+	s.all[i].stop = stop
+	client := NewClient(s.all[i].Connection, s.network)
 	s.running.Go(func() {
-		client := NewClient(s.all[i].Connection, s.network) // Its configuration never changes.
-		client.run(s.ctx, t, func() {
+		defer stop()
+		client.run(ctx, t, func() {
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			if ctx.Err() != nil && s.ctx.Err() == nil {
+				return // Another model was chosen meanwhile.
+			}
 			if t.State != Testing {
 				t.End = s.now()
 				s.log.Info("tested a connection", "name", name, "result", t.State)
 			}
-			s.mu.Lock()
-			defer s.mu.Unlock()
 			s.show(i, *t)
 		})
 	})

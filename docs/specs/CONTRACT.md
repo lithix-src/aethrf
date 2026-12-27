@@ -212,7 +212,7 @@ running program. [Samples](../LOOKUP.md).
 ## Connections
 
 `GET /v1/admin/connections` lists the [models](../MODELS.md) that the owner configured; none is normal. A test answers
-`202` at once and is read there. Reading connects to nothing.
+`202` at once and is read there. `POST …/{name}/models` asks for the list, `PUT …/{name}/model` chooses. A `GET` never connects.
 
 ## Finder
 
@@ -278,6 +278,7 @@ event.
 | `receiver.expected_changed` | A HackRF was accepted as the station's own | `expected_serial`, `previous_serial` if there was one |
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
 | `device.registered`, `device.removed` | An owner registered or removed a remote | `device_id`, and `name` when registered |
+| `connection.changed` | Someone chose a model | `connection`, its name. Not the model |
 | `antenna.changed` | Someone named or described the antenna | `name`, and `kind`, `from_hz`, `to_hz` if known |
 | `highlight.reviewed`, `highlight.review_removed` | Someone marked a [highlight](#highlights), or took it back | `highlight_id`, and `kind` when reviewed. Not the note |
 | `retention.pruned` | Retention removed records | counts per kind |
@@ -289,7 +290,7 @@ An event about a commissioned job, a grant or a client carries `client_id`, `gra
 fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
 `duty.*`, `recipe.*`, `ui.changed`, `retention.changed`, `hardware_defaults.changed`, `receiver.expected_changed`,
-`antenna.changed`, `device.*`, `highlight.*`, `station.held` and `station.released` carry the `client_id` of whoever
+`antenna.changed`, `connection.changed`, `device.*`, `highlight.*`, `station.held` and `station.released` carry the `client_id` of whoever
 caused them over the API, or `owner` for the local socket. A `duty.*` event without one came from the config file. A
 client with `audit` sees every event in full.
 

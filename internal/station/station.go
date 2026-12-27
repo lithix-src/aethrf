@@ -121,7 +121,11 @@ func Open(ctx context.Context, opts Options) (*Station, error) {
 		opts: opts, log: opts.Logger, lock: lock, journal: j, results: make(chan result, 1),
 		commands: make(chan func(context.Context)), found: make(chan struct{}, 1), done: make(chan struct{}), profiles: map[string]profile.Profile{},
 	}
-	s.models = models.Open(cfg.Connections, opts.Outside, s.wall, opts.Logger)
+	chosen, err := j.Reader().ChosenModels(ctx, cfg.Connections)
+	s.models = models.Open(cfg.Connections, chosen, opts.Outside, s.wall, opts.Logger)
+	if err != nil {
+		return nil, errors.Join(fmt.Errorf("load chosen models: %w", err), s.Close())
+	}
 	if err := s.begin(ctx); err != nil {
 		return nil, errors.Join(err, s.Close())
 	}

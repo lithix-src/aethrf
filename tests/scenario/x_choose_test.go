@@ -11,7 +11,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/testkit"
 )
 
-type listed struct {
+type modelEntry struct {
 	Name, Kind, Suits, Family, Publisher, Parameters, Quantization, License string
 	Remarks                                                                 []string
 	CanChat                                                                 *bool     `json:"can_chat"`
@@ -30,7 +30,7 @@ type modelList struct {
 	State, Server string
 	NotReported   []string `json:"not_reported"`
 	Problem       *struct{ Reason, Detail, Advice string }
-	Models        []listed
+	Models        []modelEntry
 	LeftOut       int `json:"left_out"`
 }
 
@@ -44,9 +44,9 @@ func choose(c testkit.Caller, name string) connection {
 	return testkit.Want[connection](c, http.StatusOK, "PUT", modelPath, "", map[string]any{"name": name})
 }
 
-func (l modelList) of(t *testing.T, name string) listed {
+func (l modelList) of(t *testing.T, name string) modelEntry {
 	t.Helper()
-	i := slices.IndexFunc(l.Models, func(m listed) bool { return m.Name == name })
+	i := slices.IndexFunc(l.Models, func(m modelEntry) bool { return m.Name == name })
 	if i < 0 {
 		t.Fatalf("%s is not among %+v", name, l.Models)
 	}
@@ -57,7 +57,7 @@ func noModel(c *config.Connection) { c.Model = "" }
 
 func is(b *bool, want bool) bool { return b != nil && *b == want }
 
-func remarks(m listed) string { return strings.Join(m.Remarks, " ") }
+func remarks(m modelEntry) string { return strings.Join(m.Remarks, " ") }
 
 // X. Only the address has to be configured: the station asks Ollama, someone picks, and the
 // choice survives a restart. Memory in use is known once the model is loaded, and not before.

@@ -9,7 +9,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/lithix-src/aetherrf/internal/config"
 )
@@ -86,26 +88,26 @@ func NewClient(c config.Connection, n Network) *Client {
 	}}
 }
 
-// Names lists the models that the server offers.
-func (c *Client) Names(ctx context.Context) ([]string, error) {
-	resp, err := c.send(ctx, http.MethodGet, "/models", nil)
-	if err != nil {
+// listed is a model in the shared API. Only vLLM says more than its name there.
+type listed struct {
+	ID        string `json:"id"`
+	OwnedBy   string `json:"owned_by"`
+	MaxLength int64  `json:"max_model_len"`
+}
+
+// list asks for the models that the server offers.
+func (c *Client) list(ctx context.Context) ([]listed, error) {
+	var out struct {
+		Data *[]listed `json:"data"`
+	}
+	if err := c.ask(ctx, http.MethodGet, c.conn.URL+"/models", nil, &out); err != nil {
 		return nil, err
 	}
-	defer func() { _ = resp.Body.Close() }()
-	var out struct {
-		Data *[]struct {
-			ID string `json:"id"`
-		} `json:"data"`
+	if out.Data == nil {
+		return nil, c.failure(ctx, nil, "it does not answer like a model server")
 	}
-	if err := json.NewDecoder(io.LimitReader(resp.Body, mostAnswer)).Decode(&out); err != nil || out.Data == nil {
-		return nil, c.failure(ctx, err, "it does not answer like a model server")
-	}
-	var names []string
-	for _, m := range *out.Data {
-		names = append(names, m.ID)
-	}
-	return names, nil
+	// A name that cannot be chosen is of no use.
+	return slices.DeleteFunc(*out.Data, func(m listed) bool { return m.ID == "" || utf8.RuneCountInString(m.ID) > mostChosen }), nil
 }
 
 // Chat asks for one answer. Each piece of text goes to more, if that is not nil, as it comes in.
@@ -131,7 +133,7 @@ func (c *Client) Chat(ctx context.Context, r Request, more func(text string)) (R
 	if err != nil {
 		return Reply{}, err
 	}
-	resp, err := c.send(ctx, http.MethodPost, "/chat/completions", body)
+	resp, err := c.sendTo(ctx, http.MethodPost, c.conn.URL+"/chat/completions", body)
 	if err != nil {
 		return Reply{}, err
 	}
@@ -146,12 +148,13 @@ func (c *Client) Chat(ctx context.Context, r Request, more func(text string)) (R
 	return out, nil
 }
 
-// send returns only an answer that is a success.
-func (c *Client) send(ctx context.Context, method, path string, body []byte) (*http.Response, error) {
+// sendTo returns only an answer that is a success. The address is always one of the
+// configured server.
+func (c *Client) sendTo(ctx context.Context, method, address string, body []byte) (*http.Response, error) {
 	if c.conn.KeyEnv != "" && c.conn.Key == "" {
 		return nil, &Failure{Reason: "key_missing", Detail: "The variable " + c.conn.KeyEnv + " is not set for the station."}
 	}
-	r, err := http.NewRequestWithContext(ctx, method, c.conn.URL+path, bytes.NewReader(body))
+	r, err := http.NewRequestWithContext(ctx, method, address, bytes.NewReader(body))
 	if err != nil {
 		return nil, &Failure{Reason: "not_an_api", Detail: "The address cannot be used."}
 	}
@@ -178,7 +181,7 @@ func (c *Client) send(ctx context.Context, method, path string, body []byte) (*h
 	case s < 400:
 		f.Reason, f.Detail = "not_an_api", "It leads to another address. The station does not follow it."
 	case s == http.StatusNotFound || s == http.StatusMethodNotAllowed:
-		f.Reason, f.Detail = "not_an_api", "Something answers there, but it has no page “"+path+"”."
+		f.Reason, f.Detail = "not_an_api", "Something answers there, but it has no page “"+r.URL.Path+"”."
 	default:
 		text, _ := io.ReadAll(io.LimitReader(resp.Body, 16<<10))
 		f.Detail = c.quote(fmt.Sprintf("The server answers with status %d", s), problemIn(text))
