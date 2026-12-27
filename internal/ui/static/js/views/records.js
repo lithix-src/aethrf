@@ -7,6 +7,7 @@ import { who } from '../lib/people.js';
 import { profile, simulated, state } from '../lib/store.js';
 import { alarm, badge, button, card, link, page, select } from '../parts/fields.js';
 import { listenNow } from '../parts/golive.js';
+import { toReview } from '../parts/highlights.js';
 import { counted, kinds as read, messages, senders, tag } from '../parts/messages.js';
 import { player } from '../parts/player.js';
 
@@ -56,7 +57,8 @@ export async function render({ query, go }) {
   return {
     el: h('div', {}, page('Records / evidence', 'Stored observations', link('#/history', 'History', '', 'history')),
       newest && card({ 'data-testid': 'newest' }, h('header', {}, h('h2', {}, `${read[filter.holds].title}: the newest reading`), link(`#/record/${newest.o.id}`, 'Open the record', '', 'records')), messages(filter.holds, newest.list)),
-      card({ class: newest ? 'after' : '' }, h('div', { class: 'filters', 'data-testid': 'filters' },
+      !any && toReview(),
+      card({ class: newest || !any ? 'after' : '' }, h('div', { class: 'filters', 'data-testid': 'filters' },
         select('Known kind', [['', 'Any kind'], ...state.finds.map((e) => [e.id, e.title]).sort((a, b) => a[1].localeCompare(b[1]))], filter.find, (find) => to({ find })),
         select('Type of signal', [['', 'Any type'], ...state.plan.types.map((t) => [t.type, t.title])], filter.type, (type) => to({ type })),
         select('Contents', [['', 'Anything'], ['audio', 'Sound you can play'], ...Object.entries(read).map(([id, k]) => [id, `${k.title} that were read`]), ['spectrum', 'A spectrum']], filter.holds, (holds) => to({ holds })),

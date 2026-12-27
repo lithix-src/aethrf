@@ -104,6 +104,9 @@ type Comparison struct {
 	TooFew    bool // To know what is usual. Then there are no changes.
 	Unchanged int
 	Changes   []Change // In the order of the API.
+	Swings    changes.Swings
+	Span      time.Duration // From the first of those scans to this one.
+	From, To  string        // The same, as the API writes times.
 }
 
 // Blind is time without a receiver just before the record.
@@ -291,6 +294,18 @@ func count(n int, one, many string) string {
 		return "1 " + one
 	}
 	return fmt.Sprintf("%d %s", n, many)
+}
+
+// near names a measured frequency only as finely as the bins allow, so that the same signal
+// has the same name in every scan.
+func (f *finder) near(hz int64) string {
+	step := int64(1_000)
+	for _, s := range []int64{10_000, 100_000} {
+		if f.Recipe.Sweep.BinWidthHz >= s/2 {
+			step = s
+		}
+	}
+	return mhz((hz + step/2) / step * step)
 }
 
 func mhz(hz int64) string { return strconv.FormatFloat(float64(hz)/1e6, 'f', -1, 64) + " MHz" }

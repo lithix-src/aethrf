@@ -2,11 +2,12 @@
 import { h, swap } from '../lib/dom.js';
 import { change, clock, db, extent, hertz, megahertz, plural, span, when, zone } from '../lib/format.js';
 import { get, Refused } from '../lib/api.js';
-import { hzOf, notable, spectrumOf, strongest } from '../lib/spectra.js';
+import { hzOf, notable, snap, spectrumOf, strongest } from '../lib/spectra.js';
 import { nextDuty, simulated, state } from '../lib/store.js';
 import { alarm, badge, button, card, facts, link, note, page, select } from '../parts/fields.js';
 import { changesCard, changesOf, list } from '../parts/changes.js';
 import { contents } from '../parts/contents.js';
+import { highlightsCard, highlightsOf } from '../parts/highlights.js';
 import { senders } from '../parts/messages.js';
 import { player } from '../parts/player.js';
 import { spectrumChart } from '../parts/spectrum.js';
@@ -23,7 +24,7 @@ export async function render({ rest: [id] }) {
   const o = await get(`/v1/observations/${id}`);
   const earlier = { profile_id: o.profile.id, to: o.started_at, limit: 30 };
   const scan = o.profile.spectrum_sweep && o.capture === 'scan' && o.spectrum_state === 'available';
-  const [spectrum, by, before, changed, read] = await Promise.all([spectrumOf(o), origin(o), get('/v1/observations', earlier), scan ? changesOf(o.id).catch(() => null) : null, senders(o)]);
+  const [spectrum, by, before, changed, read, found] = await Promise.all([spectrumOf(o), origin(o), get('/v1/observations', earlier), scan ? changesOf(o.id).catch(() => null) : null, senders(o), highlightsOf(o.id)]);
   // Two recordings can be of different stations, so only sweeps are offered for comparison.
   const others = o.profile.spectrum_sweep ? before.observations.filter((b) => b.id !== o.id) : [];
   const name = o.profile.title || o.profile.id;
@@ -60,6 +61,18 @@ export async function render({ rest: [id] }) {
     chart && h('div', { class: 'under-chart' }, h('div', { class: 'keys' }, h('span', {}, h('i'), 'This reading'), h('span', {}, h('i', { class: 'other' }), 'Compared reading')), h('span', { class: 'dim small' }, 'Frequency (MHz)')),
     h('hr'), others.length ? select('Compare with', [['', 'Nothing'], ...others.map((b) => [b.id, `${when(b.started_at, true)}${b.capture === 'live' ? ' · live' : ''}${b.config_source === 'manual_override' ? ' · manual override' : ''}`])], '', compare) : h('p', { class: 'dim' }, o.profile.broadcast_audio ? 'Recordings are not compared with each other.' : o.decoded ? 'Records of messages are not compared with each other.' : 'There is no earlier reading of this recipe to compare with.'), comparison);
 
+  // show leads from a highlight to what it is about.
+  const what = contents(o, read);
+  const show = {
+    signal: chart && ((hz) => { picked = snap(spectrum, hz); chart.redraw(); evidence.scrollIntoView({ block: 'start', behavior: 'smooth' }); }),
+    sender: read && ((place) => {
+      what.querySelectorAll('tr.marked').forEach((row) => row.classList.remove('marked'));
+      const row = what.querySelector(`tr[data-place="${place}"]`);
+      row?.classList.add('marked');
+      row?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }),
+  };
+
   const said = card({ class: 'agent', 'data-testid': 'interpretation' }, h('header', {}, h('h2', {}, 'Agent interpretation'), badge('agent', 'Not evidence')),
     h('p', { class: 'soft' }, 'No agent has commented on this observation. The station cannot store comments from agents yet. When it can, they will appear here, apart from the measurement and never mixed into it.'),
     h('hr'), h('div', { class: 'setting' }, h('span', { class: 'soft' }, 'You decide if a closer look is worth the receiver’s time.'), link(`#/plan?hz=${picked?.hz || o.summary?.peak_hz || ''}`, 'Plan follow-up')));
@@ -68,7 +81,7 @@ export async function render({ rest: [id] }) {
   const steps = [[o.started_at, 'Observation started'], [o.ended_at, `Measured for ${span(Date.parse(o.ended_at) - Date.parse(o.started_at))}`], [o.recorded_at, 'Saved on this station']];
   return {
     el: h('div', {}, page(`Records / ${o.id}`, name, button('Export JSON', () => save(o), { mark: 'down' }), link('#/records', 'All records', '', 'records')),
-      h('div', { class: 'split' }, h('div', { class: 'stack' }, contents(o, read), changesCard(changed, o.profile), evidence, said), h('div', { class: 'stack' },
+      h('div', { class: 'split' }, h('div', { class: 'stack' }, highlightsCard(found, o, show), what, changesCard(changed, o.profile), evidence, said), h('div', { class: 'stack' },
         card({ 'data-testid': 'provenance' }, h('header', {}, h('h2', {}, 'Record details')), facts([
           ['Requested by', by?.name || 'Another caller', by?.kind === 'agent' ? 'data' : ''], by?.detail && [{ duty: 'Duty', agent: 'Run' }[by.kind] || 'Login', by.detail],
           ['Station', o.station_id], ['Receiver', h('span', { class: 'mono' }, o.hardware_serial)], ['Recipe', o.profile.id], ['Settings', manual ? 'Manual override' : 'As in the recipe', manual ? 'warn' : ''],

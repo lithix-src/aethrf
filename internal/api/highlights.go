@@ -86,6 +86,10 @@ func (s *Server) recordOf(ctx context.Context, o journal.Observation) (highlight
 		return r, nil
 	}
 	r.Compared = &highlights.Comparison{Scans: len(c.scans), TooFew: c.state == "too_few_scans", Unchanged: c.report.Unchanged}
+	if n := len(c.scans); n > 0 {
+		r.Compared.From, r.Compared.To = journal.Stamp(c.scans[0].StartedAt), journal.Stamp(o.EndedAt)
+		r.Compared.Span, r.Compared.Swings = time.Duration(o.StartedAt-c.scans[0].StartedAt)*time.Millisecond, c.swings
+	}
 	for _, x := range c.report.Changes {
 		r.Compared.Changes = append(r.Compared.Changes, highlights.Change{Change: x, Detail: inWords(x, len(c.scans)), Actions: actions(x)})
 	}

@@ -4,8 +4,8 @@ import { gap } from '../lib/faults.js';
 import { change, clock, db, megahertz, plural, span, when, zone } from '../lib/format.js';
 import { get } from '../lib/api.js';
 import { bandAt } from '../lib/bands.js';
-import { follow, outages } from '../lib/change.js';
-import { ENOUGH, notable, spectraOf, strongest, usual } from '../lib/spectra.js';
+import { company, follow, jumps, outages } from '../lib/change.js';
+import { comparable, ENOUGH, levelAt, notable, spectraOf, strongest, usual } from '../lib/spectra.js';
 import { activeDuties, now, profile, state, title } from '../lib/store.js';
 import { changesOf } from '../parts/changes.js';
 import { alarm, button, card, choice, facts, link, note, page, select } from '../parts/fields.js';
@@ -91,7 +91,9 @@ export async function render({ query }) {
     const { found, gaps } = data;
     const item = (tone, mark, name, text, time) => h('li', {}, h('span', { class: `mark ${tone}` }, icon(mark)), h('div', {}, h('strong', {}, name), h('span', { class: 'soft' }, text)), h('span', { class: 'mono dim' }, time));
     const s = found.shift;
-    const list = [s && item('good', 'pulse', `The level ${s.up ? 'rose above' : 'fell below'} the typical range`, `${plural(s.count, 'consecutive sweep')} through ${when(s.last)}${s.whole ? ', and for as long as the readings compared here go back' : ''}`, `${when(s.since)} – ${clock(s.last)}`)];
+    const list = [...found.jumps].reverse().slice(0, 12).map((j) => item(j.up ? 'good' : 'warn', 'pulse', `The level ${j.up ? 'rose' : 'fell'} by ${db(Math.abs(j.after - j.before))}`,
+      `From ${db(j.before)} to ${db(j.after)}, and it stayed. ${alone(j)}`, when(j.t)));
+    list.push(s && item('good', 'pulse', `The level ${s.up ? 'rose above' : 'fell below'} the typical range`, `${plural(s.count, 'consecutive sweep')} through ${when(s.last)}${s.whole ? ', and for as long as the readings compared here go back' : ''}`, `${when(s.since)} – ${clock(s.last)}`));
     for (const g of [...gaps].reverse().slice(0, 12)) {
       const missed = data.duty ? Math.floor((g.to - g.from) / data.cadence) : 0;
       list.push(item('warn', 'warn', `${states[g.state]}: ${gap(g)}`, `${missed ? `About ${plural(missed, 'scheduled sweep')} missed. ` : ''}Signals during this time are unknown.`, `${when(g.from)} – ${clock(g.to)} · ${span(g.to - g.from)}`));
@@ -99,6 +101,21 @@ export async function render({ query }) {
     if (gaps.length > 12) list.push(h('li', { class: 'soft' }, `${gaps.length - 12} earlier gaps are in the timeline.`));
     if (!list.some(Boolean)) list.push(h('li', { class: 'soft' }, found.points.length ? 'Nothing stands out: the level stayed in its usual range and the station watched the whole time.' : 'Nothing to report for this period.'));
     return list;
+  }
+
+  const alone = (j) => (!j.of ? '' : j.with ? `${j.with} of ${plural(j.of, 'other signal')} here jumped at the same time.` : 'No other signal here jumped with it.');
+
+  // explanation answers for the numbers beside it. The station compares the newest sweep with
+  // those just before it, and the numbers compare with those before the period.
+  function explanation() {
+    const { found, changed } = data;
+    const out = [];
+    if (changed) out.push(note(changed.explained ? 'Explained' : 'Not explained', changed.detail, changed.explained ? 'good' : 'warn'));
+    if (found.jumps.length > 1) out.push(note('Not explained', `The level jumped ${found.jumps.length} times in this period. The station recorded nothing that explains it.`, 'warn'));
+    if (!changed && Math.abs(found.change) >= 6) {
+      out.push(note('Different from the typical level', `${data.compared ? 'Next to the sweeps just before it, the newest one is not unusual. It is ' : 'The newest sweep is '}${db(Math.abs(found.change))} ${found.change > 0 ? 'above' : 'below'} the typical level, which comes from the sweeps named here.`, 'warn'));
+    }
+    return h('div', { class: 'stack', 'data-testid': 'explanation' }, out.length ? out : note('Nothing to explain', 'The newest sweep shows no large change here. Power readings alone never say who transmitted.'));
   }
 
   function basis() {
@@ -110,7 +127,7 @@ export async function render({ query }) {
       : note('Building a baseline', `A typical range needs ${ENOUGH} comparable sweeps from before this period. There are ${found.reference.length}.`),
     found.within && h('p', { class: 'dim small' }, 'There are too few sweeps from before this period.'), found.typical && h('p', { class: 'dim small' }, 'The typical range holds 8 of 10 earlier readings. The typical level is the middle one.'),
     found.left > 0 && h('p', { class: 'dim small' }, `${plural(found.left, 'sweep')} with other settings left out.`), data.more && h('p', { class: 'dim small' }, 'Only the newest part of this period is drawn.'), h('hr'),
-    data.changed ? note(data.changed.explained ? 'Explained' : 'Not explained', data.changed.detail, data.changed.explained ? 'good' : 'warn') : note('Nothing to explain', 'The newest sweep shows no large change here. Power readings alone never say who transmitted.'), h('hr'),
+    explanation(), h('hr'),
     link(`#/plan?hz=${at.hz}`, 'Plan a follow-up', 'primary wide', 'plus'), h('p', { class: 'dim small' }, 'Planning does not use the receiver.'));
   }
 
@@ -144,9 +161,13 @@ async function load(at) {
   const recorded = own.length;
   const changes = latest ? await changesOf(latest.id).catch(() => null) : null;
   const changed = changes?.changes.find((c) => c.subject === 'signal' && Math.abs(c.frequency_hz - hz) < Math.max(100_000, 2 * latest.binHz));
+  const found = follow(hz, own, before);
+  const alike = own.filter((s) => comparable(s, latest));
+  const others = peaks.filter((p) => p !== hz).map((p) => jumps(alike.map((s) => ({ t: s.from, db: levelAt(s, p) }))));
+  found.jumps = company(jumps(found.points), others, cadence);
   return {
-    ...coverage, changed, hz, peaks: peaks.sort((a, b) => a - b), duty, cadence, more: window.more, recorded,
+    ...coverage, changed, compared: changes?.state === 'compared', hz, peaks: peaks.sort((a, b) => a - b), duty, cadence, more: window.more, recorded,
     expected: duty && !window.more ? Math.max(recorded, Math.round(known / cadence)) : 0,
-    found: follow(hz, own.length ? own : [], before), gaps: outages(coverage.segments, blind),
+    found, gaps: outages(coverage.segments, blind),
   };
 }

@@ -44,12 +44,12 @@ export function confirm(title, text, yes, tone = 'danger') {
 }
 
 // ask opens a small form with one text field. `send` may throw to keep it open.
-export function ask(title, label, yes, send) {
-  const field = h('input', { type: 'text', maxlength: 60, required: true });
+export function ask(title, label, yes, send, { optional = false, most = 60 } = {}) {
+  const field = h('input', { type: 'text', maxlength: most, required: !optional });
   const problem = h('div', {});
   const submit = async (event) => {
     event.preventDefault();
-    if (!field.value.trim()) return;
+    if (!field.value.trim() && !optional) return;
     try {
       await send(field.value.trim());
       box.close();

@@ -35,6 +35,7 @@ type comparison struct {
 	report    changes.Report
 	now       journal.Observation
 	reference string // The one record that was named, if any.
+	swings    changes.Swings
 }
 
 // compare looks at a record next to what is usual, or next to the baseline if one is named.
@@ -73,6 +74,7 @@ func (s *Server) compare(ctx context.Context, id, baseline string) (c comparison
 		c.state = "too_few_scans"
 	default:
 		c.report = changes.WithUsual(now, earlier)
+		c.swings = changes.FindSwings(append(earlier, now))
 	}
 	return c, nil
 }

@@ -16,7 +16,7 @@ test('a record starts with what stands out, in plain or technical words', async 
   await expect(first).not.toContainText('Reason: new_signal');
   await card.getByRole('radio', { name: 'Technical' }).check();
   await expect(first).toContainText('Reason: new_signal');
-  await first.getByText('How it is known').click();
+  await first.locator('summary').click();
   await expect(first).toContainText('Compared with earlier scans');
   await expect(first).toContainText('who transmits');
   await expect(first).toContainText('/changes');
@@ -25,7 +25,7 @@ test('a record starts with what stands out, in plain or technical words', async 
   await ready(page, 'record');
   await expect(first).toContainText('Reason: new_signal');
   await first.getByRole('button', { name: 'Show in the spectrum' }).click();
-  await expect(page.locator('.picked, .pick-label, svg text').filter({ hasText: '98.5' }).first()).toBeVisible();
+  await expect(page.getByTestId('callout')).toContainText('98.5');
   expect(traffic.requests.filter((r) => r.method !== 'GET')).toEqual([]);
 });
 

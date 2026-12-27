@@ -47,7 +47,7 @@ func TestV_ALevelThatJumpsIsNotAsUsual(t *testing.T) {
 			t.Fatalf("%+v", h)
 		}
 		// Whether others moved too is measured. Why it moved is not.
-		if !strings.Contains(x.Plain, "other signals stayed") || !strings.HasPrefix(x.CannotTell, "Why") || h.find("as_usual") != nil {
+		if !strings.Contains(x.Plain, "other signals did not jump") || !strings.HasPrefix(x.CannotTell, "Why") || h.find("as_usual") != nil {
 			t.Errorf("%+v", x)
 		}
 	})

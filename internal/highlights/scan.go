@@ -68,7 +68,8 @@ func (f *finder) changes() {
 			CannotTell: "Who transmitted.",
 		}, "")
 	}
-	if len(c.Changes) == 0 {
+	f.jumps(c, f.Recipe.ID)
+	if len(c.Changes) == 0 && len(c.Swings.Each) == 0 {
 		f.add(Highlight{
 			Kind: "as_usual", Weight: Context, Basis: Compared, Sources: from("/compared_with"),
 			Title:      "As usual",
@@ -99,7 +100,7 @@ func (f *finder) change(x Change, from []Source) {
 		changes.Appeared: "New signal at %s", changes.Disappeared: "Signal missing at %s",
 		changes.Stronger: "Stronger than usual at %s", changes.Weaker: "Weaker than usual at %s",
 	}[x.Kind]
-	h.Title = fmt.Sprintf(verb, mhz(x.Hz)) + ", " + probably(x.Hz)
+	h.Title = fmt.Sprintf(verb, f.near(x.Hz)) + ", " + probably(x.Hz)
 	h.Technical += fmt.Sprintf(" It was there in %d of them.", x.SeenIn)
 	h.CannotTell = "Why, and who transmits. The station recorded nothing that explains it."
 	h.FrequencyHz, h.reachHz = x.Hz, f.reach(x.Hz)
@@ -131,7 +132,7 @@ func (f *finder) signals() {
 	s := f.Signals[best]
 	h := Highlight{
 		Kind: "strongest_signal", Weight: Notable, Basis: Measured, Sources: at(best), FrequencyHz: s.Hz, reachHz: f.reach(s.Hz),
-		Title:      "Strongest: " + mhz(s.Hz) + ", " + probably(s.Hz),
+		Title:      "Strongest: " + f.near(s.Hz) + ", " + probably(s.Hz),
 		Plain:      "This one is received best. " + bands.At(s.Hz).About,
 		Technical:  fmt.Sprintf("%s %.1f dB above the noise. Levels are relative, and not in dBm. What it probably is comes from the frequency alone.", level(s), s.AboveDB),
 		CannotTell: "Who transmits it, and how far away that is. A weak one nearby and a powerful one far away look the same.",
@@ -164,7 +165,7 @@ func (f *finder) unknown(at func(int) []Source) {
 		s := f.Signals[i]
 		f.add(Highlight{
 			Kind: "unknown_signal", Weight: Notable, Basis: BandPlan, Sources: at(i), FrequencyHz: s.Hz, reachHz: f.reach(s.Hz),
-			Title:      "No name for " + mhz(s.Hz),
+			Title:      "No name for " + f.near(s.Hz),
 			Plain:      "There is a signal on a frequency that the station's band table does not know.",
 			Technical:  fmt.Sprintf("%s %.1f dB above the noise. The band table is short and for one region, so many ordinary uses are missing from it. %s have no entry here.", level(s), s.AboveDB, count(len(found), "signal", "signals")),
 			CannotTell: "What it is. It can be ordinary, or come from electronics nearby.",
