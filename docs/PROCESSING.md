@@ -159,7 +159,7 @@ The radio stays on both channels of ships at once and does not look anywhere els
 
 Ships send short dashes. The station reads each channel in several ways at once, because it knows neither the exact frequency nor the moment at which a bit starts.
 
-- **Technical:** The bits are frequencies above or below the sender's own. A message lies between two flags.
+- **Technical:** A bit turns the wave a quarter forward or back. The station reads that both as a frequency and as a direction, which is less disturbed by noise. A message lies between two flags.
 - **Lost:** Messages of two ships that sent at the same time.
 - **Can go wrong:** A dash that spans a lost sample cannot be read.
 - **Numbers:** Lower channel: 161.975 MHz. Upper channel: 162.025 MHz. Speed: 9600 bit/s
