@@ -94,6 +94,7 @@ type LiveMessage struct {
 	Read          int `json:"messages"`
 	Aircraft      []Aircraft
 	Ships         []Ship
+	Devices       []Device
 }
 
 // Watching is one open live stream.

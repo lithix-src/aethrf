@@ -86,7 +86,7 @@ find:
                   above_db: { type: number }
               profile_id: { type: string, description: Scan with it to look for this kind }
               usable: { type: boolean, description: You may request a scan with it }
-              decoder_profile_id: { type: string, description: "Scan with it to read the messages, such as which aircraft or ships are near. Absent if this station cannot" }
+              decoder_profile_id: { type: string, description: "Scan with it to read the messages, such as which aircraft, ships or wireless sensors are near. Absent if this station cannot" }
               decoder_usable: { type: boolean, description: You may request a scan with decoder_profile_id }
               about: { type: string, description: This and the rest only with entry_id }
               look: { type: string }

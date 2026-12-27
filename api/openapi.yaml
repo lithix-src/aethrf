@@ -40,6 +40,7 @@ paths:
   /v1/observations/{observation_id}/diff: { $ref: "./paths/evidence.yaml#/observations_observation_id_diff" }
   /v1/observations/{observation_id}/aircraft: { $ref: "./paths/decoded.yaml#/observations_observation_id_aircraft" }
   /v1/observations/{observation_id}/ships: { $ref: "./paths/decoded.yaml#/observations_observation_id_ships" }
+  /v1/observations/{observation_id}/devices: { $ref: "./paths/decoded.yaml#/observations_observation_id_devices" }
   /v1/observations/{observation_id}/changes: { $ref: "./paths/changes.yaml#/observations_observation_id_changes" }
   /v1/spectra: { $ref: "./paths/evidence.yaml#/spectra" }
   /v1/recordings/{recording_id}/audio: { $ref: "./paths/live.yaml#/recordings_recording_id_audio" }
@@ -66,6 +67,10 @@ paths:
   /v1/admin/hardware-defaults: { $ref: "./paths/admin.yaml#/admin_hardware_defaults" }
   /v1/admin/antenna: { $ref: "./paths/finder.yaml#/admin_antenna" }
   /v1/admin/receiver: { $ref: "./paths/admin.yaml#/admin_receiver" }
+  /v1/admin/devices: { $ref: "./paths/devices.yaml#/admin_devices" }
+  /v1/admin/devices/discovery: { $ref: "./paths/devices.yaml#/admin_devices_discovery" }
+  /v1/admin/devices/{device_id}: { $ref: "./paths/devices.yaml#/admin_devices_device_id" }
+  /v1/admin/devices/{device_id}/code: { $ref: "./paths/devices.yaml#/admin_devices_device_id_code" }
   /v1/admin/emergency-stop: { $ref: "./paths/admin.yaml#/admin_emergency_stop" }
 
 components:

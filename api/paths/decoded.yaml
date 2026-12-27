@@ -54,3 +54,31 @@ observations_observation_id_ships:
           application/problem+json:
             schema: { $ref: "../schemas/common.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }
+
+observations_observation_id_devices:
+  parameters:
+    - { $ref: "./shared.yaml#/ObservationID" }
+  get:
+    operationId: listDevices
+    summary: The sensors and remotes that were read in one observation, sensors first and then last heard first
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP9
+    responses:
+      "200":
+        description: Every sensor and remote that is sure enough to be listed. Empty means that none was heard. The code of a remote is never in it
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [observation_id, devices]
+              properties:
+                observation_id: { type: string }
+                devices: { type: array, items: { $ref: "../schemas/devices.yaml#/Device" } }
+      "404":
+        description: No such observation, or it was not made to read sensors and remotes
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

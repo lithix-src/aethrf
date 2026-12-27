@@ -7,9 +7,21 @@ Decoded:
     count 0 does not mean that nothing was there
   required: [kind, messages, count, heard_once]
   properties:
-    kind: { type: string, enum: [aircraft, ships], description: What sent the messages }
+    kind: { type: string, enum: [aircraft, ships, devices], description: What sent the messages. devices are wireless sensors and remotes }
     messages: { type: integer, minimum: 0, description: Whole messages. Damaged ones are thrown away and never repaired }
-    count: { type: integer, minimum: 0, description: Senders with at least two messages. Only these are listed }
+    count:
+      type: integer
+      minimum: 0
+      description: >-
+        Senders that are listed. Aircraft and ships need at least two messages. So do devices, unless a checksum was right or it is a known kind of remote
+    groups:
+      type: object
+      additionalProperties: false
+      description: Only for devices. How many of each group are listed. An absent group has none
+      properties:
+        sensor: { type: integer, minimum: 1 }
+        remote: { type: integer, minimum: 1 }
+        other: { type: integer, minimum: 1 }
     heard_once: { type: integer, minimum: 0, description: Senders with a single message. That can be an error by chance }
 
 Aircraft:

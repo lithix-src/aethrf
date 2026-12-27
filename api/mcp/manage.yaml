@@ -65,7 +65,7 @@ manage:
       properties:
         profile_id: *slug
         title: { type: string, minLength: 1, maxLength: 200 }
-        class: { type: string, enum: [spectrum_sweep, broadcast_audio, aviation_adsb, maritime_ais] }
+        class: { type: string, enum: [spectrum_sweep, broadcast_audio, aviation_adsb, maritime_ais, ism_sensors] }
         max_duration_seconds: { type: number, minimum: 1, maximum: 3600 }
         spectrum_sweep:
           type: object
@@ -99,6 +99,15 @@ manage:
           required: [seconds, gains]
           description: Reads the messages of ships on 161.975 and 162.025 MHz
           properties:
+            seconds: { type: integer, minimum: 5, maximum: 600 }
+            gains: *gains
+        ism_sensors:
+          type: object
+          additionalProperties: false
+          required: [frequency_hz, seconds, gains]
+          description: Reads wireless sensors, car keys and other remotes around one of these frequencies
+          properties:
+            frequency_hz: { type: integer, enum: [315000000, 319500000, 345000000, 390000000, 433920000, 915000000] }
             seconds: { type: integer, minimum: 5, maximum: 600 }
             gains: *gains
     outputSchema: *done

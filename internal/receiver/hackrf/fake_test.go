@@ -29,6 +29,7 @@ type fake struct {
 	InfoAfter   string // The same once a sweep has run, if it differs.
 	Sweep       string // "", or a capture to replay, or hang, stubborn, garbage.
 	Rx          string // What aetherrf-rx does: "", or silent, unplug, hang.
+	Sensors     string // What rtl_433 does: "", or crash, hang.
 	Rows        int    // Sweeps to print. 0 means as many as were asked for.
 	SlowMS      int    // Pause after each sweep.
 	Dir         string
@@ -37,7 +38,7 @@ type fake struct {
 
 func TestMain(m *testing.M) {
 	switch filepath.Base(os.Args[0]) {
-	case "hackrf_info", "hackrf_sweep", listenTool:
+	case "hackrf_info", "hackrf_sweep", listenTool, sensorTool:
 		// Not os.Exit: with the race detector, that takes a second longer.
 		syscall.Exit(pretend(filepath.Base(os.Args[0]), filepath.Dir(os.Args[0])))
 	}
@@ -55,7 +56,7 @@ func install(t *testing.T, f fake) string {
 	if f.TestdataDir, err = filepath.Abs("testdata"); err != nil {
 		t.Fatal(err)
 	}
-	for _, tool := range []string{"hackrf_info", "hackrf_sweep", listenTool} {
+	for _, tool := range []string{"hackrf_info", "hackrf_sweep", listenTool, sensorTool} {
 		if err := os.Symlink(self, filepath.Join(f.Dir, tool)); err != nil {
 			t.Fatal(err)
 		}
@@ -111,8 +112,11 @@ func pretend(tool, dir string) int {
 		}
 		return f.replay(f.Info)
 	}
-	if tool == listenTool {
+	switch tool {
+	case listenTool:
 		return f.listen()
+	case sensorTool:
+		return f.sensors()
 	}
 	switch f.Sweep {
 	case "":
@@ -187,7 +191,9 @@ func (f fake) listen() int {
 func traffic(use string, stop <-chan os.Signal) int {
 	random := rand.New(rand.NewPCG(1, 2))
 	var iq []byte
-	if use == "ais" {
+	if use == "ism" {
+		iq = pulses()
+	} else if use == "ais" {
 		var sent []aistest.Message
 		for _, m := range []string{"15RTgt0PAso;90TKcjM8h6g208CQ", "B52K>;h00Fc>jpUlNV@ikwpUoP06"} {
 			sent = append(sent, aistest.Message{Bits: aistest.Bits(m, 0), Upper: len(sent) == 1, Off: 1200, Amplitude: 50})

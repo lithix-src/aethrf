@@ -151,6 +151,16 @@ MaritimeAIS:
     seconds: { type: integer, minimum: 5, maximum: 600, description: How long to receive. A live session does not use it }
     gains: { $ref: "#/Gains" }
 
+ISMSensors:
+  type: object
+  additionalProperties: false
+  description: Reads wireless sensors, car keys and other remotes within 400 kHz of one of these frequencies. No other can be chosen
+  required: [frequency_hz, seconds, gains]
+  properties:
+    frequency_hz: { type: integer, enum: [315000000, 319500000, 345000000, 390000000, 433920000, 915000000] }
+    seconds: { type: integer, minimum: 5, maximum: 600, description: How long to receive. A live session does not use it }
+    gains: { $ref: "#/Gains" }
+
 Profile:
   type: object
   additionalProperties: false
@@ -164,6 +174,7 @@ Profile:
     broadcast_audio: { $ref: "#/BroadcastAudio" }
     aviation_adsb: { $ref: "#/AviationADSB" }
     maritime_ais: { $ref: "#/MaritimeAIS" }
+    ism_sensors: { $ref: "#/ISMSensors" }
     source:
       type: string
       enum: [config, api, built_in]
@@ -176,12 +187,13 @@ ProfileRequest:
   required: [title, class, max_duration_seconds]
   properties:
     title: { type: string, minLength: 1, maxLength: 200 }
-    class: { type: string, enum: [spectrum_sweep, broadcast_audio, aviation_adsb, maritime_ais] }
+    class: { type: string, enum: [spectrum_sweep, broadcast_audio, aviation_adsb, maritime_ais, ism_sensors] }
     max_duration_seconds: { type: number, minimum: 1, maximum: 3600 }
     spectrum_sweep: { $ref: "#/SpectrumSweep" }
     broadcast_audio: { $ref: "#/BroadcastAudio" }
     aviation_adsb: { $ref: "#/AviationADSB" }
     maritime_ais: { $ref: "#/MaritimeAIS" }
+    ism_sensors: { $ref: "#/ISMSensors" }
 
 UISettings:
   type: object

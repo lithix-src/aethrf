@@ -1,0 +1,153 @@
+# Operations: an owner's own remotes. Entry point: ../openapi.yaml
+# None of them names a scope that could be delegated: a registered code opens something.
+admin_devices:
+  get:
+    operationId: listRegisteredDevices
+    summary: The remotes that owners registered as their own, without their codes
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP9
+    responses:
+      "200":
+        description: Newest first
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [devices]
+              properties:
+                devices: { type: array, items: { $ref: "../schemas/devices.yaml#/RegisteredDevice" } }
+      default: { $ref: "./shared.yaml#/Problem" }
+  post:
+    operationId: registerDevice
+    summary: Register the remote that the discovery found as one's own
+    description: >-
+      Only a remote that was just pressed several times can be registered, and only while its discovery is remembered. A code cannot be typed in
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP9
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [discovery_id, name]
+            properties:
+              discovery_id: { type: string, minLength: 1, maxLength: 100 }
+              name: { type: string, minLength: 1, maxLength: 60, description: "Such as Garage, left door" }
+    responses:
+      "201":
+        description: Registered
+        content:
+          application/json:
+            schema: { $ref: "../schemas/devices.yaml#/RegisteredDevice" }
+      "409":
+        description: Nothing was found, it is too long ago, or it is registered already (code invalid_state)
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_devices_discovery:
+  get:
+    operationId: getDiscovery
+    summary: How far the search for one's own remote is
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP9
+    responses:
+      "200":
+        description: The state, and the remote if one was found
+        content:
+          application/json:
+            schema: { $ref: "../schemas/devices.yaml#/Discovery" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  post:
+    operationId: startDiscovery
+    summary: Listen for one's own remote for up to 2 minutes
+    description: >-
+      Uses the receiver, as a job like any other. Press the same button several times. It ends by itself as soon as one remote was heard often enough
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP9
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [frequency_hz]
+            properties:
+              frequency_hz: { type: integer, enum: [315000000, 319500000, 345000000, 390000000, 433920000, 915000000] }
+    responses:
+      "202":
+        description: Started, or waiting for the receiver
+        content:
+          application/json:
+            schema: { $ref: "../schemas/devices.yaml#/Discovery" }
+      "409":
+        description: One is under way (code invalid_state)
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      "422":
+        description: Refused (code declined), with the reason that a job would have
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: stopDiscovery
+    summary: Stop listening, and forget what was found
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP9
+    responses:
+      "200":
+        description: There is none now
+        content:
+          application/json:
+            schema: { $ref: "../schemas/devices.yaml#/Discovery" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_devices_device_id:
+  parameters:
+    - { name: device_id, in: path, required: true, schema: { type: string } }
+  delete:
+    operationId: removeRegisteredDevice
+    summary: Forget a registered remote and its code
+    description: Records keep the name that it had when they were made
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP9
+    responses:
+      "204": { description: Forgotten }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_devices_device_id_code:
+  parameters:
+    - { name: device_id, in: path, required: true, schema: { type: string } }
+  get:
+    operationId: getDeviceCode
+    summary: The code of one's own registered remote
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP9
+    responses:
+      "200":
+        description: The code
+        content:
+          application/json:
+            schema: { $ref: "../schemas/devices.yaml#/Code" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "409":
+        description: Its code changes with every press, so none was kept (code invalid_state)
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
