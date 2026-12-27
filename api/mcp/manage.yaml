@@ -196,9 +196,11 @@ manage:
     inputSchema:
       type: object
       additionalProperties: false
-      required: [name, from_hz, to_hz]
+      required: [name]
+      dependentRequired: { from_hz: [to_hz], to_hz: [from_hz] }
       properties:
-        name: { type: string, minLength: 1, maxLength: 200, description: "Such as Discone on the roof" }
-        from_hz: { type: integer, minimum: 100000, maximum: 10000000000, description: The lowest frequency that it is made for }
+        name: { type: string, minLength: 1, maxLength: 200, description: "Such as Discone on the roof. Keep the name to describe the same antenna better, and its results stay" }
+        kind: { type: string, enum: [telescopic, coiled, other], description: "coiled: short, of fixed length, also called helical or base-loaded" }
+        from_hz: { type: integer, minimum: 100000, maximum: 10000000000, description: "The lowest frequency that it is made for. Leave out both ends if the person does not know, and never derive them from its length" }
         to_hz: { type: integer, minimum: 100000, maximum: 10000000000 }
     outputSchema: *done

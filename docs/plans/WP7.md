@@ -23,6 +23,8 @@ reception check shows which of them this antenna really picks up, and those come
 | What does “active now” mean? | Signals in the range in the newest look at it, at most 1 hour old | An older look says nothing about now |
 | How far back does it look? | 7 days, and never before the antenna was changed | Evidence from another antenna does not count |
 | How does the station know the antenna? | It does not. The owner says it, and it starts as the ANT500 | A HackRF cannot recognize an antenna |
+| An antenna of unknown range? | Added on 2026-12-27: the range may be left out, and `kind` says how it is built. Nothing is derived from its length | The owner has a short coiled one without a known range. A guess would become wrong advice |
+| Is it the same antenna? | If the name is the same. Then its results stay | Someone may learn its range later |
 | Noise in a scan of the whole range? | Judged per 100 MHz, with the 8 strongest signals kept per band | One noise level for 6 GHz hides weak bands, and one strong band would use up the list |
 | Signals without a decoder? | The spectrum, and a plain sentence that reading them is not available | Nothing may look as if it worked |
 

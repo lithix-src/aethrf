@@ -84,7 +84,7 @@ func (s *Server) finder(r *http.Request) (any, error) {
 		out := object{
 			"id": e.ID, "source": e.source, "title": e.Title, "group": e.Group, "from_hz": e.FromHz, "to_hz": e.ToHz,
 			"about": e.About, "look": e.Look, "when": e.When, "needs": e.Needs, "ease": e.Ease, "rank": rank,
-			"antenna": antenna.Fit(e.Entry), "view": e.View(), "output": e.Output(e.decoder != nil), "reception": reception, "recipe": e.recipe,
+			"antenna": antenna.Fit(e.Entry), "antenna_advice": antenna.Advice(e.Entry), "view": e.View(), "output": e.Output(e.decoder != nil), "reception": reception, "recipe": e.recipe,
 		}
 		set(out, "signal_type", e.Type)
 		set(out, "decoder", e.decoder)
@@ -178,7 +178,11 @@ func (s *Server) receptionCheck(ctx context.Context, looks []journal.Look) (obje
 }
 
 func antennaJSON(a journal.Antenna) object {
-	out := object{"name": a.Name, "from_hz": a.FromHz, "to_hz": a.ToHz, "assumed": !a.Named}
+	out := object{"name": a.Name, "assumed": !a.Named}
+	set(out, "kind", a.Kind)
+	if a.ToHz != 0 {
+		out["from_hz"], out["to_hz"] = a.FromHz, a.ToHz
+	}
 	if a.SinceMS != 0 {
 		out["since"] = journal.Stamp(a.SinceMS)
 	}
@@ -187,17 +191,25 @@ func antennaJSON(a journal.Antenna) object {
 
 func (o operations) putAntenna(r *http.Request, p authority.Principal) (any, error) {
 	var b struct {
-		Name *string `json:"name"`
-		From *int64  `json:"from_hz"`
-		To   *int64  `json:"to_hz"`
+		Name *string             `json:"name"`
+		Kind *finder.AntennaKind `json:"kind"`
+		From *int64              `json:"from_hz"`
+		To   *int64              `json:"to_hz"`
 	}
 	if err := decode(r, &b); err != nil {
 		return nil, err
 	}
 	const low, high = 100_000, 10_000_000_000
 	f := &fields{}
-	a := finder.Antenna{Name: f.label("name", b.Name), FromHz: f.integer("from_hz", b.From, low, high), ToHz: f.integer("to_hz", b.To, low, high)}
-	f.check(a.FromHz < a.ToHz, "from_hz must be below to_hz")
+	a := finder.Antenna{Name: f.label("name", b.Name)}
+	if b.Kind != nil {
+		a.Kind = *b.Kind
+		f.check(slices.Contains(finder.AntennaKinds, a.Kind), "kind must be one of %v", finder.AntennaKinds)
+	}
+	if b.From != nil || b.To != nil {
+		a.FromHz, a.ToHz = f.integer("from_hz", b.From, low, high), f.integer("to_hz", b.To, low, high)
+		f.check(a.FromHz < a.ToHz, "from_hz must be below to_hz")
+	}
 	if f.err != nil {
 		return nil, f.err
 	}

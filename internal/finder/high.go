@@ -4,15 +4,15 @@ import "github.com/lithix-src/aetherrf/internal/bands"
 
 const (
 	skyward = "A special antenna with a free view of the sky, and an amplifier close to it."
-	nearby  = "Works close by. An antenna for this range is much better than the usual one."
+	nearby  = "Works close by. An antenna for this range is much better than a simple one."
 	secret  = " The content is encrypted and never read."
 )
 
 var uhf = []Entry{
 	{"weather-balloons", "Weather balloons", "weather", bands.Satellite, 400 * mhz, 406 * mhz, 10 * kHz, 50, Possible,
-		"Balloons that measure the upper air and send what they find.", "A thin line that drifts a little, for up to two hours.", "Twice a day, between 3 and 5 o’clock, morning and afternoon, Pacific standard time, if one is launched within some 200 km.", "The usual antenna outside, with a free view of the sky.", "radiosonde sonde rs41 dfm"},
+		"Balloons that measure the upper air and send what they find.", "A thin line that drifts a little, for up to two hours.", "Twice a day, between 3 and 5 o’clock, morning and afternoon, Pacific standard time, if one is launched within some 200 km.", "A simple antenna outside, with a free view of the sky.", "radiosonde sonde rs41 dfm"},
 	{"sensors-433", "Sensors at home, 433 MHz", "home", bands.WirelessSensor, 433_050 * kHz, 434_790 * kHz, 10 * kHz, 100, Easy,
-		"Weather stations, thermometers and remotes.", "Short dashes, most of them at 433.92 MHz.", "Every minute or so if there is a sensor nearby.", "The usual antenna, within some 50 meters.", "thermometer ism rtl_433 remote temperature"},
+		"Weather stations, thermometers and remotes.", "Short dashes, most of them at 433.92 MHz.", "Every minute or so if there is a sensor nearby.", "A simple antenna, within some 50 meters.", "thermometer ism rtl_433 remote temperature"},
 	{"amateur-70cm", "Amateur radio, 70 cm", "amateur", bands.Amateur, 434_790 * kHz, 450 * mhz, 10 * kHz, 20, Possible,
 		"Radio amateurs and their repeaters.", thinLines, "Several times an hour near a city.", simple, "ham repeater dmr"},
 	{"two-way-uhf", "Two-way radio, UHF", "voice", bands.TwoWayRadio, 450 * mhz, 470 * mhz, 10 * kHz, 20, Easy,
@@ -34,9 +34,9 @@ var uhf = []Entry{
 	{"aircraft-positions-978", "Small aircraft positions, 978 MHz", "aircraft", bands.AircraftPosition, 977 * mhz, 979 * mhz, 100 * kHz, 200, Possible,
 		"Small aircraft in the United States report where they are.", "A brief peak at 978 MHz.", "Every second while one is in range.", simple, "uat ads-b adsb plane general aviation"},
 	{"aircraft-distance", "Aircraft distance beacons", "aircraft", bands.AircraftNavigation, 979 * mhz, 1_085 * mhz, 250 * kHz, 50, Possible,
-		"Beacons and radar that tell aircraft how far they are.", "Brief peaks, highest at 1030 MHz.", "All the time near an airport.", "The usual antenna at a window or outside.", "dme tacan transponder radar airport"},
+		"Beacons and radar that tell aircraft how far they are.", "Brief peaks, highest at 1030 MHz.", "All the time near an airport.", "A simple antenna at a window or outside.", "dme tacan transponder radar airport"},
 	{"aircraft-positions", "Aircraft positions, 1090 MHz", "aircraft", bands.AircraftPosition, 1_085 * mhz, 1_095 * mhz, 100 * kHz, 200, Easy,
-		"Airliners report where they are, twice a second.", "A brief peak at 1090 MHz. More flicker means more aircraft.", "All day where aircraft fly.", "The usual antenna at a window. It is made for up to 1 GHz and still works here.", "ads-b adsb plane flight tracking airliner"},
+		"Airliners report where they are, twice a second.", "A brief peak at 1090 MHz. More flicker means more aircraft.", "All day where aircraft fly.", "A simple antenna at a window.", "ads-b adsb plane flight tracking airliner"},
 	{"amateur-23cm", "Amateur radio, 23 cm", "amateur", bands.Amateur, 1_240 * mhz, 1_300 * mhz, 25 * kHz, 20, Hard,
 		"Radio amateurs. Airport radar shares the band.", "Thin lines, and brief pulses of radar.", "Rarely.", "An antenna for 1.3 GHz.", "ham 1296"},
 }
@@ -72,7 +72,7 @@ var microwave = []Entry{
 	{"aircraft-altimeters", "Aircraft altimeters, 4.3 GHz", "aircraft", bands.AircraftNavigation, 4_200 * mhz, 4_400 * mhz, 250 * kHz, 50, Hard,
 		"Aircraft measure their height above the ground.", "A weak, wide hump for a few seconds.", "While an aircraft flies low overhead.", nearby + " Only right below an approach.", "radar altimeter radio height"},
 	{"wifi-5", "Wi-Fi, 5 GHz", "phones", bands.WiFiBluetooth, 5_150 * mhz, 5_895 * mhz, 250 * kHz, 20, Possible,
-		"Faster home networks. Radar and video links of drones share the band." + secret, "Blocks 20 to 160 MHz wide that flicker.", "All day near homes.", "Within a few meters of a router. An antenna for 5 GHz is much better than the usual one.", "wlan wireless ac ax"},
+		"Faster home networks. Radar and video links of drones share the band." + secret, "Blocks 20 to 160 MHz wide that flicker.", "All day near homes.", "Within a few meters of a router. An antenna for 5 GHz is much better than a simple one.", "wlan wireless ac ax"},
 	{"airport-weather-radar", "Airport weather radar, 5.6 GHz", "weather", "", 5_600 * mhz, 5_650 * mhz, 100 * kHz, 100, Hard,
 		"Radar that warns of dangerous winds at some large airports. Wi-Fi has to make way for it.", "A sharp peak for a moment, each time the beam sweeps past.", "Every few seconds, at airports that have one.", nearby, "tdwr doppler dfs"},
 	{"drone-video", "Drone video, 5.8 GHz", "home", bands.WiFiBluetooth, 5_725 * mhz, 5_850 * mhz, 100 * kHz, 50, Possible,

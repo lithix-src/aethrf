@@ -26,30 +26,49 @@ type Antenna struct {
 func (r *Reader) Antenna(ctx context.Context) (Antenna, error) { return antenna(ctx, r.db) }
 
 func antenna(ctx context.Context, q rowQuerier) (Antenna, error) {
-	a := Antenna{Antenna: finder.UsualAntenna}
 	raw, err := text(ctx, q, keyAntenna)
 	if err != nil || raw == "" {
+		return Antenna{Antenna: finder.UsualAntenna}, err
+	}
+	var a Antenna
+	if err := json.Unmarshal([]byte(raw), &a); err != nil {
 		return a, err
 	}
-	return a, json.Unmarshal([]byte(raw), &a)
+	if a.Name == finder.UsualAntenna.Name && a.Kind == "" {
+		a.Kind = finder.UsualAntenna.Kind // It was named before kinds existed.
+	}
+	return a, nil
 }
 
-// SetAntenna notes which antenna is connected from now on. Naming the usual one confirms
-// it, and does not cast doubt on what was received with it so far.
+// SetAntenna notes which antenna is connected from now on. The same name means the
+// same antenna, confirmed or described better, and casts no doubt on what it received so far.
 func (j *Journal) SetAntenna(ctx context.Context, now time.Time, by authority.Attribution, next finder.Antenna) error {
 	return j.write(ctx, now, func(w writer) error {
 		old, err := antenna(ctx, w.tx)
-		if err != nil || old.Named && old.Antenna == next {
+		if err != nil {
 			return err
 		}
 		since := now.UnixMilli()
-		if old.Antenna == next {
+		if old.Name == next.Name {
 			since = old.SinceMS
+			if next.Kind == "" {
+				next.Kind = old.Kind
+			}
+		}
+		if old.Named && old.Antenna == next {
+			return nil
 		}
 		if err := w.exec(setMetaSQL, keyAntenna, marshal(Antenna{next, true, since})); err != nil {
 			return err
 		}
-		return w.event("antenna.changed", ref{who: by}, map[string]any{"name": next.Name, "from_hz": next.FromHz, "to_hz": next.ToHz})
+		about := map[string]any{"name": next.Name}
+		if next.Kind != "" {
+			about["kind"] = next.Kind
+		}
+		if next.ToHz != 0 {
+			about["from_hz"], about["to_hz"] = next.FromHz, next.ToHz
+		}
+		return w.event("antenna.changed", ref{who: by}, about)
 	})
 }
 

@@ -33,11 +33,12 @@ find:
         antenna:
           type: object
           additionalProperties: false
-          required: [name, from_hz, to_hz, assumed]
+          required: [name, assumed]
           description: What a person said is connected. The station cannot recognize an antenna
           properties:
             name: { type: string }
-            from_hz: { type: integer }
+            kind: { type: string, enum: [telescopic, coiled, other], description: Absent if nobody said it }
+            from_hz: { type: integer, description: "Absent, like to_hz, if nobody knows what it is made for. Do not guess it" }
             to_hz: { type: integer }
             assumed: { type: boolean, description: "If true, nobody has said which antenna it is" }
             since: { type: string, format: date-time }
@@ -68,7 +69,7 @@ find:
               signal_type: { type: string }
               rank: { type: string, enum: [active_now, good_start, worth_a_try, needs_more] }
               ease: { type: string, enum: [easy, possible, hard] }
-              antenna: { type: string, enum: [fits, partly, outside], description: Whether the antenna is made for this range }
+              antenna: { type: string, enum: [fits, partly, outside, unknown], description: Whether the antenna is made for this range }
               view: { type: string, enum: [player, messages, spectrum], description: "player: it can be listened to. messages: they can be read if there is a decoder_profile_id" }
               reception:
                 type: object
@@ -92,6 +93,7 @@ find:
               look: { type: string }
               when: { type: string }
               needs: { type: string }
+              antenna_advice: { type: string, description: What this antenna means for it }
               output: { type: string }
         entries_total: { type: integer, description: How many fit. The list may be shorter }
         next_actions: *next_actions

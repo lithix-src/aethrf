@@ -48,7 +48,8 @@ It does not mean that no ship is there. In this order:
 
 1. Are you near water that ships use? From a window the range is often only a few kilometers.
    Height and a clear view of the water help most.
-2. Pull a telescopic antenna out to about 45 cm.
+2. Pull a telescopic antenna out to about 45 cm. One of
+   [fixed length](FINDER.md#say-which-antenna-you-have) has nothing to adjust.
 3. Read for longer, best live for 10 minutes.
 4. Look at **Lost samples** in the record. If samples were lost, messages were missed.
 5. Try other gains. The recipe's 32 dB and 30 dB are a starting point that nobody has measured yet.
