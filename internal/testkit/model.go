@@ -25,6 +25,8 @@ type ModelCall struct {
 type Model struct {
 	// Names is what it offers. Empty means test-model.
 	Names []string
+	// Kind makes it answer like ollama, lm_studio or vllm also outside of the shared API.
+	Kind string
 	// Address is where its host name leads. Empty means an address of a private network.
 	Address string
 	Key     string
@@ -107,6 +109,9 @@ func (m *Model) answer(w http.ResponseWriter, r *http.Request) {
 	m.mu.Unlock()
 	names := m.Names
 	if len(names) == 0 {
+		names = offered[m.Kind]
+	}
+	if len(names) == 0 {
 		names = []string{"test-model"}
 	}
 	fail := func(status int, text string) {
@@ -125,11 +130,16 @@ func (m *Model) answer(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/v1/models":
 		data := []map[string]any{}
 		for _, n := range names {
-			data = append(data, map[string]any{"id": n, "object": "model"})
+			one := map[string]any{"id": n, "object": "model"}
+			if m.Kind == "vllm" {
+				one["owned_by"], one["max_model_len"] = "vllm", 32768
+			}
+			data = append(data, one)
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"object": "list", "data": data})
 	case r.URL.Path == "/v1/chat/completions":
 		m.chat(w, body, fail)
+	case m.native(w, r, body):
 	default:
 		fail(http.StatusNotFound, "no such page")
 	}
