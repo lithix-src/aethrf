@@ -18,7 +18,7 @@ Without Task, run the command that the task in `taskfiles/` names.
 
 ## The way of a change
 
-1. **Branch** from `main`, for one purpose. It is deleted once it is merged.
+1. **Branch** from the newest `main`, for one purpose: `git switch -c my-change origin/main`.
 2. **Plan** in `docs/plans/`, if it is a work package. Look up today's behavior in the
    [contract](../specs/CONTRACT.md) first.
 3. **Contract**: change `api/openapi.yaml` or `api/mcp/`, and the document that explains it.
@@ -30,7 +30,9 @@ Without Task, run the command that the task in `taskfiles/` names.
    radio” only if one was connected.
 8. **[Changelog](../../CHANGELOG.md)**: a line under `Unreleased`, if a user or client can notice it.
    [Releases](../RELEASES.md) says how versions work.
-9. **Pull request**, and nothing in it that belongs to another change.
+9. **Pull request** to `main`, and nothing in it that belongs to another change. Say what was run,
+   and what was not.
+10. **Delete the branch** once it is merged.
 
 While you work, run only what you touched:
 
@@ -115,7 +117,12 @@ Add a task to the file in `taskfiles/` for the thing it manages, and to
 - Say what is built and what is planned, and never mix the two.
 - A shell block that starts below `<!-- sample, prints "text" -->` runs in the tests, in
   order with the others in its file. It fails if a request is refused or the text is missing.
-  The test sets `AETHERRF`, `TOKEN`, `MANAGER_SECRET` and `BROKER_SECRET`.
+  A document with its first sample also goes into `documents` in `tests/docs/samples_test.go`.
+- The samples run with the logins that the document has its reader create, so that a login which
+  cannot do a later step fails the test. Put `<!-- login, sets TOKEN -->` above a shell block with one
+  `task access:enroll` and `export TOKEN=...`. `MANAGER_SECRET` and `BROKER_SECRET` work the
+  same way. The test sets `AETHERRF` by itself.
+- Write steps, not descriptions: the command, what it should show, and what to do if it does not.
 - `task docs:samples` runs them, and checks that every `task` a document names exists.
 - `task docs:bands` writes [the band table](../BANDS.md) and [the list of signals](../SIGNALS.md)
   from the code.

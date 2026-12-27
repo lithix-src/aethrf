@@ -3,16 +3,24 @@
 Everyday questions, and how to answer each in the web page, over the API or as an agent. Back
 to the [README](../../README.md).
 
-The page is described in [The web page](../UI.md). For the API you need a login, once:
+The page is described in [The web page](../UI.md). For the API, create a login once. This one
+is enough for every sample on this page:
 
+<!-- login, sets TOKEN -->
 ```sh
-task access:enroll -- --name my-program --kind standalone --level operate
+task access:enroll -- --name my-program --kind standalone --level operate --profiles fm_baseline,listen,finder
 export AETHERRF=http://127.0.0.1:8437
 export TOKEN=...      # the secret it printed
 ```
 
+`--profiles` names the recipes that it may scan with. These are from the example configuration;
+the page lists yours under Recipes. `finder` stands for all of the [finder's](../FINDER.md#allow-it).
+
 Agents use tools with the same meaning, named here in brackets. They start at
-[Connect and run an agent](AGENTS.md). No radio? `task demo` has made-up data, on port 8438.
+[Connect and run an agent](AGENTS.md).
+
+**No radio?** Run `task demo`. Its port is 8438, so set `AETHERRF=http://127.0.0.1:8438`. Create its
+login on its page, under Settings, Access & agents: `task access:enroll` is for the real station.
 
 Everything in the first four parts only reads, so it never uses the radio.
 
@@ -100,8 +108,15 @@ until curl -s $AETHERRF/v1/jobs/$JOB -H "Authorization: Bearer $TOKEN" |
   jq -e 'select(.state | IN("queued","running","stopping") | not) | {state, reason, observation_id}'; do sleep 1; done
 ```
 
-Use a new `Idempotency-Key` for each scan that you want, and the same one to repeat a request
-that got no answer.
+Use a new `Idempotency-Key`, of 8 to 128 characters, for each scan that you want, and the same one
+to repeat a request that got no answer.
+
+| It ends as | Do |
+| --- | --- |
+| `succeeded` | Read the observation that `observation_id` names |
+| `expired` | The receiver was busy for longer than `start_within_seconds`. Ask again with a new key |
+| `failed` | Look at Station health, or [what is wrong](OPERATE.md#when-something-is-wrong), first |
+| `cancelled` | Someone stopped it. `reason` says how. Do not repeat it without asking them |
 
 ## Listen to a broadcast
 

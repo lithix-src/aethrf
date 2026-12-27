@@ -73,12 +73,13 @@ A published tag is never moved or deleted. A mistake gets the next number.
 ```sh
 task station:backup
 git fetch --tags
-git switch --detach v0.1.0-beta.1
+git switch --detach v0.1.0-beta.2      # the version you want; "git tag" lists them
 task up
 ```
 
 Going back works as long as the journal format is the same. An older version refuses to open
-a newer journal and leaves it as it is.
+a newer journal and leaves it as it is. Then
+[restore the backup](DEPLOYMENT.md#restore-a-backup) that you made with the older version.
 
 ## Branches
 

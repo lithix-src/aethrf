@@ -89,12 +89,24 @@ does the same with tools: `aetherrf_find_signals` to search, `aetherrf_submit_sc
 An existing login gains nothing by an upgrade. The word `finder` in its list of recipes
 allows all of the finder's recipes. A single one can be named too.
 
+<!-- login, sets TOKEN -->
 ```sh
-task access:enroll -- --name scout --kind standalone --level operate --profiles finder
+task access:enroll -- --name scout --kind standalone --scopes observe,submit,cancel,live --profiles finder
+export AETHERRF=http://127.0.0.1:8437
+export TOKEN=...             # the secret it printed
+```
+
+To watch regularly, name the antenna or add a kind, a program needs `manage`:
+
+<!-- login, sets MANAGER_SECRET -->
+```sh
+task access:enroll -- --name helper --kind standalone --level manage
+export MANAGER_SECRET=...    # the secret it printed
 ```
 
 A broker that has `finder` can put it, or one recipe such as `find-weather-radio`, in a
-[grant](CLIENTS.md#3-mint-a-grant-brokers-only). Going live also takes the scope `live`.
+[grant](CLIENTS.md#3-mint-a-grant-brokers-only). The scope `live` is only for going live. Without
+it, `--level operate` is enough.
 
 ### Workflow: is there anything to hear?
 
