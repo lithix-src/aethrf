@@ -25,8 +25,9 @@ This is part 4a of [work package 11](../docs/plans/WP11.md#part-4-the-local-agen
 default address, the checkbox that lets the local agent scan, research outside of the station, and asking from a record.
 
 On Linux x86-64, 2026-12-27: lint (0 issues), `go vet ./...`, all packages and all scenario tests with the race
-detector, the document samples, `tests/arch`, the example configuration and all 79 page tests passed. No earlier test was
-weakened; the authority test has rows for the new scope. No radio was connected.
+detector, the document samples, `tests/arch`, the example configuration and all 80 page tests passed. No earlier test was
+weakened: the authority test has rows for the new scope, and the page test for owner-only retention expects a sixth
+list, for discussions. No radio was connected.
 
 ### With a real model
 

@@ -68,7 +68,7 @@ func run() error {
 	cfg := config.Config{
 		StationID: "test-station", Mode: evidence.Mode(*mode), DataDir: dir, Socket: filepath.Join(dir, "s.sock"),
 		LogLevel: "error", Heartbeat: 5 * time.Second, Network: config.Network{Listen: addr},
-		Retention: config.Retention{Spectra: 90 * day, Observations: 365 * day, Events: 90 * day, Interval: time.Hour, Audio: 30 * day, AudioMaxBytes: 1_000_000_000},
+		Retention: config.Retention{Spectra: 90 * day, Observations: 365 * day, Events: 90 * day, Interval: time.Hour, Audio: 30 * day, AudioMaxBytes: 1_000_000_000, Discussions: 30 * day},
 		Live:      config.Live{MaxSession: time.Hour, Unattended: *unattended},
 		Profiles: []profile.Profile{
 			sweep("fm_baseline", "FM baseline", 88, 108, 100_000, 1),
