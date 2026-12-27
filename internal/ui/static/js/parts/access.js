@@ -8,7 +8,7 @@ import { alarm, badge, button, card, confirm, link, note } from './fields.js';
 
 const levels = {
   read: ['Read', 'See readings, history and coverage.'], operate: ['Operate', 'Also start and stop its own scans.'],
-  manage: ['Manage', 'Also change schedules, recipes and how long data is kept, and see everything.'], full: ['Full', 'Everything a login can be given, with manual radio settings.'],
+  manage: ['Manage', 'Also change schedules and recipes, and see everything.'], full: ['Full', 'Everything a login can be given, with manual radio settings.'],
 };
 const kinds = [['broker', 'Agent system', 'Gives its agents short, limited grants. It never scans by itself.'], ['standalone', 'Program or single agent', 'Reads and scans by itself.']];
 

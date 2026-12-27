@@ -45,7 +45,7 @@ export TOKEN=...      # the secret it printed
 | --- | --- |
 | `read` | See everything that was measured |
 | `operate` | Also request scans, and cancel its own |
-| `manage` | Also change schedules, recipes and retention, and see what everyone did |
+| `manage` | Also change schedules and recipes, and see what everyone did |
 | `full` | Also change gains for one scan |
 
 `--profiles` names the recipes that it may scan with, and `finder` all of the finder's. Without it, a
@@ -313,7 +313,8 @@ A broker reads with its own login. It cannot submit scans itself.
 
 ## 7. Let an agent run the station
 
-Only for a system that you trust to delete evidence: shorter retention does that.
+Only for a system that you trust with the schedule: it decides what the receiver watches. It can
+read how long records are kept, and only you can [change that](OPERATE.md#decide-what-is-kept).
 
 <!-- login, sets MANAGER_SECRET -->
 ```sh
@@ -321,7 +322,7 @@ task access:enroll -- --name soma --kind broker --level full
 export MANAGER_SECRET=...    # the secret it printed
 ```
 
-It then has ten more tools, such as setting a duty. They act for the system itself. Its
+It then has nine more tools, such as setting a duty. They act for the system itself. Its
 agents cannot get them, because a grant cannot hold `audit` or `manage`.
 
 <!-- sample, prints "removed" -->

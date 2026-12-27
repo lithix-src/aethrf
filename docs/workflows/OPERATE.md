@@ -73,12 +73,21 @@ curl -s -X DELETE $AETHERRF/v1/admin/duties/airband-watch -H "Authorization: Bea
 ## Decide what is kept
 
 **This deletes.** Data older than a new, shorter limit goes at the next cleanup and does not
-come back. Read what is in force, change it, and send it whole:
+come back. So only you can change the limits, not an agent or a login with the level `manage` or
+`full`. Use the page, under Settings, or the API with a login of your own:
+
+<!-- login, sets OWNER_SECRET -->
+```sh
+task access:enroll -- --name me --kind owner
+export OWNER_SECRET=...     # the secret it printed
+```
+
+Read what is in force, change it, and send it whole:
 
 <!-- sample, prints "15552000" -->
 ```sh
-curl -s $AETHERRF/v1/admin/retention -H "Authorization: Bearer $MANAGER_SECRET" | jq '.events_seconds = 180*86400' > retention.json
-curl -s -X PUT $AETHERRF/v1/admin/retention -H "Authorization: Bearer $MANAGER_SECRET" -d @retention.json | jq .
+curl -s $AETHERRF/v1/admin/retention -H "Authorization: Bearer $OWNER_SECRET" | jq '.events_seconds = 180*86400' > retention.json
+curl -s -X PUT $AETHERRF/v1/admin/retention -H "Authorization: Bearer $OWNER_SECRET" -d @retention.json | jq .
 ```
 
 [Retention](../CONFIGURATION.md#retention) explains each limit and what it costs in space.
