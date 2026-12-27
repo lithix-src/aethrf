@@ -6,7 +6,7 @@ and connect with the agentry”.
 
 | Part | What | State |
 | --- | --- | --- |
-| 1 | [Aircraft](../DECODERS.md): ADS-B on 1090 MHz | Built, **not yet tried with a radio** |
+| 1 | [Aircraft](../DECODERS.md): ADS-B on 1090 MHz | Built, and works with a radio |
 | 2 | [Ships](../SHIPS.md): AIS on 161.975 and 162.025 MHz | Built, **not yet tried with a radio** |
 | 3 | [Wireless sensors, with car keys and garage remotes](../SENSORS.md) | Built, **not yet tried with a radio**. The owner decided on 2026-12-26: every sensor that can be decoded, also tire pressure, door, alarm and meter sensors, although fixed IDs can identify a person's car or home. Remotes were added the same day, with [a limit](#sensors-and-remotes-part-3) |
 

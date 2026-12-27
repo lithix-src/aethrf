@@ -9,14 +9,14 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
 
 - **Read aircraft**: which aircraft are near, how high, how fast and where, from the messages they
   broadcast on 1090 MHz. Once, live or on a schedule, on the page, over the API
-  (`GET /v1/observations/{id}/aircraft`) and through the agents' tools. Tested with made-up
-  signals, and not yet with a radio. See [Read messages](docs/DECODERS.md).
+  (`GET /v1/observations/{id}/aircraft`) and through the agents' tools. It has read real
+  aircraft with a HackRF One. See [Read messages](docs/DECODERS.md).
 - **Read ships**, boats and buoys in the same ways, from their AIS messages
-  (`GET /v1/observations/{id}/ships`): name, kind, where, how fast and where to. Also not yet tested
+  (`GET /v1/observations/{id}/ships`): name, kind, where, how fast and where to. Not yet tested
   with a radio. See [Read ship messages](docs/SHIPS.md).
 - **Map**: where the aircraft and ships were, live or from the records of up to 7 days, with the age of
   each position. The map is part of the station and needs no internet. Programs get the same from
-  `GET /v1/positions`. Tested with made-up traffic, and not yet with a radio. See
+  `GET /v1/positions`. It has shown real aircraft, and not yet a real ship. See
   [the map](docs/MAP.md).
 - **Read sensors and remotes** on six frequencies from 315 to 915 MHz: what thermometers, weather
   stations, tires, doors, alarm systems and meters say, and that a car key, garage remote or doorbell
