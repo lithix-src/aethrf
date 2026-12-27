@@ -28,7 +28,7 @@ CMD ["/tests/rx.sh", "/usr/bin/aetherrf-rx"]
 # hackrf_spiflash can rewrite firmware, so neither is in the image.
 FROM ubuntu:26.04
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libhackrf0 libfftw3-single3 \
+    && apt-get install -y --no-install-recommends libhackrf0 libfftw3-single3 rtl-433 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=hackrf /usr/bin/hackrf_info /usr/bin/hackrf_sweep /usr/bin/
 COPY --from=rx /usr/bin/aetherrf-rx /usr/bin/

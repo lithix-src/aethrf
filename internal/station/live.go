@@ -61,7 +61,7 @@ func (s *Station) liveEnds() (wait time.Duration, why string, ok bool) {
 			wait, why = left, "grant_expired"
 		}
 	}
-	if at, alone := f.session.AbandonedAt(); alone {
+	if at, alone := f.session.AbandonedAt(); alone && f.search == nil {
 		if left := time.Until(at); left < wait {
 			wait, why = left, "live_unattended"
 		}

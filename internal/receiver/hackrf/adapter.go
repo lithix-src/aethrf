@@ -1,6 +1,6 @@
 // Package hackrf observes with a HackRF One by running hackrf_sweep, and listens or reads
-// messages by running aetherrf-rx. It never transmits: apart from these, the only program it
-// can start is hackrf_info. None of them can transmit, and their arguments are built here
+// messages by running aetherrf-rx. It never transmits: apart from these, the only programs it
+// can start are hackrf_info and rtl_433, which gets samples. None of them can transmit, and their arguments are built here
 // from checked numbers.
 package hackrf
 
@@ -41,6 +41,9 @@ func New(o Options) *Adapter {
 	// Without its program the station still scans, and says what it cannot do.
 	if _, err := a.tool(listenTool); err == nil {
 		a.classes = append(a.classes, profile.BroadcastAudio, profile.AviationADSB, profile.MaritimeAIS)
+		if _, err := a.tool(sensorTool); err == nil {
+			a.classes = append(a.classes, profile.ISMSensors)
+		}
 	}
 	return a
 }
@@ -62,10 +65,11 @@ func (a *Adapter) tool(name string) (string, error) {
 		if name == listenTool {
 			return "", unavailable(evidence.ReasonToolMissing, name+" is not installed. It is part of AetherRF's container image, and tools/aetherrf-rx says how to build it.")
 		}
-		return "", &evidence.Fault{
-			Kind: evidence.ReceiverUnavailable, Reason: evidence.ReasonToolMissing,
-			Detail: name + " is not installed. It is part of the package hackrf.",
+		pack := "hackrf"
+		if name == sensorTool {
+			pack = "rtl-433"
 		}
+		return "", unavailable(evidence.ReasonToolMissing, name+" is not installed. It is part of the package "+pack+".")
 	}
 	return path, nil
 }
@@ -107,6 +111,9 @@ func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.E
 	if ctx.Err() != nil {
 		return evidence.Evidence{}, ctx.Err()
 	}
+	if f := (*evidence.Fault)(nil); errors.As(err, &f) {
+		return evidence.Evidence{}, f // It is known already, and the board has nothing to do with it.
+	}
 	return evidence.Evidence{}, a.diagnose(ctx, req.Serial, err)
 }
 
@@ -134,6 +141,8 @@ func (a *Adapter) diagnose(ctx context.Context, expected string, failure error) 
 
 // startedError is a failure after the board had begun to send data.
 type startedError struct{ error }
+
+func (e *startedError) Unwrap() error { return e.error }
 
 func flag(on bool) string {
 	if on {

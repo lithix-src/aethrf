@@ -85,11 +85,31 @@ var decoders = map[string]profile.Profile{
 		// Far aircraft are weak, and nothing else is strong here.
 		ADSB: &profile.Decode{Seconds: 30, Gains: profile.Gains{LNAGainDB: 40, VGAGainDB: 40}},
 	},
+	"remotes-315": devices("315", "315", 315*mhz), "alarms-319": devices("319", "319.5", 319_500*kHz), "alarms-345": devices("345", "345", 345*mhz),
+	"garage-390": devices("390", "390", 390*mhz), "sensors-433": devices("433", "433.92", 433_920*kHz), "meters": devices("915", "915", 915*mhz),
 	"ship-positions": {
 		ID: prefix + "ship-messages", Title: "Ship messages (AIS)", Class: profile.MaritimeAIS, MaxDuration: 4 * time.Minute,
 		// Weather radio and pagers close by can be strong, so this leaves some room.
 		AIS: &profile.Decode{Seconds: 120, Gains: profile.Gains{LNAGainDB: 32, VGAGainDB: 30}},
 	},
+}
+
+// DeviceRecipe returns the recipe that reads sensors and remotes around a frequency.
+func DeviceRecipe(hz int64) (profile.Profile, bool) {
+	for _, p := range decoders {
+		if p.ISM != nil && p.ISM.FrequencyHz == hz {
+			return p, true
+		}
+	}
+	return profile.Profile{}, false
+}
+
+// devices reads sensors and remotes. They are close by and strong, so the gains are lower.
+func devices(name, title string, hz int64) profile.Profile {
+	return profile.Profile{
+		ID: prefix + "devices-" + name, Title: "Sensors and remotes, " + title + " MHz", Class: profile.ISMSensors, MaxDuration: 4 * time.Minute,
+		ISM: &profile.Decode{FrequencyHz: hz, Seconds: 120, Gains: profile.Gains{LNAGainDB: 24, VGAGainDB: 24}},
+	}
 }
 
 // Decoder returns the recipe that reads the messages of an entry, if there is one. The
@@ -151,6 +171,9 @@ func (e Entry) Output(reads bool) string {
 	if reads {
 		decoder, _ := e.Decoder()
 		about, _ := bands.ReadingOf(decoder.Reads())
+		if about.Kind == bands.ReadDevices {
+			return "The station can read the messages, once or live: which sensors and remotes are near, and what the sensors measure. The code of a remote is never shown, unless an owner registered the remote as their own."
+		}
 		return "The station can read the messages, once or live: which " + about.Many + " are near, and what they say about themselves. A message that was damaged on the way is not repaired or guessed."
 	}
 	switch output(e.Type) {

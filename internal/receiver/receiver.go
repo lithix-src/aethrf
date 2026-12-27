@@ -6,6 +6,7 @@ package receiver
 import (
 	"context"
 
+	"github.com/lithix-src/aetherrf/internal/devices"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -26,6 +27,11 @@ type Request struct {
 	Stream Stream
 	// Decoded, if set, is told about once a second what was read lately. It must return at once.
 	Decoded func(evidence.Decoded)
+	// Registered are the remotes that a reading shall recognize as the owner's.
+	Registered []devices.Registered
+	// Pressed, if set, is told about every remote, with its code. It is set only while an owner
+	// searches for their own remote. It must return at once.
+	Pressed func(devices.Press)
 }
 
 // Stream takes live measurements. Its methods return at once and keep nothing they are

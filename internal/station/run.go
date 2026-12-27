@@ -54,6 +54,7 @@ func (s *Station) Run(ctx context.Context) error {
 		case <-heartbeat.C:
 			s.checkClock(disk)
 			s.beat(disk)
+			s.forgetSearch()
 		case <-retention.C:
 			s.prune(disk)
 		case r := <-s.results:
@@ -64,6 +65,8 @@ func (s *Station) Run(ctx context.Context) error {
 		case <-overdue:
 			s.giveUp(disk)
 		case <-attendance:
+		case <-s.found:
+			s.endSearch()
 		case <-due.C:
 			s.examine(disk)
 		}

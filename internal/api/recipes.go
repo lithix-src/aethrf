@@ -59,6 +59,10 @@ func (o operations) putProfile(r *http.Request, p authority.Principal) (any, err
 		} `json:"broadcast_audio"`
 		ADSB *readingBody `json:"aviation_adsb"`
 		AIS  *readingBody `json:"maritime_ais"`
+		ISM  *struct {
+			FrequencyHz *int64 `json:"frequency_hz"`
+			readingBody
+		} `json:"ism_sensors"`
 	}
 	if err := decode(r, &b); err != nil {
 		return nil, err
@@ -74,11 +78,12 @@ func (o operations) putProfile(r *http.Request, p authority.Principal) (any, err
 	own := map[profile.Class]bool{ // Whether the settings of the class are there, and whole.
 		profile.SpectrumSweep: b.Sweep != nil && b.Sweep.Gains != nil, profile.BroadcastAudio: b.Audio != nil && b.Audio.Gains != nil,
 		profile.AviationADSB: b.ADSB != nil && b.ADSB.Gains != nil, profile.MaritimeAIS: b.AIS != nil && b.AIS.Gains != nil,
+		profile.ISMSensors: b.ISM != nil && b.ISM.Gains != nil,
 	}
 	whole, known := own[recipe.Class]
-	f.check(known, "class must be %s, %s, %s or %s", profile.SpectrumSweep, profile.BroadcastAudio, profile.AviationADSB, profile.MaritimeAIS)
+	f.check(known, "class must be %s, %s, %s, %s or %s", profile.SpectrumSweep, profile.BroadcastAudio, profile.AviationADSB, profile.MaritimeAIS, profile.ISMSensors)
 	groups := 0
-	for _, there := range []bool{b.Sweep != nil, b.Audio != nil, b.ADSB != nil, b.AIS != nil} {
+	for _, there := range []bool{b.Sweep != nil, b.Audio != nil, b.ADSB != nil, b.AIS != nil, b.ISM != nil} {
 		if there {
 			groups++
 		}
@@ -86,6 +91,10 @@ func (o operations) putProfile(r *http.Request, p authority.Principal) (any, err
 	f.check(whole && groups == 1, "%s with its gains, and no other settings, is required", recipe.Class)
 	if f.err == nil {
 		recipe.ADSB, recipe.AIS = b.ADSB.settings(f), b.AIS.settings(f)
+	}
+	if f.err == nil && b.ISM != nil {
+		recipe.ISM = b.ISM.settings(f)
+		recipe.ISM.FrequencyHz = given(f, "frequency_hz", b.ISM.FrequencyHz)
 	}
 	if f.err == nil && b.Audio != nil {
 		recipe.Audio = &profile.Audio{

@@ -42,6 +42,13 @@ type Control interface {
 	SetHardwareDefaults(ctx context.Context, p authority.Principal, g profile.Gains) error
 	// SetAntenna notes which antenna is connected. Reception is judged afresh from then on.
 	SetAntenna(ctx context.Context, p authority.Principal, a finder.Antenna) error
+	// StartDiscovery listens for a remote that the owner presses. declined says why it does not.
+	StartDiscovery(ctx context.Context, p authority.Principal, frequencyHz int64) (d Discovery, declined string, err error)
+	Discovery(ctx context.Context, p authority.Principal) (Discovery, error)
+	StopDiscovery(ctx context.Context, p authority.Principal) (Discovery, error)
+	// RegisterDevice keeps the remote that a discovery found, with its code.
+	RegisterDevice(ctx context.Context, p authority.Principal, discoveryID, name string) (journal.Device, error)
+	RemoveDevice(ctx context.Context, p authority.Principal, deviceID string) error
 	Hold(ctx context.Context, p authority.Principal) error
 	Release(ctx context.Context, p authority.Principal) error
 }

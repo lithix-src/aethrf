@@ -32,6 +32,7 @@ type flight struct {
 	finishing string        // Why it was closed.
 	expires   time.Time     // When the permission behind it ends. Zero means never.
 	grantID   string
+	search    *search       // It looks for an owner's remote, and ends without watchers too.
 	session   *live.Session // Nil if nobody can watch.
 }
 

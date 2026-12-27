@@ -1,5 +1,5 @@
-// Package simulated invents plausible spectra, sound, aircraft and ships, so that the station and its UI
-// can be tried without a radio. Everything it returns says that it is simulated, and the journal of a
+// Package simulated invents plausible spectra, sound, aircraft, ships, sensors and remotes, so that the
+// station and its UI can be tried without a radio. Everything it returns says that it is simulated, and the journal of a
 // live station refuses it.
 package simulated
 
@@ -30,7 +30,7 @@ func (r *Receiver) Mode() evidence.Mode { return evidence.ModeSimulation }
 
 // Classes implements receiver.Receiver.
 func (r *Receiver) Classes() []profile.Class {
-	return []profile.Class{profile.SpectrumSweep, profile.BroadcastAudio, profile.AviationADSB, profile.MaritimeAIS}
+	return []profile.Class{profile.SpectrumSweep, profile.BroadcastAudio, profile.AviationADSB, profile.MaritimeAIS, profile.ISMSensors}
 }
 
 // Observe implements receiver.Receiver. It takes about as long as a HackRF would.
@@ -39,6 +39,8 @@ func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.
 	switch {
 	case req.Profile.Audio != nil:
 		return r.listen(ctx, req)
+	case req.Profile.ISM != nil:
+		return r.readDevices(ctx, req)
 	case req.Profile.Reading() != nil:
 		return r.read(ctx, req)
 	case s != nil && req.Live:

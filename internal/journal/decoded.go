@@ -14,6 +14,8 @@ type Decoded struct {
 	Messages  int    `json:"messages"`
 	Count     int    `json:"count"` // Senders that are listed.
 	HeardOnce int    `json:"heard_once"`
+	// Groups counts sensors, remotes and others. Nil for anything but devices.
+	Groups map[string]int `json:"groups,omitempty"`
 }
 
 func (w writer) decoded(seq int64, d evidence.Decoded) error {
@@ -23,6 +25,9 @@ func (w writer) decoded(seq int64, d evidence.Decoded) error {
 	}
 	for _, s := range d.Ships {
 		items = append(items, s)
+	}
+	for _, one := range d.Devices {
+		items = append(items, one)
 	}
 	for i, one := range items {
 		if err := w.exec(`INSERT INTO decoded_items (observation_seq, place, data) VALUES (?, ?, ?)`, seq, i, marshal(one)); err != nil {
@@ -58,15 +63,17 @@ type Reading struct {
 }
 
 // Readings returns the newest record of a kind since a time, and the newest one that has
-// something in it. Either is empty if there is none.
-func (r *Reader) Readings(ctx context.Context, kind string, sinceMS int64) (newest, full Reading, err error) {
+// something in it. Either is empty if there is none. For devices, which are read on several
+// frequencies, only the records of that one count.
+func (r *Reader) Readings(ctx context.Context, kind string, frequencyHz, sinceMS int64) (newest, full Reading, err error) {
 	for _, q := range []struct {
 		least int
 		into  *Reading
 	}{{0, &newest}, {1, &full}} {
 		found, _, err := list(ctx, r.db, `SELECT id, ended_at, decoded_count FROM observations
-			WHERE decoded_kind = ? AND started_at >= ? AND decoded_count >= ? ORDER BY started_at DESC, seq DESC LIMIT ?`,
-			[]any{kind, sinceMS, q.least}, 1, func(rows *sql.Rows) (one Reading, err error) {
+			WHERE decoded_kind = ? AND started_at >= ? AND decoded_count >= ?
+				AND COALESCE(json_extract(profile_json, '$.ism_sensors.frequency_hz'), 0) = ? ORDER BY started_at DESC, seq DESC LIMIT ?`,
+			[]any{kind, sinceMS, q.least, frequencyHz}, 1, func(rows *sql.Rows) (one Reading, err error) {
 				return one, rows.Scan(&one.ObservationID, &one.At, &one.Count)
 			})
 		if err != nil {

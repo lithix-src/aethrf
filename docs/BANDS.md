@@ -77,6 +77,9 @@ likely one, from the frequency alone. It is not proof of what was received.
 | 222 to 225 | Amateur radio, 1.25 m | Licensed radio amateurs. | Now and then |
 | 225 to 314 | Military aircraft | Military aircraft and their controllers. Short bursts. | In short bursts |
 | 314 to 316 | Remotes and sensors, 315 MHz | Car keys, garage doors and tire pressure sensors. Bursts of a fraction of a second. | In short bursts |
+| 319 to 320 | Alarm sensors, 319.5 MHz | Door, window and motion sensors of alarm systems, and their remotes. Bursts of a fraction of a second. | In short bursts |
+| 344 to 346 | Alarm sensors, 345 MHz | Door, window and motion sensors of alarm systems, and their remotes. Bursts of a fraction of a second. | In short bursts |
+| 389 to 391 | Garage doors, 390 MHz | Garage and gate remotes. Bursts of a fraction of a second. | In short bursts |
 | 400 to 406 | Weather balloons and satellites | Balloons that measure the upper air, usually launched twice a day. | For minutes, a few times a day |
 | 420 to 433.05 | Amateur radio, 70 cm | Licensed radio amateurs. Radar shares the band. | Now and then |
 | 433.05 to 434.79 | Sensors, 433 MHz | Weather stations, thermometers and remotes at home. Bursts of a fraction of a second, every minute or so. Amateurs share the band. | In short bursts |

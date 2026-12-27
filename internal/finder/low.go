@@ -80,4 +80,10 @@ var vhf = []Entry{
 		"Voice of military aircraft and their controllers.", thinLines, "Rarely, except near a base.", simple, "uhf air force navy"},
 	{"remotes-315", "Car keys and garage doors, 315 MHz", "home", bands.WirelessSensor, 314 * mhz, 316 * mhz, 10 * kHz, 100, Easy,
 		"Remotes and tire pressure sensors.", "Short dashes while a button is pressed.", "When someone presses a remote. Try your own.", "The usual antenna, within some 20 meters.", "remote tpms tire fob opener"},
+	{"alarms-319", "Alarm sensors, 319.5 MHz", "home", bands.WirelessSensor, 319 * mhz, 320 * mhz, 10 * kHz, 100, Possible,
+		"Door, window and motion sensors of some alarm systems, and their remotes.", "Short dashes near 319.5 MHz.", "When a door opens, and about every hour.", "The usual antenna, within some 50 meters.", "interlogix ge security door window motion sensor"},
+	{"alarms-345", "Alarm sensors, 345 MHz", "home", bands.WirelessSensor, 344 * mhz, 346 * mhz, 10 * kHz, 100, Possible,
+		"Door, window and motion sensors of some alarm systems, and their remotes.", "Short dashes near 345 MHz.", "When a door opens, and about every hour.", "The usual antenna, within some 50 meters.", "honeywell 2gig security door window motion sensor"},
+	{"garage-390", "Garage doors, 390 MHz", "home", bands.WirelessSensor, 389 * mhz, 391 * mhz, 10 * kHz, 100, Possible,
+		"Garage and gate remotes. Newer ones also use 310 and 315 MHz.", "Short dashes while a button is pressed.", "When someone presses a remote. Try your own.", "The usual antenna, within some 20 meters.", "gate opener remote chamberlain liftmaster"},
 }
