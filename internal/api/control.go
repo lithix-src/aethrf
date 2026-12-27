@@ -49,6 +49,10 @@ type Control interface {
 	// RegisterDevice keeps the remote that a discovery found, with its code.
 	RegisterDevice(ctx context.Context, p authority.Principal, discoveryID, name string) (journal.Device, error)
 	RemoveDevice(ctx context.Context, p authority.Principal, deviceID string) error
+	// PutReview keeps that someone looked at a highlight. It never changes the record.
+	PutReview(ctx context.Context, p authority.Principal, v journal.Review) (journal.Review, error)
+	// RemoveReviews takes back the reviews that hold for one highlight of a record.
+	RemoveReviews(ctx context.Context, p authority.Principal, observationID, highlightID string, all []journal.Review) error
 	Hold(ctx context.Context, p authority.Principal) error
 	Release(ctx context.Context, p authority.Principal) error
 }

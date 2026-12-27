@@ -28,67 +28,88 @@ func readingOf(o journal.Observation, s evidence.Spectrum) changes.Reading {
 	return changes.Reading{Spectrum: s, Signals: o.Signals, Gains: o.Gains, Serial: o.HardwareSerial, Sweeps: journal.Averaged(recipeOf(o), o.Sweeps)}
 }
 
+// comparison is what one record looks like next to others.
+type comparison struct {
+	state     string
+	scans     []journal.Observation // The earlier ones that were made alike, oldest first.
+	report    changes.Report
+	now       journal.Observation
+	reference string // The one record that was named, if any.
+}
+
+// compare looks at a record next to what is usual, or next to the baseline if one is named.
+func (s *Server) compare(ctx context.Context, id, baseline string) (c comparison, err error) {
+	c.state, c.reference = "compared", baseline
+	o, now, err := s.reading(ctx, id)
+	if c.now = o; err != nil {
+		return c, err
+	}
+	var was changes.Reading
+	if baseline != "" {
+		if _, was, err = s.reading(ctx, baseline); err != nil {
+			return c, err
+		}
+		if _, ok := spectrum.Diff(now.Spectrum, was.Spectrum); !ok {
+			return c, &problem{Status: http.StatusConflict, Code: "invalid_state", Detail: "the two observations have no frequencies in common"}
+		}
+	}
+	scan := o.Capture == evidence.Scan && recipeOf(o).Sweep != nil
+	var earlier []changes.Reading
+	if scan {
+		var power []evidence.Spectrum
+		if c.scans, power, err = s.journal.Alike(ctx, o, now.Spectrum, changes.Most); err != nil {
+			return c, err
+		}
+		for i := range c.scans {
+			earlier = append(earlier, readingOf(c.scans[i], power[i]))
+		}
+	}
+	switch {
+	case baseline != "":
+		c.report = changes.With(now, was, earlier)
+	case !scan:
+		c.state = "not_comparable"
+	case len(c.scans) < changes.Enough:
+		c.state = "too_few_scans"
+	default:
+		c.report = changes.WithUsual(now, earlier)
+	}
+	return c, nil
+}
+
 func (s *Server) changes(r *http.Request) (any, error) {
 	p := query(r, "baseline_id")
 	if p.err != nil {
 		return nil, p.err
 	}
-	ctx, baseline := r.Context(), p.values.Get("baseline_id")
-	o, now, err := s.reading(ctx, r.PathValue("observation_id"))
+	c, err := s.compare(r.Context(), r.PathValue("observation_id"), p.values.Get("baseline_id"))
 	if err != nil {
 		return nil, err
 	}
-	var was changes.Reading
-	if baseline != "" {
-		if _, was, err = s.reading(ctx, baseline); err != nil {
-			return nil, err
-		}
-		if _, ok := spectrum.Diff(now.Spectrum, was.Spectrum); !ok {
-			return nil, &problem{Status: http.StatusConflict, Code: "invalid_state", Detail: "the two observations have no frequencies in common"}
-		}
+	with := object{"kind": "usual", "scans": len(c.scans), "scans_needed": changes.Enough}
+	if n := len(c.scans); n > 0 {
+		with["from"], with["to"] = journal.Stamp(c.scans[0].StartedAt), journal.Stamp(c.scans[n-1].EndedAt)
 	}
-	scan := o.Capture == evidence.Scan && recipeOf(o).Sweep != nil
-	var about []journal.Observation
-	var earlier []changes.Reading
-	if scan {
-		var power []evidence.Spectrum
-		if about, power, err = s.journal.Alike(ctx, o, now.Spectrum, changes.Most); err != nil {
-			return nil, err
-		}
-		for i := range about {
-			earlier = append(earlier, readingOf(about[i], power[i]))
-		}
-	}
-	with := object{"kind": "usual", "scans": len(about), "scans_needed": changes.Enough}
-	if len(about) > 0 {
-		with["from"], with["to"] = journal.Stamp(about[0].StartedAt), journal.Stamp(about[len(about)-1].EndedAt)
-	}
-	out := object{"observation_id": o.ID, "state": "compared", "compared_with": with, "unchanged_signals": 0, "changes": []object{}}
-	var report changes.Report
-	switch {
-	case baseline != "":
-		with["kind"], with["observation_id"] = "observation", baseline
-		report = changes.With(now, was, earlier)
-	case !scan:
-		out["state"] = "not_comparable"
-		out["summary"] = "A live view or a recording has no usual level to compare with. It can be compared with one other record."
-		return out, nil
-	case len(about) < changes.Enough:
-		out["state"] = "too_few_scans"
-		out["summary"] = fmt.Sprintf("Too early to say what is usual here. That takes %d earlier scans with the same settings, and there are %d.", changes.Enough, len(about))
-		return out, nil
-	default:
-		report = changes.WithUsual(now, earlier)
+	if c.reference != "" {
+		with["kind"], with["observation_id"] = "observation", c.reference
 	}
 	items := []object{}
-	for _, c := range report.Changes {
-		item, err := s.changeJSON(ctx, c, o, about, baseline != "")
+	for _, one := range c.report.Changes {
+		item, err := s.changeJSON(r.Context(), one, c.now, c.scans, c.reference != "")
 		if err != nil {
 			return nil, err
 		}
 		items = append(items, item)
 	}
-	out["changes"], out["unchanged_signals"], out["summary"] = items, report.Unchanged, sumUp(report, len(about), baseline != "")
+	out := object{"observation_id": c.now.ID, "state": c.state, "compared_with": with, "unchanged_signals": c.report.Unchanged, "changes": items}
+	switch c.state {
+	case "not_comparable":
+		out["summary"] = "A live view or a recording has no usual level to compare with. It can be compared with one other record."
+	case "too_few_scans":
+		out["summary"] = fmt.Sprintf("Too early to say what is usual here. That takes %d earlier scans with the same settings, and there are %d.", changes.Enough, len(c.scans))
+	default:
+		out["summary"] = sumUp(c.report, len(c.scans), c.reference != "")
+	}
 	return out, nil
 }
 

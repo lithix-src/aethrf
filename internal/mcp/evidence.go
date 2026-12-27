@@ -99,6 +99,18 @@ func (c *call) senders(id, kind string) ([]json.RawMessage, error) {
 	return all[:min(len(all), mostSenders)], err
 }
 
+// highlights adds what stands out in a record.
+func (c *call) highlights(to object, id string) error {
+	var found struct {
+		Highlights []json.RawMessage `json:"highlights"`
+		Incomplete string            `json:"incomplete_because"`
+	}
+	err := c.get(in("/v1/observations", id)+"/highlights", nil, &found)
+	to["highlights"] = found.Highlights
+	set(to, "highlights_incomplete_because", found.Incomplete)
+	return err
+}
+
 func observations(c *call) (object, error) {
 	a, err := args[struct {
 		ID         string `json:"observation_id"`
@@ -131,6 +143,9 @@ func observations(c *call) (object, error) {
 			if one[r.Kind], err = c.senders(o.ID, r.Kind); err != nil {
 				return nil, err
 			}
+		}
+		if err := c.highlights(one, o.ID); err != nil {
+			return nil, err
 		}
 		if o.Capture == "scan" && o.Decoded == nil && slices.Contains(o.Holds, "spectrum") {
 			c.suggest("aetherrf_read_changes", object{"observation_id": o.ID}, "Compare it with what is usual.")

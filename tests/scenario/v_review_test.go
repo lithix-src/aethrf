@@ -93,13 +93,15 @@ func TestV_AReviewSurvivesARestartAndGoesWithItsRecord(t *testing.T) {
 		testkit.Want[review](w.Owner(), 200, "PUT", "/v1/admin/observations/"+id+"/highlights/"+x.ID+"/review", "", map[string]any{"note": "zebra"})
 		w.Stop()
 		w.Start()
-		defer w.Stop()
 		if x := highlights(w, id).find("strongest_signal"); x.Review == nil || x.Review.Note != "zebra" {
 			t.Errorf("after a restart: %+v", x)
 		}
 		w.Sleep(4 * time.Hour)
-		if d, err := w.Dump(); err != nil || strings.Contains(d, "zebra") {
-			t.Errorf("the review outlived its record (%v)", err)
+		w.Owner().Refused(404, "not_found", "GET", "/v1/observations/"+id+"/highlights", "", nil)
+		w.Stop()
+		// Copying the reviews onto themselves only works if there are none.
+		if err := w.SQL(`INSERT INTO reviews SELECT * FROM reviews`); err != nil {
+			t.Errorf("the review outlived its record: %v", err)
 		}
 	})
 }
