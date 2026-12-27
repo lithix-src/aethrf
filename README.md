@@ -188,6 +188,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 2 plan](docs/plans/WP2.md) | See why logins, grants and the queue work the way they do | Developers, agents |
 | [Work package 3 plan](docs/plans/WP3.md) | See why the receiver works the way it does | Developers, agents |
 | [Work package 4 plan](docs/plans/WP4.md) | See why the web UI works the way it does | Developers, agents |
+| [Work package 5 plan, connecting an agent](docs/plans/WP5-CONNECT.md) | See why the Agents screen works the way it does | Developers, agents |
 | [Work package 5 plan, MCP](docs/plans/WP5-MCP.md) | See why the MCP endpoint works the way it does | Developers, agents |
 | [Work package 6 plan](docs/plans/WP6.md) | See why live view, listening and labels work the way they do | Developers, agents |
 | [Work package 7 plan](docs/plans/WP7.md) | See why the finder works the way it does, and its sources | Developers, agents |

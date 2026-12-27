@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP part of WP5, WP9, WP10 and parts 1 to 3 of WP11 are done: the last column says
+The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP parts of WP5, WP9, WP10 and parts 1 to 3 of WP11 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -23,6 +23,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | V. Highlights and reviews | WP11 | all of it; the radio is scripted |
 | W. Looking things up | WP11 | all of it; the radio is scripted |
 | X. A model of your own | WP11 | all of it; the model is scripted |
+| Y. Connecting an agent from the page | WP5 | all of it; the agent is scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
@@ -298,3 +299,15 @@ station works.
 - the key is in no answer and not in the log, and the test sends nothing that the station recorded;
 - a model that hangs delays no observation;
 - only owners and logins with `audit` see connections, only owners and those with `manage` test them, and no agent does.
+
+## Y. Connecting an agent from the page
+
+**Given** an owner with an agent program, a system of agents, or a model.
+**When** they open Agents and follow it.
+**Then**
+- it first asks which of the three they have, and sends someone with a model to Models;
+- they can turn agent access on there, without a file or a restart. It is off until then, only owners
+  can change it, and it stays as they left it;
+- a new login comes with a setup to paste for their program, and its secret is shown only once;
+- the page says when the agent has connected, and “not since the station started” is never “never”;
+- looking at the page changes nothing.
