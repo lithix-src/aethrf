@@ -59,9 +59,13 @@ OpenAI-compatible API, so one adapter should be able to serve all three.
 5. Evidence leaves the station only for connections the owner configured.
 6. Secrets are not echoed by the API or written to logs.
 
+## Planned next
+
+[Work package 11](../plans/WP11.md) plans the connection to a self-hosted model in detail: its fields, how a
+container reaches it, and what it may see. Agent systems such as Mycelis stay in work package 5.
+
 ## Open for the rest of work package 5
 
-- The fields for each type, and where credentials are kept.
+- The fields for an agent system.
 - Which agent APIs come first after Mycelis.
-- How the container reaches a model on the same computer. By default it has
-  [no network](../DEPLOYMENT.md).
+- Whether a container on Rancher Desktop reaches a model on the same Windows computer.

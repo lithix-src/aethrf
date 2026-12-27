@@ -40,6 +40,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
 | [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data, and used by the owner to listen with a HackRF |
 | [AI agents through MCP](docs/workflows/AGENTS.md), with the same logins and limits as every program | Works, off until you turn it on. Tried with Claude Code and the official Go and Python clients on simulated data |
+| Highlights in each record to review, and discussing records and frequencies with a self-hosted model | Not yet: [planned](docs/plans/WP11.md) as work package 11 |
 | Connections from the station to agent systems (such as Mycelis) and self-hosted models | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
 The [handoff](HANDOFF.md#verified) says exactly what was verified on a physical HackRF.
@@ -180,6 +181,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 7 plan](docs/plans/WP7.md) | See why the finder works the way it does, and its sources | Developers, agents |
 | [Work package 8 plan](docs/plans/WP8.md) | See how a signal is played from where it is shown, and what cannot be played | Developers, agents |
 | [Work package 9 plan](docs/plans/WP9.md) | See how aircraft and ship messages are read, and what comes next for sensors and remotes | Developers, agents |
+| [Work package 11 plan](docs/plans/WP11.md) | See what is planned, and not built: highlights in every record, and discussing them with a model of your own | Everyone |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |
 
