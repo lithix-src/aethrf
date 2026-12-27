@@ -42,9 +42,8 @@ So the container reached the board, and at least one real sweep was stored. The 
 not show which of the two example duties it was, or what was measured.
 
 On 2026-12-26, after work package 8 was merged, the owner wrote about that station: “listening
-works”. So `aetherrf-rx` works with the board, and its sound could be heard. Nothing else was
-reported: not the station heard, how it sounded, whether samples were lost, or whether anything
-was recorded.
+works”. So `aetherrf-rx` works with the board, and its sound could be heard. The station heard, the
+quality, lost samples and recordings were not reported.
 
 On 2026-12-27 the owner sent a picture of the **Map** during a live reading of aircraft: one aircraft with
 its callsign and a current position, and an older one. So reading aircraft and the map work with the
