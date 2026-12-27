@@ -59,7 +59,6 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_read_settings` | `audit` | `GET /v1/admin/…` |
 | `aetherrf_set_duty`, `aetherrf_remove_duty` | `manage` | `/v1/admin/duties/{id}` |
 | `aetherrf_save_profile`, `aetherrf_remove_profile` | `manage` | `/v1/admin/profiles/{id}` |
-| `aetherrf_set_retention` | `manage` | `PUT /v1/admin/retention` |
 | `aetherrf_set_hardware_defaults` | `manage` | `PUT /v1/admin/hardware-defaults` |
 | `aetherrf_accept_receiver` | `manage` | `PUT /v1/admin/receiver` |
 | `aetherrf_set_page_settings` | `manage` | `PUT /v1/admin/ui-settings` |
@@ -75,6 +74,7 @@ schedule. Every tool that needs `observe` or `audit` only reads, and says so wit
 | Minting and revoking grants | The token would pass through a model | The broker uses `POST /v1/grants` |
 | Enrolling clients, emergency stop | Only owners may | The page, `task access:enroll`, `task station:hold` |
 | Marking a highlight as reviewed | An agent could hide something from people | The page, or [`…/review`](../HIGHLIGHTS.md#over-the-api) |
+| Changing how long records are kept | Only owners may, because a shorter limit deletes evidence for good | The page, or `PUT /v1/admin/retention` |
 | Live sessions | They need an open stream | [`/v1/jobs/{id}/live`](CONTRACT.md#live-sessions), with the scope `live` |
 | Whole spectra, diffs and sound | Too big for a model, or nothing that it can hear. `aetherrf_read_spectrum` has the outline | `/v1/observations/{id}/spectrum`, `/diff`, `/v1/recordings/{id}/audio` |
 

@@ -125,25 +125,6 @@ manage:
         profile_id: *slug
     outputSchema: *done
 
-  - name: aetherrf_set_retention
-    title: Change how long records are kept
-    needs: manage
-    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false }
-    description: >-
-      Shortening a limit deletes older evidence for good at the next cleanup. Do it only if a person asked for exactly that.
-      Read the present limits with aetherrf_read_settings first, and repeat the ones that should stay.
-    inputSchema:
-      type: object
-      additionalProperties: false
-      required: [spectra_seconds, observations_seconds, events_seconds]
-      properties:
-        spectra_seconds: { type: integer, minimum: 1, maximum: 3153600000, description: Not longer than observations_seconds }
-        observations_seconds: { type: integer, minimum: 1, maximum: 3153600000 }
-        events_seconds: { type: integer, minimum: 1, maximum: 3153600000 }
-        audio_seconds: { type: integer, minimum: 1, maximum: 3153600000, description: Unchanged if left out }
-        audio_max_bytes: { type: integer, minimum: 1000000, maximum: 1000000000000, description: Unchanged if left out }
-    outputSchema: *done
-
   - name: aetherrf_set_hardware_defaults
     title: Change the default gains
     needs: manage

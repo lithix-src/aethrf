@@ -137,9 +137,9 @@ admin_retention:
   put:
     operationId: putRetention
     summary: Change the retention policy
+    description: For owners only, also to keep records longer. Shortening a limit deletes older records for good at the next cleanup.
     tags: [admin]
     x-aetherrf-tier: admin
-    x-aetherrf-scope: manage
     x-aetherrf-package: WP2
     requestBody:
       required: true

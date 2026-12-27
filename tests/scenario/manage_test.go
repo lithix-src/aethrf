@@ -16,8 +16,7 @@ func TestManage_TrustedClientRunsTheStation(t *testing.T) {
 		manager := w.As(soma.Secret)
 		duty := map[string]any{"profile_id": "fm_baseline", "cadence_seconds": 60}
 		testkit.Want[testkit.Duty](manager, 200, "PUT", "/v1/admin/duties/night", "", duty)
-		testkit.Want[any](manager, 200, "PUT", "/v1/admin/retention", "",
-			map[string]int{"spectra_seconds": 86400, "observations_seconds": 86400, "events_seconds": 86400})
+		testkit.Want[any](manager, 200, "PUT", "/v1/admin/ui-settings", "", map[string]bool{"advanced_rf_controls": true})
 		if code, _ := manager.Call("DELETE", "/v1/admin/duties/night", "", nil); code != 204 {
 			t.Errorf("delete answered %d", code)
 		}
@@ -26,7 +25,7 @@ func TestManage_TrustedClientRunsTheStation(t *testing.T) {
 		for who, c := range map[string]testkit.Caller{soma.ID: w.Owner(), "": reader} {
 			seen := 0
 			for _, e := range testkit.Want[testkit.EventPage](c, 200, "GET", "/v1/events?limit=1000", "", nil).Events {
-				if e.DutyID == "night" && e.JobID == "" || e.Type == "retention.changed" {
+				if e.DutyID == "night" && e.JobID == "" || e.Type == "ui.changed" {
 					seen++
 					if e.ClientID != who {
 						t.Errorf("%s names %q, want %q", e.Type, e.ClientID, who)

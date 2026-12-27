@@ -394,5 +394,5 @@ After an outage a duty runs once and reports how many slots it missed. It does n
 
 Sound has a limit on its age and one on its total size. A request that leaves them out does not change them.
 
-`PUT /v1/admin/retention` applies from the next cleanup and survives a restart. It ends when someone changes
+Only an owner may change it. `PUT /v1/admin/retention` applies from the next cleanup and survives a restart. It ends when someone changes
 `retention` in the config file: the latest change wins.

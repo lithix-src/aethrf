@@ -33,3 +33,24 @@ test('a revoked login ends at the sign-in page', async ({ page, station, traffic
   await station.call('POST', `/v1/admin/clients/${viewer.id}/revoke`);
   await expect(page.getByRole('heading', { name: 'Sign in to this station' })).toBeVisible();
 });
+
+test('only the owner can change how long data is kept', async ({ page, station, traffic }) => {
+  const limits = await station.call('GET', '/v1/admin/retention');
+  const manager = await station.call('POST', '/v1/admin/clients', { name: 'manager', kind: 'standalone', level: 'full' });
+  await page.goto(`${station.url}/#sign-in=${manager.secret}&to=settings`);
+  await ready(page, 'settings');
+  const kept = page.getByTestId('retention');
+  await expect(kept).toContainText('Only the owner can change this.');
+  await expect(kept.getByRole('combobox')).toHaveCount(5);
+  for (const list of await kept.getByRole('combobox').all()) await expect(list).toBeDisabled();
+  // What else a manager may do still works.
+  await expect(page.getByRole('switch', { name: 'Advanced RF controls' })).toBeEnabled();
+  expect(await station.call('GET', '/v1/admin/retention')).toEqual(limits);
+
+  await page.goto('about:blank');
+  await page.goto(station.link('settings'));
+  await ready(page, 'settings');
+  await expect(kept).not.toContainText('Only the owner can change this.');
+  await kept.getByLabel('Event log').selectOption({ label: '1 year' });
+  await expect.poll(async () => (await station.call('GET', '/v1/admin/retention')).events_seconds).toBe(365 * 86400);
+});
