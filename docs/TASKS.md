@@ -83,6 +83,7 @@ image:rx         (builds only the test of aetherrf-rx)
 | `task demo`, `task demo:down` | Try the app, with its web page, on simulated data |
 | `task check` | Everything that must pass before a change is done |
 | `task ui:test` | The browser tests. Also run them after a change to the page or the API |
+| `task ui:basemap` | Make the [map](MAP.md) of the page anew, from the internet. Only after a change to `tools/basemap` |
 | `task code:test -- -run TestG ./tests/scenario` | Pass options through to `go test` |
 | `task docs:bands` | Update [the band table](BANDS.md) and [the list of signals](SIGNALS.md) after a change to `internal/bands` or `internal/finder` |
 | `task docs:samples` | Run the samples in [the documents](workflows/DEVELOP.md#documents-and-samples) |

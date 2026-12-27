@@ -30,8 +30,9 @@ export function blockedSound() {
 
 const show = () => { location.hash = '#/live'; };
 
-export function goLive(recipe, text = 'Go live', tone = 'primary') {
-  return button(text, () => { start({ profile_id: recipe.id }); show(); }, { tone, mark: 'live', disabled: Boolean(blockedLive(recipe)), title: blockedLive(recipe) || undefined });
+// With stay, the screen that has the button shows the session itself.
+export function goLive(recipe, text = 'Go live', tone = 'primary', { stay = false } = {}) {
+  return button(text, () => { start({ profile_id: recipe.id }); if (!stay) show(); }, { tone, mark: 'live', disabled: Boolean(blockedLive(recipe)), title: blockedLive(recipe) || undefined });
 }
 
 // Without a recipe for listening, the first click adds one, if this login may.

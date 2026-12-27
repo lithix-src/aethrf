@@ -1,0 +1,28 @@
+/* The map, its markers and what lies on top of it. */
+.worldmap { position: relative; height: min(64vh, 640px); min-height: 380px; border-radius: 8px; overflow: hidden; background: #0a151c; cursor: grab; touch-action: none; user-select: none; }
+.worldmap:active { cursor: grabbing; }
+.worldmap canvas, .worldmap .marks { position: absolute; inset: 0; width: 100%; height: 100%; }
+.marks g { cursor: pointer; outline: none; --tone: #5eead4; }
+.marks g[data-kind="ships"] { --tone: #ffd9a0; }
+.marks path { fill: var(--tone); stroke: #061014; stroke-width: 1.2; paint-order: stroke; stroke-linejoin: round; }
+/* An outline is an older position. The sender has moved since. */
+.marks g[data-age="old"] path { fill: #0a151c; fill-opacity: .55; stroke: var(--tone); stroke-width: 1.4; }
+.marks text { font: 600 11.5px Mono, monospace; fill: var(--ink); stroke: #061014; stroke-width: 3; paint-order: stroke; stroke-linejoin: round; }
+.marks g[data-age="old"] text { fill: var(--soft); }
+.marks text[hidden] { display: none; }
+.marks .touch { fill: transparent; }
+.marks .ring { fill: none; stroke: none; }
+.marks g[aria-pressed="true"] .ring { stroke: var(--lime); stroke-width: 1.6; }
+.marks g:focus-visible .ring { stroke: var(--lime); stroke-width: 2.5; }
+.map-buttons { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; cursor: default; }
+.map-buttons .button { margin: 0; min-height: 32px; }
+.map-scale { position: absolute; left: 12px; top: 12px; color: var(--soft); font-size: 11px; text-shadow: 0 0 3px #000; pointer-events: none; }
+.map-scale::after { content: ""; display: block; width: var(--wide); height: 5px; margin-top: 3px; border: 1px solid var(--soft); border-top: 0; }
+.map-frame { position: relative; }
+.map-empty { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); width: min(460px, calc(100% - 32px)); padding: 14px 16px; border: 1px solid var(--line-2); border-radius: 8px; background: rgb(16 23 28 / 94%); }
+.map-empty:empty { display: none; }
+.map-empty p { color: var(--soft); }
+.map-key { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--soft); font-size: 12.5px; }
+.map-key span { display: inline-flex; align-items: center; gap: 6px; }
+.map-key svg { width: 18px; height: 18px; overflow: visible; }
+@media (max-width: 600px) { .worldmap { height: 56vh; min-height: 320px; } }

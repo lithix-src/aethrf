@@ -1,6 +1,6 @@
 # Handoff
 
-Where the project stands after work package 9, for whoever starts the next one. Back to the
+Where the project stands after work package 10, for whoever starts the next one. Back to the
 [README](README.md).
 
 ## Done
@@ -26,6 +26,8 @@ Where the project stands after work package 9, for whoever starts the next one. 
 - [Work package 9](docs/plans/WP9.md): reading [aircraft](docs/DECODERS.md), [ships](docs/SHIPS.md)
   and [sensors and remotes](docs/SENSORS.md), once, live or on a schedule, and registering a
   remote of the owner.
+- [Work package 10](docs/plans/WP10.md): a [map](docs/MAP.md) of aircraft and ships that needs no
+  internet, and `GET /v1/positions`.
 
 ## Verified
 
@@ -46,6 +48,13 @@ reported: not the station heard, how it sounded, whether samples were lost, or w
 was recorded.
 
 ### Without a radio
+
+#### Work package 10, the map
+
+On Linux x86-64, 2026-12-27, each command by itself and the scenarios in four parts: `golangci-lint run`
+(0 issues), all packages and all 175 scenario tests with the race detector, the document samples and
+`tests/arch` without it, and the page tests (54 passed). The traffic was made up. `tools/basemap` gave
+the committed files again. A query over 160,000 made-up sightings in 7 days took half a second.
 
 #### Work package 9, sensors and remotes
 
@@ -115,21 +124,7 @@ task runs was run by itself, and the Go tests in parts.
 ```
 $ task check
 golangci-lint run    0 issues
-go test -race -count=1 ./...
-ok  internal/bands              1.216s
-ok  internal/changes            1.024s
-ok  internal/config             1.035s
-ok  internal/coverage           1.076s
-ok  internal/demod              53.059s
-ok  internal/live               1.025s
-ok  internal/receiver/hackrf    22.709s
-ok  internal/signals            2.258s
-ok  internal/spectrum           1.019s
-ok  tests/arch                  3.736s
-ok  tests/contract              9.697s
-ok  tests/docs                  13.442s
-PASS  tests/scenario            all 126 tests, in two halves
-deploy/aetherrf.example.yaml is valid: station roof-station, mode hackrf, 4 duties
+go test -race -count=1 ./...    all packages ok, all 126 scenario tests
 
 $ task ui:test
 28 passed (51.5s)
@@ -256,6 +251,7 @@ observation while the schedule adds its own.
 
 - **Reading aircraft, ships, sensors and remotes with a radio.** No real message has been received
   by a HackRF here. The gains of the recipes are a guess, and so is whether WSL keeps up without losing samples.
+- **The map with real traffic**, and on browsers other than Chromium or by touch on a real phone.
 - **The finder with a radio.** How long a real check takes, what it finds with an ANT500, and
   whether 20 sweeps are enough. How easy each kind is to receive is a judgement.
 - **An agent doing real work over MCP**, whether models understand the tools well, and Soma or
@@ -298,9 +294,16 @@ observation while the schedule adds its own.
 10. Find “Sensors at home, 433 MHz” and press **Read sensors and remotes live**. Then register a remote
     of your own under **Settings**, **My remotes**.
 
+11. Open **Map** and press **Read aircraft live**. Expect aircraft at places that fit where you are.
+
 Keep the amplifier and the bias-tee off unless you know what is on the antenna port.
 
 ## Open edge cases
+
+New in work package 10:
+
+- The map shows the last position in a period and no path. It does not know where the station is.
+- An aircraft that changes its address is there twice, until the older one leaves the period.
 
 New in work package 9:
 

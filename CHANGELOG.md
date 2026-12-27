@@ -14,6 +14,10 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
 - **Read ships**, boats and buoys in the same ways, from their AIS messages
   (`GET /v1/observations/{id}/ships`): name, kind, where, how fast and where to. Also not yet tested
   with a radio. See [Read ship messages](docs/SHIPS.md).
+- **Map**: where the aircraft and ships were, live or from the records of up to 7 days, with the age of
+  each position. The map is part of the station and needs no internet. Programs get the same from
+  `GET /v1/positions`. Tested with made-up traffic, and not yet with a radio. See
+  [the map](docs/MAP.md).
 - **Read sensors and remotes** on six frequencies from 315 to 915 MHz: what thermometers, weather
   stations, tires, doors, alarm systems and meters say, and that a car key, garage remote or doorbell
   was pressed (`GET /v1/observations/{id}/devices`). The code of a remote is never kept or shown. Also

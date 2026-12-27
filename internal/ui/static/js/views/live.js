@@ -94,6 +94,7 @@ export async function render({ again }) {
   let explained = false; // The list is drawn anew every second, and must not fold up what someone reads.
   const said = region({}, () => [reading(), live.read], () => reading() && h('div', { onclick: (event) => { if (event.target.matches('summary')) explained = !explained; } },
     card({}, h('header', {}, h('h2', {}, kinds[reading()].live), live.read && badge(live.read.list.length ? 'good' : '', plural(live.read.messages, 'message'))),
+      live.read?.list.some((one) => one.latitude !== undefined) && h('div', {}, link('#/map', 'Show on the map', '', 'map')),
       live.read?.list.length ? messages(live.read.kind, live.read.list, { open: explained }) : h('p', { class: 'soft' }, kinds[reading()].hint))));
 
   const selected = region({ class: 'card' }, () => [picked?.hz, live.status?.frequency_hz, hearing(), canListen(), blockedLive(), state.profiles.length], () => {

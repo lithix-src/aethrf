@@ -31,6 +31,17 @@ tasks:
     deps: [install]
     cmd: { task: playwright, vars: { ARGS: "--config shots.config.js" } }
 
+  basemap:
+    desc: Make the page's map anew from Natural Earth. Needs the internet, and only after a change to tools/basemap
+    vars:
+      FROM: https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson
+      RAW: '{{.HOME | default .USERPROFILE}}/.cache/aetherrf/natural-earth-5.1.2'
+    cmds:
+      - mkdir -p "{{.RAW}}"
+      - for: [ne_10m_land, ne_10m_minor_islands, ne_10m_lakes, ne_10m_admin_0_boundary_lines_land, ne_10m_admin_1_states_provinces_lines, ne_10m_populated_places_simple, ne_10m_ports, ne_10m_airports, ne_50m_land, ne_50m_lakes]
+        cmd: test -s "{{.RAW}}/{{.ITEM}}.geojson" || curl -fsSL --create-dirs -o "{{.RAW}}/{{.ITEM}}.geojson" "{{.FROM}}/{{.ITEM}}.geojson"
+      - go run ./tools/basemap "{{.RAW}}" internal/ui/static/map
+
   playwright:
     internal: true
     dir: tests/ui

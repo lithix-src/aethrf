@@ -78,6 +78,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/profiles":                       {"GET": {authority.Read, anyone(s.profiles)}},
 		"/v1/profiles/{profile_id}/estimate": {"GET": {authority.Read, anyone(s.estimate)}},
 		"/v1/spectra":                        {"GET": {authority.Read, anyone(s.spectra)}},
+		"/v1/positions":                      {"GET": {authority.Read, anyone(s.positions)}},
 		"/v1/finder":                         {"GET": {authority.Read, anyone(s.finder)}},
 		"/v1/admin/antenna":                  {"PUT": {authority.ManageStation, o.putAntenna}},
 		"/v1/admin/receiver":                 {"PUT": {authority.ManageStation, o.putReceiver}},

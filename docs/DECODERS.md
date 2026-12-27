@@ -37,6 +37,7 @@ above them.
 3. Open the record. It stays, and **Records** finds it again under Contents, “Aircraft that
    were read”.
 
+To see them on a map, open **Map**, or press **Show on the map** in the record: [the map](MAP.md).
 To collect data over time, choose how often under **Read the messages regularly**.
 
 | You see | It means |
