@@ -8,8 +8,8 @@ Some signals carry messages for everyone, and the station can say what is in the
 | Aircraft, 1090 MHz (ADS-B) | Built. Tested with made-up signals, **not yet with a radio** |
 | Small aircraft, 978 MHz (UAT) | Not built. The [finder](FINDER.md) shows the signal |
 | [Ships](SHIPS.md), boats and buoys, 161.975 and 162.025 MHz (AIS) | Built. Tested with made-up signals, **not yet with a radio** |
-| Wireless sensors, such as weather stations | Planned next: every kind that can be decoded, also tire pressure, door, alarm and meter sensors. Some have fixed IDs that can show when someone's car or home is active |
-| Car keys and garage remotes | Planned with the sensors: that one was received, its kind, the button where it can be read, and whether its code is fixed or changes. The code itself [only for remotes registered as your own](#car-keys-and-remotes) |
+| [Wireless sensors](SENSORS.md): weather, tires, doors, alarm systems, meters, on six frequencies from 315 to 915 MHz | Built. Tested with recordings of real devices, **not yet with a radio** |
+| [Car keys, garage remotes](SENSORS.md#three-groups) and doorbells, on the same frequencies | Built, in the same way. That one was pressed, and never its code, except for [remotes registered as your own](SENSORS.md#register-a-remote-of-your-own) |
 
 Phones, pagers, two-way radio and every other private message are never read.
 
@@ -21,10 +21,10 @@ The parts around them are always the same, on the page, in the API and for agent
 | Question | On the page | In the API |
 | --- | --- | --- |
 | What is it? | The badge, such as **Ships**, in every list and record | `decoded.kind` |
-| Which ones? | One row for each sender | `/v1/observations/{id}/aircraft` or `/ships` |
+| Which ones? | One row for each sender | `/v1/observations/{id}/aircraft`, `/ships` or `/devices` |
 | What does each value mean? | **What the values mean, and how sure they are**, under each table | The field's description in the [contract](../api/schemas/decoded.yaml) |
-| When was it received? | “Received between …”, and the last time for each sender and position | `first_heard_at`, `last_heard_at`, `position_at` |
-| How sure is it? | Only whole messages count, and only senders with two or more are listed | `messages`, `decoded.heard_once` |
+| When was it received? | “Received between …”, and the last time for each sender and position | `first_heard_at`, `last_heard_at`, and `position_at` where there is one |
+| How sure is it? | Only whole messages count, and only senders with two or more are listed. For sensors and remotes [it depends on the group](SENSORS.md#three-groups) | `messages`, `decoded.heard_once` |
 | What was not said? | “Not received” | The field is absent |
 
 In **Records**, choose one kind under Contents to see only its records, with the newest reading
@@ -76,20 +76,6 @@ It does not mean that nothing flies there. In this order:
 
 A record keeps the last value of each kind for every aircraft, and not its path. It is kept as
 long as [observations](CONFIGURATION.md#retention) are, which is longer than their spectrum.
-
-## Car keys and remotes
-
-Planned, not built. The fixed code of a remote opens the door that it belongs to, every time. So:
-
-- **Any remote:** that one was received and when, its kind, the button where it can be read, how
-  strong it was, and whether its code is fixed or changes. The code itself is never shown, stored,
-  logged or handed out, and neither is anything it could be rebuilt from.
-- **Your own remote:** its fixed code can be shown after an owner registered it. You press it
-  several times within a short time, the page shows what it heard, and you confirm that it is
-  yours. Nothing has to be typed in, nothing is registered by itself, and neither agents nor other
-  logins can do it.
-
-The station cannot transmit, so it cannot open anything, also not with a registered code.
 
 ## Allow it
 

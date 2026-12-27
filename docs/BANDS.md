@@ -22,7 +22,7 @@ likely one, from the frequency alone. It is not proof of what was received.
 | Amateur radio | `amateur` | When it is there and how strongly, and nothing of its content | Conversations between people, and not a broadcast to the public. The station never plays them. |
 | Two-way radio | `two_way_radio` | When it is there and how strongly, and nothing of its content | Private calls between people. The station never plays them. |
 | Mobile phone network | `mobile_phone` | When it is there and how strongly, and nothing of its content | Private and encrypted. The station never plays or reads it. |
-| Wireless sensor or remote | `wireless_sensor` | Strength only. Reading its messages is planned | Data, with no sound in it. |
+| Wireless sensor or remote | `wireless_sensor` | Its messages: who, where and how fast. See [Read messages](DECODERS.md) | Data, with no sound in it. |
 | Wi-Fi or Bluetooth | `wifi_bluetooth` | When it is there and how strongly, and nothing of its content | Private data, mostly encrypted. The station never plays or reads it. |
 | Satellite | `satellite` | When it is there and how strongly, and nothing of its content | Data, or private and encrypted. The station has nothing to play from it. |
 | Satellite navigation | `satellite_navigation` | When it is there and how strongly, and nothing of its content | Data, with no sound in it. |
@@ -188,7 +188,7 @@ The first two lines need no knowledge of radio. The third is for those who want 
 ### Wireless sensor or remote
 
 - **Looks like:** Short dashes in the waterfall. Many scans show nothing, because a sensor sends for a fraction of a second and then waits.
-- **What to do:** Go live, then press a remote or wait a minute for a thermometer. Reading the values is planned.
+- **What to do:** Open Find, choose an entry for sensors, car keys or garage doors, and read the messages. Then press a remote, or wait a minute for a thermometer.
 - **Technical:** On-off or frequency-shift keying, often 1 to 20 kbit/s. Some 915 MHz devices use LoRa or hop between channels.
 
 ### Wi-Fi or Bluetooth

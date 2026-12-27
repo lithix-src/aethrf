@@ -21,6 +21,7 @@ programs. Back to the [README](../README.md). The full list is in
 | Listen | Plays the strongest station that was received. If none is known, it looks for one first | FM radio and NOAA weather radio |
 | Read aircraft | Lists which aircraft are near, and what they say: [Read messages](DECODERS.md) | Aircraft positions on 1090 MHz |
 | Read ships | Lists which ships are near, and what they say: [Read ship messages](SHIPS.md) | Ship positions (AIS) |
+| Read sensors and remotes | Lists what is near, what the sensors measure, and which remotes were pressed: [Read sensors and remotes](SENSORS.md) | Sensors, car keys, garage doors, meters |
 | Go live | Shows the band until you stop | Signals that come and go: aircraft, sensors, ships |
 | Scan once | One measurement of a few seconds, which is kept | Signals that are always there |
 | Watch it regularly | Makes a standing duty | Learning what is usual, so that [changes](UI.md#what-changed-and-what-it-means) are found |
@@ -67,8 +68,8 @@ Save a recipe with the range you want: **Tune** in RF engineer mode, or
 
 ## What it does not do
 
-- **Read every message.** Aircraft on 1090 MHz and ships can be [read](DECODERS.md). Sensors, remotes
-  and aircraft on 978 MHz show as a spectrum. There is no decoder for them yet, and each entry says so.
+- **Read every message.** Aircraft on 1090 MHz, ships, sensors and remotes can be [read](DECODERS.md). Other
+  signals, such as aircraft on 978 MHz, show as a spectrum, and each entry says so.
 - **Play anything but public broadcasts.** Phones, pagers and two-way radio are named, and
   their strength is shown. Their content is never played or decoded.
 - **Know every country.** The table is for the United States. It is one table in

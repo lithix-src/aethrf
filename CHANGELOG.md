@@ -14,21 +14,32 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
 - **Read ships**, boats and buoys in the same ways, from their AIS messages
   (`GET /v1/observations/{id}/ships`): name, kind, where, how fast and where to. Also not yet tested
   with a radio. See [Read ship messages](docs/SHIPS.md).
+- **Read sensors and remotes** on six frequencies from 315 to 915 MHz: what thermometers, weather
+  stations, tires, doors, alarm systems and meters say, and that a car key, garage remote or doorbell
+  was pressed (`GET /v1/observations/{id}/devices`). The code of a remote is never kept or shown. Also
+  not yet tested with a radio. See [Read sensors and remotes](docs/SENSORS.md).
+- **My remotes**, under Settings: an owner registers a remote of their own by pressing it three
+  times. Records then call it by name, and its fixed code can be shown there. No other login and no
+  agent can do this.
+- Three more kinds in the finder: garage doors on 390 MHz, and alarm sensors on 319.5 and 345 MHz.
 - Everything that was read is shown in the same way: a badge with its kind, what each value means,
   when it was received and how sure it is.
-- The profile classes `aviation_adsb` and `maritime_ais`, and the recipes `find-aircraft-messages`
-  and `find-ship-messages`, which need no configuration.
-- Records can be filtered by what was read in them: `holds=aircraft` or `holds=ships`. The page then
-  shows the newest reading above the list.
+- The profile classes `aviation_adsb`, `maritime_ais` and `ism_sensors`, and the recipes
+  `find-aircraft-messages`, `find-ship-messages` and `find-devices-…`, which need no configuration.
+- Records can be filtered by what was read in them: `holds=aircraft`, `holds=ships` or `holds=devices`.
+  The page then shows the newest reading above the list.
 
 ### Upgrading
 
 - The journal gets a new format at the first start, and older versions cannot open it any more.
   Run `task station:backup` first.
-- Lists of allowed values grew: `aircraft` and `ships` in `holds`, `data_only` in `playback.reason`, `decoded`
-  in a signal's `basis`, and `messages` in the `output` of a type. A program that expects only
+- The image has `rtl_433` in it. A station outside of the image needs the package `rtl-433` to read
+  sensors and remotes.
+- A backup contains the codes of the remotes that are registered. Keep it like a key.
+- Lists of allowed values grew: `aircraft`, `ships` and `devices` in `holds`, `data_only` in
+  `playback.reason`, `decoded` in a signal's `basis`, and `messages` in the `output` of a type. A program that expects only
   the old ones needs a change.
-- A login that may use `finder` may also read aircraft and ships.
+- A login that may use `finder` may also read aircraft, ships, sensors and remotes.
 
 ## [0.1.0-beta.2]
 

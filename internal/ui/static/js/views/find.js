@@ -1,11 +1,11 @@
 // Finds a kind of signal by name, frequency or group, says what to expect, and opens the
 // view that suits it. Only the buttons on a kind, and the reception check, use the receiver.
 import { h, region, swap } from '../lib/dom.js';
-import { guideTo, reading, reads, soundOf } from '../lib/bands.js';
+import { guideTo, readers, reading, reads, soundOf } from '../lib/bands.js';
 import { extent, hertz, span as time } from '../lib/format.js';
 import { get } from '../lib/api.js';
 import { speaker } from '../lib/sound.js';
-import { activeDuties, can, state } from '../lib/store.js';
+import { activeDuties, can, isOwner, state } from '../lib/store.js';
 import { alarm, badge, card, facts, link, note, page, select } from '../parts/fields.js';
 import { antennaCard, blockedScan, checkCard, eases, ranks, receptionFacts, row, scanning, span, strongestOf } from '../parts/found.js';
 import { blockedListening, blockedLive, goLive, listenButton, listenNote, listenTo, trouble } from '../parts/golive.js';
@@ -87,8 +87,8 @@ function one(entry, found, again) {
     if (silent) live.update();
     else await listenTo(strongestOf(e));
   }, { tone: 'primary', mark: 'sound', before: () => { silent = false; speaker.on(); } });
-  const read = decoder && scanning(decoder, `Read ${reads(decoder)} for ${time(reading(decoder).seconds * 1000)}`, look, { tone: 'primary' });
-  const readLive = decoder && region({ class: 'stack' }, () => blockedLive(decoder), () => [h('div', {}, goLive(decoder, `Read ${reads(decoder)} live`, '')), blockedLive(decoder) && h('p', { class: 'soft small' }, blockedLive(decoder))]);
+  const read = decoder && scanning(decoder, `Read ${readers(decoder)} for ${time(reading(decoder).seconds * 1000)}`, look, { tone: 'primary' });
+  const readLive = decoder && region({ class: 'stack' }, () => blockedLive(decoder), () => [h('div', {}, goLive(decoder, `Read ${readers(decoder)} live`, '')), blockedLive(decoder) && h('p', { class: 'soft small' }, blockedLive(decoder))]);
   const reception = region({ class: 'stack', 'data-testid': 'reception' }, () => e.reception, () => receptionFacts(e));
   const live = region({ class: 'stack' }, () => [strongestOf(e), silent, blockedLive(recipe), blockedListening(), trouble(), state.profiles.length], () => [
     strongestOf(e) > 0 && [h('div', { class: 'actions' }, listenButton(strongestOf(e))), listenNote()],
@@ -109,10 +109,12 @@ function one(entry, found, again) {
         e.view === 'messages' && !decoder && note('Reading these messages is not available yet', 'You can see when something is sent, and how strongly.', '', 'info'),
         read && card({}, h('h2', {}, 'Read the messages'), h('p', { class: 'soft' }, `${kinds[reads(decoder)].shows} These buttons use the receiver. Live runs until you stop it.`),
           h('div', { class: 'actions starts' }, read, readLive)),
+        decoder?.ism_sensors && isOwner() && card({ 'data-testid': 'own-remote' }, h('h2', {}, 'Is one of them yours?'), h('p', { class: 'soft' }, 'Press your own remote a few times, and give it a name. From then on the station recognizes it. The codes of all others stay hidden.'),
+          h('div', {}, link(`#/settings/remotes?hz=${decoder.ism_sensors.frequency_hz}`, 'Register my remote', '', 'plus'))),
         card({}, h('h2', {}, decoder ? 'Look at the signal' : 'Look for it now'), h('p', { class: 'soft' }, 'These buttons use the receiver. Go live runs until you stop it, and is best for signals that come and go. One scan takes a few seconds.'),
           h('div', { class: 'actions starts' }, live, scan)),
         can('manage') && !blockedScan(recipe) && card({}, h('h2', {}, 'Watch it regularly'), h('p', { class: 'soft' }, 'The station then scans it by itself, and tells you what changes.'), regular(recipe)),
-        can('manage') && decoder && !blockedScan(decoder) && card({}, h('h2', {}, 'Read the messages regularly'), h('p', { class: 'soft' }, `The station then notes by itself which ${reads(decoder)} are near.`), regular(decoder))),
+        can('manage') && decoder && !blockedScan(decoder) && card({}, h('h2', {}, 'Read the messages regularly'), h('p', { class: 'soft' }, `The station then notes by itself which ${readers(decoder)} are near.`), regular(decoder))),
       h('div', { class: 'stack' }, card({}, h('h2', {}, 'Received here'), reception),
         card({}, h('h2', {}, 'With your antenna'), facts([[found.antenna.name, fits[e.antenna], e.antenna === 'fits' ? 'good' : 'warn'], ['How easy', eases[e.ease]]])),
         card({}, h('details', {}, h('summary', {}, 'Hardware Truth'), facts([['Scans', extent(recipe)], ['Bin width', hertz(recipe.spectrum_sweep.bin_width_hz)], ['Sweeps in one scan', recipe.spectrum_sweep.sweeps],

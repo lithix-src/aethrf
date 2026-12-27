@@ -84,7 +84,7 @@ var Kinds = []Kind{
 	{Amateur, "Amateur radio", LevelsOnly, guides[Amateur]},
 	{TwoWayRadio, "Two-way radio", LevelsOnly, guides[TwoWayRadio]},
 	{MobilePhone, "Mobile phone network", LevelsOnly, guides[MobilePhone]},
-	{WirelessSensor, "Wireless sensor or remote", DecoderPlanned, guides[WirelessSensor]},
+	{WirelessSensor, "Wireless sensor or remote", Messages, guides[WirelessSensor]},
 	{WiFiBluetooth, "Wi-Fi or Bluetooth", LevelsOnly, guides[WiFiBluetooth]},
 	{Satellite, "Satellite", LevelsOnly, guides[Satellite]},
 	{SatelliteNavigation, "Satellite navigation", LevelsOnly, guides[SatelliteNavigation]},

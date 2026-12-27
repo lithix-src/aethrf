@@ -103,7 +103,7 @@ An observation of several sweeps stores the mean power of each bin.
 
 ### What a record is
 
-`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, `aircraft`, `ships`.
+`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, `aircraft`, `ships`, `devices`.
 `playback` says whether there is sound, and if not, why: `power_only`, `data_only`, `nothing_recorded` or
 `audio_expired`. Its `listen_to` names public broadcasts that the record shows. Listening to
 one is a new request. Reading a record never uses the receiver.
@@ -120,10 +120,10 @@ length, so leave it out of a baseline.
 ### Messages
 
 An `aviation_adsb` profile reads what aircraft broadcast on 1090 MHz, and a `maritime_ais` one what
-ships broadcast on 161.975 and 162.025 MHz, and nothing else: they have no frequency, and `tune` is
-`400`. Their observations have `decoded`, also when nothing was read. Its `kind` is also the last
-part of the path that lists the senders, last heard first: `GET /v1/observations/{id}/aircraft` or
-`/ships`. The other path is `404`.
+ships broadcast on 161.975 and 162.025 MHz, and nothing else. An `ism_sensors` one reads sensors and
+remotes around its `frequency_hz`, one of six. `tune` is `400` for all of them. Their observations have `decoded`, also when nothing was read. Its `kind` is also the last
+part of the path that lists the senders, last heard first: `GET /v1/observations/{id}/aircraft`,
+`/ships` or `/devices`. The other paths are `404`.
 
 - Every value is the last one that the sender sent. A value that was not received is absent,
   never zero and never estimated. The station cannot check whether it is true.
@@ -132,7 +132,22 @@ part of the path that lists the senders, last heard first: `GET /v1/observations
 - `address_kind: other` is an address that the sender chose. It may change.
 - `kind: emergency_device` is a beacon, or a test of one. It does not say that someone is in danger.
 - Messages from ships to one receiver, and free text, are never read.
+- `devices` have a `group`: `sensor`, `remote` or `other`, and `decoded.groups` counts them. A remote
+  is listed after one press, and a sensor after one message if it is `checked`.
+- The code of a remote is never in an answer, an event or the log. `withheld` says that one was left out, and why.
 - What was read is kept as long as its observation, longer than the spectrum.
+
+### Remotes of the owner
+
+An owner can register a remote of their own. Records then have its `registered_id` and `name`, and
+`GET /v1/admin/devices/{id}/code` has its fixed code. No scope allows any of this to anyone else.
+
+- `POST /v1/admin/devices/discovery` listens for up to 2 minutes, as a live job in the usual queue.
+  It is `found` when one remote was pressed 3 times within 20 s, and `several` if another one was
+  heard twice meanwhile. Then nothing can be registered.
+- `POST /v1/admin/devices` with its `id` and a name registers the candidate. Without a search there
+  is no way to register anything. The candidate has no code in it, and is forgotten after 5 minutes.
+- A code that changes with every press is not kept: `409 invalid_state`.
 
 ## Diffs
 
@@ -247,6 +262,7 @@ a cursor point at a different event.
 | `receiver.recovered` | First success after a fault | `hardware_serial` |
 | `receiver.expected_changed` | A HackRF was accepted as the station's own | `expected_serial`, `previous_serial` if there was one |
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
+| `device.registered`, `device.removed` | An owner registered or removed a remote | `device_id`, and `name` when registered |
 | `antenna.changed` | Someone named the antenna | `name`, `from_hz`, `to_hz` |
 | `retention.pruned` | Retention removed records | counts per kind |
 
@@ -257,7 +273,7 @@ An event about a commissioned job, a grant or a client carries `client_id`, `gra
 the evidence and station events without these fields, and do not get its `job.*`,
 `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
-`duty.*`, `recipe.*`, `ui.changed`, `retention.changed`, `hardware_defaults.changed`, `receiver.expected_changed`, `antenna.changed`,
+`duty.*`, `recipe.*`, `ui.changed`, `retention.changed`, `hardware_defaults.changed`, `receiver.expected_changed`, `antenna.changed`, `device.*`,
 `station.held` and `station.released` carry the `client_id`
 of whoever caused them over the API, or `owner` for the local socket. A `duty.*` event
 without one came from the config file. A client with `audit` sees every event in full.
@@ -313,7 +329,7 @@ running job silently.
 A job with `live: true` runs until someone ends it. Everything else about jobs applies.
 
 - `GET /v1/jobs/{id}/live` sends one JSON object per line: `status` first and then every
-  second, `spectrum`, `audio`, `aircraft` or `ships`, and one `end`. Ignore types you do not know. It starts nothing.
+  second, `spectrum`, `audio`, `aircraft`, `ships` or `devices`, and one `end`. Ignore types you do not know. It starts nothing.
 - A watcher who is too slow loses messages. `skipped` counts them. Nobody else is slowed.
 - `POST /v1/jobs/{id}/finish` ends it and keeps what was measured. `cancel`, a revocation and
   the emergency stop keep nothing. Finishing one that still waits cancels it.

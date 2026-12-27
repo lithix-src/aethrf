@@ -120,6 +120,7 @@ function take(message) {
       break;
     case 'aircraft':
     case 'ships':
+    case 'devices':
       set({ read: { kind: message.type, messages: message.messages, list: message[message.type] } });
       break;
     case 'end':

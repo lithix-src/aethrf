@@ -170,3 +170,9 @@ td .player .setting p, td .player .setting strong { display: none; }
 .starts > .stack > p { flex-basis: 100%; }
 @media (max-width: 1000px) { .side-first > :last-child { order: -1; } }
 @media (max-width: 600px) { .finds > li { flex-direction: column; align-items: stretch; gap: 6px; } .finds > li > .aside { justify-items: start; } }
+
+/* The presses that were heard while someone registers a remote. */
+.presses { display: flex; gap: 12px; }
+.presses span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); color: var(--soft); }
+.presses span.on { border-color: var(--lime); background: var(--lime-ground); color: var(--lime); }
+.group + .group { margin-top: 18px; }

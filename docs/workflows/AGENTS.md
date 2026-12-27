@@ -193,7 +193,7 @@ tool aetherrf_find_signals '{"entry_id":"aircraft-positions"}' | jq '.entries[0]
 ```
 
 If an entry has a `decoder_profile_id`, a scan with it reads the messages: not only that something
-is there, but which aircraft. [Read messages](../DECODERS.md#as-an-agent) shows it to the end, and [Read ship messages](../SHIPS.md#as-an-agent) the same for ships.
+is there, but which aircraft. [Read messages](../DECODERS.md#as-an-agent) shows it to the end, and [Read ship messages](../SHIPS.md#as-an-agent) the same for ships, and [Read sensors and remotes](../SENSORS.md#as-an-agent) for those.
 
 And for “what is on the air here?”. The first call lists what was received in the last hour. If
 nobody has checked lately, `next_actions` offers a check, which looks once at everything:

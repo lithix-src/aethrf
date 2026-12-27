@@ -78,7 +78,7 @@ var guides = map[Type]Guide{
 	WirelessSensor: {
 		"Data, with no sound in it.",
 		"Short dashes in the waterfall. Many scans show nothing, because a sensor sends for a fraction of a second and then waits.",
-		"Go live, then press a remote or wait a minute for a thermometer. Reading the values is planned.",
+		"Open Find, choose an entry for sensors, car keys or garage doors, and read the messages. Then press a remote, or wait a minute for a thermometer.",
 		"On-off or frequency-shift keying, often 1 to 20 kbit/s. Some 915 MHz devices use LoRa or hop between channels.",
 	},
 	WiFiBluetooth: {

@@ -36,6 +36,7 @@ var documents = []string{
 	"docs/CLIENTS.md",
 	"docs/DECODERS.md",
 	"docs/SHIPS.md",
+	"docs/SENSORS.md",
 	"docs/FINDER.md",
 	"docs/workflows/AGENTS.md",
 	"docs/workflows/OPERATE.md",
@@ -144,6 +145,7 @@ func startStation(t *testing.T) []string {
 		"AETHERRF=http://" + addr,
 		"BROKER_SECRET=" + enroll(t, owner, `{"name":"my-agents","kind":"broker","level":"full"}`),
 		"MANAGER_SECRET=" + enroll(t, owner, `{"name":"helper","kind":"standalone","level":"manage"}`),
+		"OWNER_SECRET=" + enroll(t, owner, `{"name":"me","kind":"owner"}`),
 		"TOKEN=" + enroll(t, owner, `{"name":"program","kind":"standalone","scopes":["observe","submit","cancel","live"],"profiles":["fm_baseline","listen","finder"]}`),
 	}
 }

@@ -40,16 +40,18 @@ export const patterns = { steady: 'Signals here are on the air all the time.', b
 
 // reads says which kind of message a recipe reads, by the name that the API uses for it, and
 // reading returns its settings.
-export const reads = (profile) => (profile?.aviation_adsb ? 'aircraft' : profile?.maritime_ais ? 'ships' : '');
-export const reading = (profile) => profile?.aviation_adsb || profile?.maritime_ais;
+export const reads = (profile) => (profile?.aviation_adsb ? 'aircraft' : profile?.maritime_ais ? 'ships' : profile?.ism_sensors ? 'devices' : '');
+export const reading = (profile) => profile?.aviation_adsb || profile?.maritime_ais || profile?.ism_sensors;
+// readers says who sends these messages, in words.
+export const readers = (profile) => ({ devices: 'sensors and remotes' }[reads(profile)] || reads(profile));
 
 // known leaves out the classes that this page cannot show.
 export const known = (profile) => Boolean(profile.spectrum_sweep || profile.broadcast_audio || reads(profile));
 
 export function describe(profile) {
   const { spectrum_sweep: sweep, broadcast_audio: audio } = profile;
-  const said = { aircraft: 'who they are, where, how high and how fast', ships: 'who they are, where, how fast and where to' }[reads(profile)];
-  if (said) return `Reads what ${reads(profile)} say about themselves on ${extent(profile)}, for ${span(reading(profile).seconds * 1000)}: ${said}.`;
+  const said = { aircraft: 'who they are, where, how high and how fast', ships: 'who they are, where, how fast and where to', devices: 'what the sensors measure, and which remotes were pressed, without their codes' }[reads(profile)];
+  if (said) return `Reads what ${readers(profile)} say about themselves on ${extent(profile)}, for ${span(reading(profile).seconds * 1000)}: ${said}.`;
   if (audio) return `Listens to one public broadcast, now set to ${extent(profile)}, and keeps up to ${plural(audio.seconds, 'second')} of sound.`;
   if (!sweep) return 'A kind of measurement this page cannot describe.';
   const [most] = bandsIn(sweep.start_hz, sweep.stop_hz);
@@ -60,6 +62,6 @@ export function describe(profile) {
 export const later = {
   narrowband_iq: ['Raw signal snapshot', 'Short recordings for detailed offline inspection.'],
   maritime_ais: ['Ship tracking', 'Reads ship positions from AIS radio messages, such as ferries on Puget Sound.'],
-  ism_sensors: ['Sensor readings', 'Reads values from nearby wireless weather stations and sensors.'],
+  ism_sensors: ['Sensors and remotes', 'Reads nearby wireless sensors, and which remotes were pressed.'],
   aviation_adsb: ['Aircraft tracking', 'Reads aircraft positions at 1090 MHz.'],
 };

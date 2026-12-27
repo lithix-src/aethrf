@@ -4,6 +4,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"iter"
 	"math"
 	"math/rand/v2"
 	"os"
@@ -191,15 +192,16 @@ func (f fake) listen() int {
 func traffic(use string, stop <-chan os.Signal) int {
 	random := rand.New(rand.NewPCG(1, 2))
 	var iq []byte
-	if use == "ism" {
+	switch use {
+	case "ism":
 		iq = pulses()
-	} else if use == "ais" {
+	case "ais":
 		var sent []aistest.Message
 		for _, m := range []string{"15RTgt0PAso;90TKcjM8h6g208CQ", "B52K>;h00Fc>jpUlNV@ikwpUoP06"} {
 			sent = append(sent, aistest.Message{Bits: aistest.Bits(m, 0), Upper: len(sent) == 1, Off: 1200, Amplitude: 50})
 		}
 		iq = aistest.IQ(sent, 2, random)
-	} else {
+	default:
 		var sent [][]byte
 		for _, m := range []string{"8D4840D6202CC371C32CE0576098", "8D485020994409940838175B284F"} {
 			raw, _ := hex.DecodeString(m)
@@ -207,13 +209,27 @@ func traffic(use string, stop <-chan os.Signal) int {
 		}
 		iq = adsbtest.IQ(slices.Repeat(sent, 5), 50, 2, random)
 	}
-	for {
+	for part := range forever(iq) {
 		select {
 		case <-stop:
 			fmt.Fprintln(os.Stderr, "Lost samples: 0 times")
 			return 0
 		default:
-			_, _ = os.Stdout.Write(iq)
+			_, _ = os.Stdout.Write(part)
+		}
+	}
+	return 1
+}
+
+// forever repeats iq in pieces as small as those of a real board, so that a stop is noticed soon.
+func forever(iq []byte) iter.Seq[[]byte] {
+	return func(yield func([]byte) bool) {
+		for {
+			for part := range slices.Chunk(iq, 1<<18) {
+				if !yield(part) {
+					return
+				}
+			}
 		}
 	}
 }

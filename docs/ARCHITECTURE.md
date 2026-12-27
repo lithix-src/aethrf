@@ -11,17 +11,18 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | `internal/authority` | Who may do what, and credentials; pure | Do I/O |
 | `internal/station` | Schedule, queue, admission, stopping, clock checks, judging evidence | Speak SQL or HTTP |
 | `internal/receiver` | The only path to hardware, and the only package that may start a process | Invent data |
-| `internal/receiver/hackrf` | Runs `hackrf_info`, `hackrf_sweep` and `aetherrf-rx`, reads their output and explains faults | Fall back to simulation |
-| `tools/aetherrf-rx` | A small C program that receives around one public broadcast, or around 1090 MHz with `-u adsb` and the AIS channels with `-u ais` | Transmit, or tune anywhere else |
+| `internal/receiver/hackrf` | Runs `hackrf_info`, `hackrf_sweep`, `aetherrf-rx` and `rtl_433`, reads their output and explains faults | Fall back to simulation |
+| `tools/aetherrf-rx` | A small C program that receives around one public broadcast, or around 1090 MHz with `-u adsb` the AIS channels with `-u ais`, and six frequencies of sensors with `-u ism` | Transmit, or tune anywhere else |
 | `internal/demod` | Radio samples to sound and a live spectrum; pure | Keep samples |
 | `internal/adsb` | Radio samples to what aircraft say: finds messages, checks them, puts positions together; pure | Repair or estimate, or keep samples |
 | `internal/ais` | The same for ships: two channels, position, identity and voyage; pure | Read messages to one receiver, or free text |
+| `internal/devices` | What rtl_433 says to sensors and remotes, sorted, and the search for an owner's remote; pure | Let the code of a remote out, except to the search |
 | `internal/bands` | What each frequency is used for, and what may be played: [the table](BANDS.md) | Say what a signal is |
 | `internal/finder` | Known kinds of signals, a built-in recipe for each, and how they rank: [the list](SIGNALS.md) and [how it is used](FINDER.md); pure | Say what was received |
 | `internal/signals` | Finds the signals in a stored spectrum; pure | Do I/O |
 | `internal/changes` | Compares a scan with what is usual, and explains or marks each change; pure | Name a cause that nobody recorded |
 | `internal/live` | Hands live data to whoever watches, and keeps recordings until a session ends | Wait for a watcher |
-| `internal/receiver/simulated` | Made-up spectra, sound, aircraft and ships for simulation mode | Run in a live station |
+| `internal/receiver/simulated` | Made-up spectra, sound, aircraft, ships, sensors and remotes for simulation mode | Run in a live station |
 | `internal/spectrum` | Bins, stored encoding, averages and diffs; pure | Do I/O, or interpolate |
 | `internal/journal` | All SQL. One writer, and a separate read-only `Reader` | Decide policy |
 | `internal/api` | The HTTP contract. Reads use `Reader` and a status snapshot; changes go through `Control` | Import the receiver or station |
@@ -139,6 +140,15 @@ change it, and it goes when its observation goes.
 `internal/ais` does the same for ships, after `internal/demod` has filtered the two channels. It
 tries several timings and frequency errors side by side, and the checksum decides which one was
 right. Its live list goes back 10 minutes.
+
+Sensors and remotes take one more step, because `rtl_433` reads them. `internal/demod` cuts out the
+band, the adapter writes it to that program's standard input, and gives each line that it prints to
+`internal/devices`. Those lines hold codes of remotes, so they go nowhere else, and are never logged.
+
+```
+aetherrf-rx ──> internal/demod ──> rtl_433 ──> internal/devices ──> sensors, remotes without codes
+                                                      └──> the search of an owner, in memory
+```
 
 The next decoder brings its own package, profile class, kind and API path. The table, the live
 session and `tuned` in the HackRF adapter are shared. `internal/bands/readings.go` lists the kinds

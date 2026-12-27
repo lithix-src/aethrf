@@ -11,9 +11,10 @@ import (
 )
 
 const (
-	// Needed is how many times in a row the same remote has to be heard, and Window within
-	// what time. Someone else's remote is hardly ever pressed like that while one listens.
+	// Needed is how many times in a row the same remote has to be heard. Someone else's
+	// remote is hardly ever pressed like that while one listens.
 	Needed = 3
+	// Window is how much time all of these presses have.
 	Window = 20 * time.Second
 	// together is how far apart two readings of the same press can be.
 	together = 500 * time.Millisecond

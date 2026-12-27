@@ -134,10 +134,10 @@ func secret(f fields, model string, m remote) (s Secret) {
 
 // button returns the name or number of a button if the model has one that can be read.
 func button(f fields, m remote) string {
-	switch {
-	case m.button == "":
+	switch m.button {
+	case "":
 		return ""
-	case m.button == "button1": // One field for each button.
+	case "button1": // One field for each button.
 		var on []string
 		for _, n := range []string{"1", "2", "3", "4"} {
 			if f.text("button"+n) == "PRESSED" {

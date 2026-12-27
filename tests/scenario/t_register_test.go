@@ -69,9 +69,10 @@ func TestT_AnOwnerRegistersTheirRemote(t *testing.T) {
 			t.Fatalf("%+v", d)
 		}
 		w.Rx.Hears(presses(testkit.GateRemote, 5, 8, 11))
-		d := search(own)
+		search(own)
 		w.Sleep(9 * time.Second)
-		if d = searched(own); d.State != "listening" || d.Presses != 2 || d.Candidate != nil {
+		d := searched(own)
+		if d.State != "listening" || d.Presses != 2 || d.Candidate != nil {
 			t.Fatalf("after two presses %+v", d)
 		}
 		own.Refused(409, "invalid_state", "POST", devicePath, "", map[string]any{"discovery_id": d.ID, "name": "My gate"})
@@ -269,9 +270,10 @@ func TestT_ItCanBeTriedWithoutARadio(t *testing.T) {
 		w.Other = simulated.New(w.Now)
 		w.Start()
 		defer w.Stop()
-		d := search(w.Owner())
+		search(w.Owner())
 		w.Sleep(15 * time.Second)
-		if d = searched(w.Owner()); d.State != "found" || !strings.HasPrefix(d.Candidate.Model, "SIM ") {
+		d := searched(w.Owner())
+		if d.State != "found" || !strings.HasPrefix(d.Candidate.Model, "SIM ") {
 			t.Fatalf("%+v", d)
 		}
 		register(w.Owner(), d.ID, "My gate")

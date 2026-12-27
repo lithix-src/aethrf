@@ -11,6 +11,7 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   or arbitrary shell/OS execution. Hardware runs only station-owned, parameterized
   profiles. Only `internal/receiver` may start a process. Only public
   broadcasts (`internal/bands`) can become sound, and raw samples are never stored or sent.
+  The code of a remote never leaves `internal/devices`, except one that an owner registered as their own ([docs](docs/SENSORS.md#what-is-never-shown)).
 - **Independent:** the station cold-starts, observes, records, detects faults and
   survives reboots with no agent system, model, cloud or desktop session.
 - **Epistemic honesty:** never conflate no signal, no coverage, stale data,
@@ -42,7 +43,7 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.
-- Samples in `docs/CLIENTS.md`, `docs/DECODERS.md`, `docs/SHIPS.md`, `docs/FINDER.md` and `docs/workflows/` run in `tests/docs`. How to add an operation or a tool:
+- Samples in `docs/CLIENTS.md`, `docs/DECODERS.md`, `docs/SHIPS.md`, `docs/SENSORS.md`, `docs/FINDER.md` and `docs/workflows/` run in `tests/docs`. How to add an operation or a tool:
   `docs/workflows/DEVELOP.md`.
 - No file over 400 lines, code or docs. Split by responsibility.
 - `README.md` is the entry point for people and agents. Every document is reachable

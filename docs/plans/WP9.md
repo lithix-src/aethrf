@@ -8,7 +8,7 @@ and connect with the agentry”.
 | --- | --- | --- |
 | 1 | [Aircraft](../DECODERS.md): ADS-B on 1090 MHz | Built, **not yet tried with a radio** |
 | 2 | [Ships](../SHIPS.md): AIS on 161.975 and 162.025 MHz | Built, **not yet tried with a radio** |
-| 3 | Wireless sensors, such as weather stations, with car keys and garage remotes | Planned. The owner decided on 2026-12-26: every sensor that can be decoded, also tire pressure, door, alarm and meter sensors, although fixed IDs can identify a person's car or home. Remotes were added the same day, with [a limit](#remotes-part-3) |
+| 3 | [Wireless sensors, with car keys and garage remotes](../SENSORS.md) | Built, **not yet tried with a radio**. The owner decided on 2026-12-26: every sensor that can be decoded, also tire pressure, door, alarm and meter sensors, although fixed IDs can identify a person's car or home. Remotes were added the same day, with [a limit](#sensors-and-remotes-part-3) |
 
 ## Outcome of part 1
 
@@ -49,7 +49,7 @@ and context management in ui”. So part 2 also gave everything that is read
 | Is an emergency beacon an alert? | No. It is named with “or a test of one” | Tests use the same messages, and the station must not claim a cause |
 | Aircraft and ships in one list? | No. Each has a path, a table and a filter of its own | They share few values, and mixing them hides what a value means |
 
-## Remotes (part 3)
+## Sensors and remotes (part 3)
 
 The owner asked on 2026-12-26 that remotes are read too, code included, and that a device is easy
 to discover and register, “so it doesn't have to be done manually”.
@@ -60,13 +60,25 @@ to discover and register, “so it doesn't have to be done manually”.
 | When is a fixed code shown? | Only for a remote that an owner registered as their own | It is their key |
 | How is one registered? | Owner only. The station listens, the owner presses the remote several times within a short time, sees what was heard and confirms | Someone else's remote is rarely heard several times in that window. Hearing one never registers it |
 | Can agents or other logins do it? | No, whatever their level | It unlocks a key |
+| How is it made hard to register someone else's? | 3 presses of one remote within 20 s, and none if a second remote was heard twice meanwhile. What was found is kept in memory for 5 minutes. Only a search can lead to a registration, so nobody can type in a code that they got elsewhere | It has to be in the owner's hand |
+| Whose decoder? | [rtl_433](https://github.com/merbanan/rtl_433), Ubuntu's package `rtl-433`, as a program that reads samples from our pipe | It knows some 250 kinds of devices. It never opens the radio, and cannot transmit |
+| Which frequencies? | 315, 319.5, 345, 390, 433.92 and 915 MHz, one at a time | What the finder knows of. A HackRF cannot take in two of them at once |
+| How many samples? | 250,000 a second below 800 MHz, and a million at 915 MHz | Of 56 test recordings, rtl_433 read 53 at the lower rate and 45 at the higher one. Devices at 915 MHz need more bandwidth |
+| How are codes kept out? | `internal/devices` lets through what it knows by name: 74 kinds of remotes, and fields that are measurements. Everything else is left out | A list of what to hide would miss the next new field |
+| What if two decoders claim one transmission? | A known remote wins, then a right checksum | A cheap remote is often taken for a smoke detector |
+| Sensors and remotes in one list? | One request and record, because one receiver hears both at once. Three groups in it, each with a table of its own | See [three groups](../SENSORS.md#three-groups) |
+| When is something listed? | Remotes after one press, sensors after one message with a checksum or two without | Nobody presses a remote twice for the station |
 | Can the station send a code? | No. It stays receive-only | [CLAUDE.md](../../CLAUDE.md) |
 
-Part 3 must also check that nothing it adds makes other records say more.
+Checked: nothing that part 3 adds makes other records say more. `aetherrf-rx` opens these
+frequencies only with `-u ism`, whose samples go to the decoder and nowhere else. Sound stays limited
+to public broadcasts. A stored or live spectrum is one moment, or a mean over 100 ms or more, and
+cannot show bits of a millisecond. A scenario test searches the answers, the log and the journal
+for the codes of its remotes.
 
 ## What it does not do
 
-978 MHz (small aircraft in the United States), older transponders that only answer radar,
+Devices that hop between frequencies, use LoRa or encrypt their messages, 978 MHz (small aircraft in the United States), older transponders that only answer radar,
 positions of aircraft on the ground, ships' messages by satellite, and tracks over time.
 
 ## Sources
@@ -79,15 +91,17 @@ Checked on 2026-12-26.
 | What is broadcast, to whom, and how an operator can use a changing address | [FAA](https://www.faa.gov/air_traffic/technology/equipadsb/privacy) |
 | When ships send what, and the message types | [US Coast Guard](https://www.navcen.uscg.gov/node/89) |
 | The ship messages in the tests | `test/sample.aivdm` of [gpsd](https://gitlab.com/gpsd/gpsd), BSD license |
+| What sensors and remotes send, and the recordings for the tests by hand | [rtl_433](https://github.com/merbanan/rtl_433) 23.11 and [its test recordings](https://github.com/merbanan/rtl_433_tests), checked on 2026-12-26 |
 | What each gain does | [HackRF documentation](https://hackrf.readthedocs.io/en/latest/setting_gain.html) |
 
-The gains of the recipes (aircraft 40 and 40 dB, ships 32 and 30 dB, amplifier off) are a starting point and not a
+The gains of the recipes (aircraft 40 and 40 dB, ships 32 and 30 dB, sensors 24 and 24 dB, amplifier off) are a starting point and not a
 measurement. A strong transmitter nearby may need less.
 
 ## Edge cases
 
 1. Nothing is read: the record says so, and that this does not mean that nothing flies there.
-2. The station has no `aetherrf-rx`: the finder says that there is no decoder, as before.
+2. The station has no `aetherrf-rx`, or for sensors no `rtl_433`: the finder says that there is no decoder, as before.
+   If `rtl_433` stops by itself, the fault is `adapter_error`, and does not blame the radio.
 3. Samples were lost: the record counts how often. Messages sent then are missing.
 4. The sender lies or is wrong: the station cannot tell, and says that these are the
    aircraft's own words.

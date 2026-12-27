@@ -63,7 +63,7 @@ var remotes = map[string]remote{
 	"Nexa-Security":         {"switch_remote", FixedCode, nil, ""},
 	"PowerSmart-Remote":     {"switch_remote", FixedCode, nil, ""},
 	"Proflame2-Remote":      {"switch_remote", FixedCode, nil, ""},
-	"Proove-Security":       {"switch_remote", FixedCode, nil, ""},
+	"Proove-Security":       {"switch_remote", FixedCode, nil, ""}, //nolint:misspell // The name of a brand.
 	"Quinetic":              {"switch_remote", FixedCode, nil, ""},
 	"Regency-Remote":        {"switch_remote", FixedCode, []string{"channel"}, ""},
 	"RojaFlex-Other":        {"switch_remote", UnknownCode, nil, ""},

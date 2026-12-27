@@ -205,7 +205,7 @@ func describeMessages(o journal.Observation, p profile.Profile, took time.Durati
 func grouped(n map[string]int) string {
 	var out []string
 	for _, g := range []struct{ group, one, many string }{
-		{evidence.Sensor, "sensor", "sensors"}, {evidence.Remote, "remote", "remotes"}, {evidence.OtherDevice, "that could not be placed", "that could not be placed"},
+		{evidence.Sensor, "sensor", "sensors"}, {evidence.Remote, "remote", "remotes"}, {evidence.OtherDevice, "not recognized", "not recognized"},
 	} {
 		if n[g.group] == 1 {
 			out = append(out, "1 "+g.one)

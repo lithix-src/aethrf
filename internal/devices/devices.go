@@ -250,5 +250,3 @@ func (f fields) number(name string) (float64, bool) {
 	raw, ok := f[name]
 	return v, ok && json.Unmarshal(raw, &v) == nil
 }
-
-func (f fields) has(name string) bool { _, ok := f[name]; return ok }

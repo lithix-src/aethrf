@@ -46,7 +46,7 @@ func TestS_SensorsAndRemotesAreReadAndToldApart(t *testing.T) {
 		if o.AppliedGains.Amp || o.AppliedGains.BiasTee {
 			t.Errorf("gains %+v", o.AppliedGains)
 		}
-		for _, want := range []string{"433.92 MHz", "1 sensor, 2 remotes, 1 that could not be placed", "Codes of remotes are not kept."} {
+		for _, want := range []string{"433.92 MHz", "1 sensor, 2 remotes, 1 not recognized", "Codes of remotes are not kept."} {
 			if !strings.Contains(o.Description, want) {
 				t.Errorf("%q does not say %q", o.Description, want)
 			}

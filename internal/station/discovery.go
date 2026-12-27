@@ -49,6 +49,7 @@ func (s *Station) hear(q *search) func(devices.Press) {
 func (s *Station) endSearch() {
 	if q := s.search; q != nil && s.flight != nil && s.flight.jobID == q.jobID {
 		if state, _ := q.heard.State(); state == devices.Found {
+			q.until = time.Now().Add(searchKept)
 			s.finishFlight("live_finished")
 		}
 	}
