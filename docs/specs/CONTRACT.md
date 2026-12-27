@@ -114,8 +114,8 @@ signal while listening, and `decoded` that it read whole messages there. `receiv
 a line that the receiver makes at multiples of its own clock. No filter and no reception finds it. An empty
 list means that nothing stood out. No list means that the spectrum expired before it was examined.
 
-`capture` is `scan` or `live`. The spectrum of a `live` one is the mean of a session of any
-length, so leave it out of a baseline.
+`capture` is `scan` or `live`. The spectrum of a `live` one is the mean of a session of any length, so leave it
+out of a baseline.
 
 ### Messages
 
@@ -374,9 +374,9 @@ the receiver lost samples, and is absent if it cannot tell. The gaps are not fil
 deletes the `api` ones. A recipe that a standing duty or a waiting job uses cannot change: `409 invalid_state`.
 Save it under another ID. So a baseline never changes silently, and an accepted job runs what was accepted.
 
-`GET /v1/me` tells a caller its own kind, scopes, recipes and attribution. For an agent, `grant`
-also says when its access ends and how many scans it used.
-`ui` in the configuration only shows and hides controls. The station enforces `policy`.
+`GET /v1/me` tells a caller its own kind, scopes, recipes and attribution. For an agent, `grant` also says when
+its access ends and how many scans it used. `ui` in the configuration only shows and hides controls. The station
+enforces `policy`.
 
 ## Emergency stop
 

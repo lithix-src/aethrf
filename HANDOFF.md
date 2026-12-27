@@ -57,7 +57,7 @@ and the decoder [were changed](docs/plans/WP9.md#sources), not yet tried. No shi
 
 On Linux x86-64, 2026-12-27, each command by itself and the scenarios in four parts: `golangci-lint run`
 (0 issues), `go vet ./...`, all packages and all scenario tests with the race detector, the document samples
-and `tests/arch` without it, the example configuration, and the page tests (59 passed). An upgrade from an
+and `tests/arch` without it, the example configuration, and the page tests (60 passed). An upgrade from an
 earlier journal failed once in these runs and was fixed. All signals were made up. The image was not built.
 
 #### The antenna setting
