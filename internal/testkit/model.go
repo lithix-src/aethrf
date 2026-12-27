@@ -20,6 +20,29 @@ type ModelCall struct {
 	Method, Path, Key, Body string
 }
 
+// ModelAsk is what a script gets: the conversation so far, and the names of the tools.
+type ModelAsk struct {
+	Messages []ModelMessage
+	Tools    []string
+}
+
+// Last is the text of the newest message.
+func (a ModelAsk) Last() string { return a.Messages[len(a.Messages)-1].Content }
+
+// ModelMessage is one message of a conversation.
+type ModelMessage struct{ Role, Content string }
+
+// ModelUse is a tool that a script wants to use, with its arguments as JSON.
+type ModelUse struct{ Tool, Arguments string }
+
+// ModelSay is the answer of a script. It comes after Wait, unless the station gives up first.
+type ModelSay struct {
+	Text string
+	Uses []ModelUse
+	Cut  bool
+	Wait time.Duration
+}
+
 // Model is a scripted server with the API that vLLM, Ollama and LM Studio share. It is
 // reached through a network of its own in memory. The zero value works well.
 type Model struct {
@@ -41,6 +64,8 @@ type Model struct {
 	Down         bool   // Nothing listens.
 	Redirect     string // It sends everyone there.
 	Status       int    // It answers everything with this.
+	// Script answers in place of the behavior above, except to what is not a question.
+	Script func(ModelAsk) ModelSay
 
 	mu     sync.Mutex
 	calls  []ModelCall
@@ -98,10 +123,6 @@ func (m *Model) Start() (stop func()) {
 	return func() { _ = srv.Close(); <-ended }
 }
 
-type wireMessage struct {
-	Role, Content string
-}
-
 func (m *Model) answer(w http.ResponseWriter, r *http.Request) {
 	body, _ := io.ReadAll(r.Body)
 	m.mu.Lock()
@@ -138,21 +159,34 @@ func (m *Model) answer(w http.ResponseWriter, r *http.Request) {
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"object": "list", "data": data})
 	case r.URL.Path == "/v1/chat/completions":
-		m.chat(w, body, fail)
+		m.chat(w, r, body, fail)
 	case m.native(w, r, body):
 	default:
 		fail(http.StatusNotFound, "no such page")
 	}
 }
 
-func (m *Model) chat(w http.ResponseWriter, body []byte, fail func(int, string)) {
+func (m *Model) chat(w http.ResponseWriter, r *http.Request, body []byte, fail func(int, string)) {
 	var ask struct {
-		Messages []wireMessage
+		Messages []ModelMessage
 		Tools    []json.RawMessage
 		Stream   bool
 	}
 	if err := json.Unmarshal(body, &ask); err != nil || len(ask.Messages) == 0 {
 		fail(http.StatusBadRequest, "not a request")
+		return
+	}
+	if m.Script != nil && (!m.RefusesTools || len(ask.Tools) == 0) {
+		in, read := ModelAsk{Messages: ask.Messages}, 0
+		for _, one := range ask.Messages {
+			read += len(strings.Fields(one.Content))
+		}
+		for _, raw := range ask.Tools {
+			var t struct{ Function struct{ Name string } }
+			_ = json.Unmarshal(raw, &t)
+			in.Tools = append(in.Tools, t.Function.Name)
+		}
+		m.say(w, r, m.Script(in), read)
 		return
 	}
 	words := 0
@@ -198,33 +232,36 @@ func (m *Model) chat(w http.ResponseWriter, body []byte, fail func(int, string))
 	_, _ = fmt.Fprint(w, "data: [DONE]\n\n")
 }
 
-// pipes is a listener in memory. Real connections would stop the clock of a test.
-type pipes struct {
-	conns chan net.Conn
-	done  chan struct{}
-	once  sync.Once
-}
-
-func (p *pipes) dial(ctx context.Context) (net.Conn, error) {
-	here, there := net.Pipe()
-	select {
-	case p.conns <- there:
-		return here, nil
-	case <-p.done:
-		return nil, net.ErrClosed
-	case <-ctx.Done():
-		return nil, ctx.Err()
+// say streams the answer of a script, in two pieces.
+func (m *Model) say(w http.ResponseWriter, r *http.Request, say ModelSay, read int) {
+	w.Header().Set("Content-Type", "text/event-stream")
+	send := func(delta map[string]any, finish any) {
+		raw, _ := json.Marshal(map[string]any{"choices": []map[string]any{{"index": 0, "delta": delta, "finish_reason": finish}}})
+		_, _ = fmt.Fprintf(w, "data: %s\n\n", raw)
+		_ = http.NewResponseController(w).Flush()
 	}
-}
-
-func (p *pipes) Accept() (net.Conn, error) {
-	select {
-	case c := <-p.conns:
-		return c, nil
-	case <-p.done:
-		return nil, net.ErrClosed
+	half := len(say.Text) / 2
+	send(map[string]any{"role": "assistant", "content": say.Text[:half]}, nil)
+	if say.Wait > 0 {
+		select {
+		case <-time.After(say.Wait):
+		case <-r.Context().Done():
+			return
+		}
 	}
+	calls := []map[string]any{}
+	for i, u := range say.Uses {
+		calls = append(calls, map[string]any{"index": i, "id": fmt.Sprintf("call_%d", i), "type": "function", "function": map[string]any{"name": u.Tool, "arguments": u.Arguments}})
+	}
+	finish := "stop"
+	if say.Cut {
+		finish = "length"
+	}
+	send(map[string]any{"content": say.Text[half:], "tool_calls": calls}, finish)
+	if !m.HidesUsage {
+		wrote := len(strings.Fields(say.Text)) + len(calls)
+		raw, _ := json.Marshal(map[string]any{"choices": []any{}, "usage": map[string]any{"prompt_tokens": read, "completion_tokens": wrote}})
+		_, _ = fmt.Fprintf(w, "data: %s\n\n", raw)
+	}
+	_, _ = fmt.Fprint(w, "data: [DONE]\n\n")
 }
-
-func (p *pipes) Close() error   { p.once.Do(func() { close(p.done) }); return nil }
-func (p *pipes) Addr() net.Addr { return &net.UnixAddr{Name: "memory"} }

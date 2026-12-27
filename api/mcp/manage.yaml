@@ -142,6 +142,7 @@ manage:
         events_seconds: { type: integer, minimum: 1, maximum: 3153600000 }
         audio_seconds: { type: integer, minimum: 1, maximum: 3153600000, description: Unchanged if left out }
         audio_max_bytes: { type: integer, minimum: 1000000, maximum: 1000000000000, description: Unchanged if left out }
+        discussions_seconds: { type: integer, minimum: 1, maximum: 3153600000, description: Unchanged if left out }
     outputSchema: *done
 
   - name: aetherrf_set_hardware_defaults

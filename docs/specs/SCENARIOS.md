@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP parts of WP5, WP9, WP10 and parts 1 to 3 of WP11 are done: the last column says
+The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP parts of WP5, WP9, WP10 and parts 1 to 4 of WP11 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -24,6 +24,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | W. Looking things up | WP11 | all of it; the radio is scripted |
 | X. A model of your own | WP11 | all of it; the model is scripted |
 | Y. Connecting an agent from the page | WP5 | all of it; the agent is scripted |
+| AA. Discussing what was read | WP11 | all of it; the model is scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
@@ -316,3 +317,18 @@ station works.
 - a new login comes with a setup to paste for their program, and its secret is shown only once;
 - the page says when the agent has connected, and “not since the station started” is never “never”;
 - looking at the page changes nothing.
+
+## AA. Discussing what was read
+
+**Given** a person with a question about a record, a highlight or a frequency, and a model of their own.
+**When** they ask, ask again, stop it, or lose their access.
+**Then**
+- the answer comes from the station's own data, each source has a number that leads to it, and a number without a
+  source or a figure that is in none of them is marked;
+- the model only reads, and only what the person may read. It can propose a scan, which only a person can start;
+- no code of a remote reaches it, and what strangers wrote comes marked as data;
+- a model without tools still explains, and one that is slow, gone or never satisfied has an end and delays no duty;
+- what it said is kept apart from the evidence, with its model and sources, for a limited time, and goes on request;
+- each answer says how many tokens it took and how full the model's context was, if the server counts them;
+- without a model nothing looks broken, and the first page says how to add one;
+- nobody else sees the discussion but the owner.
