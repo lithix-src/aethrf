@@ -1,0 +1,24 @@
+const path = require('node:path');
+const { test, open } = require('../fixture');
+
+const shot = (page, name) => page.screenshot({ path: path.join(process.env.SHOTS_DIR || 'test-results/shots', `${name}.png`), fullPage: true });
+
+test('no model', async ({ page, station }) => {
+  await open(page, station, 'settings');
+  await page.getByRole('link', { name: 'Models', exact: true }).click();
+  await page.getByTestId('no-model').waitFor();
+  await shot(page, '50-no-model');
+});
+
+test.describe('limited', () => {
+  test.use({ flags: ['-model=limited'] });
+  test('a tested model, also on a phone', async ({ page, station }) => {
+    await open(page, station, 'settings');
+    await page.getByRole('link', { name: 'Models', exact: true }).click();
+    await page.getByRole('button', { name: 'Test connection' }).click();
+    await page.getByText('Limited').waitFor();
+    await shot(page, '51-model');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await shot(page, '52-model-phone');
+  });
+});

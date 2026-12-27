@@ -17,6 +17,10 @@ services:
       AETHERRF_STATION_ID: ${AETHERRF_STATION_ID:-}
       AETHERRF_LOG_LEVEL: ${AETHERRF_LOG_LEVEL:-}
       AETHERRF_MCP: ${AETHERRF_MCP:-}
+      # A model of your own, if you want one: docs/MODELS.md.
+      AETHERRF_MODEL_URL: ${AETHERRF_MODEL_URL:-}
+      AETHERRF_MODEL_NAME: ${AETHERRF_MODEL_NAME:-}
+      AETHERRF_MODEL_KEY: ${AETHERRF_MODEL_KEY:-}
       TZ: UTC
     volumes:
       - journal:/var/lib/aetherrf

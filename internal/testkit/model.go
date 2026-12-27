@@ -85,12 +85,15 @@ func (m *Model) Dial(ctx context.Context, address string) (net.Conn, error) {
 }
 
 // Serve answers until the test ends.
-func (m *Model) Serve(t testing.TB) {
+func (m *Model) Serve(t testing.TB) { t.Cleanup(m.Start()) }
+
+// Start answers until stop is called.
+func (m *Model) Start() (stop func()) {
 	m.ln = &pipes{conns: make(chan net.Conn), done: make(chan struct{})}
 	srv := &http.Server{Handler: http.HandlerFunc(m.answer), ReadHeaderTimeout: time.Hour}
 	ended := make(chan struct{})
 	go func() { defer close(ended); _ = srv.Serve(m.ln) }()
-	t.Cleanup(func() { _ = srv.Close(); <-ended })
+	return func() { _ = srv.Close(); <-ended }
 }
 
 type wireMessage struct {
