@@ -9,14 +9,14 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
 
 - **Read aircraft**: which aircraft are near, how high, how fast and where, from the messages they
   broadcast on 1090 MHz. Once, live or on a schedule, on the page, over the API
-  (`GET /v1/observations/{id}/aircraft`) and through the agents' tools. Tested with made-up
-  signals, and not yet with a radio. See [Read messages](docs/DECODERS.md).
+  (`GET /v1/observations/{id}/aircraft`) and through the agents' tools. It has read real
+  aircraft with a HackRF One. See [Read messages](docs/DECODERS.md).
 - **Read ships**, boats and buoys in the same ways, from their AIS messages
-  (`GET /v1/observations/{id}/ships`): name, kind, where, how fast and where to. Also not yet tested
+  (`GET /v1/observations/{id}/ships`): name, kind, where, how fast and where to. Not yet tested
   with a radio. See [Read ship messages](docs/SHIPS.md).
 - **Map**: where the aircraft and ships were, live or from the records of up to 7 days, with the age of
   each position. The map is part of the station and needs no internet. Programs get the same from
-  `GET /v1/positions`. Tested with made-up traffic, and not yet with a radio. See
+  `GET /v1/positions`. It has shown real aircraft, and not yet a real ship. See
   [the map](docs/MAP.md).
 - **Read sensors and remotes** on six frequencies from 315 to 915 MHz: what thermometers, weather
   stations, tires, doors, alarm systems and meters say, and that a car key, garage remote or doorbell
@@ -30,6 +30,8 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
   Programs: `from_hz` and `to_hz` of the antenna can now be absent in `GET /v1/finder`, and
   `antenna` of an entry can be `unknown`.
 - Three more kinds in the finder: garage doors on 390 MHz, and alarm sensors on 319.5 and 345 MHz.
+- A thin line that the receiver makes itself, at a multiple of its clock, is marked as such in records of
+  messages, and no longer called an aircraft (`basis: receiver`).
 - Everything that was read is shown in the same way: a badge with its kind, what each value means,
   when it was received and how sure it is.
 - The profile classes `aviation_adsb`, `maritime_ais` and `ism_sensors`, and the recipes
@@ -45,8 +47,8 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
   sensors and remotes.
 - A backup contains the codes of the remotes that are registered. Keep it like a key.
 - Lists of allowed values grew: `aircraft`, `ships` and `devices` in `holds`, `data_only` in
-  `playback.reason`, `decoded` in a signal's `basis`, and `messages` in the `output` of a type. A program that expects only
-  the old ones needs a change.
+  `playback.reason`, `decoded` and `receiver` in a signal's `basis`, and `messages` in the `output`
+  of a type. A program that expects only the old ones needs a change.
 - A login that may use `finder` may also read aircraft, ships, sensors and remotes.
 
 ## [0.1.0-beta.2]

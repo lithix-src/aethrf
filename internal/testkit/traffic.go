@@ -62,7 +62,7 @@ func (r *Receiver) read(ctx context.Context, req receiver.Request) (evidence.Evi
 	}
 	out := evidence.Evidence{
 		Mode: r.AsMode, HardwareSerial: r.connected(), StartedAt: start, AppliedGains: p.Gains(), Dropouts: new(int),
-		Spectrum: Band(hz-2_500_000, liveHz, 625, hz),
+		Spectrum: Band(hz-2_500_000, liveHz, 625, hz, r.Line),
 		Summary:  &evidence.Summary{PeakDB: -40, PeakHz: hz, MedianDB: -80},
 	}
 	for n := 1; ; n++ {

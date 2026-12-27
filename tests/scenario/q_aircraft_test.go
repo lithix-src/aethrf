@@ -342,3 +342,26 @@ func TestQ_SimulatedAircraftAreMarked(t *testing.T) {
 		}
 	})
 }
+
+// A line that the receiver makes itself is not an aircraft, in the record or anywhere else.
+func TestQ_TheReceiversOwnLineIsNoAircraft(t *testing.T) {
+	reading(t, func(w *testkit.World) {
+		w.Rx.Line = 1_088_000_000
+		w.Owner().Submit("planes-01", testkit.Scan{ProfileID: readAircraft, StartWithin: 60})
+		w.Sleep(time.Minute)
+		all := w.Records()
+		if len(all) != 1 || len(all[0].Signals) != 2 {
+			t.Fatalf("%+v", all)
+		}
+		if own, plane := all[0].Signals[0], all[0].Signals[1]; own.Type != "unknown" || own.Basis != "receiver" || plane.Type != "aircraft_position" || plane.Basis != "decoded" {
+			t.Errorf("signals %+v", all[0].Signals)
+		}
+		for filter, want := range map[string]int{"signal_type=unknown": 0, "signal_type=aircraft_navigation": 0, "signal_type=aircraft_position": 1} {
+			name, value, _ := strings.Cut(filter, "=")
+			got := testkit.Get[struct{ Observations []testkit.Record }](w, "/v1/observations", url.Values{name: {value}})
+			if len(got.Observations) != want {
+				t.Errorf("%s finds %d records", filter, len(got.Observations))
+			}
+		}
+	})
+}

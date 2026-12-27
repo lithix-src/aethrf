@@ -83,7 +83,7 @@ var decoders = map[string]profile.Profile{
 	"aircraft-positions": {
 		ID: prefix + "aircraft-messages", Title: "Aircraft messages, 1090 MHz", Class: profile.AviationADSB, MaxDuration: 2 * time.Minute,
 		// Far aircraft are weak, and nothing else is strong here.
-		ADSB: &profile.Decode{Seconds: 30, Gains: profile.Gains{LNAGainDB: 40, VGAGainDB: 40}},
+		ADSB: &profile.Decode{Seconds: 30, Gains: profile.Gains{LNAGainDB: 40, VGAGainDB: 20}},
 	},
 	"remotes-315": devices("315", "315", 315*mhz), "alarms-319": devices("319", "319.5", 319_500*kHz), "alarms-345": devices("345", "345", 345*mhz),
 	"garage-390": devices("390", "390", 390*mhz), "sensors-433": devices("433", "433.92", 433_920*kHz), "meters": devices("915", "915", 915*mhz),

@@ -111,7 +111,8 @@ one is a new request. Reading a record never uses the receiver.
 `signals` are the peaks well above the noise. Each has a `type` from the
 [band table](../BANDS.md) and its `basis`: `band_plan` is likely, from the frequency alone, and
 `received` means that the station recognized the signal while listening, and `decoded` that it
-read whole messages there. An empty list means
+read whole messages there. `receiver` is probably no signal, but a line that the receiver makes at
+multiples of its own clock. No filter and no reception finds it. An empty list means
 that nothing stood out. No list means that the spectrum expired before it was examined.
 
 `capture` is `scan` or `live`. The spectrum of a `live` one is the mean of a session of any

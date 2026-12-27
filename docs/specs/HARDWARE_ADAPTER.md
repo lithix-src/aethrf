@@ -48,7 +48,7 @@ settles it. Simulation has no identity to check.
 | `narrowband_iq` | `hackrf_transfer -r` | seam only |
 | `maritime_ais` | `aetherrf-rx`, read by `internal/ais` | built, not yet tried with a radio |
 | `ism_sensors` | `aetherrf-rx`, read by `rtl_433` and `internal/devices` | built, not yet tried with a radio |
-| `aviation_adsb` | `aetherrf-rx`, read by `internal/adsb` | built, not yet tried with a radio |
+| `aviation_adsb` | `aetherrf-rx`, read by `internal/adsb` | works |
 
 A new class adds a parameter type and an adapter. It does not change the envelope in
 the API: job, provenance, coverage and events stay the same. A class that is only a

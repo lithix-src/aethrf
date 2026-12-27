@@ -36,6 +36,8 @@ type Receiver struct {
 	Deaf bool
 	// Reads means that it can read the messages of aircraft, ships, sensors and remotes.
 	Reads bool
+	// Line, if set, is a frequency at which a reading of messages shows one more signal.
+	Line int64
 
 	mu     sync.Mutex
 	board  string

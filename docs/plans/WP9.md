@@ -6,7 +6,7 @@ and connect with the agentry”.
 
 | Part | What | State |
 | --- | --- | --- |
-| 1 | [Aircraft](../DECODERS.md): ADS-B on 1090 MHz | Built, **not yet tried with a radio** |
+| 1 | [Aircraft](../DECODERS.md): ADS-B on 1090 MHz | Built, and works with a radio |
 | 2 | [Ships](../SHIPS.md): AIS on 161.975 and 162.025 MHz | Built, **not yet tried with a radio** |
 | 3 | [Wireless sensors, with car keys and garage remotes](../SENSORS.md) | Built, **not yet tried with a radio**. The owner decided on 2026-12-26: every sensor that can be decoded, also tire pressure, door, alarm and meter sensors, although fixed IDs can identify a person's car or home. Remotes were added the same day, with [a limit](#sensors-and-remotes-part-3) |
 
@@ -94,8 +94,20 @@ Checked on 2026-12-26.
 | What sensors and remotes send, and the recordings for the tests by hand | [rtl_433](https://github.com/merbanan/rtl_433) 23.11 and [its test recordings](https://github.com/merbanan/rtl_433_tests), checked on 2026-12-26 |
 | What each gain does | [HackRF documentation](https://hackrf.readthedocs.io/en/latest/setting_gain.html) |
 
-The gains of the recipes (aircraft 40 and 40 dB, ships 32 and 30 dB, sensors 24 and 24 dB, amplifier off) are a starting point and not a
-measurement. A strong transmitter nearby may need less.
+The gains for ships (32 and 30 dB) and sensors (24 and 24 dB) are a starting point and not a
+measurement. Those for aircraft were 40 and 40 dB. The first record with a radio, on 2026-12-27, had a
+background of -48 dB, which is noise of about 11 of 128 steps. That left only some 20 dB for aircraft,
+so near ones were cut off. The receiver's own noise needs about one step. So they are now 40 and 20 dB,
+which costs a weak signal about 0.3 dB and gives a strong one 20 dB more room. This follows from the
+noise and holds for any antenna. It has not been tried with a radio.
+
+That record held about 18 messages of each aircraft in 26 s, where some 100 can be expected. Since then
+the decoder adds up each pulse as a wave, which cancels noise and echoes, and falls back to its power
+for aircraft that are off their frequency. With made-up signals it reads 98 of 100 messages at 6.5 dB
+above the noise, where it read 76. The antenna matters as much, and its part is not known.
+
+It also had a thin line at 1088.0 MHz, 18 dB above the noise. That is 136 times the sample rate of
+8 MHz, so it is most likely the receiver's own clock. Such lines are marked and never count as reception.
 
 ## Edge cases
 

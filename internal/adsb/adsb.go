@@ -44,10 +44,13 @@ type Decoder struct {
 	frame func(evidence.Spectrum)
 	view  *demod.View
 	all   tracker
-	rest  []byte    // Bytes that do not fill a block yet.
-	power []float32 // Of each sample, from the first that could still start a message.
-	sums  []float32 // Of a pulse's length, from each of them.
-	total int64
+	rest  []byte      // Bytes that do not fill a block yet.
+	moved []complex64 // Samples with the aircraft at zero, from the first that could still start a message.
+	turn  int         // Where in turns the next sample is.
+	// How strong each sample is with the next few, as long as a pulse. Added up as waves, noise
+	// and echoes cancel, but so does an aircraft that is far off its frequency. Power does not.
+	waves, power []float32
+	total        int64
 }
 
 // New returns a decoder that gives a spectrum to frame ten times a second.
@@ -113,32 +116,56 @@ func (d *Decoder) samples(iq []byte) {
 	offI, offQ := float32(sumI)/n, float32(sumQ)/n
 	for k := 0; k < len(iq); k += 2 {
 		i, q := float32(int8(iq[k]))-offI, float32(int8(iq[k+1]))-offQ //nolint:gosec // They are signed bytes.
-		d.power = append(d.power, i*i+q*q)
+		cos, sin := real(turns[d.turn]), imag(turns[d.turn])
+		if d.turn++; d.turn == len(turns) {
+			d.turn = 0
+		}
+		d.moved = append(d.moved, complex(i*cos-q*sin, i*sin+q*cos))
 	}
-	d.sums = d.sums[:0]
-	for k := range len(d.power) - pulse + 1 {
-		p := d.power[k:]
-		d.sums = append(d.sums, p[0]+p[1]+p[2]+p[3])
+	sums := max(0, len(d.moved)-pulse+1)
+	d.waves, d.power = slices.Grow(d.waves[:0], sums)[:sums], slices.Grow(d.power[:0], sums)[:sums]
+	for k := range d.waves {
+		p := d.moved[k : k+pulse : k+pulse]
+		i0, i1, i2, i3 := real(p[0]), real(p[1]), real(p[2]), real(p[3])
+		q0, q1, q2, q3 := imag(p[0]), imag(p[1]), imag(p[2]), imag(p[3])
+		i, q := i0+i1+i2+i3, q0+q1+q2+q3
+		d.waves[k] = (i*i + q*q) / pulse
+		d.power[k] = i0*i0 + i1*i1 + i2*i2 + i3*i3 + q0*q0 + q1*q1 + q2*q2 + q3*q3
 	}
 	at := 0
-	for at+longest <= len(d.power) {
-		at += d.look(d.sums[at : at+longest-pulse+1])
+	for at+longest <= len(d.moved) {
+		to := at + longest - pulse + 1
+		var m []byte
+		ok := false
+		if w := d.waves[at:to]; w[0] > w[pulse] { // Most places end here, without a call.
+			m, ok = look(w)
+		}
+		if w := d.power[at:to]; !ok && w[0] > w[pulse] {
+			m, ok = look(w)
+		}
+		if !ok {
+			at++
+			continue
+		}
+		on := d.power[at] + d.power[at+2*pulse] + d.power[at+7*pulse] + d.power[at+9*pulse]
+		const fullScale = 128 * 128
+		d.all.hear(m, d.now(), 10*math.Log10(float64(on)/(4*pulse*fullScale)))
+		at += preamble + 8*len(m)*perBit
 	}
-	d.power = slices.Delete(d.power, 0, at)
+	d.moved = slices.Delete(d.moved, 0, at)
 }
 
-// look reads the message that starts at the first sample, if one does, and returns how many
-// samples to go on by.
-func (d *Decoder) look(s []float32) int {
+// look reads the message that starts at the first of the pulse sums, if one does.
+func look(s []float32) (message []byte, ok bool) {
 	// Pulses at 0, 1, 3.5 and 4.5 µs, and silence between and after them.
+	_ = s[longest-pulse]
 	a, b, c, e := s[0], s[2*pulse], s[7*pulse], s[9*pulse]
-	on := a + b + c + e
 	if s[pulse] >= a || s[3*pulse] >= b || s[8*pulse] >= c || s[10*pulse] >= e {
-		return 1
+		return nil, false
 	}
 	off := s[pulse] + s[3*pulse] + s[4*pulse] + s[5*pulse] + s[6*pulse] + s[8*pulse] + s[10*pulse] + s[11*pulse] + s[12*pulse] + s[13*pulse]
-	if on/4 < 2*off/10 {
-		return 1
+	if (a+b+c+e)/4 < 2*off/10 {
+		return nil, false
 	}
 	var m [long]byte
 	want := long
@@ -152,14 +179,18 @@ func (d *Decoder) look(s []float32) int {
 		}
 		if i == 0 {
 			if want = length(m[0]); want == 0 {
-				return 1
+				return nil, false
 			}
 		}
 	}
-	if !sound(m[:want]) {
-		return 1
-	}
-	const fullScale = 128 * 128
-	d.all.hear(m[:want], d.now(), 10*math.Log10(float64(on)/(4*pulse*fullScale)))
-	return preamble + 8*want*perBit
+	return m[:want], sound(m[:want])
 }
+
+// turns moves the aircraft from beside the center to zero.
+var turns = func() (out [RateHz / 100_000]complex64) {
+	for k := range out {
+		sin, cos := math.Sincos(-2 * math.Pi * float64(FrequencyHz-CenterHz()) * float64(k) / RateHz)
+		out[k] = complex(float32(cos), float32(sin))
+	}
+	return out
+}()

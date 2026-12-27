@@ -42,7 +42,7 @@ shared:
       level_db: { type: number, description: "Relative dB, not calibrated dBm" }
       type: { type: string }
       title: { type: string }
-      basis: { type: string, enum: [band_plan, received, decoded], description: "band_plan is likely, from the frequency alone. received was recognized while listening. decoded means that messages were read there" }
+      basis: { type: string, enum: [band_plan, received, decoded, receiver], description: "band_plan is likely, from the frequency alone. received was recognized while listening. decoded means that messages were read there. receiver is probably made by the receiver itself, and nothing on the air" }
   - &decoded
     type: object
     additionalProperties: false

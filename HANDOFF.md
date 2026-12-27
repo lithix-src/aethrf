@@ -34,8 +34,7 @@ Where the project stands after work package 10, for whoever starts the next one.
 ### With a radio
 
 Windows with WSL 2 and Rancher Desktop, HackRF One, firmware 2026.01.3, commit `1ed10b4`,
-2026-12-24. That commit is the receiver without the web page. The owner ran `task up` and sent the output of `task status` 26 seconds after the
-station started: mode `hackrf`, receiver `ok`, journal `ok`, and the board's own serial
+2026-12-24, without the web page. The owner sent the output of `task status` 26 seconds after the start: mode `hackrf`, receiver `ok`, journal `ok`, and the board's own serial
 remembered as the expected one.
 
 The station says that only after a complete sweep was accepted and written to the journal.
@@ -43,9 +42,12 @@ So the container reached the board, and at least one real sweep was stored. The 
 not show which of the two example duties it was, or what was measured.
 
 On 2026-12-26, after work package 8 was merged, the owner wrote about that station: “listening
-works”. So `aetherrf-rx` works with the board, and its sound could be heard. Nothing else was
-reported: not the station heard, how it sounded, whether samples were lost, or whether anything
-was recorded.
+works”. So `aetherrf-rx` works with the board. Quality, lost samples and recordings were not reported.
+
+On 2026-12-27 the owner sent a picture of the **Map** during a live reading of aircraft: one aircraft with
+its callsign and a current position, and an older one. So reading aircraft and the map work with the
+board. A record of 26 s had 2 aircraft in 34 messages and no lost samples. Far more were due, so the gain
+and the decoder [were changed](docs/plans/WP9.md#sources), not yet tried. No ship was on the map.
 
 ### Without a radio
 
@@ -248,9 +250,9 @@ observation while the schedule adds its own.
 
 ## Not verified
 
-- **Reading aircraft, ships, sensors and remotes with a radio.** No real message has been received
-  by a HackRF here. The gains of the recipes are a guess, and so is whether WSL keeps up without losing samples.
-- **The map with real traffic**, and on browsers other than Chromium or by touch on a real phone.
+- **Reading ships, sensors and remotes with a radio**, how many aircraft are missed with the new gain,
+  and the gains for the others, which are a guess.
+- **The map with real ships**, and on browsers other than Chromium or by touch on a real phone.
 - **The finder with a radio.** How long a real check takes, what it finds with an ANT500, and
   whether 20 sweeps are enough. How easy each kind is to receive is a judgement.
 - **An agent doing real work over MCP**, whether models understand the tools well, and Soma or
@@ -293,7 +295,7 @@ observation while the schedule adds its own.
 10. Find “Sensors at home, 433 MHz” and press **Read sensors and remotes live**. Then register a remote
     of your own under **Settings**, **My remotes**.
 
-11. Open **Map** and press **Read aircraft live**. Expect aircraft at places that fit where you are.
+11. Open **Map** and press **Read ships live**. Expect ships on the water.
 
 Keep the amplifier and the bias-tee off unless you know what is on the antenna port.
 

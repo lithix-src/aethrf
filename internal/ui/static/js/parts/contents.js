@@ -9,7 +9,7 @@ import { messages, tag } from './messages.js';
 import { player } from './player.js';
 
 const MOST = 8;
-const sure = { band_plan: 'Likely, from the frequency alone', received: 'Recognized while listening', decoded: 'Read from its messages' };
+const sure = { band_plan: 'Likely, from the frequency alone', received: 'Recognized while listening', decoded: 'Read from its messages', receiver: 'Probably made by the receiver itself, and nothing on the air' };
 
 function offer(o) {
   const to = o.playback.listen_to || [];
@@ -23,7 +23,7 @@ function signals(o) {
   if (!list.length) return null;
   const body = h('tbody', {});
   const fill = (n) => body.replaceChildren(...list.slice(0, n).map((s) => h('tr', { 'data-type': s.type }, h('td', { class: 'mono' }, `${megahertz(s.frequency_hz, 5e4)} MHz`),
-    h('td', {}, h('strong', {}, s.title), h('div', { class: 'dim small' }, `${sure[s.basis]}. ${outputOf(s.type)}`)), h('td', { class: 'mono' }, `${db(s.above_noise_db)} above noise`),
+    h('td', {}, h('strong', {}, s.title), h('div', { class: 'dim small' }, s.basis === 'receiver' ? `${sure.receiver}.` : `${sure[s.basis]}. ${outputOf(s.type)}`)), h('td', { class: 'mono' }, `${db(s.above_noise_db)} above noise`),
     h('td', { class: 'sound' }, channel(s.frequency_hz) ? listenNow(s.frequency_hz) : h('span', { class: 'dim small' }, soundOf(s.type))))));
   fill(MOST);
   const all = list.length > MOST && button(`Show all ${list.length}`, () => { fill(list.length); all.remove(); });

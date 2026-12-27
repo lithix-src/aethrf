@@ -29,10 +29,11 @@ Output:
 
 Basis:
   type: string
-  enum: [band_plan, received, decoded]
+  enum: [band_plan, received, decoded, receiver]
   description: >-
     band_plan is likely, from the frequency alone. received means that the station recognized
-    the signal itself. decoded means that it read whole messages there
+    the signal itself. decoded means that it read whole messages there.
+    receiver means that it is probably no signal at all, but made by the receiver itself. Its type is unknown
 
 Signal:
   type: object
