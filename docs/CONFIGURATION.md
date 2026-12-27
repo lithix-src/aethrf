@@ -65,6 +65,7 @@ If the port cannot open, the station logs why, keeps trying and keeps observing.
 | --- | --- | --- |
 | `mcp.enabled` | `false` | Lets agents connect to `/mcp` on the network port, with the same logins and permissions as the API |
 
+An owner can also switch it on the page, under **Agents**, without a restart. That holds until this setting changes.
 It needs an open port: without one, the station logs a warning and runs on.
 [Connect and run an agent](workflows/AGENTS.md) has the steps.
 

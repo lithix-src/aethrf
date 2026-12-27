@@ -92,7 +92,6 @@ applied, but not confirmed by the hardware. The bin width that was applied is th
 which differs a little from the one in the profile, because the tool rounds it.
 
 An observation of several sweeps stores the mean power of each bin.
-
 `GET /v1/spectra` returns many spectra of one profile in one call, for a waterfall.
 
 ### What a record is
@@ -273,6 +272,7 @@ event.
 | `retention.changed` | The owner changed the policy | the policy |
 | `recipe.saved`, `recipe.removed` | A custom recipe changed | `profile_id` |
 | `ui.changed` | The page's settings changed | `advanced_rf_controls` |
+| `agent_access.changed` | An owner turned the [MCP endpoint](MCP.md) on or off | `mcp` |
 | `receiver.fault` | A fault began or changed, not each retry | `state`, `reason`, `detail` |
 | `receiver.recovered` | First success after a fault | `hardware_serial` |
 | `receiver.expected_changed` | A HackRF was accepted as the station's own | `expected_serial`, `previous_serial` if there was one |
@@ -289,10 +289,10 @@ An event about a commissioned job, a grant or a client carries `client_id`, `gra
 `run_id` where they apply. Callers who may not see that job get the evidence and station events without these
 fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
-`duty.*`, `recipe.*`, `ui.changed`, `retention.changed`, `hardware_defaults.changed`, `receiver.expected_changed`,
-`antenna.changed`, `connection.changed`, `device.*`, `highlight.*`, `station.held` and `station.released` carry the `client_id` of whoever
-caused them over the API, or `owner` for the local socket. A `duty.*` event without one came from the config file. A
-client with `audit` sees every event in full.
+`duty.*`, `recipe.*`, `ui.changed`, `agent_access.changed`, `retention.changed`, `hardware_defaults.changed`,
+`receiver.expected_changed`, `antenna.changed`, `connection.changed`, `device.*`, `highlight.*`, `station.held` and
+`station.released` carry the `client_id` of whoever caused them over the API, or `owner` for the local socket. A
+`duty.*` event without one came from the config file. A client with `audit` sees every event in full.
 
 ## Idempotency
 
@@ -376,7 +376,8 @@ under another ID. So a baseline never changes silently, and an accepted job runs
 
 `GET /v1/me` tells a caller its own kind, scopes, recipes and attribution. For an agent, `grant` also says when its
 access ends and how many scans it used. `ui` in the configuration only shows and hides controls. The station
-enforces `policy`.
+enforces `policy`. `PUT /v1/admin/agent-access` turns MCP on or off at once, until `mcp.enabled` changes in the config.
+`last_used_at` of a client is absent if it was not used since the station started.
 
 ## Emergency stop
 

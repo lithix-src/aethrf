@@ -139,3 +139,14 @@ func (s *Station) SetUI(ctx context.Context, p authority.Principal, ui config.UI
 		return nil
 	})
 }
+
+// SetAgentAccess implements api.Control.
+func (s *Station) SetAgentAccess(ctx context.Context, p authority.Principal, on bool) error {
+	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		if err := s.journal.SetAgentAccess(disk, now, p.Attribution, s.opts.Config.MCP.Enabled, on); err != nil {
+			return err
+		}
+		s.update(func(l *liveState) { l.agentAccess = on })
+		return nil
+	})
+}
