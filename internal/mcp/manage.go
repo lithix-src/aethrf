@@ -30,7 +30,6 @@ var work = map[string]func(*call) (object, error){
 	"aetherrf_remove_duty":           remove("/v1/admin/duties", "duty_id"),
 	"aetherrf_save_profile":          put("/v1/admin/profiles", "profile_id", "aetherrf_list_profiles", "See every profile and its duties."),
 	"aetherrf_remove_profile":        remove("/v1/admin/profiles", "profile_id"),
-	"aetherrf_set_retention":         put("/v1/admin/retention", "", "aetherrf_read_settings", "Check the limits that are in force."),
 	"aetherrf_set_hardware_defaults": hardwareDefaults,
 	"aetherrf_accept_receiver":       put("/v1/admin/receiver", "", "aetherrf_get_status", "See whether the receiver works now."),
 	"aetherrf_set_page_settings":     put("/v1/admin/ui-settings", "", "aetherrf_read_settings", "Check the settings that are in force."),

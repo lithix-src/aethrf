@@ -130,7 +130,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/admin/grants":                                                         {"GET": {authority.Inspect, anyone(s.grants)}},
 		"/v1/admin/agent-access":                                                   {"PUT": {authority.Administer, o.putAgentAccess}},
 		"/v1/admin/ui-settings":                                                    {"PUT": {authority.ManageStation, o.putUI}},
-		"/v1/admin/retention":                                                      {"GET": {authority.Inspect, anyone(s.retention)}, "PUT": {authority.ManageStation, o.putRetention}},
+		"/v1/admin/retention":                                                      {"GET": {authority.Inspect, anyone(s.retention)}, "PUT": {authority.Administer, o.putRetention}},
 		"/v1/admin/configuration":                                                  {"GET": {authority.Inspect, anyone(s.configuration)}},
 		"/v1/admin/connections":                                                    {"GET": {authority.Inspect, anyone(s.connections)}},
 		"/v1/admin/connections/{connection_name}/model":                            {"PUT": {authority.ManageStation, o.chooseModel}},
