@@ -53,7 +53,7 @@ func run() error {
 	mute := flag.Bool("mute", false, "start without a recipe for listening")
 	aircraft := flag.Bool("aircraft", false, "read the messages of made-up aircraft, ships, sensors and remotes")
 	flag.BoolVar(&jumping, "jumps", false, "let the level of 94.9 MHz fall by 25 dB three times a day")
-	model := flag.String("model", "", "connect a scripted model: works, limited, missing, choose, or agent, which answers questions")
+	model := flag.String("model", "", "connect a scripted model: works, limited, missing, choose, find or away, which nobody set up, or agent, which answers questions")
 	flag.Parse()
 	dir, err := os.MkdirTemp("", "aetherrf-ui-")
 	if err != nil {
@@ -134,9 +134,18 @@ func scripted(kind string, cfg *config.Config) models.Network {
 	if kind == "agent" {
 		m.Script = agent
 	}
+	switch kind {
+	case "find": // As a container finds Ollama on its computer.
+		m.Kind, m.Hosts, m.Listens = "ollama", map[string]string{"host.docker.internal": "192.168.127.254"}, "192.168.127.254:11434"
+	case "away":
+		m.Kind, m.Hosts, m.Down = "ollama", map[string]string{}, true
+	}
 	m.Start()
+	if kind == "find" || kind == "away" {
+		return m
+	}
 	cfg.Connections = []config.Connection{{
-		Name: "model", Type: config.OpenAICompatible, URL: "http://model.lan:11434/v1", Model: name, Level: "read", Timeout: time.Minute,
+		Name: "model", Type: config.OpenAICompatible, URL: "http://model.lan:11434/v1", Model: name, Level: "read", Timeout: time.Minute, Preset: true,
 	}}
 	return m
 }

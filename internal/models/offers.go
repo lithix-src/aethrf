@@ -138,6 +138,9 @@ func (c *Client) describe(ctx context.Context, plain []listed) (string, []Offere
 		}
 	}
 	for i := range out {
+		if server == Ollama && !out[i].Elsewhere && (out[i].ContextMax > 0 || out[i].Context > 0) {
+			out[i].Context = out[i].wanted() // The station asks for this much with each question.
+		}
 		c.judge(server, &out[i])
 	}
 	return server, out
@@ -181,7 +184,6 @@ func (c *Client) judge(server string, m *Offered) {
 }
 
 var larger = map[string]string{
-	Ollama:   "Set OLLAMA_CONTEXT_LENGTH=16384 on the computer where Ollama runs, and start Ollama again.",
 	LMStudio: "In LM Studio, load it with a context length of 16384 or more.",
 	VLLM:     "Start vLLM with --max-model-len 16384 or more.",
 }

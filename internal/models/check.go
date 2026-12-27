@@ -72,15 +72,15 @@ func newTest(now time.Time) *Test {
 
 // advice says what to do about a reason.
 var advice = map[string]string{
-	"no_such_host":    "Check the name in url. In a container, the computer that runs it is often called host.docker.internal.",
-	"refused":         "Check that the server runs, and the port. In a container, 127.0.0.1 is the container itself: use the address of the computer, and let the server accept connections from it (for Ollama: OLLAMA_HOST=0.0.0.0).",
+	"no_such_host":    "Check the name in the address. In a container, the computer that runs it is often called host.docker.internal.",
+	"refused":         "Check that the server runs, and the port. In a container, 127.0.0.1 is the container itself: use the address of the computer, and let the server accept connections from it (for Ollama: “Expose Ollama to the network” in its settings, for LM Studio: “Serve on Local Network”).",
 	"no_answer":       "Check the address, and that no firewall drops the connection. If the model is only slow, set a longer timeout.",
 	"public_address":  "Use a server on this computer or in your own network. If evidence may leave it, set allow_public: true and an https address.",
 	"not_encrypted":   "Use an https address, so that nobody on the way can read the evidence.",
 	"bad_certificate": "Use the name that the certificate was made for, and one that this computer trusts.",
 	"key_missing":     "Set that variable where the station starts, for a container in its environment, and restart the station.",
 	"key_refused":     "Check the key, and the variable that key_env names.",
-	"not_an_api":      "Check url. It normally ends in /v1.",
+	"not_an_api":      "Check the address. It normally ends in /v1.",
 	"server_error":    "Look at the log of the server.",
 	"no_model_chosen": "Ask the server what it offers, and choose one.",
 	"model_missing":   "Choose one of those that the server offers, or load this one there.",
@@ -90,7 +90,7 @@ var advice = map[string]string{
 	"no_tool_call":    "Use a model that supports tools. Without them it gets only what the station gives it at the start.",
 	"bad_arguments":   "Use a larger model, or another tool parser of the server.",
 	"ignored_result":  "Use a larger model. This one asked, and did not use what it got.",
-	"small_context":   "Give the model a larger context where it runs: OLLAMA_CONTEXT_LENGTH for Ollama, --max-model-len for vLLM, the context length of the model in LM Studio.",
+	"small_context":   "Give the model a larger context where it runs: --max-model-len for vLLM, the context length of the model in LM Studio. For Ollama, choose a model that supports 16,000 tokens.",
 	"not_reported":    "Check at the server that the context is at least 16,000 tokens.",
 	"interrupted":     "Test again.",
 }

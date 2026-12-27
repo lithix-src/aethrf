@@ -1,8 +1,10 @@
 package testkit
 
 import (
+	"cmp"
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"strings"
 )
 
@@ -44,10 +46,7 @@ var ollamaShow = map[string]string{
 
 // native answers what only this kind of server knows. It returns false if it has no such page.
 func (m *Model) native(w http.ResponseWriter, r *http.Request, body []byte) bool {
-	size := "16384"
-	if m.Context > 0 {
-		size = "4096"
-	}
+	size := strconv.Itoa(cmp.Or(m.askedFor(), m.Context, 16384))
 	send := func(text string) bool {
 		_, _ = w.Write([]byte(strings.ReplaceAll(text, "CONTEXT", size)))
 		return true
@@ -60,6 +59,9 @@ func (m *Model) native(w http.ResponseWriter, r *http.Request, body []byte) bool
 			return send(`{"models":[]}`)
 		}
 		return send(ollamaRunning)
+	case "ollama POST /api/chat":
+		m.chatOllama(w, r, body)
+		return true
 	case "ollama POST /api/show":
 		var ask struct{ Model string }
 		text := ""
@@ -76,7 +78,7 @@ func (m *Model) native(w http.ResponseWriter, r *http.Request, body []byte) bool
 // Loaded says whether someone used a model since the start. Ollama loads it only then.
 func (m *Model) Loaded() bool {
 	for _, c := range m.Calls() {
-		if strings.HasSuffix(c.Path, "/chat/completions") {
+		if strings.HasSuffix(c.Path, "/chat/completions") || c.Path == "/api/chat" {
 			return true
 		}
 	}

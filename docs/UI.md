@@ -201,7 +201,7 @@ Work by an agent carries its agent and run in the bar, the queue and the record.
 ## Models
 
 The page is as complete without one. Settings, **Models** shows the [connections](MODELS.md) of the configuration, and
-**Show its models** lists what a server offers, with memory, context and what each one can do, to pick one.
+**Find my models** looks for Ollama, LM Studio or vLLM on the station's computer, for owners only, and **Choose another model** lists what a server offers, with memory, context and what each one can do, to pick one.
 **Test connection** finds out whether a model can be used and what to do if not. Opening the page connects to nothing.
 
 With a model, **Ask the local agent** is at the top of the first page. It answers from what the station recorded, with

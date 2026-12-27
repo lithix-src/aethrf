@@ -19,7 +19,7 @@ type tried struct {
 	Answer modelList
 }
 
-func search(c testkit.Caller, body map[string]any) []tried {
+func lookFor(c testkit.Caller, body map[string]any) []tried {
 	return testkit.Want[struct{ Tried []tried }](c, http.StatusOK, "POST", "/v1/admin/connections/search", "", body).Tried
 }
 
@@ -52,7 +52,7 @@ func TestX_SetUpWithoutAFile(t *testing.T) {
 		if len(m.Dialed()) != 0 {
 			t.Error("it looked without being asked")
 		}
-		all := search(w.Owner(), map[string]any{"program": "ollama"})
+		all := lookFor(w.Owner(), map[string]any{"program": "ollama"})
 		if all[0].URL != windows || all[0].Answer.State != "listed" || all[0].Answer.Server != "ollama" || len(all[0].Answer.Models) != 4 {
 			t.Fatalf("%+v", all)
 		}
@@ -94,15 +94,15 @@ func TestX_TypedAddresses(t *testing.T) {
 	withoutConnection(t, m, func(w *testkit.World) {
 		for typed, want := range map[string]string{
 			"192.168.127.254": "http://192.168.127.254:11434/v1", "192.168.127.254:11434": "http://192.168.127.254:11434/v1",
-			"http://192.168.127.254:11434/": "http://192.168.127.254:11434/v1", " http://192.168.127.254:11434/v1/ ": "http://192.168.127.254:11434/v1",
+			"http://192.168.127.254:11434/": "http://192.168.127.254:11434/v1", "http://192.168.127.254:11434/v1/": "http://192.168.127.254:11434/v1",
 		} {
-			if all := search(w.Owner(), map[string]any{"program": "ollama", "url": typed}); len(all) != 1 || all[0].URL != want || all[0].Answer.State != "listed" {
+			if all := lookFor(w.Owner(), map[string]any{"program": "ollama", "url": " " + typed + " "}); len(all) != 1 || all[0].URL != want || all[0].Answer.State != "listed" {
 				t.Errorf("%q: %+v", typed, all)
 			}
 		}
 		dialed := len(m.Dialed())
 		for _, outside := range []string{"http://203.0.113.9/v1", "https://203.0.113.9/v1", "http://169.254.169.254/v1"} {
-			if all := search(w.Owner(), map[string]any{"program": "other", "url": outside}); len(all) != 1 || all[0].Answer.Problem == nil || all[0].Answer.Problem.Reason != "public_address" {
+			if all := lookFor(w.Owner(), map[string]any{"program": "other", "url": outside}); len(all) != 1 || all[0].Answer.Problem == nil || all[0].Answer.Problem.Reason != "public_address" {
 				t.Errorf("%q: %+v", outside, all)
 			}
 		}

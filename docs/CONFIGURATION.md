@@ -71,8 +71,9 @@ It needs an open port: without one, the station logs a warning and runs on.
 
 ## Models of your own
 
-Optional, and none is the normal state. [Connect a model](MODELS.md) has the steps. For one server, its address in
-`AETHERRF_MODEL_URL` is enough, because you can [choose the model on the page](MODELS.md#3-choose-a-model).
+Optional, and none is the normal state. [Connect a model](MODELS.md) has the steps. An owner can
+[set one up on the page](MODELS.md#2-tell-the-station), without anything here. For a station that nobody sets up by hand, its
+address in `AETHERRF_MODEL_URL` is enough, and an owner can replace it on the page until it changes here.
 `AETHERRF_MODEL_NAME` fixes one here, and `AETHERRF_MODEL_KEY` is for a server that wants a key. They make a connection with the name `model`. For more, use the file:
 
 ```yaml

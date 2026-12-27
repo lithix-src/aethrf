@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"strings"
@@ -41,6 +42,8 @@ type Connection struct {
 	// AllowPublic lets evidence go to an address outside of private networks.
 	AllowPublic bool
 	Timeout     time.Duration
+	// Preset is true for the one of the environment, whose place an owner can give to another.
+	Preset bool
 }
 
 type connection struct {
@@ -52,6 +55,7 @@ type connection struct {
 	Level       string    `yaml:"level"`
 	AllowPublic bool      `yaml:"allow_public"`
 	Timeout     *duration `yaml:"timeout"`
+	preset      bool
 }
 
 const (
@@ -63,7 +67,7 @@ const (
 // connections reads those of the file, and the one of the environment.
 func connections(in []connection, getenv func(string) string) ([]Connection, error) {
 	if at := getenv("AETHERRF_MODEL_URL"); at != "" {
-		c := connection{Name: EnvironmentConnection, Type: OpenAICompatible, URL: at}
+		c := connection{Name: EnvironmentConnection, Type: OpenAICompatible, URL: at, preset: true}
 		if name := getenv("AETHERRF_MODEL_NAME"); name != "" {
 			c.Model = &name
 		}
@@ -76,7 +80,7 @@ func connections(in []connection, getenv func(string) string) ([]Connection, err
 	for _, c := range in {
 		one := Connection{
 			Name: c.Name, Type: c.Type, URL: strings.TrimRight(c.URL, "/"), KeyEnv: c.KeyEnv,
-			Level: c.Level, AllowPublic: c.AllowPublic, Timeout: time.Duration(or(c.Timeout, duration(defaultAnswer))),
+			Level: c.Level, AllowPublic: c.AllowPublic, Timeout: time.Duration(or(c.Timeout, duration(defaultAnswer))), Preset: c.preset,
 		}
 		if c.Model != nil {
 			if one.Model = *c.Model; strings.TrimSpace(one.Model) == "" || len(one.Model) > 200 {
@@ -107,13 +111,8 @@ func validateConnections(all []Connection, fail func(format string, args ...any)
 		if c.Type != OpenAICompatible {
 			fail("agent_connections %q: type %q must be %s. No other one is built", c.Name, c.Type, OpenAICompatible)
 		}
-		// The text of a bad address is not repeated, because it can hold a password.
-		u, err := url.Parse(c.URL)
-		switch {
-		case err != nil || u.Scheme != "http" && u.Scheme != "https" || u.Hostname() == "":
-			fail("agent_connections %q: url must look like http://192.168.1.20:11434/v1", c.Name)
-		case u.User != nil || u.RawQuery != "" || u.Fragment != "":
-			fail("agent_connections %q: url must hold no login, ? or #. A key goes into the variable that key_env names", c.Name)
+		if err := checkAddress(c.URL); err != nil {
+			fail("agent_connections %q: %v", c.Name, err)
 		}
 		if c.Level != "read" {
 			fail("agent_connections %q: level %q must be read. A model cannot scan", c.Name, c.Level)
@@ -122,4 +121,45 @@ func validateConnections(all []Connection, fail func(format string, args ...any)
 			fail("agent_connections %q: timeout %v must be %v to %v", c.Name, c.Timeout, minAnswer, maxAnswer)
 		}
 	}
+}
+
+// checkAddress does not repeat the text of a bad address, because it can hold a password.
+func checkAddress(text string) error {
+	u, err := url.Parse(text)
+	switch {
+	case err != nil || u.Scheme != "http" && u.Scheme != "https" || u.Hostname() == "":
+		return errors.New("url must look like http://192.168.1.20:11434/v1")
+	case u.User != nil || u.RawQuery != "" || u.Fragment != "":
+		return errors.New("url must hold no login, ? or #. A key goes into the variable that key_env names")
+	}
+	return nil
+}
+
+// Address completes an address that someone typed. The port is for one without any, or empty.
+func Address(typed, port string) (string, error) {
+	typed = strings.TrimSpace(typed)
+	if typed != "" && !strings.Contains(typed, "://") {
+		typed = "http://" + typed
+	}
+	typed = strings.TrimRight(typed, "/")
+	if err := checkAddress(typed); err != nil {
+		return "", err
+	}
+	u, err := url.Parse(typed)
+	if err != nil {
+		return "", errors.New("url cannot be read")
+	}
+	if u.Port() == "" && port != "" && u.Scheme == "http" {
+		u.Host += ":" + port
+	}
+	if u.Path == "" {
+		u.Path = "/v1"
+	}
+	return u.String(), nil
+}
+
+// OnPage is a connection that an owner set up without the configuration. It has no key, and
+// stays inside of private networks.
+func OnPage(name, address string) Connection {
+	return Connection{Name: name, Type: OpenAICompatible, URL: address, Level: "read", Timeout: defaultAnswer}
 }
