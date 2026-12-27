@@ -60,7 +60,8 @@ operation and kind of caller in `tests/contract`.
 
 ## Agents
 
-`internal/mcp` serves `/mcp` when [`mcp.enabled`](CONFIGURATION.md#agents-mcp) is on. It wraps the
+`internal/mcp` serves `/mcp` while [agent access](CONFIGURATION.md#agents-mcp) is on. `internal/daemon` asks
+the station for each request, so an owner can switch it without a restart. It wraps the
 API's handler and calls it in the same process, with the caller's credential. So there is one
 set of rules, and a tool can never do more than the API. The tools are defined in
 [`api/mcp`](../api/mcp/shared.yaml), which the program embeds: at startup each one is joined to its

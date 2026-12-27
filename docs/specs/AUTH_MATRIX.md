@@ -36,8 +36,8 @@ is revoked, and work for any client.
 - `audit` shows other callers' jobs and grants. It does not allow cancelling or revoking them.
 - `manage` is a lot of trust. A duty may use any profile, whatever the client's own list
   says, and shorter retention deletes evidence at the next cleanup.
-- Enrolling and revoking clients, agent access, registered remotes and their codes, and the emergency stop, stay with owners. So no client
-  can raise its own permissions or anyone else's.
+- Enrolling and revoking clients, agent access, registered remotes and their codes, and the
+  emergency stop, stay with owners. So no client can raise its own permissions or anyone else's.
 - Each change is an event that names the client.
 
 ## The finder

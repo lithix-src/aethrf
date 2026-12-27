@@ -8,6 +8,8 @@ export const card = (props, ...children) => h('section', { ...props, class: `car
 export const badge = (tone, text) => h('span', { class: `badge ${tone}` }, text);
 export const link = (href, text, tone = '', mark) => h('a', { class: `button ${tone}`, href }, mark && icon(mark), text);
 export const button = (text, onclick, { tone = '', mark, ...props } = {}) => h('button', { type: 'button', class: `button ${tone}`, onclick, ...props }, mark && icon(mark), text);
+// copy is a button that copies text, or says how if the browser refuses.
+export const copy = (text) => button('Copy', (e) => navigator.clipboard.writeText(text()).then(() => { e.target.textContent = 'Copied'; }, () => { e.target.textContent = 'Select the text to copy it'; }));
 export const note = (title, text, tone = '', mark = 'info') => h('div', { class: `note ${tone}` }, icon(mark), h('div', {}, title && h('strong', {}, title), h('p', {}, text)));
 
 export const facts = (rows, props) => h('dl', { class: 'facts', ...props }, rows.filter(Boolean).map(([name, value, tone]) => h('div', {}, h('dt', {}, name), h('dd', { class: tone || '' }, value))));

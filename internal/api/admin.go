@@ -27,7 +27,7 @@ func (s *Server) configuration(r *http.Request) (any, error) {
 		return nil, p.err
 	}
 	n := s.cfg.Network
-	network := object{"open": n.Listen != "", "tls": n.TLSCert != "", "mcp": n.Listen != "" && s.cfg.MCP.Enabled}
+	network := object{"open": n.Listen != "", "tls": n.TLSCert != "", "mcp": n.Listen != "" && s.source.Live().AgentAccess}
 	set(network, "listen", n.Listen)
 	return object{
 		"station_id": s.cfg.StationID, "mode": s.cfg.Mode, "log_level": s.cfg.LogLevel,
@@ -47,7 +47,11 @@ func (s *Server) clients(r *http.Request) (any, error) {
 	}
 	items := []object{}
 	for _, c := range found {
-		items = append(items, clientJSON(c))
+		item := clientJSON(c)
+		if at, ok := s.used.of(c.ID); ok {
+			item["last_used_at"] = journal.Stamp(at)
+		}
+		items = append(items, item)
 	}
 	return object{"clients": items}, nil
 }

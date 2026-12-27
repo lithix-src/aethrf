@@ -1,45 +1,48 @@
 // Who may use this station: logins for programs and agent systems, and what they gave to
 // their agents.
+import { slug } from '../lib/agents.js';
 import { h, region, swap, ticking } from '../lib/dom.js';
-import { countdown, plural } from '../lib/format.js';
+import { countdown, plural, when } from '../lib/format.js';
 import { post } from '../lib/api.js';
 import { isOwner, now, refresh, state, title } from '../lib/store.js';
-import { alarm, badge, button, card, confirm, link, note } from './fields.js';
+import { alarm, badge, button, card, confirm, copy, link, note } from './fields.js';
 
 const levels = {
   read: ['Read', 'See readings, history and coverage.'], operate: ['Operate', 'Also start and stop its own scans.'],
-  manage: ['Manage', 'Also change schedules, recipes and how long data is kept, and see everything.'], full: ['Full', 'Everything a login can be given, with manual radio settings.'],
+  manage: ['Manage', 'Also change schedules and recipes, and see everything.'], full: ['Full', 'Everything a login can be given, with manual radio settings.'],
 };
-const kinds = [['broker', 'Agent system', 'Gives its agents short, limited grants. It never scans by itself.'], ['standalone', 'Program or single agent', 'Reads and scans by itself.']];
+const kinds = [['standalone', 'Program or single agent', 'Reads and scans by itself.'], ['broker', 'Agent system', 'Gives its agents short, limited grants. It never scans by itself.']];
 
-function pick(name, options, chosen, change) {
+export function pick(name, options, chosen, change) {
   return h('div', { class: 'picks', role: 'radiogroup', 'aria-label': name }, options.map(([value, label, text]) => h('label', { class: 'pick' }, h('strong', {}, label),
-    h('input', { type: 'radio', name, checked: value === chosen, onchange: () => change(value) }), h('span', { class: 'small' }, text))));
+    h('input', { type: 'radio', name, value, checked: value === chosen, onchange: () => change(value) }), h('span', { class: 'small' }, text))));
 }
 
+export const levelPicks = (chosen, change) => pick('level', state.levels.map((l) => [l.level, ...levels[l.level]]), chosen, change);
+
 const connections = (models) => card({ 'data-testid': 'connections' }, h('header', {}, h('h2', {}, 'Connections from the station'), badge(models.length ? 'data' : '', models.length ? plural(models.length, 'model') : 'Off')),
-  h('p', { class: 'soft' }, 'The station can connect to a model that you run yourself. It never needs one. An agent system connects the other way round: add a login for it below.'),
-  link('#/settings/models', 'Models', '', 'link'));
+  h('p', { class: 'soft' }, 'The station can connect to a model that you run yourself. It never needs one. Agents connect the other way round, with a login: Agents has the steps.'),
+  h('div', { class: 'actions' }, link('#/settings/models', 'Models', '', 'link'), link('#/agents', 'Connect an agent', '', 'agent')));
 
 function enroll(problem) {
-  const want = { kind: 'broker', level: 'operate' };
+  const want = { kind: 'standalone', level: 'operate' };
   const finder = h('input', { type: 'checkbox' });
   const name = h('input', { type: 'text', required: true, maxlength: 63, autocomplete: 'off', placeholder: 'home-agents' });
   const result = h('div', {});
   const submit = async (event) => {
     event.preventDefault();
     try {
-      const made = await post('/v1/admin/clients', { name: name.value.trim().toLowerCase().replace(/[^a-z0-9_-]+/g, '-'), ...want, ...(finder.checked && { profiles: [...state.profiles.map((p) => p.id), 'finder'] }) });
+      const made = await post('/v1/admin/clients', { name: slug(name.value), ...want, ...(finder.checked && { profiles: [...state.profiles.map((p) => p.id), 'finder'] }) });
       name.value = '';
       swap(problem);
       swap(result, h('div', { class: 'note good' }, h('div', {}, h('strong', {}, `Login for ${made.name}. Copy it now: it is shown only once.`), h('div', { class: 'secret', 'data-testid': 'secret' }, made.secret),
-        h('div', { class: 'actions' }, button('Copy', (e) => navigator.clipboard.writeText(made.secret).then(() => { e.target.textContent = 'Copied'; }, () => { e.target.textContent = 'Select the text to copy it'; })), button('Done', () => swap(result))))));
+        h('div', { class: 'actions' }, copy(() => made.secret), button('Done', () => swap(result))))));
       await refresh();
     } catch (err) { swap(problem, alarm(err.message)); }
   };
   return card({}, h('h2', {}, 'Add a login'), h('form', { class: 'stack', onsubmit: submit }, h('label', { class: 'field' }, h('span', {}, 'Name'), name),
     h('p', { class: 'label' }, 'What connects'), pick('kind', kinds, want.kind, (v) => { want.kind = v; }), h('p', { class: 'label' }, 'What it may do'),
-    pick('level', state.levels.map((l) => [l.level, ...levels[l.level]]), want.level, (v) => { want.level = v; }),
+    levelPicks(want.level, (v) => { want.level = v; }),
     h('label', { class: 'check' }, finder, 'It may also scan everything in the finder, from 1 MHz to 6 GHz.'),
     h('p', { class: 'dim small' }, 'No login can add or remove logins, or use the emergency stop. That stays with you. It may use every recipe the station has today.'),
     h('div', { class: 'actions' }, h('button', { class: 'button primary' }, 'Add login'))), result);
@@ -53,11 +56,15 @@ const act = (problem, what, text, path) => async () => {
 const scopes = (list) => h('span', { class: 'mono small' }, list.join(', '));
 const kindOf = { broker: 'Agent system', standalone: 'Program', owner: 'Owner' };
 
-function clients(problem) {
-  const active = state.clients.filter((c) => c.state === 'active');
-  if (!active.length) return h('p', { class: 'soft' }, 'No login exists.');
-  return h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', { class: 'label' }, ['Name', 'Kind', 'May', ''].map((t) => h('th', {}, t)))), h('tbody', {}, active.map((c) => h('tr', { 'data-testid': 'client' },
+// lately is what the table shows, so that it is drawn anew only when that changes.
+export const lately = (list) => list.map((c) => [c.id, c.state, c.last_used_at && when(c.last_used_at)]);
+
+export function clients(problem, list = state.clients, none = 'No login exists.') {
+  const active = list.filter((c) => c.state === 'active');
+  if (!active.length) return h('p', { class: 'soft' }, none);
+  return h('div', { class: 'scroll' }, h('table', { class: 'one-line' }, h('thead', {}, h('tr', { class: 'label' }, ['Name', 'Kind', 'May', 'Last used', ''].map((t) => h('th', {}, t)))), h('tbody', {}, active.map((c) => h('tr', { 'data-testid': 'client' },
     h('td', {}, h('strong', {}, c.name)), h('td', { class: 'soft' }, kindOf[c.kind]), h('td', {}, c.kind === 'owner' ? 'Everything' : c.level ? badge('data', c.level) : scopes(c.scopes)),
+    h('td', { class: 'soft' }, c.last_used_at ? when(c.last_used_at) : 'Not since the station started'),
     h('td', {}, c.id === state.me.client_id ? badge('good', 'This login') : isOwner() && button('Revoke', act(problem, `Revoke ${c.name}?`, 'It is signed out at once. Its scans and everything it gave to agents stop too.', `/v1/admin/clients/${c.id}/revoke`))))))));
 }
 
@@ -74,7 +81,7 @@ function grants(problem) {
 
 export function access(models) {
   const problem = h('div', {});
-  const logins = region({}, () => state.clients, () => clients(problem));
+  const logins = region({}, () => lately(state.clients), () => clients(problem));
   const given = region({}, () => state.grants, () => grants(problem));
   const count = region({}, () => state.grants.filter((g) => g.state === 'active').length, () => badge('', plural(state.grants.filter((g) => g.state === 'active').length, 'active grant')));
   const net = state.config.network;

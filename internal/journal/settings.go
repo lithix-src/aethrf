@@ -14,6 +14,7 @@ import (
 const (
 	keyExpectedSerial   = "expected_serial"
 	keyHardwareDefaults = "hardware_defaults"
+	keyAgentAccess      = "agent_access"
 )
 
 const setMetaSQL = `INSERT INTO station_meta (key, value) VALUES (?, ?) ON CONFLICT DO UPDATE SET value = excluded.value`
@@ -73,4 +74,30 @@ func (j *Journal) SetHardwareDefaults(ctx context.Context, now time.Time, by aut
 			"lna_gain_db": g.LNAGainDB, "vga_gain_db": g.VGAGainDB, "amp_enabled": g.AmpEnabled, "bias_tee_enabled": g.BiasTeeEnabled,
 		})
 	})
+}
+
+// storedAccess is like storedUI: an edit of the config is newer than an older change.
+type storedAccess struct{ Configured, Setting bool }
+
+// SetAgentAccess turns the endpoint for agents on or off, whatever the config says.
+func (j *Journal) SetAgentAccess(ctx context.Context, now time.Time, by authority.Attribution, configured, setting bool) error {
+	return j.write(ctx, now, func(w writer) error {
+		if err := w.exec(setMetaSQL, keyAgentAccess, marshal(storedAccess{configured, setting})); err != nil {
+			return err
+		}
+		return w.event("agent_access.changed", ref{who: by}, map[string]any{"mcp": setting})
+	})
+}
+
+// AgentAccess returns whether the endpoint for agents is on, given what the config says.
+func (r *Reader) AgentAccess(ctx context.Context, configured bool) (bool, error) {
+	raw, err := text(ctx, r.db, keyAgentAccess)
+	if err != nil || raw == "" {
+		return configured, err
+	}
+	var s storedAccess
+	if err := json.Unmarshal([]byte(raw), &s); err != nil || s.Configured != configured {
+		return configured, err
+	}
+	return s.Setting, nil
 }
