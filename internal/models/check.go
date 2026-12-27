@@ -41,6 +41,7 @@ type Test struct {
 	Began, End time.Time // End is zero while it runs.
 	Checks     []Check
 	Offers     []string // Models of the server, if it does not have the right one.
+	About      *Offered // What the server says about the model, at the end.
 }
 
 const (
@@ -81,7 +82,9 @@ var advice = map[string]string{
 	"key_refused":     "Check the key, and the variable that key_env names.",
 	"not_an_api":      "Check url. It normally ends in /v1.",
 	"server_error":    "Look at the log of the server.",
-	"model_missing":   "Set model to one of the names that the server offers, or load the model there.",
+	"no_model_chosen": "Ask the server what it offers, and choose one.",
+	"model_missing":   "Choose one of those that the server offers, or load this one there.",
+	"model_elsewhere": "Choose a model that runs on your own computer. If evidence may leave your network, set allow_public: true.",
 	"no_text":         "Try another model. Some spend all of their answer on thinking.",
 	"tools_refused":   "Use a model that supports tools. vLLM also needs --enable-auto-tool-choice and a --tool-call-parser.",
 	"no_tool_call":    "Use a model that supports tools. Without them it gets only what the station gives it at the start.",
@@ -113,7 +116,7 @@ var numberTool = Tool{
 func (c *Client) run(ctx context.Context, t *Test, step func()) {
 	defer func() { t.finish(); step() }()
 	reach, cancel := context.WithTimeout(ctx, reachTime)
-	names, err := c.Names(reach)
+	names, err := c.list(reach)
 	cancel()
 	if err != nil {
 		t.fail(server, err)
@@ -123,12 +126,18 @@ func (c *Client) run(ctx context.Context, t *Test, step func()) {
 	step()
 
 	want := c.conn.Model
-	// Ollama lists a model without a tag as “name:latest”.
-	if !slices.Contains(names, want) && !slices.Contains(names, want+":latest") {
+	if !slices.ContainsFunc(names, func(m listed) bool { return sameName(m.ID, want) }) {
 		for _, n := range names[:min(len(names), mostOffers)] {
-			t.Offers = append(t.Offers, shorten(n, mostName))
+			t.Offers = append(t.Offers, shorten(n.ID, mostName))
 		}
 		t.set(model, Failed, "model_missing", "The server does not have “"+want+"”.")
+		if want == "" {
+			t.set(model, Failed, "no_model_chosen", "The server answers. No model is chosen yet.")
+		}
+		return
+	}
+	if t.About = c.about(ctx); t.About != nil && t.About.Elsewhere && !c.conn.AllowPublic {
+		t.set(model, Failed, "model_elsewhere", "The server passes questions to this model on to another server on the internet.")
 		return
 	}
 	t.set(model, Passed, "", "")
@@ -139,6 +148,7 @@ func (c *Client) run(ctx context.Context, t *Test, step func()) {
 	}
 	step()
 	c.measure(ctx, t)
+	t.About = c.about(ctx) // Now it is loaded, so its memory and context are known.
 }
 
 // converse finds out whether the model answers, and whether it uses a tool and its result.

@@ -13,7 +13,9 @@ import (
 
 type connection struct {
 	Name, URL, Model string
-	HasKey           bool `json:"has_key"`
+	HasKey           bool   `json:"has_key"`
+	Source           string `json:"model_source"`
+	About            *modelEntry
 	Test             *struct {
 		State, Summary string
 		StartedAt      time.Time `json:"started_at"`

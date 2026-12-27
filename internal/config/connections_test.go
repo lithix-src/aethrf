@@ -49,3 +49,12 @@ func TestBadConnections(t *testing.T) {
 		}
 	}
 }
+
+// The model can be chosen on the page, so it may be left out.
+func TestAConnectionWithoutAModel(t *testing.T) {
+	c, err := Parse([]byte(station+"agent_connections:\n  - { name: desk, type: openai_compatible, url: \"http://desk.lan/v1\" }\n"),
+		func(k string) string { return map[string]string{"AETHERRF_MODEL_URL": "http://127.0.0.1:11434/v1"}[k] })
+	if err != nil || len(c.Connections) != 2 || c.Connections[0].Model != "" || c.Connections[1].Model != "" {
+		t.Errorf("%+v, %v", c.Connections, err)
+	}
+}

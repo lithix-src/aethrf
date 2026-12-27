@@ -45,3 +45,58 @@ admin_connections_connection_name_test:
             schema: { $ref: "../schemas/connections.yaml#/Connection" }
       "404": { $ref: "./shared.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }
+
+admin_connections_connection_name_models:
+  parameters:
+    - { name: connection_name, in: path, required: true, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+  post:
+    operationId: askForModels
+    summary: Ask a server which models it offers
+    description: >-
+      Connects to the configured address, which is why it is not a GET, and answers within 10 seconds. It loads no
+      model, sends nothing that the station recorded, and never uses the receiver. A server that cannot be asked is an
+      answer too, with state failed.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
+    x-aetherrf-package: WP11
+    responses:
+      "200":
+        description: What the server said
+        content:
+          application/json:
+            schema: { $ref: "../schemas/models.yaml#/ModelList" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_connections_connection_name_model:
+  parameters:
+    - { name: connection_name, in: path, required: true, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+  put:
+    operationId: chooseModel
+    summary: Choose which model of a server the station uses
+    description: >-
+      Survives a restart, and ends when someone changes the model in the configuration. It connects to nothing, forgets
+      the last test and stops a running one, because they were about another model.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
+    x-aetherrf-package: WP11
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [name]
+            properties:
+              name: { type: string, minLength: 1, maxLength: 200, description: As the server spells it }
+    responses:
+      "200":
+        description: The connection with this model
+        content:
+          application/json:
+            schema: { $ref: "../schemas/connections.yaml#/Connection" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

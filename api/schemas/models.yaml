@@ -1,0 +1,73 @@
+# Schemas: models that a server offers. Entry point: ../openapi.yaml
+ModelList:
+  type: object
+  additionalProperties: false
+  required: [state, asked_at, models]
+  properties:
+    state: { type: string, enum: [listed, failed] }
+    asked_at: { type: string, format: date-time }
+    server:
+      type: string
+      enum: [ollama, lm_studio, vllm, other]
+      description: What it was recognized as. It decides how much is known about each model. Absent if it failed
+    not_reported:
+      type: array
+      description: What this kind of server never says, in words
+      items: { type: string }
+    problem:
+      type: object
+      additionalProperties: false
+      required: [reason, detail]
+      description: Only if it failed. The reasons are those of a test
+      properties:
+        reason: { type: string }
+        detail: { type: string }
+        advice: { type: string }
+    models:
+      type: array
+      maxItems: 100
+      description: Those that suit best first. Empty is an answer. The server has none
+      items: { $ref: "#/ListedModel" }
+    left_out: { type: integer, minimum: 1, description: How many more it offers }
+
+ListedModel:
+  type: object
+  additionalProperties: false
+  required: [name, kind, suits, remarks]
+  description: >-
+    In the server's words, which the station cannot check. What it did not say is absent, and never zero and never
+    estimated.
+  properties:
+    name: { type: string, minLength: 1, maxLength: 200, description: Choose it by this name }
+    kind: { type: string, enum: [model], description: Other kinds can follow. Ignore those you do not know }
+    suits:
+      type: string
+      enum: [good, limited, unsuitable, unknown]
+      description: >-
+        Whether it can discuss records, from what the server said. It says nothing about how good its answers are. A
+        test finds out more
+    remarks: { type: array, items: { type: string }, description: The reasons in plain words, and what to do }
+    can_chat: { type: boolean, description: "false: it answers no questions, such as a model for searching text" }
+    can_use_tools: { type: boolean, description: Whether it can look things up while it answers }
+    thinks: { type: boolean, description: It can write its thoughts first, which use tokens too }
+    sees_images: { type: boolean }
+    elsewhere: { type: boolean, description: "true: the server passes questions on to another one, outside of your network" }
+    family: { type: string, description: "Such as qwen3" }
+    publisher: { type: string }
+    parameters: { type: string, description: "How many numbers it consists of, such as 8.2B. More need more memory" }
+    quantization: { type: string, description: "How much they were shortened, such as Q4_K_M" }
+    format: { type: string }
+    license: { type: string, description: Its short name }
+    changed_at: { type: string, format: date-time }
+    disk_bytes: { type: integer, minimum: 1, description: Size of its files. As a rule it needs more memory than this }
+    context_tokens_max: { type: integer, minimum: 1, description: The most that the model supports }
+    context_tokens:
+      type: integer
+      minimum: 1
+      description: >-
+        What applies here. While it is loaded, what it was loaded with, and otherwise what the server would give it.
+        Question, records, lookups and answer have to fit into it together
+    loaded: { type: boolean, description: Whether it is in memory now. Absent if the server does not say }
+    memory_bytes: { type: integer, minimum: 1, description: Memory in use. Only while it is loaded, and only if the server says so }
+    graphics_memory_bytes: { type: integer, minimum: 0, description: "How much of memory_bytes is on the graphics card" }
+    unloads_at: { type: string, format: date-time, description: When the server removes it from memory if nobody uses it }

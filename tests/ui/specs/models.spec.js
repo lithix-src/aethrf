@@ -56,3 +56,36 @@ test.describe('a server without the model', () => {
     await expect(card(page).locator('[data-state="skipped"]')).toHaveCount(3);
   });
 });
+
+test.describe('only an address is set', () => {
+  test.use({ flags: ['-model=choose'] });
+  test('someone picks one of the models that Ollama offers', async ({ page, station, traffic }) => {
+    await models(page, station);
+    await expect(card(page)).toContainText('None chosen');
+    expect(tests(traffic)).toEqual([]);
+    await card(page).getByRole('button', { name: 'Show its models' }).click();
+    const offer = (name) => page.getByTestId('offer').filter({ hasText: name });
+    await expect(page.getByTestId('offer')).toHaveCount(4);
+    await expect(page.getByTestId('offer').first()).toContainText('qwen3:8b');
+    await expect(offer('qwen3:8b')).toContainText('Fits');
+    await expect(offer('qwen3:8b')).toContainText('Not loaded, so nothing yet');
+    await expect(offer('qwen3:8b')).toContainText('16,384 tokens, and at most 40,960');
+    await expect(offer('old-chat')).toContainText('It cannot look things up');
+    await expect(offer('huge:cloud')).toContainText('on the internet');
+    await expect(offer('huge:cloud').getByRole('button')).toBeDisabled();
+    expect(tests(traffic)).toHaveLength(1);
+
+    await page.getByRole('button', { name: 'Use qwen3:8b' }).click();
+    await expect(card(page)).toContainText('Ready');
+    await expect(card(page).getByRole('heading', { name: 'qwen3:8b' })).toBeVisible();
+    await expect(card(page)).toContainText('on the graphics card');
+    await expect(page.getByTestId('offer')).toHaveCount(0);
+
+    await card(page).getByRole('button', { name: 'Choose another model' }).click();
+    await expect(offer('qwen3:8b')).toContainText('In use');
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    await page.reload();
+    await expect(card(page).getByRole('heading', { name: 'qwen3:8b' })).toBeVisible();
+  });
+});

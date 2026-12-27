@@ -25,7 +25,8 @@ export const change = (n) => `${signed(Math.round(n))} dB`;
 export function bytes(n) {
   if (n < 1000) return `${Math.round(n)} B`;
   if (n < 1e6) return `${Number((n / 1e3).toFixed(n < 1e4 ? 1 : 0))} KB`;
-  return `${Number((n / 1e6).toFixed(1))} MB`;
+  if (n < 1e9) return `${Number((n / 1e6).toFixed(1))} MB`;
+  return `${Number((n / 1e9).toFixed(1))} GB`;
 }
 
 // What the journal adds to each observation besides its spectrum: the record, its job,

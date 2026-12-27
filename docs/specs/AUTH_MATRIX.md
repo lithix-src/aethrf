@@ -30,7 +30,7 @@ is revoked, and work for any client.
 | Scope | Allows |
 | --- | --- |
 | `audit` | Read everything: with `observe`, every caller's jobs and events with who did what. Also clients, grants, retention, connections and configuration. Never a secret |
-| `manage` | Change standing duties, retention, recipes, hardware defaults, the expected HackRF, the antenna and the page's settings. Review highlights, test connections |
+| `manage` | Change standing duties, retention, recipes, hardware defaults, the expected HackRF, the antenna and the page's settings. Review highlights, choose and test models |
 
 - Neither can be put in a grant, so a managing client cannot pass them to its agents.
 - `audit` shows other callers' jobs and grants. It does not allow cancelling or revoking them.
@@ -86,7 +86,7 @@ owner names that scope separately.
 | Change duties, retention, recipes, hardware defaults, the expected HackRF, the antenna, page settings, reviews | admin | yes | `manage` | no | `manage` |
 | Search for, register, list or remove a [remote of the owner](../SENSORS.md#register-a-remote-of-your-own), and see its code | admin | yes | no | no | no |
 | See [connections](../MODELS.md) to models | admin | yes | `audit` | no | `audit` |
-| Test a connection to a model | admin | yes | `manage` | no | `manage` |
+| Ask a server for its models, choose one, test a connection | admin | yes | `manage` | no | `manage` |
 | Enroll or revoke a client | admin | yes | no | no | no |
 | Enroll an owner credential | admin | socket only | no | no | no |
 | Emergency stop and release | admin | yes | no | no | no |
