@@ -29,7 +29,7 @@ All errors are `application/problem+json` with a stable `code`. Clients branch o
 | Status | Code | Meaning |
 | --- | --- | --- |
 | 400 | `invalid_parameter` | Bad value, or a parameter the operation does not define |
-| 400 | `window_too_large` | Coverage window over 7 days |
+| 400 | `window_too_large` | Window of coverage or positions over 7 days |
 | 401 | `unauthenticated` | No credential, or an expired or unknown one |
 | 403 | `forbidden` | Scope, profile or policy does not allow it |
 | 404 | `not_found` | No such resource |
@@ -136,6 +136,10 @@ part of the path that lists the senders, last heard first: `GET /v1/observations
   is listed after one press, and a sensor after one message if it is `checked`.
 - The code of a remote is never in an answer, an event or the log. `withheld` says that one was left out, and why.
 - What was read is kept as long as its observation, longer than the spectrum.
+
+- `GET /v1/positions` has the last position of each aircraft and ship in a period, the last hour by
+  default, with its record. Nothing is moved on. In `looked`, `records: 0` means that nobody looked,
+  `senders: 0` that none was heard, and `with_position` how many said where they were.
 
 ### Remotes of the owner
 

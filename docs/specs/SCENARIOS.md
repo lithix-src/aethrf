@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP part of WP5 and WP9 are done: the last column says
+The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP part of WP5, WP9 and WP10 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -19,6 +19,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | L. Listening | WP6, reasons in WP8 | all of it; the sound comes from made-up samples |
 | R. Reading ships | WP9 | all of it, in the same way |
 | S. Reading sensors and remotes | WP9 | all of it; the receiver is scripted, with lines as rtl_433 prints them |
+| U. The map | WP10 | all of it; the traffic is scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
@@ -241,3 +242,15 @@ reads the result.
   own lead to no registration;
 - a code that changes is recognized and not kept;
 - no other login can search, register or see a code, whatever its level.
+
+## U. The map
+
+**Given** records in which aircraft and ships said where they were.
+**When** someone opens the map, reads live from it, or asks the API for positions.
+**Then**
+- each sender is there once, at its last position, with its time and its record;
+- a position is never moved on or estimated, and an old one looks different from a new one;
+- nobody looked, none was heard, and none said where it was are three different answers;
+- opening, moving and filtering the map never use the receiver, and only its buttons do;
+- the map itself comes from the station, and works without the internet;
+- what a cancelled live session showed does not stay.

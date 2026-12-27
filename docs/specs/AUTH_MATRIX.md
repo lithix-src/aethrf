@@ -73,7 +73,7 @@ owner names that scope separately.
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
 | Station, capabilities, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
-| Coverage, observations, spectra, sound, aircraft, ships, sensors and remotes, bands, finder, diffs, changes, estimates, events | observe | yes | `observe` | `observe` | `observe` |
+| Coverage, observations, spectra, sound, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |

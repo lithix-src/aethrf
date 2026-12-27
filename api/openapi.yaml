@@ -42,6 +42,7 @@ paths:
   /v1/observations/{observation_id}/ships: { $ref: "./paths/decoded.yaml#/observations_observation_id_ships" }
   /v1/observations/{observation_id}/devices: { $ref: "./paths/decoded.yaml#/observations_observation_id_devices" }
   /v1/observations/{observation_id}/changes: { $ref: "./paths/changes.yaml#/observations_observation_id_changes" }
+  /v1/positions: { $ref: "./paths/decoded.yaml#/positions" }
   /v1/spectra: { $ref: "./paths/evidence.yaml#/spectra" }
   /v1/recordings/{recording_id}/audio: { $ref: "./paths/live.yaml#/recordings_recording_id_audio" }
   /v1/bands: { $ref: "./paths/live.yaml#/bands" }

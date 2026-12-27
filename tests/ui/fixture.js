@@ -67,7 +67,7 @@ const test = base.test.extend({
   },
 });
 
-const views = ['station', 'history', 'queue', 'records', 'recipes', 'health', 'settings'];
+const views = ['station', 'map', 'history', 'queue', 'records', 'recipes', 'health', 'settings'];
 
 // open signs in and waits until a view has its data.
 async function open(page, station, view = 'station') {

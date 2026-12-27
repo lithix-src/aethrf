@@ -91,3 +91,43 @@ Ship:
     first_heard_at: { $ref: "./common.yaml#/Timestamp" }
     last_heard_at: { $ref: "./common.yaml#/Timestamp" }
     level_db: { type: number, description: "Of its strongest message, relative to full scale. Not calibrated dBm" }
+
+Positions:
+  type: object
+  additionalProperties: false
+  required: [mode, from, to, positions, omitted, looked]
+  properties:
+    mode: { type: string, enum: [hackrf, simulation], description: In simulation every sender is made up }
+    from: { $ref: "./common.yaml#/Timestamp" }
+    to: { $ref: "./common.yaml#/Timestamp" }
+    positions: { type: array, items: { $ref: "#/Position" } }
+    omitted: { type: integer, minimum: 0, description: Senders with an older position that the limit left out }
+    looked:
+      type: object
+      additionalProperties: false
+      description: Per kind that was asked for, what the period holds. It tells “nobody looked” from “none was heard”
+      minProperties: 1
+      properties:
+        aircraft: { $ref: "#/Looked" }
+        ships: { $ref: "#/Looked" }
+
+Looked:
+  type: object
+  additionalProperties: false
+  required: [records, senders, with_position]
+  properties:
+    records: { type: integer, minimum: 0, description: "Records that were made to read these messages. With 0, nobody looked" }
+    last_ended_at: { $ref: "./common.yaml#/Timestamp" }
+    senders: { type: integer, minimum: 0, description: Different senders in them. 0 does not mean that nothing was there }
+    with_position: { type: integer, minimum: 0, description: Those of them that said where they were in this period }
+
+Position:
+  type: object
+  additionalProperties: false
+  description: One sender with its last position in the period. All its values come from the record that is named
+  required: [kind, observation_id]
+  properties:
+    kind: { type: string, enum: [aircraft, ships] }
+    observation_id: { type: string }
+    aircraft: { $ref: "#/Aircraft", description: Only with kind aircraft. Has latitude, longitude and position_at }
+    ship: { $ref: "#/Ship", description: Only with kind ships. Has latitude, longitude and position_at }
