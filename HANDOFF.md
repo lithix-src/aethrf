@@ -386,6 +386,9 @@ From earlier packages:
 
 ## Next
 
+[Work package 11](docs/plans/WP11.md) is planned and not started: highlights in each record, and a
+self-hosted model that can discuss them. It takes over the model half of work package 5.
+
 A try of all three decoders with a radio. Then the rest of work package 5:
 [optional connections](docs/specs/CONNECTIONS.md) from the station to agent systems and self-hosted
 models, which go beyond Mycelis, stored interpretations, and the follow-up limit of scenario J. The
