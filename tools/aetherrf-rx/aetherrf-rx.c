@@ -1,5 +1,5 @@
-/* Receives samples around one public broadcast station, or around the frequency on which
- * aircraft broadcast their position, and writes them to standard output until it gets
+/* Receives samples around one public broadcast station, or around the frequencies on which
+ * aircraft and ships broadcast their position, and writes them to standard output until it gets
  * SIGTERM. The station runs it to listen and to read those messages, because
  * hackrf_transfer, which could do the same, can also transmit. This program calls no
  * function that transmits, writes no file, and refuses every frequency outside of the bands
@@ -25,8 +25,13 @@ static const struct { long long low, high; } allowed[] = {
 	{162000000, 162600000},
 };
 
-/* With -u adsb it is this range instead, and only this. Aircraft send on 1090 MHz. */
-static const long long adsb_low = 1089000000, adsb_high = 1091000000;
+/* With -u it is the range of that use instead, and only this one. Aircraft send on 1090 MHz,
+ * and ships on 161.975 and 162.025 MHz. */
+static const struct { const char *name, *who; long long low, high; } uses[] = {
+	{"adsb", "aircraft", 1089000000, 1091000000},
+	{"ais", "ships", 161500000, 161900000},
+};
+#define USES (sizeof uses / sizeof *uses)
 
 #define RING_BYTES (64u << 20) /* 4 seconds at 8 MS/s. */
 #define SILENCE_MS 1000        /* This long without data is a failure. */
@@ -160,7 +165,7 @@ static int number(const char *text, long long low, long long high, long long *ou
 static int usage(void)
 {
 	fprintf(stderr, "argument error\nusage: aetherrf-rx -d SERIAL -f CENTER_HZ -s RATE_HZ -b FILTER_HZ "
-		"-l LNA_DB -g VGA_DB -a 0|1 -p 0|1 [-u adsb]\n");
+		"-l LNA_DB -g VGA_DB -a 0|1 -p 0|1 [-u adsb|ais]\n");
 	return 2;
 }
 
@@ -168,7 +173,8 @@ int main(int argc, char **argv)
 {
 	const char *serial = NULL;
 	long long hz = 0, rate = 0, filter = 0, lna = -1, vga = -1, amp = -1, bias = -1;
-	int opt, bad = 0, adsb = 0;
+	int opt, bad = 0;
+	size_t use = USES;
 	while ((opt = getopt(argc, argv, "d:f:s:b:l:g:a:p:u:")) != -1) {
 		switch (opt) {
 		case 'd': serial = optarg; break;
@@ -179,18 +185,22 @@ int main(int argc, char **argv)
 		case 'g': bad |= number(optarg, 0, 62, &vga); break;
 		case 'a': bad |= number(optarg, 0, 1, &amp); break;
 		case 'p': bad |= number(optarg, 0, 1, &bias); break;
-		case 'u': adsb = 1; bad |= strcmp(optarg, "adsb") != 0; break;
+		case 'u':
+			for (use = 0; use < USES && strcmp(optarg, uses[use].name); use++)
+				;
+			bad |= use == USES;
+			break;
 		default: bad = 1;
 		}
 	}
 	/* Nothing has a default, so that the station always says what it wants. */
 	if (bad || optind != argc || !serial || !hz || !rate || !filter || lna < 0 || vga < 0 || amp < 0 || bias < 0)
 		return usage();
-	if (adsb && (hz < adsb_low || hz > adsb_high)) {
-		fprintf(stderr, "argument error: %lld Hz is not where aircraft send their messages\n", hz);
+	if (use < USES && (hz < uses[use].low || hz > uses[use].high)) {
+		fprintf(stderr, "argument error: %lld Hz is not where %s send their messages\n", hz, uses[use].who);
 		return 2;
 	}
-	int open = adsb;
+	int open = use < USES;
 	for (size_t i = 0; i < sizeof allowed / sizeof *allowed; i++)
 		open |= hz >= allowed[i].low && hz <= allowed[i].high;
 	if (!open) {

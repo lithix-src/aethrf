@@ -189,7 +189,7 @@ func (s *Station) checkEvidence(f *flight, e evidence.Evidence, now time.Time) e
 		return errors.New("a live session ended without being told to")
 	case f.profile.Audio != nil && !f.live && len(e.Recordings) == 0:
 		return errors.New("there is no sound")
-	case (f.profile.ADSB != nil) != (e.Decoded != nil):
+	case (f.profile.Reading() != nil) != (e.Decoded != nil):
 		return errors.New("it does not say which messages were read, or says so without being asked")
 	case len(e.AppliedGains.Validate()) > 0:
 		return fmt.Errorf("applied gains are impossible: %w", errors.Join(e.AppliedGains.Validate()...))

@@ -208,6 +208,9 @@ func profiles(c *call) (object, error) {
 			ADSB *struct {
 				Seconds int `json:"seconds"`
 			} `json:"aviation_adsb"`
+			AIS *struct {
+				Seconds int `json:"seconds"`
+			} `json:"maritime_ais"`
 		} `json:"profiles"`
 	}
 	if err := c.get("/v1/profiles", nil, &found); err != nil {
@@ -242,6 +245,9 @@ func profiles(c *call) (object, error) {
 		}
 		if d := p.ADSB; d != nil {
 			o["frequency_hz"], o["seconds"] = bands.AircraftMessagesHz, d.Seconds
+		}
+		if d := p.AIS; d != nil { // The lower of the two channels. The title names the system.
+			o["frequency_hz"], o["seconds"] = bands.ShipMessagesLowHz, d.Seconds
 		}
 		items = append(items, o)
 	}

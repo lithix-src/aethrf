@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 )
 
@@ -31,6 +32,8 @@ type Options struct {
 	EndsAt time.Time
 	// FrequencyHz is the broadcast that is listened to, or zero if there is no sound.
 	FrequencyHz int64
+	// Reads is the kind of message that is read, or empty if none is.
+	Reads string
 	// Open means that it runs until someone ends it, and that recording is a choice. A
 	// timed recording keeps everything.
 	Open bool
@@ -178,19 +181,18 @@ func (s *Session) Spectrum(sp evidence.Spectrum) {
 	}{"spectrum", stamp(s.o.Now()), sp.StartHz, sp.BinWidthHz, sp.OffsetDB, sp.ScaleDB, sp.Data})
 }
 
-// Decoded passes on which aircraft were heard lately.
+// Decoded passes on who was heard lately.
 func (s *Session) Decoded(d evidence.Decoded) {
-	if d.Aircraft == nil {
-		d.Aircraft = []evidence.Aircraft{}
+	line := map[string]any{"type": s.o.Reads, "at": stamp(s.o.Now()), "messages": d.Messages}
+	switch s.o.Reads {
+	case bands.ReadAircraft:
+		line[s.o.Reads] = append([]evidence.Aircraft{}, d.Aircraft...)
+	case bands.ReadShips:
+		line[s.o.Reads] = append([]evidence.Ship{}, d.Ships...)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.send(struct {
-		Type     string              `json:"type"`
-		At       string              `json:"at"`
-		Messages int                 `json:"messages"`
-		Aircraft []evidence.Aircraft `json:"aircraft"`
-	}{"aircraft", stamp(s.o.Now()), d.Messages, d.Aircraft})
+	s.send(line)
 }
 
 // Audio implements receiver.Stream.

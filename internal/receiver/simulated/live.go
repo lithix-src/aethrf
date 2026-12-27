@@ -101,8 +101,8 @@ func (r *Receiver) stream(ctx context.Context, req receiver.Request, startHz int
 		switch p := req.Profile; {
 		case p.Audio != nil:
 			seconds = p.Audio.Seconds
-		case p.ADSB != nil:
-			seconds = p.ADSB.Seconds
+		case p.Reading() != nil:
+			seconds = p.Reading().Seconds
 		}
 		if seconds > 0 && !req.Live {
 			done = time.Duration(n)*frame >= time.Duration(seconds)*time.Second

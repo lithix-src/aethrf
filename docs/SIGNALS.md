@@ -83,7 +83,7 @@ recipe, for example `find-fm-radio`. Sources are in the [plan](plans/WP7.md#sour
 | Kind | ID | MHz | You get | How easy |
 | --- | --- | --- | --- | --- |
 | Marine voice | `marine-voice` | 156 to 161.95 | Spectrum | Takes some luck |
-| Ship positions (AIS) | `ship-positions` | 161.95 to 162.05 | Spectrum. No decoder yet | Takes some luck |
+| Ship positions (AIS) | `ship-positions` | 161.95 to 162.05 | Messages, with `find-ship-messages`. Or the spectrum | Takes some luck |
 
 **Marine voice.** Ships, harbors and the coast guard, with calls on 156.800 MHz. Looks like: Thin lines that come and go within seconds. When: Now and then near the water. Needs: The usual antenna, close to the water or high up.
 

@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/live"
@@ -88,7 +89,8 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/observations/{observation_id}/spectrum": {"GET": {authority.Read, anyone(s.spectrum)}},
 		"/v1/observations/{observation_id}/diff":     {"GET": {authority.Read, anyone(s.diff)}},
 		"/v1/observations/{observation_id}/changes":  {"GET": {authority.Read, anyone(s.changes)}},
-		"/v1/observations/{observation_id}/aircraft": {"GET": {authority.Read, anyone(s.aircraft)}},
+		"/v1/observations/{observation_id}/aircraft": {"GET": {authority.Read, anyone(s.readings(bands.ReadAircraft))}},
+		"/v1/observations/{observation_id}/ships":    {"GET": {authority.Read, anyone(s.readings(bands.ReadShips))}},
 		"/v1/events":                           {"GET": {authority.Read, s.events}},
 		"/v1/jobs":                             {"GET": {authority.Read, s.jobs}, "POST": {authority.SubmitJob, o.submit}},
 		"/v1/jobs/{job_id}":                    {"GET": {authority.Read, s.job}},

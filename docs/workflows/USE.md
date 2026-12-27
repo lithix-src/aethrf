@@ -69,7 +69,7 @@ state claims.
 ## What was recorded earlier?
 
 **Page:** Records. Filter by type of signal, or choose “Sound you can play” or
-“Aircraft that were read”.
+“Aircraft that were read” or “Ships that were read”.
 
 **API:** filter the same way, or fetch many spectra at once for a waterfall:
 
@@ -138,6 +138,11 @@ recipe `find-aircraft-messages` as any other scan, then read `/v1/observations/{
 curl -s "$AETHERRF/v1/observations?holds=aircraft&limit=5" -H "Authorization: Bearer $TOKEN" |
   jq '{observations: [.observations[] | {ended_at, id, aircraft: .decoded.count}]}'
 ```
+
+## Which ships are near?
+
+The same with “Ship positions (AIS)”, **Read ships for 2 min**, `find-ship-messages` and
+`/v1/observations/{id}/ships`. [Read ship messages](../SHIPS.md) has the samples.
 
 ## Keep up with events
 

@@ -25,10 +25,11 @@ const (
 	vgaStepDB     = 2
 )
 
-// Limits for aviation_adsb.
+// Limits for reading messages. A ship at anchor sends every 3 minutes, so there it may take longer.
 const (
-	minDecodeSeconds = 5
-	maxDecodeSeconds = 300
+	minDecodeSeconds   = 5
+	maxAircraftSeconds = 300
+	maxShipSeconds     = 600
 )
 
 // Limits for broadcast_audio.
@@ -70,23 +71,29 @@ func (p Profile) Validate() error {
 		if p.ADSB == nil {
 			errs = append(errs, errors.New("aviation_adsb parameters are missing"))
 		} else {
-			errs = append(errs, p.ADSB.validate(p.MaxDuration)...)
+			errs = append(errs, p.ADSB.validate(maxAircraftSeconds, p.MaxDuration)...)
 		}
-	case NarrowbandIQ, MaritimeAIS, ISMSensors:
+	case MaritimeAIS:
+		if p.AIS == nil {
+			errs = append(errs, errors.New("maritime_ais parameters are missing"))
+		} else {
+			errs = append(errs, p.AIS.validate(maxShipSeconds, p.MaxDuration)...)
+		}
+	case NarrowbandIQ, ISMSensors:
 		errs = append(errs, fmt.Errorf("class %s has no adapter in this version", p.Class))
 	default:
 		errs = append(errs, fmt.Errorf("unknown class %q", p.Class))
 	}
-	if p.Sweep != nil && p.Class != SpectrumSweep || p.Audio != nil && p.Class != BroadcastAudio || p.ADSB != nil && p.Class != AviationADSB {
+	if p.Sweep != nil && p.Class != SpectrumSweep || p.Audio != nil && p.Class != BroadcastAudio || p.ADSB != nil && p.Class != AviationADSB || p.AIS != nil && p.Class != MaritimeAIS {
 		errs = append(errs, fmt.Errorf("class %s has parameters of another class", p.Class))
 	}
 	return errors.Join(errs...)
 }
 
-func (d Decode) validate(limit time.Duration) []error {
+func (d Decode) validate(most int, limit time.Duration) []error {
 	var errs []error
-	if d.Seconds < minDecodeSeconds || d.Seconds > maxDecodeSeconds {
-		errs = append(errs, fmt.Errorf("seconds %d is outside %d to %d", d.Seconds, minDecodeSeconds, maxDecodeSeconds))
+	if d.Seconds < minDecodeSeconds || d.Seconds > most {
+		errs = append(errs, fmt.Errorf("seconds %d is outside %d to %d", d.Seconds, minDecodeSeconds, most))
 	} else if need := time.Duration(d.Seconds)*time.Second + TuningTime; limit < need {
 		errs = append(errs, fmt.Errorf("max_duration %v is too short to receive for %d seconds; it must be at least %v", limit, d.Seconds, need))
 	}
@@ -145,11 +152,12 @@ type Listed struct {
 	Sweep       *Sweep  `json:"spectrum_sweep,omitempty"`
 	Audio       *Audio  `json:"broadcast_audio,omitempty"`
 	ADSB        *Decode `json:"aviation_adsb,omitempty"`
+	AIS         *Decode `json:"maritime_ais,omitempty"`
 }
 
 // Listed returns the profile as the contract shows it.
 func (p Profile) Listed() Listed {
-	return Listed{p.ID, p.Title, p.Class, p.MaxDuration.Seconds(), p.Sweep, p.Audio, p.ADSB}
+	return Listed{p.ID, p.Title, p.Class, p.MaxDuration.Seconds(), p.Sweep, p.Audio, p.ADSB, p.AIS}
 }
 
 // MarshalJSON writes the contract's Profile schema.
@@ -161,6 +169,6 @@ func (p *Profile) UnmarshalJSON(raw []byte) error {
 	if err := json.Unmarshal(raw, &l); err != nil {
 		return err
 	}
-	*p = Profile{l.ID, l.Title, l.Class, time.Duration(math.Round(l.MaxDuration*1000)) * time.Millisecond, l.Sweep, l.Audio, l.ADSB}
+	*p = Profile{l.ID, l.Title, l.Class, time.Duration(math.Round(l.MaxDuration*1000)) * time.Millisecond, l.Sweep, l.Audio, l.ADSB, l.AIS}
 	return nil
 }

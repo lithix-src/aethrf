@@ -40,7 +40,7 @@ func New(o Options) *Adapter {
 	a := &Adapter{opts: o, classes: []profile.Class{profile.SpectrumSweep}}
 	// Without its program the station still scans, and says what it cannot do.
 	if _, err := a.tool(listenTool); err == nil {
-		a.classes = append(a.classes, profile.BroadcastAudio, profile.AviationADSB)
+		a.classes = append(a.classes, profile.BroadcastAudio, profile.AviationADSB, profile.MaritimeAIS)
 	}
 	return a
 }
@@ -74,7 +74,7 @@ func (a *Adapter) tool(name string) (string, error) {
 func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
 	name := "hackrf_sweep"
 	switch {
-	case req.Profile.Audio != nil, req.Profile.ADSB != nil:
+	case req.Profile.Audio != nil, req.Profile.Reading() != nil:
 		name = listenTool
 	case req.Profile.Sweep == nil:
 		return evidence.Evidence{}, fmt.Errorf("profile %s has nothing that this receiver can do", req.Profile.ID)
@@ -93,7 +93,7 @@ func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.E
 	switch {
 	case req.Profile.Audio != nil:
 		e, err = a.listen(ctx, path, a.board, req)
-	case req.Profile.ADSB != nil:
+	case req.Profile.Reading() != nil:
 		e, err = a.read(ctx, path, a.board, req)
 	case req.Live:
 		e, err = a.sweepOn(ctx, path, a.board, req)

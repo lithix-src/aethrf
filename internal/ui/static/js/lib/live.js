@@ -119,7 +119,8 @@ function take(message) {
       if (live.status?.sample_rate_hz) speaker.play(message.data, live.status.sample_rate_hz);
       break;
     case 'aircraft':
-      set({ read: message });
+    case 'ships':
+      set({ read: { kind: message.type, messages: message.messages, list: message[message.type] } });
       break;
     case 'end':
       set({ phase: 'over', end: message });

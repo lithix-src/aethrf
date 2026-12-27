@@ -7,8 +7,8 @@ and connect with the agentry”.
 | Part | What | State |
 | --- | --- | --- |
 | 1 | [Aircraft](../DECODERS.md): ADS-B on 1090 MHz | Built, **not yet tried with a radio** |
-| 2 | Ships: AIS on 161.975 and 162.025 MHz | Planned, a pull request of its own |
-| 3 | Wireless sensors, such as weather stations | Planned. The owner decided on 2026-12-26: every sensor that can be decoded, also tire pressure, door, alarm and meter sensors, although fixed IDs can identify a person's car or home. Car keys and other remotes are not sensors, and are not read |
+| 2 | [Ships](../SHIPS.md): AIS on 161.975 and 162.025 MHz | Built, **not yet tried with a radio** |
+| 3 | Wireless sensors, such as weather stations, with car keys and garage remotes | Planned. The owner decided on 2026-12-26: every sensor that can be decoded, also tire pressure, door, alarm and meter sensors, although fixed IDs can identify a person's car or home. Remotes were added the same day, with [a limit](#remotes-part-3) |
 
 ## Outcome of part 1
 
@@ -33,10 +33,41 @@ reads the same through the API or MCP.
 | A new tool for agents? | No. `aetherrf_find_signals` names the recipe, `aetherrf_read_observations` returns the aircraft | Fewer tools are easier to choose from |
 | A map? | Not yet | Map pictures would have to come from the internet, and the page works without it |
 
+## Decisions for ships
+
+Asked for with it, by the owner: “from the aspects that can also be read, we need clean labeling
+and context management in ui”. So part 2 also gave everything that is read
+[the same frame](../DECODERS.md#how-everything-that-is-read-is-shown).
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Whose decoder? | Our own, `internal/ais`, instead of AIS-catcher as first planned | The reasons for aircraft hold here too |
+| Which channels? | Both at once, from one stream of samples | Ships take turns between them |
+| How are bits found? | Several readers run side by side, for 5 timings and 11 frequency errors on each channel. The checksum picks the right one | A message lasts 27 ms, and neither the HackRF nor a ship is exactly on frequency |
+| Which messages? | 1 to 5, 9, 18, 19, 21 and 24: position, identity and voyage | The others are addressed to someone, or hold free text |
+| How long? | 2 minutes, and a live list of 10 minutes | At anchor a ship sends every 3 minutes, and its name comes every 6 |
+| Is an emergency beacon an alert? | No. It is named with “or a test of one” | Tests use the same messages, and the station must not claim a cause |
+| Aircraft and ships in one list? | No. Each has a path, a table and a filter of its own | They share few values, and mixing them hides what a value means |
+
+## Remotes (part 3)
+
+The owner asked on 2026-12-26 that remotes are read too, code included, and that a device is easy
+to discover and register, “so it doesn't have to be done manually”.
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| What is said about any remote? | Kind, button where it can be read, fixed or rolling code, time and strength. Never the code, or bits or samples it could be rebuilt from | A fixed code opens the door it belongs to, so a record of it would be a copy of someone's key |
+| When is a fixed code shown? | Only for a remote that an owner registered as their own | It is their key |
+| How is one registered? | Owner only. The station listens, the owner presses the remote several times within a short time, sees what was heard and confirms | Someone else's remote is rarely heard several times in that window. Hearing one never registers it |
+| Can agents or other logins do it? | No, whatever their level | It unlocks a key |
+| Can the station send a code? | No. It stays receive-only | [CLAUDE.md](../../CLAUDE.md) |
+
+Part 3 must also check that nothing it adds makes other records say more.
+
 ## What it does not do
 
 978 MHz (small aircraft in the United States), older transponders that only answer radar,
-positions of aircraft on the ground, and tracks over time.
+positions of aircraft on the ground, ships' messages by satellite, and tracks over time.
 
 ## Sources
 
@@ -46,9 +77,11 @@ Checked on 2026-12-26.
 | --- | --- |
 | Message layout, checksum, position and speed, and the messages in the tests | [The 1090 Megahertz Riddle](https://books.open.tudelft.nl/home/catalog/book/11) |
 | What is broadcast, to whom, and how an operator can use a changing address | [FAA](https://www.faa.gov/air_traffic/technology/equipadsb/privacy) |
+| When ships send what, and the message types | [US Coast Guard](https://www.navcen.uscg.gov/node/89) |
+| The ship messages in the tests | `test/sample.aivdm` of [gpsd](https://gitlab.com/gpsd/gpsd), BSD license |
 | What each gain does | [HackRF documentation](https://hackrf.readthedocs.io/en/latest/setting_gain.html) |
 
-The gains of the recipe (40 and 40 dB, amplifier off) are a starting point and not a
+The gains of the recipes (aircraft 40 and 40 dB, ships 32 and 30 dB, amplifier off) are a starting point and not a
 measurement. A strong transmitter nearby may need less.
 
 ## Edge cases

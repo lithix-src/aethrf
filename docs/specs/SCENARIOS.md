@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP part of WP5 and the aircraft part of WP9 are done: the last column says
+The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP part of WP5 and the aircraft and ship parts of WP9 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -17,6 +17,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | I. Standalone client | WP2 | all of it |
 | K. Live session | WP6 | all of it; the radio is scripted |
 | L. Listening | WP6, reasons in WP8 | all of it; the sound comes from made-up samples |
+| R. Reading ships | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
 | O. An agent over MCP | WP5 | all of it |
@@ -203,3 +204,14 @@ reads the result.
 - the decoder cannot be pointed at another frequency, by anyone;
 - a station without the decoder says so, as before;
 - made-up aircraft say that they are made up.
+
+## R. Reading ships
+
+**Given** someone who wants to know which ships are near.
+**When** they read the AIS messages, once or live, or ask an agent to.
+**Then**
+- what holds for aircraft holds for ships, and the two are never mixed: each record, path,
+  filter and table names its kind;
+- a message to one receiver or with free text is never shown or kept;
+- a beacon is never called an emergency;
+- records from before the upgrade keep what was read in them.

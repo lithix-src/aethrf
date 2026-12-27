@@ -116,8 +116,10 @@ func (s *Server) reception(ctx context.Context, e finder.Entry, a journal.Antenn
 	}
 	// Reading its messages is a look too, and the surest one.
 	var newest, read journal.Reading
-	if _, ok := e.Decoder(); ok {
-		if newest, read, err = s.journal.Readings(ctx, journal.Aircraft, since); err != nil {
+	decoder, _ := e.Decoder()
+	about, readable := bands.ReadingOf(decoder.Reads())
+	if readable {
+		if newest, read, err = s.journal.Readings(ctx, about.Kind, since); err != nil {
 			return nil, false, err
 		}
 	}
@@ -135,7 +137,7 @@ func (s *Server) reception(ctx context.Context, e finder.Entry, a journal.Antenn
 	}
 	at, id, what := heard.At, heard.ObservationID, "Signals stood out in this range"
 	if read.Count > 0 && read.At >= heard.At {
-		at, id, what = read.At, read.ObservationID, fmt.Sprintf("Messages of %d aircraft were read", read.Count)
+		at, id, what = read.At, read.ObservationID, fmt.Sprintf("Messages of %d %s were read", read.Count, about.Many)
 	}
 	out["heard_at"], out["observation_id"] = journal.Stamp(at), id
 	if id == heard.ObservationID {

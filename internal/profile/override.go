@@ -58,15 +58,19 @@ func (p Profile) With(o Overrides) (Profile, error) {
 			audio.FrequencyHz = t.FrequencyHz
 		}
 		p.Audio = &audio
-	case p.ADSB != nil:
+	case p.Reading() != nil:
 		if o.Tune != nil || o.BinWidthHz != 0 {
 			return p, errors.New("tune and bin_width_hz do not apply: this profile reads messages on a fixed frequency")
 		}
-		decode := *p.ADSB
+		decode := *p.Reading()
 		if o.Gains != nil {
 			decode.Gains = *o.Gains
 		}
-		p.ADSB = &decode
+		if p.ADSB != nil {
+			p.ADSB = &decode
+		} else {
+			p.AIS = &decode
+		}
 	}
 	return p, p.Validate()
 }

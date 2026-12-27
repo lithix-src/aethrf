@@ -6,6 +6,7 @@
 .card > header, .card > div:not([class]) > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
 /* Space between plain blocks. Rules and headers bring their own. */
 .card > :not(hr, header) + :not(hr), .card > div:not([class]) > :not(hr, header) + :not(hr), .actions + .small, .button + .small { margin-top: 10px; }
+.after { margin-top: 14px; }
 .stack > div:not(.chart):empty, .card > div:not(.chart):empty { display: none; }
 .card.fault { border-color: var(--amber-line); }
 .card.agent { border-color: #4a3569; }

@@ -7,6 +7,7 @@ import { nextDuty, simulated, state } from '../lib/store.js';
 import { alarm, badge, button, card, facts, link, note, page, select } from '../parts/fields.js';
 import { changesCard, changesOf, list } from '../parts/changes.js';
 import { contents } from '../parts/contents.js';
+import { senders } from '../parts/messages.js';
 import { player } from '../parts/player.js';
 import { spectrumChart } from '../parts/spectrum.js';
 import { origin } from './records.js';
@@ -22,7 +23,7 @@ export async function render({ rest: [id] }) {
   const o = await get(`/v1/observations/${id}`);
   const earlier = { profile_id: o.profile.id, to: o.started_at, limit: 30 };
   const scan = o.profile.spectrum_sweep && o.capture === 'scan' && o.spectrum_state === 'available';
-  const [spectrum, by, before, changed, read] = await Promise.all([spectrumOf(o), origin(o), get('/v1/observations', earlier), scan ? changesOf(o.id).catch(() => null) : null, o.decoded?.count ? get(`/v1/observations/${id}/aircraft`) : null]);
+  const [spectrum, by, before, changed, read] = await Promise.all([spectrumOf(o), origin(o), get('/v1/observations', earlier), scan ? changesOf(o.id).catch(() => null) : null, senders(o)]);
   // Two recordings can be of different stations, so only sweeps are offered for comparison.
   const others = o.profile.spectrum_sweep ? before.observations.filter((b) => b.id !== o.id) : [];
   const name = o.profile.title || o.profile.id;
@@ -67,7 +68,7 @@ export async function render({ rest: [id] }) {
   const steps = [[o.started_at, 'Observation started'], [o.ended_at, `Measured for ${span(Date.parse(o.ended_at) - Date.parse(o.started_at))}`], [o.recorded_at, 'Saved on this station']];
   return {
     el: h('div', {}, page(`Records / ${o.id}`, name, button('Export JSON', () => save(o), { mark: 'down' }), link('#/records', 'All records', '', 'records')),
-      h('div', { class: 'split' }, h('div', { class: 'stack' }, contents(o, read?.aircraft), changesCard(changed, o.profile), evidence, said), h('div', { class: 'stack' },
+      h('div', { class: 'split' }, h('div', { class: 'stack' }, contents(o, read), changesCard(changed, o.profile), evidence, said), h('div', { class: 'stack' },
         card({ 'data-testid': 'provenance' }, h('header', {}, h('h2', {}, 'Record details')), facts([
           ['Requested by', by?.name || 'Another caller', by?.kind === 'agent' ? 'data' : ''], by?.detail && [{ duty: 'Duty', agent: 'Run' }[by.kind] || 'Login', by.detail],
           ['Station', o.station_id], ['Receiver', h('span', { class: 'mono' }, o.hardware_serial)], ['Recipe', o.profile.id], ['Settings', manual ? 'Manual override' : 'As in the recipe', manual ? 'warn' : ''],
@@ -94,9 +95,9 @@ export async function render({ rest: [id] }) {
 
 async function save(o) {
   let spectrum = null;
-  const { aircraft } = o.decoded?.count ? await get(`/v1/observations/${o.id}/aircraft`).catch(() => ({})) : {};
+  const read = await senders(o).catch(() => null);
   if (o.spectrum_state === 'available') spectrum = await get(`/v1/observations/${o.id}/spectrum`).catch(() => null);
-  const url = URL.createObjectURL(new Blob([JSON.stringify({ observation: o, spectrum, aircraft }, null, 2)], { type: 'application/json' }));
+  const url = URL.createObjectURL(new Blob([JSON.stringify({ observation: o, spectrum, ...(read && { [o.decoded.kind]: read }) }, null, 2)], { type: 'application/json' }));
   h('a', { href: url, download: `${o.id}.json` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }

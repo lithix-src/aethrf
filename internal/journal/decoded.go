@@ -8,9 +8,6 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 )
 
-// Aircraft is the kind of a record that was made to read messages of aircraft.
-const Aircraft = "aircraft"
-
 // Decoded sums up what a decoder read for an observation.
 type Decoded struct {
 	Kind      string `json:"kind"`
@@ -20,8 +17,15 @@ type Decoded struct {
 }
 
 func (w writer) decoded(seq int64, d evidence.Decoded) error {
-	for i, a := range d.Aircraft {
-		if err := w.exec(`INSERT INTO decoded_items (observation_seq, place, data) VALUES (?, ?, ?)`, seq, i, marshal(a)); err != nil {
+	items := make([]any, 0, d.Count())
+	for _, a := range d.Aircraft {
+		items = append(items, a)
+	}
+	for _, s := range d.Ships {
+		items = append(items, s)
+	}
+	for i, one := range items {
+		if err := w.exec(`INSERT INTO decoded_items (observation_seq, place, data) VALUES (?, ?, ?)`, seq, i, marshal(one)); err != nil {
 			return err
 		}
 	}

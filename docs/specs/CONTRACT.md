@@ -103,7 +103,7 @@ An observation of several sweeps stores the mean power of each bin.
 
 ### What a record is
 
-`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, `aircraft`.
+`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, `aircraft`, `ships`.
 `playback` says whether there is sound, and if not, why: `power_only`, `data_only`, `nothing_recorded` or
 `audio_expired`. Its `listen_to` names public broadcasts that the record shows. Listening to
 one is a new request. Reading a record never uses the receiver.
@@ -119,15 +119,19 @@ length, so leave it out of a baseline.
 
 ### Messages
 
-An `aviation_adsb` profile reads what aircraft broadcast on 1090 MHz, and nothing else: it has no
-frequency, and `tune` is `400`. Its observations have `decoded`, also when nothing was read, and
-`GET /v1/observations/{id}/aircraft` lists the senders, last heard first.
+An `aviation_adsb` profile reads what aircraft broadcast on 1090 MHz, and a `maritime_ais` one what
+ships broadcast on 161.975 and 162.025 MHz, and nothing else: they have no frequency, and `tune` is
+`400`. Their observations have `decoded`, also when nothing was read. Its `kind` is also the last
+part of the path that lists the senders, last heard first: `GET /v1/observations/{id}/aircraft` or
+`/ships`. The other path is `404`.
 
-- Every value is the last one that the aircraft sent. A value that was not received is absent,
+- Every value is the last one that the sender sent. A value that was not received is absent,
   never zero and never estimated. The station cannot check whether it is true.
 - `count` has at least two messages each. `heard_once` counts the rest, which are not listed.
 - `count: 0` means that none was heard, not that none was there. Without `decoded`, nobody looked.
 - `address_kind: other` is an address that the sender chose. It may change.
+- `kind: emergency_device` is a beacon, or a test of one. It does not say that someone is in danger.
+- Messages from ships to one receiver, and free text, are never read.
 - What was read is kept as long as its observation, longer than the spectrum.
 
 ## Diffs
@@ -309,7 +313,7 @@ running job silently.
 A job with `live: true` runs until someone ends it. Everything else about jobs applies.
 
 - `GET /v1/jobs/{id}/live` sends one JSON object per line: `status` first and then every
-  second, `spectrum`, `audio`, `aircraft`, and one `end`. Ignore types you do not know. It starts nothing.
+  second, `spectrum`, `audio`, `aircraft` or `ships`, and one `end`. Ignore types you do not know. It starts nothing.
 - A watcher who is too slow loses messages. `skipped` counts them. Nobody else is slowed.
 - `POST /v1/jobs/{id}/finish` ends it and keeps what was measured. `cancel`, a revocation and
   the emergency stop keep nothing. Finishing one that still waits cancels it.

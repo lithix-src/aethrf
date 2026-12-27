@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/adsb/adsbtest"
+	"github.com/lithix-src/aetherrf/internal/ais/aistest"
 )
 
 const serial = "00000000000000000123456789abcdef"
@@ -153,7 +154,7 @@ func (f fake) listen() int {
 	signal.Notify(stop, syscall.SIGTERM)
 	const rate = 8_000_000
 	if slices.Contains(os.Args, "-u") {
-		return traffic(stop)
+		return traffic(os.Args[len(os.Args)-1], stop)
 	}
 	iq, phase := make([]byte, rate/100*2), 0.0 // 10 ms, in which everything turns a whole number of times.
 	for n := range rate / 100 {
@@ -181,14 +182,25 @@ func (f fake) listen() int {
 	}
 }
 
-// traffic behaves like aetherrf-rx near two aircraft that send 500 messages a second each.
-func traffic(stop <-chan os.Signal) int {
-	var sent [][]byte
-	for _, m := range []string{"8D4840D6202CC371C32CE0576098", "8D485020994409940838175B284F"} {
-		raw, _ := hex.DecodeString(m)
-		sent = append(sent, raw)
+// traffic behaves like aetherrf-rx near two aircraft that send 500 messages a second each, or
+// near two ships that send 8.
+func traffic(use string, stop <-chan os.Signal) int {
+	random := rand.New(rand.NewPCG(1, 2))
+	var iq []byte
+	if use == "ais" {
+		var sent []aistest.Message
+		for _, m := range []string{"15RTgt0PAso;90TKcjM8h6g208CQ", "B52K>;h00Fc>jpUlNV@ikwpUoP06"} {
+			sent = append(sent, aistest.Message{Bits: aistest.Bits(m, 0), Upper: len(sent) == 1, Off: 1200, Amplitude: 50})
+		}
+		iq = aistest.IQ(sent, 2, random)
+	} else {
+		var sent [][]byte
+		for _, m := range []string{"8D4840D6202CC371C32CE0576098", "8D485020994409940838175B284F"} {
+			raw, _ := hex.DecodeString(m)
+			sent = append(sent, raw)
+		}
+		iq = adsbtest.IQ(slices.Repeat(sent, 5), 50, 2, random)
 	}
-	iq := adsbtest.IQ(slices.Repeat(sent, 5), 50, 2, rand.New(rand.NewPCG(1, 2)))
 	for {
 		select {
 		case <-stop:

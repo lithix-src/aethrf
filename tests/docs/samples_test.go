@@ -35,6 +35,7 @@ import (
 var documents = []string{
 	"docs/CLIENTS.md",
 	"docs/DECODERS.md",
+	"docs/SHIPS.md",
 	"docs/FINDER.md",
 	"docs/workflows/AGENTS.md",
 	"docs/workflows/OPERATE.md",

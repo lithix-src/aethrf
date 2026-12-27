@@ -22,7 +22,7 @@ const floor, offset, scale = -74.0, -110.0, 0.5
 type carrier struct{ mhz, width, db, sinceHours float64 }
 
 var signals = []carrier{
-	{88.5, 0.10, -52, 99}, {90.3, 0.09, -58, 99}, {92.5, 0.10, -44, 99}, {94.9, 0.12, -38, 99}, {96.5, 0.09, -55, 99},
+	{88.5, 0.10, -52, 99}, {90.3, 0.09, -58, 99}, {92.5, 0.10, -44, 99}, {94.9, 0.12, -34, 99}, {96.5, 0.09, -55, 99},
 	{98.5, 0.10, -43, 6}, {100.7, 0.10, -48, 99}, {103.7, 0.12, -40, 99}, {106.1, 0.10, -56, 99}, {107.7, 0.10, -50, 99},
 	{433.9, 0.12, -57, 99}, {434.4, 0.06, -63, 99},
 }
@@ -65,6 +65,10 @@ func heal(rx *testkit.Receiver, took time.Duration) {
 	rx.Script(func(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
 		if d := req.Profile.ADSB; d != nil {
 			req.Profile.ADSB = &profile.Decode{Seconds: 1, Gains: d.Gains} // Nobody waits longer in a test.
+			return rx.Healthy(ctx, req)
+		}
+		if d := req.Profile.AIS; d != nil {
+			req.Profile.AIS = &profile.Decode{Seconds: 1, Gains: d.Gains}
 			return rx.Healthy(ctx, req)
 		}
 		if req.Live || req.Profile.Audio != nil {
