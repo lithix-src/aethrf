@@ -27,6 +27,7 @@ const (
 )
 
 const (
+	// BitHz is how many bits a ship sends in a second.
 	BitHz  = 9600
 	perBit = demod.ChannelRateHz / float64(BitHz) // Samples.
 	block  = RateHz / 100

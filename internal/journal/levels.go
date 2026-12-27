@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"math"
+	"slices"
 
 	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/changes"
@@ -62,7 +63,7 @@ func (r *Reader) LevelsOf(ctx context.Context, hz, from, to int64, profileID str
 	alike := scansOf + ` AND profile_id = ? AND hardware_serial = ?
 			AND lna_gain_db = ? AND vga_gain_db = ? AND amp_enabled = ? AND bias_tee_enabled = ?
 			AND start_hz = ? AND abs(bin_width_hz - ?) < 0.001 AND length(data) = ?`
-	same := append(window[:4:4], l.ProfileID, serial, g.LNAGainDB, g.VGAGainDB, g.AmpEnabled, g.BiasTeeEnabled, startHz, l.BinWidthHz, bins)
+	same := slices.Concat(window, []any{l.ProfileID, serial, g.LNAGainDB, g.VGAGainDB, g.AmpEnabled, g.BiasTeeEnabled, startHz, l.BinWidthHz, bins})
 	found, _, err := list(ctx, r.db, `SELECT id, started_at, ended_at, offset_db, scale_db, substr(data, ?, ?)`+alike+` ORDER BY started_at DESC, seq DESC LIMIT ?`,
 		append([]any{first + 1, at + reach + 1 - first}, same...), mostLevels, func(rows *sql.Rows) (one Level, err error) {
 			var s evidence.Spectrum

@@ -288,9 +288,8 @@ From earlier packages:
 
 ## Next
 
-Part 2 of [work package 11](docs/plans/WP11.md#part-2-everything-a-model-can-look-up): spectra, the history of a
-frequency and the processing as answers that a model can look up. Then the connection to a self-hosted
-model, the discussion, and stored interpretations, each as a pull request of its own.
+[Part 3 of work package 11](docs/plans/WP11.md#part-3-a-connection-to-a-model): the connection to a self-hosted
+model. Then the discussion, and stored interpretations, each as a pull request of its own.
 
 A try of all three decoders with a radio. Then the rest of work package 5:
 [optional connections](docs/specs/CONNECTIONS.md) from the station to agent systems and self-hosted
