@@ -22,9 +22,9 @@ import (
 )
 
 const (
-	// apart separates two transmissions of one sender. One transmission repeats its message
+	// Apart separates two transmissions of one sender. One transmission repeats its message
 	// several times within less.
-	apart = 700 * time.Millisecond
+	Apart = 700 * time.Millisecond
 	// settled is how long the decoder waits for other readings of the same transmission.
 	settled = 100 * time.Millisecond
 	// recently is how long a device stays in the live list. Many sensors send once a minute or less.
@@ -32,6 +32,10 @@ const (
 	// mostDevices bounds the memory of a long session.
 	mostDevices = 5_000
 )
+
+// WideAboveHz is from where on sensors use more bandwidth than the narrow band has. Below it,
+// rtl_433 reads more of its own test recordings at the lower rate.
+const WideAboveHz = 800_000_000
 
 // Registered is a remote that an owner registered as their own.
 type Registered struct {
@@ -158,7 +162,7 @@ func (d *Decoder) hear(r reading) {
 			s.device.RegisteredID, s.device.Name, s.device.Withheld = d.mine[i].ID, d.mine[i].Name, ""
 		}
 		d.seen[r.identity] = s
-	} else if gap := r.At.Sub(s.last); gap < apart && gap > -apart {
+	} else if gap := r.At.Sub(s.last); gap < Apart && gap > -Apart {
 		s.last = r.At // The same transmission goes on.
 		s.device.LastHeard = now
 		return

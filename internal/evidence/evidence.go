@@ -65,6 +65,10 @@ type Reception struct {
 	StereoPilot bool
 }
 
+// EnoughMessages is how many an aircraft or a ship must send to be listed. One alone can be a
+// wrong one that passed its checksum by chance.
+const EnoughMessages = 2
+
 // AudioRateHz is the sample rate of all sound.
 const AudioRateHz = 32_000
 

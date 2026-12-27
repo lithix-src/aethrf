@@ -7,6 +7,9 @@ const (
 	flagTail = 7 // Of a flag, by the time its last bit shows that it was one.
 )
 
+// ChecksumBits is how long the checksum of a message is.
+const ChecksumBits = checksum
+
 // framer finds messages in a row of bits: between two flags, with a checksum at the end.
 type framer struct {
 	bits   [longest + checksum + flagTail]byte

@@ -39,12 +39,12 @@ var Tools = sync.OnceValues(func() ([]Tool, error) {
 		}
 		raw = append(append(raw, b...), '\n')
 	}
-	var doc struct{ Read, Find, Operate, Manage []map[string]any }
+	var doc struct{ Read, Find, Lookup, Operate, Manage []map[string]any }
 	if err := yaml.Unmarshal(raw, &doc); err != nil {
 		return nil, err
 	}
 	var out []Tool
-	for _, m := range slices.Concat(doc.Read, doc.Find, doc.Operate, doc.Manage) {
+	for _, m := range slices.Concat(doc.Read, doc.Find, doc.Lookup, doc.Operate, doc.Manage) {
 		b, err := json.Marshal(m)
 		if err != nil {
 			return nil, err

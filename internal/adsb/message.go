@@ -11,7 +11,11 @@ const (
 	long  = 14
 )
 
-const generator = 0xFFF409 // Of the 24-bit checksum.
+const (
+	generator = 0xFFF409 // Of the checksum.
+	// ChecksumBits is how long it is.
+	ChecksumBits = 24
+)
 
 // checksums holds what each value of the first byte adds.
 var checksums = func() (t [256]uint32) {

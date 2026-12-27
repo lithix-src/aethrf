@@ -16,12 +16,19 @@ import (
 const Enough = 12
 
 const (
-	common     = 4   // Signals that must move together before it means something.
-	together   = 4.0 // dB by which each of them moves at least.
-	near       = 6.0 // dB that a common explanation may be off for one signal.
-	background = 4.0
-	staying    = 3 // Scans in a row that are too many for a burst.
-	ampDB      = 11
+	common   = 4   // Signals that must move together before it means something.
+	together = 4.0 // dB by which each of them moves at least.
+	near     = 6.0 // dB that a common explanation may be off for one signal.
+	staying  = 3   // Scans in a row that are too many for a burst.
+	ampDB    = 11
+)
+
+// How much something must differ to count.
+const (
+	LeastDB      = 6.0 // A signal, if both sides average at least SteadySweeps.
+	LeastFewDB   = 8.0 // A signal, if one side averages fewer.
+	SteadySweeps = 4
+	BackgroundDB = 4.0
 )
 
 // Most is how many earlier scans are worth reading.
@@ -244,9 +251,9 @@ func (c comparison) measure(x *Change, level func(Reading) float64) bool {
 // large says whether a signal differs by more than one scan varies by. One that came or
 // went counts even if it did so before, because then that explains it.
 func (c comparison) large(t track) bool {
-	least := 6.0
-	if c.now.Sweeps < 4 || c.reference[0].Sweeps < 4 {
-		least = 8
+	least := LeastDB
+	if c.now.Sweeps < SteadySweeps || c.reference[0].Sweeps < SteadySweeps {
+		least = LeastFewDB
 	}
 	return math.Abs(t.ChangeDB) >= least && (t.before != t.now || c.outside(t.Change))
 }
@@ -291,7 +298,7 @@ func (c comparison) allSignals(tracks []track) (Change, bool) {
 
 func (c comparison) background() (Change, bool) {
 	x := Change{Subject: Background, Reason: BackgroundChanged, Since: len(c.history)}
-	if !c.measure(&x, Reading.noise) || math.Abs(x.ChangeDB) < background || !c.outside(x) {
+	if !c.measure(&x, Reading.noise) || math.Abs(x.ChangeDB) < BackgroundDB || !c.outside(x) {
 		return x, false
 	}
 	x.Kind = direction(x.ChangeDB)

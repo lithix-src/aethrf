@@ -10,8 +10,8 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 )
 
-// pairTime is how far apart the two halves of a position may be. An aircraft moves on.
-const pairTime = 10 * time.Second
+// PairTime is how far apart the two halves of a position may be. An aircraft moves on.
+const PairTime = 10 * time.Second
 
 // mostAddresses bounds the memory of a long session. No receiver has this many aircraft in
 // range, so more than that is something else.
@@ -96,7 +96,7 @@ func (a *aircraft) locate(p uint64, ms int64) {
 		mine, match = &a.odd, a.even
 	}
 	*mine = h
-	if match.at == 0 || ms-match.at > pairTime.Milliseconds() || ms < match.at {
+	if match.at == 0 || ms-match.at > PairTime.Milliseconds() || ms < match.at {
 		return
 	}
 	if lat, lon, ok := place(a.even, a.odd); ok {
@@ -109,7 +109,7 @@ func (t *tracker) decoded(since time.Time) evidence.Decoded {
 	out := evidence.Decoded{Messages: t.messages}
 	for _, a := range t.seen {
 		switch {
-		case a.Messages < 2:
+		case a.Messages < evidence.EnoughMessages:
 			out.HeardOnce++
 		case since.IsZero() || a.LastHeard >= evidence.At(since):
 			// Pointers in it are replaced and never written through, so a copy stays as it is.

@@ -11,7 +11,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/evidence"
-	"github.com/lithix-src/aetherrf/internal/finder"
+	kinds "github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/testkit"
 )
 
@@ -212,7 +212,7 @@ func TestW_EveryFrequencyHasAnAnswer(t *testing.T) {
 		for _, b := range bands.Plan {
 			at = append(at, b.FromHz-1, b.FromHz, (b.FromHz+b.ToHz)/2, b.ToHz-1, b.ToHz)
 		}
-		for _, e := range finder.Entries {
+		for _, e := range kinds.Entries {
 			at = append(at, (e.FromHz+e.ToHz)/2)
 		}
 		for _, hz := range at {

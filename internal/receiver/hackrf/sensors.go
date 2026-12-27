@@ -41,13 +41,9 @@ type sensors struct {
 	end   func() error  // Ends the program once, and says whether it worked to the end.
 }
 
-// wideAbove is from where on sensors use more bandwidth than the narrow band has. Below it,
-// rtl_433 reads more of its own test recordings at the lower rate.
-const wideAbove = 800_000_000
-
 // newSensors starts the program. It ends with ctx, or with close.
 func newSensors(ctx context.Context, path string, req receiver.Request) (*sensors, error) {
-	wide, rate := req.Profile.ISM.FrequencyHz > wideAbove, demod.NarrowRateHz
+	wide, rate := req.Profile.ISM.FrequencyHz > devices.WideAboveHz, demod.NarrowRateHz
 	if wide {
 		rate = demod.WideRateHz
 	}

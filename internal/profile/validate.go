@@ -15,10 +15,10 @@ import (
 // HackRF One and contract limits for spectrum_sweep.
 const (
 	megahertz     = 1_000_000
-	minHz         = 1 * megahertz
-	maxHz         = 6000 * megahertz
-	minBinWidthHz = 10_000
-	maxBinWidthHz = 1_000_000
+	MinHz         = 1 * megahertz
+	MaxHz         = 6000 * megahertz
+	MinBinWidthHz = 10_000
+	MaxBinWidthHz = 1_000_000
 	maxSweeps     = 1000
 	maxLNAGainDB  = 40
 	lnaStepDB     = 8
@@ -132,12 +132,12 @@ func (s Sweep) validate() []error {
 			errs = append(errs, fmt.Errorf(format, args...))
 		}
 	}
-	check(s.StartHz >= minHz && s.StartHz <= maxHz, "start_hz %d is outside %d to %d", s.StartHz, minHz, maxHz)
-	check(s.StopHz >= minHz && s.StopHz <= maxHz, "stop_hz %d is outside %d to %d", s.StopHz, minHz, maxHz)
+	check(s.StartHz >= MinHz && s.StartHz <= MaxHz, "start_hz %d is outside %d to %d", s.StartHz, MinHz, MaxHz)
+	check(s.StopHz >= MinHz && s.StopHz <= MaxHz, "stop_hz %d is outside %d to %d", s.StopHz, MinHz, MaxHz)
 	check(s.StartHz < s.StopHz, "start_hz %d must be below stop_hz %d", s.StartHz, s.StopHz)
 	check(s.StartHz%megahertz == 0 && s.StopHz%megahertz == 0, "start_hz and stop_hz must be whole MHz")
-	check(s.BinWidthHz >= minBinWidthHz && s.BinWidthHz <= maxBinWidthHz,
-		"bin_width_hz %d is outside %d to %d", s.BinWidthHz, minBinWidthHz, maxBinWidthHz)
+	check(s.BinWidthHz >= MinBinWidthHz && s.BinWidthHz <= MaxBinWidthHz,
+		"bin_width_hz %d is outside %d to %d", s.BinWidthHz, MinBinWidthHz, MaxBinWidthHz)
 	check(s.Sweeps >= 1 && s.Sweeps <= maxSweeps, "sweeps %d is outside 1 to %d", s.Sweeps, maxSweeps)
 	return append(errs, s.Gains.Validate()...)
 }
