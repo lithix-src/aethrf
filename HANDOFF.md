@@ -60,6 +60,11 @@ On Linux x86-64, 2026-12-27, each command by itself and the scenarios in four pa
 and `tests/arch` without it, the example configuration, and the page tests (59 passed). An upgrade from an
 earlier journal failed once in these runs and was fixed. All signals were made up. The image was not built.
 
+#### The antenna setting
+
+On Linux x86-64, 2026-12-27: lint, all Go tests with the race detector, the document samples and the page
+tests (55 passed). How well the advice fits a real antenna was not tried.
+
 #### Work package 10, the map
 
 On Linux x86-64, 2026-12-27, each command by itself and the scenarios in four parts: `golangci-lint run`
@@ -247,7 +252,7 @@ New in work package 4:
 
 New in work package 3:
 
-- The station does not know which antenna is connected, so a diff cannot warn about it.
+- The station cannot recognize the antenna, so a diff cannot warn about it. The advice for it is a rule of thumb.
 - `hackrf_sweep` neither reads gains back nor reports a failure to set them.
   `applied_gains` is what was passed to it.
 - Levels are relative dB, not calibrated dBm.

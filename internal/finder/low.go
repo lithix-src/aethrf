@@ -10,7 +10,7 @@ import (
 const (
 	longWire  = "A long wire outside. A HackRF gets weaker towards 1 MHz, so expect only strong stations."
 	thinLines = "Thin lines that come and go within seconds."
-	simple    = "The usual antenna. Outside or at a window is better."
+	simple    = "A simple antenna. Outside or at a window is better."
 	allDay    = "All the time."
 	blocks    = "Flat, wide blocks that do not move."
 )
@@ -53,7 +53,7 @@ var vhf = []Entry{
 	{"fm-radio", "FM radio", "broadcast", bands.FMBroadcast, 87_500 * kHz, 108 * mhz, 50 * kHz, 10, Easy,
 		"Public music and talk stations. The best first thing to try, because it works almost everywhere.", "Rounded hills about 200 kHz wide that never move.", allDay, "Any antenna, also indoors.", "music broadcast listen station"},
 	{"aircraft-navigation", "Aircraft navigation beacons", "aircraft", bands.AircraftNavigation, 108 * mhz, 118 * mhz, 25 * kHz, 20, Possible,
-		"Fixed beacons near airports that guide aircraft.", "Thin lines that never move.", allDay, "The usual antenna, at a window or outside, within some 50 km of a beacon.", "vor ils localizer airport"},
+		"Fixed beacons near airports that guide aircraft.", "Thin lines that never move.", allDay, "A simple antenna, at a window or outside, within some 50 km of a beacon.", "vor ils localizer airport"},
 	{"aircraft-voice", "Aircraft voice", "aircraft", bands.AircraftVoice, 118 * mhz, 137 * mhz, 25 * kHz, 20, Possible,
 		"Pilots and air traffic control.", thinLines, "Many times an hour near an airport.", simple, "airband tower atc airport"},
 	{"aircraft-data", "Aircraft text messages (VDL)", "aircraft", bands.AircraftVoice, 136 * mhz, 137 * mhz, 10 * kHz, 50, Possible,
@@ -65,11 +65,11 @@ var vhf = []Entry{
 	{"two-way-vhf", "Two-way radio, VHF", "voice", bands.TwoWayRadio, 150 * mhz, 156 * mhz, 10 * kHz, 20, Possible,
 		"Businesses, public services and some pagers.", thinLines, "Now and then.", simple, "police fire business murs pager"},
 	{"marine-voice", "Marine voice", "sea", bands.MarineVoice, 156 * mhz, 161_950 * kHz, 10 * kHz, 20, Possible,
-		"Ships, harbors and the coast guard, with calls on 156.800 MHz.", thinLines, "Now and then near the water.", "The usual antenna, close to the water or high up.", "vhf channel 16 boat ferry coast guard"},
+		"Ships, harbors and the coast guard, with calls on 156.800 MHz.", thinLines, "Now and then near the water.", "A simple antenna, close to the water or high up.", "vhf channel 16 boat ferry coast guard"},
 	{"trains", "Trains", "voice", bands.MarineVoice, 160_200 * kHz, 161_600 * kHz, 10 * kHz, 20, Possible,
 		"Railroads share the upper part of the marine band.", thinLines, "When a train is near.", simple, "railroad rail locomotive"},
 	{"ship-positions", "Ship positions (AIS)", "sea", bands.ShipPosition, 161_950 * kHz, 162_050 * kHz, 10 * kHz, 100, Possible,
-		"Ships report where they are on 161.975 and 162.025 MHz.", "Short dashes on two frequencies.", "Every few seconds near a busy harbor.", "The usual antenna, close to the water or high up.", "vessel boat ferry marine tracking"},
+		"Ships report where they are on 161.975 and 162.025 MHz.", "Short dashes on two frequencies.", "Every few seconds near a busy harbor.", "A simple antenna, close to the water or high up.", "vessel boat ferry marine tracking"},
 	{"weather-radio", "NOAA weather radio", "weather", bands.WeatherRadio, 162_375 * kHz, 162_575 * kHz, 10 * kHz, 20, Easy,
 		"Public forecasts and warnings, read aloud around the clock on seven channels.", "A thin line that never moves.", allDay, simple, "nwr forecast warning listen broadcast"},
 	{"television-vhf", "Television, channels 7 to 13", "broadcast", bands.TVBroadcast, 174 * mhz, 216 * mhz, 100 * kHz, 10, Easy,
@@ -79,11 +79,11 @@ var vhf = []Entry{
 	{"military-aircraft", "Military aircraft", "aircraft", bands.TwoWayRadio, 225 * mhz, 314 * mhz, 25 * kHz, 10, Possible,
 		"Voice of military aircraft and their controllers.", thinLines, "Rarely, except near a base.", simple, "uhf air force navy"},
 	{"remotes-315", "Car keys and garage doors, 315 MHz", "home", bands.WirelessSensor, 314 * mhz, 316 * mhz, 10 * kHz, 100, Easy,
-		"Remotes and tire pressure sensors.", "Short dashes while a button is pressed.", "When someone presses a remote. Try your own.", "The usual antenna, within some 20 meters.", "remote tpms tire fob opener"},
+		"Remotes and tire pressure sensors.", "Short dashes while a button is pressed.", "When someone presses a remote. Try your own.", "A simple antenna, within some 20 meters.", "remote tpms tire fob opener"},
 	{"alarms-319", "Alarm sensors, 319.5 MHz", "home", bands.WirelessSensor, 319 * mhz, 320 * mhz, 10 * kHz, 100, Possible,
-		"Door, window and motion sensors of some alarm systems, and their remotes.", "Short dashes near 319.5 MHz.", "When a door opens, and about every hour.", "The usual antenna, within some 50 meters.", "interlogix ge security door window motion sensor"},
+		"Door, window and motion sensors of some alarm systems, and their remotes.", "Short dashes near 319.5 MHz.", "When a door opens, and about every hour.", "A simple antenna, within some 50 meters.", "interlogix ge security door window motion sensor"},
 	{"alarms-345", "Alarm sensors, 345 MHz", "home", bands.WirelessSensor, 344 * mhz, 346 * mhz, 10 * kHz, 100, Possible,
-		"Door, window and motion sensors of some alarm systems, and their remotes.", "Short dashes near 345 MHz.", "When a door opens, and about every hour.", "The usual antenna, within some 50 meters.", "honeywell 2gig security door window motion sensor"},
+		"Door, window and motion sensors of some alarm systems, and their remotes.", "Short dashes near 345 MHz.", "When a door opens, and about every hour.", "A simple antenna, within some 50 meters.", "honeywell 2gig security door window motion sensor"},
 	{"garage-390", "Garage doors, 390 MHz", "home", bands.WirelessSensor, 389 * mhz, 391 * mhz, 10 * kHz, 100, Possible,
-		"Garage and gate remotes. Newer ones also use 310 and 315 MHz.", "Short dashes while a button is pressed.", "When someone presses a remote. Try your own.", "The usual antenna, within some 20 meters.", "gate opener remote chamberlain liftmaster"},
+		"Garage and gate remotes. Newer ones also use 310 and 315 MHz.", "Short dashes while a button is pressed.", "When someone presses a remote. Try your own.", "A simple antenna, within some 20 meters.", "gate opener remote chamberlain liftmaster"},
 }

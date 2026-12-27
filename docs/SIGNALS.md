@@ -18,13 +18,13 @@ recipe, for example `find-fm-radio`. Sources are in the [plan](plans/WP7.md#sour
 | Television, channels 7 to 13 | `television-vhf` | 174 to 216 | Spectrum | Easy |
 | Television, channels 14 to 36 | `television-uhf` | 470 to 608 | Spectrum | Easy |
 
-**Television, channels 2 to 6.** Digital TV. Only a few stations use these channels. Looks like: Flat blocks 6 MHz wide, like a table. When: All the time. Needs: The usual antenna. Outside or at a window is better.
+**Television, channels 2 to 6.** Digital TV. Only a few stations use these channels. Looks like: Flat blocks 6 MHz wide, like a table. When: All the time. Needs: A simple antenna. Outside or at a window is better.
 
 **FM radio.** Public music and talk stations. The best first thing to try, because it works almost everywhere. Looks like: Rounded hills about 200 kHz wide that never move. When: All the time. Needs: Any antenna, also indoors.
 
-**Television, channels 7 to 13.** Digital TV. Looks like: Flat blocks 6 MHz wide, like a table. When: All the time. Needs: The usual antenna. Outside or at a window is better.
+**Television, channels 7 to 13.** Digital TV. Looks like: Flat blocks 6 MHz wide, like a table. When: All the time. Needs: A simple antenna. Outside or at a window is better.
 
-**Television, channels 14 to 36.** Digital TV. Most stations are here. Looks like: Flat blocks 6 MHz wide, like a table. When: All the time. Needs: The usual antenna. Outside or at a window is better.
+**Television, channels 14 to 36.** Digital TV. Most stations are here. Looks like: Flat blocks 6 MHz wide, like a table. When: All the time. Needs: A simple antenna. Outside or at a window is better.
 
 ## Weather
 
@@ -39,15 +39,15 @@ recipe, for example `find-fm-radio`. Sources are in the [plan](plans/WP7.md#sour
 
 **Weather satellites, 137 MHz.** Russian Meteor-M satellites send pictures at 137.1 and 137.9 MHz. The American NOAA satellites were switched off in 2025. Looks like: A block 120 kHz wide that grows and fades within 10 to 15 minutes. When: A few passes a day. Needs: An antenna with a free view of the sky, such as a V-dipole.
 
-**NOAA weather radio.** Public forecasts and warnings, read aloud around the clock on seven channels. Looks like: A thin line that never moves. When: All the time. Needs: The usual antenna. Outside or at a window is better.
+**NOAA weather radio.** Public forecasts and warnings, read aloud around the clock on seven channels. Looks like: A thin line that never moves. When: All the time. Needs: A simple antenna. Outside or at a window is better.
 
-**Weather balloons.** Balloons that measure the upper air and send what they find. Looks like: A thin line that drifts a little, for up to two hours. When: Twice a day, between 3 and 5 o’clock, morning and afternoon, Pacific standard time, if one is launched within some 200 km. Needs: The usual antenna outside, with a free view of the sky.
+**Weather balloons.** Balloons that measure the upper air and send what they find. Looks like: A thin line that drifts a little, for up to two hours. When: Twice a day, between 3 and 5 o’clock, morning and afternoon, Pacific standard time, if one is launched within some 200 km. Needs: A simple antenna outside, with a free view of the sky.
 
 **Weather satellites, 1.7 GHz.** GOES satellites send pictures of the whole Earth, at 1694.1 MHz among others. Looks like: A weak block 1 MHz wide that never moves. When: All the time. Needs: A dish of about 1 meter and a low-noise amplifier.
 
-**Weather and airport radar, 3 GHz.** Rain radar of the weather service (NEXRAD), and radar at airports. Looks like: A sharp peak for a moment, each time the beam sweeps past. When: Every few seconds to minutes. Needs: Works close by. An antenna for this range is much better than the usual one. Best within some 50 km of a radar.
+**Weather and airport radar, 3 GHz.** Rain radar of the weather service (NEXRAD), and radar at airports. Looks like: A sharp peak for a moment, each time the beam sweeps past. When: Every few seconds to minutes. Needs: Works close by. An antenna for this range is much better than a simple one. Best within some 50 km of a radar.
 
-**Airport weather radar, 5.6 GHz.** Radar that warns of dangerous winds at some large airports. Wi-Fi has to make way for it. Looks like: A sharp peak for a moment, each time the beam sweeps past. When: Every few seconds, at airports that have one. Needs: Works close by. An antenna for this range is much better than the usual one.
+**Airport weather radar, 5.6 GHz.** Radar that warns of dangerous winds at some large airports. Wi-Fi has to make way for it. Looks like: A sharp peak for a moment, each time the beam sweeps past. When: Every few seconds, at airports that have one. Needs: Works close by. An antenna for this range is much better than a simple one.
 
 ## Aircraft
 
@@ -62,21 +62,21 @@ recipe, for example `find-fm-radio`. Sources are in the [plan](plans/WP7.md#sour
 | Aircraft positions, 1090 MHz | `aircraft-positions` | 1085 to 1095 | Messages, with `find-aircraft-messages`. Or the spectrum | Easy |
 | Aircraft altimeters, 4.3 GHz | `aircraft-altimeters` | 4200 to 4400 | Spectrum | Needs special equipment |
 
-**Aircraft navigation beacons.** Fixed beacons near airports that guide aircraft. Looks like: Thin lines that never move. When: All the time. Needs: The usual antenna, at a window or outside, within some 50 km of a beacon.
+**Aircraft navigation beacons.** Fixed beacons near airports that guide aircraft. Looks like: Thin lines that never move. When: All the time. Needs: A simple antenna, at a window or outside, within some 50 km of a beacon.
 
-**Aircraft voice.** Pilots and air traffic control. Looks like: Thin lines that come and go within seconds. When: Many times an hour near an airport. Needs: The usual antenna. Outside or at a window is better.
+**Aircraft voice.** Pilots and air traffic control. Looks like: Thin lines that come and go within seconds. When: Many times an hour near an airport. Needs: A simple antenna. Outside or at a window is better.
 
-**Aircraft text messages (VDL).** Short data messages between aircraft and their airlines. Older ones, ACARS, are at 131.550 MHz. Looks like: Short dashes 25 kHz wide, most of them at 136.975 MHz. When: Every few seconds near a busy airport. Needs: The usual antenna. Outside or at a window is better.
+**Aircraft text messages (VDL).** Short data messages between aircraft and their airlines. Older ones, ACARS, are at 131.550 MHz. Looks like: Short dashes 25 kHz wide, most of them at 136.975 MHz. When: Every few seconds near a busy airport. Needs: A simple antenna. Outside or at a window is better.
 
-**Military aircraft.** Voice of military aircraft and their controllers. Looks like: Thin lines that come and go within seconds. When: Rarely, except near a base. Needs: The usual antenna. Outside or at a window is better.
+**Military aircraft.** Voice of military aircraft and their controllers. Looks like: Thin lines that come and go within seconds. When: Rarely, except near a base. Needs: A simple antenna. Outside or at a window is better.
 
-**Small aircraft positions, 978 MHz.** Small aircraft in the United States report where they are. Looks like: A brief peak at 978 MHz. When: Every second while one is in range. Needs: The usual antenna. Outside or at a window is better.
+**Small aircraft positions, 978 MHz.** Small aircraft in the United States report where they are. Looks like: A brief peak at 978 MHz. When: Every second while one is in range. Needs: A simple antenna. Outside or at a window is better.
 
-**Aircraft distance beacons.** Beacons and radar that tell aircraft how far they are. Looks like: Brief peaks, highest at 1030 MHz. When: All the time near an airport. Needs: The usual antenna at a window or outside.
+**Aircraft distance beacons.** Beacons and radar that tell aircraft how far they are. Looks like: Brief peaks, highest at 1030 MHz. When: All the time near an airport. Needs: A simple antenna at a window or outside.
 
-**Aircraft positions, 1090 MHz.** Airliners report where they are, twice a second. Looks like: A brief peak at 1090 MHz. More flicker means more aircraft. When: All day where aircraft fly. Needs: The usual antenna at a window. It is made for up to 1 GHz and still works here.
+**Aircraft positions, 1090 MHz.** Airliners report where they are, twice a second. Looks like: A brief peak at 1090 MHz. More flicker means more aircraft. When: All day where aircraft fly. Needs: A simple antenna at a window.
 
-**Aircraft altimeters, 4.3 GHz.** Aircraft measure their height above the ground. Looks like: A weak, wide hump for a few seconds. When: While an aircraft flies low overhead. Needs: Works close by. An antenna for this range is much better than the usual one. Only right below an approach.
+**Aircraft altimeters, 4.3 GHz.** Aircraft measure their height above the ground. Looks like: A weak, wide hump for a few seconds. When: While an aircraft flies low overhead. Needs: Works close by. An antenna for this range is much better than a simple one. Only right below an approach.
 
 ## Ships and boats
 
@@ -85,9 +85,9 @@ recipe, for example `find-fm-radio`. Sources are in the [plan](plans/WP7.md#sour
 | Marine voice | `marine-voice` | 156 to 161.95 | Spectrum | Takes some luck |
 | Ship positions (AIS) | `ship-positions` | 161.95 to 162.05 | Messages, with `find-ship-messages`. Or the spectrum | Takes some luck |
 
-**Marine voice.** Ships, harbors and the coast guard, with calls on 156.800 MHz. Looks like: Thin lines that come and go within seconds. When: Now and then near the water. Needs: The usual antenna, close to the water or high up.
+**Marine voice.** Ships, harbors and the coast guard, with calls on 156.800 MHz. Looks like: Thin lines that come and go within seconds. When: Now and then near the water. Needs: A simple antenna, close to the water or high up.
 
-**Ship positions (AIS).** Ships report where they are on 161.975 and 162.025 MHz. Looks like: Short dashes on two frequencies. When: Every few seconds near a busy harbor. Needs: The usual antenna, close to the water or high up.
+**Ship positions (AIS).** Ships report where they are on 161.975 and 162.025 MHz. Looks like: Short dashes on two frequencies. When: Every few seconds near a busy harbor. Needs: A simple antenna, close to the water or high up.
 
 ## Around the house
 
@@ -103,23 +103,23 @@ recipe, for example `find-fm-radio`. Sources are in the [plan](plans/WP7.md#sour
 | Drone video, 5.8 GHz | `drone-video` | 5725 to 5850 | Spectrum | Takes some luck |
 | Cars and traffic lights, 5.9 GHz | `cars` | 5895 to 5925 | Spectrum | Needs special equipment |
 
-**Car keys and garage doors, 315 MHz.** Remotes and tire pressure sensors. Looks like: Short dashes while a button is pressed. When: When someone presses a remote. Try your own. Needs: The usual antenna, within some 20 meters.
+**Car keys and garage doors, 315 MHz.** Remotes and tire pressure sensors. Looks like: Short dashes while a button is pressed. When: When someone presses a remote. Try your own. Needs: A simple antenna, within some 20 meters.
 
-**Alarm sensors, 319.5 MHz.** Door, window and motion sensors of some alarm systems, and their remotes. Looks like: Short dashes near 319.5 MHz. When: When a door opens, and about every hour. Needs: The usual antenna, within some 50 meters.
+**Alarm sensors, 319.5 MHz.** Door, window and motion sensors of some alarm systems, and their remotes. Looks like: Short dashes near 319.5 MHz. When: When a door opens, and about every hour. Needs: A simple antenna, within some 50 meters.
 
-**Alarm sensors, 345 MHz.** Door, window and motion sensors of some alarm systems, and their remotes. Looks like: Short dashes near 345 MHz. When: When a door opens, and about every hour. Needs: The usual antenna, within some 50 meters.
+**Alarm sensors, 345 MHz.** Door, window and motion sensors of some alarm systems, and their remotes. Looks like: Short dashes near 345 MHz. When: When a door opens, and about every hour. Needs: A simple antenna, within some 50 meters.
 
-**Garage doors, 390 MHz.** Garage and gate remotes. Newer ones also use 310 and 315 MHz. Looks like: Short dashes while a button is pressed. When: When someone presses a remote. Try your own. Needs: The usual antenna, within some 20 meters.
+**Garage doors, 390 MHz.** Garage and gate remotes. Newer ones also use 310 and 315 MHz. Looks like: Short dashes while a button is pressed. When: When someone presses a remote. Try your own. Needs: A simple antenna, within some 20 meters.
 
-**Sensors at home, 433 MHz.** Weather stations, thermometers and remotes. Looks like: Short dashes, most of them at 433.92 MHz. When: Every minute or so if there is a sensor nearby. Needs: The usual antenna, within some 50 meters.
+**Sensors at home, 433 MHz.** Weather stations, thermometers and remotes. Looks like: Short dashes, most of them at 433.92 MHz. When: Every minute or so if there is a sensor nearby. Needs: A simple antenna, within some 50 meters.
 
-**Smart meters.** Electricity, gas and water meters that report their readings. Looks like: Short dashes that hop between frequencies. When: Every minute or so near houses, if the utility uses this kind. Needs: The usual antenna. Outside or at a window is better.
+**Smart meters.** Electricity, gas and water meters that report their readings. Looks like: Short dashes that hop between frequencies. When: Every minute or so near houses, if the utility uses this kind. Needs: A simple antenna. Outside or at a window is better.
 
-**LoRa and other gadgets, 915 MHz.** Long-range gadgets such as LoRaWAN sensors and Meshtastic radios. Looks like: Short, flat blocks 125 to 500 kHz wide. When: Now and then in a city. Needs: The usual antenna. Outside or at a window is better.
+**LoRa and other gadgets, 915 MHz.** Long-range gadgets such as LoRaWAN sensors and Meshtastic radios. Looks like: Short, flat blocks 125 to 500 kHz wide. When: Now and then in a city. Needs: A simple antenna. Outside or at a window is better.
 
-**Drone video, 5.8 GHz.** Video links of drones, among a lot of Wi-Fi. Looks like: A steady block 10 to 40 MHz wide while one is flying. When: While someone is flying nearby. Needs: Works close by. An antenna for this range is much better than the usual one.
+**Drone video, 5.8 GHz.** Video links of drones, among a lot of Wi-Fi. Looks like: A steady block 10 to 40 MHz wide while one is flying. When: While someone is flying nearby. Needs: Works close by. An antenna for this range is much better than a simple one.
 
-**Cars and traffic lights, 5.9 GHz.** Cars and roads that warn each other. Few use it so far. Looks like: Very short blocks 10 or 20 MHz wide. When: Rarely. Needs: Works close by. An antenna for this range is much better than the usual one.
+**Cars and traffic lights, 5.9 GHz.** Cars and roads that warn each other. Few use it so far. Looks like: Very short blocks 10 or 20 MHz wide. When: Rarely. Needs: Works close by. An antenna for this range is much better than a simple one.
 
 ## Phones and internet
 
@@ -147,9 +147,9 @@ recipe, for example `find-fm-radio`. Sources are in the [plan](plans/WP7.md#sour
 
 **Mobile phones, 2.5 GHz.** 5G towers. The content is encrypted and never read. Looks like: Flat, wide blocks that do not move. When: All the time. Needs: Any antenna within a city.
 
-**Mobile phones, 3.5 to 4 GHz.** Newer 5G towers. The content is encrypted and never read. Looks like: Very wide, flat blocks. When: All the time. Needs: Works close by. An antenna for this range is much better than the usual one.
+**Mobile phones, 3.5 to 4 GHz.** Newer 5G towers. The content is encrypted and never read. Looks like: Very wide, flat blocks. When: All the time. Needs: Works close by. An antenna for this range is much better than a simple one.
 
-**Wi-Fi, 5 GHz.** Faster home networks. Radar and video links of drones share the band. The content is encrypted and never read. Looks like: Blocks 20 to 160 MHz wide that flicker. When: All day near homes. Needs: Within a few meters of a router. An antenna for 5 GHz is much better than the usual one.
+**Wi-Fi, 5 GHz.** Faster home networks. Radar and video links of drones share the band. The content is encrypted and never read. Looks like: Blocks 20 to 160 MHz wide that flicker. When: All day near homes. Needs: Within a few meters of a router. An antenna for 5 GHz is much better than a simple one.
 
 **Wi-Fi, 6 GHz (lower end).** Newest home networks. Most of the band lies above 6 GHz, where a HackRF ends. The content is encrypted and never read. Looks like: Wide blocks that flicker. When: All day near a router that uses it. Needs: Within a few meters of a router.
 
@@ -192,15 +192,15 @@ recipe, for example `find-fm-radio`. Sources are in the [plan](plans/WP7.md#sour
 
 **Two-way radio, low band.** Older radios of road crews, utilities and public services. Few are left. Looks like: Thin lines that come and go within seconds. When: Rarely. Needs: An antenna for 40 MHz.
 
-**Two-way radio, VHF.** Businesses, public services and some pagers. Looks like: Thin lines that come and go within seconds. When: Now and then. Needs: The usual antenna. Outside or at a window is better.
+**Two-way radio, VHF.** Businesses, public services and some pagers. Looks like: Thin lines that come and go within seconds. When: Now and then. Needs: A simple antenna. Outside or at a window is better.
 
-**Trains.** Railroads share the upper part of the marine band. Looks like: Thin lines that come and go within seconds. When: When a train is near. Needs: The usual antenna. Outside or at a window is better.
+**Trains.** Railroads share the upper part of the marine band. Looks like: Thin lines that come and go within seconds. When: When a train is near. Needs: A simple antenna. Outside or at a window is better.
 
-**Two-way radio, UHF.** Businesses, public services, and family radios at 462 and 467 MHz. Looks like: Thin lines that come and go within seconds. When: Many times an hour near a city. Needs: The usual antenna. Outside or at a window is better.
+**Two-way radio, UHF.** Businesses, public services, and family radios at 462 and 467 MHz. Looks like: Thin lines that come and go within seconds. When: Many times an hour near a city. Needs: A simple antenna. Outside or at a window is better.
 
-**Police, fire and city radio, 800 MHz.** Towers of public radio networks. Often encrypted, and never played. Looks like: Thin lines. Some control channels are always on. When: Control channels all the time. Needs: The usual antenna. Outside or at a window is better.
+**Police, fire and city radio, 800 MHz.** Towers of public radio networks. Often encrypted, and never played. Looks like: Thin lines. Some control channels are always on. When: Control channels all the time. Needs: A simple antenna. Outside or at a window is better.
 
-**Pagers.** Paging towers, common near hospitals. Their messages are private and never read. Looks like: Thin lines about 10 kHz wide, for seconds at a time. When: Every few minutes near a city. Needs: The usual antenna. Outside or at a window is better.
+**Pagers.** Paging towers, common near hospitals. Their messages are private and never read. Looks like: Thin lines about 10 kHz wide, for seconds at a time. When: Every few minutes near a city. Needs: A simple antenna. Outside or at a window is better.
 
 ## Amateur radio
 
@@ -217,11 +217,11 @@ recipe, for example `find-fm-radio`. Sources are in the [plan](plans/WP7.md#sour
 
 **Amateur radio, 6 m.** Radio amateurs. Suddenly far away on some summer days. Looks like: Thin lines that come and go within seconds. When: Now and then, mostly in summer. Needs: An antenna for 50 MHz.
 
-**Amateur radio, 2 m.** Radio amateurs and their repeaters. Position reports (APRS) at 144.390 MHz, and at times the space station at 145.800 MHz. Looks like: Thin lines that come and go within seconds. When: Several times an hour near a city. Needs: The usual antenna. Outside or at a window is better.
+**Amateur radio, 2 m.** Radio amateurs and their repeaters. Position reports (APRS) at 144.390 MHz, and at times the space station at 145.800 MHz. Looks like: Thin lines that come and go within seconds. When: Several times an hour near a city. Needs: A simple antenna. Outside or at a window is better.
 
-**Amateur radio, 1.25 m.** Radio amateurs. Few use it. Looks like: Thin lines that come and go within seconds. When: Rarely. Needs: The usual antenna. Outside or at a window is better.
+**Amateur radio, 1.25 m.** Radio amateurs. Few use it. Looks like: Thin lines that come and go within seconds. When: Rarely. Needs: A simple antenna. Outside or at a window is better.
 
-**Amateur radio, 70 cm.** Radio amateurs and their repeaters. Looks like: Thin lines that come and go within seconds. When: Several times an hour near a city. Needs: The usual antenna. Outside or at a window is better.
+**Amateur radio, 70 cm.** Radio amateurs and their repeaters. Looks like: Thin lines that come and go within seconds. When: Several times an hour near a city. Needs: A simple antenna. Outside or at a window is better.
 
 **Amateur radio, 23 cm.** Radio amateurs. Airport radar shares the band. Looks like: Thin lines, and brief pulses of radar. When: Rarely. Needs: An antenna for 1.3 GHz.
 

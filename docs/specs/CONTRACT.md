@@ -223,7 +223,8 @@ station can read also has a `decoder`. [The finder](../FINDER.md) shows how to u
 | `not_checked` | Nobody looked at the whole range |
 
 The recipes are not in `GET /v1/profiles`. Jobs and duties name them like any other. The station cannot
-recognize an antenna: `assumed` is true until someone names it.
+recognize an antenna: `assumed` is true until someone names it. Without `from_hz` and `to_hz` its range is not
+known.
 
 ## Estimates
 
@@ -273,16 +274,16 @@ a cursor point at a different event.
 | `receiver.expected_changed` | A HackRF was accepted as the station's own | `expected_serial`, `previous_serial` if there was one |
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
 | `device.registered`, `device.removed` | An owner registered or removed a remote | `device_id`, and `name` when registered |
-| `antenna.changed` | Someone named the antenna | `name`, `from_hz`, `to_hz` |
+| `antenna.changed` | Someone named or described the antenna | `name`, and `kind`, `from_hz`, `to_hz` if known |
 | `highlight.reviewed`, `highlight.review_removed` | Someone marked a [highlight](#highlights), or took it back | `highlight_id`, and `kind` when reviewed. Not the note |
 | `retention.pruned` | Retention removed records | counts per kind |
 
 A successful commissioned job has no event of its own: `observation.recorded` names it.
 
-An event about a commissioned job, a grant or a client carries `client_id`, `grant_id`,
-`agent_id`, `team_id` and `run_id` where they apply. Callers who may not see that job get
-the evidence and station events without these fields, and do not get its `job.*`,
-`grant.*` or `client.*` events. `missed_events` counts every removed event.
+An event about a commissioned job, a grant or a client carries `client_id`, `grant_id`, `agent_id`, `team_id`
+and `run_id` where they apply. Callers who may not see that job get the evidence and station events without
+these fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed
+event.
 
 `duty.*`, `recipe.*`, `ui.changed`, `retention.changed`, `hardware_defaults.changed`,
 `receiver.expected_changed`, `antenna.changed`, `device.*`, `highlight.*`, `station.held` and `station.released`

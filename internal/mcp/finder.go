@@ -19,6 +19,7 @@ type kind struct {
 	Rank      string `json:"rank"`
 	Ease      string `json:"ease"`
 	Antenna   string `json:"antenna"`
+	Advice    string `json:"antenna_advice"`
 	View      string `json:"view"`
 	About     string `json:"about"`
 	Look      string `json:"look"`
@@ -49,7 +50,7 @@ func (c *call) showKind(k kind, whole bool) object {
 		o["decoder_profile_id"], o["decoder_usable"] = k.Decoder.ID, c.mayScan(k.Decoder.ID)
 	}
 	if whole {
-		o["about"], o["look"], o["when"], o["needs"], o["output"] = k.About, k.Look, k.When, k.Needs, k.Output
+		o["about"], o["look"], o["when"], o["needs"], o["antenna_advice"], o["output"] = k.About, k.Look, k.When, k.Needs, k.Advice, k.Output
 	}
 	return o
 }

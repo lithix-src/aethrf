@@ -31,6 +31,10 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
 - **My remotes**, under Settings: an owner registers a remote of their own by pressing it three
   times. Records then call it by name, and its fixed code can be shown there. No other login and no
   agent can do this.
+- The antenna setting knows short, coiled antennas of fixed length, and a range that nobody knows. Each
+  kind of signal says what your antenna means for it, and how far to pull out a telescopic one.
+  Programs: `from_hz` and `to_hz` of the antenna can now be absent in `GET /v1/finder`, and
+  `antenna` of an entry can be `unknown`.
 - Three more kinds in the finder: garage doors on 390 MHz, and alarm sensors on 319.5 and 345 MHz.
 - A thin line that the receiver makes itself, at a multiple of its clock, is marked as such in records of
   messages, and no longer called an aircraft (`basis: receiver`).

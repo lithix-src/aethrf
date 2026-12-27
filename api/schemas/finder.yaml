@@ -21,20 +21,34 @@ Finder:
 AntennaRequest:
   type: object
   additionalProperties: false
-  required: [name, from_hz, to_hz]
+  description: >-
+    Leave out both ends of the range if nobody knows what the antenna is made for. Never guess it
+  required: [name]
+  dependentRequired: { from_hz: [to_hz], to_hz: [from_hz] }
   properties:
-    name: { type: string, minLength: 1, maxLength: 200 }
+    name: { type: string, minLength: 1, maxLength: 200, description: The same name as before means the same antenna, described better. Its results stay }
+    kind: { $ref: "#/AntennaKind" }
     from_hz: { type: integer, minimum: 100000, maximum: 10000000000 }
     to_hz: { type: integer, minimum: 100000, maximum: 10000000000, description: Above from_hz }
+
+AntennaKind:
+  type: string
+  enum: [telescopic, coiled, other]
+  description: >-
+    telescopic can be pulled out. coiled is a short one of fixed length with a coil in it, also called
+    helical, base-loaded or rubber duck. It is good near one frequency, which its length does not tell
 
 Antenna:
   type: object
   additionalProperties: false
   description: What the owner said is connected, or the usual antenna. Never something the station found out
-  required: [name, from_hz, to_hz, assumed]
+  required: [name, assumed]
   properties:
     name: { type: string }
-    from_hz: { type: integer }
+    kind:
+      description: Absent if nobody said it
+      $ref: "#/AntennaKind"
+    from_hz: { type: integer, description: Absent, like to_hz, if it is not known what the antenna is made for }
     to_hz: { type: integer }
     assumed: { type: boolean, description: True until someone says which antenna it is }
     since:
@@ -56,7 +70,7 @@ ReceptionCheck:
 FinderEntry:
   type: object
   additionalProperties: false
-  required: [id, source, title, group, from_hz, to_hz, about, look, when, needs, ease, rank, antenna, view, output, reception, recipe]
+  required: [id, source, title, group, from_hz, to_hz, about, look, when, needs, ease, rank, antenna, antenna_advice, view, output, reception, recipe]
   properties:
     id: { $ref: "./common.yaml#/Slug" }
     source: { type: string, enum: [built_in, own], description: own is a sweep recipe of this station }
@@ -79,8 +93,11 @@ FinderEntry:
       description: The order of the list
     antenna:
       type: string
-      enum: [fits, partly, outside]
-      description: Whether the antenna is made for this range. Strong signals can arrive anyway
+      enum: [fits, partly, outside, unknown]
+      description: >-
+        Whether the antenna is made for this range. Strong signals can arrive anyway. With unknown,
+        rank follows from ease alone
+    antenna_advice: { type: string, description: "What to expect of this antenna here, and how far to pull it out if it can be" }
     view:
       type: string
       enum: [player, messages, spectrum]
