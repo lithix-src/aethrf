@@ -9,6 +9,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/finder"
+	"github.com/lithix-src/aetherrf/internal/library"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -30,6 +31,8 @@ type Config struct {
 	Duties    []Duty
 	// Connections lead from the station to other programs. None is normal.
 	Connections []Connection
+	// Library holds the owner's own methods.
+	Library []library.Method
 }
 
 // Network describes the optional port. An empty Listen means there is none.
@@ -175,6 +178,13 @@ func (c Config) validate() error {
 		if d.Cadence < p.MaxDuration || d.Cadence < time.Second {
 			fail("duty %q: cadence %v must be at least 1s and at least the profile's max_duration %v", d.ID, d.Cadence, p.MaxDuration)
 		}
+	}
+	if err := library.Library(c.Library).Check(func(id string) bool {
+		_, own := profiles[id]
+		_, built := finder.Recipe(id)
+		return own || built
+	}); err != nil {
+		errs = append(errs, err)
 	}
 	return errors.Join(errs...)
 }

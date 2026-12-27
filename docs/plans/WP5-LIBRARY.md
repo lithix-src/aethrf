@@ -1,6 +1,6 @@
 # WP5 plan: a scan library
 
-Back to the [README](../../README.md). Builds on the [finder](WP7.md), the [MCP part of WP5](WP5-MCP.md) and the
+**State: built.** [How to use it](../LIBRARY.md). Back to the [README](../../README.md). Builds on the [finder](WP7.md), the [MCP part of WP5](WP5-MCP.md) and the
 [lookups of WP11](WP11.md#part-2-everything-a-model-can-look-up). Asked for by the owner on 2026-12-27: “known and
 useful scan concepts in a configuration library that can help the agent use as a reference to be most efficient and
 understand how to do the work to fully read the information”.

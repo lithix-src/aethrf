@@ -47,6 +47,9 @@ func explainFrequency(c *call) (object, error) {
 	} else if found.Case != "out_of_range" {
 		c.suggest("aetherrf_read_history", object{"frequency_hz": a.Hz}, "Nobody looked in the last 7 days. An older window may have scans.")
 	}
+	if found.Case != "out_of_range" {
+		c.suggest("aetherrf_read_library", object{"query": megahertz(a.Hz)}, "See how to receive it well, and what an empty result means.")
+	}
 	if n := len(found.Processing); n > 0 {
 		c.suggest("aetherrf_read_processing", object{"id": found.Processing[n-1]}, "See how the values come about, and what cannot be known.")
 	}

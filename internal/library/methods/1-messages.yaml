@@ -1,0 +1,117 @@
+# Methods that read messages. The form of an entry is explained in docs/LIBRARY.md.
+- id: read-aircraft
+  title: Read which aircraft are near
+  use_when: Someone asks what is flying, where an aircraft is, or whether aircraft can be received.
+  words: planes flights flying airliner airplane jet callsign altitude ads-b adsb plane aviation
+  signals: [aircraft-positions]
+  needs: A straight line of sight to the sky, so a window or outside. At 1090 MHz a short antenna fits.
+  time: 30 seconds show whoever is in range, because each aircraft sends several times a second. Three readings a few minutes apart show the traffic.
+  recipes: [find-aircraft-messages]
+  steps:
+    - do: Look for a reading that is new enough. Aircraft move about 8 miles a minute, so for “now” that is a few minutes.
+      tool: aetherrf_read_observations
+      arguments: { holds: aircraft, limit: 3 }
+    - do: If none is, read the messages once.
+      tool: aetherrf_submit_scan
+      arguments: { profile_id: find-aircraft-messages, start_within_seconds: 300 }
+    - &wait
+      do: Wait for it. Repeat while the state is queued, running or stopping. If it ends without observation_id, reason says why, and nothing was read.
+      tool: aetherrf_read_jobs
+      arguments: { wait_seconds: 20 }
+      fill_in: { job_id: job.job_id of the scan }
+    - &whole
+      do: Read the whole record. Start with its highlights, then go through every sender in it.
+      tool: aetherrf_read_observations
+      fill_in: { observation_id: observation_id of the finished job }
+  complete_when: You went through all of decoded.count, and mentioned decoded.heard_once. An aircraft without a position needs another reading, because a position takes two matching messages within 10 seconds.
+  results:
+    - see: decoded.count is above 0
+      means: These aircraft were heard. Each value is the last one that it sent, and an absent one was not received.
+      then: Give the callsign, height and position with position_at. It has moved since.
+    - see: decoded.heard_once is high and decoded.count is low
+      means: The signal is weak, so most messages are damaged on the way.
+      then: Read again. Then advise a better place for the antenna.
+    - see: decoded.count is 0
+      means: None was heard with this antenna at this place. It does not mean that none was there.
+      then: Read once more in a few minutes. Still none, use check-reception, and at night expect fewer aircraft.
+    - see: A highlight says that samples were lost
+      means: The computer or USB was too slow, so messages are missing.
+      then: Say so. A longer reading does not repair it.
+  cannot_tell: How many aircraft were there and not heard, who is on board, and why they fly there. Heights are by air pressure, and not above the ground.
+  tried: { with_radio: "yes", detail: Aircraft with callsigns and positions were read with a HackRF One on 2026-12-27. How many were missed is not known. }
+  processing: aviation_adsb
+  see_also: [check-reception, adjust-the-gain]
+
+- id: read-ships
+  title: Read which ships are near
+  use_when: Someone asks about ships, boats, ferries or buoys, or whether AIS can be received.
+  words: vessel boat ferry harbor marine maritime ais sea port buoy
+  signals: [ship-positions]
+  needs: Height, and a clear view of the water. From a window the range is often only a few kilometers.
+  time: 2 minutes for each reading. Five in a row, because ships at anchor report every 3 minutes, and names come every 6.
+  recipes: [find-ship-messages]
+  steps:
+    - do: Look for readings of the last hour, and take the ships of all of them together.
+      tool: aetherrf_read_observations
+      arguments: { holds: ships, limit: 10 }
+    - do: If there are none, read the messages for 2 minutes.
+      tool: aetherrf_submit_scan
+      arguments: { profile_id: find-ship-messages, start_within_seconds: 600 }
+    - *wait
+    - *whole
+    - do: Names are missing, or nothing was heard? Repeat steps 2 to 4 until there are five readings, if your scans allow it. Join them by mmsi, and keep the newest value of each.
+  complete_when: Five readings are joined, or every ship has a name and a position. Say how long you listened in all.
+  results:
+    - see: decoded.count is above 0
+      means: These ships were heard. Names, status and destination are typed in by the crew, and are often out of date.
+      then: Give name or mmsi, kind, speed, and position with position_at. Say that the ship reports it.
+    - see: Ships without a name
+      means: Their name did not come up while you listened. That is normal in the first 6 minutes.
+      then: Read again, and join by mmsi.
+    - see: decoded.count is 0 after five readings
+      means: No ship was heard here within 10 minutes. It does not mean that none was there.
+      then: Use check-reception. If weather radio at 162 MHz arrives well, antenna and receiver work this close to the ships' frequencies, and distance or hills are the likely limit.
+    - see: "kind: emergency_device"
+      means: A beacon, or much more often a test of one.
+      then: Say that it was heard, and when. Never say that someone is in danger. Whoever believes so calls the coast guard.
+  cannot_tell: Which ships were out of reach, and whether what a ship says is true. Text for one ship and safety texts are never read.
+  tried: { with_radio: "no", detail: "Readings ran with a HackRF One and no ship has been heard yet, so 32 and 30 dB of gain are only a starting point." }
+  processing: maritime_ais
+  see_also: [check-reception, adjust-the-gain]
+
+- id: read-sensors
+  title: Read wireless sensors, and which remotes were pressed
+  use_when: Someone asks about thermometers, weather stations, tires, doors, alarm sensors, meters, car keys or garage remotes.
+  words: sensor temperature thermometer humidity weather-station tire tpms door window alarm meter remote key fob garage gate doorbell home devices ism
+  signals: [sensors-433, remotes-315, alarms-319, alarms-345, garage-390, meters, lora]
+  needs: To be close, within some 50 meters of a sensor and 20 of a remote. A simple antenna is enough.
+  time: 2 minutes for each frequency. Sensors send about every minute, alarm sensors about every hour, and remotes only when pressed.
+  recipes: [find-devices-433, find-devices-315, find-devices-915, find-devices-345, find-devices-319, find-devices-390]
+  steps:
+    - do: Look for readings that are new enough. For a thermometer the last hour often answers the question.
+      tool: aetherrf_read_observations
+      arguments: { holds: devices, limit: 10 }
+    - do: Read one frequency. Weather stations and most sensors in homes are at 433.92 MHz. For American car keys and tires take find-devices-315, for meters 915, for alarm systems 345 and 319, and for garage remotes 315 and 390.
+      tool: aetherrf_submit_scan
+      arguments: { profile_id: find-devices-433, start_within_seconds: 600 }
+    - *wait
+    - *whole
+    - do: Still open? Repeat with the next frequency that fits. What was heard on one says nothing about another.
+  complete_when: Each frequency that fits the question was read once, or twice if it was empty. For a remote, ask the person to press it several times while the job runs.
+  results:
+    - see: "group: sensor"
+      means: A sensor, with its values and units. With checked true a checksum was right.
+      then: Give the values with last_heard_at. Without a checksum, say that they are less certain.
+    - see: "group: remote"
+      means: Somebody pressed it. Its code is never shown, and withheld says why.
+      then: Give the kind, the button and the time. Do not ask for the code, or guess whose it is.
+    - see: "group: other"
+      means: It could not be placed, and may be a remote. Its model is only a guess.
+      then: Count it, and call it unrecognized.
+    - see: decoded.count is 0
+      means: Nothing was heard on this frequency in these 2 minutes.
+      then: Read once more, then the next frequency. An alarm sensor stays silent until a door moves.
+  cannot_tell: Whose sensor or remote it is, and where it is. Many sensors use a protocol that the decoder does not know, and then stay unseen.
+  tried: { with_radio: "no", detail: "Tested with recordings of real devices, so 24 and 24 dB of gain are only a starting point." }
+  processing: ism_sensors
+  see_also: [catch-short-bursts, adjust-the-gain]

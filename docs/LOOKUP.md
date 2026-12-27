@@ -90,6 +90,7 @@ are those of the program that is running. [The same as a page](PROCESSING.md).
 `aetherrf_explain_frequency` is a good first call for any question about a frequency. Its `next_actions`
 lead on to the history, the newest record and the processing.
 
+- For a whole task, such as reading ships, start with [the scan library](LIBRARY.md).
 - Give `plain` to a beginner and `technical` to an expert. The facts are the same.
 - At `unknown`, say that the station does not know. What you know yourself about such a frequency is your
   knowledge and not the station's, so keep the two apart.

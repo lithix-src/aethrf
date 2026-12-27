@@ -23,6 +23,7 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | `internal/changes` | Compares a scan with what is usual, and explains or marks each change; finds levels that jump; pure | Name a cause that nobody recorded |
 | `internal/highlights` | The [rules](HIGHLIGHTS.md#the-rules) for what stands out in a record, with their words and sources; pure | Do I/O, or name a cause that nobody recorded |
 | `internal/processing` | Describes the steps from the antenna to a record, with the numbers of the code itself: [the description](PROCESSING.md); pure | Process anything |
+| `internal/library` | [Methods](LIBRARY.md) for tasks, built in and from the configuration, checked against the tools and recipes that exist; pure | Copy settings of a recipe, or allow anything |
 | `internal/live` | Hands live data to whoever watches, and keeps recordings until a session ends | Wait for a watcher |
 | `internal/receiver/simulated` | Made-up spectra, sound, aircraft, ships, sensors and remotes for simulation mode | Run in a live station |
 | `internal/spectrum` | Bins, stored encoding, averages and diffs; pure | Do I/O, or interpolate |

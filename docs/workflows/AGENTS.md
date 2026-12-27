@@ -138,6 +138,15 @@ tool aetherrf_get_status '{}'
 `held_by` is `nobody`, `you`, `your_run`, `standing_duty`, `other` or `owner_stop`
 ([meaning](../specs/MCP.md#whose-turn-it-is)). At `owner_stop`, do not ask for scans.
 
+**How is this task done well?** The [scan library](../LIBRARY.md) knows the steps, how long to listen, and what an empty
+result means. Ask it with words of the task:
+
+<!-- sample, prints "find-what-changed" -->
+```sh
+tool aetherrf_read_library '{"query":"what changed on the FM band"}' | jq '.methods[] | {method_id, use_when}'
+tool aetherrf_read_library '{"method_id":"find-what-changed"}' | jq '.method | {steps, results}'
+```
+
 **Then read what is there.** The station watches on its own, so the answer may exist already.
 Reading never uses the radio and costs no scan.
 

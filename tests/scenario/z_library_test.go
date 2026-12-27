@@ -89,7 +89,7 @@ func TestZ_ATaskLeadsToItsMethod(t *testing.T) {
 
 // What a method scans with is what the station has now, and not a copy that can grow old.
 func TestZ_AMethodShowsTheStationsOwnRecipes(t *testing.T) {
-	quiet(t, func(t *testing.T, w *testkit.World) {
+	quietWith(t, func(w *testkit.World) { w.Rx.Reads = true }, func(t *testing.T, w *testkit.World) {
 		m := testkit.Get[method](w, "/v1/library/read-ships", nil)
 		if len(m.Recipes) != 1 || m.Recipes[0].ProfileID != "find-ship-messages" || !m.Recipes[0].Available || m.Recipes[0].Seconds != 120 || m.Recipes[0].Gains == nil {
 			t.Errorf("%+v", m.Recipes)
@@ -104,7 +104,7 @@ func TestZ_AMethodShowsTheStationsOwnRecipes(t *testing.T) {
 // A method that a small model reads has to be short, too.
 func TestZ_AnAgentFollowsEveryMethod(t *testing.T) {
 	world(t, func(w *testkit.World) {
-		w.Cfg.Policy.AllowManualOverrides = true
+		w.Cfg.Policy.AllowManualOverrides, w.Rx.Reads = true, true
 		w.Cfg.Profiles = append(w.Cfg.Profiles, testkit.Radio("listen"))
 		w.Start()
 		defer w.Stop()
@@ -182,7 +182,7 @@ func TestZ_AReaderSeesWhatItMayNotDo(t *testing.T) {
 			if s.UsesReceiver {
 				scans++
 			}
-			if s.UsesReceiver == *s.Usable {
+			if (s.Tool == "") != (s.Usable == nil) || s.Usable != nil && s.UsesReceiver == *s.Usable {
 				t.Errorf("%+v", s)
 			}
 		}
@@ -191,7 +191,9 @@ func TestZ_AReaderSeesWhatItMayNotDo(t *testing.T) {
 		}
 		reader.UseRefused("not_found", "aetherrf_read_library", args{"method_id": "no-such-method"})
 		reader.UseRefused("invalid_parameter", "aetherrf_read_library", args{"method_id": "read-ships", "query": "ships"})
-		if e := testkit.Use[struct{ Next []testkit.NextAction `json:"next_actions"` }](reader, "aetherrf_find_signals", args{"entry_id": "ship-positions"}); !suggests(e.Next, "aetherrf_read_library") {
+		if e := testkit.Use[struct {
+			Next []testkit.NextAction `json:"next_actions"`
+		}](reader, "aetherrf_find_signals", args{"entry_id": "ship-positions"}); !suggests(e.Next, "aetherrf_read_library") {
 			t.Errorf("the finder does not lead to the method: %+v", e.Next)
 		}
 		if len(w.Rx.Calls()) != 0 {

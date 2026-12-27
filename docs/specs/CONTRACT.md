@@ -207,7 +207,7 @@ own.
 in the window; `scans_left_out` counts the others. `gaps` names when the station could not look, and no point fills
 one in. `GET /v1/observations/{id}/spectrum/outline` is a spectrum in at most 200 points that keep the highest and
 lowest bin. `null` is a hole. `GET /v1/processing` has the steps behind each kind of record, with the numbers of the
-running program. [Samples](../LOOKUP.md).
+running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md) for tasks. It allows nothing.
 
 ## Connections
 

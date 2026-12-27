@@ -103,6 +103,9 @@ duties:
   - { id: sensors, profile: local_sensors_433, cadence: 15m }
   - { id: ais, profile: maritime_ais_band, cadence: 15m }
 
+# What you know about your place, as methods for agents. See docs/LIBRARY.md.
+# scan_library: []
+
 # A model of your own, if you want one. The station needs none. See docs/MODELS.md.
 # agent_connections:
 #   - name: desk

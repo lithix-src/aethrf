@@ -215,6 +215,8 @@ curl -s -X PUT -H "Authorization: Bearer $MANAGER_SECRET" "$AETHERRF/v1/admin/pr
 
 ### Rules for programs
 
+For whole tasks, step by step, see [the scan library](LIBRARY.md).
+
 1. Read before you scan. If `reception.looked_at` is recent enough for the question, answer
    from the records.
 2. Say what was received, with `observation_id` as the evidence. `nothing` means “nothing
