@@ -23,6 +23,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | V. Highlights and reviews | WP11 | all of it; the radio is scripted |
 | W. Looking things up | WP11 | all of it; the radio is scripted |
 | X. A model of your own | WP11 | all of it; the model is scripted |
+| Z. The scan library | WP5 | all of it; the radio is scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
@@ -298,3 +299,16 @@ station works.
 - the key is in no answer and not in the log, and the test sends nothing that the station recorded;
 - a model that hangs delays no observation;
 - only owners and logins with `audit` see connections, only owners and those with `manage` test them, and no agent does.
+
+## Z. The scan library
+
+**Given** a person, a program or a model with a task and no idea how to do it well.
+**When** they ask for it in words or with a frequency, and follow the method that they get.
+**Then**
+- the method that fits comes first, and nothing is offered if none fits;
+- each step works as written, with ready arguments and the origin of every value that has to be added;
+- it says when everything was read, what weak and empty results mean, what cannot be known, and whether anyone tried
+  it with a radio;
+- recipes are shown as the station has them now, and steps that the caller may not do are marked;
+- owners add methods in the configuration, and a mistake in one is found when the station starts;
+- reading it never uses the receiver, and a method is short enough for a small model.

@@ -56,10 +56,16 @@ func suggests(next []testkit.NextAction, tool string) bool {
 
 // quiet runs f in a station whose schedule is empty.
 func quiet(t *testing.T, f func(t *testing.T, w *testkit.World)) {
+	quietWith(t, func(*testkit.World) {}, f)
+}
+
+// quietWith is the same, and changes the configuration before the station starts.
+func quietWith(t *testing.T, change func(w *testkit.World), f func(t *testing.T, w *testkit.World)) {
 	testkit.Validator(t)
 	synctest.Test(t, func(t *testing.T) {
 		w := testkit.NewWorld(t)
 		w.Cfg.Duties = nil
+		change(w)
 		w.Start()
 		defer w.Stop()
 		f(t, w)
