@@ -57,8 +57,9 @@ It does not mean that nothing flies there. In this order:
 2. Push a telescopic antenna together completely. At 1090 MHz a shorter one fits better.
 3. Look at **Lost samples** in the record. If samples were lost, the computer or the USB
    connection is too slow, and messages were missed.
-4. Try other gains. The recipe's 40 dB and 40 dB are a starting point that nobody has measured
-   yet. A strong transmitter close by can need less: [save a recipe](#settings-of-your-own).
+4. Look at **Background** in the record. About -65 to -75 dB fits. Well above -60 dB the gain is too
+   high: strong aircraft are cut off, and their echoes from buildings become as strong as they are.
+   Then [save a recipe](#settings-of-your-own) with less.
 
 ## What the station promises
 

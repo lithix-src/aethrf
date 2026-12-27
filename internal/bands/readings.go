@@ -33,6 +33,14 @@ var DevicesHz = []int64{315 * mhz, 319_500 * kHz, 345 * mhz, 390 * mhz, 433_920 
 // DevicesWidthHz is what is received at least on either side of one of DevicesHz.
 const DevicesWidthHz = 90 * kHz
 
+// ReadingsClockHz is the sample rate at which messages are read. A receiver hears the
+// multiples of its own clock as thin lines that stay on, and OwnLineHz is how far from there
+// one can be found: about one bin of the spectrum.
+const (
+	ReadingsClockHz = 8 * mhz
+	OwnLineHz       = 8 * kHz
+)
+
 // ReadingOf returns the messages of a kind.
 func ReadingOf(kind string) (Reading, bool) {
 	i := slices.IndexFunc(Readings, func(r Reading) bool { return r.Kind == kind })

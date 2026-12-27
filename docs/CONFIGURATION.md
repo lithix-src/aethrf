@@ -183,7 +183,7 @@ length or other gains, or to read on a schedule from this file.
     aviation_adsb:
       seconds: 60
       lna_gain_db: 40
-      vga_gain_db: 40
+      vga_gain_db: 20
 ```
 
 | Setting | Default | Limits |

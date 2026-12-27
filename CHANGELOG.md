@@ -26,6 +26,8 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
   times. Records then call it by name, and its fixed code can be shown there. No other login and no
   agent can do this.
 - Three more kinds in the finder: garage doors on 390 MHz, and alarm sensors on 319.5 and 345 MHz.
+- A thin line that the receiver makes itself, at a multiple of its clock, is marked as such in records of
+  messages, and no longer called an aircraft (`basis: receiver`).
 - Everything that was read is shown in the same way: a badge with its kind, what each value means,
   when it was received and how sure it is.
 - The profile classes `aviation_adsb`, `maritime_ais` and `ism_sensors`, and the recipes
@@ -41,8 +43,8 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
   sensors and remotes.
 - A backup contains the codes of the remotes that are registered. Keep it like a key.
 - Lists of allowed values grew: `aircraft`, `ships` and `devices` in `holds`, `data_only` in
-  `playback.reason`, `decoded` in a signal's `basis`, and `messages` in the `output` of a type. A program that expects only
-  the old ones needs a change.
+  `playback.reason`, `decoded` and `receiver` in a signal's `basis`, and `messages` in the `output`
+  of a type. A program that expects only the old ones needs a change.
 - A login that may use `finder` may also read aircraft, ships, sensors and remotes.
 
 ## [0.1.0-beta.2]
