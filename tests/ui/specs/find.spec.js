@@ -80,3 +80,25 @@ test('a login without the finder sees it and cannot start it', async ({ page, st
   await expect(page.getByRole('button', { name: 'Check what I can receive' })).toBeDisabled();
   await expect(page.getByTestId('antenna').getByRole('button')).toHaveCount(0);
 });
+
+test('an antenna of fixed length, of which nobody knows the range', async ({ page, station }) => {
+  await open(page, station, 'find/ship-positions');
+  const mine = page.getByTestId('with-antenna');
+  await expect(mine).toContainText('about 45 cm');
+  await page.goto('#/find');
+  const card = page.getByTestId('antenna');
+  await card.getByRole('button', { name: 'Change' }).click();
+  const box = page.getByRole('dialog');
+  await box.getByLabel('Kind').selectOption('coiled');
+  // Another kind is another antenna, so nothing of the old one is left to be saved by accident.
+  await expect(box.getByLabel('Name')).toHaveValue('');
+  await expect(box.getByLabel('From, MHz')).toHaveValue('');
+  await box.getByLabel('Name').fill('Short coiled antenna');
+  await box.getByRole('button', { name: 'Save' }).click();
+  await expect(card).toContainText('Short coiled antenna');
+  await expect(card).toContainText('Not known');
+  await expect(card).toContainText('fixed length');
+  await entry(page, 'ship-positions').getByRole('link').first().click();
+  await expect(mine).toContainText('not known');
+  await expect(mine).not.toContainText(' cm');
+});
