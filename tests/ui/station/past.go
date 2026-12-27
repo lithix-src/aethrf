@@ -27,6 +27,17 @@ var signals = []carrier{
 	{433.9, 0.12, -57, 99}, {434.4, 0.06, -63, 99},
 }
 
+// jumping lets one carrier fall for two hours, three times, and once for two sweeps.
+var jumping bool
+
+func fallen(s carrier, age time.Duration) float64 {
+	h := age.Hours()
+	if jumping && s.mhz == 94.9 && (h > 1.5 && h < 3 || h > 11 && h < 13 || h > 16 && h < 18 || h > 20 && h < 20.15) {
+		return 25
+	}
+	return 0
+}
+
 // measure makes up one sweep for a moment that lies age before now.
 func measure(mode evidence.Mode, sw profile.Sweep, at time.Time, age, took time.Duration) evidence.Evidence {
 	rng := rand.New(rand.NewPCG(uint64(at.UnixNano()), 7)) //nolint:gosec // Test data.
@@ -39,7 +50,7 @@ func measure(mode evidence.Mode, sw profile.Sweep, at time.Time, age, took time.
 		for _, s := range signals {
 			if age.Hours() <= s.sinceHours {
 				off := (mhz - s.mhz) / s.width
-				db = max(db, s.db-6*off*off+rng.NormFloat64())
+				db = max(db, s.db-fallen(s, age)-6*off*off+rng.NormFloat64())
 			}
 		}
 		code := min(254, max(0, math.Round((db+gain-offset)/scale)))

@@ -43,7 +43,7 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_get_status` | `observe` | `GET /v1/station`, `/v1/me`, `/v1/jobs`, `/v1/duties` |
 | `aetherrf_list_profiles` | `observe` | `GET /v1/profiles`, `/v1/duties`, `/v1/me` |
 | `aetherrf_estimate_scan` | `observe` | `GET /v1/profiles/{id}/estimate` |
-| `aetherrf_read_observations` | `observe` | `GET /v1/observations`, `/v1/observations/{id}`, `/v1/observations/{id}/aircraft`, `/v1/observations/{id}/ships`, `/v1/observations/{id}/devices` |
+| `aetherrf_read_observations` | `observe` | `GET /v1/observations`, `/v1/observations/{id}`, `/v1/observations/{id}/aircraft`, `/v1/observations/{id}/ships`, `/v1/observations/{id}/devices`, `/v1/observations/{id}/highlights` |
 | `aetherrf_read_changes` | `observe` | `GET /v1/observations/{id}/changes` |
 | `aetherrf_read_coverage` | `observe` | `GET /v1/coverage` |
 | `aetherrf_read_events` | `observe` | `GET /v1/events` |
@@ -70,6 +70,7 @@ schedule. Every tool that needs `observe` or `audit` only reads, and says so wit
 | --- | --- | --- |
 | Minting and revoking grants | The token would pass through a model | The broker uses `POST /v1/grants` |
 | Enrolling clients, emergency stop | Only owners may | The page, `task access:enroll`, `task station:hold` |
+| Marking a highlight as reviewed | An agent could hide something from people | The page, or [`…/review`](../HIGHLIGHTS.md#over-the-api) |
 | Live sessions | They need an open stream | [`/v1/jobs/{id}/live`](CONTRACT.md#live-sessions), with the scope `live` |
 | Spectra, diffs and sound | Too big for a model | `/v1/observations/{id}/spectrum`, `/diff`, `/v1/recordings/{id}/audio` |
 

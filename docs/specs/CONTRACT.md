@@ -1,9 +1,8 @@
 # Contract
 
-[`api/openapi.yaml`](../../api/openapi.yaml) (OpenAPI 3.1) is the contract. It
-references `api/paths/` and `api/schemas/`. This file explains the semantics a schema
-cannot carry. See also the [authority matrix](AUTH_MATRIX.md), the
-[hardware adapter](HARDWARE_ADAPTER.md) and the [scenarios](SCENARIOS.md).
+[`api/openapi.yaml`](../../api/openapi.yaml) (OpenAPI 3.1) is the contract. It references `api/paths/` and
+`api/schemas/`. This file explains the semantics a schema cannot carry. See also the [authority
+matrix](AUTH_MATRIX.md), the [hardware adapter](HARDWARE_ADAPTER.md) and the [scenarios](SCENARIOS.md).
 
 ## Transports
 
@@ -12,9 +11,8 @@ cannot carry. See also the [authority matrix](AUTH_MATRIX.md), the
 | Unix socket | Owner, on the station | File permissions. An `Authorization` header is ignored | WP1 |
 | TCP | Brokers, agents, standalone clients, UI | Bearer credential | WP2 |
 
-There is no unauthenticated TCP listener, on loopback or anywhere else. Only
-`GET /v1/health` answers without a credential. The TCP port is closed unless the
-[configuration](../CONFIGURATION.md#network) opens it.
+There is no unauthenticated TCP listener, on loopback or anywhere else. Only `GET /v1/health` answers without a
+credential. The TCP port is closed unless the [configuration](../CONFIGURATION.md#network) opens it.
 
 Every operation carries `x-aetherrf-tier` (`public`, `observe`, `operate`, `admin`)
 and `x-aetherrf-package`. An `admin` operation that an owner may delegate also names the
@@ -23,8 +21,7 @@ scope in `x-aetherrf-scope`; without it, the operation is for owners only. Opera
 
 ## Errors
 
-All errors are `application/problem+json` with a stable `code`. Clients branch on
-`code`, never on `detail`.
+All errors are `application/problem+json` with a stable `code`. Clients branch on `code`, never on `detail`.
 
 | Status | Code | Meaning |
 | --- | --- | --- |
@@ -86,9 +83,8 @@ evidence is older than twice the cadence.
 Observations are immutable. Retention may remove the per-bin spectrum first
 (`spectrum_state: expired`) and the record later.
 
-Encoding `q8_linear_v1`: one byte per bin, `power_db = offset_db + scale_db * code`
-for codes 0 to 254. Code 255 means no data for that bin. Power is relative dB as
-reported by the receiver, not calibrated dBm.
+Encoding `q8_linear_v1`: one byte per bin, `power_db = offset_db + scale_db * code` for codes 0 to 254. Code 255
+means no data for that bin. Power is relative dB as reported by the receiver, not calibrated dBm.
 
 `config_source` is `profile_default` or `manual_override`.
 
@@ -108,15 +104,14 @@ An observation of several sweeps stores the mean power of each bin.
 `audio_expired`. Its `listen_to` names public broadcasts that the record shows. Listening to
 one is a new request. Reading a record never uses the receiver.
 
-`signals` are the peaks well above the noise. Each has a `type` from the
-[band table](../BANDS.md) and its `basis`: `band_plan` is likely, from the frequency alone, and
-`received` means that the station recognized the signal while listening, and `decoded` that it
-read whole messages there. `receiver` is probably no signal, but a line that the receiver makes at
-multiples of its own clock. No filter and no reception finds it. An empty list means
-that nothing stood out. No list means that the spectrum expired before it was examined.
+`signals` are the peaks well above the noise. Each has a `type` from the [band table](../BANDS.md) and its
+`basis`: `band_plan` is likely, from the frequency alone, and `received` means that the station recognized the
+signal while listening, and `decoded` that it read whole messages there. `receiver` is probably no signal, but
+a line that the receiver makes at multiples of its own clock. No filter and no reception finds it. An empty
+list means that nothing stood out. No list means that the spectrum expired before it was examined.
 
-`capture` is `scan` or `live`. The spectrum of a `live` one is the mean of a session of any
-length, so leave it out of a baseline.
+`capture` is `scan` or `live`. The spectrum of a `live` one is the mean of a session of any length, so leave it
+out of a baseline.
 
 ### Messages
 
@@ -156,10 +151,10 @@ An owner can register a remote of their own. Records then have its `registered_i
 
 ## Diffs
 
-`GET /v1/observations/{id}/diff` is the observation minus the baseline, in dB, over the
-frequencies that both cover. If the bin widths differ, the power of the narrower bins is
-added up on the wider grid. Nothing is interpolated: a bin without data on either side is
-`null`. Without common frequencies the answer is `409 invalid_state`.
+`GET /v1/observations/{id}/diff` is the observation minus the baseline, in dB, over the frequencies that both
+cover. If the bin widths differ, the power of the narrower bins is added up on the wider grid. Nothing is
+interpolated: a bin without data on either side is `null`. Without common frequencies the answer is `409
+invalid_state`.
 
 | Warning | The two differ in |
 | --- | --- |
@@ -173,9 +168,9 @@ The station does not know which antenna was connected, so it cannot warn about t
 
 ## Changes
 
-`GET /v1/observations/{id}/changes` lists what stands out in a scan, compared with what is
-usual: the middle level of up to 200 earlier scans of the same recipe with the same range,
-bins, gains and board. With `baseline_id` it compares with that record.
+`GET /v1/observations/{id}/changes` lists what stands out in a scan, compared with what is usual: the middle
+level of up to 200 earlier scans of the same recipe with the same range, bins, gains and board. With
+`baseline_id` it compares with that record.
 
 | `state` | Meaning |
 | --- | --- |
@@ -198,9 +193,15 @@ counts from 4 dB.
 | `most_signals_changed` | no | Most signals became stronger or weaker at once |
 | `background_changed` | no | The noise between the signals changed |
 
-`unwatched` says that the station was blind for part of the time before `since`. It tells when
-a change may have begun and is not an explanation. No answer names a cause that was not
-recorded, or who transmitted.
+`unwatched` says that the station was blind for part of the time before `since`. It tells when a change may have
+begun and is not an explanation. No answer names a cause that was not recorded, or who transmitted.
+
+## Highlights
+
+`GET /v1/observations/{id}/highlights` says what stands out in a record, by [fixed rules](../HIGHLIGHTS.md#the-rules)
+over what is stored. Changes in it have the words and actions of `/changes`. `sources` lead to the data.
+`complete: false` means that something needed is gone, not that nothing else stood out. A review covers
+the same thing in records of the same recipe up to 7 days away; `review.observation_id` names its own.
 
 ## Finder
 
@@ -217,15 +218,16 @@ station can read also has a `decoder`. [The finder](../FINDER.md) shows how to u
 | `nothing` | The whole range was looked at and nothing stood out. Not the same as nothing there |
 | `not_checked` | Nobody looked at the whole range |
 
-The recipes are not in `GET /v1/profiles`. Jobs and duties name them like any other. The
-station cannot recognize an antenna: `assumed` is true until someone names it. Without `from_hz` and `to_hz` its range is not known.
+The recipes are not in `GET /v1/profiles`. Jobs and duties name them like any other. The station cannot
+recognize an antenna: `assumed` is true until someone names it. Without `from_hz` and `to_hz` its range is not
+known.
 
 ## Estimates
 
-`GET /v1/profiles/{id}/estimate` says what one scan would cost if it started now: time,
-storage, and by how much it would delay the next duty. It reads the profile, the schedule
-and past runs, and never the receiver. `duration_basis` is `measured` when the last finished
-run with the same settings supplied the time, and `modelled` when there was none.
+`GET /v1/profiles/{id}/estimate` says what one scan would cost if it started now: time, storage, and by how much
+it would delay the next duty. It reads the profile, the schedule and past runs, and never the receiver.
+`duration_basis` is `measured` when the last finished run with the same settings supplied the time, and
+`modelled` when there was none.
 
 Lists are newest first. `next_page_token` is absent on the last page.
 
@@ -269,18 +271,19 @@ a cursor point at a different event.
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
 | `device.registered`, `device.removed` | An owner registered or removed a remote | `device_id`, and `name` when registered |
 | `antenna.changed` | Someone named or described the antenna | `name`, and `kind`, `from_hz`, `to_hz` if known |
+| `highlight.reviewed`, `highlight.review_removed` | Someone marked a [highlight](#highlights), or took it back | `highlight_id`, and `kind` when reviewed. Not the note |
 | `retention.pruned` | Retention removed records | counts per kind |
 
 A successful commissioned job has no event of its own: `observation.recorded` names it.
 
-An event about a commissioned job, a grant or a client carries `client_id`, `grant_id`,
-`agent_id`, `team_id` and `run_id` where they apply. Callers who may not see that job get
-the evidence and station events without these fields, and do not get its `job.*`,
-`grant.*` or `client.*` events. `missed_events` counts every removed event.
+An event about a commissioned job, a grant or a client carries `client_id`, `grant_id`, `agent_id`, `team_id`
+and `run_id` where they apply. Callers who may not see that job get the evidence and station events without
+these fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed
+event.
 
-`duty.*`, `recipe.*`, `ui.changed`, `retention.changed`, `hardware_defaults.changed`, `receiver.expected_changed`, `antenna.changed`, `device.*`,
-`station.held` and `station.released` carry the `client_id`
-of whoever caused them over the API, or `owner` for the local socket. A `duty.*` event
+`duty.*`, `recipe.*`, `ui.changed`, `retention.changed`, `hardware_defaults.changed`,
+`receiver.expected_changed`, `antenna.changed`, `device.*`, `highlight.*`, `station.held` and `station.released`
+carry the `client_id` of whoever caused them over the API, or `owner` for the local socket. A `duty.*` event
 without one came from the config file. A client with `audit` sees every event in full.
 
 ## Idempotency
@@ -363,22 +366,20 @@ the receiver lost samples, and is absent if it cannot tell. The gaps are not fil
 
 ## Recipes
 
-`GET /v1/profiles` lists every recipe with its `source`: `config` or `api`. An `admin`
-operation saves and deletes the `api` ones. A recipe that a standing duty or a waiting job
-uses cannot change: `409 invalid_state`. Save it under another ID. So a baseline never
-changes silently, and an accepted job runs what was accepted.
+`GET /v1/profiles` lists every recipe with its `source`: `config` or `api`. An `admin` operation saves and
+deletes the `api` ones. A recipe that a standing duty or a waiting job uses cannot change: `409 invalid_state`.
+Save it under another ID. So a baseline never changes silently, and an accepted job runs what was accepted.
 
-`GET /v1/me` tells a caller its own kind, scopes, recipes and attribution. For an agent, `grant`
-also says when its access ends and how many scans it used.
-`ui` in the configuration only shows and hides controls. The station enforces `policy`.
+`GET /v1/me` tells a caller its own kind, scopes, recipes and attribution. For an agent, `grant` also says when
+its access ends and how many scans it used. `ui` in the configuration only shows and hides controls. The station
+enforces `policy`.
 
 ## Emergency stop
 
-`POST /v1/admin/emergency-stop` stops the running job, holds every duty and waiting job,
-and declines new ones. `hold` in `GET /v1/station` shows it. It survives a restart and ends
-only with `DELETE`. Waiting jobs keep their deadlines, so most expire. Both calls can be
-repeated safely. If the journal cannot record the stop, the receiver stops anyway and the
-call answers `500`.
+`POST /v1/admin/emergency-stop` stops the running job, holds every duty and waiting job, and declines new ones.
+`hold` in `GET /v1/station` shows it. It survives a restart and ends only with `DELETE`. Waiting jobs keep their
+deadlines, so most expire. Both calls can be repeated safely. If the journal cannot record the stop, the
+receiver stops anyway and the call answers `500`.
 
 ## Duties
 

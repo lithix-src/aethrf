@@ -135,7 +135,8 @@ read:
     needs: observe
     description: >-
       What the station measured. Without observation_id, the newest records that match, each with its strongest
-      signals. With observation_id, one record with all of its signals, settings and aircraft, ships or devices, which are wireless sensors and remotes. An empty signals list means that
+      signals. With observation_id, one record with its highlights, all of its signals, settings and aircraft, ships or devices, which are wireless sensors and remotes.
+      Start with the highlights: they say what stands out, how it is known and what cannot be told from it. An empty signals list means that
       nothing stood out, unless signals_examined is false. Never starts a scan.
     inputSchema:
       type: object
@@ -180,6 +181,8 @@ read:
               aircraft: { type: array, items: *aircraft, description: "Only with observation_id. Last heard first, 100 at most; decoded.count says how many there are" }
               ships: { type: array, items: *ship, description: "Only with observation_id. Last heard first, 100 at most; decoded.count says how many there are" }
               devices: { type: array, items: *device, description: "Only with observation_id. Sensors first, then remotes, 100 at most; decoded.count says how many there are" }
+              highlights: { type: array, items: *highlight, description: Only with observation_id. What stands out and why. Those with the weight look first }
+              highlights_incomplete_because: { type: string, description: "Something needed for highlights is gone, so more may have been there" }
               applied_gains: { type: object, description: Only with observation_id }
               hardware_serial: { type: string, description: Only with observation_id }
               recordings:

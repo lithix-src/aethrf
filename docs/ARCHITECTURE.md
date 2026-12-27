@@ -20,7 +20,8 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | `internal/bands` | What each frequency is used for, and what may be played: [the table](BANDS.md) | Say what a signal is |
 | `internal/finder` | Known kinds of signals, a built-in recipe for each, and how they rank: [the list](SIGNALS.md) and [how it is used](FINDER.md); pure | Say what was received |
 | `internal/signals` | Finds the signals in a stored spectrum; pure | Do I/O |
-| `internal/changes` | Compares a scan with what is usual, and explains or marks each change; pure | Name a cause that nobody recorded |
+| `internal/changes` | Compares a scan with what is usual, and explains or marks each change; finds levels that jump; pure | Name a cause that nobody recorded |
+| `internal/highlights` | The [rules](HIGHLIGHTS.md#the-rules) for what stands out in a record, with their words and sources; pure | Do I/O, or name a cause that nobody recorded |
 | `internal/live` | Hands live data to whoever watches, and keeps recordings until a session ends | Wait for a watcher |
 | `internal/receiver/simulated` | Made-up spectra, sound, aircraft, ships, sensors and remotes for simulation mode | Run in a live station |
 | `internal/spectrum` | Bins, stored encoding, averages and diffs; pure | Do I/O, or interpolate |

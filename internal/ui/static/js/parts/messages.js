@@ -21,14 +21,15 @@ export const tag = (kind, groups) => (kinds[kind].tags && groups ? kinds[kind].t
 
 function table(kind, list) {
   const { groups } = kinds[kind];
-  if (!groups) return rows(kind, kinds[kind], list);
+  const place = (one) => String(list.indexOf(one));
+  if (!groups) return rows(kind, kinds[kind], list, place);
   // Each group has a heading and columns of its own.
   return groups.map((g) => [g, list.filter((one) => one.group === g.id)]).filter(([, some]) => some.length)
-    .map(([g, some]) => h('section', { class: 'group' }, h('h3', {}, g.title, ' ', badge(g.tone, String(some.length))), h('p', { class: 'soft small' }, g.about), rows(g.id, g, some)));
+    .map(([g, some]) => h('section', { class: 'group' }, h('h3', {}, g.title, ' ', badge(g.tone, String(some.length))), h('p', { class: 'soft small' }, g.about), rows(g.id, g, some, place)));
 }
 
-function rows(kind, { columns, row }, list) {
-  return h('div', { class: 'scroll' }, h('table', { class: 'wide', 'data-testid': kind }, h('thead', {}, h('tr', { class: 'label' }, columns.map((t) => h('th', {}, t)))), h('tbody', {}, list.map((one) => h('tr', {}, row(one))))));
+function rows(kind, { columns, row }, list, place) {
+  return h('div', { class: 'scroll' }, h('table', { class: 'wide', 'data-testid': kind }, h('thead', {}, h('tr', { class: 'label' }, columns.map((t) => h('th', {}, t)))), h('tbody', {}, list.map((one) => h('tr', { 'data-place': place(one) }, row(one))))));
 }
 
 // heard says between which times these came in.

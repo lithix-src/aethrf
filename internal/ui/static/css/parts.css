@@ -176,3 +176,7 @@ td .player .setting p, td .player .setting strong { display: none; }
 .presses span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--line); color: var(--soft); }
 .presses span.on { border-color: var(--lime); background: var(--lime-ground); color: var(--lime); }
 .group + .group { margin-top: 18px; }
+
+/* Highlights: the row that one leads to, and the places in the API where its data is. */
+tr.marked td { background: var(--lime-ground); }
+.source { display: block; overflow-wrap: anywhere; color: var(--soft); font-size: 11.5px; }

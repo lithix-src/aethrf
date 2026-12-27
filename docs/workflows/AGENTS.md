@@ -169,11 +169,19 @@ tool aetherrf_read_jobs "{\"job_id\":\"$JOB\",\"wait_seconds\":20}"
 If it still waits, call again. If it is `expired`, the receiver was busy for too long and no
 scan happened.
 
+**Read the highlights** of a record first. They say what stands out, how it is known and what does not follow
+from it. [How to pass them on](../HIGHLIGHTS.md#as-an-agent).
+
+<!-- sample, prints "cannot_tell" -->
+```sh
+OBS=$(tool aetherrf_read_jobs "{\"job_id\":\"$JOB\"}" | jq -r '.jobs[0].observation_id')
+tool aetherrf_read_observations "{\"observation_id\":\"$OBS\"}" | jq '.observations[0].highlights[] | {weight, plain, cannot_tell}'
+```
+
 **Ask what changed**, instead of comparing numbers yourself:
 
 <!-- sample, prints "state" -->
 ```sh
-OBS=$(tool aetherrf_read_jobs "{\"job_id\":\"$JOB\"}" | jq -r '.jobs[0].observation_id')
 tool aetherrf_read_changes "{\"observation_id\":\"$OBS\"}"
 ```
 

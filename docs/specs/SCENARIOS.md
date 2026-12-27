@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP part of WP5, WP9 and WP10 are done: the last column says
+The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP part of WP5, WP9, WP10 and part 1 of WP11 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -20,6 +20,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | R. Reading ships | WP9 | all of it, in the same way |
 | S. Reading sensors and remotes | WP9 | all of it; the receiver is scripted, with lines as rtl_433 prints them |
 | U. The map | WP10 | all of it; the traffic is scripted |
+| V. Highlights and reviews | WP11 | all of it; the radio is scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
@@ -254,3 +255,18 @@ reads the result.
 - opening, moving and filtering the map never use the receiver, and only its buttons do;
 - the map itself comes from the station, and works without the internet;
 - what a cancelled live session showed does not stay.
+
+## V. Highlights and reviews
+
+**Given** someone who opens a record and wants to know what matters in it.
+**When** they read its highlights, mark one as reviewed, or ask an agent about the record.
+**Then**
+- what is unusual comes first, in plain words and in technical ones, with how it is known, what does
+  not follow from it, and sources that lead to the data in the API;
+- a change without an explanation stays without one, and the words are those of the changes;
+- what is missing for a complete answer is named, and never read as “nothing to see”;
+- a beacon is never called an emergency, and no code is in any highlight;
+- a level that jumps up and down is not “as usual”, and it says whether others jumped with it;
+- a review covers the same thing in the records around it, and nothing else. It never changes the
+  record, only owners and clients with `manage` can make one, and it goes when its record goes;
+- reading highlights never uses the receiver.

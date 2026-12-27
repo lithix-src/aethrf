@@ -1,0 +1,84 @@
+# Operations: highlights and their reviews. Entry point: ../openapi.yaml
+highlights:
+  get:
+    operationId: listToReview
+    summary: What deserves a look in the newest records, and was not reviewed yet
+    description: >-
+      Goes through records, newest first, and returns their highlights of the weight look without a review. An empty page
+      with a next_page_token means that these records had none. It never uses the receiver.
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP11
+    parameters:
+      - name: limit
+        in: query
+        description: How many records to go through
+        schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+      - { $ref: "./shared.yaml#/PageToken" }
+    responses:
+      "200":
+        description: One page
+        content:
+          application/json:
+            schema: { $ref: "../schemas/highlights.yaml#/ToReview" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+observations_observation_id_highlights:
+  parameters:
+    - { $ref: "./shared.yaml#/ObservationID" }
+  get:
+    operationId: listHighlights
+    summary: What stands out in a record, why, and from which data
+    description: >-
+      Found with fixed rules from what is stored, each time it is read. It needs no model, names no cause that nobody
+      recorded, and never uses the receiver.
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP11
+    responses:
+      "200":
+        description: The highlights
+        content:
+          application/json:
+            schema: { $ref: "../schemas/highlights.yaml#/Highlights" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_observations_observation_id_highlights_highlight_id_review:
+  parameters:
+    - { $ref: "./shared.yaml#/ObservationID" }
+    - { name: highlight_id, in: path, required: true, schema: { type: string } }
+  put:
+    operationId: putReview
+    summary: Mark a highlight as reviewed
+    description: Kept apart from the evidence, which never changes. Repeating it replaces the note.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
+    x-aetherrf-package: WP11
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/highlights.yaml#/ReviewRequest" }
+    responses:
+      "200":
+        description: Reviewed
+        content:
+          application/json:
+            schema: { $ref: "../schemas/highlights.yaml#/Review" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: deleteReview
+    summary: Take a review back
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
+    x-aetherrf-package: WP11
+    responses:
+      "204": { description: It is open again }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

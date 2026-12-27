@@ -1,0 +1,143 @@
+# Schemas: highlights and their reviews. Entry point: ../openapi.yaml
+Weight:
+  type: string
+  enum: [look, notable, context]
+  description: >-
+    look: unusual, or a problem. notable: worth knowing. context: helps to understand the rest. None of them is an alarm
+
+Highlight:
+  type: object
+  additionalProperties: false
+  description: One fact about one record, found with fixed rules from what the station stored. No model takes part
+  required: [id, kind, weight, title, plain, technical, basis, sources, cannot_tell, actions]
+  properties:
+    id: { type: string, pattern: "^[a-z0-9_-]{1,120}$", description: Within its record. It stays the same as long as the rules do }
+    kind:
+      type: string
+      description: Which rule found it. New kinds may be added
+      enum:
+        - unexplained_change
+        - more_changes
+        - level_jumps
+        - explained_changes
+        - as_usual
+        - usual_unknown
+        - strongest_signal
+        - unknown_signal
+        - nothing_stood_out
+        - station_heard
+        - only_static
+        - nothing_recorded
+        - emergency_vehicle
+        - highest_aircraft
+        - lowest_aircraft
+        - fastest_aircraft
+        - other_addresses
+        - no_position
+        - emergency_beacon
+        - ship_in_trouble
+        - chart_marks
+        - sensor_warning
+        - battery_low
+        - tampered
+        - own_remote
+        - codes_withheld
+        - unchecked_senders
+        - not_recognized
+        - none_heard
+        - samples_lost
+        - amplifier_on
+        - antenna_power_on
+        - manual_settings
+        - blind_before
+        - simulated
+    weight: { $ref: "#/Weight" }
+    title: { type: string, minLength: 1, description: One line. It can hold a name that a sender chose }
+    plain: { type: string, minLength: 1, description: For everyone }
+    technical: { type: string, minLength: 1, description: "The same with numbers, limits and names of values" }
+    basis:
+      type: string
+      enum: [measured, compared, received, decoded, sender_said, band_plan, recorded]
+      description: >-
+        How it is known. measured: from the spectrum. compared: with earlier scans. received: recognized while listening.
+        decoded: from whole messages. sender_said: a sender said so, and the station cannot check it. band_plan: likely, from
+        the frequency alone. recorded: what the station noted about itself
+    sources:
+      type: array
+      minItems: 1
+      description: Where the station got it. Everyone who may read the highlight may read these
+      items: { $ref: "#/Source" }
+    cannot_tell: { type: string, minLength: 1, description: What does not follow from it }
+    frequency_hz: { type: integer, description: Of the signal that it is about }
+    sender:
+      type: object
+      additionalProperties: false
+      description: Whom it is about, if it is one sender of messages
+      required: [kind, index]
+      properties:
+        kind: { type: string, enum: [aircraft, ships, devices] }
+        index: { type: integer, minimum: 0, description: Its place in the list of this record }
+    actions:
+      type: array
+      description: What can be done next, as for changes. Nothing starts by itself
+      items: { type: string, enum: [listen, watch_live, scan_again, view_history, check_antenna] }
+    review: { $ref: "#/Review" }
+
+Source:
+  type: object
+  additionalProperties: false
+  required: [path, pointer]
+  properties:
+    path: { type: string, pattern: "^/v1/", description: "What to GET, with its query" }
+    pointer: { type: string, description: "The place in that answer, as a JSON Pointer (RFC 6901)" }
+
+Review:
+  type: object
+  additionalProperties: false
+  description: >-
+    Someone looked at it. If observation_id is another record, they reviewed the same thing there, at most 7 days apart:
+    the same kind, about the same signal or sender, in a record of the same recipe
+  required: [observation_id, reviewed_at]
+  properties:
+    observation_id: { type: string }
+    reviewed_at: { $ref: "./common.yaml#/Timestamp" }
+    note: { type: string, minLength: 1, maxLength: 500 }
+
+ReviewRequest:
+  type: object
+  additionalProperties: false
+  properties:
+    note: { type: string, minLength: 1, maxLength: 500, description: At most 500 bytes }
+
+Highlights:
+  type: object
+  additionalProperties: false
+  required: [observation_id, complete, summary, highlights]
+  properties:
+    observation_id: { type: string }
+    complete: { type: boolean, description: "False if something that was needed is gone, so that more may have been there" }
+    incomplete_because: { type: string, minLength: 1 }
+    summary: { type: string, minLength: 1 }
+    highlights:
+      type: array
+      description: What deserves a look first
+      items: { $ref: "#/Highlight" }
+
+ToReview:
+  type: object
+  additionalProperties: false
+  required: [records_examined, items]
+  properties:
+    records_examined: { type: integer, minimum: 0, description: "Newest first. Older ones are on the next page" }
+    items:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [observation_id, profile_id, started_at, highlight]
+        properties:
+          observation_id: { type: string }
+          profile_id: { $ref: "./common.yaml#/Slug" }
+          started_at: { $ref: "./common.yaml#/Timestamp" }
+          highlight: { $ref: "#/Highlight" }
+    next_page_token: { type: string }

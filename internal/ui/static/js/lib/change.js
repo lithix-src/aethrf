@@ -36,6 +36,36 @@ function shift(reference, points, typical) {
   return { up: way > 0, since: all[first].t, last: all.at(-1).t, count: all.length - first, whole: first === 0 };
 }
 
+const JUMP = 10; // The station highlights records with the same limits: internal/changes/jumps.go.
+const HOLD = 3;
+const RECENT = 12;
+
+// jumps finds where a level moved and then stayed for at least HOLD sweeps. Points are oldest first.
+export function jumps(points) {
+  const all = points.filter((p) => good(p.db));
+  const middle = (list) => quantile(list, 0.5);
+  const out = [];
+  let held = [];
+  for (let k = 0; k < all.length; k++) {
+    const { db } = all[k];
+    const was = middle(held);
+    if (held.length < HOLD) { held.push(db); continue; }
+    if (Math.abs(db - was) < JUMP) { held = [...held.slice(1 - RECENT), db]; continue; }
+    const next = all.slice(k, k + HOLD).map((p) => p.db);
+    if (next.length < HOLD) break;
+    if (!next.every((v) => (v - was) * (db - was) > 0 && Math.abs(v - was) >= JUMP)) continue;
+    out.push({ t: all[k].t, before: was, after: middle(next), up: db > was });
+    held = next;
+    k += HOLD - 1;
+  }
+  return out;
+}
+
+// company counts, for each jump, the other frequencies that jumped the same way within one sweep.
+export function company(found, others, cadence) {
+  return found.map((j) => ({ ...j, with: others.filter((list) => list.some((o) => o.up === j.up && Math.abs(o.t - j.t) < 1.5 * cadence)).length, of: others.length }));
+}
+
 // outages joins neighboring blind segments of one cause, since a faulty radio is retried
 // at every slot.
 export function outages(segments, blind) {

@@ -20,12 +20,12 @@ function timing(c) {
   return h('p', { class: 'dim small' }, c.unwatched ? `${first} Nobody was watching between ${when(c.unwatched.from)} and ${when(c.unwatched.to)}, so it may have happened then.` : first);
 }
 
-function offers(c, recipe, primary) {
+export function offers(c, recipe, primary) {
   const make = {
     listen: () => listenButton(c.frequency_hz, undefined, primary ? 'primary' : ''),
     watch_live: () => goLive(recipe, 'Watch live', ''),
     scan_again: () => link(`#/plan${c.frequency_hz ? `?hz=${c.frequency_hz}` : ''}`, 'Scan again', '', 'plus'),
-    view_history: () => link(`#/history?recipe=${recipe.id}&hz=${c.frequency_hz}&span=24h`, 'See its history', '', 'history'),
+    view_history: () => c.frequency_hz && link(`#/history?recipe=${recipe.id}&hz=${c.frequency_hz}&span=24h`, 'See its history', '', 'history'),
   };
   return h('div', { class: 'actions' }, c.actions.map((a) => make[a]?.()));
 }

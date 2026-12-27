@@ -18,6 +18,12 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
   each position. The map is part of the station and needs no internet. Programs get the same from
   `GET /v1/positions`. It has shown real aircraft, and not yet a real ship. See
   [the map](docs/MAP.md).
+- **Highlights**: every record starts with what stands out in it, in plain or technical words, with how it is
+  known, where the data is and what does not follow from it. **To review** on the Records screen lists what
+  is unusual, until someone marks it as reviewed. Over the API (`GET /v1/observations/{id}/highlights`,
+  `GET /v1/highlights`) and in the agents' `aetherrf_read_observations`. See [Highlights](docs/HIGHLIGHTS.md).
+- **Levels that jump**: a steady signal that becomes much weaker and stronger again and again is highlighted.
+  History lists each jump, and how many other signals jumped with it.
 - **Read sensors and remotes** on six frequencies from 315 to 915 MHz: what thermometers, weather
   stations, tires, doors, alarm systems and meters say, and that a car key, garage remote or doorbell
   was pressed (`GET /v1/observations/{id}/devices`). The code of a remote is never kept or shown. Also
@@ -38,6 +44,11 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
   `find-aircraft-messages`, `find-ship-messages` and `find-devices-…`, which need no configuration.
 - Records can be filtered by what was read in them: `holds=aircraft`, `holds=ships` or `holds=devices`.
   The page then shows the newest reading above the list.
+
+### Fixed
+
+- History said “Nothing to explain” next to a level far from the typical one, because the two compare with
+  different sweeps. It now says which.
 
 ### Upgrading
 
