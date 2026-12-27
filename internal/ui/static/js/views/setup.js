@@ -5,6 +5,7 @@ import { every, extent, plural, when } from '../lib/format.js';
 import { ENOUGH, spectraOf } from '../lib/spectra.js';
 import { activeDuties, isOwner, profile, simulated, state, title, working } from '../lib/store.js';
 import { badge, card, facts, link, note, page } from '../parts/fields.js';
+import { loadModels, stateOf } from '../parts/models.js';
 import { tabs } from './settings.js';
 
 export async function render() {
@@ -35,13 +36,14 @@ export async function render() {
   });
 
   const net = state.config?.network;
+  const connected = net ? await loadModels() : [];
   return {
     el: h('div', {}, page('Settings / local setup', 'Set up this station', isOwner() && badge('good', 'Local owner')), tabs('setup'), h('div', { class: 'split' }, h('div', { class: 'stack' }, receiver,
       card({}, h('h2', {}, 'Standing duty'), h('p', { class: 'soft' }, 'The station runs this by itself, also when no browser is open and after a restart.'), h('hr'), duty ? facts([
         ['Station name', state.station.station_id], ['Recipe', title(duty.profile_id)], recipe && ['Range', extent(recipe)], ['Sweeps', every(duty.cadence_seconds)], activeDuties().length > 1 && ['Other duties', plural(activeDuties().length - 1, 'more duty').replace('dutys', 'duties')], ['After a restart', 'Resumes by itself'],
       ]) : h('p', {}, 'None is set, so the station observes only on request.'), h('hr'), link('#/recipes', 'Change recipes and schedules', '', 'recipes')),
       net && card({}, h('header', {}, h('h2', {}, 'External access'), badge('', 'Optional')), facts([
-        ['This page answers on', net.open ? net.listen : 'the local socket only'], ['Agent connections', 'Off'], ['Cloud account', 'None needed'],
+        ['This page answers on', net.open ? net.listen : 'the local socket only'], ['Models of your own', connected.length ? connected.map((c) => `${c.name}: ${stateOf(c)[1].toLowerCase()}`).join(', ') : 'None, and none is needed'], ['Cloud account', 'None needed'],
       ]), h('hr'), link('#/settings/access', 'Logins for other programs', '', 'link'))), h('div', { class: 'stack' }, ready))),
     update: () => { receiver.update(); ready.update(); },
   };

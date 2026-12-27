@@ -10,6 +10,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -53,6 +54,8 @@ type Control interface {
 	PutReview(ctx context.Context, p authority.Principal, v journal.Review) (journal.Review, error)
 	// RemoveReviews takes back the reviews that hold for one highlight of a record.
 	RemoveReviews(ctx context.Context, p authority.Principal, observationID, highlightID string, all []journal.Review) error
+	// TestConnection starts to find out whether a configured model can be used.
+	TestConnection(ctx context.Context, p authority.Principal, name string) (models.State, error)
 	Hold(ctx context.Context, p authority.Principal) error
 	Release(ctx context.Context, p authority.Principal) error
 }

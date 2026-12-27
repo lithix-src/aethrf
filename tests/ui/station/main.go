@@ -23,6 +23,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/daemon"
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/station"
 	"github.com/lithix-src/aetherrf/internal/testkit"
@@ -52,6 +53,7 @@ func run() error {
 	mute := flag.Bool("mute", false, "start without a recipe for listening")
 	aircraft := flag.Bool("aircraft", false, "read the messages of made-up aircraft, ships, sensors and remotes")
 	flag.BoolVar(&jumping, "jumps", false, "let the level of 94.9 MHz fall by 25 dB three times a day")
+	model := flag.String("model", "", "connect a scripted model: works, limited or missing")
 	flag.Parse()
 	dir, err := os.MkdirTemp("", "aetherrf-ui-")
 	if err != nil {
@@ -92,11 +94,12 @@ func run() error {
 	rx := &testkit.Receiver{AsMode: cfg.Mode, Now: time.Now, Took: 300 * time.Millisecond, Reads: *aircraft}
 	heal(rx, 300*time.Millisecond)
 
+	outside := scripted(*model, &cfg)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	done := make(chan error, 1)
 	go func() {
-		done <- daemon.Run(ctx, station.Options{Config: cfg, Receiver: rx, Version: "test", Logger: slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError}))})
+		done <- daemon.Run(ctx, station.Options{Config: cfg, Outside: outside, Receiver: rx, Version: "test", Logger: slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError}))})
 	}()
 	token, err := enroll(cfg.Socket)
 	if err != nil {
@@ -113,6 +116,22 @@ func run() error {
 		return err
 	}
 	return <-done
+}
+
+// scripted configures a connection to a made-up model, or none.
+func scripted(kind string, cfg *config.Config) models.Network {
+	if kind == "" {
+		return nil
+	}
+	m := &testkit.Model{NoTools: kind == "limited"}
+	if kind == "missing" {
+		m.Names = []string{"another-model"}
+	}
+	m.Start()
+	cfg.Connections = []config.Connection{{
+		Name: "model", Type: config.OpenAICompatible, URL: "http://model.lan:11434/v1", Model: "test-model", Level: "read", Timeout: time.Minute,
+	}}
+	return m
 }
 
 // controls lets a test break, heal and slow down the receiver.

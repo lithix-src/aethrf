@@ -102,3 +102,10 @@ duties:
   - { id: ism, profile: ism_2g4, cadence: 5m }
   - { id: sensors, profile: local_sensors_433, cadence: 15m }
   - { id: ais, profile: maritime_ais_band, cadence: 15m }
+
+# A model of your own, if you want one. The station needs none. See docs/MODELS.md.
+# agent_connections:
+#   - name: desk
+#     type: openai_compatible
+#     url: http://192.168.1.20:11434/v1
+#     model: name-of-your-model

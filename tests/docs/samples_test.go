@@ -44,6 +44,7 @@ var documents = []string{
 	"docs/MAP.md",
 	"docs/HIGHLIGHTS.md",
 	"docs/LOOKUP.md",
+	"docs/MODELS.md",
 	"docs/FINDER.md",
 	"docs/workflows/AGENTS.md",
 	"docs/workflows/OPERATE.md",
@@ -171,16 +172,19 @@ func startStation(t *testing.T, program string, logins map[string]string) []stri
 	env := map[string]string{
 		"AETHERRF_MODE": "simulation", "AETHERRF_DATA_DIR": dir, "AETHERRF_SOCKET": socket,
 		"AETHERRF_LISTEN": addr, "AETHERRF_MCP": "true",
+		"AETHERRF_MODEL_URL": "http://model.lan:11434/v1", "AETHERRF_MODEL_NAME": "test-model",
 	}
 	cfg, err := config.Parse(raw, func(k string) string { return env[k] })
 	if err != nil {
 		t.Fatal(err)
 	}
+	model := &testkit.Model{}
+	model.Serve(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
 		done <- daemon.Run(ctx, station.Options{
-			Config: cfg, Receiver: simulated.New(time.Now), Version: "test", Logger: slog.New(slog.DiscardHandler),
+			Config: cfg, Receiver: simulated.New(time.Now), Version: "test", Outside: model, Logger: slog.New(slog.DiscardHandler),
 		})
 	}()
 	t.Cleanup(func() {

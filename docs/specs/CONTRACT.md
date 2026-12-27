@@ -209,6 +209,11 @@ one in. `GET /v1/observations/{id}/spectrum/outline` is a spectrum in at most 20
 lowest bin. `null` is a hole. `GET /v1/processing` has the steps behind each kind of record, with the numbers of the
 running program. [Samples](../LOOKUP.md).
 
+## Connections
+
+`GET /v1/admin/connections` lists the [models](../MODELS.md) that the owner configured; none is normal. A test answers
+`202` at once and is read there. Reading connects to nothing.
+
 ## Finder
 
 `GET /v1/finder` lists known kinds of signals with a `recipe` each, best first. `q` takes words or a frequency. An

@@ -58,17 +58,6 @@ and the decoder [were changed](docs/plans/WP9.md#sources), not yet tried. No shi
 
 ### Without a radio
 
-#### Work package 11, lookups
-
-On Linux x86-64, 2026-12-27: `golangci-lint run` (0 issues), `go vet ./...`, all packages and all scenario tests with
-the race detector, the document samples, `tests/arch`, the example configuration, and the page tests (60 passed).
-
-- Every edge and middle of every band and of every finder entry has an explanation with its case ([scenario
-  W](docs/specs/SCENARIOS.md#w-looking-things-up)). Not tried: a real model, real signals, and a journal with a week of
-  frequent scans, where a history reads at most 25,000 of them and says so.
-- Changes to tests: the count of tools for one login went from 12 to 16, the reader of `api/mcp` knows the new file,
-  and the test that reading never uses the receiver also calls the four new tools.
-
 #### Work package 11, highlights
 
 On Linux x86-64, 2026-12-27, each command by itself and the scenarios in four parts: `golangci-lint run`

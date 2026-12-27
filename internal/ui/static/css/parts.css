@@ -111,7 +111,7 @@ input[type="checkbox"], input[type="radio"] { accent-color: var(--lime); width: 
 .recipe > .soft { flex: 1; }
 details summary { cursor: pointer; color: var(--soft); }
 details[open] summary { margin-bottom: 10px; }
-.tabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--line); }
 .tabs a { padding: 9px 14px; color: var(--soft); text-decoration: none; border-bottom: 2px solid transparent; }
 .tabs a[aria-current] { color: var(--lime); border-color: var(--lime); }
 .progress { height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; margin: 8px 0; }

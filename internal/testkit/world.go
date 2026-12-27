@@ -32,6 +32,8 @@ type World struct {
 	Rx  *Receiver
 	// Other replaces Rx, for tests of a real receiver.
 	Other receiver.Receiver
+	// Model is what a configured connection leads to.
+	Model *Model
 
 	skew   atomic.Int64 // Nanoseconds; the station reads it while a test steps it.
 	logged logged
@@ -98,10 +100,14 @@ func (w *World) Open() (*station.Station, error) {
 	if w.Other != nil {
 		rx = w.Other
 	}
-	return station.Open(context.Background(), station.Options{
+	opts := station.Options{
 		Config: w.Cfg, Receiver: rx, Version: "test", Now: w.Now,
 		Logger: w.log(),
-	})
+	}
+	if w.Model != nil {
+		opts.Outside = w.Model
+	}
+	return station.Open(context.Background(), opts)
 }
 
 func (w *World) log() *slog.Logger {

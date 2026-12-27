@@ -29,7 +29,8 @@ Durations are written like `30s`, `5m`, `36h` or `90d`.
 
 These environment variables override the file: `AETHERRF_STATION_ID`, `AETHERRF_MODE`,
 `AETHERRF_DATA_DIR`, `AETHERRF_SOCKET`, `AETHERRF_LOG_LEVEL`, `AETHERRF_LISTEN`,
-`AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`.
+`AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`. Three more
+[connect a model](#models-of-your-own).
 
 ## Simulation
 
@@ -66,6 +67,35 @@ If the port cannot open, the station logs why, keeps trying and keeps observing.
 
 It needs an open port: without one, the station logs a warning and runs on.
 [Connect and run an agent](workflows/AGENTS.md) has the steps.
+
+## Models of your own
+
+Optional, and none is the normal state. [Connect a model](MODELS.md) has the steps. For one model, three environment
+variables are enough: `AETHERRF_MODEL_URL`, `AETHERRF_MODEL_NAME` and, if the server wants one, `AETHERRF_MODEL_KEY`.
+They make a connection with the name `model`. For more, use the file:
+
+```yaml
+agent_connections:
+  - name: desk
+    type: openai_compatible
+    url: http://192.168.1.20:11434/v1
+    model: name-of-your-model
+    timeout: 5m
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `name` | required | Lowercase name, used once |
+| `type` | required | `openai_compatible`, which Ollama, LM Studio and vLLM are. No other one is built |
+| `url` | required | Where the server is, normally ending in `/v1`. No key or password in it |
+| `model` | required | The name that the server gives the model |
+| `key_env` | none | The **name** of the environment variable that holds the key, never the key. Compose passes on only `AETHERRF_MODEL_KEY` |
+| `level` | `read` | What the model may do. Only `read` is accepted |
+| `allow_public` | `false` | Accepts a server outside of this computer and private networks, with `https` only |
+| `timeout` | `2m` | The longest that one answer may take. 10s to 30m |
+
+A mistake here is an error like any other. A server that is not there, or a key that is not set, is not: the station
+runs, and the connection's test says what is wrong.
 
 ## Policy
 

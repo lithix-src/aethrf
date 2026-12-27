@@ -4,7 +4,7 @@ import { h, region, swap, ticking } from '../lib/dom.js';
 import { countdown, plural } from '../lib/format.js';
 import { post } from '../lib/api.js';
 import { isOwner, now, refresh, state, title } from '../lib/store.js';
-import { alarm, badge, button, card, confirm, note, toggle } from './fields.js';
+import { alarm, badge, button, card, confirm, link, note } from './fields.js';
 
 const levels = {
   read: ['Read', 'See readings, history and coverage.'], operate: ['Operate', 'Also start and stop its own scans.'],
@@ -17,9 +17,9 @@ function pick(name, options, chosen, change) {
     h('input', { type: 'radio', name, checked: value === chosen, onchange: () => change(value) }), h('span', { class: 'small' }, text))));
 }
 
-const connections = () => card({ 'data-testid': 'connections' }, h('header', {}, h('h2', {}, 'Agent connections'), badge('', 'Off')),
-  h('div', { class: 'setting' }, h('p', { class: 'soft' }, 'Let this station connect to agent systems and models of your choice, also ones you host yourself. The station never needs one.'), toggle('Agent connections', false, () => {}, { hidden: true, disabled: true })),
-  note('Not available yet', 'This version cannot connect out to an agent system. An agent system can already connect to the station: add a login for it below.'));
+const connections = (models) => card({ 'data-testid': 'connections' }, h('header', {}, h('h2', {}, 'Connections from the station'), badge(models.length ? 'data' : '', models.length ? plural(models.length, 'model') : 'Off')),
+  h('p', { class: 'soft' }, 'The station can connect to a model that you run yourself. It never needs one. An agent system connects the other way round: add a login for it below.'),
+  link('#/settings/models', 'Models', '', 'link'));
 
 function enroll(problem) {
   const want = { kind: 'broker', level: 'operate' };
@@ -72,13 +72,13 @@ function grants(problem) {
     h('td', {}, h('div', { class: 'actions end' }, badge(g.state === 'active' ? 'good' : '', g.state), live(g) && isOwner() && button('Revoke', act(problem, `Revoke the grant of ${g.agent_id}?`, `Run ${g.run_id} loses access at once. Its waiting scans are cancelled and a running one is stopped.`, `/v1/grants/${g.id}/revoke`)))))))));
 }
 
-export function access() {
+export function access(models) {
   const problem = h('div', {});
   const logins = region({}, () => state.clients, () => clients(problem));
   const given = region({}, () => state.grants, () => grants(problem));
   const count = region({}, () => state.grants.filter((g) => g.state === 'active').length, () => badge('', plural(state.grants.filter((g) => g.state === 'active').length, 'active grant')));
   const net = state.config.network;
-  const el = h('div', { class: 'stack' }, problem, connections(),
+  const el = h('div', { class: 'stack' }, problem, connections(models),
     card({}, h('header', {}, h('h2', {}, 'Logins'), badge('', net.open ? `Network port ${net.listen}` : 'Network port closed')), logins,
       h('p', { class: 'dim small' }, net.open && /^(127\.|localhost|\[::1\])/.test(net.listen) ? 'The port answers only on this computer.' : 'Every request needs a login.')),
     isOwner() ? enroll(problem) : note('', 'Only the owner can add or revoke logins.', '', 'lock'),

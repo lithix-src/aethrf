@@ -67,7 +67,8 @@ such an address without [TLS](CONFIGURATION.md#network). Do this on a Linux host
 Rancher Desktop a mounted certificate is lost at the next restart.
 
 With the port open the container is on Docker's bridge network. Other containers there
-can reach it too, and it could reach the internet, although the station never does.
+can reach it too, and it could reach the internet. The station itself connects to nothing, except to
+[a model of your own](MODELS.md) if you configure one, which needs this network.
 
 ## Stop the radio in a hurry
 

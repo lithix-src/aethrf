@@ -20,6 +20,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/devices"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/live"
+	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 )
@@ -32,6 +33,8 @@ type Options struct {
 	Logger   *slog.Logger
 	// Now is the wall clock. It defaults to time.Now.
 	Now func() time.Time
+	// Outside is how configured connections leave. It defaults to the computer's network.
+	Outside models.Network
 }
 
 // Station owns the receiver and the journal.
@@ -40,6 +43,7 @@ type Station struct {
 	log     *slog.Logger
 	lock    *dirLock
 	journal *journal.Journal
+	models  *models.Set
 	api     *api.Server
 	// Other goroutines change the station only by sending a command to Run.
 	commands chan func(disk context.Context)
@@ -98,6 +102,9 @@ func Open(ctx context.Context, opts Options) (*Station, error) {
 	if opts.Logger == nil {
 		opts.Logger = slog.Default()
 	}
+	if opts.Outside == nil {
+		opts.Outside = models.Real{}
+	}
 	cfg := opts.Config
 	if m := opts.Receiver.Mode(); m != cfg.Mode {
 		return nil, fmt.Errorf("station mode is %s but its receiver is %s", cfg.Mode, m)
@@ -114,6 +121,7 @@ func Open(ctx context.Context, opts Options) (*Station, error) {
 		opts: opts, log: opts.Logger, lock: lock, journal: j, results: make(chan result, 1),
 		commands: make(chan func(context.Context)), found: make(chan struct{}, 1), done: make(chan struct{}), profiles: map[string]profile.Profile{},
 	}
+	s.models = models.Open(cfg.Connections, opts.Outside, s.wall, opts.Logger)
 	if err := s.begin(ctx); err != nil {
 		return nil, errors.Join(err, s.Close())
 	}
@@ -193,7 +201,10 @@ func (s *Station) WithLogin(h func(w http.ResponseWriter, r *http.Request, p aut
 }
 
 // Close releases the journal and the data directory. Call it after Run returns.
-func (s *Station) Close() error { return errors.Join(s.journal.Close(), s.lock.release()) }
+func (s *Station) Close() error {
+	s.models.Close()
+	return errors.Join(s.journal.Close(), s.lock.release())
+}
 
 // wall is the wall clock without Go's monotonic reading, which would hide clock steps.
 func (s *Station) wall() time.Time { return s.opts.Now().Round(0) }
