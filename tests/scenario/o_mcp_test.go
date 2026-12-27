@@ -277,7 +277,6 @@ func TestO_ATrustedClientRunsTheStation(t *testing.T) {
 			{"aetherrf_set_duty", args{"duty_id": "watch", "profile_id": "sensors", "cadence_seconds": 600}},
 			{"aetherrf_remove_duty", args{"duty_id": "watch"}},
 			{"aetherrf_remove_profile", args{"profile_id": "sensors"}},
-			{"aetherrf_set_retention", args{"spectra_seconds": 86400, "observations_seconds": 864000, "events_seconds": 864000}},
 			{"aetherrf_set_hardware_defaults", args{"lna_gain_db": 24, "vga_gain_db": 20}},
 			{"aetherrf_accept_receiver", args{"expected_serial": "0000000000000000aaaaaaaaaaaaaaaa"}},
 			{"aetherrf_set_page_settings", args{"advanced_rf_controls": true}},
@@ -287,7 +286,7 @@ func TestO_ATrustedClientRunsTheStation(t *testing.T) {
 				t.Errorf("duties %+v", w.Duties())
 			}
 		}
-		for _, kind := range []string{"duty.registered", "duty.retired", "recipe.saved", "recipe.removed", "retention.changed", "hardware_defaults.changed", "receiver.expected_changed", "ui.changed"} {
+		for _, kind := range []string{"duty.registered", "duty.retired", "recipe.saved", "recipe.removed", "hardware_defaults.changed", "receiver.expected_changed", "ui.changed"} {
 			found := w.Events(kind)
 			if len(found) == 0 || found[len(found)-1].ClientID != client.ID {
 				t.Errorf("%s does not name the client: %+v", kind, found)

@@ -30,12 +30,14 @@ is revoked, and work for any client.
 | Scope | Allows |
 | --- | --- |
 | `audit` | Read everything: with `observe`, every caller's jobs and events with who did what. Also clients, grants, retention, connections and configuration. Never a secret |
-| `manage` | Change standing duties, retention, recipes, hardware defaults, the expected HackRF, the antenna and the page's settings. Review highlights, choose and test models |
+| `manage` | Change standing duties, recipes, hardware defaults, the expected HackRF, the antenna and the page's settings. Review highlights, choose and test models |
 
 - Neither can be put in a grant, so a managing client cannot pass them to its agents.
 - `audit` shows other callers' jobs and grants. It does not allow cancelling or revoking them.
 - `manage` is a lot of trust. A duty may use any profile, whatever the client's own list
-  says, and shorter retention deletes evidence at the next cleanup.
+  says.
+- Only an owner changes how long records are kept, in either direction: a shorter limit deletes
+  evidence for good, and a longer one can fill the disk. `audit` can read the limits.
 - Enrolling and revoking clients, agent access, registered remotes and their codes, and the
   emergency stop, stay with owners. So no client can raise its own permissions or anyone else's.
 - Each change is an event that names the client.
@@ -60,8 +62,8 @@ word. The station stores the scopes, and any other combination can still be chos
 | `manage` | `operate` plus `audit`, `manage` |
 | `full` | `manage` plus `override_rf_params`: everything but `live` |
 
-`full` is less than an owner: enrollment, permissions and the emergency stop stay out of
-it. Enrolling with a level and no profile list gives every profile the station has at that
+`full` is less than an owner: enrollment, permissions, retention and the emergency stop
+stay out of it. Enrolling with a level and no profile list gives every profile the station has at that
 moment. `GET /v1/capabilities` lists the levels for user interfaces.
 
 No level includes `live`. A live session holds the receiver for longer than any scan, so an
@@ -83,7 +85,8 @@ owner names that scope separately.
 | Mint or revoke grant | operate | yes | own grants | no | no |
 | Read a grant | operate | any | own, or any with `audit` | no | no |
 | Read retention, configuration, hardware defaults, clients and grants | admin | yes | `audit` | no | `audit` |
-| Change duties, retention, recipes, hardware defaults, the expected HackRF, the antenna, page settings, reviews | admin | yes | `manage` | no | `manage` |
+| Change duties, recipes, hardware defaults, the expected HackRF, the antenna, page settings, reviews | admin | yes | `manage` | no | `manage` |
+| Change retention | admin | yes | no | no | no |
 | Search for, register, list or remove a [remote of the owner](../SENSORS.md#register-a-remote-of-your-own), and see its code | admin | yes | no | no | no |
 | See [connections](../MODELS.md) to models | admin | yes | `audit` | no | `audit` |
 | Ask a server for its models, choose one, test a connection | admin | yes | `manage` | no | `manage` |
