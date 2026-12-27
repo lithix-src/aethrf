@@ -1,0 +1,215 @@
+# Schemas: outlines of spectra, levels over time, frequencies and processing.
+# Entry point: ../openapi.yaml
+OutlinePoint:
+  type: object
+  additionalProperties: false
+  required: [from_hz, to_hz, low_db, middle_db, high_db]
+  description: The levels are null if none of its bins has data
+  properties:
+    from_hz: { type: integer }
+    to_hz: { type: integer }
+    low_db: { type: [number, "null"] }
+    middle_db: { type: [number, "null"] }
+    high_db: { type: [number, "null"], description: A narrow signal shows here and hardly in the middle }
+
+SpectrumOutline:
+  type: object
+  additionalProperties: false
+  required: [observation_id, from_hz, to_hz, bin_width_hz, bins, bins_without_data, bins_per_point, points]
+  properties:
+    observation_id: { type: string }
+    from_hz: { type: integer, description: Where the first point starts }
+    to_hz: { type: integer, description: Where the last point ends }
+    bin_width_hz: { type: number, description: Of the stored spectrum. Nothing narrower can be told apart }
+    bins: { type: integer, description: In this range }
+    bins_without_data: { type: integer }
+    bins_per_point: { type: integer, description: The last point may have fewer }
+    middle_db: { type: number, description: "The middle level of all bins in this range, and close to the noise if most of it is empty. Absent without data" }
+    points: { type: array, minItems: 1, maxItems: 200, items: { $ref: "#/OutlinePoint" } }
+
+LevelPoint:
+  type: object
+  additionalProperties: false
+  required: [from, to, scans, low_db, middle_db, high_db, observation_id]
+  properties:
+    from: { type: string, format: date-time, description: When its first scan started }
+    to: { type: string, format: date-time, description: When its last scan ended }
+    scans: { type: integer, minimum: 1 }
+    low_db: { type: number }
+    middle_db: { type: number }
+    high_db: { type: number }
+    observation_id: { type: string, description: Its last scan }
+
+Levels:
+  type: object
+  additionalProperties: false
+  required: [frequency_hz, from, to, scans, scans_left_out, points, jumps, gaps, summary]
+  properties:
+    frequency_hz: { type: integer }
+    from: { type: string, format: date-time }
+    to: { type: string, format: date-time }
+    profile_id: { type: string, description: Absent if nobody scanned this frequency in the window }
+    bin_width_hz: { type: number }
+    applied_gains: { $ref: "./station.yaml#/Gains" }
+    scans: { type: integer }
+    scans_left_out: { type: integer, description: Scans of this frequency with another recipe or other settings }
+    latest_db: { type: number }
+    middle_db: { type: number }
+    usual_low_db: { type: number, description: 8 of 10 scans lie between this and usual_high_db. Absent with fewer than 12 scans }
+    usual_high_db: { type: number }
+    points:
+      type: array
+      maxItems: 200
+      description: Oldest first. A time without a point has no scan
+      items: { $ref: "#/LevelPoint" }
+    jumps:
+      type: array
+      description: Moves of 10 dB or more after which at least 3 scans stayed there. No cause is known
+      items:
+        type: object
+        additionalProperties: false
+        required: [at, from_db, to_db, observation_id]
+        properties:
+          at: { type: string, format: date-time }
+          from_db: { type: number }
+          to_db: { type: number }
+          observation_id: { type: string }
+    gaps:
+      type: array
+      description: When the station could not look, whatever the frequency. Times when it was idle are not listed
+      items:
+        type: object
+        additionalProperties: false
+        required: [state, from, to]
+        properties:
+          state: { type: string, enum: [station_offline, hardware_fault, receiver_unavailable, no_record] }
+          reason: { type: string }
+          from: { type: string, format: date-time }
+          to: { type: string, format: date-time }
+    summary: { type: string, minLength: 1 }
+
+Ability:
+  type: object
+  additionalProperties: false
+  required: [what, possible, detail]
+  properties:
+    what: { type: string, enum: [measure, read_messages, listen], description: "measure: how strong it is, now and over time" }
+    possible: { type: boolean, description: This version can do it on this frequency. The station may still lack the program or you the permission }
+    detail: { type: string, minLength: 1, description: "How, or why not" }
+    frequency_hz: { type: integer, description: The nearest frequency for it }
+    profile_id: { type: string, description: A recipe for it }
+
+Frequency:
+  type: object
+  additionalProperties: false
+  required: [frequency_hz, case, summary, region, abilities, processing, entries, records]
+  properties:
+    frequency_hz: { type: integer }
+    case:
+      type: string
+      enum: [messages, sound, levels, unknown, out_of_range]
+      description: >-
+        messages: the station can read what is sent here. sound: it can play it. levels: it knows what is normally here and
+        measures only how strong it is. unknown: the band table has no entry, so it does not know. out_of_range: no HackRF
+        profile reaches it
+    summary: { type: string, minLength: 1 }
+    region: { type: string, description: The band table follows the rules of this country }
+    band:
+      type: object
+      additionalProperties: false
+      required: [from_hz, to_hz, type, title, about, pattern]
+      description: What is normally here, and not proof of what was received. Absent if unknown or out_of_range
+      properties:
+        from_hz: { type: integer }
+        to_hz: { type: integer }
+        type: { type: string }
+        title: { type: string }
+        about: { type: string }
+        pattern: { type: string, enum: [steady, bursts, passes, varies] }
+    guide:
+      type: object
+      additionalProperties: false
+      required: [look, next, technical, sound]
+      description: How to read it. Absent if out_of_range
+      properties:
+        look: { type: string }
+        next: { type: string }
+        technical: { type: string }
+        sound: { type: string }
+    abilities: { type: array, items: { $ref: "#/Ability" } }
+    processing: { type: array, items: { $ref: "#/ProcessID" }, description: What of /v1/processing applies here }
+    entries:
+      type: array
+      description: Of the finder, narrowest range first, 5 at most
+      items:
+        type: object
+        additionalProperties: false
+        required: [id, title, from_hz, to_hz, profile_id]
+        properties:
+          id: { type: string }
+          title: { type: string }
+          from_hz: { type: integer }
+          to_hz: { type: integer }
+          profile_id: { type: string }
+    records:
+      type: array
+      description: The newest ones of the last 7 days that covered this frequency, 5 at most
+      items:
+        type: object
+        additionalProperties: false
+        required: [observation_id, profile_id, started_at, description]
+        properties:
+          observation_id: { type: string }
+          profile_id: { type: string }
+          started_at: { type: string, format: date-time }
+          description: { type: string }
+          signal_here: { type: boolean, description: A signal stood out here. Absent if the record was never examined }
+          above_noise_db: { type: number, description: Of that signal }
+
+ProcessID:
+  type: string
+  enum: [spectrum_sweep, broadcast_audio, aviation_adsb, maritime_ais, ism_sensors, changes]
+  description: A profile class, or changes for the comparison of scans
+
+Processing:
+  type: object
+  additionalProperties: false
+  required: [processes]
+  properties:
+    processes:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [id, title, about, steps]
+        properties:
+          id: { $ref: "#/ProcessID" }
+          title: { type: string, minLength: 1 }
+          about: { type: string, minLength: 1 }
+          steps:
+            type: array
+            minItems: 1
+            description: In order
+            items: { $ref: "#/ProcessingStep" }
+
+ProcessingStep:
+  type: object
+  additionalProperties: false
+  required: [id, title, plain, technical, loses, can_go_wrong, numbers]
+  properties:
+    id: { type: string }
+    title: { type: string, minLength: 1 }
+    plain: { type: string, minLength: 1 }
+    technical: { type: string, minLength: 1 }
+    loses: { type: string, minLength: 1, description: What is not there any more afterwards }
+    can_go_wrong: { type: string, minLength: 1 }
+    numbers:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [name, value, unit]
+        properties:
+          name: { type: string }
+          value: { type: number }
+          unit: { type: string }

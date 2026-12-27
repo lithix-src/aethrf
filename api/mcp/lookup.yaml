@@ -1,0 +1,253 @@
+# MCP tools for looking things up: a spectrum, a level over time, a frequency, and how the
+# station works. None of them uses the receiver. See docs/specs/MCP.md.
+# A name with a * in front is defined in shared.yaml.
+lookup:
+  - name: aetherrf_explain_frequency
+    title: Explain a frequency
+    needs: observe
+    description: >-
+      Everything the station knows about one frequency: what is normally there and how it looks, what the station can and
+      cannot do there and why, how it processes it, and its newest records. Always answers; case says how much is known.
+      Use it first when a question is about a frequency.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [frequency_hz]
+      properties:
+        frequency_hz: { type: integer, minimum: 0, maximum: 1000000000000, description: "In Hz, so 98.5 MHz is 98500000" }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [frequency_hz, case, summary, region, abilities, processing, entries, records, next_actions]
+      properties:
+        frequency_hz: { type: integer }
+        case: { type: string, enum: [messages, sound, levels, unknown, out_of_range], description: "messages: they can be read here. sound: it can be played, and you cannot hear it. levels: only how strong it is. unknown: the band table has no entry, so do not guess. out_of_range: the receiver does not reach it" }
+        summary: { type: string }
+        region: { type: string, description: The band table follows the rules of this country }
+        band:
+          type: object
+          additionalProperties: false
+          required: [from_hz, to_hz, type, title, about, pattern]
+          description: What is normally here. Not proof of what was received
+          properties:
+            from_hz: { type: integer }
+            to_hz: { type: integer }
+            type: { type: string }
+            title: { type: string }
+            about: { type: string }
+            pattern: { type: string, enum: [steady, bursts, passes, varies] }
+        guide:
+          type: object
+          additionalProperties: false
+          required: [look, next, technical, sound]
+          properties:
+            look: { type: string, description: How it looks in a spectrum }
+            next: { type: string }
+            technical: { type: string }
+            sound: { type: string }
+        abilities:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [what, possible, detail]
+            properties:
+              what: { type: string, enum: [measure, read_messages, listen] }
+              possible: { type: boolean }
+              detail: { type: string, description: "How, or why not" }
+              frequency_hz: { type: integer }
+              profile_id: { type: string }
+              usable: { type: boolean, description: You may request a scan with profile_id }
+        processing: { type: array, items: { type: string }, description: Values of id for aetherrf_read_processing }
+        entries:
+          type: array
+          description: Known kinds of signals here. aetherrf_find_signals has more about each
+          items:
+            type: object
+            additionalProperties: false
+            required: [entry_id, title, from_hz, to_hz, profile_id]
+            properties:
+              entry_id: { type: string }
+              title: { type: string }
+              from_hz: { type: integer }
+              to_hz: { type: integer }
+              profile_id: { type: string }
+        records:
+          type: array
+          description: The newest ones of the last 7 days that covered it
+          items:
+            type: object
+            additionalProperties: false
+            required: [observation_id, profile_id, started_at, description]
+            properties:
+              observation_id: { type: string }
+              profile_id: { type: string }
+              started_at: { type: string, format: date-time }
+              description: { type: string }
+              signal_here: { type: boolean, description: A signal stood out here. False is not proof that nothing was there }
+              above_noise_db: { type: number }
+        next_actions: *next_actions
+
+  - name: aetherrf_read_spectrum
+    title: Shape of a spectrum
+    needs: observe
+    description: >-
+      The spectrum of one record in at most 200 points, each with the lowest, middle and highest level of its bins. Give a
+      smaller range to see more. For the signals alone, aetherrf_read_observations is shorter.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [observation_id]
+      properties:
+        observation_id: { type: string, minLength: 1, maxLength: 80 }
+        from_hz: { type: integer, minimum: 0 }
+        to_hz: { type: integer, minimum: 1 }
+        points: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [observation_id, from_hz, to_hz, bin_width_hz, bins, bins_without_data, bins_per_point, points, next_actions]
+      properties:
+        observation_id: { type: string }
+        from_hz: { type: integer }
+        to_hz: { type: integer }
+        bin_width_hz: { type: number, description: Nothing narrower can be told apart }
+        bins: { type: integer }
+        bins_without_data: { type: integer }
+        bins_per_point: { type: integer }
+        middle_db: { type: number, description: "Relative dB, not calibrated dBm. Close to the noise if most of the range is empty" }
+        points:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [from_hz, to_hz, low_db, middle_db, high_db]
+            properties:
+              from_hz: { type: integer }
+              to_hz: { type: integer }
+              low_db: { type: [number, "null"], description: Null means no data. Never fill it in }
+              middle_db: { type: [number, "null"] }
+              high_db: { type: [number, "null"], description: A narrow signal shows here and hardly in the middle }
+        next_actions: *next_actions
+
+  - name: aetherrf_read_history
+    title: Level of a frequency over time
+    needs: observe
+    description: >-
+      How strong one frequency was over time, up to 7 days: levels, what is usual, jumps, and when the station could not look.
+      Uses only scans made with the same settings.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [frequency_hz]
+      properties:
+        frequency_hz: { type: integer, minimum: 0, maximum: 1000000000000 }
+        from: { type: string, format: date-time, description: 24 hours before to if absent }
+        to: { type: string, format: date-time, description: Now if absent }
+        profile_id: { type: string, minLength: 1, maxLength: 80, description: The recipe that scanned it last if absent }
+        points: { type: integer, minimum: 1, maximum: 200, default: 48 }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [frequency_hz, from, to, scans, scans_left_out, points, jumps, jumps_total, gaps, gaps_total, summary, next_actions]
+      properties:
+        frequency_hz: { type: integer }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        profile_id: { type: string }
+        bin_width_hz: { type: number }
+        applied_gains: *gains
+        scans: { type: integer }
+        scans_left_out: { type: integer, description: Made with another recipe or other settings }
+        latest_db: { type: number }
+        middle_db: { type: number }
+        usual_low_db: { type: number, description: 8 of 10 scans lie between this and usual_high_db }
+        usual_high_db: { type: number }
+        points:
+          type: array
+          description: Oldest first. A time without a point has no scan
+          items:
+            type: object
+            additionalProperties: false
+            required: [from, to, scans, low_db, middle_db, high_db, observation_id]
+            properties:
+              from: { type: string, format: date-time }
+              to: { type: string, format: date-time }
+              scans: { type: integer }
+              low_db: { type: number }
+              middle_db: { type: number }
+              high_db: { type: number }
+              observation_id: { type: string }
+        jumps:
+          type: array
+          description: The level moved by 10 dB or more and stayed there. The station does not know why. The newest 20
+          items:
+            type: object
+            additionalProperties: false
+            required: [at, from_db, to_db, observation_id]
+            properties:
+              at: { type: string, format: date-time }
+              from_db: { type: number }
+              to_db: { type: number }
+              observation_id: { type: string }
+        jumps_total: { type: integer }
+        gaps:
+          type: array
+          description: When the station could not look. The newest 20
+          items:
+            type: object
+            additionalProperties: false
+            required: [state, from, to]
+            properties:
+              state: { type: string, enum: [station_offline, hardware_fault, receiver_unavailable, no_record] }
+              reason: { type: string }
+              from: { type: string, format: date-time }
+              to: { type: string, format: date-time }
+        gaps_total: { type: integer }
+        summary: { type: string }
+        next_actions: *next_actions
+
+  - name: aetherrf_read_processing
+    title: How the station gets its results
+    needs: observe
+    description: >-
+      The steps from the antenna to a record, with their numbers, what each one loses and what can go wrong. Use it to explain
+      how a value came about, or why something cannot be known. The numbers are those of the running program.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id: { type: string, enum: [spectrum_sweep, broadcast_audio, aviation_adsb, maritime_ais, ism_sensors, changes], description: "The class of a profile, or changes for how scans are compared" }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [id, title, about, steps, next_actions]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        about: { type: string }
+        steps:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, title, plain, technical, loses, can_go_wrong, numbers]
+            properties:
+              id: { type: string }
+              title: { type: string }
+              plain: { type: string, description: For everyone }
+              technical: { type: string }
+              loses: { type: string, description: What is not there any more afterwards }
+              can_go_wrong: { type: string }
+              numbers:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [name, value, unit]
+                  properties:
+                    name: { type: string }
+                    value: { type: number }
+                    unit: { type: string }
+        next_actions: *next_actions

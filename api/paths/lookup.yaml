@@ -1,0 +1,104 @@
+# Operations: spectra, levels, frequencies and processing in a form that is short enough to
+# read, for people, programs and models. Entry point: ../openapi.yaml
+observations_observation_id_spectrum_outline:
+  parameters:
+    - { $ref: "./shared.yaml#/ObservationID" }
+  get:
+    operationId: getSpectrumOutline
+    summary: The shape of a spectrum in at most 200 points
+    description: >-
+      Neighboring bins are joined into points, each with the lowest, middle and highest level of its bins. Nothing is
+      interpolated. Ask for a smaller range to see more. The whole spectrum is at …/spectrum.
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP11
+    parameters:
+      - { name: from_hz, in: query, description: The start of the spectrum if absent, schema: { type: integer, minimum: 0 } }
+      - { name: to_hz, in: query, description: The end of the spectrum if absent, schema: { type: integer, minimum: 1 } }
+      - { name: points, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
+    responses:
+      "200":
+        description: The outline
+        content:
+          application/json:
+            schema: { $ref: "../schemas/lookup.yaml#/SpectrumOutline" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "410": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+frequencies_frequency_hz:
+  parameters:
+    - { $ref: "#/FrequencyHz" }
+  get:
+    operationId: explainFrequency
+    summary: What a frequency is used for, what the station can do there, and what it recorded
+    description: >-
+      Always answers, and `case` says how much the station knows. It never uses the receiver.
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP11
+    responses:
+      "200":
+        description: What is known
+        content:
+          application/json:
+            schema: { $ref: "../schemas/lookup.yaml#/Frequency" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+frequencies_frequency_hz_levels:
+  parameters:
+    - { $ref: "#/FrequencyHz" }
+  get:
+    operationId: getLevels
+    summary: How strong one frequency was over time
+    description: >-
+      From the stored scans that were made like the newest one in the window, because levels measured with other settings
+      cannot be compared. `scans_left_out` counts the others. Times without evidence are named and never filled.
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP11
+    parameters:
+      - { name: from, in: query, description: 24 hours before to if absent, schema: { type: string, format: date-time } }
+      - { name: to, in: query, description: Now if absent. At most 7 days after from, schema: { type: string, format: date-time } }
+      - { name: profile_id, in: query, description: The recipe of the newest scan of this frequency if absent, schema: { type: string } }
+      - { name: points, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
+    responses:
+      "200":
+        description: The levels
+        content:
+          application/json:
+            schema: { $ref: "../schemas/lookup.yaml#/Levels" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+processing:
+  get:
+    operationId: listProcessing
+    summary: How the station gets from the antenna to a record
+    description: >-
+      The steps of each kind of observation, and of the comparison of scans. The numbers are those of the running program.
+      The same as docs/PROCESSING.md.
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP11
+    parameters:
+      - name: id
+        in: query
+        description: Only this one
+        schema: { $ref: "../schemas/lookup.yaml#/ProcessID" }
+    responses:
+      "200":
+        description: The steps
+        content:
+          application/json:
+            schema: { $ref: "../schemas/lookup.yaml#/Processing" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+FrequencyHz:
+  name: frequency_hz
+  in: path
+  required: true
+  schema: { type: integer, minimum: 0, maximum: 1000000000000 }
