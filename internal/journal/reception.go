@@ -86,7 +86,7 @@ type Heard struct {
 func (r *Reader) Heard(ctx context.Context, sinceMS, fromHz, toHz int64) (h Heard, err error) {
 	var seq int64
 	err = r.db.QueryRowContext(ctx, `SELECT seq, id, ended_at FROM observations WHERE started_at >= ?
-		AND EXISTS (SELECT 1 FROM signals WHERE observation_seq = seq AND hz >= ? AND hz < ?)
+		AND EXISTS (SELECT 1 FROM signals WHERE observation_seq = seq AND hz >= ? AND hz < ? AND NOT `+ownLine+`)
 		ORDER BY started_at DESC, seq DESC LIMIT 1`, sinceMS, fromHz, toHz).Scan(&seq, &h.ObservationID, &h.At)
 	if errors.Is(err, sql.ErrNoRows) {
 		return h, nil
@@ -94,6 +94,6 @@ func (r *Reader) Heard(ctx context.Context, sinceMS, fromHz, toHz int64) (h Hear
 	if err != nil {
 		return h, err
 	}
-	return h, r.db.QueryRowContext(ctx, `SELECT COUNT(*), hz, MAX(above_db) FROM signals WHERE observation_seq = ? AND hz >= ? AND hz < ?`,
+	return h, r.db.QueryRowContext(ctx, `SELECT COUNT(*), hz, MAX(above_db) FROM signals WHERE observation_seq = ? AND hz >= ? AND hz < ? AND NOT `+ownLine,
 		seq, fromHz, toHz).Scan(&h.N, &h.StrongestHz, &h.AboveDB)
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"time"
 
@@ -69,9 +70,15 @@ func (j *Journal) Examine(ctx context.Context, now time.Time) (more bool, err er
 	})
 }
 
+// ownLine is the condition for a row of signals that the receiver probably made itself: in a
+// reading of messages, at a multiple of its sample rate. It is decided when someone asks, so
+// that older records profit too.
+var ownLine = fmt.Sprintf(`((hz + %[1]d) %% %[2]d <= 2 * %[1]d
+	AND EXISTS (SELECT 1 FROM observations AS made WHERE made.seq = observation_seq AND made.decoded_kind IS NOT NULL))`, bands.OwnLineHz, bands.ReadingsClockHz)
+
 // attachSignals adds the signals to a page of observations.
 func (r *Reader) attachSignals(ctx context.Context, bySeq map[int64]*Observation, seqs []int64) error {
-	rows, err := r.db.QueryContext(ctx, `SELECT observation_seq, hz, level_db, above_db FROM signals
+	rows, err := r.db.QueryContext(ctx, `SELECT observation_seq, hz, level_db, above_db, `+ownLine+` FROM signals
 		WHERE observation_seq IN (SELECT value FROM json_each(?)) ORDER BY observation_seq, hz`, marshal(seqs))
 	if err != nil {
 		return err
@@ -80,7 +87,7 @@ func (r *Reader) attachSignals(ctx context.Context, bySeq map[int64]*Observation
 	for rows.Next() {
 		var seq int64
 		var s signals.Signal
-		if err := rows.Scan(&seq, &s.Hz, &s.LevelDB, &s.AboveDB); err != nil {
+		if err := rows.Scan(&seq, &s.Hz, &s.LevelDB, &s.AboveDB, &s.Own); err != nil {
 			return err
 		}
 		bySeq[seq].Signals = append(bySeq[seq].Signals, s)
@@ -125,6 +132,6 @@ func (w *where) inRange(fromHz, toHz int64) { w.heard("f >= ? AND f < ?", fromHz
 
 // heard keeps observations with a signal or sound whose frequency, f, meets a condition.
 func (w *where) heard(cond string, args ...any) {
-	w.add(`EXISTS (SELECT 1 FROM (SELECT hz AS f FROM signals WHERE observation_seq = observations.seq
+	w.add(`EXISTS (SELECT 1 FROM (SELECT hz AS f FROM signals WHERE observation_seq = observations.seq AND NOT `+ownLine+`
 		UNION ALL SELECT frequency_hz FROM recordings WHERE observation_id = observations.id) WHERE `+cond+`)`, args...)
 }

@@ -92,7 +92,8 @@ the list, and every record has a badge with its kind. None of this uses the rece
 - Each signal has a **type**. “Likely, from the frequency alone” means that the
   [band table](BANDS.md) says what is normally there. “Recognized while listening” means that
   the station heard an FM stereo signal there. “Read from its messages” means that it read
-  whole messages there. No type says who transmitted.
+  whole messages there. “Probably made by the receiver itself” is a thin line at a multiple of the
+  receiver's own clock, and nothing on the air. No type says who transmitted.
 
 Only FM radio and NOAA weather radio can be turned into sound. Calls
 between people and private data are never played. Other signals have no sound, or need a decoder

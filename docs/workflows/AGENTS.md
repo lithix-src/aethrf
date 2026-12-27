@@ -190,7 +190,7 @@ tool aetherrf_read_changes "{\"observation_id\":\"$OBS\"}"
 - *Nothing stood out* is a scan with an empty list of signals. *Nobody was looking* is a gap:
   check `aetherrf_read_coverage` before you say that something was not there.
 - `mode: simulation` is made-up data. Say so.
-- A signal's type with `basis: band_plan` is likely, not certain. Nothing says who transmitted.
+- A signal's type with `basis: band_plan` is likely, not certain. `basis: receiver` is no signal. Nothing says who transmitted.
 - A change with `explained: false` has no known cause. Pass it on like that.
 
 Every answer ends with `next_actions`: tools you may call now, with arguments ready to use.

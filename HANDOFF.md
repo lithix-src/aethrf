@@ -44,12 +44,12 @@ So the container reached the board, and at least one real sweep was stored. The 
 not show which of the two example duties it was, or what was measured.
 
 On 2026-12-26, after work package 8 was merged, the owner wrote about that station: “listening
-works”. So `aetherrf-rx` works with the board, and its sound could be heard. The station heard, the
-quality, lost samples and recordings were not reported.
+works”. So `aetherrf-rx` works with the board. Quality, lost samples and recordings were not reported.
 
 On 2026-12-27 the owner sent a picture of the **Map** during a live reading of aircraft: one aircraft with
 its callsign and a current position, and an older one. So reading aircraft and the map work with the
-board. Lost samples and range were not reported. A record of ships put none on the map.
+board. A record of 26 s had 2 aircraft in 34 messages and no lost samples. Far more were due, so the gain
+and the decoder [were changed](docs/plans/WP9.md#sources), not yet tried. No ship was on the map.
 
 ### Without a radio
 
@@ -120,8 +120,8 @@ observation while the schedule adds its own.
 
 ## Not verified
 
-- **Reading ships, sensors and remotes with a radio**, how many aircraft are missed, the gains of all
-  these recipes, which are a guess, and whether WSL keeps up without losing samples.
+- **Reading ships, sensors and remotes with a radio**, how many aircraft are missed with the new gain,
+  and the gains for the others, which are a guess.
 - **Whether the rules for highlights suit real bands.** The limits for a jump, 10 dB and 3 scans, come from the
   chart of one real FM station that the owner sent, and were tested with made-up signals.
 - **The map with real ships**, and on browsers other than Chromium or by touch on a real phone.

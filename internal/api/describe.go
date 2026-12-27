@@ -21,6 +21,7 @@ const (
 	basisBandPlan = "band_plan" // Likely, from the frequency alone.
 	basisReceived = "received"  // Recognized while listening.
 	basisDecoded  = "decoded"   // Whole messages were read there.
+	basisReceiver = "receiver"  // The receiver probably made it itself.
 )
 
 // sameStation is how far a peak in the spectrum can be from the station it belongs to.
@@ -67,6 +68,9 @@ func signalsJSON(o journal.Observation) []object {
 		}
 		if messages.Near(f.Hz) {
 			basis = basisDecoded
+		}
+		if f.Own {
+			t, basis = bands.Unknown, basisReceiver
 		}
 		out = append(out, object{
 			"frequency_hz": f.Hz, "level_db": f.LevelDB, "above_noise_db": f.AboveDB,
