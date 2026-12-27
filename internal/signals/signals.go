@@ -20,6 +20,8 @@ type Signal struct {
 	Hz      int64
 	LevelDB float64
 	AboveDB float64
+	// Own says that the receiver probably made it itself. It is known only for a stored signal.
+	Own bool
 }
 
 // margin is how far above the median a bin must be. One sweep measures each bin once, and

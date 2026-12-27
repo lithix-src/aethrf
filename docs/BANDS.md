@@ -94,9 +94,9 @@ likely one, from the frequency alone. It is not proof of what was received.
 | 902 to 928 | Sensors and meters, 915 MHz | Smart meters, sensors and long-range gadgets. Short bursts that hop between frequencies. | In short bursts |
 | 929 to 932 | Pagers | Paging towers, common near hospitals. | Now and then |
 | 977 to 979 | Aircraft positions, 978 MHz | Small aircraft report where they are, in very short bursts. A sweep often misses them. | In short bursts |
-| 979 to 1085 | Aircraft distance beacons | Beacons and radar that tell aircraft how far they are. Very short pulses. | In short bursts |
-| 1085 to 1095 | Aircraft positions, 1090 MHz | Aircraft report where they are, in very short bursts. A sweep often misses them. | In short bursts |
-| 1095 to 1215 | Aircraft distance beacons | Beacons and radar that tell aircraft how far they are. Very short pulses. | In short bursts |
+| 979 to 1088.5 | Aircraft distance beacons | Beacons and radar that tell aircraft how far they are. Very short pulses. | In short bursts |
+| 1088.5 to 1091.5 | Aircraft positions, 1090 MHz | Aircraft report where they are, in very short bursts. A sweep often misses them. | In short bursts |
+| 1091.5 to 1215 | Aircraft distance beacons | Beacons and radar that tell aircraft how far they are. Very short pulses. | In short bursts |
 | 1240 to 1300 | Amateur radio, 23 cm | Licensed radio amateurs. Radar shares the band. | Now and then |
 | 1525 to 1559 | Satellites, 1.5 GHz | Satellite phones and messages. Too weak to see without a special antenna. | Now and then |
 | 1559 to 1610 | GPS and similar | Navigation satellites. Always there, and too weak to see without special processing. | Now and then |
