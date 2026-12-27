@@ -64,7 +64,7 @@ func documents(t *testing.T) map[string]string {
 
 type page struct{ strings.Builder }
 
-func (p *page) line(format string, args ...any) { fmt.Fprintf(p, format+"\n", args...) }
+func (p *page) line(format string, args ...any) { _, _ = fmt.Fprintf(p, format+"\n", args...) }
 
 func (p *page) method(m Method) {
 	p.line("\n## %s\n", m.Title)
