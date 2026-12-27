@@ -99,6 +99,12 @@ between people and private data are never played. Other signals have no sound, o
 that the station lacks. The page says which it is, next to each signal and in the
 [band table](BANDS.md).
 
+## What stands out
+
+Every record starts with **What stands out**, in plain or technical words, with where the data is and what
+does not follow from it. The Records screen lists under **To review** what is unusual and nobody has looked
+at. [Highlights](HIGHLIGHTS.md) has the rules, and says what a review covers.
+
 ## What changed, and what it means
 
 The Station screen and every scan in Records have a **What changed** part. It compares the scan
@@ -125,9 +131,9 @@ covers every type.
 | Find | What can I receive, and where is it? What does my antenna pick up? |
 | Live | What is there right now, and how does it sound? |
 | Map | Where were the aircraft and ships that the station heard, and how old is each position? |
-| History | How did one frequency behave? When was nobody watching, and why? |
+| History | How did one frequency behave? When did its level jump, and did others jump with it? When was nobody watching, and why? |
 | Queue | Who has the receiver, who is next, what ran lately? |
-| Records | What does each observation hold? Then its sound, signals, settings, who asked for it, and a comparison. Export as JSON |
+| Records | What is worth a look? What does each observation hold? Then its highlights, sound, signals, settings, who asked for it, and a comparison. Export as JSON |
 | Recipes | What can this station look at, how often, and what does it cost? |
 | Settings | Local setup, how long data is kept, logins, agent grants, RF engineer mode |
 | Station health | Behind the status at the top right: what is broken and how to fix it |

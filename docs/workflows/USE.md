@@ -42,6 +42,20 @@ expired before it was examined. [Bands](../BANDS.md) explains each type.
 Looking for something in particular (`aetherrf_find_signals`), such as aircraft or weather
 radio? [The finder](../FINDER.md) knows where to look, with samples for programs.
 
+## What is worth a look?
+
+**Page:** Records, **To review**. Then **What stands out** in the record.
+
+**API** (`aetherrf_read_observations` has them for one record):
+
+<!-- sample, prints "summary" -->
+```sh
+OBS=$(curl -s "$AETHERRF/v1/observations?limit=1" -H "Authorization: Bearer $TOKEN" | jq -r '.observations[0].id')
+curl -s $AETHERRF/v1/observations/$OBS/highlights -H "Authorization: Bearer $TOKEN" | jq '{summary, highlights: [.highlights[].title]}'
+```
+
+[Highlights](../HIGHLIGHTS.md) explains the rules, and how to mark one as reviewed.
+
 ## Did anything change?
 
 **Page:** Station, **What changed**.

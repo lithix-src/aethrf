@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP part of WP5, WP9 and WP10 are done: the last column says
+The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP part of WP5, WP9, WP10 and part 1 of WP11 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -266,6 +266,7 @@ reads the result.
 - a change without an explanation stays without one, and the words are those of the changes;
 - what is missing for a complete answer is named, and never read as “nothing to see”;
 - a beacon is never called an emergency, and no code is in any highlight;
+- a level that jumps up and down is not “as usual”, and it says whether others jumped with it;
 - a review covers the same thing in the records around it, and nothing else. It never changes the
   record, only owners and clients with `manage` can make one, and it goes when its record goes;
 - reading highlights never uses the receiver.

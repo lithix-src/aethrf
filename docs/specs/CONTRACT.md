@@ -155,10 +155,10 @@ An owner can register a remote of their own. Records then have its `registered_i
 
 ## Diffs
 
-`GET /v1/observations/{id}/diff` is the observation minus the baseline, in dB, over the
-frequencies that both cover. If the bin widths differ, the power of the narrower bins is
-added up on the wider grid. Nothing is interpolated: a bin without data on either side is
-`null`. Without common frequencies the answer is `409 invalid_state`.
+`GET /v1/observations/{id}/diff` is the observation minus the baseline, in dB, over the frequencies that both
+cover. If the bin widths differ, the power of the narrower bins is added up on the wider grid. Nothing is
+interpolated: a bin without data on either side is `null`. Without common frequencies the answer is `409
+invalid_state`.
 
 | Warning | The two differ in |
 | --- | --- |
@@ -172,9 +172,9 @@ The station does not know which antenna was connected, so it cannot warn about t
 
 ## Changes
 
-`GET /v1/observations/{id}/changes` lists what stands out in a scan, compared with what is
-usual: the middle level of up to 200 earlier scans of the same recipe with the same range,
-bins, gains and board. With `baseline_id` it compares with that record.
+`GET /v1/observations/{id}/changes` lists what stands out in a scan, compared with what is usual: the middle
+level of up to 200 earlier scans of the same recipe with the same range, bins, gains and board. With
+`baseline_id` it compares with that record.
 
 | `state` | Meaning |
 | --- | --- |
@@ -197,9 +197,15 @@ counts from 4 dB.
 | `most_signals_changed` | no | Most signals became stronger or weaker at once |
 | `background_changed` | no | The noise between the signals changed |
 
-`unwatched` says that the station was blind for part of the time before `since`. It tells when
-a change may have begun and is not an explanation. No answer names a cause that was not
-recorded, or who transmitted.
+`unwatched` says that the station was blind for part of the time before `since`. It tells when a change may have
+begun and is not an explanation. No answer names a cause that was not recorded, or who transmitted.
+
+## Highlights
+
+`GET /v1/observations/{id}/highlights` says what stands out in a record, by [fixed rules](../HIGHLIGHTS.md#the-rules)
+over what is stored. Changes in it have the words and actions of `/changes`. `sources` lead to the data.
+`complete: false` means that something needed is gone, not that nothing else stood out. A review covers
+the same thing in records of the same recipe up to 7 days away; `review.observation_id` names its own.
 
 ## Finder
 
@@ -216,15 +222,15 @@ station can read also has a `decoder`. [The finder](../FINDER.md) shows how to u
 | `nothing` | The whole range was looked at and nothing stood out. Not the same as nothing there |
 | `not_checked` | Nobody looked at the whole range |
 
-The recipes are not in `GET /v1/profiles`. Jobs and duties name them like any other. The
-station cannot recognize an antenna: `assumed` is true until someone names it.
+The recipes are not in `GET /v1/profiles`. Jobs and duties name them like any other. The station cannot
+recognize an antenna: `assumed` is true until someone names it.
 
 ## Estimates
 
-`GET /v1/profiles/{id}/estimate` says what one scan would cost if it started now: time,
-storage, and by how much it would delay the next duty. It reads the profile, the schedule
-and past runs, and never the receiver. `duration_basis` is `measured` when the last finished
-run with the same settings supplied the time, and `modelled` when there was none.
+`GET /v1/profiles/{id}/estimate` says what one scan would cost if it started now: time, storage, and by how much
+it would delay the next duty. It reads the profile, the schedule and past runs, and never the receiver.
+`duration_basis` is `measured` when the last finished run with the same settings supplied the time, and
+`modelled` when there was none.
 
 Lists are newest first. `next_page_token` is absent on the last page.
 
@@ -268,6 +274,7 @@ a cursor point at a different event.
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
 | `device.registered`, `device.removed` | An owner registered or removed a remote | `device_id`, and `name` when registered |
 | `antenna.changed` | Someone named the antenna | `name`, `from_hz`, `to_hz` |
+| `highlight.reviewed`, `highlight.review_removed` | Someone marked a [highlight](#highlights), or took it back | `highlight_id`, and `kind` when reviewed. Not the note |
 | `retention.pruned` | Retention removed records | counts per kind |
 
 A successful commissioned job has no event of its own: `observation.recorded` names it.
@@ -277,9 +284,9 @@ An event about a commissioned job, a grant or a client carries `client_id`, `gra
 the evidence and station events without these fields, and do not get its `job.*`,
 `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
-`duty.*`, `recipe.*`, `ui.changed`, `retention.changed`, `hardware_defaults.changed`, `receiver.expected_changed`, `antenna.changed`, `device.*`,
-`station.held` and `station.released` carry the `client_id`
-of whoever caused them over the API, or `owner` for the local socket. A `duty.*` event
+`duty.*`, `recipe.*`, `ui.changed`, `retention.changed`, `hardware_defaults.changed`,
+`receiver.expected_changed`, `antenna.changed`, `device.*`, `highlight.*`, `station.held` and `station.released`
+carry the `client_id` of whoever caused them over the API, or `owner` for the local socket. A `duty.*` event
 without one came from the config file. A client with `audit` sees every event in full.
 
 ## Idempotency
@@ -362,10 +369,9 @@ the receiver lost samples, and is absent if it cannot tell. The gaps are not fil
 
 ## Recipes
 
-`GET /v1/profiles` lists every recipe with its `source`: `config` or `api`. An `admin`
-operation saves and deletes the `api` ones. A recipe that a standing duty or a waiting job
-uses cannot change: `409 invalid_state`. Save it under another ID. So a baseline never
-changes silently, and an accepted job runs what was accepted.
+`GET /v1/profiles` lists every recipe with its `source`: `config` or `api`. An `admin` operation saves and
+deletes the `api` ones. A recipe that a standing duty or a waiting job uses cannot change: `409 invalid_state`.
+Save it under another ID. So a baseline never changes silently, and an accepted job runs what was accepted.
 
 `GET /v1/me` tells a caller its own kind, scopes, recipes and attribution. For an agent, `grant`
 also says when its access ends and how many scans it used.
@@ -373,11 +379,10 @@ also says when its access ends and how many scans it used.
 
 ## Emergency stop
 
-`POST /v1/admin/emergency-stop` stops the running job, holds every duty and waiting job,
-and declines new ones. `hold` in `GET /v1/station` shows it. It survives a restart and ends
-only with `DELETE`. Waiting jobs keep their deadlines, so most expire. Both calls can be
-repeated safely. If the journal cannot record the stop, the receiver stops anyway and the
-call answers `500`.
+`POST /v1/admin/emergency-stop` stops the running job, holds every duty and waiting job, and declines new ones.
+`hold` in `GET /v1/station` shows it. It survives a restart and ends only with `DELETE`. Waiting jobs keep their
+deadlines, so most expire. Both calls can be repeated safely. If the journal cannot record the stop, the
+receiver stops anyway and the call answers `500`.
 
 ## Duties
 
