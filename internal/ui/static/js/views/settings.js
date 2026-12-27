@@ -42,16 +42,17 @@ function retentionCard(keep) {
   const field = (key, label) => {
     const value = String(current[key]);
     const options = terms.some(([v]) => v === value) ? terms : [[value, span(current[key] * 1000)], ...terms];
-    return select(label, options, value, (next) => change(key, Number(next)), { disabled: !can('manage') });
+    return select(label, options, value, (next) => change(key, Number(next)), { disabled: !isOwner() });
   };
   const size = () => {
     const value = String(current.audio_max_bytes);
     const options = sizes.some(([v]) => v === value) ? sizes : [[value, bytes(current.audio_max_bytes)], ...sizes];
-    return select('Space for recorded sound', options, value, (next) => change('audio_max_bytes', Number(next)), { disabled: !can('manage') });
+    return select('Space for recorded sound', options, value, (next) => change('audio_max_bytes', Number(next)), { disabled: !isOwner() });
   };
   const fields = () => [field('spectra_seconds', 'Full spectra'), field('observations_seconds', 'Observations and coverage'), field('events_seconds', 'Event log'), current.audio_seconds && field('audio_seconds', 'Recorded sound'), current.audio_max_bytes && size(), current.discussions_seconds && field('discussions_seconds', 'Questions to a model')];
   const form = h('div', { class: 'stack' }, fields());
-  return card({}, h('h2', {}, 'How long data is kept'), h('p', { class: 'soft' }, 'Removed time shows as “Nothing known”, never as quiet.'), form, problem);
+  return card({ 'data-testid': 'retention' }, h('h2', {}, 'How long data is kept'), h('p', { class: 'soft' }, 'Removed time shows as “Nothing known”, never as quiet.'), form,
+    !isOwner() && h('p', { class: 'dim small' }, 'Only the owner can change this.'), problem);
 }
 
 const parts = { access: 'Access & agents', models: 'Models', remotes: 'My remotes' };

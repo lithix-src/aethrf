@@ -131,7 +131,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/discussions/{discussion_id}/stop":                                     {"POST": {authority.Converse, o.stopAnswer}},
 		"/v1/discussions/{discussion_id}/sources/{number}":                         {"GET": {authority.Converse, o.discussionSource}},
 		"/v1/admin/ui-settings":                                                    {"PUT": {authority.ManageStation, o.putUI}},
-		"/v1/admin/retention":                                                      {"GET": {authority.Inspect, anyone(s.retention)}, "PUT": {authority.ManageStation, o.putRetention}},
+		"/v1/admin/retention":                                                      {"GET": {authority.Inspect, anyone(s.retention)}, "PUT": {authority.Administer, o.putRetention}},
 		"/v1/admin/configuration":                                                  {"GET": {authority.Inspect, anyone(s.configuration)}},
 		"/v1/admin/connections":                                                    {"GET": {authority.Inspect, anyone(s.connections)}},
 		"/v1/admin/connections/{connection_name}/model":                            {"PUT": {authority.ManageStation, o.chooseModel}},

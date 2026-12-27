@@ -36,7 +36,7 @@ Without Docker, the same options go to `aetherrf enroll`.
 | `owner` | You, over the network. `task ui` makes one for your browser | Everything except enrolling another owner. Takes no scopes or profiles |
 
 How much it may do is a level: `read`, `operate` (also request scans), `manage` (also run
-the station's schedule and retention, and see what everyone did) or `full` (also change
+the station's schedule, and see what everyone did) or `full` (also change
 gains). A level covers every profile the station has now, unless you add `--profiles`.
 The [finder's](FINDER.md#allow-it) recipes are not included: add `finder` to `--profiles` for them.
 Instead of a level you can pick single scopes with `--scopes`:
@@ -50,7 +50,7 @@ Instead of a level you can pick single scopes with `--scopes`:
 | `live` | Go live: hold the receiver until it finishes. No level includes it, so name it |
 | `discuss` | [Ask the owner's model](DISCUSS.md). Needs `observe`, and no level includes it |
 | `audit` | See everything everyone did, plus settings and clients. No secrets |
-| `manage` | Change standing duties, custom recipes, retention, hardware defaults, the expected HackRF, the antenna and the page's settings. Give it only to a system you trust to run the station: it can delete old evidence by shortening retention |
+| `manage` | Change standing duties, custom recipes, hardware defaults, the expected HackRF, the antenna and the page's settings. Give it only to a system you trust to run the station. [How long records are kept](CONFIGURATION.md#retention) stays with the owner |
 
 For a program of your own that scans, listens and goes live, which the samples in steps 4 to 6 do:
 

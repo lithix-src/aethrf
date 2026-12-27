@@ -141,7 +141,7 @@ Grants that have ended and idempotency keys go with the jobs they belong to.
 
 Removed time reads as `no_record`, never as `idle`.
 
-The owner can also change all but the interval, in the page or over the API. That lasts until you next edit
+The owner, and no other login, can also change all but the interval, in the page or over the API. That lasts until you next edit
 `retention` in this file: the latest change wins.
 
 A spectrum takes one byte per bin. The two example duties, 200 and 1,000 bins every
