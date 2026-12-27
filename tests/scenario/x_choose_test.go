@@ -113,10 +113,10 @@ func TestX_ChooseFromWhatOllamaOffers(t *testing.T) {
 	})
 }
 
-// X. What the model supports is not what the server gives it, and the second one counts.
-func TestX_ASmallContextIsNamedBeforeATest(t *testing.T) {
+// X. What Ollama gives a model by itself is too little. The station asks for more, so that nobody has to change that.
+func TestX_ASmallContextIsNoProblemWithOllama(t *testing.T) {
 	withModel(t, &testkit.Model{Kind: "ollama", Context: 4096}, noModel, func(w *testkit.World) {
-		if g := offers(w.Owner()).of(t, testkit.GoodModel); g.Suits != "limited" || g.Context != 4096 || g.ContextMax != 40960 || !strings.Contains(remarks(g), "OLLAMA_CONTEXT_LENGTH") {
+		if g := offers(w.Owner()).of(t, testkit.GoodModel); g.Suits != "good" || g.Context != 16384 || g.ContextMax != 40960 || len(g.Remarks) != 0 {
 			t.Errorf("%+v", g)
 		}
 	})
