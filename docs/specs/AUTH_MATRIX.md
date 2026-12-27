@@ -38,8 +38,8 @@ is revoked, and work for any client.
   says.
 - Only an owner changes how long records are kept, in either direction: a shorter limit deletes
   evidence for good, and a longer one can fill the disk. `audit` can read the limits.
-- Enrolling and revoking clients, registered remotes and their codes, and the emergency stop, stay with owners. So no client
-  can raise its own permissions or anyone else's.
+- Enrolling and revoking clients, agent access, registered remotes and their codes, and the
+  emergency stop, stay with owners. So no client can raise its own permissions or anyone else's.
 - Each change is an event that names the client.
 
 ## The finder
@@ -92,6 +92,7 @@ owner names that scope separately.
 | Ask a server for its models, choose one, test a connection | admin | yes | `manage` | no | `manage` |
 | Enroll or revoke a client | admin | yes | no | no | no |
 | Enroll an owner credential | admin | socket only | no | no | no |
+| Turn agent access (MCP) on or off | admin | yes | no | no | no |
 | Emergency stop and release | admin | yes | no | no | no |
 
 The [MCP tools](MCP.md#tools) are these operations under other names. They add no rights.

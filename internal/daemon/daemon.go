@@ -9,6 +9,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"sync"
@@ -52,13 +53,10 @@ func Run(ctx context.Context, opts station.Options) (err error) {
 		cancel()
 	})
 	if n := opts.Config.Network; n.Listen != "" {
-		h := ui.Handler(st.NetworkHandler())
-		if opts.Config.MCP.Enabled {
-			h = mcp.Handler(h, st, opts.Version, log)
-			log.Info("agents can connect through MCP", "path", mcp.Path)
-		}
+		h := agentsIfAllowed(st, ui.Handler(st.NetworkHandler()), opts.Version, log)
+		log.Info("agent access through MCP", "on", st.Live().AgentAccess, "path", mcp.Path)
 		servers.Go(func() { serveNetwork(serving, n, h, log) })
-	} else if opts.Config.MCP.Enabled {
+	} else if st.Live().AgentAccess {
 		log.Warn("MCP is turned on, but agents cannot reach it: no network port is open")
 	}
 
@@ -69,6 +67,19 @@ func Run(ctx context.Context, opts station.Options) (err error) {
 		runErr = errors.Join(runErr, fmt.Errorf("owner socket: %w", socketErr))
 	}
 	return runErr
+}
+
+// agentsIfAllowed adds the MCP endpoint while the owner allows it. Otherwise its path is as
+// unknown as any other.
+func agentsIfAllowed(st *station.Station, page http.Handler, version string, log *slog.Logger) http.Handler {
+	agents := mcp.Handler(page, st, version, log)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if st.Live().AgentAccess {
+			agents.ServeHTTP(w, r)
+			return
+		}
+		page.ServeHTTP(w, r)
+	})
 }
 
 // listen creates the socket so that only the service user and group can open it.

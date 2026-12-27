@@ -13,7 +13,7 @@ document explains what a schema cannot carry.
 | | |
 | --- | --- |
 | Address | `/mcp` on the [network port](../CONFIGURATION.md#network), next to the API |
-| Switch | [`mcp.enabled`](../CONFIGURATION.md#agents-mcp), off by default. Off means `404`, like any unknown path |
+| Switch | [`mcp.enabled`](../CONFIGURATION.md#agents-mcp), off by default, or `PUT /v1/admin/agent-access` by an owner, at once. Off means `404`, like any unknown path |
 | Protocol | Streamable HTTP, version `2026-07-28`. Clients of `2025-11-25` and earlier that send `initialize` work too |
 | Sessions | None. Every request stands alone, and the station keeps nothing between two calls |
 | Answers | One JSON object. There are no notifications and no `GET` stream |

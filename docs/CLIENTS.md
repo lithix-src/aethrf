@@ -70,8 +70,9 @@ station for you:
 task access:enroll -- --name soma --kind broker --level full
 ```
 
-The web page does the same under Settings, Access & agents. `task access:list` shows every client. `task access:revoke -- cli_…` ends one at once,
-with its grants and its work.
+The web page does the same under **Agents**, with a setup to paste, and under Settings, Access & agents.
+`task access:list` shows every client, and when it was last used (`last_used_at`, absent if not since the
+station started). `task access:revoke -- cli_…` ends one at once, with its grants and its work.
 
 ## 3. Mint a grant (brokers only)
 

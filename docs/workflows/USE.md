@@ -20,7 +20,7 @@ Agents use tools with the same meaning, named here in brackets. They start at
 [Connect and run an agent](AGENTS.md).
 
 **No radio?** Run `task demo`. Its port is 8438, so set `AETHERRF=http://127.0.0.1:8438`. Create its
-login on its page, under Settings, Access & agents: `task access:enroll` is for the real station.
+login on its page, under Agents: `task access:enroll` is for the real station.
 
 Everything in the first four parts only reads, so it never uses the radio.
 

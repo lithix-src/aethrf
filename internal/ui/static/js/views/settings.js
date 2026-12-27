@@ -86,7 +86,7 @@ export async function render({ rest, query }) {
         c.live && ['A live view ends', `after ${span(c.live.max_session_seconds * 1000)}, or ${span(c.live.unattended_seconds * 1000)} after its page is closed`],
         ['Gain for new recipes', `LNA ${defaults.lna_gain_db} dB, VGA ${defaults.vga_gain_db} dB`],
       ]), h('hr'), h('p', { class: 'dim small' }, 'Name, network, policy and the limits of a live view are set in the configuration file.')),
-      card({}, h('h2', {}, 'Agents'), h('p', { class: 'soft' }, 'The station works alone. Give agent systems and programs a login if you want to.'), h('hr'), link('#/settings/access', 'Logins and grants', 'wide', 'link'))))),
+      card({}, h('h2', {}, 'Agents'), h('p', { class: 'soft' }, 'The station works alone. Give agent systems and programs a login if you want to.'), h('hr'), link('#/agents', 'Connect an agent', 'wide', 'agent'))))),
     update: () => rf.update(),
   };
 }

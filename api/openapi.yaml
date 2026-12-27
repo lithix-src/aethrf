@@ -67,6 +67,7 @@ paths:
   /v1/admin/duties/{duty_id}: { $ref: "./paths/admin.yaml#/admin_duties_duty_id" }
   /v1/admin/profiles/{profile_id}: { $ref: "./paths/admin.yaml#/admin_profiles_profile_id" }
   /v1/admin/grants: { $ref: "./paths/admin.yaml#/admin_grants" }
+  /v1/admin/agent-access: { $ref: "./paths/admin.yaml#/admin_agent_access" }
   /v1/admin/ui-settings: { $ref: "./paths/admin.yaml#/admin_ui_settings" }
   /v1/admin/retention: { $ref: "./paths/admin.yaml#/admin_retention" }
   /v1/admin/configuration: { $ref: "./paths/admin.yaml#/admin_configuration" }

@@ -98,6 +98,26 @@ admin_grants:
                   items: { $ref: "../schemas/jobs.yaml#/Grant" }
       default: { $ref: "./shared.yaml#/Problem" }
 
+admin_agent_access:
+  put:
+    operationId: putAgentAccess
+    summary: Turn the MCP endpoint for agents on or off, at once. It adds no rights
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP5
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/station.yaml#/AgentAccess" }
+    responses:
+      "200":
+        description: Saved, and in force
+        content:
+          application/json:
+            schema: { $ref: "../schemas/station.yaml#/AgentAccess" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
 admin_ui_settings:
   put:
     operationId: putUISettings
