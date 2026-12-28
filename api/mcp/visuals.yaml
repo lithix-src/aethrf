@@ -1,0 +1,45 @@
+# The MCP tool that puts a visual in front of the person. It never uses the receiver.
+# See docs/VISUALS.md. A name with a * in front is defined in shared.yaml.
+visuals:
+  - name: aetherrf_show_visual
+    title: Show a visual
+    needs: observe
+    description: >-
+      Shows the person a picture that they can use: a map of aircraft or ships, a spectrum, a waterfall, a level over time, when
+      a signal was on, who sent messages, or sound. Give frequency_hz or observation_id, and the station picks what fits the
+      signal. For a map of all, give visual map alone. The station draws its own data, so you add no values, and you do not see
+      the picture. Use it once, when seeing helps more than words.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        visual: { type: string, enum: [map, spectrum, waterfall, level, activity, messages, sound], description: Leave it out to get what fits best }
+        observation_id: { type: string, minLength: 1, maxLength: 80 }
+        frequency_hz: { type: integer, minimum: 1000000, maximum: 6000000000, description: "In Hz, so 98.5 MHz is 98500000" }
+        kind: { type: string, enum: [aircraft, ships, devices], description: "Only for map or messages. A map has aircraft and ships" }
+        hours: { type: integer, minimum: 1, maximum: 168, description: "How far back. 24 if absent" }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [visual, title, signal, nature, ready, shows, read, use, simulated, page, also_fits, next_actions]
+      properties:
+        visual: { type: string }
+        title: { type: string }
+        signal: { type: string, description: "What is normally there. Likely, from the frequency alone" }
+        nature: { type: string, enum: [analog, digital, mixed, unknown], description: How this kind normally sends }
+        ready: { type: boolean, description: False means that there is nothing to see. missing says why }
+        missing: { type: string }
+        shows: { type: string }
+        read: { type: string, description: How to read it. Tell the person if they may not know }
+        use: { type: string, description: What the person can do with it }
+        simulated: { type: boolean, description: "If true, tell the person that it is made up" }
+        observation_id: { type: string }
+        profile_id: { type: string }
+        frequency_hz: { type: integer }
+        kind: { type: string }
+        hours: { type: integer }
+        newest_at: { type: string, format: date-time }
+        page: { type: string, description: Goes after the address of the station's page }
+        link: { type: string, description: "Give the person this link. They open it with their own login. If it does not open for them, their address of the station differs: put page after that" }
+        also_fits: { type: array, items: { type: string }, description: Other values for visual here }
+        next_actions: *next_actions

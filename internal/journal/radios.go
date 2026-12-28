@@ -142,7 +142,8 @@ func periods(ctx context.Context, q querier, id string) ([]period, error) {
 	return out, err
 }
 
-// Since is from when on the records of a radio count.
+// Since is from when on the records of a radio count. Without a radio, it is about all of them, also
+// about those that were removed.
 type Since struct {
 	ReceiverID string
 	MS         int64
@@ -152,7 +153,7 @@ type Since struct {
 func counts(all []Since) (cond string, args []any) {
 	parts := []string{}
 	for _, s := range all {
-		parts = append(parts, "receiver_id = ? AND started_at >= ?")
+		parts = append(parts, "(? IN ('', receiver_id) AND started_at >= ?)")
 		args = append(args, s.ReceiverID, s.MS)
 	}
 	return "(" + strings.Join(append(parts, "FALSE"), " OR ") + ")", args

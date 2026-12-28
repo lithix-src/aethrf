@@ -2,7 +2,7 @@ const { test, expect, open, ready } = require('../fixture');
 
 // Scenario AC: every page fits the screen that it is on, and a phone can do what a computer can.
 const screens = [['station', 'station'], ['find', 'find'], ['live', 'live'], ['map', 'map'], ['history', 'history'], ['queue', 'queue'], ['records', 'records'], ['recipes', 'recipes'],
-  ['agents', 'agents'], ['settings', 'settings'], ['settings', 'settings/access'], ['settings', 'settings/models'], ['settings', 'settings/remotes'], ['settings', 'settings/phone'], ['setup', 'setup'], ['health', 'health'], ['plan', 'plan']];
+  ['agents', 'agents'], ['settings', 'settings'], ['settings', 'settings/access'], ['settings', 'settings/models'], ['settings', 'settings/remotes'], ['settings', 'settings/phone'], ['setup', 'setup'], ['health', 'health'], ['plan', 'plan'], ['look', 'look?visual=map'], ['look', 'look?frequency_hz=94900000'], ['look', 'look?visual=activity&frequency_hz=98500000']];
 const sizes = [[360, 740], [844, 390], [820, 1180], [1100, 800], [1360, 900], [1920, 1080]];
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
 

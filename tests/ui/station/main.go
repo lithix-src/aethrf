@@ -179,11 +179,17 @@ func scripted(kind string, cfg *config.Config) models.Network {
 }
 
 // agent looks at the newest record, proposes a scan and answers, with one figure and one
-// source that it made up. It thinks long about a question with the word slowly.
+// source that it made up. It thinks long about a question with the word slowly, and after
+// “Show me” it uses the tool for visuals with what follows.
 func agent(a testkit.ModelAsk) testkit.ModelSay {
 	switch last := a.Last(); {
 	case len(a.Tools) == 0:
 		return testkit.ModelSay{Text: "ready"}
+	case strings.Contains(last, "Show me "):
+		_, what, _ := strings.Cut(last, "Show me ")
+		return testkit.ModelSay{Uses: []testkit.ModelUse{{Tool: "aetherrf_show_visual", Arguments: what}}}
+	case strings.HasPrefix(last, "The person sees a visual"), strings.Contains(last, "does not fit"):
+		return testkit.ModelSay{Text: "Look above."}
 	case strings.Contains(last, "slowly"):
 		return testkit.ModelSay{Text: "At last.", Wait: time.Minute}
 	case a.Messages[len(a.Messages)-1].Role == "tool" && strings.HasPrefix(last, "Source [") &&

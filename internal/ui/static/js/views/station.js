@@ -16,6 +16,7 @@ import { spectrumChart } from '../parts/spectrum.js';
 import { blind, parse } from '../parts/timeline.js';
 import { radioField, radioList } from '../parts/radios.js';
 import { tuning } from '../parts/tuning.js';
+import { best, named, visual, visualsFor } from '../parts/visual.js';
 import { legend, waterfall } from '../parts/waterfall.js';
 
 const ROWS = 48;
@@ -28,6 +29,7 @@ export async function render({ query }) {
   let picked = data.latest && notable(data.latest, data.typical);
   let drawer = null;
   let held = null; // What a discussion chose to show, until someone goes back to the latest.
+  let placed = null; // What is shown instead of the spectrum and the waterfall.
   let touched = 0; // When a person last chose something here.
 
   const chart = spectrumChart(() => ({
@@ -72,7 +74,7 @@ export async function render({ query }) {
 
   function drawSide() {
     if (drawer) return swap(side, drawer.el);
-    return swap(side, receivers, selected);
+    return swap(side, receivers, !placed && selected);
   }
   const duty = () => activeDuties().find((d) => d.profile_id === recipe?.id);
   const about = region({}, () => [several() ? state.radios : state.station.receiver, state.station.hold, duty(), waiting().length], () => {
@@ -139,28 +141,47 @@ export async function render({ query }) {
     } finally { busy = false; }
   }
 
-  // place puts one other visual, { el, update(), close() }, where the spectrum and the
+  // place puts one other visual, as parts/visual.js makes them, where the spectrum and the
   // waterfall are, and brings them back without one. The chat below stays where it is.
-  let placed = null;
   function place(visual) {
     stage.style.minHeight = visual ? `${stage.offsetHeight}px` : '';
     placed?.close();
     placed = visual;
+    more.hidden = Boolean(visual); // It is about the spectrum that is not shown now.
     swap(stage, visual ? visual.el : visuals);
+    drawSide();
+  }
+  const shownFor = (text) => swap(why, h('div', { class: 'note shown', 'data-testid': 'shown', role: 'status' }, icon('agent'), h('p', {}, `Shown for the discussion: ${text}`),
+    button('Back to the latest', back, { tone: 'small' })));
+
+  // place another visual than the spectrum and the waterfall of a recipe, if the station has data for it.
+  async function showOther(look, asked) {
+    const found = look.page ? look : best(await visualsFor(look));
+    if (!found?.ready) return void swap(why, note('Not in the visuals', found?.missing || 'Nothing is recorded yet.', 'warn', 'info'));
+    const next = await visual(found, (now) => { touched = Date.now(); shownFor(named(now)); });
+    if (asked && touched > asked) return void next.close();
+    if (drawer) shut();
+    held = { id: 'other' };
+    place(next);
+    shownFor(named(found));
+    if (!asked) why.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
   // show puts what a discussion is about into the visuals: a record, a recipe or a frequency.
   // It never uses the receiver. `asked` is when the question was asked, if nobody clicked:
   // then it leaves alone what a person has chosen since.
-  async function show({ observation_id: id, profile_id: wanted, frequency_hz: hz }, asked) {
+  async function show(look, asked) {
+    const { observation_id: id, profile_id: wanted, frequency_hz: hz } = look;
     if (asked && touched > asked) return;
     const covers = (p) => p?.spectrum_sweep && (!hz || (hz >= p.spectrum_sweep.start_hz && hz <= p.spectrum_sweep.stop_hz));
     const missing = (text) => swap(why, note('Not in the visuals', text, 'warn', 'info'));
     if (!asked) touched = Date.now();
     busy = true;
     try {
+      if (look.visual && !['spectrum', 'waterfall'].includes(look.visual)) return void await showOther(look, asked);
       const o = id && await get(`/v1/observations/${id}`);
       const next = o ? profile(o.profile.id) || o.profile : wanted ? profile(wanted) : [recipe, ...duties.map((d) => profile(d.profile_id)), ...state.profiles].find(covers);
+      if (o && !next.spectrum_sweep && (o.decoded || o.recordings?.length)) return void await showOther(look, asked);
       if (!covers(next)) return void missing(hz ? `No scan here covers ${megahertz(hz)} MHz.` : 'It has no levels to draw.');
       const found = await load(next, o);
       if (!found.latest) return void missing(o ? 'The station no longer keeps the levels of that record.' : `Nothing is recorded with ${title(next.id)} yet.`);
@@ -169,8 +190,7 @@ export async function render({ query }) {
       place(null);
       [recipe, data, held] = [next, found, { id }];
       picked = hz ? snap(data.latest, hz) : notable(data.latest, data.typical);
-      swap(why, h('div', { class: 'note shown', 'data-testid': 'shown', role: 'status' }, icon('agent'), h('p', {}, `Shown for the discussion: ${[title(recipe.id), o && `record of ${when(o.started_at, true)}`, hz && `${megahertz(hz)} MHz`].filter(Boolean).join(', ')}`),
-        button('Back to the latest', back, { tone: 'small' })));
+      shownFor([title(recipe.id), o && `record of ${when(o.started_at, true)}`, hz && `${megahertz(hz)} MHz`].filter(Boolean).join(', '));
       drawHead();
       draw();
       if (!asked) why.scrollIntoView({ block: 'start', behavior: 'smooth' });

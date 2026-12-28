@@ -52,6 +52,7 @@ paths:
   /v1/observations/{observation_id}/spectrum/outline: { $ref: "./paths/lookup.yaml#/observations_observation_id_spectrum_outline" }
   /v1/frequencies/{frequency_hz}: { $ref: "./paths/lookup.yaml#/frequencies_frequency_hz" }
   /v1/frequencies/{frequency_hz}/levels: { $ref: "./paths/lookup.yaml#/frequencies_frequency_hz_levels" }
+  /v1/visuals: { $ref: "./paths/visuals.yaml#/visuals" }
   /v1/signals: { $ref: "./paths/lookup.yaml#/signals" }
   /v1/processing: { $ref: "./paths/lookup.yaml#/processing" }
   /v1/spectra: { $ref: "./paths/evidence.yaml#/spectra" }
