@@ -55,7 +55,8 @@ messages](../DECODERS.md): whoever may use `finder` may use them, and whoever ha
 
 When someone [lets the model scan](../DISCUSS.md#let-it-scan), the station mints a grant for it in their name: `observe` and
 `submit`, their recipes, 3 jobs and 30 minutes, with `agent_id: local-agent` and the discussion as `run_id`. Nobody gets its
-token. Everything on this page about grants holds for it.
+token. Everything on this page about grants holds for it. So a broker with `discuss` and `submit` can let the model scan
+too: it may give the same grant to any agent.
 
 ## Permission levels
 
@@ -88,8 +89,8 @@ owner names these scopes separately.
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |
 | Go live | operate | yes | no | `submit` + `live` | `submit` + `live` |
-| [Ask a model](../DISCUSS.md), read, stop and delete discussions | operate | all | no | no | own, `observe` + `discuss` |
-| [Let the model scan](../DISCUSS.md#let-it-scan) for a question | operate | yes | no | no | `observe` + `discuss` + `submit` |
+| [Ask a model](../DISCUSS.md), read, stop and delete discussions | operate | all | own, `observe` + `discuss` | no | own, `observe` + `discuss` |
+| [Let the model scan](../DISCUSS.md#let-it-scan) for a question | operate | yes | `observe` + `discuss` + `submit` | no | `observe` + `discuss` + `submit` |
 | Finish a live session, switch its recording | operate | any | no | own, `live` | own, `live` |
 | Cancel job | operate | any | own grants | own, `cancel` | own, `cancel` |
 | Mint or revoke grant | operate | yes | own grants | no | no |

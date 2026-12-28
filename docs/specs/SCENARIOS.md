@@ -34,6 +34,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | O. An agent over MCP | WP5 | all of it |
 | P. The finder | WP7 | all of it; the radio is scripted |
 | Q. Reading aircraft | WP9 | all of it; the radio is scripted, and the decoder reads published messages from made-up samples |
+| AG. A service asks the local agent | WP5 | all of it; the model, the radio and the service are scripted |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online
@@ -379,3 +380,13 @@ station works.
 - each answer says how many tokens it took and how full the model's context was, if the server counts them;
 - without a model nothing looks broken, and the first page says how to add one;
 - nobody else sees the discussion but the owner.
+
+## AG. A service asks the local agent
+
+**Given** a service such as Mycelis with a login of its own, and a model that the owner connected.
+**When** it asks, waits, loses a reply and asks again, or lets the model scan.
+**Then**
+- it gets all that a person gets on the page, and waiting for an answer takes few requests;
+- the same request with the same key asks once and scans once, also after a restart;
+- each refusal says whether trying again helps;
+- it never gets more than its login allows, whether it runs agents or not, and no scan starts that it did not allow.
