@@ -42,7 +42,7 @@ test.describe('with a model', () => {
     await source.getByRole('button', { name: 'Close' }).click();
     await source.waitFor({ state: 'detached' });
     await page.getByTestId('sources').locator('summary').click();
-    await expect(page.getByTestId('sources').getByRole('listitem')).toHaveCount(3);
+    await expect(page.getByTestId('sources').getByRole('listitem')).toHaveCount(4);
     expect(writes(traffic)).toEqual(['POST /v1/discussions']);
   });
 

@@ -67,12 +67,14 @@ func withProperties(schema json.RawMessage) json.RawMessage {
 // Use calls a tool as p, who gets no more than reading. If it is refused, ok is false and
 // the text says why, in words for a model.
 func (b *Toolbox) Use(ctx context.Context, p authority.Principal, name string, arguments json.RawMessage) (text string, ok bool, err error) {
-	p = p.Reading()
+	// What it calls can only read. What it is told is what the person may do: a model that read
+	// “usable: false” everywhere said that scans were restricted.
+	reads := p.Reading()
 	for _, t := range b.tools {
 		if t.def.Name != name {
 			continue
 		}
-		c := &call{ctx: ctx, server: &server{tools: b.tools, api: b.as(p), log: b.log, limits: b.limits}, who: p, raw: arguments}
+		c := &call{ctx: ctx, server: &server{tools: b.tools, api: b.as(reads), log: b.log, limits: b.limits}, who: p, raw: arguments}
 		out, err := c.do(t)
 		if ctx.Err() != nil {
 			return "", false, ctx.Err()
@@ -85,9 +87,11 @@ func (b *Toolbox) Use(ctx context.Context, p authority.Principal, name string, a
 			r.advise()
 			return "The arguments or the request were refused: " + r.Detail + " " + r.Advice, false, nil
 		}
-		// What agents may do next is not for this model, which only reads. Neither are the jobs
+		// What agents may do next, and what this caller may do, is not for this model: it has rules of
+		// its own. Neither are the jobs
 		// behind records: they explain nothing, and may be someone else's.
 		delete(out, "next_actions")
+		delete(out, "you")
 		if records, ok := out["observations"].([]object); ok {
 			for _, one := range records {
 				delete(one, "job_id")

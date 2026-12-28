@@ -151,16 +151,24 @@ func Mostly(startHz, stopHz int64) string {
 	if stopHz-startHz > 1_000*mhz {
 		return "many bands at once"
 	}
+	if band := Plain(startHz, stopHz); band != "" {
+		return "the band “" + band + "”"
+	}
+	return "a range that the band table does not know"
+}
+
+// Plain is the name alone, or nothing for a very wide or an unknown range.
+func Plain(startHz, stopHz int64) string {
+	if stopHz-startHz > 1_000_000_000 {
+		return ""
+	}
 	best, most := "", int64(0)
 	for _, b := range Within(startHz, stopHz) {
 		if n := min(stopHz, b.ToHz) - max(startHz, b.FromHz); n > most {
 			best, most = b.Title, n
 		}
 	}
-	if best == "" {
-		return "a range that the band table does not know"
-	}
-	return "the band “" + best + "”"
+	return best
 }
 
 // Playable reports whether a frequency carries a public broadcast that the station may turn

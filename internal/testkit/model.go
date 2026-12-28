@@ -24,6 +24,8 @@ type ModelCall struct {
 type ModelAsk struct {
 	Messages []ModelMessage
 	Tools    []string
+	// Direct is true if it was asked not to think first.
+	Direct bool
 }
 
 // Last is the text of the newest message.
@@ -38,9 +40,13 @@ type ModelUse struct{ Tool, Arguments string }
 // ModelSay is the answer of a script. It comes after Wait, unless the station gives up first.
 type ModelSay struct {
 	Text string
-	Uses []ModelUse
-	Cut  bool
-	Wait time.Duration
+	// Breaks is what the server reports instead of an answer.
+	Breaks string
+	// Thought comes apart from the answer.
+	Thought string
+	Uses    []ModelUse
+	Cut     bool
+	Wait    time.Duration
 }
 
 // Model is a scripted server with the API that vLLM, Ollama and LM Studio share. It is
@@ -252,8 +258,13 @@ func (m *Model) say(w http.ResponseWriter, r *http.Request, say ModelSay, read i
 		_, _ = fmt.Fprintf(w, "data: %s\n\n", raw)
 		_ = http.NewResponseController(w).Flush()
 	}
+	if say.Breaks != "" {
+		raw, _ := json.Marshal(map[string]any{"error": map[string]any{"message": say.Breaks}})
+		_, _ = fmt.Fprintf(w, "data: %s\n\n", raw)
+		return
+	}
 	half := len(say.Text) / 2
-	send(map[string]any{"role": "assistant", "content": say.Text[:half]}, nil)
+	send(map[string]any{"role": "assistant", "content": say.Text[:half], "reasoning": say.Thought}, nil)
 	if say.Wait > 0 {
 		select {
 		case <-time.After(say.Wait):
