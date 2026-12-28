@@ -53,12 +53,14 @@ static const struct { long long low, high; } television[] = {
 
 #define USES (sizeof uses / sizeof *uses)
 
-#define RING_BYTES (64u << 20) /* 4 seconds at 8 MS/s. */
+#define RING_BYTES (96u << 20) /* 4 seconds at 12 MS/s, the fastest that is used. */
 #define SILENCE_MS 1000        /* This long without data is a failure. */
 
 static unsigned char *ring;
 static size_t head, used; /* Where to read, and how much there is. */
 static unsigned lost;     /* Transfers that found the ring full. */
+static int in_one_piece;  /* Whoever reads needs a long part without a hole more than a short hole. */
+static int full;          /* With that: nothing is taken until half of the ring is free. */
 static unsigned long long arrived;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t data = PTHREAD_COND_INITIALIZER;
@@ -75,7 +77,11 @@ static int on_samples(hackrf_transfer *t)
 	size_t n = (size_t) t->valid_length;
 	pthread_mutex_lock(&lock);
 	arrived += n;
-	if (RING_BYTES - used < n) {
+	if (RING_BYTES - used < n)
+		full = 1;
+	else if (!in_one_piece || used < RING_BYTES / 2)
+		full = 0;
+	if (full) {
 		lost++;
 	} else {
 		size_t tail = (head + used) % RING_BYTES;
@@ -236,6 +242,7 @@ int main(int argc, char **argv)
 			return 2;
 		}
 		who = "television";
+		in_one_piece = 1; /* Every hole makes the decoder look for the station again. */
 		open = 1;
 	}
 	if (use && !who)

@@ -208,3 +208,16 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - the local agent tells a broker what it can have done. With `act` it gets the action, and an agent with a grant carries it out;
 - the broker follows the live session of its agent, records in it and ends it;
 - nothing of this lets a broker use the receiver itself, or gives anyone a new right.
+
+## BG. Television that goes on
+
+**Given** someone who watches a channel for longer than a few seconds, on a fast computer or a slow one.
+**When** the computer keeps up with the radio, falls behind for a moment, or is too slow.
+**Then**
+- the picture goes on, from whichever moment they began and also after the station was gone for a moment;
+- falling behind costs one gap, after which the picture goes on. It never makes the station get lost again and again;
+- a computer that is too slow says so while someone watches, in the record, over the API and to agents, and neither the antenna nor the
+  channel is blamed;
+- a recording that has nothing yet says so at once, and the record says why there is no video;
+- the channels that are offered come from all scans of the last two weeks, first those that were read before. One line in a channel is no station;
+- the owner can measure how fast the computer is without a radio.

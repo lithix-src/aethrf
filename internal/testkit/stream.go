@@ -76,7 +76,12 @@ func (r *Receiver) stream(ctx context.Context, req receiver.Request) (evidence.E
 		req.Stream.Spectrum(*out.Spectrum)
 		switch second := n / 4; {
 		case p.TV != nil && n%4 == 0:
-			simulated.Watch(req.Stream, card, simulated.Channel(p.TV.FrequencyHz, p.TV.Program, 12_894*second), second)
+			tv := simulated.Channel(p.TV.FrequencyHz, p.TV.Program, 12_894*second)
+			if tv.TooSlow = r.Behind; tv.TooSlow {
+				req.Stream.Television(tv)
+				continue
+			}
+			simulated.Watch(req.Stream, card, tv, second)
 		case p.SSTV != nil && n%4 == 0:
 			space.Second(req.Stream, p.SSTV.FrequencyHz)
 		case p.Audio != nil:

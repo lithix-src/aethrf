@@ -56,6 +56,11 @@ its callsign and a current position, and an older one. So reading aircraft and t
 board. A record of 26 s had 2 aircraft in 34 messages and no lost samples. Far more were due, so the gain
 and the decoder [were changed](docs/plans/WP9.md#sources), not yet tried. No ship was on the map.
 
+On 2026-12-28 the owner watched a real television channel, commit `54f0bd3`: picture and sound came, so the way from the board to the
+video works. It stopped after a few seconds each time, and a recording had no video. The record of 3 minutes had 6577 losses of
+samples, and 209,327 of 318,136 packets were damaged. Reading [was too slow](docs/plans/WP15.md#keeping-up). What was done about it is not
+yet tried there.
+
 ### Without a radio
 
 #### Work package 11, highlights

@@ -2,6 +2,7 @@ package atsc
 
 import (
 	"math"
+	"sync"
 )
 
 const (
@@ -173,8 +174,7 @@ func drift(x []complex64, at int) float64 {
 
 // answer works out how the channel answers a single symbol, from the known starts of fields, of
 // which the last is at `at`. It takes out the strongest echo that explains what is there, again and again.
-func answer(x []complex64, at int, r *resampler) []complex64 {
-	want := lead()[4 : 4+511]
+func answer(x []complex64, at int, like *[parts]path) []complex64 {
 	seen := make([]complex64, block)
 	fields := 0
 	for ; at >= before; at -= field * segment {
@@ -185,14 +185,6 @@ func answer(x []complex64, at int, r *resampler) []complex64 {
 	}
 	for i := range seen {
 		seen[i] /= complex(float32(fields), 0)
-	}
-	alike := make([]complex64, 1021) // How much the sequence looks like itself, moved.
-	for i := range alike {
-		alike[i] = complex(auto(want, i-510), 0)
-	}
-	var like [parts]path
-	for p := range like {
-		like[p] = newPath(alike, float64(p)/parts-0.5, r)
 	}
 	h := make([]complex64, block)
 	var first float32
@@ -258,6 +250,22 @@ func newPath(alike []complex64, late float64, r *resampler) path {
 		p.power += square(p.seen[i])
 	}
 	return p
+}
+
+// newPaths takes a while, and is the same for as long as the rate is.
+func newPaths(r *resampler) *[parts]path {
+	want := lead()[4 : 4+511]
+	alike := make([]complex64, 1021) // How much the sequence looks like itself, moved.
+	for i := range alike {
+		alike[i] = complex(auto(want, i-510), 0)
+	}
+	var like [parts]path
+	var all sync.WaitGroup
+	for p := range like {
+		all.Go(func() { like[p] = newPath(alike, float64(p)/parts-0.5, r) })
+	}
+	all.Wait()
+	return &like
 }
 
 // in returns how much of the path is in what was seen, if it is at that place.

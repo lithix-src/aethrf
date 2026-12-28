@@ -11,6 +11,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/adsb"
 	"github.com/lithix-src/aetherrf/internal/ais"
+	"github.com/lithix-src/aetherrf/internal/atsc"
 	"github.com/lithix-src/aetherrf/internal/demod"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/radios"
@@ -180,6 +181,10 @@ func (a *Adapter) read(ctx context.Context, path, serial string, req receiver.Re
 func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.Request, centerHz int64, seconds int, d sink, use ...string) (evidence.Evidence, error) {
 	gains := req.Profile.Gains()
 	hz, d := a.widened(centerHz, d)
+	rateHz, filterHz := a.rateHz(), demod.FilterHz
+	if req.Profile.TV != nil {
+		rateHz, filterHz = atsc.RateHz, atsc.FilterHz
+	}
 	var began, ended time.Time
 	heard, full := make(chan struct{}), make(chan struct{})
 	finish := req.Finish
@@ -188,7 +193,7 @@ func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.R
 	}
 	done := sync.OnceFunc(func() { close(full) })
 	read := func(from io.Reader) error {
-		if _, err := io.CopyN(io.Discard, from, 2*a.rateHz()*int64(settle/time.Millisecond)/1000); err != nil {
+		if _, err := io.CopyN(io.Discard, from, 2*rateHz*int64(settle/time.Millisecond)/1000); err != nil {
 			return nil //nolint:nilerr // It ended early, and its exit says why.
 		}
 		began = time.Now()
@@ -222,11 +227,7 @@ func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.R
 		return evidence.Evidence{}, err
 	}
 	defer closed()
-	filterHz := demod.FilterHz
-	if req.Profile.TV != nil {
-		filterHz = tvFilterHz
-	}
-	args := append(gainArgs(serial, gains), "-f", strconv.FormatInt(hz, 10), "-s", strconv.Itoa(demod.RateHz), "-b", strconv.Itoa(filterHz))
+	args := append(gainArgs(serial, gains), "-f", strconv.FormatInt(hz, 10), "-s", strconv.FormatInt(rateHz, 10), "-b", strconv.Itoa(filterHz))
 	if a.kind == radios.RTLSDR {
 		args = append(tunerArgs(serial, gains), "-f", strconv.FormatInt(hz, 10))
 	}

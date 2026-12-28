@@ -50,6 +50,8 @@ type observation struct {
 		Channel  int             `json:"channel"`
 		Received bool            `json:"received"`
 		Missing  string          `json:"no_picture"`
+		TooSlow  bool            `json:"too_slow"`
+		Empty    bool            `json:"recording_empty"`
 		SNR      *float64        `json:"snr_db"`
 		Programs json.RawMessage `json:"programs"`
 	} `json:"television"` // Nil unless someone looked for it.
@@ -103,6 +105,12 @@ func (o observation) show(whole bool) object {
 		tv := object{"channel": t.Channel, "received": t.Received, "programs": t.Programs}
 		if t.Missing != "" {
 			tv["no_picture"] = t.Missing
+		}
+		if t.TooSlow {
+			tv["too_slow"] = true
+		}
+		if t.Empty {
+			tv["recording_empty"] = true
 		}
 		if t.SNR != nil {
 			tv["snr_db"] = *t.SNR

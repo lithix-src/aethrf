@@ -59,6 +59,7 @@ type Session struct {
 	reception *evidence.Reception
 	said      *evidence.StationText
 	recording bool
+	asked     bool // Someone recorded at some time.
 	clips     []clip
 	recorded  int // Bytes of PCM.
 	tv        tube
@@ -304,7 +305,7 @@ func (s *Session) Record(on bool) bool {
 	case s.o.FrequencyHz == 0 && s.o.TelevisionHz == 0 || s.full():
 		return false
 	default:
-		s.recording = true
+		s.recording, s.asked = true, true
 	}
 	return true
 }

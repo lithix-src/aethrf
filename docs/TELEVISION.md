@@ -5,7 +5,7 @@ again. It reads what American stations send in the usual digital format, ATSC 1.
 
 | | State |
 | --- | --- |
-| Television on the page, as a recording, over the API and for agents | **Built.** Tested from the antenna's samples to the video, with made-up channels. **Not yet with a radio** |
+| Television on the page, as a recording, over the API and for agents | **Built.** On 2026-12-28 a HackRF One showed a real channel with picture and sound, for a few seconds at a time, because reading was too slow. The quicker reading since then was **not yet tried with a radio** |
 | Subtitles, surround sound, a second language | **Not built.** The first sound track plays, in stereo |
 | ATSC 3.0, the newer format | **Not planned.** Many of its channels are encrypted. [Why](plans/WP15.md#can-a-hackrf-receive-television) |
 
@@ -14,7 +14,8 @@ again. It reads what American stations send in the usual digital format, ATSC 1.
 | Part | Why |
 | --- | --- |
 | A HackRF | A channel is 6 MHz wide. An RTL-SDR takes in less than half of that, so it can never do this |
-| A computer with four cores | Reading the channel takes more than one core all the time, and making the video about half of another |
+| USB 2.0 without gaps | Television takes 24 MB a second, half as much again as listening. The record counts [lost samples](#if-there-is-no-picture) |
+| A computer with four cores | Reading the channel takes more than one core all the time, and making the video about half of another. [Measure yours](#is-the-computer-fast-enough) |
 | The [container](DEPLOYMENT.md) of this version | It holds FFmpeg, which makes the video. Without a container, install `ffmpeg` yourself |
 | An antenna for 174 to 216 and 470 to 608 MHz, at a window | Television needs a clean signal, about 15 dB above the noise with the echoes removed. A short antenna may get only strong stations |
 
@@ -44,6 +45,10 @@ You can also [ask the local agent](DISCUSS.md#play-watch-stop-open) on the first
   weak to notice. It does not mean that there is no television.
 - **Arrives, but not well enough** means that a station is there, too weak or with too many echoes. Moving the antenna can help.
 - **Encrypted** programs are listed and stay closed, for everyone.
+- **This computer cannot keep up** means that samples were lost, so the picture stops at times. The antenna is not the cause.
+  [What helps](#is-the-computer-fast-enough)
+- **Nothing is recorded yet** beside **Record** means that no picture came since you pressed it.
+- **Channels that arrived here before** are first those that you watched, and then the strong ones in scans of the last two weeks.
 - **Damaged packets** show as blocks in the picture. Move the antenna, not the gain, first.
 - One radio does one thing at a time. While you watch, scheduled scans of that radio wait.
 
@@ -115,6 +120,8 @@ curl -s -H "$AUTH" "$AETHERRF/v1/observations?holds=video" \
 | `television.snr_db` | How clean the signal was, after echoes were removed. Below about 15 nothing can be read |
 | `programs[].number` | For `tune.program`. `channel` is what a television shows |
 | `programs[].name` | What the station calls itself. Nobody checked it |
+| `too_slow` | The computer lost samples: live in the last 10 seconds, in a record at any time. Absent otherwise |
+| `recording_empty` | Someone recorded, and no picture came meanwhile. Absent otherwise |
 | `packets_damaged` | Of `packets`. Each can be a flaw in the picture |
 | `videos[].state` | `expired` once [retention](CONFIGURATION.md#retention) removed the video. The file then answers `410 video_expired` |
 
@@ -175,7 +182,25 @@ curl -s $AETHERRF/mcp -H "Authorization: Bearer $TOKEN" -H "Content-Type: applic
 | No radio can do it now | Is the HackRF connected? `task image:check` says whether the container has `ffmpeg` |
 | No station arrives on any channel | Look at the band on **Find**. If no blocks show, it is the antenna or its place |
 | Blocks show, but no picture | Turn or move the antenna, away from walls and electronics. Then try **LNA** and **VGA** gain lower and higher |
+| Only some channels fail, next to strong ones | A channel right beside may be up to about 100 times (20 dB) stronger. Beyond that turn the antenna, or lower the gain |
 | Picture with blocks, or it stops | See the damaged packets on the page. If lost samples are above 0, the computer is too slow or USB is |
+
+## Is the computer fast enough?
+
+This measures it with a made-up channel, without a radio, and the station can go on meanwhile. It takes about half a minute:
+
+```sh
+task image:speed
+```
+
+```
+Reading a made-up television channel with 4 processors. This takes about 20 seconds.
+A clear signal  0.50 s for each second of television
+A weak signal   0.73 s for each second of television
+```
+
+This was a slow server with 2.1 GHz. Above 1 s the picture cannot go on. If it is close to that, close other programs that are busy, or watch
+on a page at a time. Up to 4 seconds of delay are made up for. After that the station leaves out about 2 seconds in one piece and goes on.
 
 How a channel becomes a picture, step by step with its numbers: [Processing](PROCESSING.md#watch-television). Why it is built
 this way: [the plan](plans/WP15.md).

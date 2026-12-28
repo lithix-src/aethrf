@@ -95,7 +95,8 @@ one of the three kinds of messages, television or the pictures below.
 `frequency_hz` is any frequency of a television channel from 2 to 36, and becomes the middle of it. `program` chooses one of the
 programs in it, and without it the first that is not encrypted is shown. `seconds` is 5 to 120. Gains are those of a sweep.
 
-- 8 MS/s behind a 7 MHz filter, 300 kHz below the middle. `aetherrf-rx` opens only the middles of these channels, only with
+- 12 MS/s behind a 7 MHz filter, 300 kHz below the middle, so that [stronger channels beside it](../plans/WP15.md#beside-stronger-channels) do
+  not fold into it. When its 4 seconds of samples are full, it leaves out half of them in one piece. `aetherrf-rx` opens only the middles of these channels, only with
   `-u tv`, and then nothing else.
 - `internal/atsc` finds the station, removes echoes and corrects errors. A damaged packet is counted and never passed on as good.
 - `ffmpeg` gets the packets of one program on its standard input and writes H.264 and AAC. It opens no file, network or

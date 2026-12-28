@@ -179,6 +179,8 @@ type Way struct {
 
 // Samples returns 8 bits each, real and imaginary in turn, as a HackRF gives them that is tuned
 // 300 kHz too low.
+//
+//go:norace
 func (w Way) Samples(symbols []float32, rate float64) []byte {
 	const reach = 24
 	step := symbolRate / (rate * (1 + w.PPM*1e-6))

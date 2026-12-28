@@ -152,5 +152,8 @@ func (s *Session) Videos() []evidence.Video {
 func (s *Session) Watched() *evidence.Television {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.tv.now != nil {
+		s.tv.now.NothingKept = s.asked && len(s.tv.reels) == 0 && s.tv.kept == 0
+	}
 	return s.tv.now
 }
