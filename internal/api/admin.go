@@ -123,6 +123,7 @@ func (o operations) putDuty(r *http.Request, p authority.Principal) (any, error)
 	var b struct {
 		ProfileID *string  `json:"profile_id"`
 		Cadence   *float64 `json:"cadence_seconds"`
+		Receiver  *string  `json:"receiver_id"`
 	}
 	if err := decode(r, &b); err != nil {
 		return nil, err
@@ -134,6 +135,9 @@ func (o operations) putDuty(r *http.Request, p authority.Principal) (any, error)
 	d := config.Duty{
 		ID: id, ProfileID: f.slug("profile_id", b.ProfileID),
 		Cadence: time.Duration(math.Round(seconds*1000)) * time.Millisecond,
+	}
+	if b.Receiver != nil {
+		d.ReceiverID = f.slug("receiver_id", b.Receiver)
 	}
 	if f.err != nil {
 		return nil, f.err

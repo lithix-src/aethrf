@@ -22,6 +22,7 @@ type Commission struct {
 	ProfileID   string
 	ParentJobID string
 	Overrides   *profile.Overrides
+	ReceiverID  string // Empty if any radio may do it.
 	StartWithin time.Duration
 	// Declined says why the job is refused. If it is set, the job is recorded as
 	// declined, never queued, and uses no budget.
@@ -50,9 +51,9 @@ func (j *Journal) Commission(ctx context.Context, now time.Time, c Commission) (
 			overrides = marshal(c.Overrides)
 		}
 		err := w.exec(`INSERT INTO jobs (id, kind, state, profile_id, requested_at, waiting_since, start_by, ended_at, reason, overrides,
-				parent_job_id, client_id, grant_id, agent_id, team_id, run_id)
-			VALUES (?, 'commissioned', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			id, state, c.ProfileID, w.now, w.now, now.Add(c.StartWithin).UnixMilli(), ended, null(c.Declined), overrides, null(c.ParentJobID),
+				receiver_id, parent_job_id, client_id, grant_id, agent_id, team_id, run_id)
+			VALUES (?, 'commissioned', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, state, c.ProfileID, w.now, w.now, now.Add(c.StartWithin).UnixMilli(), ended, null(c.Declined), overrides, null(c.ReceiverID), null(c.ParentJobID),
 			c.Who.ClientID, null(c.Who.GrantID), null(c.Who.AgentID), null(c.Who.TeamID), null(c.Who.RunID))
 		if err != nil {
 			return err
@@ -70,9 +71,11 @@ type Queued struct {
 	ID        string
 	ProfileID string
 	Overrides *profile.Overrides
-	Who       authority.Attribution
-	Since     time.Time
-	StartBy   time.Time
+	// ReceiverID is the only radio that may do it. Empty means any.
+	ReceiverID string
+	Who        authority.Attribution
+	Since      time.Time
+	StartBy    time.Time
 	// Expires is when the permission behind the job ends. Zero means never.
 	Expires time.Time
 	// ByOwner is true if the owner asked for it directly, not through a grant.
@@ -81,7 +84,7 @@ type Queued struct {
 
 // Queue lists the waiting jobs, first in line first.
 func (r *Reader) Queue(ctx context.Context) ([]Queued, error) {
-	out, _, err := list(ctx, r.db, `SELECT j.id, j.profile_id, COALESCE(j.overrides, ''), j.client_id, COALESCE(j.grant_id, ''),
+	out, _, err := list(ctx, r.db, `SELECT j.id, j.profile_id, COALESCE(j.overrides, ''), COALESCE(j.receiver_id, ''), j.client_id, COALESCE(j.grant_id, ''),
 			j.waiting_since, j.start_by, COALESCE(g.expires_at, 0),
 			j.grant_id IS NULL AND (j.client_id = '`+authority.SocketClientID+`' OR COALESCE(c.kind, '') = 'owner')
 		FROM jobs AS j LEFT JOIN grants AS g ON g.id = j.grant_id LEFT JOIN clients AS c ON c.id = j.client_id
@@ -90,7 +93,7 @@ func (r *Reader) Queue(ctx context.Context) ([]Queued, error) {
 			var q Queued
 			var overrides string
 			var since, startBy, expires int64
-			err := rows.Scan(&q.ID, &q.ProfileID, &overrides, &q.Who.ClientID, &q.Who.GrantID, &since, &startBy, &expires, &q.ByOwner)
+			err := rows.Scan(&q.ID, &q.ProfileID, &overrides, &q.ReceiverID, &q.Who.ClientID, &q.Who.GrantID, &since, &startBy, &expires, &q.ByOwner)
 			q.Since, q.StartBy = time.UnixMilli(since), time.UnixMilli(startBy)
 			if expires != 0 {
 				q.Expires = time.UnixMilli(expires)
@@ -103,13 +106,13 @@ func (r *Reader) Queue(ctx context.Context) ([]Queued, error) {
 	return out, err
 }
 
-// StartQueued records that the receiver is about to be used for a waiting job.
-func (j *Journal) StartQueued(ctx context.Context, now time.Time, id string) error {
+// StartQueued records that a radio is about to be used for a waiting job.
+func (j *Journal) StartQueued(ctx context.Context, now time.Time, id, receiverID string) error {
 	return j.write(ctx, now, func(w writer) error {
-		if err := w.closeLeftovers(); err != nil {
+		if err := w.closeLeftovers(receiverID); err != nil {
 			return err
 		}
-		n, err := w.changed(`UPDATE jobs SET state = 'running', started_at = ? WHERE id = ? AND state = 'queued'`, w.now, id)
+		n, err := w.changed(`UPDATE jobs SET state = 'running', started_at = ?, receiver_id = ? WHERE id = ? AND state = 'queued'`, w.now, receiverID, id)
 		if err == nil && n == 0 {
 			err = errors.New("the job is no longer waiting")
 		}

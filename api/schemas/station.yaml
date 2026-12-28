@@ -26,6 +26,7 @@ Station:
         last_heartbeat_at: { $ref: "./common.yaml#/Timestamp" }
     receiver:
       type: object
+      description: The first radio, main. GET /v1/receivers has all of them
       additionalProperties: false
       required: [state]
       properties:
@@ -239,6 +240,7 @@ Estimate:
     spectrum_bytes: { type: integer, minimum: 1, description: Stored per observation }
     audio_bytes: { type: integer, minimum: 1, description: Only for broadcast_audio }
     receiver_busy: { type: boolean, description: True if a scan would have to wait now }
+    receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: "The radio that this is about: the one asked for, or the one that would do it now" }
     next_duty:
       type: object
       additionalProperties: false
@@ -256,6 +258,7 @@ DutyRequest:
   properties:
     profile_id: { $ref: "./common.yaml#/Slug" }
     cadence_seconds: { type: number, minimum: 1, maximum: 31536000 }
+    receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: "Always use this radio. Without it, main if it can do it" }
 
 Duty:
   type: object
@@ -265,6 +268,7 @@ Duty:
     id: { $ref: "./common.yaml#/Slug" }
     profile_id: { $ref: "./common.yaml#/Slug" }
     cadence_seconds: { type: number, exclusiveMinimum: 0 }
+    receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: Present if the duty names a radio }
     source: { type: string, enum: [config, api] }
     state: { type: string, enum: [active, retired] }
     freshness: { type: string, enum: [never, fresh, stale] }

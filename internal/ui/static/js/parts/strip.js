@@ -5,7 +5,8 @@ import { countdown, span, when } from '../lib/format.js';
 import { post, remove } from '../lib/api.js';
 import { finish, mayFinish } from '../lib/live.js';
 import { grantOf, who } from '../lib/people.js';
-import { isOwner, nextDuty, now, profile, refresh, running, state, title, waiting, working } from '../lib/store.js';
+import { broken, several } from '../lib/radios.js';
+import { allRunning, isOwner, nextDuty, now, profile, refresh, state, title, waiting } from '../lib/store.js';
 import { alarm, button, confirm } from './fields.js';
 import { mayStop, stopJob, stopStatus } from './stop.js';
 
@@ -13,16 +14,19 @@ const most = (job) => (job.live ? state.config?.live?.max_session_seconds : prof
 export const elapsed = (job) => ticking(() => `${span(now() - Date.parse(job.started_at))}${most(job) ? ` of ${span(most(job) * 1000)} at most` : ''}`);
 
 function headline() {
-  const job = running();
+  const jobs = allRunning();
+  if (jobs.length > 1) return [h('span', { class: 'dot busy' }), h('strong', {}, `${jobs.length} receivers at work`), jobs.map((j) => h('span', {}, `${state.radios.find((r) => r.active_job_id === j.id)?.name || 'Another'}: ${title(j.profile_id)}`))];
+  const [job] = jobs;
   if (job) {
     const w = who(job);
     const grant = grantOf(job);
     return [h('span', { class: `dot busy ${w.kind}` }), h('strong', {}, w.name), h('span', {}, w.detail), job.live ? h('a', { href: '#/live' }, `Live: ${title(job.profile_id)}`) : h('span', {}, title(job.profile_id)), h('span', { class: 'mono' }, elapsed(job)),
       grant && h('span', { class: 'mono' }, 'access ends in ', ticking(() => countdown(Date.parse(grant.expires_at) - now())))];
   }
-  if (!working()) {
-    const f = fault(state.station.receiver.reason);
-    return [h('span', { class: 'dot fault' }), h('strong', {}, f.title), h('span', {}, 'since ', when(state.station.receiver.since)), h('a', { href: '#/health' }, 'How to fix it')];
+  const [bad] = broken();
+  if (bad) {
+    const f = fault(bad.reason);
+    return [h('span', { class: 'dot fault' }), h('strong', {}, several() ? `${bad.name}: ${f.title}` : f.title), h('span', {}, 'since ', when(bad.since)), h('a', { href: bad.id === 'main' ? '#/health' : '#/settings/radios' }, 'How to fix it')];
   }
   const duty = nextDuty();
   return [h('span', { class: 'dot' }), h('strong', {}, 'Receiver free'), duty
@@ -49,14 +53,13 @@ const hold = act(async () => {
 
 export function strip() {
   const bar = region({ class: 'strip', 'data-testid': 'authority' }, () => {
-    const { receiver, hold: held } = state.station;
-    return [running(), waiting().length, receiver.state, receiver.reason, held, nextDuty(), state.profiles.length, state.grants.length];
+    return [allRunning(), waiting().length, state.radios.map((r) => [r.name, r.state, r.reason, r.active_job_id]), state.station.hold, nextDuty(), state.profiles.length, state.grants.length];
   }, () => {
-    const job = running();
+    const [job, more] = allRunning();
     const queued = waiting().length;
     return [h('div', { class: 'owner-now' }, headline()), h('div', { class: 'strip-actions' },
       h('a', { href: '#/queue', class: queued ? 'mono' : 'mono none' }, queued ? `${queued} waiting` : 'Nothing waiting'),
-      job && stopper(job),
+      more ? h('a', { class: 'button', href: '#/queue' }, 'Stop one of them') : job && stopper(job),
       isOwner() && !state.station.hold && button('Emergency stop', hold, { tone: 'quiet-danger' }))];
   });
   const held = region({}, () => state.station.hold, () => state.station.hold && h('div', { class: 'strip-note held', 'data-testid': 'hold' },

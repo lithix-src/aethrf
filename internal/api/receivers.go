@@ -1,0 +1,192 @@
+package api
+
+import (
+	"context"
+	"net/http"
+	"slices"
+
+	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
+)
+
+// Radio is one of the station's radios and what it is doing.
+type Radio struct {
+	ID      string
+	Kind    radios.Kind
+	Name    string
+	Serial  string // The only one that is accepted. Empty for main until one has worked.
+	AddedMS int64  // Zero for main.
+	Classes []profile.Class
+	Receiver
+}
+
+func (r Radio) busy() bool               { return r.ActiveJobID != "" || r.StopRequested }
+func (r Radio) can(c profile.Class) bool { return slices.Contains(r.Classes, c) }
+
+// Classes lists what at least one radio can do.
+func (l Live) Classes() []profile.Class {
+	var out []profile.Class
+	for _, r := range l.Radios {
+		for _, c := range r.Classes {
+			if !slices.Contains(out, c) {
+				out = append(out, c)
+			}
+		}
+	}
+	return out
+}
+
+// Radio finds one that is registered now.
+func (l Live) Radio(id string) (Radio, bool) {
+	if i := slices.IndexFunc(l.Radios, func(r Radio) bool { return r.ID == id }); i >= 0 {
+		return l.Radios[i], true
+	}
+	return Radio{}, false
+}
+
+// stays is the radio that a duty without a choice always uses.
+func (l Live) stays(c profile.Class) Radio {
+	if i := slices.IndexFunc(l.Radios, func(r Radio) bool { return r.can(c) }); i >= 0 {
+		return l.Radios[i]
+	}
+	return l.Radios[0]
+}
+
+// next is the radio that would do one observation if it were requested now.
+func (l Live) next(c profile.Class) Radio {
+	if i := slices.IndexFunc(l.Radios, func(r Radio) bool { return r.can(c) && !r.busy() }); i >= 0 {
+		return l.Radios[i]
+	}
+	return l.stays(c)
+}
+
+// radio reads the optional ID of a radio that must be registered.
+func (p *params) radio(l Live) string {
+	id := p.slug("receiver_id")
+	if _, ok := l.Radio(id); id != "" && !ok {
+		p.fail("there is no radio %s", id)
+	}
+	return id
+}
+
+// stateOf shows what a radio is doing, for both operations that say so.
+func stateOf(rx Receiver) object {
+	o := object{"state": rx.State}
+	set(o, "reason", rx.Reason)
+	set(o, "detail", rx.Detail)
+	set(o, "found_serial", rx.Found)
+	set(o, "active_job_id", rx.ActiveJobID)
+	set(o, "stop_requested", rx.StopRequested)
+	if rx.SweepsTotal > 0 {
+		o["progress"] = object{"sweeps_done": rx.SweepsDone, "sweeps_total": rx.SweepsTotal}
+	}
+	if rx.SinceMS != 0 {
+		o["since"] = journal.Stamp(rx.SinceMS)
+	}
+	return o
+}
+
+// antennas returns what is connected to each radio.
+func (s *Server) antennas(ctx context.Context) (map[string]journal.Antenna, error) {
+	first, err := s.journal.Antenna(ctx)
+	if err != nil {
+		return nil, err
+	}
+	more, err := s.journal.Radios(ctx)
+	out := map[string]journal.Antenna{radios.Main: first}
+	for _, r := range more {
+		out[r.ID] = r.Antenna
+	}
+	return out, err
+}
+
+func radioJSON(r Radio, a journal.Antenna) object {
+	o := stateOf(r.Receiver)
+	o["id"], o["kind"], o["model"], o["name"] = r.ID, r.Kind, r.Kind.Model(), r.Name
+	o["classes"], o["antenna"] = append([]profile.Class{}, r.Classes...), antennaJSON(a)
+	set(o, "serial", r.Serial)
+	if r.AddedMS != 0 {
+		o["registered_at"] = journal.Stamp(r.AddedMS)
+	}
+	return o
+}
+
+func (s *Server) receivers(r *http.Request) (any, error) {
+	if p := query(r); p.err != nil {
+		return nil, p.err
+	}
+	antennas, err := s.antennas(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	items := []object{}
+	for _, one := range s.source.Live().Radios {
+		items = append(items, radioJSON(one, antennas[one.ID]))
+	}
+	return object{"receivers": items}, nil
+}
+
+func (s *Server) connectedReceivers(r *http.Request) (any, error) {
+	if p := query(r); p.err != nil {
+		return nil, p.err
+	}
+	found, err := s.source.Connected()
+	if err != nil {
+		return nil, err
+	}
+	all, items := s.source.Live().Radios, []object{}
+	for _, f := range found {
+		o := object{"model": f.Model, "usable": f.Detail == ""}
+		set(o, "kind", f.Kind)
+		set(o, "serial", f.Serial)
+		set(o, "usb_id", f.USBID)
+		set(o, "detail", f.Detail)
+		if i := slices.IndexFunc(all, func(r Radio) bool { return r.Kind == f.Kind && f.Serial != "" && r.Serial == f.Serial }); i >= 0 {
+			o["receiver_id"] = all[i].ID
+		}
+		items = append(items, o)
+	}
+	return object{"connected": items}, nil
+}
+
+func (o operations) putRadio(r *http.Request, p authority.Principal) (any, error) {
+	var b struct {
+		Kind    *radios.Kind `json:"kind"`
+		Serial  *string      `json:"serial"`
+		Name    *string      `json:"name"`
+		Antenna *antennaBody `json:"antenna"`
+	}
+	if err := decode(r, &b); err != nil {
+		return nil, err
+	}
+	f := &fields{}
+	m := journal.Radio{ID: r.PathValue("receiver_id"), Kind: given(f, "kind", b.Kind), Serial: given(f, "serial", b.Serial), Name: f.label("name", b.Name)}
+	f.check(profile.ValidSlug(m.ID), "receiver_id must be a lowercase slug")
+	f.check(slices.Contains(radios.Kinds, m.Kind), "kind must be one of %v", radios.Kinds)
+	f.check(len(m.Serial) >= 1 && len(m.Serial) <= 64, "serial must be 1 to 64 characters")
+	antenna := f.antenna(b.Antenna)
+	if f.err != nil {
+		return nil, f.err
+	}
+	if err := o.control.PutReceiver(r.Context(), p, m, antenna); err != nil {
+		return nil, err
+	}
+	antennas, err := o.antennas(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	now, ok := o.source.Live().Radio(m.ID)
+	if !ok {
+		return nil, journal.ErrNotFound // Somebody removed it in the meantime.
+	}
+	return radioJSON(now, antennas[m.ID]), nil
+}
+
+func (o operations) deleteRadio(r *http.Request, p authority.Principal) (any, error) {
+	if err := o.control.RemoveReceiver(r.Context(), p, r.PathValue("receiver_id")); err != nil {
+		return nil, err
+	}
+	return &reply{status: http.StatusNoContent}, nil
+}

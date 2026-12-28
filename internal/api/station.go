@@ -38,20 +38,10 @@ func (s *Server) station(r *http.Request) (any, error) {
 		return nil, p.err
 	}
 	l := s.source.Live()
-	rx := object{"state": l.Receiver.State}
-	set(rx, "reason", l.Receiver.Reason)
-	set(rx, "detail", l.Receiver.Detail)
-	set(rx, "hardware_serial", l.Receiver.Serial)
-	set(rx, "expected_serial", l.Receiver.Expected)
-	set(rx, "found_serial", l.Receiver.Found)
-	set(rx, "active_job_id", l.Receiver.ActiveJobID)
-	set(rx, "stop_requested", l.Receiver.StopRequested)
-	if l.Receiver.SweepsTotal > 0 {
-		rx["progress"] = object{"sweeps_done": l.Receiver.SweepsDone, "sweeps_total": l.Receiver.SweepsTotal}
-	}
-	if l.Receiver.SinceMS != 0 {
-		rx["since"] = journal.Stamp(l.Receiver.SinceMS)
-	}
+	first := l.Radios[0].Receiver
+	rx := stateOf(first)
+	set(rx, "hardware_serial", first.Serial)
+	set(rx, "expected_serial", first.Expected)
 	j := object{"state": "ok", "size_bytes": s.journal.SizeBytes()}
 	if l.JournalDetail != "" {
 		j["state"], j["detail"] = "degraded", l.JournalDetail
@@ -73,7 +63,7 @@ func (s *Server) capabilities(r *http.Request) (any, error) {
 	if p := query(r); p.err != nil {
 		return nil, p.err
 	}
-	have := s.source.Live().Classes
+	have := s.source.Live().Classes()
 	classes := []object{}
 	for _, c := range profile.Classes {
 		o := object{"class": c, "available": slices.Contains(have, c)}
@@ -117,6 +107,7 @@ func dutyJSON(d journal.Duty, now int64) object {
 		"id": d.ID, "profile_id": d.ProfileID, "cadence_seconds": float64(d.CadenceMS) / 1000,
 		"source": d.Source, "state": d.State, "freshness": "never",
 	}
+	set(o, "receiver_id", d.ReceiverID)
 	if d.State == "active" {
 		setTime(o, "next_due_at", &d.NextDueAt)
 	}

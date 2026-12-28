@@ -188,6 +188,11 @@ func readSignals(c *call) (object, error) {
 	if err := c.get("/v1/signals", q, &found); err != nil {
 		return nil, err
 	}
+	for _, o := range slices.Concat(found.Signals, found.Looked) {
+		if id, _ := o["receiver_id"].(string); unlessMain(id) == "" {
+			delete(o, "receiver_id")
+		}
+	}
 	if len(found.Signals) > 0 {
 		c.suggest("aetherrf_read_observations", object{"observation_id": found.Signals[0]["observation_id"]}, "Open the record with the strongest one.")
 		c.suggest("aetherrf_explain_frequency", object{"frequency_hz": found.Signals[0]["frequency_hz"]}, "See what is known about that frequency.")

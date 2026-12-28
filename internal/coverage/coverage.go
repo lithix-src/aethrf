@@ -29,11 +29,12 @@ type Span struct {
 	Reason        string
 	Detail        string
 	ObservationID string
+	ReceiverID    string // Empty if it is about the whole station.
 	From, To      int64
 }
 
 func (s Span) sameFact(o Span) bool {
-	return s.State == o.State && s.Reason == o.Reason && s.Detail == o.Detail && s.ObservationID == o.ObservationID
+	return s.State == o.State && s.Reason == o.Reason && s.Detail == o.Detail && s.ObservationID == o.ObservationID && s.ReceiverID == o.ReceiverID
 }
 
 // Tile covers [from, to) exactly with adjacent, non-overlapping spans. Where spans

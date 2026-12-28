@@ -16,23 +16,20 @@ func (s *Station) openSession(f *flight) {
 	if !f.live && f.profile.Audio == nil && f.profile.Reading() == nil {
 		return
 	}
-	o := live.Options{JobID: f.jobID, EndsAt: f.started.Add(f.limit), Open: f.live, Unattended: s.opts.Config.Live.Unattended, Now: s.wall}
+	o := live.Options{JobID: f.jobID, EndsAt: f.started.Add(f.limit), Open: f.live, Unattended: s.opts.Config.Live.Unattended, Changed: s.attendance, Now: s.wall}
 	if f.profile.Audio != nil {
 		o.FrequencyHz = f.profile.Audio.FrequencyHz
 	}
 	o.Reads = f.profile.Reads()
 	f.session = live.New(o)
-	s.update(func(l *liveState) { l.session = f.session })
+	s.update(func(l *liveState) { l.sessions[f.jobID] = f.session })
 }
 
 // Session implements api.Source.
 func (s *Station) Session(jobID string) *live.Session {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.live.receiver.ActiveJobID != jobID {
-		return nil
-	}
-	return s.live.session
+	return s.live.sessions[jobID]
 }
 
 // closeSession tells the watchers how f ended, as the journal has it.
@@ -50,9 +47,8 @@ func (s *Station) closeSession(ctx context.Context, f *flight) {
 }
 
 // liveEnds returns how long a live session may still go on, and what ends it then.
-func (s *Station) liveEnds() (wait time.Duration, why string, ok bool) {
-	f := s.flight
-	if f == nil || !f.live || f.finishing != "" || f.stopping != "" || f.abandoned {
+func (s *Station) liveEnds(f *flight) (wait time.Duration, why string, ok bool) {
+	if !f.live || f.finishing != "" || f.stopping != "" || f.abandoned {
 		return 0, "", false
 	}
 	wait, why = f.limit-time.Since(f.mono), "live_time_limit"
@@ -69,24 +65,25 @@ func (s *Station) liveEnds() (wait time.Duration, why string, ok bool) {
 	return wait, why, true
 }
 
-// endLive finishes a live session whose time is up.
+// endLive finishes every live session whose time is up.
 func (s *Station) endLive() {
-	if wait, why, ok := s.liveEnds(); ok && wait <= 0 {
-		s.finishFlight(why)
+	for _, f := range s.flights() {
+		if wait, why, ok := s.liveEnds(f); ok && wait <= 0 {
+			s.finishFlight(f, why)
+		}
 	}
 }
 
 // finishFlight asks the receiver for what it has measured so far. That is kept, unlike
 // after stopFlight.
-func (s *Station) finishFlight(reason string) {
-	f := s.flight
-	if f == nil || !f.live || f.abandoned || f.finishing != "" || f.stopping != "" {
+func (s *Station) finishFlight(f *flight, reason string) {
+	if !f.live || f.abandoned || f.finishing != "" || f.stopping != "" {
 		return
 	}
 	f.finishing = reason
 	close(f.finish)
-	f.overdue.Reset(receiverGrace)
-	s.update(func(l *liveState) { l.receiver.StopRequested = true })
+	f.overdue = time.Now().Add(receiverGrace)
+	s.show(f.radio.id, func(r *api.Receiver) { r.StopRequested = true })
 }
 
 // ownLive returns a live job that the caller may steer.
@@ -111,9 +108,10 @@ func (s *Station) Finish(ctx context.Context, p authority.Principal, id string) 
 		if j, err = s.ownLive(disk, p, id); err != nil {
 			return err
 		}
+		f := s.flightOf(id)
 		switch {
-		case j.State == "running" && s.flight != nil && s.flight.jobID == id:
-			s.finishFlight("live_finished")
+		case j.State == "running" && f != nil:
+			s.finishFlight(f, "live_finished")
 			return nil
 		case j.State == "stopping":
 			return nil
@@ -138,8 +136,8 @@ func (s *Station) SetRecording(ctx context.Context, p authority.Principal, id st
 		if err != nil {
 			return err
 		}
-		f := s.flight
-		if j.State != "running" || f == nil || f.jobID != id || f.finishing != "" {
+		f := s.flightOf(id)
+		if j.State != "running" || f == nil || f.finishing != "" {
 			return authority.WrongState("the session is not running")
 		}
 		if !f.session.Record(on) {

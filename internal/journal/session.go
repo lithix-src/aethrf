@@ -86,7 +86,7 @@ func (w writer) settle(session, at int64, reason string) error {
 			return err
 		}
 	}
-	if err := w.closeFault(at); err != nil {
+	if err := w.closeFaults(at); err != nil {
 		return err
 	}
 	return w.exec(`UPDATE station_sessions SET ended_at = ?, end_reason = ? WHERE id = ?`, at, reason, session)
@@ -139,13 +139,13 @@ func (j *Journal) Regressed(ctx context.Context, before, now time.Time, step tim
 			return err
 		}
 		// A fault that is still open goes on in the new session.
-		if err := w.exec(`CREATE TEMP TABLE IF NOT EXISTS open_fault AS SELECT state, reason, detail, duty_id FROM coverage_intervals WHERE ended_at IS NULL`); err != nil {
+		if err := w.exec(`CREATE TEMP TABLE IF NOT EXISTS open_fault AS SELECT state, reason, detail, duty_id, receiver_id FROM coverage_intervals WHERE ended_at IS NULL`); err != nil {
 			return err
 		}
-		if err := w.closeFault(before.UnixMilli()); err != nil {
+		if err := w.closeFaults(before.UnixMilli()); err != nil {
 			return err
 		}
-		if err := w.exec(`INSERT INTO coverage_intervals (state, reason, detail, duty_id, started_at) SELECT state, reason, detail, duty_id, ? FROM open_fault`, w.now); err != nil {
+		if err := w.exec(`INSERT INTO coverage_intervals (state, reason, detail, duty_id, receiver_id, started_at) SELECT state, reason, detail, duty_id, receiver_id, ? FROM open_fault`, w.now); err != nil {
 			return err
 		}
 		if err := w.exec(`DROP TABLE open_fault`); err != nil {

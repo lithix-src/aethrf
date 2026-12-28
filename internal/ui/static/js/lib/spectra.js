@@ -18,8 +18,8 @@ const timed = (raw) => ({
 });
 
 // spectraOf returns up to `most` spectra of a recipe, oldest first.
-export async function spectraOf(profileID, { from, to, most = 200 }) {
-  const query = { profile_id: profileID, from: from && new Date(from).toISOString(), to: to && new Date(to).toISOString(), limit: 200 };
+export async function spectraOf(profileID, { from, to, radio, most = 200 }) {
+  const query = { profile_id: profileID, receiver_id: radio, from: from && new Date(from).toISOString(), to: to && new Date(to).toISOString(), limit: 200 };
   const { items, more } = await pages('/v1/spectra', query, 'spectra', most);
   // A live session is a mean over any length of time, so it would distort what is typical.
   return Object.assign(items.filter((raw) => raw.capture === 'scan').map(timed).reverse(), { more });

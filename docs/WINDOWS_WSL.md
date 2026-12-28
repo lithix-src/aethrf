@@ -61,6 +61,19 @@ While WSL has the HackRF, Windows programs cannot use it. `usbipd detach --hardw
 
 To use the station from your phone: [Tailscale, or port 8443 and a firewall rule](PHONE.md).
 
+### More than one HackRF
+
+`--hardware-id` stands for only one of several equal boards. Give each its port instead: `usbipd list` shows it as `BUSID`, such
+as `1-6`. Share each port once, as administrator, and keep one window open for each:
+
+```powershell
+usbipd bind --busid 1-6
+usbipd attach --wsl --busid 1-6 --auto-attach
+```
+
+From WSL that is `task usb:share -- 1-6` and `task usb:attach -- 1-6`. Then [add the radio](RECEIVERS.md#add-a-radio) to the station.
+**Nobody has tried two HackRFs in WSL yet.**
+
 ### How this works, and what is tested
 
 All WSL distributions share one Linux kernel. So a HackRF that is attached to one of them

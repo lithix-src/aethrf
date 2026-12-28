@@ -27,6 +27,7 @@ type job struct {
 	EndedAt       string `json:"ended_at"`
 	ObservationID string `json:"observation_id"`
 	ParentJobID   string `json:"parent_job_id"`
+	Radio         string `json:"receiver_id"`
 	Live          bool   `json:"live"`
 	ClientID      string `json:"client_id"`
 	GrantID       string `json:"grant_id"`
@@ -61,6 +62,7 @@ func (c *call) showJob(j job) object {
 	set(o, "ended_at", j.EndedAt)
 	set(o, "observation_id", j.ObservationID)
 	set(o, "parent_job_id", j.ParentJobID)
+	set(o, "receiver_id", j.Radio)
 	set(o, "live", j.Live)
 	set(o, "agent_id", j.AgentID)
 	set(o, "run_id", j.RunID)
@@ -139,6 +141,7 @@ func submit(c *call) (object, error) {
 		ProfileID string  `json:"profile_id"`
 		Key       string  `json:"idempotency_key"`
 		Within    *int    `json:"start_within_seconds"`
+		Radio     string  `json:"receiver_id"`
 		Parent    string  `json:"parent_job_id"`
 		Tune      *object `json:"tune"`
 		Range     *object `json:"range"`
@@ -153,6 +156,7 @@ func submit(c *call) (object, error) {
 		within = *a.Within
 	}
 	body := object{"profile_id": a.ProfileID, "start_within_seconds": within}
+	set(body, "receiver_id", a.Radio)
 	set(body, "parent_job_id", a.Parent)
 	set(body, "bin_width_hz", a.BinWidth)
 	set(body, "tune", a.Tune)
@@ -187,6 +191,7 @@ func cancel(c *call) (object, error) {
 func estimate(c *call) (object, error) {
 	a, err := args[struct {
 		ProfileID string `json:"profile_id"`
+		Radio     string `json:"receiver_id"`
 		BinWidth  int    `json:"bin_width_hz"`
 		Range     *struct {
 			From int64 `json:"from_hz"`
@@ -200,6 +205,9 @@ func estimate(c *call) (object, error) {
 	if a.BinWidth != 0 {
 		q.Set("bin_width_hz", strconv.Itoa(a.BinWidth))
 	}
+	if a.Radio != "" {
+		q.Set("receiver_id", a.Radio)
+	}
 	if a.Range != nil {
 		q.Set("from_hz", strconv.FormatInt(a.Range.From, 10))
 		q.Set("to_hz", strconv.FormatInt(a.Range.To, 10))
@@ -211,6 +219,7 @@ func estimate(c *call) (object, error) {
 		Spectrum   int64  `json:"spectrum_bytes"`
 		Audio      int64  `json:"audio_bytes"`
 		Busy       bool   `json:"receiver_busy"`
+		Radio      string `json:"receiver_id"`
 		Next       *struct {
 			DutyID    string `json:"duty_id"`
 			DelayedMS int64  `json:"delayed_by_ms"`
@@ -222,6 +231,13 @@ func estimate(c *call) (object, error) {
 	out := object{"profile_id": a.ProfileID, "duration_seconds": seconds(e.DurationMS), "duration_basis": e.Basis, "receiver_busy": e.Busy}
 	set(out, "max_duration_seconds", seconds(e.MaxMS))
 	set(out, "stored_bytes", e.Spectrum+e.Audio)
+	all, err := c.radios()
+	if err != nil {
+		return nil, err
+	}
+	if len(all) > 1 {
+		out["receiver_id"] = e.Radio
+	}
 	if e.Next != nil && e.Next.DelayedMS > 0 {
 		out["delays_duty"], out["delay_seconds"] = e.Next.DutyID, seconds(e.Next.DelayedMS)
 	}
@@ -229,6 +245,7 @@ func estimate(c *call) (object, error) {
 		scan := newScan(a.ProfileID)
 		set(scan, "bin_width_hz", a.BinWidth)
 		set(scan, "range", a.Range)
+		set(scan, "receiver_id", a.Radio)
 		c.suggest("aetherrf_submit_scan", scan, "Take the observation, if it is worth the cost.")
 	}
 	return out, nil

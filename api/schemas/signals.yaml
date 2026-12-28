@@ -12,14 +12,14 @@ StrongestSignals:
     looked:
       type: array
       description: >-
-        The newest look at each range, newest first. Empty means that nobody looked in this window. Scans whose spectrum
+        The newest look of each radio at each range, newest first. Empty means that nobody looked in this window. Scans whose spectrum
         expired are left out
       items: { $ref: "#/Look" }
 
 StrongestSignal:
   type: object
   additionalProperties: false
-  required: [frequency_hz, level_db, above_noise_db, type, title, basis, playable, measured_at, observation_id, profile_id]
+  required: [frequency_hz, level_db, above_noise_db, type, title, basis, playable, measured_at, observation_id, receiver_id, profile_id]
   properties:
     frequency_hz: { type: integer }
     level_db: { type: number, description: Relative dB. Compare it only with scans of the same recipe and gains }
@@ -30,12 +30,13 @@ StrongestSignal:
     playable: { type: boolean }
     measured_at: { type: string, format: date-time, description: When its record ended }
     observation_id: { type: string }
+    receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: The radio that received it. A signal that several received is there once, from the one where it stood out most }
     profile_id: { type: string }
 
 Look:
   type: object
   additionalProperties: false
-  required: [from_hz, to_hz, band, at, signals, observation_id, profile_id]
+  required: [from_hz, to_hz, band, at, signals, observation_id, receiver_id, profile_id]
   properties:
     from_hz: { type: integer }
     to_hz: { type: integer }
@@ -43,4 +44,5 @@ Look:
     at: { type: string, format: date-time, description: When it ended }
     signals: { type: integer, minimum: 0, description: "That stood out in it. 0 says nothing about other ranges, and never that nothing was there" }
     observation_id: { type: string }
+    receiver_id: { $ref: "./receivers.yaml#/ReceiverID" }
     profile_id: { type: string }
