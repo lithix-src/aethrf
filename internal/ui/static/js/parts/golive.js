@@ -4,6 +4,7 @@ import { channel } from '../lib/bands.js';
 import { replace } from '../lib/api.js';
 import { megahertz } from '../lib/format.js';
 import { fault, why } from '../lib/faults.js';
+import { onRadio } from '../lib/radios.js';
 import { start } from '../lib/live.js';
 import { speaker } from '../lib/sound.js';
 import { can, canListen, listener, mayGoLive, mayUse, refresh, state, working } from '../lib/store.js';
@@ -32,7 +33,7 @@ const show = () => { location.hash = '#/live'; };
 
 // With stay, the screen that has the button shows the session itself.
 export function goLive(recipe, text = 'Go live', tone = 'primary', { stay = false } = {}) {
-  return button(text, () => { start({ profile_id: recipe.id }); if (!stay) show(); }, { tone, mark: 'live', disabled: Boolean(blockedLive(recipe)), title: blockedLive(recipe) || undefined });
+  return button(text, () => { start({ profile_id: recipe.id, ...onRadio() }); if (!stay) show(); }, { tone, mark: 'live', disabled: Boolean(blockedLive(recipe)), title: blockedLive(recipe) || undefined });
 }
 
 // Without a recipe for listening, the first click adds one, if this login may.
@@ -46,7 +47,7 @@ export async function listenTo(hz) {
   if (mayAdd()) await saveListener(at);
   const recipe = listener();
   if (!recipe) return;
-  start({ profile_id: recipe.id, tune: { frequency_hz: at } });
+  start({ profile_id: recipe.id, ...onRadio(), tune: { frequency_hz: at } });
   show();
 }
 

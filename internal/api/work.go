@@ -35,6 +35,7 @@ func (o operations) submit(r *http.Request, p authority.Principal) (any, error) 
 			FromHz *int64 `json:"from_hz"`
 			ToHz   *int64 `json:"to_hz"`
 		} `json:"range"`
+		Receiver *string `json:"receiver_id"`
 	}
 	if err := decode(r, &b); err != nil {
 		return nil, err
@@ -46,6 +47,9 @@ func (o operations) submit(r *http.Request, p authority.Principal) (any, error) 
 	}
 	if b.Parent != nil {
 		req.ParentJobID = f.label("parent_job_id", b.Parent)
+	}
+	if b.Receiver != nil {
+		req.ReceiverID = f.slug("receiver_id", b.Receiver)
 	}
 	if b.Gains != nil || b.BinWidthHz != nil || b.Live || b.Tune != nil || b.Range != nil {
 		req.Overrides = &profile.Overrides{Gains: f.gains(b.Gains), Live: b.Live}

@@ -30,7 +30,7 @@ is revoked, and work for any client.
 | Scope | Allows |
 | --- | --- |
 | `audit` | Read everything: with `observe`, every caller's jobs and events with who did what. Also clients, grants, retention, connections and configuration. Never a secret |
-| `manage` | Change standing duties, recipes, hardware defaults, the expected HackRF, the antenna and the page's settings. Review highlights, choose and test models |
+| `manage` | Change standing duties, recipes, hardware defaults, the expected HackRF, more radios, the antennas and the page's settings. Review highlights, choose and test models |
 
 - Neither can be put in a grant, so a managing client cannot pass them to its agents.
 - `audit` shows other callers' jobs and grants. It does not allow cancelling or revoking them.
@@ -83,7 +83,7 @@ owner names these scopes separately.
 | Operation | Tier | Owner | Broker | Agent | Standalone |
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
-| Station, capabilities, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
+| Station, its radios, capabilities, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
 | Coverage, observations, spectra and their outlines, the strongest signals, frequencies and their levels, processing, the scan library, kinds of signals, snapshots, visuals, sound, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |
@@ -95,8 +95,8 @@ owner names these scopes separately.
 | Cancel job | operate | any | own grants | own, `cancel` | own, `cancel` |
 | Mint or revoke grant | operate | yes | own grants | no | no |
 | Read a grant | operate | any | own, or any with `audit` | no | no |
-| Read retention, configuration, hardware defaults, clients and grants | admin | yes | `audit` | no | `audit` |
-| Change duties, recipes, hardware defaults, the expected HackRF, the antenna, page settings, reviews | admin | yes | `manage` | no | `manage` |
+| Read retention, configuration, hardware defaults, clients, grants and the radios that are plugged in | admin | yes | `audit` | no | `audit` |
+| Change duties, recipes, hardware defaults, the expected HackRF, [more radios](../RECEIVERS.md), the antennas, page settings, reviews | admin | yes | `manage` | no | `manage` |
 | Change retention | admin | yes | no | no | no |
 | Search for, register, list or remove a [remote of the owner](../SENSORS.md#register-a-remote-of-your-own), and see its code | admin | yes | no | no | no |
 | See [connections](../MODELS.md) to models | admin | yes | `audit` | no | `audit` |

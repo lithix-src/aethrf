@@ -15,8 +15,8 @@ import (
 const maxCoverageWindow = 7 * 24 * time.Hour
 
 func (s *Server) coverage(r *http.Request) (any, error) {
-	p := query(r, "from", "to", "duty_id")
-	from, to, duty := p.time("from", true), p.time("to", true), p.slug("duty_id")
+	p := query(r, "from", "to", "duty_id", "receiver_id")
+	from, to, duty, radio := p.time("from", true), p.time("to", true), p.slug("duty_id"), p.slug("receiver_id")
 	if p.err != nil {
 		return nil, p.err
 	}
@@ -27,7 +27,7 @@ func (s *Server) coverage(r *http.Request) (any, error) {
 	if to.Sub(*from) > maxCoverageWindow {
 		return nil, &problem{Status: http.StatusBadRequest, Code: "window_too_large", Detail: "the window may span at most 7 days"}
 	}
-	spans, err := s.journal.Coverage(r.Context(), a, b, s.source.Live().NowMS, duty)
+	spans, err := s.journal.Coverage(r.Context(), a, b, s.source.Live().NowMS, duty, radio)
 	if err != nil {
 		return nil, err
 	}
@@ -37,6 +37,7 @@ func (s *Server) coverage(r *http.Request) (any, error) {
 		set(o, "reason", sp.Reason)
 		set(o, "detail", sp.Detail)
 		set(o, "observation_id", sp.ObservationID)
+		set(o, "receiver_id", sp.ReceiverID)
 		segments = append(segments, o)
 		totals[sp.State] += sp.To - sp.From
 	}
@@ -48,7 +49,7 @@ func (s *Server) coverage(r *http.Request) (any, error) {
 func observationJSON(o journal.Observation) object {
 	recipe := recipeOf(o)
 	out := object{
-		"id": o.ID, "job_id": o.JobID, "station_id": o.StationID, "hardware_serial": o.HardwareSerial, "mode": o.Mode,
+		"id": o.ID, "job_id": o.JobID, "station_id": o.StationID, "hardware_serial": o.HardwareSerial, "receiver_id": o.ReceiverID, "receiver_kind": o.ReceiverKind, "mode": o.Mode,
 		"profile": o.Profile, "applied_gains": o.Gains, "config_source": o.ConfigSource,
 		"started_at": journal.Stamp(o.StartedAt), "ended_at": journal.Stamp(o.EndedAt), "recorded_at": journal.Stamp(o.RecordedAt),
 		"spectrum_state": o.SpectrumState, "capture": o.Capture,
@@ -75,9 +76,9 @@ func observationJSON(o journal.Observation) object {
 }
 
 func (s *Server) observations(r *http.Request) (any, error) {
-	p := query(r, "from", "to", "duty_id", "profile_id", "signal_type", "signal_from_hz", "signal_to_hz", "holds", "limit", "page_token")
+	p := query(r, "from", "to", "duty_id", "profile_id", "signal_type", "signal_from_hz", "signal_to_hz", "holds", "receiver_id", "limit", "page_token")
 	f := journal.ObservationFilter{
-		From: p.time("from", false), To: p.time("to", false), DutyID: p.slug("duty_id"), ProfileID: p.slug("profile_id"),
+		From: p.time("from", false), To: p.time("to", false), DutyID: p.slug("duty_id"), ProfileID: p.slug("profile_id"), ReceiverID: p.slug("receiver_id"),
 		SignalType: bands.Type(p.values.Get("signal_type")),
 	}
 	if p.values.Has("signal_type") && !f.SignalType.Valid() {
@@ -174,6 +175,7 @@ func jobJSON(j journal.Job) object {
 	set(o, "detail", j.Detail)
 	set(o, "observation_id", j.ObservationID)
 	set(o, "parent_job_id", j.ParentJobID)
+	set(o, "receiver_id", j.ReceiverID)
 	set(o, "live", j.Overrides.Live)
 	if j.Overrides.Tune != nil {
 		o["tune"] = j.Overrides.Tune
