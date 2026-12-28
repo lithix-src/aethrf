@@ -44,7 +44,16 @@ test.describe('television', () => {
     await expect(offer).toContainText('Watch a channel');
     expect(await above(offer, page.getByTestId('live-view'))).toBe(true);
     await offer.getByRole('button', { name: /^Watch channel \d+$/ }).first().click();
-    await expect(page.getByTestId('watching').getByTestId('screen')).toBeVisible();
+    await expect(page.getByTestId('watching').getByTestId('live-video')).toBeVisible();
+  });
+
+  test('Find looks for a channel and shows it with one click', async ({ page, station }) => {
+    await station.idle();
+    await open(page, station, 'find');
+    await page.goto(`${station.url}/#/find/television-uhf`);
+    await page.getByRole('button', { name: 'Find a channel and watch it' }).click();
+    await expect(page.getByTestId('watching')).toContainText('Channel 25', { timeout: 20_000 });
+    await expect(page.getByTestId('watching').getByTestId('live-video')).toBeVisible();
   });
 });
 

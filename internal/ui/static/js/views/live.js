@@ -10,6 +10,7 @@ import { allRunning, canListen, profile, state, title } from '../lib/store.js';
 import { about, place } from '../parts/band.js';
 import { card, link, note, page } from '../parts/fields.js';
 import { blockedLive, goLive, listenButton, listenNote, listenTo, soundNote, trouble } from '../parts/golive.js';
+import { instead } from '../parts/instead.js';
 import { onAir, over } from '../parts/onair.js';
 import { pictureChooser } from '../parts/pictures.js';
 import { radioField } from '../parts/radios.js';
@@ -35,6 +36,7 @@ export async function render({ again, query }) {
       if (!frame) { mine.forEach((r) => r.update()); return; }
       level.textContent = air.picked() ? db(air.picked().db) : '';
       range.update();
+      offer.update();
     },
   });
 
@@ -64,24 +66,26 @@ export async function render({ again, query }) {
 
   const range = region({ class: 'card' }, () => [live.frame?.startHz, live.frame?.levels.length], () => live.frame && [h('h2', {}, 'What lives here'), about(live.frame.startHz, stopHz(live.frame))]);
 
+  const offer = instead();
   const recipes = state.profiles.filter((p) => p.spectrum_sweep);
   const choose = () => h('div', { class: 'stack' }, blockedLive() && note('Cannot go live now', blockedLive(), 'warn', 'lock'), !blockedLive() && trouble() && note('The receiver had a problem', trouble(), 'warn', 'warn'),
-    card({}, h('header', {}, h('div', {}, h('h2', {}, 'Watch a band'), h('p', { class: 'soft' }, 'Runs until you press Stop. Nothing else can use the receiver meanwhile.')), link('#/find', 'Find more kinds', '', 'search')),
-      radioField(), h('ul', { class: 'list' }, recipes.map((p) => h('li', {}, h('div', {}, h('strong', {}, p.title || p.id), h('span', { class: 'soft small' }, describe(p))), h('span', { class: 'mono dim small' }, extent(p)), goLive(p))))),
     card({}, h('h2', {}, 'Listen to a broadcast'), h('p', { class: 'soft' }, 'FM radio and NOAA weather radio. Nothing else can be turned into sound: calls between people are private, and the rest has no sound or needs a decoder that the station lacks.'), soundNote(0, again) || tuner()),
     card({}, h('h2', {}, 'Watch television'), h('p', { class: 'soft' }, 'One channel, with picture and sound. It keeps the computer busy, and nothing else can use the receiver.'), screenTuner(channels)),
-    card({}, h('h2', {}, 'Pictures from space'), pictureChooser()));
+    card({}, h('h2', {}, 'Pictures from space'), pictureChooser()),
+    card({}, h('header', {}, h('div', {}, h('h2', {}, 'See the signals of a band'), h('p', { class: 'soft' }, 'How strong each signal is, and not what is in it. Runs until you press Stop. Nothing else can use the receiver meanwhile.')), link('#/find', 'Find more kinds', '', 'search')),
+      radioField(), h('ul', { class: 'list' }, recipes.map((p) => h('li', {}, h('div', {}, h('strong', {}, p.title || p.id), h('span', { class: 'soft small' }, describe(p))), h('span', { class: 'mono dim small' }, extent(p)), goLive(p))))));
 
-  const body = region({}, () => [going(), live.job?.id, live.phase === 'over' && live.end, blockedLive(), trouble(), state.profiles.length], () => {
+  const body = region({}, () => [going(), watching() || picturing(), live.job?.id, live.phase === 'over' && live.end, blockedLive(), trouble(), state.profiles.length], () => {
     if (!going()) return h('div', { class: 'stack' }, over(), choose());
-    return h('div', { class: 'split' }, h('div', { class: 'stack' }, air.held, air.screen, air.shots, air.sound, air.said, air.picture, range),
-      h('div', { class: 'stack' }, selected, card({}, h('h2', {}, hearing() ? 'Change the station' : 'Listen instead'), soundNote(0, again) || tuner()),
-        watching() && card({}, h('h2', {}, 'Change the channel'), screenTuner(channels)),
+    const seen = watching() || picturing(); // Then the picture is what matters, and the signal only explains it.
+    return h('div', { class: 'split' }, h('div', { class: 'stack' }, air.held, air.screen, air.shots, air.sound, air.said, offer,
+      seen ? h('details', { 'data-testid': 'its-spectrum' }, h('summary', {}, 'The signal itself: its spectrum and strength'), h('div', { class: 'stack' }, air.picture, selected, range)) : [air.picture, range]),
+      h('div', { class: 'stack' }, watching() && card({}, h('h2', {}, 'Change the channel'), screenTuner(channels)), !seen && selected, card({}, h('h2', {}, hearing() ? 'Change the station' : 'Listen instead'), soundNote(0, again) || tuner()),
         (hearing() || watching() || picturing()) && card({}, h('h2', {}, 'Back to a whole band'), h('div', { class: 'actions' }, recipes.slice(0, 4).map((p) => goLive(p, p.title || p.id, ''))))));
   });
   const head = region({}, () => [going(), live.job?.profile_id, live.job?.tune], () => page('Live / the receiver works until you stop it', !going() || !live.job ? 'Live view' : picturing() ? 'Looking for pictures from space' : watching() ? 'Watching live' : hearing() ? 'Listening live' : `Live: ${title(live.job.profile_id)}`));
 
-  const mine = [head, selected, range, body];
+  const mine = [head, selected, range, offer, body];
   return {
     el: h('div', {}, head, air.bar, air.problem, body),
     update() { air.update(); mine.forEach((r) => r.update()); },

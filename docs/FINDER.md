@@ -22,9 +22,10 @@ programs. Back to the [README](../README.md). The full list is in
 | Read aircraft | Lists which aircraft are near, and what they say: [Read messages](DECODERS.md) | Aircraft positions on 1090 MHz |
 | Read ships | Lists which ships are near, and what they say: [Read ship messages](SHIPS.md) | Ship positions (AIS) |
 | Read sensors and remotes | Lists what is near, what the sensors measure, and which remotes were pressed: [Read sensors and remotes](SENSORS.md) | Sensors, car keys, garage doors, meters |
-| Go live | Shows the band until you stop | Signals that come and go: aircraft, sensors, ships |
+| Go live, or See the signal live | Shows how strong everything in the band is, until you stop | Signals that come and go: aircraft, sensors, ships |
 | Scan once | One measurement of a few seconds, which is kept | Signals that are always there |
-| Watch it regularly | Makes a standing duty | Learning what is usual, so that [changes](UI.md#what-changed-and-what-it-means) are found |
+| Find a channel and watch it | Scans a television band once, and shows the strongest channel | Seeing [television](TELEVISION.md) with one click |
+| Scan it regularly | Makes a standing duty | Learning what is usual, so that [changes](UI.md#what-changed-and-what-it-means) are found |
 | Past records | Shows what was stored in this range | Looking back. Uses no receiver |
 
 All but the last use the receiver. Searching and reading never do.

@@ -56,13 +56,15 @@ OUTPUTS: SHOW WHAT THE STATION HAS, AND KEEP UP BY YOURSELF
 Each output: name (never changes its meaning), title, form (text | picture | sound | list, later more), shows, how (how to
 show it and what must be said with it), when (live, stored), signals, holds, needs (scopes), available and reason,
 data[] (method, path, media_type, field, tool) and page. Today: record, highlights, changes, snapshot, frequency, answer,
-map, spectrum, waterfall, level, activity, messages, sound, signals, coverage, events.
+map, spectrum, waterfall, level, activity, messages, sound, signals, coverage, events, station_text, video, pictures.
 - Read it at the start and store the revision. GET /v1/station has outputs_revision (over MCP: aetherrf_get_status).
   Compare it whenever you read the status anyway, and after each station.started event. If it differs, read
   GET /v1/outputs?after=<your revision>: changes[] says what was added, changed or removed, and detail what to do.
 - Build a renderer for each output of today, chosen by name. For a name you do not know: if a media_type is a file such as
   audio/*, video/* or image/*, play or show it. Otherwise show title and shows with a link to the owner's address of the
   station plus page: the station draws it, for a person with a login of their own there.
+- Show what a signal carries first (video, picture, sound, text), and its spectrum second. While television has no picture,
+  television.no_picture says why: no_station, not_readable, not_yet, all_encrypted or not_shown. Say it where the picture would be.
 - available false: it cannot make new ones now, and reason says why. Stored ones can still be read. This can change
   at any time without a new revision, so read it again before you offer something.
 - Offer in Mycelis only what is in this list, and no fixed menu. Tell your user once when something is added.

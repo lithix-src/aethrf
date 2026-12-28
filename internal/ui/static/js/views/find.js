@@ -5,6 +5,7 @@ import { guideTo, readers, reading, reads, soundOf, tvChannel } from '../lib/ban
 import { extent, hertz, span as time } from '../lib/format.js';
 import { get } from '../lib/api.js';
 import { speaker } from '../lib/sound.js';
+import { tube } from '../lib/tube.js';
 import { activeDuties, can, isOwner, state } from '../lib/store.js';
 import { anywhereCard } from '../parts/anywhere.js';
 import { alarm, badge, card, facts, link, note, page, select } from '../parts/fields.js';
@@ -12,7 +13,7 @@ import { antennaCard, blockedScan, checkCard, eases, ranks, receptionFacts, row,
 import { blockedListening, blockedLive, goLive, listenButton, listenNote, listenTo, trouble } from '../parts/golive.js';
 import { kinds } from '../parts/messages.js';
 import { lookButton, passes } from '../parts/pictures.js';
-import { blockedWatching, watchButton, watchNote } from '../parts/screen.js';
+import { blockedWatching, watchButton, watchNote, watchTelevision } from '../parts/screen.js';
 import { schedule } from './recipes.js';
 
 const chosen = { q: '', group: '' }; // Kept while someone looks at one kind and comes back.
@@ -93,17 +94,27 @@ function one(entry, found, again) {
     if (silent) live.update();
     else await listenTo(strongestOf(e));
   }, { tone: 'primary', mark: 'sound', before: () => { silent = false; speaker.on(); } });
+  const tv = e.signal_type === 'tv_broadcast';
+  const strongestTv = () => (e.reception.strongest_hz && tvChannel(e.reception.strongest_hz) ? e.reception.strongest_hz : 0);
+  const seekTv = tv && scanning(recipe, 'Find a channel and watch it', async () => {
+    await look();
+    if (!here) return;
+    silent = e.reception.state !== 'active' || !strongestTv();
+    if (silent) live.update();
+    else await watchTelevision(strongestTv());
+  }, { tone: 'primary', mark: 'screen', before: () => { silent = false; tube.expect(); } });
   const space = decoder?.iss_sstv;
   const read = decoder && scanning(decoder, `${space ? 'Look' : `Read ${readers(decoder)}`} for ${time(reading(decoder).seconds * 1000)}`, look, { tone: space ? '' : 'primary' });
   const readLive = decoder && region({ class: 'stack' }, () => blockedLive(decoder), () => [h('div', {}, space ? lookButton(space.frequency_hz) : goLive(decoder, `Read ${readers(decoder)} live`, '')), !space && blockedLive(decoder) && h('p', { class: 'soft small' }, blockedLive(decoder))]);
   const reception = region({ class: 'stack', 'data-testid': 'reception' }, () => e.reception, () => receptionFacts(e));
   const live = region({ class: 'stack' }, () => [strongestOf(e), e.reception.strongest_hz, silent, blockedLive(recipe), blockedListening(), blockedWatching(), trouble(), state.profiles.length], () => [
     strongestOf(e) > 0 && [h('div', { class: 'actions' }, listenButton(strongestOf(e))), listenNote()],
-    e.signal_type === 'tv_broadcast' && e.reception.strongest_hz && tvChannel(e.reception.strongest_hz) && [h('div', { class: 'actions' }, watchButton(e.reception.strongest_hz)), watchNote()],
+    tv && [strongestTv() ? h('div', { class: 'actions' }, watchButton(strongestTv())) : !blockedWatching() && seekTv, watchNote(),
+      silent && h('p', { role: 'status', 'data-testid': 'nothing-to-play' }, 'No channel stood out, so there is nothing to watch. A better place for the antenna may help.')],
     e.view === 'player' && !strongestOf(e) && [!blockedListening() && seek, listenNote(),
       silent && h('p', { role: 'status', 'data-testid': 'nothing-to-play' }, 'No station stood out, so there is nothing to play. A better place for the antenna may help.')],
     e.view !== 'player' && (blockedLive(recipe) || trouble()) && h('p', { class: 'soft small' }, blockedLive(recipe) || trouble()),
-    h('div', {}, goLive(recipe, 'Go live', e.view === 'player' || decoder ? '' : 'primary'))]);
+    h('div', {}, goLive(recipe, tv || space ? 'See the signal live' : 'Go live', e.view === 'player' || decoder || tv ? '' : 'primary'))]);
   const technical = e.signal_type && guideTo(e.signal_type).technical;
   const { gains } = recipe.spectrum_sweep;
   const regular = (p) => schedule(p, activeDuties().filter((d) => d.profile_id === p.id), again);
@@ -123,7 +134,7 @@ function one(entry, found, again) {
           h('div', {}, link(`#/settings/remotes?hz=${decoder.ism_sensors.frequency_hz}`, 'Register my remote', '', 'plus'))),
         card({}, h('h2', {}, decoder ? 'Look at the signal' : 'Look for it now'), h('p', { class: 'soft' }, 'These buttons use the receiver. Go live runs until you stop it, and is best for signals that come and go. One scan takes a few seconds.'),
           h('div', { class: 'actions starts' }, live, scan)),
-        can('manage') && !blockedScan(recipe) && card({}, h('h2', {}, 'Watch it regularly'), h('p', { class: 'soft' }, 'The station then scans it by itself, and tells you what changes.'), regular(recipe)),
+        can('manage') && !blockedScan(recipe) && card({}, h('h2', {}, 'Scan it regularly'), h('p', { class: 'soft' }, 'The station then scans it by itself, and tells you what changes.'), regular(recipe)),
         can('manage') && decoder && !space && !blockedScan(decoder) && card({}, h('h2', {}, 'Read the messages regularly'), h('p', { class: 'soft' }, `The station then notes by itself which ${readers(decoder)} are near.`), regular(decoder))),
       h('div', { class: 'stack' }, card({}, h('h2', {}, 'Received here'), reception),
         card({ 'data-testid': 'with-antenna' }, h('h2', {}, 'With your antenna'), facts([[found.antenna.name, fits[e.antenna], e.antenna === 'fits' ? 'good' : 'warn'], ['How easy', eases[e.ease]]]), h('p', { class: 'soft' }, e.antenna_advice)),
