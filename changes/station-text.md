@@ -28,7 +28,9 @@
 
 ## Handoff
 
-HANDOFF_TEXT
+[Plan](../docs/plans/WP15.md). On Linux x86-64, 2026-12-28, with no radio connected: lint has no findings, all Go tests pass
+with the race detector, all samples in the documents work, the example configuration is valid, and all 125 browser tests
+pass. The scenarios ran in two halves, because all at once took longer than the limit of the machine.
 
 - Scenario AK has its tests in `tests/scenario/ak_station_text_test.go` and `tests/ui/specs/stationtext.spec.js`. The player has its own in
   `tests/ui/specs/player.spec.js`.
