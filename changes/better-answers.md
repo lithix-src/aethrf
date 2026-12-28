@@ -20,6 +20,7 @@
   nothing, and every recipe looked unusable to it. It now sees what you may use, and gets the names of the usual scans. A
   model that starts none when you ask for one is reminded once. See [Let it scan](../docs/DISCUSS.md#let-it-scan).
 - **“XML syntax error” from Ollama.** It means that the model wrote a broken tool call. The station asks once more.
+- After a scan that the station refused, the model could start no other one for the same question. Now it can.
 - `**` and other marks for bold text and headings no longer appear in answers.
 
 ## Handoff
