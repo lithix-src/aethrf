@@ -45,7 +45,7 @@ graphics card. The seconds and tokens are the most in any round.
 | --- | --- |
 | `strongest` | Names the strongest signal of a record and its level |
 | `follow-up` | Names the weakest one, when asked next in the same discussion |
-| `aircraft` | Names the highest aircraft and its height. The model has to look for an older record |
+| `aircraft` | Names the highest aircraft and its height. The record is not among the two newest |
 | `frequency` | Says what 121.5 MHz is for, after looking it up |
 | `two records` | Names the strongest signal of two records, which it has to find |
 | `explain` | Is not scored. It shows whether a long answer comes to its end |

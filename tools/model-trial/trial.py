@@ -139,19 +139,15 @@ def questions(st, fm, planes):
     def used(sources, *tools):
         return any(s["tool"] in tools for s in sources)
 
-    def aircraft(text, sources):
-        if len(sources) < 3:
-            return "did not look the aircraft up"
+    def aircraft(text, _):
         return None if highest["callsign"] in text and says(text, str(highest["altitude_ft"])) else "wrong aircraft or height"
 
     def purpose(text, sources):
-        if not used(sources[2:], "aetherrf_explain_frequency", "aetherrf_find_signals"):
+        if not used(sources, "aetherrf_explain_frequency", "aetherrf_find_signals"):
             return "did not look the frequency up"
         return None if re.search(r"emergenc|distress", text, re.I) else "does not say what it is for"
 
-    def newest(text, sources):
-        if len(sources) < 3:
-            return "did not look up both records"
+    def newest(text, _):
         for word in ("FM radio", "Wi-Fi"):
             rows = [o for o in st.call("GET", "/v1/observations?limit=50")["observations"] if word in o["description"]]
             tops = [max(o["signals"], key=lambda s: s["level_db"]) for o in rows if o.get("signals")]

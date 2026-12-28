@@ -18,6 +18,9 @@ Apart from the script, `qwen3.5:9b` got four questions once each from a simulate
 included, of at most 3,000 for each reply. It got the strongest signal right, and said that no aircraft was heard, because
 it looked at the two newest records only.
 
+Asked about ships that nobody had recorded, on a changed station with an extra opening record, it looked four things up and
+then ended without an answer (`no_text`) after 824 tokens, so not because of the limit. One trial.
+
 ### Not verified
 
 - Windows with Rancher Desktop and WSL, a graphics card, and a full trial of a model that is large enough.
