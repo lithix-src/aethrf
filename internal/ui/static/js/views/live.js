@@ -90,7 +90,7 @@ export async function render({ again, query }) {
     h('div', { class: 'actions' }, speaker.playing() ? button('Sound off', () => speaker.off().then(() => sound.update()), { mark: 'sound' }) : button('Turn sound on', () => speaker.on().then(() => sound.update()), { mark: 'sound', tone: 'primary' }), volume,
       live.phase === 'on' && mayFinish(live.job) && button(st.recording ? 'Stop recording' : 'Record', () => record(!st.recording), { tone: st.recording ? 'danger' : '', mark: 'record', 'aria-pressed': String(st.recording), disabled: Boolean(st.record_limit_reached) }),
       st?.recorded_seconds > 0 && h('span', { class: 'mono', 'data-testid': 'recorded' }, `${span(st.recorded_seconds * 1000)} recorded`)),
-    h('p', { class: 'dim small' }, st?.record_limit_reached ? 'One session keeps at most 10 minutes of sound.' : heard === false ? 'If this should be a station, try another one or move the antenna.' : 'Recorded sound is saved when you press Stop.'));
+    h('p', { class: 'dim small' }, st?.record_limit_reached ? `One session keeps at most ${span(Math.round(st.recorded_seconds) * 1000)} of sound. Settings, Limits has this.` : heard === false ? 'If this should be a station, try another one or move the antenna.' : 'Recorded sound is saved when you press Stop.'));
   });
 
   let explained = false; // The list is drawn anew every second, and must not fold up what someone reads.

@@ -226,3 +226,11 @@ summary h2 { display: inline; }
 .compose textarea { flex: 1; min-width: 0; field-sizing: content; min-height: 38px; max-height: 90px; resize: none; background: var(--ground); color: var(--ink); border: 1px solid var(--line-2); border-radius: 6px; padding: 8px 11px; font: inherit; }
 dialog.reading { max-width: 760px; }
 .given { max-height: 50vh; overflow: auto; margin: 0; padding: 12px; background: var(--ground); border-radius: 6px; font: 12px Mono, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* The limits: a wide first column, and fields as long as their numbers. */
+@media (min-width: 701px) {
+  .limits td:first-child { min-width: 260px; }
+  .limits .amount { width: 150px; }
+}
+.limits .amount .button { margin-top: 6px; }
+.savebar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 12px 0; background: var(--ground); border-top: 1px solid var(--line-2); }
