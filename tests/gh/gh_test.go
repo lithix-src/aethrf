@@ -13,6 +13,7 @@ import (
 // The stand-in says which login it would use, and prints each argument on a line of its own.
 const standIn = `#!/bin/sh
 [ "$1" = --version ] && { echo "gh version ${GH_TEST_VERSION:-2.89.0} (2026-03-26)"; exit 0; }
+[ "$3" = --help ] && { echo "$GH_TEST_HELP"; exit 0; }
 echo "dir=$GH_CONFIG_DIR token=$GH_TOKEN$GITHUB_TOKEN$GH_ENTERPRISE_TOKEN$GITHUB_ENTERPRISE_TOKEN"
 for a; do echo "<$a>"; done
 case "$1 $2" in
@@ -107,6 +108,16 @@ func TestALoginStaysInItsProfile(t *testing.T) {
 	files, _ := os.ReadDir(global)
 	if err != nil || string(raw) != "github.com: {user: another}\n" || len(files) != 1 {
 		t.Errorf("the shared configuration changed: %q, %v, %v", raw, files, err)
+	}
+}
+
+// gh would offer to upload an SSH key, and fail if another account or repository has it.
+func TestALoginLeavesKeysAlone(t *testing.T) {
+	c := newComputer(t, "GH_TEST_HELP=      --skip-ssh-key   Skip generate/upload SSH key prompt")
+	has(t, c.must("login", "--web"), "<ssh>\n<--skip-ssh-key>\n<--web>\n")
+	c = newComputer(t, "GH_TEST_HELP=      --web") // Before 2.48 it has no such option.
+	if out := c.must("login"); strings.Contains(out, "skip-ssh-key") {
+		t.Errorf("an unknown option was used:\n%s", out)
 	}
 }
 
