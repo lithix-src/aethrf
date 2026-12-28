@@ -6,8 +6,7 @@
   scans while it answers, wait for them and read the result. It starts unticked, and your browser remembers it. It can
   change nothing else. See [Let it scan](../docs/DISCUSS.md#let-it-scan).
 - `operate` in a question over the API, for logins that may scan, and `scans` in the answer. They run under a grant with
-  the agent `local-agent`.
-
+  the agent `local-agent`. [How to manage it](../docs/workflows/MANAGE.md#let-your-model-scan-or-not).
 - Models that write a tool call as plain text, as qwen2.5-coder in Ollama is reported to do, can look things up all the same.
 
 ## Changed
@@ -17,7 +16,8 @@
 
 ## Handoff
 
-HANDOFF
+Lint, `go vet`, all Go tests and scenarios with the race detector, the document samples, the example configuration and all
+88 page tests passed on Linux x86-64, 2026-12-28. The model and the radio in them are scripted. No earlier test changed.
 
 ### Not verified
 
