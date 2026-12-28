@@ -50,6 +50,9 @@ type Stream interface {
 	Reception(r evidence.Reception)
 	// Said is reported with it on FM radio: what the station says about itself, if anything.
 	Said(s evidence.Said)
+	// Alerts is told on weather radio when a message comes, or something about it is new. It is
+	// also told about once a second without any, which says that someone listens for them.
+	Alerts(news []evidence.HeardAlert)
 	// Television is reported about once a second while a television channel is received.
 	Television(t evidence.Television)
 	// Video takes a piece of an MP4 file. The first one says what is in the video, and each of

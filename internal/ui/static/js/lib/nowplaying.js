@@ -15,6 +15,8 @@ export function plays(one) {
     const before = holder;
     holder = one;
     before?.pause();
+    // Live sound can be on before its first status says what it is, and then it holds nothing yet.
+    if (one !== air && (speaker.playing() || speaker.blocked())) speaker.off();
     if (session) for (const name of ACTIONS) session.setActionHandler(name, act(one, name));
   }
   describe(one, true);

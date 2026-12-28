@@ -50,7 +50,8 @@ screen offers every recipe, and listening. One click starts, and **Stop** ends i
   in them. Over a television band, buttons above it open the channels themselves.
 - **Listen.** Press **Listen** next to a station anywhere on the page, or pick an FM station or a NOAA weather channel, or type its frequency.
   **Record** keeps the sound, up to 10 minutes in one session unless the [limit](LIMITS.md) is another one. FM stations often
-  [say their name and the song](STATION_TEXT.md).
+  [say their name and the song](STATION_TEXT.md), and
+  weather radio sends [warnings as text](WEATHER_ALERTS.md).
 - **Watch.** Press **Watch** next to a [television](TELEVISION.md) channel, or type its number. It takes a HackRF. The screen
   comes first, and says why if it stays empty. The signal is folded up below it.
 - **Pictures.** On a few days a year the [space station](PICTURES.md) sends some, which appear line by line.

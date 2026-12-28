@@ -104,6 +104,9 @@ func holds(o journal.Observation) []string {
 	if o.StationText.Any() {
 		out = append(out, "station_text")
 	}
+	if len(o.Alerts) > 0 {
+		out = append(out, "alerts")
+	}
 	if read(o) {
 		out = append(out, o.Decoded.Kind)
 	}
@@ -254,6 +257,9 @@ func describeSound(o journal.Observation, p profile.Profile, took time.Duration,
 	calls := func() {
 		if t := o.StationText; t != nil && t.Name != "" {
 			say("The station calls itself “%s”.", t.Name)
+		}
+		if o.Alerts != nil {
+			say("%s", warned(o.Alerts))
 		}
 	}
 	if len(o.Recordings) == 0 {

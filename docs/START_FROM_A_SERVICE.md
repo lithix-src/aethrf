@@ -88,7 +88,7 @@ The same two functions make everything else. Only the job differs:
 
 | Output | Job, besides `start_within_seconds` | It takes |
 | --- | --- | --- |
-| `sound`, `station_text` | A recipe for `broadcast_audio`, with `tune.frequency_hz` and `tune.seconds` from 5 to 120. Text needs about 30 | That long |
+| `sound`, `station_text`, `alerts` | A recipe for `broadcast_audio`, with `tune.frequency_hz` and `tune.seconds` from 5 to 120. Text needs about 30 | That long |
 | `video` | One for `broadcast_tv`, `tune` with any frequency of a channel. `tune.program` chooses one of its programs | That long |
 | `pictures` | `find-pictures-437` or `find-pictures-145`, on a [day and at a time](PICTURES.md#when-to-look) when the space station sends and passes | 10 minutes |
 | `messages`, `map` | `find-aircraft-messages`, `find-ship-messages`, or a `find-devices-…`. Shorter: `find-aircraft-short`, `find-ship-short`, `find-devices-433-short` | 20 seconds to minutes |

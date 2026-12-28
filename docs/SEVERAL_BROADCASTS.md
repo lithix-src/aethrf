@@ -17,7 +17,7 @@ With [several radios](RECEIVERS.md), broadcasts that lie far apart can already p
 | --- | --- |
 | An FM station, with a HackRF | Other FM stations from about 3.1 MHz below to 2.5 MHz above it |
 | An FM station, with an RTL-SDR | From about 1 MHz below to 0.4 MHz above it |
-| A NOAA weather channel | The other weather channels |
+| A NOAA weather channel | The other weather channels. Each reads [its own warnings](WEATHER_ALERTS.md) |
 | A television channel, with a HackRF | Other programs of the same channel. Encrypted ones stay closed |
 
 - The first one decides where the radio is tuned, and it stays there until the last one ends. Nothing that plays is interrupted.

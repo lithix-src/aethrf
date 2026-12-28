@@ -48,7 +48,7 @@ var Plan = []Band{
 	{150 * mhz, 156 * mhz, TwoWayRadio, "Two-way radio, VHF", "Businesses, public services and pagers. Short bursts.", Bursts, 25 * kHz},
 	{156 * mhz, 161_950 * kHz, MarineVoice, "Marine voice", "Ships and harbors, with calls on 156.8 MHz. Trains and businesses share the upper part. Short bursts.", Bursts, 25 * kHz},
 	{161_950 * kHz, 162_050 * kHz, ShipPosition, "Ship positions (AIS)", "Ships report where they are on 161.975 and 162.025 MHz, in bursts of a fraction of a second. One sweep often misses them.", Bursts, 50 * kHz},
-	{162_375 * kHz, 162_575 * kHz, WeatherRadio, "NOAA weather radio", "Public forecasts and warnings around the clock, on seven channels. The station can play them.", Steady, 25 * kHz},
+	{162_375 * kHz, 162_575 * kHz, WeatherRadio, "NOAA weather radio", "Public forecasts and warnings around the clock, on seven channels. The station can play them, and shows warnings as text.", Steady, 25 * kHz},
 	{162_575 * kHz, 174 * mhz, TwoWayRadio, "Two-way radio, federal", "Federal agencies and wireless microphones. Short bursts.", Bursts, 25 * kHz},
 	{174 * mhz, 216 * mhz, TVBroadcast, "Television, channels 7 to 13", "Digital TV. Each station is a flat block 6 MHz wide, on the air all day.", Steady, 6 * mhz},
 	{222 * mhz, 225 * mhz, Amateur, "Amateur radio, 1.25 m", "Licensed radio amateurs.", Varies, 25 * kHz},

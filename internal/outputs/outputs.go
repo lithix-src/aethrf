@@ -150,6 +150,13 @@ var texts = []Output{
 		Data: []Data{live("status"), stored("/v1/observations/{observation_id}", "station_text", "aetherrf_read_observations")},
 	},
 	{
+		Name: "alerts", Title: "Weather warnings", Form: Text, Shows: "Warnings and tests that NOAA weather radio sent while someone listened: what, for which counties, from whom and until when.",
+		How:     "Show title, areas and until. Show the kind test as a test, never as a warning. Say so if confirmed is false. An empty list means that none was heard while someone listened, not that there is none. It is no substitute for a warning receiver, and the spoken words are only in the sound.",
+		Signals: []bands.Type{bands.WeatherRadio}, Holds: []string{"alerts"}, Classes: []profile.Class{profile.BroadcastAudio},
+		Needs: observe, Page: "#/record/{observation_id}",
+		Data: []Data{live("status"), stored("/v1/observations/{observation_id}", "alerts", "aetherrf_read_observations")},
+	},
+	{
 		Name: "answer", Title: "Answer of the local agent", Form: Text, Shows: "What the owner's model says about the records, with its sources.",
 		How:   "Join the texts in parts of the last turn. Mark parts of the kinds not_found and unknown_source, link the sources, and name the model. It is an interpretation, so keep it apart from evidence.",
 		Needs: []string{"observe", "discuss"}, WithModel: true, Page: "#/station",

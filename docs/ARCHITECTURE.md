@@ -23,6 +23,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `tools/aetherrf-rtl` | The same for an [RTL-SDR](RECEIVERS.md#rtl-sdr), without television. It also scans, and then only power leaves it | Open a radio that has not exactly the named serial, or write to its memory |
 | `tools/ffmpeg` | Builds the small FFmpeg of the container, which makes the video of [television](TELEVISION.md) | Open the network or a device |
 | `internal/demod` | Radio samples to sound and a live spectrum; pure | Keep samples |
+| `internal/same` | The sound of weather radio to [warnings and tests](WEATHER_ALERTS.md); pure | Take a header for certain that was heard once |
 | `internal/rds` | The demodulated signal of an FM station to [what it says about itself](STATION_TEXT.md); pure | Repair or guess a letter |
 | `internal/atsc` | Radio samples of a television channel to [the packets that it sends](plans/WP15.md#can-a-hackrf-receive-television): finds the station, corrects echoes and errors; pure | Give out a damaged packet as a good one |
 | `internal/mpegts` | Those packets to the programs of a channel, and one of them for FFmpeg: [Television](TELEVISION.md); pure. `mpegtstest` makes packets for tests | Pass on an encrypted program |

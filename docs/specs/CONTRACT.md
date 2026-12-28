@@ -94,7 +94,7 @@ spectra of one profile in one call, for a waterfall.
 
 ### What a record is
 
-`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, `video`, `pictures`, [`station_text`](../STATION_TEXT.md), `aircraft`, `ships`,
+`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, `video`, `pictures`, [`station_text`](../STATION_TEXT.md), [`alerts`](../WEATHER_ALERTS.md), `aircraft`, `ships`,
 `devices`. `playback` says whether there is sound or video, and if not, why: `power_only`, `data_only`, `nothing_recorded`,
 `audio_expired` or `video_expired`. Its `listen_to` and `watch` name public broadcasts that the record shows. Asking for one is a new request.
 Reading a record never uses the receiver.

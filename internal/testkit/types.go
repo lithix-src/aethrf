@@ -65,6 +65,7 @@ type Record struct {
 	Pictures    *[]Picture // Nil if nobody looked for any.
 	Decoded     *Decoded
 	StationText *StationText `json:"station_text"`
+	Alerts      *[]Alert     // Nil if nobody listened for any.
 	Playback    struct {
 		Available      bool
 		Reason, Detail string

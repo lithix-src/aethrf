@@ -39,7 +39,7 @@ with `manage`. Everyone with `observe` can read them, so write nothing private i
 | --- | --- |
 | Any | Samples were lost (look). The amplifier or antenna power was on (notable). Manual settings, simulated data, and at least 1 minute without a receiver in the hour before (context) |
 | Scan | Each [change without an explanation](specs/CONTRACT.md#changes), 5 at most and then how many more (look). A level that jumps (look). The strongest signal, and up to 3 that the [band table](BANDS.md) cannot name (notable). Explained changes, as usual, too early to know what is usual, nothing stood out (context) |
-| Sound | A station was heard, or probably only static (notable). Nobody recorded (context) |
+| Sound | A [warning of weather radio](WEATHER_ALERTS.md) (look), and a test of it (notable). A station was heard, or probably only static (notable). Nobody recorded (context) |
 | Aircraft | The highest, lowest and fastest, and emergency vehicles of an airport (notable). How many gave no position or chose their own address (context) |
 | Ships | An emergency beacon, or a test of one (look). A ship that says it is aground or not under command (look). Marks that exist only on charts (context) |
 | Sensors and remotes | A sensor with a checksum that reports a leak, smoke, carbon monoxide or an alarm (look), and one without (notable). A low battery, a sensor that was opened, a remote of yours (notable). Codes that were left out, sensors without a checksum, senders that were not recognized (context) |
