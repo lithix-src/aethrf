@@ -70,8 +70,10 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 	} else {
 		w.tools = append(w.tools, proposeTool)
 	}
-	if one.act && one.doc.last().Action == nil {
+	if done := one.doc.last().Action; one.act && done == nil {
 		w.tools = append(w.tools, doTool)
+	} else if done != nil && w.brief() {
+		w.tools = nil
 	}
 	e.change(one, func(_ *document, t *Turn) { t.LookedUp = true })
 	w.prepare(true)

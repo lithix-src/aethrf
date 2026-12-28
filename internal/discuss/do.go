@@ -109,6 +109,11 @@ func (w *writer) act(ctx context.Context) error {
 	return nil
 }
 
+// brief is whether the question asks for the action and nothing else. Then there is nothing to
+// look up. With its tools, qwen3.5:9b looked for a map of planes in the records, found none, and
+// denied the live one that had just opened.
+func (w *writer) brief() bool { return len(strings.Fields(w.one.doc.last().Question)) <= 8 }
+
 // do is the tool for the model.
 func (w *writer) do(ctx context.Context, raw json.RawMessage) (string, error) {
 	var a struct {

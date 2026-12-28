@@ -21,4 +21,22 @@
 
 ## Handoff
 
-TODO
+- **Tests.** `golangci-lint run`: 0 issues. All Go tests pass with the race detector, and all 128 page tests. Next to a model on
+  the same four cores, `tests/scenario` needed more than Go's limit of 10 minutes; its last file then passed by itself in 65 s.
+  New: scenario BB, `internal/discuss/wish_test.go` and `tests/ui/specs/act.spec.js`. No check of an earlier test was changed.
+- **No radio was used.** The stations and the traffic in the tests are made up, and so is the model in them.
+- **Real model.** qwen3.5:9b in Ollama, without a graphics card, with a simulated station, one try per wording:
+
+  | Question | Before | Now |
+  | --- | --- | --- |
+  | “play 90.3”, “play 100.3” | Never played: 873 s before the visuals, 1195 s with them, to describe the station | Plays, 80 s and 82 s |
+  | “show me the planes live” | not tried | The live map opens, 82 s |
+  | “stop” | not tried | Stops, 98 s |
+  | “play the police radio on 460.5 MHz” | not tried | Refused, with the right reason, 108 s |
+  | “let me hear 100.3”, box not ticked | not tried | A button, 110 s |
+
+  The times are for the text. The player opens before the model answers.
+- **Moved.** The bar, the sound card and the messages of a live session went from `views/live.js` to `parts/onair.js`, so that the
+  chat and the live page show the same ones. `parts/players.js` has one table of players by name, for others to add to.
+- **Open.** Wordings are recognized in English only; for others the model has the tool `do_on_page`. Not tried: the browser of a
+  phone, and sound from a radio started this way.

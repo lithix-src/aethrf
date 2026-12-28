@@ -74,8 +74,12 @@ func TestBB_PlayOpensThePlayer(t *testing.T) {
 				t.Errorf("the model is not told %q:\n%s", words, got)
 			}
 		}
-		if slices.Contains(s.asks()[0].Tools, "start_scan") {
-			t.Error("a scan would only wait for the live session")
+		if tools := s.asks()[0].Tools; len(tools) != 0 {
+			t.Errorf("there is nothing to look up, and it has %v", tools)
+		}
+		askPage(w, w.Owner(), discussPath, say("play 90.3 and tell me which other stations were strong here yesterday", true))
+		if tools := s.asks()[1].Tools; !slices.Contains(tools, "aetherrf_read_signals") || slices.Contains(tools, "start_scan") {
+			t.Errorf("there is more to say, and a scan would only wait for the live session: %v", tools)
 		}
 		// Without permission it waits for a click.
 		if got := askPage(w, w.Owner(), discussPath, say("play 90.3", false)).action(); got == nil || got.Starts {
