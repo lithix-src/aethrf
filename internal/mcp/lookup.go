@@ -181,6 +181,8 @@ func readSignals(c *call) (object, error) {
 		From    string   `json:"from"`
 		To      string   `json:"to"`
 		Summary string   `json:"summary"`
+		Kinds   []object `json:"kinds"`
+		Read    []object `json:"messages"`
 		Signals []object `json:"signals"`
 		Total   int      `json:"signals_total"`
 		Looked  []object `json:"looked"`
@@ -197,7 +199,7 @@ func readSignals(c *call) (object, error) {
 		c.suggest("aetherrf_submit_scan", newScan(wide), "Look at everything once, now, if these looks are too old for the question.")
 	}
 	return object{
-		"from": found.From, "to": found.To, "summary": found.Summary, "signals": found.Signals, "signals_total": found.Total,
+		"from": found.From, "to": found.To, "summary": found.Summary, "kinds": found.Kinds, "messages": found.Read, "signals": found.Signals, "signals_total": found.Total,
 		"looked": found.Looked[:min(len(found.Looked), looksShown)], "looked_total": len(found.Looked),
 	}, nil
 }

@@ -25,8 +25,9 @@ Look:
   default: false
   description: >-
     Look before answering, if the question is about what is on the air now. The answer then comes from the live view, if
-    one runs that the caller may see. Otherwise, with operate, the station makes a scan that fits the question, and after
-    a scan of everything up to 2 closer ones. They count as scans of the model. Without operate it proposes one. A
+    one runs that the caller may see. Otherwise, with operate, the station makes a scan that fits the question. After a
+    scan of everything it listens shortly for aircraft, ships and sensors, or looks closer at up to 2 places if the
+    question is about the strongest signals. These up to 4 come on top of the 3 of the model. Without operate it proposes one. A
     question about the past or how something works uses no receiver, and one about a record also gets its snapshot
 
 TimeZone:
@@ -142,10 +143,10 @@ Turn:
           enum: [live, scan, records]
           description: The live view that runs, a scan made for this question, or only what was recorded before
         at: { description: When that look ended. Absent for records, $ref: "./common.yaml#/Timestamp" }
-        detail: { type: string, description: Why there was no look }
+        detail: { type: string, description: "Why there was no look, or what could not be listened for" }
     scans:
       type: array
-      maxItems: 3
+      maxItems: 7
       description: Scans that the model or, with look, the station for it started, with the agent local-agent and this discussion as their run. Absent if there are none
       items:
         type: object

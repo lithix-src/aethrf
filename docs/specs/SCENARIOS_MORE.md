@@ -33,8 +33,9 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 **When** the page asks the station to look first, which it does unless the owner or the person turned that off.
 **Then**
 - if a live view runs that they may see, the answer comes from what it shows now, and nothing is started;
-- otherwise the station makes the scan that fits the question. After a scan of everything it looks closer at up to two places
-  that have no name or can be read, all within the 3 scans of a question;
+- otherwise the station makes the scan that fits the question. After a scan of everything it listens shortly for aircraft, ships
+  and sensors, or, asked for the strongest, looks closer at up to two places;
+- what it could not listen for is said, and none heard is never none there;
 - the visual that fits the new record appears above the chat, without the model asking for it;
 - the model gets the looks measured, judged and ranked, with how many earlier scans had each signal;
 - the answer says whether it comes from the live view, a new scan or older records, and when that was. That does not

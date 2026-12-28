@@ -95,6 +95,28 @@ func local(text string, zone *time.Location) string {
 
 var inHertz = regexp.MustCompile(`"(frequency|strongest)_hz":(\d{7,13})\b`)
 
+var inMegahertz = regexp.MustCompile(`"(frequency|strongest)_mhz":([\d.]+)`)
+
+// ranges adds what radio people call the part of the spectrum. A model that guessed it called
+// 535 MHz VHF.
+func ranges(text string) string {
+	return inMegahertz.ReplaceAllStringFunc(text, func(s string) string {
+		m := inMegahertz.FindStringSubmatch(s)
+		mhz, _ := strconv.ParseFloat(m[2], 64)
+		name := "SHF, microwave"
+		for _, r := range []struct {
+			below float64
+			name  string
+		}{{3, "MF"}, {30, "HF, shortwave"}, {300, "VHF"}, {3000, "UHF"}} {
+			if mhz < r.below {
+				name = r.name
+				break
+			}
+		}
+		return fmt.Sprintf(`%s,"%s_in":%q`, s, m[1], name)
+	})
+}
+
 // megahertz adds each frequency as people write it. A model that divides 106312500 itself has
 // said “1063 MHz”.
 func megahertz(text string) string {

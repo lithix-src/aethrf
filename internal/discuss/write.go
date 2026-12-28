@@ -36,6 +36,7 @@ type writer struct {
 	tools  []models.Tool
 	agent  authority.Principal // Who it is while it scans. Without a grant until the first scan.
 	scans  int
+	looks  int // Those of the scans that the station made by itself.
 	tried  int
 	again  int
 	offer  json.RawMessage // A look to propose, if the model proposes none.
@@ -115,7 +116,7 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 
 func (w *writer) lookUp(ctx context.Context, tool string, raw json.RawMessage) (string, bool, error) {
 	text, ok, err := w.Engine.tools.Use(ctx, w.one.asker, tool, raw)
-	return megahertz(local(text, w.one.zone)), ok, err
+	return ranges(megahertz(local(text, w.one.zone))), ok, err
 }
 
 // add keeps a source and returns how the model is told about it.

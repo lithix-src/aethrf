@@ -53,19 +53,24 @@ model answers, so that this works with a small model too:
 2. Otherwise it makes the scan that fits: messages for aircraft and ships, a closer look for a frequency such as “433.92 MHz”, the
    finder's scan for FM radio, weather radio and Wi-Fi, and from 1 MHz to 6 GHz for everything else.
 3. The [visual that fits](VISUALS.md) the new record appears above the chat, such as a map for aircraft.
-4. After a scan of everything it looks closer at up to two places that have no name or whose messages it can read.
+4. After a scan of everything it also listens shortly for aircraft (20 s), ships (60 s) and sensors at 433.92 MHz (45 s), because a scan
+   rarely meets their short messages. With the scan that takes about two and a half minutes. A question about the **strongest** or
+   **unknown** signals leads to closer looks at up to two places instead.
 5. The model gets each look [measured, judged and ranked](SNAPSHOT.md), with how often earlier scans had the signal, and says what
-   was found and what is worth doing next.
+   was found, one line for each kind, and who was heard of aircraft, ships and sensors, or that none was.
 
 | A line above the answer | Means |
 | --- | --- |
 | From the live view | What the receiver got at that time |
-| From a new scan for this question | The scans are listed below it, each with its record |
+| From a new scan for this question | The scans are listed below it, each with its record. It names what the station could not listen for |
 | From older records, without a new look | Why not, such as an unticked box, no receiver or the emergency stop |
 
 The station writes that line, not the model. Without permission to scan it proposes the look, and **Start this scan** makes it.
 Questions about the past, such as “what was heard yesterday”, and about how something works never use the receiver. The
 station decides that by the words, so it can be wrong: then say “scan now”, or untick the box.
+
+A short reading misses more than a [long one](DECODERS.md): a ship at anchor speaks every 3 minutes. So “none heard” never means that
+none is there.
 
 **To turn the default off**, an owner or a login with `manage` uses Settings, **Models**, **Look at what is on the air**. The box
 then starts unticked for everyone who has not chosen next to the question. It allows nothing by itself.
@@ -77,7 +82,7 @@ you choose, and only a login that may scan has the box. The model can then also 
 
 - Ask for one in plain words, such as “scan everything now” or “try again with a new scan”. If the model then starts none,
   the station reminds it once. If the station refuses the scan, the model gets the reason.
-- Up to 3 scans for each question, those of the station's look included, with the recipes that you may use yourself, in the usual queue. Duties keep their turn.
+- Up to 3 scans for each question, after up to 4 that the station made by itself for its look, with the recipes that you may use yourself, in the usual queue. Duties keep their turn.
 - Each appears in the bar, the queue and the record with the agent `local-agent` and the discussion as its run.
 - The page and `scans` say what it really started. Small models can claim a scan that never was: the smallest Qwen3 did so in a
   trial with a real Ollama, and the page then says that there was none.
@@ -94,7 +99,7 @@ is in the records.
 - For a question about now, [the look](#what-is-on-the-air-now) instead of the older records below.
 - The question, the discussion so far, and the record or frequency that it is about. If it is about none, the station's
   status, a list of its two newest records, the newest one each in which aircraft, ships or sensors and remotes were heard, with
-  who it was, and the [strongest signals](LOOKUP.md#which-signals-are-strongest) over all bands.
+  who it was, and the [signals over all bands](LOOKUP.md#which-signals-are-strongest), with one line for each kind.
 - What it looks up, with the [reading tools](specs/MCP.md#tools) of every agent and **the rights of the person who asks**.
 - For a question about a record that asks for a `look`, also its [snapshot](SNAPSHOT.md).
 - Never a code of a [remote](SENSORS.md#what-is-never-shown), a key, a login's secret or raw samples.

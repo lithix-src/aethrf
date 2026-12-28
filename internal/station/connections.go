@@ -72,7 +72,7 @@ func (t talks) Permit(ctx context.Context, p authority.Principal, discussionID s
 	slices.Sort(recipes)
 	g, _, err := t.Mint(ctx, p, fmt.Sprintf("%s-%d", discussionID, question), api.GrantRequest{
 		AgentID: discuss.LocalAgent, TeamID: t.opts.Config.StationID, RunID: discussionID, Scopes: []authority.Scope{authority.Observe, authority.Submit},
-		Profiles: slices.Compact(recipes), TTL: discuss.PermitTime, MaxJobs: discuss.MostScans,
+		Profiles: slices.Compact(recipes), TTL: discuss.PermitTime, MaxJobs: discuss.MostScans + discuss.MostLooks,
 	})
 	return authority.Principal{Kind: authority.Agent, Attribution: g.Who, Scopes: g.Scopes, Profiles: g.Profiles}, err
 }

@@ -49,3 +49,14 @@ func (r *Reader) LastLooks(ctx context.Context, from, to int64) ([]LastLook, err
 	}
 	return out, nil
 }
+
+// LastReading returns the newest observation in a window that listened for messages of a kind,
+// or nil if none did.
+func (r *Reader) LastReading(ctx context.Context, kind string, from, to int64) (*Observation, error) {
+	found, _, err := list(ctx, r.db, `SELECT `+observationColumns+` FROM observations WHERE decoded_kind = ? AND ended_at > ? AND started_at < ?
+		ORDER BY started_at DESC, seq DESC LIMIT ?`, []any{kind, from, to}, 1, func(rows *sql.Rows) (Observation, error) { return scanObservation(rows) })
+	if err != nil || len(found) == 0 {
+		return nil, err
+	}
+	return &found[0], nil
+}

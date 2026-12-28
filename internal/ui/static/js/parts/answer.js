@@ -86,7 +86,7 @@ const failed = (t) => {
 // basis says where the answer comes from. The station knows it, whatever the model writes.
 const basis = {
   live: (l) => `From the live view, as it was at ${when(l.at, true)}.`,
-  scan: (l) => `From a new scan for this question, at ${when(l.at, true)}.`,
+  scan: (l) => `From a new scan for this question, at ${when(l.at, true)}. ${l.detail || ''}`,
   records: (l) => `From older records, without a new look. ${l.detail}`,
 };
 

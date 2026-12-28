@@ -18,8 +18,10 @@ import (
 const (
 	// LocalAgent is the name under which the model's scans appear.
 	LocalAgent = "local-agent"
-	// MostScans is how many one answer may start.
+	// MostScans is how many the model may start for one answer.
 	MostScans = 3
+	// MostLooks is how many the station makes for it before.
+	MostLooks = 4
 	// PermitTime is how long they stay allowed: as long as an answer can take.
 	PermitTime = answerTime
 
@@ -70,7 +72,7 @@ func (w *writer) remind(got models.Reply) bool {
 // only wait.
 func (w *writer) mayScan() bool {
 	t := w.one.doc.Turns[len(w.one.doc.Turns)-1]
-	return t.Operate && w.scans < MostScans && (t.Looked == nil || t.Looked.From != fromLive)
+	return t.Operate && w.scans-w.looks < MostScans && (t.Looked == nil || t.Looked.From != fromLive)
 }
 
 // enough ends the lookups, so that it has to answer with what it has. A scan that it was allowed
@@ -132,7 +134,7 @@ func (w *writer) run(ctx context.Context, profileID, reason string, hz int64, at
 	if !w.one.asker.MayUse(profileID) {
 		return done, "The person may not use the recipe " + profileID + ". aetherrf_list_profiles and aetherrf_find_signals name those there are.", nil
 	}
-	if w.scans >= MostScans {
+	if w.scans-w.looks >= MostScans {
 		return done, "You have started enough scans. Answer now with what you have.", nil
 	}
 	if w.agent.GrantID == "" {

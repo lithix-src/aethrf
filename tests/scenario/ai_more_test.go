@@ -2,6 +2,7 @@ package scenario
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/lithix-src/aetherrf/internal/testkit"
@@ -40,6 +41,45 @@ func TestAI_TheLookIsShown(t *testing.T) {
 		turn := d.Turns[0]
 		if turn.Show == nil || turn.Show.Visual != "spectrum" || turn.Show.ObservationID != turn.Scans[0].ObservationID {
 			t.Errorf("shown %+v, scans %+v", turn.Show, turn.Scans)
+		}
+	})
+}
+
+// AI. A question about what is around also listens for messages, which no scan of everything shows.
+func TestAI_WhatIsAroundIncludesMessages(t *testing.T) {
+	around := []string{"reception-check", "find-aircraft-short", "find-ship-short", "find-devices-433-short"}
+	for _, text := range []string{
+		"which local signals can you find?", "broader bands, including radio from various sources", "What is around me?",
+		"What is on the air right now?", "Are there planes, ships or sensors near me?",
+	} {
+		t.Run(text, func(t *testing.T) {
+			s := says(testkit.ModelSay{Text: "Done [1]."})
+			discussing(t, s, func(w *testkit.World) {
+				w.Stop()
+				w.Rx.Reads = true // What a receiver can do is asked at the start.
+				w.Start()
+				d := askNow(w, w.Owner(), discussPath, looking(text, true))
+				if got := d.recipes(); !slices.Equal(got, around) {
+					t.Fatalf("%v, looked %+v", got, d.Turns[0].Looked)
+				}
+				if len(d.Sources) != 4 || d.Turns[0].Looked.Detail != "" {
+					t.Errorf("sources %+v, looked %+v", d.Sources, d.Turns[0].Looked)
+				}
+				if got := told(s.asks()[0]); !strings.Contains(got, "one line for each of the kinds") {
+					t.Errorf("the model was told %s", got)
+				}
+			})
+		})
+	}
+}
+
+// AI. What it could not listen for is said, and never becomes “none heard”.
+func TestAI_WhatItCouldNotListenFor(t *testing.T) {
+	s := says(testkit.ModelSay{Text: "Done [1]."})
+	discussing(t, s, func(w *testkit.World) {
+		d := askNow(w, w.Owner(), discussPath, looking("What is around me?", true))
+		if l := d.Turns[0].Looked; l == nil || l.From != "scan" || !strings.Contains(l.Detail, "Ship messages") || !strings.Contains(told(s.asks()[0]), l.Detail) {
+			t.Errorf("%+v", l)
 		}
 	})
 }
