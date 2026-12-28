@@ -34,6 +34,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | O. An agent over MCP | WP5 | all of it |
 | P. The finder | WP7 | all of it; the radio is scripted |
 | Q. Reading aircraft | WP9 | all of it; the radio is scripted, and the decoder reads published messages from made-up samples |
+| AE. Visuals that an agent shows | WP13 | all of it; the radio and the model are scripted |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online
@@ -379,3 +380,17 @@ station works.
 - each answer says how many tokens it took and how full the model's context was, if the server counts them;
 - without a model nothing looks broken, and the first page says how to add one;
 - nobody else sees the discussion but the owner.
+
+## AE. Visuals that an agent shows
+
+**Given** a person who asks an agent, or the station's own model, about a signal.
+**When** the agent names a frequency or a record, with or without a visual.
+**Then**
+- the station picks the visual that fits the kind of signal: a map only for what says where it is, and others for analog
+  broadcasts, for messages and for bursts;
+- every value in it comes from the station's records. The agent adds none, and cannot name a record that is not there;
+- one that does not fit is refused with the reason and with what fits, and one without data says why it is empty;
+- the person can use it, and it leads to the records behind it;
+- choosing, opening and using one never starts the receiver, and made-up data says so;
+- no code of a remote is in it;
+- the page shows it above the chat, once, and the person can go back; a connected agent gets a link to it.

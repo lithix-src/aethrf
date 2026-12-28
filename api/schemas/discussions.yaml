@@ -140,6 +140,9 @@ Turn:
           range: { $ref: "./jobs.yaml#/Range" }
           why: { type: string, description: In the words of the model }
           may_start: { type: boolean, description: Whether the caller may request this scan }
+    show:
+      description: The visual that the model chose for this answer. Absent if it chose none. Choosing one starts nothing
+      $ref: "./visuals.yaml#/Visual"
     reason:
       type: string
       description: Why there is no answer. The reasons of a connection's test, or one of those listed here
@@ -189,6 +192,16 @@ DiscussionSource:
     arguments: { type: object, description: What it was asked. An observation_id or a frequency_hz leads to the data }
     at: { description: When it was read, $ref: "./common.yaml#/Timestamp" }
     shortened: { type: boolean, description: Whether the model got only the beginning }
+    shows:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: Parameters for GET /v1/visuals that show what this source is about. Absent if it is about nothing that can be shown
+      properties:
+        visual: { $ref: "./visuals.yaml#/VisualName" }
+        observation_id: { type: string }
+        profile_id: { $ref: "./common.yaml#/Slug" }
+        frequency_hz: { type: integer }
 
 SourceText:
   type: object
