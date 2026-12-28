@@ -21,7 +21,7 @@ export const passes = () => h('p', { class: 'soft' }, 'The space station sends p
 
 function blocked(hz) {
   const recipe = recipeAt(hz);
-  if (!recipe) return 'No radio of this station can receive these pictures now. It takes a HackRF, and the newest container of the station.';
+  if (!recipe) return 'No radio of this station can receive these pictures now. It takes a HackRF or an RTL-SDR, and the newest container of the station.';
   if (!mayUse(recipe)) return 'This login may not look for these pictures. The owner can allow it the finder.';
   return blockedLive(recipe);
 }

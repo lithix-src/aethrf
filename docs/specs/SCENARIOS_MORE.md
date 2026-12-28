@@ -69,6 +69,18 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - looking for radios opens none of them, and nothing registers itself;
 - a station with one radio, its records and its clients go on as before.
 
+## AJ. An RTL-SDR beside a HackRF
+
+**Given** a station with a HackRF, and an RTL-SDR that an owner added.
+**When** people, agents and duties ask for observations.
+**Then**
+- the RTL-SDR gets only what it can receive, and nothing waits for it that it can never do;
+- everything that names it but lies outside of its range is refused, with the reason, before anything runs;
+- its record says that it was an RTL-SDR, and which gain it had, and never shows a setting that such a radio does not have;
+- its levels are never called unusual by comparing them with those of a HackRF;
+- a radio is opened only if its whole serial fits, and one of two with the same serial is never guessed;
+- a part of a spectrum that it did not receive is a hole, and not silence.
+
 ## AK. What is on the air now
 
 **Given** a person who asks the local agent about the present, with the receiver free, in use or gone.

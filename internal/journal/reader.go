@@ -107,7 +107,7 @@ type ObservationFilter struct {
 }
 
 const observationColumns = `seq, id, job_id, COALESCE(duty_id, ''), station_id, hardware_serial, receiver_id, receiver_kind, mode, profile_json,
-	lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, config_source, started_at, ended_at, recorded_at,
+	lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, tuner_gain_tenths, config_source, started_at, ended_at, recorded_at,
 	peak_db, peak_hz, median_db, spectrum_state, capture, COALESCE(averaged_sweeps, 0), dropouts, examined,
 	decoded_kind, COALESCE(decoded_messages, 0), COALESCE(decoded_count, 0), COALESCE(decoded_once, 0), station_text, television,
 	CASE decoded_kind WHEN 'devices' THEN (SELECT json_group_object(part, n) FROM
@@ -121,7 +121,7 @@ func scanObservation(row interface{ Scan(...any) error }) (Observation, error) {
 	var kind, groups, said, tv sql.NullString
 	var read Decoded
 	err := row.Scan(&o.Position.Seq, &o.ID, &o.JobID, &o.DutyID, &o.StationID, &o.HardwareSerial, &o.ReceiverID, &o.ReceiverKind, &o.Mode, &profileJSON,
-		&o.Gains.LNAGainDB, &o.Gains.VGAGainDB, &o.Gains.AmpEnabled, &o.Gains.BiasTeeEnabled, &o.ConfigSource,
+		&o.Gains.LNAGainDB, &o.Gains.VGAGainDB, &o.Gains.AmpEnabled, &o.Gains.BiasTeeEnabled, scanTuner{&o.Gains}, &o.ConfigSource,
 		&o.StartedAt, &o.EndedAt, &o.RecordedAt, &peakDB, &peakHz, &medianDB, &o.SpectrumState,
 		&o.Capture, &o.Sweeps, &o.Dropouts, &o.Examined,
 		&kind, &read.Messages, &read.Count, &read.HeardOnce, &said, &tv, &groups)

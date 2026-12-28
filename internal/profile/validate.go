@@ -183,18 +183,6 @@ func (s Sweep) validate() []error {
 	return append(errs, s.Gains.Validate()...)
 }
 
-// Validate reports gains the hardware cannot apply exactly.
-func (g Gains) Validate() []error {
-	var errs []error
-	if g.LNAGainDB < 0 || g.LNAGainDB > maxLNAGainDB || g.LNAGainDB%lnaStepDB != 0 {
-		errs = append(errs, fmt.Errorf("lna_gain_db %d must be 0 to %d in steps of %d", g.LNAGainDB, maxLNAGainDB, lnaStepDB))
-	}
-	if g.VGAGainDB < 0 || g.VGAGainDB > maxVGAGainDB || g.VGAGainDB%vgaStepDB != 0 {
-		errs = append(errs, fmt.Errorf("vga_gain_db %d must be 0 to %d in steps of %d", g.VGAGainDB, maxVGAGainDB, vgaStepDB))
-	}
-	return errs
-}
-
 // Listed is a profile in the form of the contract's Profile schema.
 type Listed struct {
 	ID          string  `json:"id"`

@@ -2,6 +2,7 @@
 // not. One path per state, so that a week with thousands of sweeps stays quick.
 import { h, s, swap } from '../lib/dom.js';
 import { gap } from '../lib/faults.js';
+import { kindOf } from '../lib/radios.js';
 import { span, when } from '../lib/format.js';
 import { LEFT, RIGHT, axisX, linear, sized, timeTicks } from './scale.js';
 
@@ -47,7 +48,7 @@ export function ribbon(data) {
       const slack = ((to - from) / width) * 1.6;
       const near = segments.filter((g) => g.from <= t + slack && g.to >= t - slack);
       const g = near.find((n) => n.state !== 'idle') || near[0];
-      if (g) tip.textContent = `${states[g.state]} · ${when(g.from, true)} – ${when(g.to, true)} · ${span(g.to - g.from)}${g.reason ? ` · ${gap(g)}` : ''}`;
+      if (g) tip.textContent = `${states[g.state]} · ${when(g.from, true)} – ${when(g.to, true)} · ${span(g.to - g.from)}${g.reason ? ` · ${gap(g, kindOf(g.receiver_id))}` : ''}`;
     });
     view.addEventListener('pointerleave', () => { tip.textContent = ''; });
     swap(chart, view);

@@ -99,7 +99,7 @@ The image builds natively on x86-64 and ARM64. The ARM64 image has not been run 
 
 | Setting in `compose.yaml` | Why |
 | --- | --- |
-| The volume `usb`, which is the host's `/dev/bus/usb` directory | The HackRF gets a new device file on every replug. Passing one file would lose it. It is a volume so that Rancher Desktop can restart the container |
+| The volume `usb`, which is the host's `/dev/bus/usb` directory | A radio gets a new device file on every replug. Passing one file would lose it. It is a volume so that Rancher Desktop can restart the container |
 | `device_cgroup_rules: c 189:* rmw` | Allows USB devices, and no other kind, without `privileged` |
 | Runs as root inside the container | Root owns the USB files, so the host needs no udev rule |
 | `cap_drop: ALL`, `no-new-privileges`, `read_only` | Takes away what root could otherwise do |
@@ -107,7 +107,7 @@ The image builds natively on x86-64 and ARM64. The ARM64 image has not been run 
 
 The image holds five programs besides the station. `hackrf_info` and `hackrf_sweep` find the board and
 sweep. [`aetherrf-rx`](../tools/aetherrf-rx/aetherrf-rx.c), which is compiled in the build, receives
-public broadcasts and the messages of aircraft, ships and sensors, and cannot transmit. `rtl_433`
+public broadcasts and the messages of aircraft, ships and sensors, and cannot transmit. [`aetherrf-rtl`](RECEIVERS.md#rtl-sdr) is ours too, and works with an RTL-SDR. `rtl_433`
 [reads sensors](SENSORS.md) from what it is given, and opens no radio. `ffmpeg` makes the video of
 [television](TELEVISION.md) from what it is given. It is a small one without network and devices, which the build
 [makes](../tools/ffmpeg/build.sh) from the source of Ubuntu, and has the GPL: if you pass the image on, so do its terms. `hackrf_transfer`, which can

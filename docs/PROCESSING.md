@@ -15,7 +15,7 @@ How a scan becomes a spectrum with named signals. In the API: `spectrum_sweep`.
 
 The radio looks at one slice of the range after another, each for a moment only.
 
-- **Technical:** hackrf_sweep samples at a fixed rate behind a fixed filter and moves on by as much as the rate covers. The gains are those of the recipe, and the tool cannot read them back.
+- **Technical:** hackrf_sweep samples at a fixed rate behind a fixed filter and moves on by as much as the rate covers. The gains are those of the recipe, and the tool cannot read them back. With an RTL-SDR, aetherrf-rtl does the same in steps of 2 MHz and with one gain, and stays on each step for longer.
 - **Lost:** Everything that was sent while the radio looked at another slice.
 - **Can go wrong:** A short signal is easily missed. A strong transmitter outside of the slice can still disturb it, and show signals that are not there.
 - **Numbers:** Sample rate: 20 million samples/s. Filter: 15 MHz
@@ -71,7 +71,7 @@ How FM radio and weather radio become sound. In the API: `broadcast_audio`.
 
 The radio stays on one station and does not look anywhere else meanwhile.
 
-- **Technical:** aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center.
+- **Technical:** aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center. An RTL-SDR samples slower, with aetherrf-rtl, and its samples are then brought to the same rate, with 1.8 MHz of it filled.
 - **Lost:** Everything outside of this range. The samples are used at once, and never stored.
 - **Can go wrong:** If USB is too slow, samples are lost. The record says how often, if the board can count it. Too much gain near a strong transmitter distorts everything.
 - **Numbers:** Sample rate: 8 million samples/s. Filter: 6 MHz. Distance from the center: 300 kHz
@@ -119,7 +119,7 @@ How a television channel becomes a picture with sound. In the API: `broadcast_tv
 
 The radio stays on one television channel and does not look anywhere else meanwhile.
 
-- **Technical:** aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center.
+- **Technical:** aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center. An RTL-SDR samples slower, with aetherrf-rtl, and its samples are then brought to the same rate, with 1.8 MHz of it filled.
 - **Lost:** Everything outside of this range. The samples are used at once, and never stored.
 - **Can go wrong:** If USB is too slow, samples are lost. The record says how often, if the board can count it. Too much gain near a strong transmitter distorts everything.
 - **Numbers:** Sample rate: 8 million samples/s. Filter: 6 MHz. Distance from the center: 300 kHz
@@ -167,7 +167,7 @@ How a tone from the space station becomes a picture. In the API: `iss_sstv`.
 
 The radio stays on one of the two frequencies on which the space station sends pictures and does not look anywhere else meanwhile.
 
-- **Technical:** aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center.
+- **Technical:** aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center. An RTL-SDR samples slower, with aetherrf-rtl, and its samples are then brought to the same rate, with 1.8 MHz of it filled.
 - **Lost:** Everything outside of this range. The samples are used at once, and never stored.
 - **Can go wrong:** If USB is too slow, samples are lost. The record says how often, if the board can count it. Too much gain near a strong transmitter distorts everything.
 - **Numbers:** Sample rate: 8 million samples/s. Filter: 6 MHz. Distance from the center: 300 kHz
@@ -206,7 +206,7 @@ How pulses on 1090 MHz become a list of aircraft. In the API: `aviation_adsb`.
 
 The radio stays on 1090 MHz and does not look anywhere else meanwhile.
 
-- **Technical:** aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center.
+- **Technical:** aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center. An RTL-SDR samples slower, with aetherrf-rtl, and its samples are then brought to the same rate, with 1.8 MHz of it filled.
 - **Lost:** Everything outside of this range. The samples are used at once, and never stored.
 - **Can go wrong:** If USB is too slow, samples are lost. The record says how often, if the board can count it. Too much gain near a strong transmitter distorts everything.
 - **Numbers:** Sample rate: 8 million samples/s. Filter: 6 MHz. Distance from the center: 300 kHz
@@ -246,7 +246,7 @@ How dashes on two channels become a list of ships. In the API: `maritime_ais`.
 
 The radio stays on both channels of ships at once and does not look anywhere else meanwhile.
 
-- **Technical:** aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center.
+- **Technical:** aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center. An RTL-SDR samples slower, with aetherrf-rtl, and its samples are then brought to the same rate, with 1.8 MHz of it filled.
 - **Lost:** Everything outside of this range. The samples are used at once, and never stored.
 - **Can go wrong:** If USB is too slow, samples are lost. The record says how often, if the board can count it. Too much gain near a strong transmitter distorts everything.
 - **Numbers:** Sample rate: 8 million samples/s. Filter: 6 MHz. Distance from the center: 300 kHz
@@ -286,7 +286,7 @@ How short bursts become readings of sensors and presses of remotes. In the API: 
 
 The radio stays on one of six frequencies and does not look anywhere else meanwhile.
 
-- **Technical:** aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center.
+- **Technical:** aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center. An RTL-SDR samples slower, with aetherrf-rtl, and its samples are then brought to the same rate, with 1.8 MHz of it filled.
 - **Lost:** Everything outside of this range. The samples are used at once, and never stored.
 - **Can go wrong:** If USB is too slow, samples are lost. The record says how often, if the board can count it. Too much gain near a strong transmitter distorts everything.
 - **Numbers:** Sample rate: 8 million samples/s. Filter: 6 MHz. Distance from the center: 300 kHz

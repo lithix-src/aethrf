@@ -41,7 +41,7 @@ func Band(startHz int64, width float64, bins int, carriers ...int64) *evidence.S
 // and sound in which every sample is 1000.
 func (r *Receiver) stream(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
 	start, p := r.Now(), req.Profile
-	out := evidence.Evidence{Mode: r.AsMode, HardwareSerial: r.connected(), StartedAt: start, AppliedGains: p.Gains()}
+	out := evidence.Evidence{Mode: r.AsMode, HardwareSerial: r.connected(), StartedAt: start, AppliedGains: r.applied(p.Gains())}
 	card := testcard.New()
 	space := simulated.NewSpace(r.Now)
 	if s := p.SSTV; s != nil {

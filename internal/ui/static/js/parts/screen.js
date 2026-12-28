@@ -99,7 +99,7 @@ const mayAdd = () => canWatch() && !viewer() && can('manage');
 export function blockedWatching() {
   if (!canWatch()) return 'No radio of this station can receive television now. It takes a HackRF, because a channel is wider than other radios can take in, and the newest container of the station.';
   if (!viewer() && !can('manage')) return 'This login has no recipe for television. The owner can add one, or allow this login to use it.';
-  return blockedLive();
+  return blockedLive(viewer() || { class: 'broadcast_tv' });
 }
 
 // With stay, the page that asked shows the player itself.

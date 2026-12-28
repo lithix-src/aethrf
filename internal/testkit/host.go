@@ -30,6 +30,16 @@ func (h *Host) Plug(serial string) *Receiver {
 	return rx
 }
 
+// PlugRTLSDR connects a scripted RTL-SDR.
+func (h *Host) PlugRTLSDR(serial string) *Receiver {
+	rx := h.Plug(serial)
+	rx.Tuner = true
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.listed[len(h.listed)-1] = radios.Found{Kind: radios.RTLSDR, Model: "RTL-SDR", Serial: serial, USBID: "0bda:2838"}
+	return rx
+}
+
 // PlugOther connects a radio that the station cannot use.
 func (h *Host) PlugOther(f radios.Found) {
 	h.mu.Lock()
@@ -62,6 +72,8 @@ type RadioState struct {
 	Found                         string `json:"found_serial"`
 	ActiveJobID                   string `json:"active_job_id"`
 	StopRequested                 bool   `json:"stop_requested"`
+	FromHz                        int64  `json:"from_hz"`
+	ToHz                          int64  `json:"to_hz"`
 	Classes                       []string
 	Antenna                       struct {
 		Name    string

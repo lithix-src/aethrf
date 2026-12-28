@@ -4,10 +4,11 @@ import { h, region, swap } from '../lib/dom.js';
 import { hertz, plural, when } from '../lib/format.js';
 import { replace } from '../lib/api.js';
 import { intention } from '../lib/scan.js';
-import { allBusy, onRadio } from '../lib/radios.js';
+import { allBusy, onRadio, outOfReach } from '../lib/radios.js';
 import { can, isOwner, mayUse, title } from '../lib/store.js';
 import { channel } from '../lib/bands.js';
 import { alarm, badge, button, card, facts } from './fields.js';
+import { radioField } from './radios.js';
 import { listenButton } from './golive.js';
 import { blocked } from './tuning.js';
 
@@ -25,7 +26,7 @@ const builds = { telescopic: 'Telescopic, can be pulled out', coiled: 'Short and
 
 export const span = (e) => `${hertz(e.from_hz)} – ${hertz(e.to_hz)}`;
 export const heard = (e) => badge(...states[e.reception.state]);
-export const blockedScan = (recipe) => blocked() || (!mayUse(recipe) ? 'This login may not use the finder. The owner can allow it.' : '');
+export const blockedScan = (recipe) => blocked() || (!mayUse(recipe) ? 'This login may not use the finder. The owner can allow it.' : outOfReach(recipe));
 
 // strongestOf returns the station to play for an entry, or 0 if none was received.
 export const strongestOf = (e) => (e.view === 'player' && channel(e.reception.strongest_hz || 0)) || 0;
@@ -49,10 +50,10 @@ export function scanning(recipe, text, done, { tone = '', mark = 'play', before,
       if (next.phase === 'succeeded') done?.(next.job);
     });
   }
-  const el = region({ class: 'stack' }, () => [step, blockedScan(recipe), allBusy()?.id], () => {
+  const el = region({ class: 'stack' }, () => [step, blockedScan(recipe), allBusy(recipe)?.id], () => {
     const why = blockedScan(recipe);
     return [h('div', { class: 'actions' }, button(text, start, { tone, mark, disabled: Boolean(why) || busy() })),
-    why ? h('p', { class: 'soft small' }, why) : !busy() && allBusy() && h('p', { class: 'soft small' }, `The receiver is busy with ${title(allBusy().profile_id)}. This would wait its turn.`),
+    why ? [h('p', { class: 'soft small' }, why), outOfReach(recipe) && radioField(() => el.update())] : !busy() && allBusy(recipe) && h('p', { class: 'soft small' }, `The receiver is busy with ${title(allBusy(recipe).profile_id)}. This would wait its turn.`),
     step && h('div', { 'data-testid': 'outcome', role: 'status' }, h('p', { class: step.phase === 'refused' || step.phase === 'failed' ? 'alarm' : '' }, step.text),
       step.job?.observation_id && h('a', { href: `#/record/${step.job.observation_id}` }, 'Open the record'))];
   });

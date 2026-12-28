@@ -1,8 +1,8 @@
 // Package hackrf observes with a HackRF One by running hackrf_sweep, and listens, watches or reads
-// messages by running aetherrf-rx. It never transmits: apart from these, the only programs it
-// can start are hackrf_info and rtl_433, which gets samples, and ffmpeg, which
-// gets a television program. None of them can transmit, and their arguments are built here
-// from checked numbers.
+// messages by running aetherrf-rx. With an RTL-SDR, aetherrf-rtl does all of it but television. The
+// package never transmits: apart from these, the only programs it can start are hackrf_info and
+// rtl_433, which gets samples, and ffmpeg, which gets a television program. None of them can
+// transmit, and their arguments are built here from checked numbers.
 package hackrf
 
 import (
@@ -13,10 +13,10 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
-	"time"
 
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 )
 
@@ -29,6 +29,7 @@ type Options struct {
 // Adapter is a receiver.Receiver. The station calls Observe from one goroutine at a time.
 type Adapter struct {
 	opts Options
+	kind radios.Kind
 	// board is the serial of the board that passed the pre-flight checks, until something
 	// goes wrong.
 	board   string
@@ -39,7 +40,7 @@ type Adapter struct {
 // New returns an adapter. It does not touch the hardware.
 func New(o Options) *Adapter {
 	o.Root = cmp.Or(o.Root, "/")
-	a := &Adapter{opts: o, gate: make(gate, 1), classes: []profile.Class{profile.SpectrumSweep}}
+	a := &Adapter{opts: o, kind: radios.HackRF, gate: make(gate, 1), classes: []profile.Class{profile.SpectrumSweep}}
 	// Without its program the station still scans, and says what it cannot do.
 	if _, err := a.tool(listenTool); err == nil {
 		a.classes = append(a.classes, profile.BroadcastAudio, profile.ISSPictures, profile.AviationADSB, profile.MaritimeAIS)
@@ -70,6 +71,9 @@ func (a *Adapter) tool(name string) (string, error) {
 		if name == listenTool {
 			return "", unavailable(evidence.ReasonToolMissing, name+" is not installed. It is part of AetherRF's container image, and tools/aetherrf-rx says how to build it.")
 		}
+		if name == tunerTool {
+			return "", unavailable(evidence.ReasonToolMissing, name+" is not installed. It is part of AetherRF's container image, and docs/RECEIVERS.md says how to build it.")
+		}
 		pack := "hackrf"
 		switch name {
 		case sensorTool:
@@ -91,13 +95,16 @@ func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.E
 	case req.Profile.Sweep == nil:
 		return evidence.Evidence{}, fmt.Errorf("profile %s has nothing that this receiver can do", req.Profile.ID)
 	}
+	if a.kind == radios.RTLSDR {
+		name = tunerTool
+	}
 	path, err := a.tool(name)
 	if err != nil {
 		return evidence.Evidence{}, err
 	}
 	if a.board == "" || req.Serial != "" && req.Serial != a.board {
 		a.board = ""
-		if a.board, err = a.preflight(ctx, req.Serial, req.Others); err != nil {
+		if a.board, err = a.check(ctx, req); err != nil {
 			return evidence.Evidence{}, err
 		}
 	}
@@ -113,6 +120,8 @@ func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.E
 		e, err = a.read(ctx, path, a.board, req)
 	case req.Live:
 		e, err = a.sweepOn(ctx, path, a.board, req)
+	case a.kind == radios.RTLSDR:
+		e, err = a.tunerSweep(ctx, path, a.board, *req.Profile.Sweep, req.Progress)
 	default:
 		e, err = a.sweep(ctx, path, a.board, *req.Profile.Sweep, req.Progress)
 	}
@@ -129,9 +138,20 @@ func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.E
 	return evidence.Evidence{}, a.diagnose(ctx, req, err)
 }
 
+// check returns the serial of the radio to use, or a fault that says what to do.
+func (a *Adapter) check(ctx context.Context, req receiver.Request) (string, error) {
+	if a.kind == radios.RTLSDR {
+		return a.find(req.Serial)
+	}
+	return a.preflight(ctx, req.Serial, req.Others)
+}
+
 // diagnose asks the board itself why a program failed.
 func (a *Adapter) diagnose(ctx context.Context, req receiver.Request, failure error) error {
 	var began *startedError
+	if a.kind == radios.RTLSDR {
+		return a.diagnoseTuner(req.Serial, failure, errors.As(failure, &began))
+	}
 	_, err := a.preflight(ctx, req.Serial, req.Others)
 	var f *evidence.Fault
 	switch {
@@ -190,13 +210,28 @@ func gainArgs(serial string, g profile.Gains) []string {
 
 func (a *Adapter) sweep(ctx context.Context, path, serial string, s profile.Sweep, progress func(int)) (evidence.Evidence, error) {
 	want := s.Sweeps + warmup(s.Gains)
-	data := newRows(s, warmup(s.Gains), progress)
+	return a.counted(ctx, path, serial, s, s.Sweeps, warmup(s.Gains), progress, append(sweepArgs(serial, s), "-N", strconv.Itoa(want)))
+}
+
+// rows reads what the program of this kind of radio prints.
+func (a *Adapter) rows(s profile.Sweep, skip int, progress func(int)) *rows {
+	r := newRows(s, skip, progress)
+	if a.kind == radios.RTLSDR {
+		r.shape = tunerRows
+	}
+	return r
+}
+
+// counted sweeps a number of times, after some that are left out.
+func (a *Adapter) counted(ctx context.Context, path, serial string, s profile.Sweep, sweeps, skip int, progress func(int), args []string) (evidence.Evidence, error) {
+	want := sweeps + skip
+	data := a.rows(s, skip, progress)
 	read, ended, err := a.gate.open(ctx, data.read)
 	if err != nil {
 		return evidence.Evidence{}, err
 	}
 	defer ended()
-	out, err := run(ctx, path, read, append(sweepArgs(serial, s), "-N", strconv.Itoa(want))...)
+	out, err := run(ctx, path, read, args...)
 	if err == nil {
 		// The exit code alone proves nothing: it is 0 even if the board was unplugged.
 		if done := out.sweeps(); done != want {
@@ -204,13 +239,17 @@ func (a *Adapter) sweep(ctx context.Context, path, serial string, s profile.Swee
 		}
 	}
 	if err == nil && progress != nil {
-		progress(s.Sweeps)
+		progress(sweeps)
 	}
-	return data.evidence(serial, s.Sweeps, err)
+	return a.measured(data, serial, sweeps, out, err)
 }
 
-// evidence is what was measured, unless err says that something went wrong.
-func (r *rows) evidence(serial string, sweeps int, err error) (evidence.Evidence, error) {
+// measured is what a sweep found, unless err says that something went wrong.
+func (a *Adapter) measured(r *rows, serial string, sweeps int, out output, err error) (evidence.Evidence, error) {
+	gains := r.sweep.Gains
+	if err == nil {
+		gains, err = a.applied(gains, out)
+	}
 	if err != nil {
 		if !r.first.IsZero() {
 			err = &startedError{err}
@@ -222,12 +261,9 @@ func (r *rows) evidence(serial string, sweeps int, err error) (evidence.Evidence
 		return evidence.Evidence{}, errors.New("it printed no measurement")
 	}
 	return evidence.Evidence{
-		Mode: evidence.ModeHackRF, HardwareSerial: serial, AppliedGains: r.sweep.Gains, Sweeps: sweeps,
-		// The tool stamps a transfer when it arrives, which is after it was measured.
-		StartedAt: r.first.Add(-transferTime), EndedAt: r.last,
+		Mode: evidence.ModeHackRF, HardwareSerial: serial, AppliedGains: gains, Sweeps: sweeps,
+		// A row is stamped when it arrives, which is after it was measured.
+		StartedAt: r.first.Add(-r.took), EndedAt: r.last,
 		Summary: summary, Spectrum: spectrum,
 	}, nil
 }
-
-// transferTime is how long one USB transfer of 16 blocks of 8192 samples takes to measure.
-const transferTime = 16 * 8192 * time.Second / 20_000_000

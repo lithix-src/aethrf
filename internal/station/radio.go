@@ -27,7 +27,9 @@ type radio struct {
 	settledAt time.Time
 }
 
-func (r *radio) can(c profile.Class) bool { return slices.Contains(r.rx.Classes(), c) }
+func (r *radio) can(p profile.Profile) bool {
+	return slices.Contains(r.rx.Classes(), p.Class) && r.kind.Receives(p.Span())
+}
 
 // free says whether it can start something now.
 func (r *radio) free() bool { return r.flight == nil && !time.Now().Before(r.settledAt) }
@@ -52,7 +54,7 @@ func (s *Station) radio(id string) *radio {
 
 // candidates are the radios that may do something, the preferred one first. If none can, main
 // tries, and its fault says why it cannot.
-func (s *Station) candidates(receiverID string, class profile.Class) []*radio {
+func (s *Station) candidates(receiverID string, p profile.Profile) []*radio {
 	if receiverID != "" {
 		if r := s.radio(receiverID); r != nil {
 			return []*radio{r}
@@ -61,7 +63,7 @@ func (s *Station) candidates(receiverID string, class profile.Class) []*radio {
 	}
 	var out []*radio
 	for _, r := range s.radios {
-		if r.can(class) {
+		if r.can(p) {
 			out = append(out, r)
 		}
 	}
@@ -135,7 +137,10 @@ func (s *Station) addRadio(m journal.Radio) {
 }
 
 // Connected implements api.Source.
-func (s *Station) Connected() ([]radios.Found, error) { return s.opts.Host.Connected() }
+func (s *Station) Connected() ([]radios.Found, error) {
+	found, err := s.opts.Host.Connected()
+	return radios.Doubtful(found), err
+}
 
 // PutReceiver implements api.Control.
 func (s *Station) PutReceiver(ctx context.Context, p authority.Principal, m journal.Radio, antenna *finder.Antenna) error {
@@ -179,7 +184,19 @@ func (s *Station) registrable(m journal.Radio) error {
 		return nil
 	}
 	if !m.Kind.ValidSerial(m.Serial) {
-		return authority.Invalid("serial must be the 32 hexadecimal digits that hackrf_info prints")
+		if m.Kind == radios.HackRF {
+			return authority.Invalid("serial must be the 32 hexadecimal digits that hackrf_info prints")
+		}
+		return authority.Invalid("serial must be 1 to 32 letters, digits or signs without a space, as GET /v1/admin/receivers/connected shows it")
+	}
+	if m.Kind != radios.HackRF {
+		found, err := s.Connected()
+		if err != nil {
+			return err
+		}
+		if i := slices.IndexFunc(found, func(f radios.Found) bool { return f.Kind == m.Kind && f.Serial == m.Serial && f.Detail != "" }); i >= 0 {
+			return authority.WrongState(found[i].Detail)
+		}
 	}
 	switch main := s.radios[0]; main.serial {
 	case "":

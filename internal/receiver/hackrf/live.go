@@ -13,7 +13,9 @@ import (
 	"github.com/lithix-src/aetherrf/internal/ais"
 	"github.com/lithix-src/aetherrf/internal/demod"
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/receiver"
+	"github.com/lithix-src/aetherrf/internal/spectrum"
 )
 
 // listenTool passes samples of a public broadcast, or of messages that a decoder reads, on. Its source is
@@ -73,7 +75,10 @@ func (f readerFunc) Read(p []byte) (int, error) { return f(p) }
 // sweepOn sweeps until it is told to finish. The evidence is the mean over all of it.
 func (a *Adapter) sweepOn(ctx context.Context, path, serial string, req receiver.Request) (evidence.Evidence, error) {
 	s := *req.Profile.Sweep
-	data := newRows(s, warmup(s.Gains), nil)
+	data, args := a.rows(s, warmup(s.Gains), nil), sweepArgs(serial, s)
+	if a.kind == radios.RTLSDR {
+		data, args = a.rows(s, 0, nil), tunerSweepArgs(serial, s)
+	}
 	if req.Stream != nil {
 		data.frames = req.Stream.Spectrum
 	}
@@ -82,8 +87,8 @@ func (a *Adapter) sweepOn(ctx context.Context, path, serial string, req receiver
 		return evidence.Evidence{}, err
 	}
 	defer ended()
-	_, err = endless(ctx, req.Finish, data.whole, path, read, sweepArgs(serial, s)...)
-	return data.evidence(serial, data.done(), err)
+	out, err := endless(ctx, req.Finish, data.whole, path, read, args...)
+	return a.measured(data, serial, data.done(), out, err)
 }
 
 // settle is how much of the start is thrown away, while the receiver settles.
@@ -102,6 +107,7 @@ type sink interface {
 // spectrum leaves this function.
 func (a *Adapter) listen(ctx context.Context, path, serial string, req receiver.Request) (evidence.Evidence, error) {
 	s := *req.Profile.Audio
+	req = a.shown(req, demod.CenterHz(s.FrequencyHz))
 	return a.tuned(ctx, path, serial, req, demod.CenterHz(s.FrequencyHz), s.Seconds, demod.New(s.FrequencyHz, req.Stream))
 }
 
@@ -131,12 +137,19 @@ func (r *reader) Write(b []byte) (int, error) {
 
 // read turns samples into what aircraft, ships, sensors and remotes say.
 func (a *Adapter) read(ctx context.Context, path, serial string, req receiver.Request) (evidence.Evidence, error) {
-	var from decoder = adsb.New(time.Now, req.Stream.Spectrum)
 	use, centerHz := "adsb", adsb.CenterHz()
-	if req.Profile.AIS != nil {
-		from, use, centerHz = ais.New(time.Now, req.Stream.Spectrum), "ais", ais.CenterHz()
+	switch p := req.Profile; {
+	case p.AIS != nil:
+		use, centerHz = "ais", ais.CenterHz()
+	case p.ISM != nil:
+		use, centerHz = "ism", demod.CenterHz(p.ISM.FrequencyHz)
 	}
-	if p := req.Profile.ISM; p != nil {
+	req = a.shown(req, centerHz)
+	var from decoder = adsb.New(time.Now, req.Stream.Spectrum)
+	switch use {
+	case "ais":
+		from = ais.New(time.Now, req.Stream.Spectrum)
+	case "ism":
 		tool, err := a.tool(sensorTool)
 		if err != nil {
 			return evidence.Evidence{}, err
@@ -146,7 +159,7 @@ func (a *Adapter) read(ctx context.Context, path, serial string, req receiver.Re
 			return evidence.Evidence{}, err
 		}
 		defer s.Flush()
-		from, use, centerHz = s, "ism", demod.CenterHz(p.FrequencyHz)
+		from = s
 	}
 	d := &reader{decoder: from, tell: req.Decoded}
 	// The program opens these frequencies only for a caller that names the use.
@@ -164,6 +177,7 @@ func (a *Adapter) read(ctx context.Context, path, serial string, req receiver.Re
 // tuned receives around one frequency for some seconds, or until it is told to finish.
 func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.Request, centerHz int64, seconds int, d sink, use ...string) (evidence.Evidence, error) {
 	gains := req.Profile.Gains()
+	hz, d := a.widened(centerHz, d)
 	var began, ended time.Time
 	heard, full := make(chan struct{}), make(chan struct{})
 	finish := req.Finish
@@ -172,7 +186,7 @@ func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.R
 	}
 	done := sync.OnceFunc(func() { close(full) })
 	read := func(from io.Reader) error {
-		if _, err := io.CopyN(io.Discard, from, 2*demod.RateHz*int64(settle/time.Millisecond)/1000); err != nil {
+		if _, err := io.CopyN(io.Discard, from, 2*a.rateHz()*int64(settle/time.Millisecond)/1000); err != nil {
 			return nil //nolint:nilerr // It ended early, and its exit says why.
 		}
 		began = time.Now()
@@ -210,9 +224,14 @@ func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.R
 	if req.Profile.TV != nil {
 		filterHz = tvFilterHz
 	}
-	out, err := endless(ctx, finish, heard, path, read, append(append(gainArgs(serial, gains),
-		"-f", strconv.FormatInt(centerHz, 10),
-		"-s", strconv.Itoa(demod.RateHz), "-b", strconv.Itoa(filterHz)), use...)...)
+	args := append(gainArgs(serial, gains), "-f", strconv.FormatInt(hz, 10), "-s", strconv.Itoa(demod.RateHz), "-b", strconv.Itoa(filterHz))
+	if a.kind == radios.RTLSDR {
+		args = append(tunerArgs(serial, gains), "-f", strconv.FormatInt(hz, 10))
+	}
+	out, err := endless(ctx, finish, heard, path, read, append(args, use...)...)
+	if err == nil {
+		gains, err = a.applied(gains, out)
+	}
 	if err != nil {
 		if !began.IsZero() {
 			err = &startedError{err}
@@ -220,6 +239,10 @@ func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.R
 		return evidence.Evidence{}, err
 	}
 	summary, packed := d.Spectrum()
+	if a.kind == radios.RTLSDR && packed != nil {
+		part := spectrum.Cut(*packed, hz-keptHz, hz+keptHz)
+		summary, packed = spectrum.Summarize(part.StartHz, part.BinWidthHz, spectrum.Decode(part.OffsetDB, part.ScaleDB, part.Data)), &part
+	}
 	return evidence.Evidence{
 		Mode: evidence.ModeHackRF, HardwareSerial: serial, AppliedGains: gains, Dropouts: out.lost(),
 		StartedAt: began, EndedAt: ended, Summary: summary, Spectrum: packed,

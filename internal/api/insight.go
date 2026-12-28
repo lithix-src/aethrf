@@ -9,6 +9,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/spectrum"
 )
 
@@ -118,6 +119,10 @@ func (s *Server) estimate(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, invalid("%v", err)
 	}
+	radio, _ := live.Radio(named)
+	if named == "" {
+		radio = live.next(recipe)
+	}
 	var takes time.Duration
 	out := object{}
 	if seconds := recipe.Seconds(); seconds > 0 {
@@ -130,20 +135,19 @@ func (s *Server) estimate(r *http.Request) (any, error) {
 		}
 	} else {
 		plan := spectrum.PlanSweep(*recipe.Sweep)
+		if radio.Kind == radios.RTLSDR {
+			plan = spectrum.PlanTuner(*recipe.Sweep)
+		}
 		takes = plan.Duration
 		out["sweeps"], out["bin_width_hz"], out["bin_count"], out["spectrum_bytes"] = recipe.Sweep.Sweeps, plan.BinWidthHz, plan.Bins, plan.Bins
 	}
-	last, err := s.journal.LastRun(r.Context(), recipe)
+	last, err := s.journal.LastRun(r.Context(), recipe, radio.Kind)
 	if err != nil {
 		return nil, err
 	}
 	basis := "modelled"
 	if last > 0 {
 		takes, basis = last, "measured"
-	}
-	radio, _ := live.Radio(named)
-	if named == "" {
-		radio = live.next(recipe.Class)
 	}
 	out["receiver_id"], out["profile_id"], out["duration_ms"], out["duration_basis"] = radio.ID, id, takes.Milliseconds(), basis
 	out["max_duration_ms"] = recipe.MaxDuration.Milliseconds()
@@ -180,7 +184,7 @@ func (s *Server) firstDue(l Live, duties []journal.Duty, radioID string) *journa
 		uses := d.ReceiverID
 		if uses == "" {
 			p, _ := s.profile(d.ProfileID)
-			uses = l.stays(p.Class).ID
+			uses = l.stays(p).ID
 		}
 		if uses == radioID && d.State == "active" && (first == nil || d.NextDueAt < first.NextDueAt) {
 			first = &duties[i]

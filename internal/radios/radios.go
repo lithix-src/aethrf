@@ -13,19 +13,39 @@ const Main = "main"
 // Kind is how the station uses a radio.
 type Kind string
 
-// HackRF is the kind that the station can use today.
-const HackRF Kind = "hackrf"
+// The kinds that the station can use today.
+const (
+	HackRF Kind = "hackrf"
+	RTLSDR Kind = "rtlsdr"
+)
 
 // Kinds lists all of them.
-var Kinds = []Kind{HackRF}
+var Kinds = []Kind{HackRF, RTLSDR}
 
 // Model is what people call a kind.
-func (k Kind) Model() string { return map[Kind]string{HackRF: "HackRF One"}[k] }
+func (k Kind) Model() string { return map[Kind]string{HackRF: "HackRF One", RTLSDR: "RTL-SDR"}[k] }
 
-var hackrfSerial = regexp.MustCompile(`^[0-9a-f]{32}$`)
+// Range is what a kind receives at all. For an RTL-SDR it is that of the usual tuner, R820T or R828D.
+func (k Kind) Range() (low, high int64) {
+	if k == RTLSDR {
+		return 24_000_000, 1_766_000_000
+	}
+	return 1_000_000, 6_000_000_000
+}
+
+// Receives says whether all of a span is in its range.
+func (k Kind) Receives(low, high int64) bool {
+	from, to := k.Range()
+	return high == 0 || low >= from && high <= to
+}
+
+var serials = map[Kind]*regexp.Regexp{
+	HackRF: regexp.MustCompile(`^[0-9a-f]{32}$`),
+	RTLSDR: regexp.MustCompile(`^[!-~]{1,32}$`), // Anyone can write a new one into the radio.
+}
 
 // ValidSerial says whether a radio of this kind can have this serial number.
-func (k Kind) ValidSerial(s string) bool { return k == HackRF && hackrfSerial.MatchString(s) }
+func (k Kind) ValidSerial(s string) bool { return serials[k] != nil && serials[k].MatchString(s) }
 
 // Found is a radio that is plugged in.
 type Found struct {
@@ -35,6 +55,8 @@ type Found struct {
 	USBID  string // Vendor and product, such as 1d50:6089.
 	Detail string // Why this one cannot be used. Empty if it can.
 }
+
+const newSerial = "Give it one of its own with rtl_eeprom -s, from the package rtl-sdr, while no other one is connected."
 
 const notYet = "The station cannot use this kind of radio yet."
 
@@ -51,7 +73,10 @@ func Identify(usbID, serial string) (Found, bool) {
 			f.Serial, f.Detail = "", "It does not say its serial number, so the station could not tell it from another one."
 		}
 	case usbID == "0bda:2832", usbID == "0bda:2838":
-		f.Model, f.Detail = "RTL-SDR", notYet
+		f.Kind, f.Model = RTLSDR, RTLSDR.Model()
+		if !f.Kind.ValidSerial(serial) {
+			f.Serial, f.Detail = "", "It has no usable serial number, so the station could not tell it from another one. "+newSerial
+		}
 	case usbID == "1d50:60a1":
 		f.Model, f.Detail = "Airspy", notYet
 	case usbID == "03eb:800c":
@@ -62,4 +87,17 @@ func Identify(usbID, serial string) (Found, bool) {
 		return Found{}, false
 	}
 	return f, true
+}
+
+// Doubtful says of each radio that shares its serial with another one that it cannot be used.
+func Doubtful(found []Found) []Found {
+	out := append([]Found{}, found...)
+	for i, a := range out {
+		for k, b := range found {
+			if i != k && a.Kind != "" && a.Kind == b.Kind && a.Serial != "" && a.Serial == b.Serial {
+				out[i].Detail = "Another radio has the same serial number, so the station could not tell them apart. " + newSerial
+			}
+		}
+	}
+	return out
 }

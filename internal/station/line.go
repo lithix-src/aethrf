@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
 // waiting is a duty or a commissioned job that wants a radio.
@@ -21,7 +22,7 @@ func (s *Station) line(by time.Time) []waiting {
 	var out []waiting
 	for _, d := range s.duties {
 		if !d.next.After(by) {
-			radios := s.candidates(d.ReceiverID, d.profile.Class)
+			radios := s.candidates(d.ReceiverID, d.profile)
 			if d.ReceiverID == "" {
 				radios = radios[:1] // Its records must be comparable, so it never moves to another one.
 			}
@@ -29,7 +30,7 @@ func (s *Station) line(by time.Time) []waiting {
 		}
 	}
 	for _, q := range s.queue {
-		out = append(out, waiting{since: q.Since, job: q, radios: s.candidates(q.ReceiverID, s.profiles[q.ProfileID].Class)})
+		out = append(out, waiting{since: q.Since, job: q, radios: s.candidates(q.ReceiverID, s.asked(q.ProfileID, q.Overrides))})
 	}
 	slices.SortStableFunc(out, func(a, b waiting) int { return a.since.Compare(b.since) })
 	return out
@@ -69,4 +70,15 @@ func (s *Station) untilStart(now time.Time) time.Duration {
 		}
 	}
 	return wait
+}
+
+// asked is a recipe with the settings of one job. If they do not fit any more, starting it says so.
+func (s *Station) asked(profileID string, o *profile.Overrides) profile.Profile {
+	p := s.profiles[profileID]
+	if o != nil {
+		if own, err := p.With(*o); err == nil {
+			return own
+		}
+	}
+	return p
 }

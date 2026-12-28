@@ -136,9 +136,9 @@ func (s *Station) declines(p authority.Principal, r api.JobRequest, now time.Tim
 	if s.held {
 		return "emergency_stop"
 	}
-	class := s.profiles[r.ProfileID].Class
-	able := s.candidates(r.ReceiverID, class)
-	if !slices.ContainsFunc(able, func(r *radio) bool { return r.can(class) }) {
+	recipe := s.asked(r.ProfileID, r.Overrides)
+	able := s.candidates(r.ReceiverID, recipe)
+	if !slices.ContainsFunc(able, func(r *radio) bool { return r.can(recipe) }) {
 		return "adapter_unavailable"
 	}
 	mine := 0

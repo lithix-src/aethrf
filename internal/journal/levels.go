@@ -49,9 +49,9 @@ func (r *Reader) LevelsOf(ctx context.Context, hz, from, to int64, profileID str
 	var startHz, bins int64
 	var serial string
 	g := &l.Gains
-	err = r.db.QueryRowContext(ctx, `SELECT profile_id, receiver_id, hardware_serial, lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, start_hz, bin_width_hz, length(data)`+
+	err = r.db.QueryRowContext(ctx, `SELECT profile_id, receiver_id, hardware_serial, lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, tuner_gain_tenths, start_hz, bin_width_hz, length(data)`+
 		scansOf+only+` ORDER BY started_at DESC, seq DESC LIMIT 1`, args...).
-		Scan(&l.ProfileID, &l.ReceiverID, &serial, &g.LNAGainDB, &g.VGAGainDB, &g.AmpEnabled, &g.BiasTeeEnabled, &startHz, &l.BinWidthHz, &bins)
+		Scan(&l.ProfileID, &l.ReceiverID, &serial, &g.LNAGainDB, &g.VGAGainDB, &g.AmpEnabled, &g.BiasTeeEnabled, scanTuner{g}, &startHz, &l.BinWidthHz, &bins)
 	if errors.Is(err, sql.ErrNoRows) {
 		return l, nil
 	}
@@ -62,9 +62,9 @@ func (r *Reader) LevelsOf(ctx context.Context, hz, from, to int64, profileID str
 	first := max(0, at-reach)
 	// Only these bins leave the disk. SQLite counts from 1.
 	alike := scansOf + ` AND profile_id = ? AND hardware_serial = ?
-			AND lna_gain_db = ? AND vga_gain_db = ? AND amp_enabled = ? AND bias_tee_enabled = ?
+			AND lna_gain_db = ? AND vga_gain_db = ? AND amp_enabled = ? AND bias_tee_enabled = ? AND tuner_gain_tenths IS ?
 			AND start_hz = ? AND abs(bin_width_hz - ?) < 0.001 AND length(data) = ?`
-	same := slices.Concat(window, []any{l.ProfileID, serial, g.LNAGainDB, g.VGAGainDB, g.AmpEnabled, g.BiasTeeEnabled, startHz, l.BinWidthHz, bins})
+	same := slices.Concat(window, []any{l.ProfileID, serial, g.LNAGainDB, g.VGAGainDB, g.AmpEnabled, g.BiasTeeEnabled, tunerGain(*g), startHz, l.BinWidthHz, bins})
 	found, _, err := list(ctx, r.db, `SELECT id, started_at, ended_at, offset_db, scale_db, substr(data, ?, ?)`+alike+` ORDER BY started_at DESC, seq DESC LIMIT ?`,
 		append([]any{first + 1, at + reach + 1 - first}, same...), mostLevels, func(rows *sql.Rows) (one Level, err error) {
 			var s evidence.Spectrum

@@ -60,6 +60,7 @@ func run() error {
 	flag.BoolVar(&jumping, "jumps", false, "let the level of 94.9 MHz fall by 25 dB three times a day")
 	model := flag.String("model", "", "connect a scripted model: works, limited, missing, choose, find or away, which nobody set up, or agent, which answers questions")
 	attic := flag.Bool("attic", false, "plug in a second made-up HackRF, and a radio that cannot be used")
+	stick := flag.Bool("stick", false, "plug in a made-up RTL-SDR")
 	direct := flag.Bool("direct", false, "also open the encrypted port for other devices")
 	flag.Parse()
 	dir, err := os.MkdirTemp("", "aetherrf-ui-")
@@ -123,6 +124,17 @@ func run() error {
 			return e, nil
 		})
 		host.PlugOther(radios.Found{Model: "SDRplay", Serial: "1234", USBID: "1df7:3000", Detail: "The station cannot use this radio."})
+	}
+	if *stick {
+		rtl := host.PlugRTLSDR("00000001")
+		rtl.Script(func(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
+			if req.Live || req.Profile.Sweep == nil {
+				return rtl.Healthy(ctx, req)
+			}
+			e := measure(cfg.Mode, *req.Profile.Sweep, time.Now(), 0, 300*time.Millisecond)
+			e.HardwareSerial, e.AppliedGains = "00000001", profile.Gains{Tuner: true, TunerTenthsDB: 364}
+			return e, nil
+		})
 	}
 	outside := scripted(*model, &cfg)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

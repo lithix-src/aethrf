@@ -11,20 +11,27 @@ import (
 	"github.com/lithix-src/aetherrf/internal/receiver"
 )
 
-// Host is a computer with any number of HackRFs.
+// Host is a computer with any number of HackRFs and RTL-SDRs.
 type Host struct {
 	opts Options
-	gate gate
+	gate gate // For the HackRFs.
+	// sticks is for the RTL-SDRs, which are found in the same way by another program.
+	sticks gate
 }
 
 // NewHost returns the computer that the station runs on. It touches no hardware.
-func NewHost(o Options) *Host { return &Host{opts: o, gate: make(gate, 1)} }
+func NewHost(o Options) *Host { return &Host{opts: o, gate: make(gate, 1), sticks: make(gate, 1)} }
 
 // Connected implements receiver.Host.
 func (h *Host) Connected() ([]radios.Found, error) { return receiver.OnUSB(h.opts.Root) }
 
 // Open implements receiver.Host.
 func (h *Host) Open(kind radios.Kind, _ string) receiver.Receiver {
+	if kind == radios.RTLSDR {
+		a := NewRTLSDR(h.opts)
+		a.gate = h.sticks
+		return a
+	}
 	if kind != radios.HackRF {
 		return receiver.Unavailable{StationMode: evidence.ModeHackRF}
 	}

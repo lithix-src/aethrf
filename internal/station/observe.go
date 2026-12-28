@@ -12,6 +12,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
 )
 
 // flight is the one observation that may be using a radio.
@@ -217,6 +218,8 @@ func (s *Station) checkEvidence(f *flight, e evidence.Evidence, now time.Time) e
 		return errors.New("it has pictures that nobody asked for")
 	case (f.profile.Reading() != nil) != (e.Decoded != nil):
 		return errors.New("it does not say which messages were read, or says so without being asked")
+	case e.AppliedGains.Tuner != (f.radio.kind == radios.RTLSDR):
+		return errors.New("its gains are those of another kind of radio")
 	case len(e.AppliedGains.Validate()) > 0:
 		return fmt.Errorf("applied gains are impossible: %w", errors.Join(e.AppliedGains.Validate()...))
 	}
