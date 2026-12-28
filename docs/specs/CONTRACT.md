@@ -211,7 +211,7 @@ record, with the numbers of the running program. [Samples](../LOOKUP.md). `GET /
 
 `GET /v1/admin/connections` lists the owner's [models](../MODELS.md); none is normal. `POST …/search` tries addresses, and `PUT …/{name}`
 keeps one. A test answers `202` at once. `POST …/{name}/models` asks for the list, `PUT …/{name}/model` chooses. No `GET` connects.
-`POST /v1/discussions` asks one, and `GET` follows it. [What it says is no evidence](../DISCUSS.md), and has no event.
+`POST /v1/discussions` asks one, and `GET` follows it. [What it says is no evidence](../DISCUSS.md), and has no event. A `409` has a [`reason`](../ASK_FROM_A_SERVICE.md#when-it-says-no).
 
 ## Finder
 
@@ -296,12 +296,12 @@ fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_even
 
 ## Idempotency
 
-`POST /v1/jobs` and `POST /v1/grants` require `Idempotency-Key`, scoped to the authenticated principal.
+`POST /v1/jobs` and `POST /v1/grants` require `Idempotency-Key`, scoped to the authenticated principal. Questions to a model may have one.
 
 - Same key, same canonical request: `200` with the original resource.
 - Same key, different request: `409 idempotency_conflict`.
 - Same key, a request that was declined: `422` again, with the same reason.
-- Keys are kept at least as long as the job or grant they created.
+- Keys are kept at least as long as the job, grant or discussion they created.
 - Refusals that create nothing (`400`, `401`, `403`, `429`) do not use up the key.
 - A repeated mint does not repeat the token. If the first reply was lost, revoke the grant and mint another under a
   new key.

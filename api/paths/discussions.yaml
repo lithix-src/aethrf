@@ -30,16 +30,22 @@ discussions:
     description: >-
       Answers at once with the state answering. Read the discussion, for example every second, to follow it. The model gets
       what the station recorded and what the caller may read, and can only read. One question is answered at a time:
-      another one gets 409. It never uses the receiver.
+      another one gets 409 with the reason model_busy. It uses the receiver only with operate.
     tags: [discussions]
     x-aetherrf-tier: operate
     x-aetherrf-package: WP11
+    parameters: [{ $ref: "./shared.yaml#/OptionalIdempotencyKey" }]
     requestBody:
       required: true
       content:
         application/json:
           schema: { $ref: "../schemas/discussions.yaml#/DiscussionRequest" }
     responses:
+      "200":
+        description: This request was made before, with the same key. The discussion as it is now
+        content:
+          application/json:
+            schema: { $ref: "../schemas/discussions.yaml#/Discussion" }
       "202":
         description: The model is answering
         content:
@@ -59,6 +65,11 @@ discussions_discussion_id:
     tags: [discussions]
     x-aetherrf-tier: operate
     x-aetherrf-package: WP11
+    parameters:
+      - name: wait_seconds
+        in: query
+        description: Answer only when the model has ended its answer, or after this time with the state answering
+        schema: { type: integer, minimum: 0, maximum: 20, default: 0 }
     responses:
       "200":
         description: The discussion
@@ -90,12 +101,18 @@ discussions_discussion_id_questions:
     tags: [discussions]
     x-aetherrf-tier: operate
     x-aetherrf-package: WP11
+    parameters: [{ $ref: "./shared.yaml#/OptionalIdempotencyKey" }]
     requestBody:
       required: true
       content:
         application/json:
           schema: { $ref: "../schemas/discussions.yaml#/QuestionRequest" }
     responses:
+      "200":
+        description: This request was made before, with the same key. The discussion as it is now
+        content:
+          application/json:
+            schema: { $ref: "../schemas/discussions.yaml#/Discussion" }
       "202":
         description: The model is answering
         content:

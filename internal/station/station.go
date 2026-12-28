@@ -147,7 +147,7 @@ func (s *Station) begin(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("begin session: %w", err)
 	}
-	err = discuss.Recover(ctx, s.journal.Reader(), func(d journal.Discussion) error { return s.journal.PutDiscussion(ctx, now, d) })
+	err = discuss.Recover(ctx, s.journal.Reader(), func(d journal.Discussion) error { return s.journal.PutDiscussion(ctx, now, journal.Request{}, d) })
 	if err != nil {
 		return fmt.Errorf("end answers: %w", err)
 	}

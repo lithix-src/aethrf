@@ -68,7 +68,11 @@ Problem:
         - shutting_down
         - not_implemented
     detail: { type: string }
-    reason: { type: string }
+    reason:
+      type: string
+      description: >-
+        Why, in a word, where the code alone does not say it. Of a declined job, or of a discussion that got 409:
+        model_busy, no_model, discussion_full or still_answering
 
 CursorProblem:
   allOf:
