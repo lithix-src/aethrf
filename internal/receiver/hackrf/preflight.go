@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -64,11 +65,16 @@ func unavailable(reason, detail string) *evidence.Fault {
 }
 
 // preflight returns the serial of the board to use, or a fault that says what to do.
-func (a *Adapter) preflight(ctx context.Context, expected string) (string, error) {
+func (a *Adapter) preflight(ctx context.Context, expected string, others []string) (string, error) {
 	path, err := a.tool("hackrf_info")
 	if err != nil {
 		return "", err
 	}
+	leave, err := a.gate.enter(ctx)
+	if err != nil {
+		return "", err
+	}
+	defer leave()
 	check, cancel := context.WithTimeout(ctx, checkTimeout)
 	defer cancel()
 	var text strings.Builder
@@ -88,6 +94,15 @@ func (a *Adapter) preflight(ctx context.Context, expected string) (string, error
 			return "", hardware(evidence.ReasonToolFailure, "hackrf_info failed: "+err.Error())
 		}
 		return "", a.notFound()
+	}
+	boards = slices.DeleteFunc(boards, func(b board) bool { return b.serial != expected && slices.Contains(others, b.serial) })
+	if len(boards) == 0 {
+		f := hardware(evidence.ReasonDeviceNotFound, fmt.Sprintf(
+			"HackRF %s was not found, only others that the station uses too. Check its cable, which must carry data, and its power.", expected))
+		if a.inWSL() {
+			f.Detail += " On Windows, `usbipd list` must show it as Attached. With several HackRFs, attach each by its own BUSID: `usbipd attach --wsl --busid BUSID --auto-attach`."
+		}
+		return "", f
 	}
 	b, fault := choose(boards, expected)
 	if fault != nil {

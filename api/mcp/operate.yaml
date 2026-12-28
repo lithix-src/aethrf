@@ -28,6 +28,7 @@ operate:
           maximum: 3600
           default: 120
           description: "Give up if it cannot start in this time. 0 means now or not at all"
+        receiver_id: { type: string, minLength: 1, maxLength: 64, description: "Only if aetherrf_get_status lists receivers: use this one. Without it, the first free one that can do it" }
         parent_job_id: { type: string, minLength: 1, maxLength: 200, description: The job that this one follows up }
         tune:
           type: object

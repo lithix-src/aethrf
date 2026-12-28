@@ -5,6 +5,7 @@ import { bandAt } from '../lib/bands.js';
 import { span } from '../lib/format.js';
 import { going, hearing, live, mayFinish, record } from '../lib/live.js';
 import '../lib/nowplaying.js';
+import { radioName, several } from '../lib/radios.js';
 import { now, profile } from '../lib/store.js';
 import { speaker } from '../lib/sound.js';
 import { badge, button, card } from './fields.js';
@@ -20,10 +21,10 @@ export function livePlayer() {
   const main = playButton(() => (speaker.playing() ? speaker.off() : speaker.on()), { play: 'Turn sound on', pause: 'Sound off' });
   const loud = volume();
 
-  const head = region({}, () => [tuned(), status()?.station_heard, status()?.stereo_pilot], () => {
+  const head = region({}, () => [tuned(), live.job?.receiver_id, status()?.station_heard, status()?.stereo_pilot], () => {
     const hz = tuned();
     const heard = status()?.station_heard;
-    return h('div', { class: 'setting' }, h('div', {}, h('p', { class: 'label' }, hz ? bandAt(hz).title : 'Broadcast'), h('p', { class: 'big' }, hz ? Number((hz / 1e6).toFixed(3)) : '', h('small', {}, ' MHz'))),
+    return h('div', { class: 'setting' }, h('div', {}, h('p', { class: 'label' }, hz ? bandAt(hz).title : 'Broadcast'), h('p', { class: 'big' }, hz ? Number((hz / 1e6).toFixed(3)) : '', h('small', {}, ' MHz')), several() && live.job?.receiver_id && h('p', { class: 'soft small' }, `From ${radioName(live.job.receiver_id)}`)),
       heard === undefined ? badge('', 'Listening for a station') : heard ? badge('good', status().stereo_pilot ? 'Station heard, in stereo' : 'Station heard') : badge('warn', 'Probably only static'));
   });
   const sent = region({}, () => { const t = status()?.station_text; return t && [t.name, t.program_type, t.call_sign, newestOf(t)]; }, () => stationText(status()?.station_text, { live: true }));

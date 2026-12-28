@@ -112,8 +112,8 @@ func (s *Server) whoWasRead(ctx context.Context, o journal.Observation) (evidenc
 
 func (s *Server) blindBefore(ctx context.Context, o journal.Observation) (highlights.Blind, error) {
 	from := o.StartedAt - before.Milliseconds()
-	b := highlights.Blind{From: journal.Stamp(from), To: journal.Stamp(o.StartedAt)}
-	spans, err := s.journal.Coverage(ctx, from, o.StartedAt, s.source.Live().NowMS, "")
+	b := highlights.Blind{ReceiverID: o.ReceiverID, From: journal.Stamp(from), To: journal.Stamp(o.StartedAt)}
+	spans, err := s.journal.Coverage(ctx, from, o.StartedAt, s.source.Live().NowMS, "", o.ReceiverID)
 	for i, sp := range spans {
 		switch sp.State {
 		case coverage.StationOffline, coverage.HardwareFault, coverage.ReceiverUnavailable:

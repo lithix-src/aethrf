@@ -3,9 +3,11 @@
 import { h, icon, region, swap } from '../lib/dom.js';
 import { bytes, hertz, span, when } from '../lib/format.js';
 import { get, replace } from '../lib/api.js';
-import { can, isOwner, mayScan, refresh, state, working } from '../lib/store.js';
+import { can, isOwner, mayScan, mayWork, refresh, state } from '../lib/store.js';
+import { onRadio } from '../lib/radios.js';
 import { intention } from '../lib/scan.js';
 import { alarm, ask, badge, button, choice, facts, note, toggle } from './fields.js';
+import { radioField } from './radios.js';
 
 const rates = [2, 4, 8, 10, 20];
 const widths = [10_000, 25_000, 50_000, 100_000, 1_000_000];
@@ -13,7 +15,7 @@ const widths = [10_000, 25_000, 50_000, 100_000, 1_000_000];
 export function blocked() {
   if (!mayScan()) return 'This login cannot request scans.';
   if (state.station.hold) return 'The emergency stop is in force.';
-  if (!working()) return 'The receiver is not available.';
+  if (!mayWork()) return 'No receiver is available.';
   return '';
 }
 
@@ -39,7 +41,7 @@ export function tuning(recipe, { close, dirty: onDirty }) {
   async function estimate() {
     const mine = ++asked;
     try {
-      const e = await get(`/v1/profiles/${recipe.id}/estimate`, { bin_width_hz: set.bin });
+      const e = await get(`/v1/profiles/${recipe.id}/estimate`, { bin_width_hz: set.bin, ...onRadio() });
       if (mine !== asked) return;
       const late = e.next_duty?.delayed_by_ms;
       swap(impact, icon('info'), h('div', {}, h('strong', {}, `Uses the receiver for about ${span(e.duration_ms)} · spectrum of ${bytes(e.spectrum_bytes)}`),
@@ -89,7 +91,7 @@ export function tuning(recipe, { close, dirty: onDirty }) {
     const { bin, ...gains } = set;
     // Any setting that is sent marks the scan as manual, so send only what differs.
     const own = JSON.stringify(gains) !== JSON.stringify(base.gains);
-    await scan.run({ profile_id: recipe.id, start_within_seconds: 60, ...(own && { gain_overrides: gains }), ...(bin !== base.bin_width_hz && { bin_width_hz: bin }) }, async (step) => {
+    await scan.run({ profile_id: recipe.id, start_within_seconds: 60, ...onRadio(), ...(own && { gain_overrides: gains }), ...(bin !== base.bin_width_hz && { bin_width_hz: bin }) }, async (step) => {
       swap(applied, h('p', { class: step.phase === 'refused' || step.phase === 'failed' ? 'alarm' : 'soft', role: 'status' }, step.text));
       if (step.phase !== 'succeeded') return;
       const o = await get(`/v1/observations/${step.job.observation_id}`);
@@ -119,6 +121,6 @@ export function tuning(recipe, { close, dirty: onDirty }) {
   draw();
   const el = h('section', { class: 'card drawer stack', 'data-testid': 'tuning', 'aria-label': 'Advanced hardware tuning' },
     h('header', {}, h('div', {}, h('h2', {}, 'Advanced Hardware Tuning'), h('p', { class: 'dim small' }, `One scan of ${recipe.title || recipe.id}. Its recipe stays as it is.`)), button('Close', close, { tone: 'quiet' })),
-    facts([['Manual settings', refused() ? badge('warn', 'Not allowed now') : badge('good', 'Allowed')]]), body, foot, applied);
+    facts([['Manual settings', refused() ? badge('warn', 'Not allowed now') : badge('good', 'Allowed')]]), radioField(() => estimate()), body, foot, applied);
   return { el, dirty: () => !same(), update: () => foot.update(), close: () => { asked++; } };
 }

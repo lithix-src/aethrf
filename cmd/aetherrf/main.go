@@ -16,6 +16,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/daemon"
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/receiver/hackrf"
 	"github.com/lithix-src/aetherrf/internal/receiver/simulated"
@@ -143,13 +144,16 @@ func serve(cfg config.Config) error {
 	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	return daemon.Run(ctx, station.Options{Config: cfg, Version: version, Logger: log, Receiver: receiverFor(cfg.Mode)})
+	first, host := receiversFor(cfg.Mode)
+	return daemon.Run(ctx, station.Options{Config: cfg, Version: version, Logger: log, Receiver: first, Host: host})
 }
 
-// receiverFor returns the one receiver for a mode. There is no fallback between them.
-func receiverFor(m evidence.Mode) receiver.Receiver {
+// receiversFor returns the first radio for a mode, and the computer that has the others.
+// There is no fallback between the modes.
+func receiversFor(m evidence.Mode) (receiver.Receiver, receiver.Host) {
 	if m == evidence.ModeSimulation {
-		return simulated.New(time.Now)
+		return simulated.New(time.Now), simulated.Host{Now: time.Now}
 	}
-	return hackrf.New(hackrf.Options{})
+	host := hackrf.NewHost(hackrf.Options{})
+	return host.Open(radios.HackRF, ""), host
 }

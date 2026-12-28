@@ -15,6 +15,7 @@ type Segment struct {
 	From, To      time.Time
 	Reason        string
 	ObservationID string `json:"observation_id"`
+	ReceiverID    string `json:"receiver_id"`
 }
 
 // Coverage is a coverage response.
@@ -32,6 +33,8 @@ type Observation struct {
 	DutyID         string `json:"duty_id"`
 	StationID      string `json:"station_id"`
 	HardwareSerial string `json:"hardware_serial"`
+	ReceiverID     string `json:"receiver_id"`
+	ReceiverKind   string `json:"receiver_kind"`
 	Mode           string
 	Profile        struct{ ID string }
 	AppliedGains   struct {
@@ -156,6 +159,7 @@ type Job struct {
 	StartedAt     time.Time `json:"started_at"`
 	EndedAt       time.Time `json:"ended_at"`
 	ObservationID string    `json:"observation_id"`
+	ReceiverID    string    `json:"receiver_id"`
 	Live          bool
 	Range         *struct {
 		FromHz int64 `json:"from_hz"`
@@ -216,6 +220,7 @@ type StationStatus struct {
 type Duty struct {
 	ID, State, Freshness string
 	Source               string
+	ReceiverID           string    `json:"receiver_id"`
 	NextDueAt            time.Time `json:"next_due_at"`
 	LastObservedAt       time.Time `json:"last_observed_at"`
 }

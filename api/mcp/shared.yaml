@@ -29,6 +29,7 @@ shared:
       ended_at: { type: string, format: date-time }
       observation_id: { type: string, description: "The evidence, once the state is succeeded" }
       parent_job_id: { type: string }
+      receiver_id: { type: string, description: The radio that was asked for or that does it }
       live: { type: boolean }
       agent_id: { type: string }
       run_id: { type: string }

@@ -30,6 +30,8 @@ type World struct {
 	T   testing.TB
 	Cfg config.Config
 	Rx  *Receiver
+	// Host has the radios beside Rx.
+	Host *Host
 	// Other replaces Rx, for tests of a real receiver.
 	Other receiver.Receiver
 	// Model is what a configured connection leads to.
@@ -85,6 +87,7 @@ func NewWorld(t testing.TB) *World {
 		Duties:   []config.Duty{{ID: "fm", ProfileID: "fm_baseline", Cadence: time.Minute}},
 	}
 	w.Rx = &Receiver{AsMode: evidence.ModeHackRF, Now: w.Now, Took: 5 * time.Second}
+	w.Host = NewHost(w.Rx)
 	return w
 }
 
@@ -101,7 +104,7 @@ func (w *World) Open() (*station.Station, error) {
 		rx = w.Other
 	}
 	opts := station.Options{
-		Config: w.Cfg, Receiver: rx, Version: "test", Now: w.Now,
+		Config: w.Cfg, Receiver: rx, Host: w.Host, Version: "test", Now: w.Now,
 		Logger: w.log(),
 	}
 	if w.Model != nil {

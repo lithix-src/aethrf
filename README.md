@@ -1,6 +1,6 @@
 # AetherRF
 
-AetherRF is a receive-only radio observation station for the HackRF One. It watches the
+AetherRF is a receive-only radio observation station for one or several HackRF Ones. It watches the
 bands you choose on a schedule, remembers what it measured, and is explicit about every
 moment it was not watching. People, agents and other authorized programs can ask
 it what happened and, within limits you set, ask it to look again.
@@ -17,6 +17,7 @@ It never transmits.
 - [Repository map](#repository-map)
 - [Documentation](#documentation): every document, and who it is for
 - [For coding agents](#for-coding-agents)
+- [License](#license)
 
 ## Status
 
@@ -30,6 +31,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | Logins, grants, requested scans, queue, emergency stop | Works |
 | Simulation mode, diffs, scan estimates, spectra for a waterfall | Works |
 | Sweeps with a HackRF, recognizing the board | Works: a HackRF One recorded its first sweep on 2026-12-24. Its measurements have not been compared with a known signal yet |
+| [Several HackRFs](docs/RECEIVERS.md) at the same time, each with its antenna, faults and records | Built, and tested with made-up radios. **Two real ones have not been tried.** Other kinds, RTL-SDR first, are [planned](docs/plans/WP14.md) |
 | Fault messages, such as for an unplugged or busy board | Built, and tested with the real HackRF programs but **not yet with a radio** |
 | [Live view](docs/UI.md#go-live), listening to FM and NOAA weather radio, recordings | Listening **works with a HackRF One**, as the owner reported on 2026-12-26. A live view of the spectrum alone and recordings are tested with simulated and made-up signals |
 | [What FM stations say about themselves](docs/STATION_TEXT.md): name, kind of program, song | Built, and tested with made-up signals but **not yet with a radio** |
@@ -60,7 +62,7 @@ Without one, the station keeps running and its timeline shows a `hardware_fault`
 
 ## Quick start
 
-**To host a station**, run `./install.sh` on Linux, or double-click `install.cmd` on Windows. It asks before
+**To host a station**, [get the files](docs/INSTALL.md#get-the-files), then run `./install.sh` on Linux, or double-click `install.cmd` on Windows. It asks before
 it changes anything, and ends at your station's web page: [Install](docs/INSTALL.md).
 
 To work with the parts yourself, you need Docker with Compose and [Task](docs/TASKS.md#install-it). On Windows, work inside
@@ -86,7 +88,7 @@ To work on the code you also need Go 1.27. `task check` runs every test and lint
 ## How it works
 
 ```
- config file ──> station ──> receiver ──> HackRF One, or a simulated one
+ config file ──> station ──> receiver ──> each HackRF One, or simulated ones
                     │
                     └─ writes ──> journal (SQLite) <── reads ── API <── web page, programs, agents
 ```
@@ -182,6 +184,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Web page](docs/UI.md) | Open the page, use each screen, and see what it cannot do yet | Everyone |
 | [Use the station from a phone](docs/PHONE.md) | Open a way in for your phone, sign it in, and end it | Operators |
 | [Finder](docs/FINDER.md) | Pick what to receive, check your reception, and do both from a program. With samples | Everyone, agents |
+| [Several radios](docs/RECEIVERS.md) | Add a second HackRF, choose which one scans, and see which other receivers are planned. With samples | Everyone, agents |
 | [Highlights](docs/HIGHLIGHTS.md) | See what stands out in a record, by which rules, and mark it as reviewed. With samples | Everyone, agents |
 | [Look things up](docs/LOOKUP.md) | Ask what a frequency is, how it behaved and how a value came about, from a program or as an agent. With samples | Everyone, agents |
 | [Show a signal](docs/VISUALS.md) | See which picture fits which signal, and have an agent show it to you. With samples | Everyone, agents |
@@ -232,6 +235,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 11 plan](docs/plans/WP11.md) | See why highlights, lookups and the local agent work the way they do, and what is planned | Everyone |
 | [Work package 12 plan](docs/plans/WP12.md) | See why the page adapts to a phone the way it does, and how a phone gets in | Developers, agents |
 | [Work package 13 plan](docs/plans/WP13.md) | See why agents point at visuals and the station draws them | Developers, agents |
+| [Work package 14 plan](docs/plans/WP14.md) | See why several radios work the way they do, and what other receivers need | Developers, agents |
 | [Work package 15 plan](docs/plans/WP15.md) | See what each kind of signal can become, which radio it needs, and what comes next, such as television | Everyone |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 8 | Developers, agents |
@@ -246,3 +250,10 @@ The samples in them are run by the tests. Everything else, by subject:
 4. Look up the behavior in the [contract](docs/specs/CONTRACT.md) before you read code.
 5. Change the document in the same commit as the behavior. `tests/arch` fails if a link
    breaks, if a document cannot be reached from this page, or if a file passes 400 lines.
+
+## License
+
+[Apache License 2.0](LICENSE). You may use, change and share AetherRF, also for money, as long as you keep the notices.
+Some parts are not ours and keep their own terms: the page's [fonts](internal/ui/static/fonts), with their licenses beside
+them, and its [map](docs/MAP.md), which is in the public domain. The container also holds programs of
+[others](docs/DEPLOYMENT.md#how-the-container-reaches-the-hackrf), such as `rtl_433`, which come from Ubuntu when you build it.

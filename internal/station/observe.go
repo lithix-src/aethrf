@@ -13,15 +13,16 @@ import (
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
-// flight is the one observation that may be using the receiver.
+// flight is the one observation that may be using a radio.
 type flight struct {
+	radio     *radio
 	jobID     string
 	profile   profile.Profile
 	dutyID    string // Empty for a commissioned job.
 	source    evidence.ConfigSource
 	started   time.Time // Wall clock.
 	mono      time.Time
-	overdue   *time.Timer
+	overdue   time.Time // When to give the radio up.
 	cancel    context.CancelFunc
 	stopping  string // Why the receiver was told to stop. Its output no longer counts.
 	abandoned bool   // The job has already been ended, and a late result is ignored.
@@ -37,24 +38,24 @@ type flight struct {
 }
 
 type result struct {
+	flight   *flight
 	evidence evidence.Evidence
 	err      error
 	timedOut bool
 }
 
-// land records how the observation in flight ended.
+// land records how an observation in flight ended.
 func (s *Station) land(ctx context.Context, r result) {
-	f := s.flight
-	s.flight = nil
-	f.overdue.Stop()
+	f := r.flight
+	f.radio.flight = nil
 	defer s.closeSession(ctx, f)
-	s.update(func(l *liveState) {
-		l.receiver.ActiveJobID, l.receiver.StopRequested, l.session = "", false, nil
-		l.receiver.SweepsDone, l.receiver.SweepsTotal = 0, 0
+	s.show(f.radio.id, func(r *api.Receiver) {
+		r.ActiveJobID, r.StopRequested, r.SweepsDone, r.SweepsTotal = "", false, 0, 0
 	})
+	s.update(func(l *liveState) { delete(l.sessions, f.jobID) })
 	if f.abandoned {
-		s.settledAt = time.Now().Add(receiverSettle)
-		s.log.Warn("receiver returned long after its deadline, result ignored", "job", f.jobID)
+		f.radio.settledAt = time.Now().Add(receiverSettle)
+		s.log.Warn("receiver returned long after its deadline, result ignored", "receiver", f.radio.id, "job", f.jobID)
 		return
 	}
 	if f.stopping != "" {
@@ -84,20 +85,20 @@ func (s *Station) land(ctx context.Context, r result) {
 		return
 	}
 	serial := r.evidence.HardwareSerial
-	if s.expected != "" && serial != s.expected {
+	if f.radio.serial != "" && serial != f.radio.serial {
 		// The receiver was asked for one board and used another.
 		s.fault(ctx, f, &evidence.Fault{
 			Kind: evidence.HardwareFault, Reason: evidence.ReasonIdentityMismatch, Found: serial,
-			Detail: fmt.Sprintf("this station uses receiver %s, but the evidence is from %s", s.expected, serial),
+			Detail: fmt.Sprintf("this station uses receiver %s, but the evidence is from %s", f.radio.serial, serial),
 		})
 		return
 	}
-	s.expectFirst(ctx, now, serial)
-	s.update(func(l *liveState) {
-		if l.receiver.State != "ok" {
-			l.receiver.SinceMS = r.evidence.StartedAt.UnixMilli()
+	s.expectFirst(ctx, now, f.radio, serial)
+	s.show(f.radio.id, func(l *api.Receiver) {
+		if l.State != "ok" {
+			l.SinceMS = r.evidence.StartedAt.UnixMilli()
 		}
-		l.receiver = api.Receiver{State: "ok", SinceMS: l.receiver.SinceMS, Serial: serial, Expected: s.expected}
+		*l = api.Receiver{State: "ok", SinceMS: l.SinceMS, Serial: serial, Expected: f.radio.serial}
 	})
 	err := s.journal.Record(ctx, now, s.opts.Config.StationID, f.jobID, f.dutyID, f.profile, f.source, r.evidence)
 	s.evidenceWritten(err)
@@ -114,27 +115,39 @@ func (s *Station) land(ctx context.Context, r result) {
 }
 
 // expectFirst makes the first receiver that works the station's own. Simulation has none.
-func (s *Station) expectFirst(ctx context.Context, now time.Time, serial string) {
-	if s.expected != "" || s.opts.Config.Mode != evidence.ModeHackRF {
+// Only main can be unknown: every other radio was registered with its serial.
+func (s *Station) expectFirst(ctx context.Context, now time.Time, r *radio, serial string) {
+	if r.serial != "" || s.opts.Config.Mode != evidence.ModeHackRF {
 		return
 	}
 	if err := s.journal.ExpectSerial(ctx, now, authority.Attribution{}, serial); err != nil {
 		s.log.Error("could not remember the receiver, will try again next time", "err", err)
 		return
 	}
-	s.expected = serial
+	s.knowMain(serial)
 }
 
-// giveUp fails an observation whose receiver ignored its deadline or a stop. The receiver still
-// counts as busy, because it is: nothing else may start until it returns.
+// knowMain notes the only serial that is accepted as main.
+func (s *Station) knowMain(serial string) {
+	s.radios[0].serial = serial
+	s.update(func(l *liveState) { l.radios[0].Serial, l.radios[0].Expected = serial, serial })
+}
+
+// giveUp fails every observation whose receiver ignored its deadline or a stop. The receiver still
+// counts as busy, because it is: nothing else may start on it until it returns.
 func (s *Station) giveUp(ctx context.Context) {
-	s.flight.abandoned = true
-	s.flight.cancel()
-	defer s.closeSession(ctx, s.flight)
-	s.fault(ctx, s.flight, &evidence.Fault{
-		Kind: evidence.HardwareFault, Reason: evidence.ReasonUnresponsive,
-		Detail: "receiver did not return after its deadline or after it was told to stop",
-	})
+	for _, f := range s.flights() {
+		if f.abandoned || time.Now().Before(f.overdue) {
+			continue
+		}
+		f.abandoned = true
+		f.cancel()
+		s.fault(ctx, f, &evidence.Fault{
+			Kind: evidence.HardwareFault, Reason: evidence.ReasonUnresponsive,
+			Detail: "receiver did not return after its deadline or after it was told to stop",
+		})
+		s.closeSession(ctx, f)
+	}
 }
 
 func (s *Station) fault(ctx context.Context, f *flight, fault *evidence.Fault) {
@@ -142,10 +155,9 @@ func (s *Station) fault(ctx context.Context, f *flight, fault *evidence.Fault) {
 	if fault.Kind == evidence.ReceiverUnavailable {
 		state = "unavailable"
 	}
-	s.update(func(l *liveState) {
-		r := &l.receiver
+	s.show(f.radio.id, func(r *api.Receiver) {
 		if r.State != state || r.Reason != fault.Reason {
-			s.log.Warn("receiver fault", "state", state, "reason", fault.Reason, "detail", fault.Detail)
+			s.log.Warn("receiver fault", "receiver", f.radio.id, "state", state, "reason", fault.Reason, "detail", fault.Detail)
 			r.SinceMS = f.started.UnixMilli()
 		}
 		r.State, r.Reason, r.Detail, r.Found = state, fault.Reason, fault.Detail, fault.Found

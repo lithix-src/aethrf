@@ -13,6 +13,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/signals"
 )
 
@@ -63,6 +64,8 @@ type Observation struct {
 	DutyID         string
 	StationID      string
 	HardwareSerial string
+	ReceiverID     string
+	ReceiverKind   radios.Kind
 	Mode           evidence.Mode
 	Profile        json.RawMessage
 	Gains          profile.Gains
@@ -89,6 +92,7 @@ type Observation struct {
 type ObservationFilter struct {
 	From, To          *time.Time
 	DutyID, ProfileID string
+	ReceiverID        string
 	SignalType        bands.Type
 	// SignalHz keeps those with a signal in [0] up to and without [1].
 	SignalHz *[2]int64
@@ -98,7 +102,7 @@ type ObservationFilter struct {
 	Decoded string
 }
 
-const observationColumns = `seq, id, job_id, COALESCE(duty_id, ''), station_id, hardware_serial, mode, profile_json,
+const observationColumns = `seq, id, job_id, COALESCE(duty_id, ''), station_id, hardware_serial, receiver_id, receiver_kind, mode, profile_json,
 	lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, config_source, started_at, ended_at, recorded_at,
 	peak_db, peak_hz, median_db, spectrum_state, capture, COALESCE(averaged_sweeps, 0), dropouts, examined,
 	decoded_kind, COALESCE(decoded_messages, 0), COALESCE(decoded_count, 0), COALESCE(decoded_once, 0), station_text,
@@ -112,7 +116,7 @@ func scanObservation(row interface{ Scan(...any) error }) (Observation, error) {
 	var peakHz sql.NullInt64
 	var kind, groups, said sql.NullString
 	var read Decoded
-	err := row.Scan(&o.Position.Seq, &o.ID, &o.JobID, &o.DutyID, &o.StationID, &o.HardwareSerial, &o.Mode, &profileJSON,
+	err := row.Scan(&o.Position.Seq, &o.ID, &o.JobID, &o.DutyID, &o.StationID, &o.HardwareSerial, &o.ReceiverID, &o.ReceiverKind, &o.Mode, &profileJSON,
 		&o.Gains.LNAGainDB, &o.Gains.VGAGainDB, &o.Gains.AmpEnabled, &o.Gains.BiasTeeEnabled, &o.ConfigSource,
 		&o.StartedAt, &o.EndedAt, &o.RecordedAt, &peakDB, &peakHz, &medianDB, &o.SpectrumState,
 		&o.Capture, &o.Sweeps, &o.Dropouts, &o.Examined,
@@ -165,6 +169,9 @@ func (f ObservationFilter) where(p Page) where {
 	}
 	if f.ProfileID != "" {
 		w.add("profile_id = ?", f.ProfileID)
+	}
+	if f.ReceiverID != "" {
+		w.add("receiver_id = ?", f.ReceiverID)
 	}
 	if f.SignalType != "" {
 		w.ofType(f.SignalType)
@@ -278,12 +285,13 @@ type Job struct {
 	Detail        string
 	ObservationID string
 	ParentJobID   string
+	ReceiverID    string // The radio that was asked for or did it.
 	Who           authority.Attribution
 	Overrides     profile.Overrides
 }
 
 const jobColumns = `seq, id, kind, state, COALESCE(duty_id, ''), profile_id, requested_at, scheduled_for, started_at, ended_at,
-	COALESCE(reason, ''), COALESCE(detail, ''), COALESCE(observation_id, ''), COALESCE(parent_job_id, ''), COALESCE(overrides, ''), ` + whoColumns
+	COALESCE(reason, ''), COALESCE(detail, ''), COALESCE(observation_id, ''), COALESCE(parent_job_id, ''), COALESCE(receiver_id, ''), COALESCE(overrides, ''), ` + whoColumns
 
 // whoColumns are the attribution columns that jobs and events share.
 const whoColumns = `COALESCE(client_id, ''), COALESCE(grant_id, ''), COALESCE(agent_id, ''), COALESCE(team_id, ''), COALESCE(run_id, '')`
@@ -292,7 +300,7 @@ func scanJob(row interface{ Scan(...any) error }) (Job, error) {
 	var j Job
 	var overrides string
 	err := row.Scan(&j.Position.Seq, &j.ID, &j.Kind, &j.State, &j.DutyID, &j.ProfileID, &j.RequestedAt,
-		&j.ScheduledFor, &j.StartedAt, &j.EndedAt, &j.Reason, &j.Detail, &j.ObservationID, &j.ParentJobID, &overrides,
+		&j.ScheduledFor, &j.StartedAt, &j.EndedAt, &j.Reason, &j.Detail, &j.ObservationID, &j.ParentJobID, &j.ReceiverID, &overrides,
 		&j.Who.ClientID, &j.Who.GrantID, &j.Who.AgentID, &j.Who.TeamID, &j.Who.RunID)
 	j.Position.Time = j.RequestedAt
 	if err == nil && overrides != "" {
@@ -346,14 +354,15 @@ type Duty struct {
 	State          string
 	NextDueAt      int64
 	LastObservedAt *int64
+	ReceiverID     string // The radio that someone chose. Empty means that nobody did.
 }
 
 // Duties lists every duty, active ones first.
 func (r *Reader) Duties(ctx context.Context) ([]Duty, error) {
-	out, _, err := list(ctx, r.db, `SELECT id, profile_id, cadence_ms, source, state, next_due_at, last_observed_at FROM duties ORDER BY state, id LIMIT ?`,
+	out, _, err := list(ctx, r.db, `SELECT id, profile_id, cadence_ms, source, state, next_due_at, last_observed_at, COALESCE(receiver_id, '') FROM duties ORDER BY state, id LIMIT ?`,
 		nil, 1_000_000, func(rows *sql.Rows) (Duty, error) {
 			var d Duty
-			err := rows.Scan(&d.ID, &d.ProfileID, &d.CadenceMS, &d.Source, &d.State, &d.NextDueAt, &d.LastObservedAt)
+			err := rows.Scan(&d.ID, &d.ProfileID, &d.CadenceMS, &d.Source, &d.State, &d.NextDueAt, &d.LastObservedAt, &d.ReceiverID)
 			return d, err
 		})
 	return out, err

@@ -53,7 +53,7 @@ screen offers every recipe, and listening. One click starts, and **Stop** ends i
 - **Stop** keeps a record of the session, with everything you recorded. Changing the station
   without having recorded keeps nothing.
 
-The receiver does one thing at a time. While you are live, scheduled scans wait. The page
+A radio does one thing at a time. While you are live, scheduled scans wait. The page
 says which, they run as soon as you stop, and scans that were skipped count as missed. The
 bar on every screen shows who is live.
 
@@ -64,6 +64,11 @@ its page is closed, and after 1 hour at the latest. Both are
 The round button turns the sound off and on. The station goes on listening meanwhile, and the sound
 comes back at this moment, as with any radio. If no sound comes, press it: a browser allows sound only
 after a click. If the page says that there is only static, try a stronger station or move the antenna.
+
+## Several radios
+
+**Settings, Radios** lists the station's radios and what else is plugged in, and adds or removes them. With more than one, the
+Station, Live, New observation, History and Records screens let you choose one: [Use several radios](RECEIVERS.md).
 
 ## Read the messages of aircraft, ships and sensors
 
