@@ -1,6 +1,9 @@
 package profile
 
-import "errors"
+import (
+	"cmp"
+	"errors"
+)
 
 // Overrides are settings of a single job. Gains and BinWidthHz replace a profile's own,
 // and need permission for that. Tune and Range pick what a broadcast_audio profile and
@@ -91,15 +94,17 @@ func (p Profile) With(o Overrides) (Profile, error) {
 			tv.FrequencyHz, tv.Program = t.FrequencyHz, t.Program
 		}
 		p.TV = tv.Centered()
-	case p.Reading() != nil:
+	case p.SSTV != nil || p.Reading() != nil:
 		if o.Tune != nil || o.BinWidthHz != 0 {
-			return p, errors.New("tune and bin_width_hz do not apply: this profile reads messages on a fixed frequency")
+			return p, errors.New("tune and bin_width_hz do not apply: this profile reads messages or pictures on a fixed frequency")
 		}
-		decode := *p.Reading()
+		decode := *cmp.Or(p.SSTV, p.Reading())
 		if o.Gains != nil {
 			decode.Gains = *o.Gains
 		}
 		switch {
+		case p.SSTV != nil:
+			p.SSTV = &decode
 		case p.ADSB != nil:
 			p.ADSB = &decode
 		case p.AIS != nil:

@@ -267,6 +267,8 @@ func covers(o journal.Observation, p profile.Profile) (from, to int64) {
 		return p.Sweep.StartHz, p.Sweep.StopHz
 	case p.Audio != nil:
 		return p.Audio.FrequencyHz - sameStation, p.Audio.FrequencyHz + sameStation
+	case p.SSTV != nil:
+		return p.SSTV.FrequencyHz - bands.PicturesWidthHz, p.SSTV.FrequencyHz + bands.PicturesWidthHz
 	case p.TV != nil:
 		return p.TV.FrequencyHz - bands.WidthTelevisionHz/2, p.TV.FrequencyHz + bands.WidthTelevisionHz/2
 	case o.Decoded != nil && p.Reading() != nil:

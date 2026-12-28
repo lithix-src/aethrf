@@ -137,6 +137,7 @@ type Evidence struct {
 	EndedBecause string
 	Recordings   []Recording
 	Videos       []Video
+	Pictures     []Picture
 	// Television is nil if nobody looked for any.
 	Television *Television
 	// StationText is nil if nobody looked for any.

@@ -42,6 +42,7 @@ func (s *Server) explain(r *http.Request) (any, error) {
 	reads, readsClass := s.readingAt(hz)
 	plays := s.listeningAt(hz, kind)
 	shows, television := s.watchingAt(hz)
+	pictures, sent := s.picturesAt(hz)
 	applies := []string{string(profile.SpectrumSweep), processing.Changes}
 	what := "At " + mhz(hz) + " MHz is normally: " + b.Title + "."
 	switch {
@@ -54,6 +55,9 @@ func (s *Server) explain(r *http.Request) (any, error) {
 	case shows["possible"] == true:
 		out["case"], out["summary"] = "video", what+" The station can show it."
 		applies = append(applies, string(profile.BroadcastTV))
+	case pictures["possible"] == true:
+		out["case"], out["summary"] = "pictures", what+" On some days the space station sends pictures here, which the station can receive."
+		applies = append(applies, string(profile.ISSPictures))
 	case b.Type == bands.Unknown:
 		out["case"], out["summary"] = "unknown", "The band table has no entry for "+mhz(hz)+" MHz, so the station does not know what is normally here. It can measure how strong it is."
 	default:
@@ -66,6 +70,9 @@ func (s *Server) explain(r *http.Request) (any, error) {
 	abilities := []object{s.measuringAt(hz), reads, plays}
 	if television {
 		abilities = append(abilities, shows)
+	}
+	if sent {
+		abilities = append(abilities, pictures)
 	}
 	out["abilities"] = abilities
 	out["entries"] = entriesAt(hz)

@@ -107,6 +107,10 @@ type file struct {
 			Program     int   `yaml:"program"`
 			reading     `yaml:",inline"`
 		} `yaml:"broadcast_tv"`
+		SSTV *struct {
+			FrequencyHz int64 `yaml:"frequency_hz"`
+			reading     `yaml:",inline"`
+		} `yaml:"iss_sstv"`
 		ADSB *reading `yaml:"aviation_adsb"`
 		AIS  *reading `yaml:"maritime_ais"`
 		ISM  *struct {
@@ -246,6 +250,10 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 			out.TV = profile.TV{FrequencyHz: t.FrequencyHz, Program: t.Program, Seconds: d.Seconds, Gains: d.Gains}.Centered()
 		}
 		out.ADSB, out.AIS = p.ADSB.settings(30), p.AIS.settings(120)
+		if p.SSTV != nil {
+			out.SSTV = p.SSTV.settings(600)
+			out.SSTV.FrequencyHz = p.SSTV.FrequencyHz
+		}
 		if p.ISM != nil {
 			out.ISM = p.ISM.settings(120)
 			out.ISM.FrequencyHz = p.ISM.FrequencyHz

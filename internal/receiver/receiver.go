@@ -51,6 +51,9 @@ type Stream interface {
 	// Video takes a piece of an MP4 file. The first one says what is in the video, and each of
 	// the others is about a second of it.
 	Video(piece []byte, first bool)
+	// Picture is told whenever new lines of a picture came, with the first of them, and once more
+	// with all of it when it is done.
+	Picture(p evidence.Picture, from int)
 }
 
 // AudioRateHz is the sample rate of all sound.

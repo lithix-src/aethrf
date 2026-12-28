@@ -77,7 +77,7 @@ func (e Entry) Recipe() profile.Profile {
 	return sweep(prefix+e.ID, e.Title, e.FromHz/mhz, (e.ToHz+mhz-1)/mhz, e.BinWidthHz, e.Sweeps)
 }
 
-// decoders are the recipes that read messages, by the entry that they belong to. In none is
+// decoders are the recipes that read messages or pictures, by the entry that they belong to. In none is
 // the amplifier on.
 var decoders = map[string]profile.Profile{
 	"aircraft-positions": {
@@ -87,6 +87,7 @@ var decoders = map[string]profile.Profile{
 	},
 	"remotes-315": devices("315", "315", 315*mhz), "alarms-319": devices("319", "319.5", 319_500*kHz), "alarms-345": devices("345", "345", 345*mhz),
 	"garage-390": devices("390", "390", 390*mhz), "sensors-433": devices("433", "433.92", 433_920*kHz), "meters": devices("915", "915", 915*mhz),
+	"space-pictures-437": pictures("437", "437.55", 437_550*kHz), "space-pictures-145": pictures("145", "145.8", 145_800*kHz),
 	"ship-positions": {
 		ID: prefix + "ship-messages", Title: "Ship messages (AIS)", Class: profile.MaritimeAIS, MaxDuration: 4 * time.Minute,
 		// Weather radio and pagers close by can be strong, so this leaves some room.
@@ -112,7 +113,25 @@ func devices(name, title string, hz int64) profile.Profile {
 	}
 }
 
-// Decoder returns the recipe that reads the messages of an entry, if there is one. The
+// pictures looks for those of the space station during a whole pass. It is weak and far away.
+func pictures(name, title string, hz int64) profile.Profile {
+	return profile.Profile{
+		ID: prefix + "pictures-" + name, Title: "Pictures of the space station, " + title + " MHz", Class: profile.ISSPictures, MaxDuration: 11 * time.Minute,
+		SSTV: &profile.Decode{FrequencyHz: hz, Seconds: 600, Gains: profile.Gains{LNAGainDB: 40, VGAGainDB: 24}},
+	}
+}
+
+// PictureRecipe returns the recipe that looks for pictures on a frequency.
+func PictureRecipe(hz int64) (profile.Profile, bool) {
+	for _, p := range decoders {
+		if p.SSTV != nil && p.SSTV.FrequencyHz == hz {
+			return p, true
+		}
+	}
+	return profile.Profile{}, false
+}
+
+// Decoder returns the recipe that reads the messages or pictures of an entry, if there is one. The
 // station still needs a receiver that can run it.
 func (e Entry) Decoder() (profile.Profile, bool) {
 	p, ok := decoders[e.ID]
@@ -162,6 +181,9 @@ func Reserved(id string) bool {
 
 // View is what suits the output of an entry.
 func (e Entry) View() string {
+	if p, _ := e.Decoder(); p.SSTV != nil {
+		return "pictures"
+	}
 	switch output(e.Type) {
 	case bands.Audio:
 		return "player"
@@ -175,6 +197,9 @@ func (e Entry) View() string {
 func (e Entry) Output(reads bool) string {
 	if reads {
 		decoder, _ := e.Decoder()
+		if decoder.SSTV != nil {
+			return "The station can receive the pictures, once or live, and keeps them. They appear line by line. What is spoken there stays closed."
+		}
 		about, _ := bands.ReadingOf(decoder.Reads())
 		if about.Kind == bands.ReadDevices {
 			return "The station can read the messages, once or live: which sensors and remotes are near, and what the sensors measure. The code of a remote is never shown, unless an owner registered the remote as their own."

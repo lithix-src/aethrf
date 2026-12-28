@@ -15,4 +15,5 @@ type Picture struct {
 	StartMissed   bool   // It was being sent already.
 	Done          bool   // Nothing more comes.
 	Pix           []byte // Red, green, blue and 255, or four zeros for a point that did not arrive.
+	PNG           []byte // The whole picture as a file, once it is done.
 }

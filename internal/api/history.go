@@ -66,6 +66,9 @@ func observationJSON(o journal.Observation) object {
 	if len(o.Videos) > 0 {
 		out["videos"] = videosJSON(o)
 	}
+	if recipeOf(o).SSTV != nil {
+		out["pictures"] = picturesJSON(o)
+	}
 	if o.Television != nil {
 		out["television"] = o.Television
 	}
@@ -107,12 +110,14 @@ func (s *Server) observations(r *http.Request) (any, error) {
 		f.Audio = true
 	case kind == "video":
 		f.Video = true
+	case kind == "pictures":
+		f.Pictures = true
 	case kind == "station_text":
 		f.StationText = true
 	case readable:
 		f.Decoded = kind
 	case p.values.Has("holds"):
-		p.fail("holds must be spectrum, audio, video, station_text, aircraft, ships or devices")
+		p.fail("holds must be spectrum, audio, video, pictures, station_text, aircraft, ships or devices")
 	}
 	page := p.page()
 	if p.err != nil {

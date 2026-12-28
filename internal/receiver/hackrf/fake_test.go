@@ -198,7 +198,7 @@ func (f fake) traffic(use string, stop <-chan os.Signal) int {
 	switch use {
 	case "ism":
 		iq = pulses()
-	case "tv":
+	case "tv", "iss":
 		iq, _ = os.ReadFile(filepath.Join(f.Dir, onAir))
 	case "ais":
 		var sent []aistest.Message

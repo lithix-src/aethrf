@@ -83,6 +83,7 @@ type Observation struct {
 	Signals    []signals.Signal
 	Recordings []Recording
 	Videos     []Video
+	Pictures   []Picture
 	Decoded    *Decoded // Nil unless it was made to read messages.
 	// StationText is what an FM station said about itself. Nil if nobody looked for any.
 	StationText *evidence.StationText
@@ -100,7 +101,7 @@ type ObservationFilter struct {
 	// SignalHz keeps those with a signal in [0] up to and without [1].
 	SignalHz *[2]int64
 	// Spectrum and Audio keep what still holds one.
-	Spectrum, Audio, Video, StationText bool
+	Spectrum, Audio, Video, Pictures, StationText bool
 	// Decoded keeps what holds something that was read, of this kind.
 	Decoded string
 }
@@ -193,6 +194,9 @@ func (f ObservationFilter) where(p Page) where {
 	}
 	if f.Video {
 		w.add("EXISTS (SELECT 1 FROM videos WHERE observation_id = observations.id AND state = 'available')")
+	}
+	if f.Pictures {
+		w.add("EXISTS (SELECT 1 FROM pictures WHERE observation_id = observations.id)")
 	}
 	if f.StationText {
 		w.add("(json_extract(station_text, '$.name') IS NOT NULL OR json_extract(station_text, '$.program_type') IS NOT NULL OR json_array_length(station_text, '$.texts') > 0)")

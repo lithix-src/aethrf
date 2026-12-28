@@ -23,6 +23,7 @@ const (
 	Messages  Name = "messages"
 	Sound     Name = "sound"
 	Video     Name = "video"
+	Pictures  Name = "pictures"
 )
 
 // About describes a visual.
@@ -82,6 +83,12 @@ var All = []About{
 		"A clear picture is a station that arrives well. Blocks or a picture that stands still mean that parts were lost, and that comes suddenly.",
 		"Play, pause, move in it, fill the screen and save it. Choose another program of the channel. Watch live starts the receiver, and only a click does that.",
 		"the station shows only television channels 2 to 36",
+	},
+	{
+		Pictures, "Pictures", "Pictures that the International Space Station sent: the newest ones, or the one that is coming in, line by line.",
+		"It is read from top to bottom. Colored grain means a weak signal, and an empty stripe is what did not arrive. Nothing is filled in.",
+		"Look at each one in full size and save it. Look for new ones starts the receiver, and only a click does that.",
+		"only the space station sends pictures that the station can receive, on 437.55 and 145.8 MHz",
 	},
 }
 
@@ -155,6 +162,8 @@ func Fitting(hz int64) []Name {
 	}
 	if _, ok := bands.Channel(hz); ok {
 		out = slices.Insert(out, 1, Sound)
+	} else if _, ok := bands.PicturesAt(hz); ok {
+		out = slices.Insert(out, 0, Pictures)
 	} else if _, ok := bands.TelevisionAt(hz); ok {
 		out = slices.Insert(out, 0, Video)
 	}
