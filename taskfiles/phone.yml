@@ -1,0 +1,50 @@
+# The ways to the station from a phone, and signing it in. Both are off until one is turned
+# on here. See docs/PHONE.md.
+version: "3"
+
+tasks:
+  tailscale:
+    desc: Reach the station from your devices in Tailscale, at home and away. Then print a code to scan
+    cmds:
+      - task: :config:init
+      - sh taskfiles/phone.sh tailscale {{.CLI_ARGS}}
+      - task: :station:up
+      - task: sign-in
+        vars: { URL: { sh: "sed -n 's/^AETHERRF_ADDRESSES=//p' .env | sed 's/.*,//'" } }
+
+  direct:
+    desc: Reach the station from your home network or the VPN of your router, on port 8443. Then print a code to scan
+    cmds:
+      - task: :config:init
+      - sh taskfiles/phone.sh direct {{.CLI_ARGS}}
+      - task: :station:up
+      - task: sign-in
+        vars: { URL: { sh: sh taskfiles/phone.sh first-direct } }
+      - sh taskfiles/phone.sh firewall
+
+  link:
+    desc: Print a code that signs one more phone in. With several addresses, name one, such as -- https://192.168.1.20:8443
+    cmd: { task: sign-in, vars: { URL: "{{.CLI_ARGS}}" } }
+
+  sign-in:
+    internal: true
+    cmd: docker compose exec station aetherrf sign-in --phone {{if .URL}}--url {{.URL}}{{end}}
+
+  off:
+    desc: Turn both ways off. "task phone:tailscale-off" and "task phone:direct-off" turn off one
+    cmds:
+      - sh taskfiles/phone.sh direct-off
+      - sh taskfiles/phone.sh tailscale-off
+      - task: :station:up
+
+  tailscale-off:
+    desc: Stop leading your devices in Tailscale to the station
+    cmds:
+      - sh taskfiles/phone.sh tailscale-off
+      - task: :station:up
+
+  direct-off:
+    desc: Close port 8443
+    cmds:
+      - sh taskfiles/phone.sh direct-off
+      - task: :station:up

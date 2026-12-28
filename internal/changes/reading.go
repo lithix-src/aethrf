@@ -25,7 +25,8 @@ func same(a, b int64, width float64) bool {
 	return math.Abs(float64(a-b)) <= max(float64(bands.At(a).ApartHz)/2, 1.5*width)
 }
 
-func (r Reading) has(hz int64) bool {
+// Has reports whether one of its signals is at a frequency.
+func (r Reading) Has(hz int64) bool {
 	return slices.ContainsFunc(r.Signals, func(s signals.Signal) bool { return same(hz, s.Hz, r.Spectrum.BinWidthHz) })
 }
 

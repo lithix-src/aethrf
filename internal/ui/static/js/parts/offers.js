@@ -39,22 +39,36 @@ export const technical = (m) => [
 
 export const remarks = (m) => m.remarks.map((r) => h('p', { class: 'small' }, r));
 
+// brief is one line with what decides. A click on it shows everything.
+const brief = (m) => [m.disk_bytes ? `${bytes(m.disk_bytes)} on disk` : 'Size not reported', m.context_tokens_max || m.context_tokens ? `${count(m.context_tokens_max || m.context_tokens)} tokens` : 'Context not reported',
+  m.can_use_tools === undefined ? '' : m.can_use_tools ? 'looks things up' : 'cannot look things up'].filter(Boolean).join(' · ');
+
 const row = (m, chosen, use) => h('li', { class: 'offer', 'data-testid': 'offer', 'data-suits': m.suits },
   h('header', {}, h('h3', {}, m.name), m.loaded && badge('data', 'In memory'), badge(...(fits[m.suits] || fits.unknown))),
-  remarks(m), facts(main(m)),
-  h('details', {}, h('summary', {}, 'Technical details'), facts(technical(m))),
-  h('div', { class: 'actions' }, m.name === chosen ? h('span', { class: 'soft' }, icon('check'), 'In use')
+  m.remarks.length > 0 && h('p', { class: 'small soft first', title: m.remarks[0] }, m.remarks[0]),
+  h('details', {}, h('summary', { class: 'small' }, brief(m)), h('div', { class: 'stack' }, m.remarks.slice(1).map((r) => h('p', { class: 'small' }, r)), facts([...main(m), ...technical(m)], { class: 'facts pairs' }))),
+  h('div', { class: 'use' }, m.name === chosen ? h('span', { class: 'soft' }, icon('check'), 'In use')
     : button('Use this model', () => use(m.name), { tone: m.suits === 'good' ? 'primary' : '', 'aria-label': `Use ${m.name}`, disabled: m.suits === 'unsuitable' })));
 
+const FIRST = 6;
+// list shows the first few, which suit best, and the one in use wherever it stands.
+function list(models, chosen, use) {
+  const el = h('ul', { class: 'offers' });
+  const few = models.length > FIRST + 1;
+  el.append(...models.filter((m, i) => !few || i < FIRST || m.name === chosen).map((m) => row(m, chosen, use)));
+  const all = few && button(`Show all ${models.length} models`, () => { el.replaceChildren(...models.map((m) => row(m, chosen, use))); all.remove(); });
+  return [el, all && h('div', { class: 'actions' }, all)];
+}
+
 // offers draws the answer of a server. `use` gets the name of the one that was picked.
-export function offers(list, chosen, use) {
-  if (list.state === 'failed') return h('div', { 'data-testid': 'offers' }, note('The server could not be asked', `${list.problem.detail} ${list.problem.advice || ''}`, 'warn', 'warn'));
-  const from = servers[list.server] || 'The server';
+export function offers(answer, chosen, use) {
+  if (answer.state === 'failed') return h('div', { 'data-testid': 'offers' }, note('The server could not be asked', `${answer.problem.detail} ${answer.problem.advice || ''}`, 'warn', 'warn'));
+  const from = servers[answer.server] || 'The server';
   return h('div', { 'data-testid': 'offers', class: 'stack' },
-    h('p', { class: 'soft' }, list.models.length ? `${from} offers ${list.models.length === 1 ? 'one model' : `${list.models.length} models`}. Those that suit best come first.`
+    h('p', { class: 'soft' }, answer.models.length ? `${from} offers ${answer.models.length === 1 ? 'one model' : `${answer.models.length} models`}. Those that suit best come first.`
       : `${from} answers, and has no model yet. Load one there, and ask again.`),
-    list.models.length > 0 && h('p', { class: 'soft small' }, 'This is about what a model can do. The station does not know your graphics card. A model is fast if its size on disk and a few GB for the context fit into the memory of the card, and slow otherwise. After a test you see what it really takes. “Can look things up” is what the server says, and the test tries it.'),
-    h('ul', { class: 'offers' }, list.models.map((m) => row(m, chosen, use))),
-    list.left_out && h('p', { class: 'soft small' }, `${count(list.left_out)} more are not shown.`),
-    list.not_reported.length > 0 && h('p', { class: 'dim small' }, `${from} does not report: ${list.not_reported.map((t) => t[0].toLowerCase() + t.slice(1)).join('; ')}.`));
+    answer.models.length > 0 && h('details', { class: 'small' }, h('summary', {}, 'Which one is fast enough?'), h('p', { class: 'soft' }, 'This is about what a model can do. The station does not know your graphics card. A model is fast if its size on disk and a few GB for the context fit into the memory of the card, and slow otherwise. After a test you see what it really takes. “Can look things up” is what the server says, and the test tries it.')),
+    list(answer.models, chosen, use),
+    answer.left_out && h('p', { class: 'soft small' }, `${count(answer.left_out)} more are not shown.`),
+    answer.not_reported.length > 0 && h('p', { class: 'dim small' }, `${from} does not report: ${answer.not_reported.map((t) => t[0].toLowerCase() + t.slice(1)).join('; ')}.`));
 }

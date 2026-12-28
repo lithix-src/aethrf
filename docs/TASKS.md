@@ -48,6 +48,7 @@ by itself.
 | `release:` | Join the notes, then check and publish a [version](RELEASES.md) | Git, and what `task check` needs |
 | `station:` | Start, stop, hold, watch and back up the station | Docker |
 | `access:` | List, enroll and revoke network clients | Docker, and a running station |
+| `phone:` | Let your phone [reach the station](PHONE.md), and sign it in | Docker, and Tailscale for `phone:tailscale` |
 | `ui:` | Sign in to the web page, and test it in a browser | Docker for `sign-in`; Go and Node.js for the rest |
 | `demo:` | Run a second, simulated station that needs no radio | Docker |
 | `usb:` | Connect the HackRF, and check the connection | Docker for `check`, usbipd for the rest |
@@ -61,7 +62,9 @@ up ──> station:up ──┬──> config:init      (skipped if the files ex
                     └──> image:clean      (last: removes what earlier versions left in Docker)
 
 update ──> station:update ───> station:renew ──┬──> config:init, image:build, usb:bus
-           (gets the newest main)              └──> station:up      (after copying the records)
+           (gets the newest main)              └──> image:clean     (after copying the records and starting)
+
+phone:tailscale, phone:direct ──> config:init, station:up
 
 demo ──> demo:up ───> image:build, image:clean
 
@@ -86,6 +89,7 @@ image:rx         (builds only the test of aetherrf-rx)
 | `task update` | [Update the station](DEPLOYMENT.md#upgrade) to the newest `main`: get it, build it, copy the records, start it, clean up |
 | `task station:renew` | The same without getting anything: start the version that is in this folder |
 | `task ui` | Print the link that opens the [web page](UI.md) |
+| `task phone:tailscale`, `task phone:direct`, `task phone:link`, `task phone:off` | Use the station [from a phone](PHONE.md) |
 | `task demo`, `task demo:down` | Try the app, with its web page, on simulated data |
 | `task check` | Everything that must pass before a change is done |
 | `task ui:test` | The browser tests. Also run them after a change to the page or the API |

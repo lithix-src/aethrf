@@ -27,7 +27,7 @@ function signals(o) {
     h('td', { class: 'sound' }, channel(s.frequency_hz) ? listenNow(s.frequency_hz) : h('span', { class: 'dim small' }, soundOf(s.type))))));
   fill(MOST);
   const all = list.length > MOST && button(`Show all ${list.length}`, () => { fill(list.length); all.remove(); });
-  return h('details', { open: true, 'data-testid': 'signal-list' }, h('summary', {}, `Signals in it: ${list.length}`), h('div', { class: 'scroll' }, h('table', {}, body)), all);
+  return h('details', { open: true, 'data-testid': 'signal-list' }, h('summary', {}, `Signals in it: ${list.length}`), h('div', { class: 'scroll' }, h('table', { class: 'blocks' }, body)), all);
 }
 
 export function contents(o, read) {

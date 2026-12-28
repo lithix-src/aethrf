@@ -85,6 +85,13 @@ A band or a type goes into `internal/bands`, with its guide and why it can or ca
 people look for goes into `internal/finder`. Then run `task docs:bands`. What may be played is a
 limit of its own: widening it is the owner's decision.
 
+### What to check in a kind
+
+What someone should look for goes into `internal/library/kinds/table`: width, shape, pattern, good, weak and false ones. Give
+each limit a `source`. One without it is shown as our judgement. What the station cannot measure goes under
+`needs_processing`, never under `look_for`. Then run `task docs:bands`. How a signal is judged is in
+`internal/snapshot`, and [explained](../SNAPSHOT.md#how-it-judges).
+
 ### A method
 
 A better way to do a task goes into `internal/library/methods`, in [this form](../LIBRARY.md#what-is-in-a-method). Then run

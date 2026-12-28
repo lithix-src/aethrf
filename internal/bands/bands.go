@@ -146,6 +146,23 @@ func Within(startHz, stopHz int64) []Band {
 	return slices.DeleteFunc(slices.Clone(Plan), func(b Band) bool { return b.ToHz <= startHz || b.FromHz >= stopHz })
 }
 
+// Mostly names the band that a range is mostly in.
+func Mostly(startHz, stopHz int64) string {
+	if stopHz-startHz > 1_000*mhz {
+		return "many bands at once"
+	}
+	best, most := "", int64(0)
+	for _, b := range Within(startHz, stopHz) {
+		if n := min(stopHz, b.ToHz) - max(startHz, b.FromHz); n > most {
+			best, most = b.Title, n
+		}
+	}
+	if best == "" {
+		return "a range that the band table does not know"
+	}
+	return "the band “" + best + "”"
+}
+
 // Playable reports whether a frequency carries a public broadcast that the station may turn
 // into sound: an FM broadcast channel or one of the seven NOAA weather channels. Everything
 // else may be private, and the receiver refuses it.

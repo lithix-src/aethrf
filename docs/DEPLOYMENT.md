@@ -60,7 +60,8 @@ COMPOSE_FILE=compose.yaml:compose.network.yaml
 
 The page and the API are then on `http://127.0.0.1:8437`, for programs on the same computer, and each
 one needs a login: see [Connecting clients](CLIENTS.md). To reach it from another
-machine, keep it that way and use an SSH tunnel. To publish it on your network instead,
+machine, keep it that way and use an SSH tunnel, or [turn on a way in for your own devices](PHONE.md), which
+`compose.phone.yaml` does with a certificate of the station's own. To publish the port with a certificate of yours instead,
 write your own Compose file next to this one that mounts a certificate, publishes
 `8437:8437`, and sets `AETHERRF_LISTEN: 0.0.0.0:8437`. The station refuses to start on
 such an address without [TLS](CONFIGURATION.md#network). Do this on a Linux host: with

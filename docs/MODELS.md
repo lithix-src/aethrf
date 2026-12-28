@@ -96,7 +96,8 @@ timeout or a public address, use `agent_connections` in the configuration file, 
 
 ## 3. Choose a model
 
-What the station found is listed with the models that suit best first. Later, **Choose another model** asks the server again. **Use this model** keeps your choice and tests it, which loads the model into memory.
+What the station found is listed with the models that suit best first, one line each: size on disk, the most context it supports, and
+whether it can look things up. Click that line for the rest. A long list shows the first 6, and a button shows all. Later, **Choose another model** asks the server again. **Use this model** keeps your choice and tests it, which loads the model into memory.
 
 | Shown | Means |
 | --- | --- |

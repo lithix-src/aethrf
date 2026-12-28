@@ -1,5 +1,5 @@
 // "Ask the local agent": questions to the model that the owner connected, on the first
-// page. Opening it asks nothing. Without a model it is one line that says how to add one.
+// page. It is a window of one size, and what is said scrolls inside. Opening it asks nothing. Without a model it is one line that says how to add one.
 import { h, icon, region, swap } from '../lib/dom.js';
 import { get, post, remove } from '../lib/api.js';
 import { when } from '../lib/format.js';
@@ -17,7 +17,8 @@ const mayAsk = () => isOwner() || can('discuss');
 let shown = null; // The discussion on the page. It stays while someone looks at other screens.
 let whose = ''; // And goes when another login is used.
 
-export function askPanel() {
+// show(look, asked) puts something into the visuals of the page: see views/station.js.
+export function askPanel({ show }) {
   const el = h('div', { class: 'ask-panel' });
   if (!mayAsk()) return { el, close() {} };
   if (whose !== state.me.client_id) [shown, whose] = [null, state.me.client_id];
@@ -26,6 +27,8 @@ export function askPanel() {
   let earlier = [];
   let model = state.me.discuss?.connections[0].model;
   let sending = false;
+  let asked = 0; // When someone asked here. An older discussion changes no visuals.
+  let following = false; // Until the person scrolls, the newest question stays in sight.
   const answering = () => shown?.state === 'answering';
   const problem = h('div', {});
 
@@ -47,6 +50,8 @@ export function askPanel() {
     const question = field.value.trim();
     if (!question || sending || answering()) return;
     sending = true;
+    following = true;
+    asked = Date.now();
     draw();
     await attempt(async () => {
       const more = shown && shown.turns.length < MOST;
@@ -63,7 +68,11 @@ export function askPanel() {
       const id = shown?.id;
       await attempt(async () => {
         const next = await get(`${root}/${id}`);
-        if (shown?.id === id) shown = next;
+        if (shown?.id !== id) return;
+        const had = JSON.stringify(shown.turns.at(-1).show);
+        shown = next;
+        const look = shown.turns.at(-1).show;
+        if (asked && look && JSON.stringify(look) !== had) show(look, asked);
         if (!answering()) await list();
       });
       follow();
@@ -71,7 +80,7 @@ export function askPanel() {
   }
 
   const list = async () => { earlier = (await get(root, { limit: 10 })).discussions; };
-  const open = (id) => attempt(async () => { shown = await get(`${root}/${id}`); }).then(follow);
+  const open = (id) => attempt(async () => { [shown, asked, following] = [await get(`${root}/${id}`), 0, true]; }).then(follow);
   const fresh = () => { shown = null; swap(problem); draw(); field.focus(); };
   async function drop(id) {
     if (!(await confirm('Delete this discussion?', 'The questions and answers are deleted for good. The records that they are about stay.', 'Delete it'))) return;
@@ -82,7 +91,7 @@ export function askPanel() {
     });
   }
 
-  const talk = region({ class: 'talk' }, () => [shown], () => shown && [shown.turns.map((t) => turn(shown, t)), sources(shown)]);
+  const talk = region({ class: 'turns' }, () => [shown], () => shown && [shown.turns.map((t) => turn(shown, t, show)), sources(shown, show)]);
   const doing = region({ role: 'status', class: 'soft small' }, () => [answering() && shown.turns.at(-1).doing], () => answering() && `${shown.turns.at(-1).doing}…`);
   const controls = region({ class: 'actions' }, () => [answering(), sending, shown?.id], () => [
     answering() ? button('Stop', () => attempt(async () => { shown = await post(`${root}/${shown.id}/stop`); }), { tone: 'danger' })
@@ -96,14 +105,22 @@ export function askPanel() {
       button('Open', () => open(d.id), { tone: 'small' }), d.state !== 'answering' && button('Delete', () => drop(d.id), { tone: 'small quiet-danger', 'aria-label': `Delete “${d.first_question}”` })))));
   });
 
-  function draw() { [talk, doing, controls, chips, past].forEach((r) => r.update()); }
+  const still = () => { following = false; };
+  const said = h('div', { class: 'talk', 'data-testid': 'talk', tabindex: '0', role: 'group', 'aria-label': 'The discussion', onwheel: still, ontouchmove: still, onpointerdown: still, onkeydown: still }, talk, doing, problem, chips, past);
+
+  function draw() {
+    [talk, doing, controls, chips, past].forEach((r) => r.update());
+    const newest = talk.querySelector('.turn:last-of-type');
+    if (following && newest) said.scrollTop += newest.getBoundingClientRect().top - said.getBoundingClientRect().top;
+    if (newest && !sending && !answering()) following = false;
+  }
 
   const none = () => h('div', { class: 'note hint', 'data-testid': 'no-agent' }, icon('info'), h('p', {}, 'You can ask a model of your own about what the station records, for example one in Ollama. The station needs none. ',
     isOwner() || can('audit') ? h('a', { href: '#/settings/models' }, 'Set one up') : 'Its owner can set one up.'));
   const box = () => card({ class: 'ask', 'data-testid': 'ask' }, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, 'Ask the local agent'), badge('', model)), depthChoice('Depth of the answers')),
-    talk, doing, problem, h('div', { class: 'compose' }, field, controls),
-    mayScan() && h('label', { class: 'check' }, operate, 'Let it start scans itself'), limits, chips, past);
-  const place = () => swap(el, model ? box() : none());
+    said, h('div', { class: 'compose' }, field, controls),
+    mayScan() && h('label', { class: 'check' }, operate, 'Let it start scans itself'), limits);
+  const place = () => { swap(el, model ? box() : none()); draw(); };
 
   place();
   // Someone may have chosen a model since this page was opened.

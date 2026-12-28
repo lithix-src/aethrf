@@ -7,7 +7,8 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | Package | Responsibility | Must not |
 | --- | --- | --- |
 | `cmd/aetherrf` | Parse arguments, pick a receiver, start the daemon | Hold logic |
-| `internal/daemon` | Owner socket, optional network port, start and stop order | Know about schedules |
+| `internal/devicecert` | The certificate of the port for the owner's [other devices](PHONE.md) | Know about the station |
+| `internal/daemon` | Owner socket, optional network ports, start and stop order | Know about schedules |
 | `internal/authority` | Who may do what, and credentials; pure | Do I/O |
 | `internal/station` | Schedule, queue, admission, stopping, clock checks, judging evidence | Speak SQL or HTTP |
 | `internal/receiver` | The only path to hardware, and the only package that may start a process | Invent data |
@@ -27,6 +28,8 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | `internal/highlights` | The [rules](HIGHLIGHTS.md#the-rules) for what stands out in a record, with their words and sources; pure | Do I/O, or name a cause that nobody recorded |
 | `internal/processing` | Describes the steps from the antenna to a record, with the numbers of the code itself: [the description](PROCESSING.md); pure | Process anything |
 | `internal/library` | [Methods](LIBRARY.md) for tasks, built in and from the configuration, checked against the tools and recipes that exist; pure | Copy settings of a recipe, or allow anything |
+| `internal/library/kinds` | What to check in each [kind of signal](KINDS.md), with sources; pure | State a limit without its source, unless it is marked as judgement |
+| `internal/snapshot` | Measures, judges and ranks the signals in one or more spectra: [the snapshot](SNAPSHOT.md); pure | Do I/O, or say who transmits |
 | `internal/live` | Hands live data to whoever watches, and keeps recordings until a session ends | Wait for a watcher |
 | `internal/receiver/simulated` | Made-up spectra, sound, aircraft, ships, sensors and remotes for simulation mode | Run in a live station |
 | `internal/spectrum` | Bins, stored encoding, averages and diffs; pure | Do I/O, or interpolate |

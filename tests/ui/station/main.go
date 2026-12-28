@@ -55,6 +55,7 @@ func run() error {
 	aircraft := flag.Bool("aircraft", false, "read the messages of made-up aircraft, ships, sensors and remotes")
 	flag.BoolVar(&jumping, "jumps", false, "let the level of 94.9 MHz fall by 25 dB three times a day")
 	model := flag.String("model", "", "connect a scripted model: works, limited, missing, choose, find or away, which nobody set up, or agent, which answers questions")
+	direct := flag.Bool("direct", false, "also open the encrypted port for other devices")
 	flag.Parse()
 	dir, err := os.MkdirTemp("", "aetherrf-ui-")
 	if err != nil {
@@ -80,6 +81,15 @@ func run() error {
 			{ID: "fm", ProfileID: "fm_baseline", Cadence: 5 * time.Minute},
 			{ID: "sensors", ProfileID: "local_sensors_433", Cadence: 15 * time.Minute},
 		},
+	}
+	phone := ""
+	if *direct {
+		at, err := freeAddress()
+		if err != nil {
+			return err
+		}
+		cfg.Network.DirectListen, cfg.Network.DirectNames, phone = at, []string{"127.0.0.1"}, "https://"+at
+		cfg.Network.Addresses = []string{"https://my-pc.example.net"}
 	}
 	if !*mute {
 		cfg.Profiles = append(cfg.Profiles, profile.Profile{
@@ -112,7 +122,7 @@ func run() error {
 	}
 	go func() { _ = http.Serve(control, controls(rx)) }() //nolint:gosec // Local and short-lived.
 	if err := json.NewEncoder(os.Stdout).Encode(map[string]string{
-		"url": "http://" + addr, "control": "http://" + control.Addr().String(), "token": token,
+		"url": "http://" + addr, "control": "http://" + control.Addr().String(), "token": token, "phone": phone,
 	}); err != nil {
 		return err
 	}
