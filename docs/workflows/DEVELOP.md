@@ -14,7 +14,7 @@ git clone https://github.com/lithix-src/aethrf && cd aethrf
 task check
 ```
 
-Without Task, run the command that the task in `taskfiles/` names.
+Without Task, run the command that the task in `taskfiles/` names. The tests with the race detector are `sh tools/race/run.sh`.
 
 ## The way of a change
 
