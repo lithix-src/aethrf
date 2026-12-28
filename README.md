@@ -46,6 +46,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [AI agents through MCP](docs/workflows/AGENTS.md), with the same logins and limits as every program, [set up on one screen](docs/UI.md#agents) | Works, off until you turn it on. Tried with Claude Code and the official Go and Python clients on simulated data |
 | [Highlights](docs/HIGHLIGHTS.md) in each record, with their sources, and reviews | Works. Tested with made-up signals |
 | [Looking things up](docs/LOOKUP.md): which signals are strongest, what a frequency is, how strong it was over time, the shape of a spectrum, and how each value comes about, for programs and agents | Works. Tested with made-up signals. The page does not use it yet |
+| [Visuals](docs/VISUALS.md) that an agent shows: a map for what says where it is, and charts, timelines or sound for other signals | Works. Tested with made-up signals and a scripted model, **not yet** with a real one |
 | [Scan library](docs/LIBRARY.md): for each task the steps, how long to listen, and how to read the result, for agents and programs | Works. Every step is tested with a scripted radio, and each method says what was tried with a real one |
 | [Snapshot](docs/SNAPSHOT.md): what is strongest in a record, whether it looks like its [kind](docs/KINDS.md), and where to look closer, for agents, small models and programs | Works. Tested with made-up signals, **not yet with a radio**. Made from records; from a live look is planned |
 | [Connecting a model of your own](docs/MODELS.md), with Ollama, LM Studio or vLLM, and testing it | Works with Ollama on Linux. A station in a container also found Ollama on Windows and its models. llama.cpp's server passed the station's test. LM Studio and vLLM are **not tried yet**. No model is needed for anything |
@@ -181,6 +182,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Finder](docs/FINDER.md) | Pick what to receive, check your reception, and do both from a program. With samples | Everyone, agents |
 | [Highlights](docs/HIGHLIGHTS.md) | See what stands out in a record, by which rules, and mark it as reviewed. With samples | Everyone, agents |
 | [Look things up](docs/LOOKUP.md) | Ask what a frequency is, how it behaved and how a value came about, from a program or as an agent. With samples | Everyone, agents |
+| [Show a signal](docs/VISUALS.md) | See which picture fits which signal, and have an agent show it to you. With samples | Everyone, agents |
 | [Scan library](docs/LIBRARY.md) | Have an agent do a task well, and add what you know about your place. With samples | Everyone, agents |
 | [Methods](docs/METHODS.md) | Read each method in the scan library | Everyone, agents |
 | [Snapshot](docs/SNAPSHOT.md) | Read a record that is already measured, judged and ranked, and see by which rules. With samples | Everyone, agents |
@@ -229,6 +231,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 10 plan](docs/plans/WP10.md) | See why the map works the way it does, and where its coasts come from | Developers, agents |
 | [Work package 11 plan](docs/plans/WP11.md) | See why highlights, lookups and the local agent work the way they do, and what is planned | Everyone |
 | [Work package 12 plan](docs/plans/WP12.md) | See why the page adapts to a phone the way it does, and how a phone gets in | Developers, agents |
+| [Work package 13 plan](docs/plans/WP13.md) | See why agents point at visuals and the station draws them | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 8 | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |

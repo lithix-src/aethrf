@@ -128,7 +128,7 @@ func (w *writer) keep(tool string, arguments json.RawMessage, text string, most 
 	var n int
 	w.change(w.one, func(d *document, _ *Turn) {
 		n = len(d.Sources) + 1
-		d.Sources = append(d.Sources, Source{Number: n, Title: title, Tool: tool, Arguments: arguments, At: stamp(w.station.Now()), Shortened: short})
+		d.Sources = append(d.Sources, Source{Number: n, Title: title, Tool: tool, Arguments: arguments, At: stamp(w.station.Now()), Shortened: short, Shows: showsOf(tool, arguments)})
 		d.Texts = append(d.Texts, text)
 	})
 	w.size += len(text)
@@ -265,6 +265,9 @@ func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
 	}
 	if name == proposeName {
 		return w.propose(raw), nil
+	}
+	if name == showName {
+		return w.show(ctx, raw)
 	}
 	if w.fresh >= mostSources || w.size >= mostNew {
 		return "You have looked up enough. Answer now with what you have.", nil

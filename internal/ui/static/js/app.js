@@ -10,8 +10,8 @@ import { strip } from './parts/strip.js';
 import { signInPage } from './views/signin.js';
 
 const menu = [['station', 'Station', 'pulse'], ['find', 'Find', 'search'], ['live', 'Live', 'live'], ['map', 'Map', 'map'], ['history', 'History', 'history'], ['queue', 'Queue', 'queue'], ['records', 'Records', 'records'], ['recipes', 'Recipes', 'recipes'], ['agents', 'Agents', 'agent'], ['settings', 'Settings', 'settings']];
-const under = { plan: 'station', health: 'health', record: 'records', setup: 'settings' };
-const names = [...menu.map(([name]) => name), 'plan', 'health', 'record', 'setup'];
+const under = { plan: 'station', health: 'health', record: 'records', setup: 'settings', look: 'station' };
+const names = [...menu.map(([name]) => name), 'plan', 'health', 'record', 'setup', 'look'];
 
 let frame = null;
 let view = null;

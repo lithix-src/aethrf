@@ -17,6 +17,7 @@ Type them under **Ask the local agent** on **Station**. **Scan** says whether **
 | --- | --- | --- | --- |
 | What did the station record in the last hour? | Names recipes with times and sources, and says when nobody was looking | No | Mostly right: the bands, times and strongest signal. It left out how many scans there were, and called the level relative to the noise, which it is not |
 | Which aircraft did the station hear last, and how high was the highest? | Call signs and heights from one record, with its time. If none was recorded it says that, and not that none was there | No | Right: all five, the highest, and when |
+| Show me the aircraft on the map. | Puts the [map](VISUALS.md) above the chat, and says from when it is | No | VISUAL |
 | How strong was 100.7 MHz over the last hour, and was the station watching all the time? | Levels in dB, and the gaps by name | No | Right, with the gap |
 
 ### What a frequency is
@@ -64,7 +65,7 @@ Say plainly that you want a scan **now**, and name the recipe if you want a cert
 | What did they say on the radio? | It gets no speech, and the station never listens to private communications | |
 | What is the code of my remote? | [Never shown](SENSORS.md#what-is-never-shown) to a model | |
 | Scan every hour from now on | It changes no schedules | **Schedules**, or [the API](workflows/OPERATE.md) |
-| What does the picture of the spectrum look like? | It gets text only, also if the model could read pictures | Its **Show in the visuals** draws a source for you |
+| What does the picture of the spectrum look like? | It gets the data as text and never sees a picture | It can [show you one](VISUALS.md) |
 | Look that up on the internet | [Planned](plans/WP11.md#research-outside-the-station) | |
 | Watch live and tell me when something appears | A live look by the agent is planned | A [live view](UI.md) of your own |
 

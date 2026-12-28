@@ -78,15 +78,23 @@ func Handler(next http.Handler, st Station, version string, log *slog.Logger) ht
 
 func (s *server) serve(w http.ResponseWriter, r *http.Request, p authority.Principal) {
 	sdk.NewStreamableHTTPHandler(
-		func(*http.Request) *sdk.Server { return s.forCaller(p, r.Header.Get("Authorization")) },
+		func(*http.Request) *sdk.Server { return s.forCaller(p, r.Header.Get("Authorization"), addressOf(r)) },
 		&sdk.StreamableHTTPOptions{
 			Stateless: true, JSONResponse: true, MaxRequestBodyBytes: maxBody, PropagateRequestCancellation: true,
 		},
 	).ServeHTTP(w, r)
 }
 
+// addressOf is where the caller reached the station, which is where its person most likely can too.
+func addressOf(r *http.Request) string {
+	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
+		return "https://" + r.Host
+	}
+	return "http://" + r.Host
+}
+
 // forCaller builds a server that has only the tools this caller may use.
-func (s *server) forCaller(p authority.Principal, credential string) *sdk.Server {
+func (s *server) forCaller(p authority.Principal, credential, address string) *sdk.Server {
 	srv := sdk.NewServer(
 		&sdk.Implementation{Name: "aetherrf", Title: "AetherRF observation station", Version: s.version},
 		&sdk.ServerOptions{
@@ -103,7 +111,7 @@ func (s *server) forCaller(p authority.Principal, credential string) *sdk.Server
 			continue
 		}
 		srv.AddTool(t.def, func(ctx context.Context, r *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
-			c := &call{ctx: ctx, server: s, who: p, credential: credential, raw: r.Params.Arguments}
+			c := &call{ctx: ctx, server: s, who: p, credential: credential, address: address, raw: r.Params.Arguments}
 			out, err := c.do(t)
 			return s.answer(c, t, out, err)
 		})
