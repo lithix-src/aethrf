@@ -10,6 +10,8 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/live"
+	"github.com/lithix-src/aetherrf/internal/mcp"
+	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/snapshot"
 )
 
@@ -19,7 +21,9 @@ const (
 
 	mostLook   = 6500 // Characters of the first look, and of each closer one.
 	mostCloser = 2500
-	mostFollow = 2
+	// mostReading is for who was heard in one short reading.
+	mostReading = 3000
+	mostFollow  = 2
 )
 
 // look answers the question what is on the air before the model does, if it was asked for: from
@@ -46,6 +50,14 @@ func (w *writer) look(ctx context.Context) error {
 	}()
 	if at, ok, err := w.watch(ctx); err != nil || ok {
 		looked.From, looked.At = fromLive, at
+		if err == nil && fits(t.Question, w.one.doc.About).around {
+			// The live view covers its own range, and this says who was heard elsewhere, and when.
+			raw := json.RawMessage(`{"limit":1}`)
+			var text string
+			if text, ok, err = w.lookUp(ctx, "aetherrf_read_signals", raw); ok && err == nil {
+				w.keep("aetherrf_read_signals", raw, text, mostReading)
+			}
+		}
 		return err
 	}
 	p := fits(t.Question, w.one.doc.About)
@@ -54,7 +66,7 @@ func (w *writer) look(ctx context.Context) error {
 		looked.Detail = "Scanning was not allowed for this question."
 		return nil
 	}
-	s, none, err := w.run(ctx, p.id, p.why, 0, p.at)
+	s, none, err := w.plan(ctx, p.id, p.why, p.at)
 	if err != nil || none != "" {
 		looked.Detail = none
 		return err
@@ -79,6 +91,10 @@ func (w *writer) look(ctx context.Context) error {
 	if p.id != finder.Check {
 		return nil
 	}
+	if p.around {
+		looked.Detail, err = w.around(ctx)
+		return err
+	}
 	return w.follow(ctx, w.whole)
 }
 
@@ -90,10 +106,14 @@ func (d document) afterLook() string {
 	}
 	switch from := d.Looks; l.From {
 	case fromLive:
-		return fmt.Sprintf("Source [%d] is what the receiver gets now, in the live view. Answer from it.\n\n", from[0])
+		return fmt.Sprintf("Source [%d] is what the receiver gets now, in the live view. Answer from it. Sources after it are older records of other ranges.\n\n", from[0])
 	case fromScan:
 		more := ""
-		if len(from) > 1 {
+		if around := fits(d.Turns[len(d.Turns)-1].Question, d.About).around; around {
+			return fmt.Sprintf("The station looked and listened just now for this question. Source [%d] is a scan of everything, and the sources after it are short readings of messages. %s "+
+				"Answer from them. Say what is there with one line for each of the kinds, not several signals of one kind. Then say for aircraft, for ships and for sensors who was heard. "+
+				"If none was heard, say that too, for how long it listened, and that this does not mean that none is there. End with one thing that the person could do next.\n\n", from[0], l.Detail)
+		} else if len(from) > 1 {
 			more = fmt.Sprintf(" The sources after it, up to [%d], are closer looks at what stood out there.", from[len(from)-1])
 		}
 		return fmt.Sprintf("The station scanned just now for this question. Source [%d] is the result.%s Answer from them. Say what was found. Where a signal's reading is doubtful, say so and why. End with one thing that the person could do next about one of these signals: go live there on the page, listen if it is FM or weather radio, or ask again later to see whether it stays.\n\n", from[0], more)
@@ -114,7 +134,7 @@ func (w *writer) follow(ctx context.Context, text string) error {
 		if done == mostFollow || c.ProfileID == "" || !w.one.asker.MayUse(c.ProfileID) {
 			continue
 		}
-		s, none, err := w.run(ctx, c.ProfileID, c.Why, 0, c.Range)
+		s, none, err := w.plan(ctx, c.ProfileID, c.Why, c.Range)
 		if err != nil {
 			return err
 		}
@@ -131,6 +151,40 @@ func (w *writer) follow(ctx context.Context, text string) error {
 		}
 	}
 	return nil
+}
+
+// plan starts a scan of the station's own, which does not count as one of the model's.
+func (w *writer) plan(ctx context.Context, id, why string, at *profile.Range) (mcp.Scan, string, error) {
+	s, none, err := w.run(ctx, id, why, 0, at)
+	w.looks = w.scans
+	return s, none, err
+}
+
+// around listens for aircraft, ships and sensors, one after the other. Their messages are short,
+// so a scan of everything rarely meets one, and stronger signals would hide it. missed says for
+// which it could not listen.
+func (w *writer) around(ctx context.Context) (missed string, err error) {
+	for _, p := range finder.Around {
+		if !w.one.asker.MayUse(p.ID) {
+			missed += p.Title + ": this login may not use it. "
+			continue
+		}
+		s, none, err := w.plan(ctx, p.ID, "A scan of everything misses such short messages.", nil)
+		if err != nil {
+			return "", err
+		}
+		if none != "" {
+			missed += p.Title + ": " + none + " "
+			continue
+		}
+		if _, err := w.read(ctx, "aetherrf_read_observations", s.ObservationID, mostReading); err != nil {
+			return "", err
+		}
+	}
+	if missed != "" {
+		missed = "It could not listen for everything. " + strings.TrimSpace(missed)
+	}
+	return missed, nil
 }
 
 // watch takes what the live view shows. It starts and ends nothing, and does not keep the
@@ -158,7 +212,7 @@ func (w *writer) watch(ctx context.Context) (at string, ok bool, err error) {
 		return "", false, err
 	}
 	arguments, _ := json.Marshal(map[string]any{"job_id": id})
-	w.keep(liveView, arguments, megahertz(local(string(text), w.one.zone)), mostLook)
+	w.keep(liveView, arguments, ranges(megahertz(local(string(text), w.one.zone))), mostLook)
 	return stamp(now), true, nil
 }
 

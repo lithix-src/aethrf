@@ -72,7 +72,7 @@ func ability(what, detail string) object {
 
 // able marks something as possible, and says if this station lacks the program for it.
 func (s *Server) able(what, detail string, hz int64, class profile.Class) object {
-	if !slices.Contains(s.source.Live().Classes, class) {
+	if !slices.Contains(s.source.Live().Classes(), class) {
 		detail += " This station does not have the program for it now."
 	}
 	return object{"what": what, "possible": true, "detail": detail, "frequency_hz": hz}

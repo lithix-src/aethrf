@@ -39,14 +39,15 @@ type Options struct {
 	Open bool
 	// Unattended is how long an open session goes on without its owner.
 	Unattended time.Duration
-	Now        func() time.Time
+	// Changed, if set, receives when the owner arrives or leaves. Sessions can share it.
+	Changed chan<- struct{}
+	Now     func() time.Time
 }
 
 // Session is one use of the receiver that can be watched. It implements receiver.Stream.
 type Session struct {
 	o       Options
 	started time.Time
-	changed chan struct{}
 
 	mu        sync.Mutex
 	watchers  map[*Watcher]bool // True if it keeps the session going.
@@ -74,13 +75,10 @@ type End struct {
 // New starts a session.
 func New(o Options) *Session {
 	return &Session{
-		o: o, started: o.Now(), changed: make(chan struct{}, 1), watchers: map[*Watcher]bool{},
+		o: o, started: o.Now(), watchers: map[*Watcher]bool{},
 		aloneFrom: time.Now().Add(firstVisit), recording: !o.Open && o.FrequencyHz != 0,
 	}
 }
-
-// Changed receives when the owner arrives or leaves.
-func (s *Session) Changed() <-chan struct{} { return s.changed }
 
 // AbandonedAt returns when a session without its owner has to end. It is false while the
 // owner watches, and for a session that ends by itself.
@@ -136,7 +134,7 @@ func (w *Watcher) Leave() {
 
 func (s *Session) notify() {
 	select {
-	case s.changed <- struct{}{}:
+	case s.o.Changed <- struct{}{}:
 	default:
 	}
 }

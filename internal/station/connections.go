@@ -72,21 +72,23 @@ func (t talks) Permit(ctx context.Context, p authority.Principal, discussionID s
 	slices.Sort(recipes)
 	g, _, err := t.Mint(ctx, p, fmt.Sprintf("%s-%d", discussionID, question), api.GrantRequest{
 		AgentID: discuss.LocalAgent, TeamID: t.opts.Config.StationID, RunID: discussionID, Scopes: []authority.Scope{authority.Observe, authority.Submit},
-		Profiles: slices.Compact(recipes), TTL: discuss.PermitTime, MaxJobs: discuss.MostScans,
+		Profiles: slices.Compact(recipes), TTL: discuss.PermitTime, MaxJobs: discuss.MostScans + discuss.MostLooks,
 	})
 	return authority.Principal{Kind: authority.Agent, Attribution: g.Who, Scopes: g.Scopes, Profiles: g.Profiles}, err
 }
 
 func (t talks) Watched(ctx context.Context, p authority.Principal) (string, *live.Session, bool) {
-	id := t.Live().Receiver.ActiveJobID
-	if id == "" {
-		return "", nil, false
+	for _, radio := range t.Live().Radios {
+		id := radio.ActiveJobID
+		if id == "" {
+			continue
+		}
+		session := t.Session(id)
+		if j, err := t.journal.Reader().Job(ctx, id); session != nil && err == nil && p.Sees(j.Who) {
+			return id, session, t.opts.Config.Mode == evidence.ModeSimulation
+		}
 	}
-	j, err := t.journal.Reader().Job(ctx, id)
-	if err != nil || !p.Sees(j.Who) {
-		return "", nil, false
-	}
-	return id, t.Session(id), t.opts.Config.Mode == evidence.ModeSimulation
+	return "", nil, false
 }
 
 func (t talks) Withdraw(ctx context.Context, agent authority.Principal) error {

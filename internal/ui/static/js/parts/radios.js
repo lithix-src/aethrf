@@ -1,0 +1,83 @@
+// The radios of the station: a list of them, a field to choose one, and the page in Settings
+// where an owner adds more.
+import { h, region, swap } from '../lib/dom.js';
+import { get, remove, replace } from '../lib/api.js';
+import { fault } from '../lib/faults.js';
+import { chooseRadio, chosenRadio, isBroken, isBusy, radio, several } from '../lib/radios.js';
+import { can, refresh, state, title } from '../lib/store.js';
+import { alarm, badge, button, card, confirm, facts, link, note, select } from './fields.js';
+
+export function stateBadge(r) {
+  if (state.station.hold) return badge('bad', 'Held');
+  if (isBroken(r)) return badge('warn', fault(r.reason).title);
+  if (isBusy(r)) return badge('data', r.stop_requested ? 'Stopping' : 'Working');
+  return r.state === 'unknown' ? badge('', 'Not used yet') : badge('good', 'Free');
+}
+
+// radioList says what each radio is doing. It is nothing with a single one.
+export const radioList = () => several() && h('ul', { class: 'list', 'data-testid': 'radios' }, state.radios.map((r) => {
+  const job = state.jobs.find((j) => j.id === r.active_job_id);
+  return h('li', {}, h('div', {}, h('strong', {}, r.name), h('span', { class: 'soft small' }, job ? title(job.profile_id) : r.antenna.name)), stateBadge(r));
+}));
+
+// radioField lets someone choose a radio for what they start. `changed` is called afterwards.
+export const radioField = (changed) => several() && select('Radio', [['', 'Any that is free'], ...state.radios.map((r) => [r.id, r.name])], chosenRadio(), (id) => { chooseRadio(id); changed?.(); }, { 'data-testid': 'radio' });
+
+const root = '/v1/admin/receivers';
+
+// slug makes an ID from a name. An ID stays with its radio for good, so it must be new.
+function slug(name, connected) {
+  const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+|-+$/g, '').slice(0, 40) || 'radio';
+  return radio(base) || base === 'main' ? `${base}-${connected.serial.slice(-4)}` : base;
+}
+
+export async function radiosPage() {
+  const load = async () => (can('audit') ? (await get(`${root}/connected`)).connected : []);
+  let connected = await load();
+  const problem = h('div', {});
+  const act = async (what) => {
+    swap(problem);
+    try { await what(); } catch (err) { swap(problem, alarm(err.message)); }
+    try { [connected] = await Promise.all([load(), refresh()]); } catch (err) { swap(problem, alarm(err.message)); }
+    list.update();
+    plugged.update();
+  };
+
+  const drop = (r) => async () => {
+    if (await confirm('Remove this radio?', `The station stops using “${r.name}”. Its records stay, and you can add it again.`, 'Remove')) act(() => remove(`${root}/${r.id}`));
+  };
+  const one = (r) => card({ 'data-testid': 'one-radio', 'data-id': r.id }, h('header', {}, h('h3', {}, r.name), stateBadge(r)), facts([
+    ['Kind', r.model], r.serial && ['Serial', h('span', { class: 'mono' }, r.serial)], ['Antenna', r.antenna.assumed ? `${r.antenna.name}, assumed` : r.antenna.name], ['ID in records', h('span', { class: 'mono' }, r.id)],
+  ]), isBroken(r) && note(fault(r.reason).short, r.detail || fault(r.reason).fix, 'warn', 'warn'),
+  r.id === 'main' ? h('p', { class: 'dim small' }, 'The first radio of the station. It cannot be removed, only replaced by another one: see Station health. Its antenna is set under Find.')
+    : can('manage') && h('div', {}, button('Remove', drop(r), { tone: 'quiet' })));
+  const list = region({ class: 'stack' }, () => [state.radios, state.station.hold], () => state.radios.map(one));
+
+  // The names stay while the page asks again, because a form is only drawn anew if something changed.
+  function add(f) {
+    const name = h('input', { type: 'text', required: true, maxlength: 60, autocomplete: 'off', placeholder: 'In the attic' });
+    const antenna = h('input', { type: 'text', maxlength: 100, autocomplete: 'off', placeholder: 'Discone' });
+    const submit = (event) => {
+      event.preventDefault();
+      if (!name.value.trim()) return;
+      const more = antenna.value.trim() && { antenna: { name: antenna.value.trim() } };
+      act(() => replace(`${root}/${slug(name.value.trim(), f)}`, { kind: f.kind, serial: f.serial, name: name.value.trim(), ...more }));
+    };
+    return h('form', { class: 'stack', onsubmit: submit }, h('label', { class: 'field' }, h('span', {}, 'Name'), name), h('label', { class: 'field' }, h('span', {}, 'Its antenna, if you know it'), antenna),
+      h('div', {}, h('button', { class: 'button primary' }, 'Add this radio')));
+  }
+  const plugged = region({ class: 'stack', 'data-testid': 'connected' }, () => connected, () => {
+    const others = connected.filter((f) => !f.receiver_id);
+    if (!others.length) return h('p', { class: 'soft' }, 'No other radio is plugged into this computer.');
+    return others.map((f) => h('div', { class: 'stack', 'data-testid': 'found-radio' }, h('h3', {}, f.model), f.serial && h('p', { class: 'mono small' }, f.serial),
+      !f.usable ? note('Cannot be used', f.detail, 'warn', 'warn') : can('manage') ? add(f) : h('p', { class: 'soft' }, 'This login cannot add radios.')));
+  });
+  return {
+    el: h('div', { class: 'split' }, h('div', { class: 'stack' }, list), h('div', { class: 'stack' },
+      card({}, h('header', {}, h('h2', {}, 'Add a radio'), button('Look again', () => act(async () => {}), { mark: 'search' })),
+        h('p', { class: 'soft' }, 'Radios work at the same time, each with its own antenna. Looking only asks the computer what is plugged in, and uses no radio.'), problem, plugged),
+      card({}, h('details', {}, h('summary', {}, 'Which one does a scan use?'), h('p', { class: 'soft' }, 'The first free one that can do it, the main radio before others. Where you start a scan, you can choose one. Each record names its radio.'),
+        h('p', { class: 'soft' }, 'Two radios on one USB 2 hub may lose samples. Give each its own port, on another controller if possible.'))), link('#/health', 'Station health', '', 'pulse'))),
+    update: () => list.update(),
+  };
+}

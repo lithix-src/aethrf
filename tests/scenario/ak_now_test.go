@@ -68,8 +68,8 @@ func everything(w *testkit.World) {
 	})
 }
 
-// AI. The station looks at everything, follows up on what has no name, and gives the model both.
-func TestAI_OneQuestionLooksAndFollowsUp(t *testing.T) {
+// AK. The station looks at everything, follows up on what has no name, and gives the model both.
+func TestAK_OneQuestionLooksAndFollowsUp(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "One signal without a name [1]."})
 	discussing(t, s, func(w *testkit.World) {
 		everything(w)
@@ -91,8 +91,8 @@ func TestAI_OneQuestionLooksAndFollowsUp(t *testing.T) {
 	})
 }
 
-// AI. The scan fits the question.
-func TestAI_TheScanFitsTheQuestion(t *testing.T) {
+// AK. The scan fits the question.
+func TestAK_TheScanFitsTheQuestion(t *testing.T) {
 	for text, want := range map[string]string{
 		"What is on the air?":                            "reception-check",
 		"which aircraft do you hear right now?":          "find-aircraft-messages",
@@ -119,8 +119,8 @@ func TestAI_TheScanFitsTheQuestion(t *testing.T) {
 	}
 }
 
-// AI. A live view that runs is used as it is. It needs no permission to scan.
-func TestAI_FromTheLiveView(t *testing.T) {
+// AK. A live view that runs is used as it is. It needs no permission to scan.
+func TestAK_FromTheLiveView(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "FM radio [1]."})
 	discussing(t, s, func(w *testkit.World) {
 		j := w.Owner().Submit("live-0001", testkit.Scan{ProfileID: "fm_baseline", Live: true, StartWithin: 60})
@@ -149,8 +149,26 @@ func TestAI_FromTheLiveView(t *testing.T) {
 	})
 }
 
-// AI. Without permission it proposes the look, and old records are not passed off as new.
-func TestAI_ItProposesTheLook(t *testing.T) {
+// AK. The live view may run on any radio of the station.
+func TestAK_FromTheLiveViewOfAnotherRadio(t *testing.T) {
+	discussing(t, says(testkit.ModelSay{Text: "FM radio [1]."}), func(w *testkit.World) {
+		w.Host.Plug(atticBoard)
+		w.Register("attic", atticBoard, "In the attic")
+		scan := on("attic")
+		scan.Live, scan.StartWithin = true, 60
+		j := w.Owner().Submit("live-0001", scan)
+		w.Sleep(time.Second)
+		watching := w.Owner().Watch(j.ID)
+		defer watching.Leave()
+		d := askNow(w, w.Owner(), discussPath, looking("What do you see right now?", false))
+		if l := d.Turns[0].Looked; l == nil || l.From != "live" || d.Sources[0].Arguments["job_id"] != j.ID {
+			t.Errorf("%+v from %+v", l, d.Sources)
+		}
+	})
+}
+
+// AK. Without permission it proposes the look, and old records are not passed off as new.
+func TestAK_ItProposesTheLook(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "From the records [2]."})
 	discussing(t, s, func(w *testkit.World) {
 		d := askNow(w, w.Owner(), discussPath, looking("What is on the air?", false))
@@ -164,8 +182,8 @@ func TestAI_ItProposesTheLook(t *testing.T) {
 	})
 }
 
-// AI. If it cannot look, everyone is told why.
-func TestAI_WhenItCannotLook(t *testing.T) {
+// AK. If it cannot look, everyone is told why.
+func TestAK_WhenItCannotLook(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "It could not look."})
 	discussing(t, s, func(w *testkit.World) {
 		w.Owner().Call("POST", "/v1/admin/emergency-stop", "", nil)
@@ -179,8 +197,8 @@ func TestAI_WhenItCannotLook(t *testing.T) {
 	})
 }
 
-// AI. Nothing looks unless it was asked to.
-func TestAI_NoLookByDefault(t *testing.T) {
+// AK. Nothing looks unless it was asked to.
+func TestAK_NoLookByDefault(t *testing.T) {
 	discussing(t, says(testkit.ModelSay{Text: "Done."}), func(w *testkit.World) {
 		turn := askNow(w, w.Owner(), discussPath, allowed("What is on the air?")).Turns[0]
 		if turn.Looked != nil || len(scans(w)) != 0 {
@@ -189,9 +207,9 @@ func TestAI_NoLookByDefault(t *testing.T) {
 	})
 }
 
-// AI. The owner's switch only says how the page starts, survives a restart, and older programs
+// AK. The owner's switch only says how the page starts, survives a restart, and older programs
 // that do not know it do not change it.
-func TestAI_TheSwitchOfThePage(t *testing.T) {
+func TestAK_TheSwitchOfThePage(t *testing.T) {
 	type ui struct {
 		Advanced bool  `json:"advanced_rf_controls"`
 		Looks    *bool `json:"agent_looks_live"`

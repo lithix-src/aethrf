@@ -9,7 +9,7 @@ its own way and does not use these answers yet. Back to the [README](../README.m
 | Question | API | Tool for agents |
 | --- | --- | --- |
 | What is this frequency, and what can be done there? | `GET /v1/frequencies/{hz}` | `aetherrf_explain_frequency` |
-| Which signals are strongest, over all bands? | `GET /v1/signals` | `aetherrf_read_signals` |
+| Which kinds of signals are there, over all bands, and which are strongest? | `GET /v1/signals` | `aetherrf_read_signals` |
 | How strong was it over time? | `GET /v1/frequencies/{hz}/levels` | `aetherrf_read_history` |
 | What does a spectrum look like, in short? | `GET /v1/observations/{id}/spectrum/outline` | `aetherrf_read_spectrum` |
 | How does a value come about, and what is lost on the way? | `GET /v1/processing`, or [as a page](PROCESSING.md) | `aetherrf_read_processing` |
@@ -47,15 +47,22 @@ Frequencies are in Hz. Every one gets an answer, and `case` says how much is kno
 <!-- sample, prints "looked" -->
 ```sh
 curl -s -H "$AUTH" "$AETHERRF/v1/signals?limit=5" |
-  jq '{summary, signals: [.signals[] | {frequency_hz, title, above_noise_db, measured_at}], looked: [.looked[] | {band, at, signals}]}'
+  jq '{summary, kinds: [.kinds[] | {title, signals, frequency_hz}], messages: [.messages[].summary],
+    signals: [.signals[] | {frequency_hz, title, above_noise_db, measured_at}], looked: [.looked[] | {band, at, signals}]}'
 ```
 
 One record covers one band, so the newest record alone cannot answer this. The station takes **the newest look at each
 frequency** in the last 24 hours, or in a window `from` … `to` of at most 7 days, and ranks what stood out there.
 
+- `kinds` has one line for each kind, with how many stood out and the strongest of them. A few strong television channels
+  can fill the list of single signals, so start here for “what is there”.
+- `messages` says for aircraft, ships, and sensors with remotes who was heard when the station last listened: `heard`, `none_heard`
+  or `not_listened`. Their messages are too short to stand out in most scans. `none_heard` never means that none was there.
 - The order is by `above_noise_db`, the distance from the noise in the same record. `level_db` depends on the gain, so
   compare it only within one recipe.
 - A signal that a newer scan of the same frequency did not find is left out. It can be back: short bursts are often missed.
+  With [several radios](RECEIVERS.md), only a newer scan of the same radio does that, because one may hear what another one
+  misses. What several hear is there once, and `receiver_id` names the one where it stood out most.
 - `looked` names every range that was looked at. `signals: 0` means that nothing stood out **in that range**. A range that is
   not in the list is unknown and not empty.
 - Lines that the receiver makes itself are left out, and so are scans whose spectrum has expired.

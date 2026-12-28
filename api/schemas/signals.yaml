@@ -2,24 +2,34 @@
 StrongestSignals:
   type: object
   additionalProperties: false
-  required: [from, to, summary, signals, signals_total, looked]
+  required: [from, to, summary, kinds, messages, signals, signals_total, looked]
   properties:
     from: { type: string, format: date-time }
     to: { type: string, format: date-time }
     summary: { type: string }
+    kinds:
+      type: array
+      description: One line for each kind of signal that stood out, with its strongest one. For the question what is there
+      items: { $ref: "#/SignalKind" }
+    messages:
+      type: array
+      minItems: 3
+      maxItems: 3
+      description: Aircraft, ships, and sensors with remotes. Their short messages rarely stand out in a scan, so look here for them
+      items: { $ref: "#/LastReading" }
     signals: { type: array, maxItems: 100, description: Strongest first, items: { $ref: "#/StrongestSignal" } }
     signals_total: { type: integer, minimum: 0, description: The list may be shorter }
     looked:
       type: array
       description: >-
-        The newest look at each range, newest first. Empty means that nobody looked in this window. Scans whose spectrum
+        The newest look of each radio at each range, newest first. Empty means that nobody looked in this window. Scans whose spectrum
         expired are left out
       items: { $ref: "#/Look" }
 
 StrongestSignal:
   type: object
   additionalProperties: false
-  required: [frequency_hz, level_db, above_noise_db, type, title, basis, playable, measured_at, observation_id, profile_id]
+  required: [frequency_hz, level_db, above_noise_db, type, title, basis, playable, measured_at, observation_id, receiver_id, profile_id]
   properties:
     frequency_hz: { type: integer }
     level_db: { type: number, description: Relative dB. Compare it only with scans of the same recipe and gains }
@@ -30,12 +40,43 @@ StrongestSignal:
     playable: { type: boolean }
     measured_at: { type: string, format: date-time, description: When its record ended }
     observation_id: { type: string }
+    receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: The radio that received it. A signal that several received is there once, from the one where it stood out most }
     profile_id: { type: string }
+
+SignalKind:
+  type: object
+  additionalProperties: false
+  required: [type, title, signals, frequency_hz, above_noise_db, measured_at, observation_id]
+  properties:
+    type: { $ref: "./live.yaml#/SignalType" }
+    title: { type: string }
+    signals: { type: integer, minimum: 1, description: How many of this kind stood out }
+    frequency_hz: { type: integer, description: Of the strongest one }
+    above_noise_db: { type: number }
+    measured_at: { type: string, format: date-time }
+    observation_id: { type: string }
+
+LastReading:
+  type: object
+  additionalProperties: false
+  required: [kind, title, state, summary]
+  properties:
+    kind: { type: string, enum: [aircraft, ships, devices] }
+    title: { type: string }
+    state:
+      type: string
+      enum: [heard, none_heard, not_listened]
+      description: "When the station last listened in this window. none_heard never means that none was there"
+    summary: { type: string }
+    senders: { type: integer, minimum: 0, description: Different ones that were heard }
+    listened_seconds: { type: integer, minimum: 0 }
+    at: { type: string, format: date-time, description: When that ended }
+    observation_id: { type: string, description: The record with who it was }
 
 Look:
   type: object
   additionalProperties: false
-  required: [from_hz, to_hz, band, at, signals, observation_id, profile_id]
+  required: [from_hz, to_hz, band, at, signals, observation_id, receiver_id, profile_id]
   properties:
     from_hz: { type: integer }
     to_hz: { type: integer }
@@ -43,4 +84,5 @@ Look:
     at: { type: string, format: date-time, description: When it ended }
     signals: { type: integer, minimum: 0, description: "That stood out in it. 0 says nothing about other ranges, and never that nothing was there" }
     observation_id: { type: string }
+    receiver_id: { $ref: "./receivers.yaml#/ReceiverID" }
     profile_id: { type: string }

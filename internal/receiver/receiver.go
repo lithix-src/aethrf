@@ -17,6 +17,8 @@ type Request struct {
 	Profile profile.Profile
 	// Serial is the only device that may be used. Empty means none is expected yet.
 	Serial string
+	// Others are the serials of the station's other radios, which this one must not touch.
+	Others []string
 	// Progress, if set, is told how many sweeps are done. It must return at once.
 	Progress func(done int)
 	// Live means that the observation has no length of its own. It runs until Finish is

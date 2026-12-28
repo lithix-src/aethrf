@@ -1,0 +1,176 @@
+package discuss
+
+import (
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/bands"
+	"github.com/lithix-src/aetherrf/internal/mcp"
+	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/visual"
+)
+
+// able is what the station can do now for the one who asks. It is made anew for each question,
+// from the tables that the station itself works with. A list written by hand would become wrong,
+// and a small model believes it.
+type able struct {
+	mcp.Now
+	asker authority.Principal
+}
+
+// may is whether a recipe can be used by the asker.
+func (a able) may(id string, class profile.Class) bool { return a.Classes[class] && a.asker.MayUse(id) }
+
+// listener is the recipe for listening, or nothing.
+func (a able) listener() string {
+	for _, r := range a.Recipes {
+		if r.Class == profile.BroadcastAudio && a.asker.MayUse(r.ID) {
+			return r.ID
+		}
+	}
+	return ""
+}
+
+// closed says why the asker cannot use the receiver live now, or nothing.
+func (a able) closed() string {
+	switch {
+	case !a.asker.May(authority.SubmitJob) || !a.asker.May(authority.SteerLive):
+		return "This person's login may not go live or listen live. The owner can give it the permission “live”."
+	case a.Held:
+		return "The emergency stop holds the receiver. The owner can release it at the top of the page."
+	}
+	return ""
+}
+
+// silent says why the asker cannot listen live now, or nothing. Without a recipe for it, the page
+// adds one if the login may do that.
+func (a able) silent() string {
+	switch {
+	case !a.Classes[profile.BroadcastAudio]:
+		return "This station has no program for listening. The newest version of the container has it."
+	case a.closed() != "":
+		return a.closed()
+	case a.listener() == "" && !a.asker.May(authority.ManageStation):
+		return "This login has no recipe for listening. The owner can allow one."
+	}
+	return ""
+}
+
+// unread says why messages of this class cannot be read live now, or nothing.
+func (a able) unread(class profile.Class) string {
+	if !a.Classes[class] {
+		return "This station has no program for reading these messages. The newest version of the container has it."
+	}
+	return a.closed()
+}
+
+// readers are the classes that read each kind of message.
+var readers = map[string]profile.Class{
+	bands.ReadAircraft: profile.AviationADSB, bands.ReadShips: profile.MaritimeAIS, bands.ReadDevices: profile.ISMSensors,
+}
+
+const neverSends = "It never transmits. That is about sending radio waves. Playing what it receives on the person's computer or phone is not transmitting, so it is no reason to refuse that."
+
+// list describes it to the model. act is whether the caller has a page that does things.
+func (a able) list(act bool) string {
+	var out strings.Builder
+	line := func(format string, values ...any) { fmt.Fprintf(&out, "- "+format+"\n", values...) }
+	or := func(why, fine string) string {
+		if why != "" {
+			return "Not now: " + why
+		}
+		return fine
+	}
+	line("Play sound: %s. Live and from recordings. %s", strings.Join(playable(), " and "), or(a.silent(), "It works now."))
+	line("No sound of anything else, and no pictures of television. Calls between people are private, and data has no sound.")
+	for _, r := range bands.Readings {
+		line("Read messages of %s on %s. %s", r.Many, frequencies(r.Hz), or(a.unread(readers[r.Kind]), "It works now."))
+	}
+	scan := "It works now."
+	switch {
+	case !a.asker.May(authority.SubmitJob):
+		scan = "Not now: this person's login may not scan."
+	case a.Held:
+		scan = "Not now: " + a.closed()
+	}
+	line("Measure how strong signals are, once or live, anywhere from %s to %s. %s", mhz(profile.MinHz), mhz(profile.MaxHz), scan)
+	var shown []string
+	for _, v := range visual.All {
+		shown = append(shown, strings.ToLower(v.Title))
+	}
+	line("Show above the chat, from what was recorded: %s.", strings.Join(shown, ", "))
+	line("Compare a scan with earlier ones, look up any frequency, and explain how a result came about.")
+	if act {
+		line("You do these for the person with %s: play a station, play a recording, go live, stop, open another page.", doName)
+	} else {
+		line("Playing and going live happen on the station's page. You cannot open it from here, so say where: Live, or Listen next to a station.")
+	}
+	line("Only the person can change schedules, recipes, settings, logins, how long records are kept, and the emergency stop.")
+	line(neverSends)
+	if a.Simulated {
+		line("Everything it receives now is made up, because it runs as a simulation. Say that.")
+	}
+	if a.Fault != "" {
+		line("The last attempt to use the receiver failed: %s. Trying again is allowed.", strings.ReplaceAll(a.Fault, "_", " "))
+	}
+	return "\n\nWhat this station can do now, for this person. This list is right, also where you remember something else. Answer from it, without a number, if they ask what you can do:\n" + strings.TrimSuffix(out.String(), "\n")
+}
+
+// playable names the bands that can become sound, with the channels at their ends.
+func playable() []string {
+	var out []string
+	for _, k := range bands.Kinds {
+		if k.Output != bands.Audio {
+			continue
+		}
+		for _, b := range bands.Ranges(k.Type) {
+			from, to := ends(b)
+			out = append(out, fmt.Sprintf("%s, %s to %s", strings.TrimSuffix(k.Title, " station"), figure(from), mhz(to)))
+		}
+	}
+	return out
+}
+
+const step = 25_000 // Both bands have their channels on multiples of it.
+
+// ends are the lowest and the highest frequency that can be played in a band.
+func ends(b bands.Band) (from, to int64) {
+	from, to = (b.FromHz+step-1)/step*step, b.ToHz
+	for from < b.ToHz && !bands.Playable(from) {
+		from += step
+	}
+	for to = to / step * step; to > from && !bands.Playable(to); {
+		to -= step
+	}
+	return from, to
+}
+
+func figure(hz int64) string { return strconv.FormatFloat(float64(hz)/1e6, 'f', -1, 64) }
+
+func mhz(hz int64) string { return figure(hz) + " MHz" }
+
+func frequencies(all []int64) string {
+	var out []string
+	for _, hz := range all {
+		out = append(out, figure(hz))
+	}
+	if len(out) == 1 {
+		return out[0] + " MHz"
+	}
+	return strings.Join(out[:len(out)-1], ", ") + " and " + out[len(out)-1] + " MHz"
+}
+
+// sweeps finds a recipe that shows a frequency live, or any if hz is 0: first those of the
+// station, in its order.
+func (a able) sweeps(hz int64) (id, title string) {
+	i := slices.IndexFunc(a.Recipes, func(r mcp.Recipe) bool {
+		return r.Sweep != nil && a.asker.MayUse(r.ID) && (hz == 0 || hz >= r.Sweep.StartHz && hz <= r.Sweep.StopHz)
+	})
+	if i < 0 {
+		return "", ""
+	}
+	return a.Recipes[i].ID, a.Recipes[i].Title
+}

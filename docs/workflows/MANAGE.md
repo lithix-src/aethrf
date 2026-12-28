@@ -9,7 +9,7 @@ Two things are easily mixed up, and each is managed in its own place:
 | What it is | A program that connects **to** the station, such as Claude Code or Mycelis | A model that the station connects **to**, such as one in Ollama |
 | What lets it in | A login that you make | The address that you set. It has no login |
 | On the page | **Agents**, and Settings, **Access & agents** | Settings, **Models** |
-| What it may do | What its [level](../specs/AUTH_MATRIX.md#permission-levels) says, up to scans and schedules | Read what the person who asks may read, and propose scans. For a question about now up to 3 scans start by themselves, unless [the box next to it is unticked](#let-your-model-scan-or-not) |
+| What it may do | What its [level](../specs/AUTH_MATRIX.md#permission-levels) says, up to scans and schedules | Read what the person who asks may read, and propose scans. For a question about now up to 4 scans start by themselves, unless [the box next to it is unticked](#let-your-model-scan-or-not) |
 | Set it up | [Connect and run an agent](AGENTS.md) | [Connect a model](../MODELS.md), then [ask it](../DISCUSS.md) |
 
 The station needs neither, and works on when either is gone.

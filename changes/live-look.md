@@ -3,12 +3,22 @@
 ## Added
 
 - **Ask what is on the air, and the station looks first.** It uses the live view if one is open. Otherwise it makes the scan
-  that fits the question, and after a scan of everything up to two closer looks. The [visual that fits](../docs/VISUALS.md) appears above the chat, and the model explains what was found and what
+  that fits the question. After a scan of everything it listens shortly for aircraft, ships and sensors, or looks closer at the
+  strongest ones if you asked for those. The [visual that fits](../docs/VISUALS.md) appears above the chat, and the model explains what was found and what
   is worth doing next. Each answer says whether it comes from the live view, a new scan or older records. See
   [What is on the air now](../docs/DISCUSS.md#what-is-on-the-air-now).
 - A switch under Settings, **Models**: **Look at what is on the air**.
 - `look` in a question over the API, `looked` in its answer, and `agent_looks_live` in the settings of the page. A question about
   a record with `look` also starts with its [snapshot](../docs/SNAPSHOT.md).
+- `kinds` and `messages` in `GET /v1/signals` and `aetherrf_read_signals`: one line for each kind of signal, and who was heard
+  of aircraft, ships and sensors, or that nobody listened. See [Look things up](../docs/LOOKUP.md#which-signals-are-strongest).
+- Three short readings in the finder: `find-aircraft-short`, `find-ship-short` and `find-devices-433-short`.
+
+## Fixed
+
+- Asked for local signals, the local agent named four channels of television and nothing about aircraft or ships. A few strong
+  signals filled its list, and nothing told it that nobody had listened for messages.
+- It called 535 MHz VHF. It now gets the name of that part of the spectrum with each frequency.
 
 ## Changed
 

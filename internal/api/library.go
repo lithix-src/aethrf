@@ -71,7 +71,7 @@ func (s *Server) method(r *http.Request) (any, error) {
 // method was written.
 func (s *Server) recipeOf(id string) object {
 	p, ok := s.profile(id)
-	o := object{"profile_id": id, "available": ok && slices.Contains(s.source.Live().Classes, p.Class)}
+	o := object{"profile_id": id, "available": ok && slices.Contains(s.source.Live().Classes(), p.Class)}
 	if !ok {
 		return o
 	}

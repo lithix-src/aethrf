@@ -1,7 +1,6 @@
 # Acceptance scenarios
 
-Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, most of WP5 and parts 1 to 4 of
-WP11 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
+Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, most of WP5, parts 1 to 4 of WP11 and part 1 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
 | --- | --- | --- |
@@ -37,7 +36,8 @@ WP11 are done: the last column says what their tests in `tests/scenario` and `in
 | Q. Reading aircraft | WP9 | all of it; the radio is scripted, and the decoder reads published messages from made-up samples |
 | [AG. A service asks the local agent](SCENARIOS_MORE.md#ag-a-service-asks-the-local-agent) | WP5 | all of it; the model, the radio and the service are scripted |
 | [AH. Visuals that an agent shows](SCENARIOS_MORE.md#ah-visuals-that-an-agent-shows) | WP13 | all of it; the radio and the model are scripted |
-| [AI. What is on the air now](SCENARIOS_MORE.md#ai-what-is-on-the-air-now) | WP5 | all of it; the model and the radio are scripted |
+| [AI. Several radios](SCENARIOS_MORE.md#ai-several-radios) | WP14 | all of it; the radios are scripted, and two real ones were never connected |
+| [AK. What is on the air now](SCENARIOS_MORE.md#ak-what-is-on-the-air-now) | WP5 | all of it; the model and the radio are scripted |
 | [BB. The local agent uses the page](SCENARIOS_MORE.md#bb-the-local-agent-uses-the-page) | WP16 | all of it; the model and the radio are scripted |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
@@ -76,7 +76,7 @@ and no network or Mycelis.
 **Given** a standing duty and two agents that want the receiver at once.
 **When** all three are due.
 **Then**
-- at most one observation is ever in flight, and none is preempted;
+- at most one observation is ever in flight on a radio, and none is preempted;
 - the order is the same on every run;
 - a job that cannot start within `start_within_seconds` becomes `expired`;
 - a duty slot lost to another job appears in a `duty.slots_missed` event.

@@ -86,7 +86,7 @@ func (s *Server) levels(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	spans, err := s.journal.Coverage(r.Context(), a, b, s.source.Live().NowMS, "")
+	spans, err := s.journal.Coverage(r.Context(), a, b, s.source.Live().NowMS, "", found.ReceiverID)
 	if err != nil {
 		return nil, err
 	}
