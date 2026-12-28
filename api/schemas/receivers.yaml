@@ -6,8 +6,10 @@ ReceiverID:
 
 Kind:
   type: string
-  enum: [hackrf, rtlsdr]
-  description: What the station can receive with. More kinds may be added. An rtlsdr can only be registered, and is never main
+  enum: [hackrf, rtlsdr, rtl_tcp]
+  description: >-
+    What the station can receive with. More kinds may be added. An rtl_tcp is an RTL-SDR on another computer of the home network. It
+    has no serial, so nobody can check which radio it is. main is always a hackrf
 
 Receiver:
   type: object
@@ -18,7 +20,8 @@ Receiver:
     kind: { $ref: "#/Kind" }
     model: { type: string, description: What people call this kind }
     name: { type: string }
-    serial: { type: string, description: "The only radio that is accepted here. Absent for main until one has worked, and in simulation" }
+    serial: { type: string, description: "The only radio that is accepted here. Absent for main until one has worked, in simulation, and for an rtl_tcp" }
+    address: { type: string, description: "Where an rtl_tcp is. Only for callers who may audit" }
     registered_at: { $ref: "./common.yaml#/Timestamp", description: Absent for main }
     state: { type: string, enum: [unknown, ok, error, unavailable], description: unknown until the first attempt of this session ends }
     reason: { type: string }
@@ -42,10 +45,11 @@ Receiver:
 ReceiverRequest:
   type: object
   additionalProperties: false
-  required: [kind, serial, name]
+  required: [kind, name]
   properties:
     kind: { $ref: "#/Kind" }
-    serial: { type: string, minLength: 1, maxLength: 64, description: As GET /v1/admin/receivers/connected shows it }
+    serial: { type: string, minLength: 1, maxLength: 64, description: "As GET /v1/admin/receivers/connected shows it. Required, except for an rtl_tcp, which has none" }
+    address: { type: string, minLength: 3, maxLength: 260, description: "Name or IP address and port of an rtl_tcp, such as pi.lan:1234. Required for it, and only for it. It must be in a private network. Only an owner can give one" }
     name: { type: string, minLength: 1, maxLength: 200, description: Such as where its antenna is }
     antenna: { $ref: "./finder.yaml#/AntennaRequest", description: Left as it is if it is not given }
 

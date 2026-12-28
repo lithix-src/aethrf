@@ -153,3 +153,16 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - “never transmits” is never given as a reason for not playing;
 - schedules, settings, logins, data retention and the emergency stop stay with the person: the agent can only lead there;
 - a program that does not ask for actions gets none.
+
+## BC. A receiver on another computer
+
+**Given** an owner with an RTL-SDR on another computer of their network, which `rtl_tcp` offers there.
+**When** they add its address, and people, agents and duties ask for observations.
+**Then**
+- it does what an RTL-SDR on this computer can do, in the same queue, and its records name it;
+- the station connects only to that address, only in a private network, and only to observe;
+- only an owner can add one, and nobody without `audit` sees the address, also not in a fault or an event;
+- its records say that nobody could check which radio it was, and never show an address as a serial;
+- samples from before the radio was tuned are never taken for the new frequency;
+- a source that is gone, busy or too slow is no broken radio, each has its own reason, and the other radios go on;
+- the supply for an antenna amplifier stays off, whatever a recipe says.

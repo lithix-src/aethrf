@@ -170,6 +170,10 @@ const (
 	ReasonDeviceBusy         = "device_busy"
 	ReasonFirmwareTooOld     = "firmware_too_old"
 	ReasonDeviceAmbiguous    = "device_ambiguous"
+	// Of a receiver on another computer.
+	ReasonSourceUnreachable = "source_unreachable"
+	ReasonNotPrivate        = "address_not_private"
+	ReasonNetworkTooSlow    = "network_too_slow"
 )
 
 // Fault is the error a receiver returns when it could not observe.
