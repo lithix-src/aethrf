@@ -120,7 +120,7 @@ func With(now, baseline Reading, earlier []Reading) Report {
 }
 
 func gain(g profile.Gains) float64 {
-	db := float64(g.LNAGainDB + g.VGAGainDB)
+	db := g.TotalDB()
 	if g.AmpEnabled {
 		db += ampDB
 	}

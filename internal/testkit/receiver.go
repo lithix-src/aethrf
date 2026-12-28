@@ -36,6 +36,8 @@ type Receiver struct {
 	Deaf bool
 	// Reads means that it can read the messages of aircraft, ships, sensors and remotes.
 	Reads bool
+	// Tuner means that it is an RTL-SDR, with one gain.
+	Tuner bool
 	// Line, if set, is a frequency at which a reading of messages shows one more signal.
 	Line int64
 
@@ -61,6 +63,14 @@ func (r *Receiver) Classes() []profile.Class {
 		out = append(out, profile.AviationADSB, profile.MaritimeAIS, profile.ISMSensors)
 	}
 	return out
+}
+
+// applied is what a radio of its kind makes of the gains of a recipe.
+func (r *Receiver) applied(g profile.Gains) profile.Gains {
+	if r.Tuner {
+		return profile.Gains{Tuner: true, TunerTenthsDB: 364, BiasTeeEnabled: g.BiasTeeEnabled}
+	}
+	return g
 }
 
 // Script replaces the behavior of later calls. Nil restores the healthy default.
@@ -156,7 +166,7 @@ func (r *Receiver) Healthy(ctx context.Context, req receiver.Request) (evidence.
 		HardwareSerial: r.connected(),
 		StartedAt:      start,
 		EndedAt:        r.Now(),
-		AppliedGains:   sw.Gains,
+		AppliedGains:   r.applied(sw.Gains),
 		Summary: &evidence.Summary{
 			PeakDB:   -110 + 0.5*120,
 			PeakHz:   sw.StartHz + int64(bins/2)*sw.BinWidthHz,

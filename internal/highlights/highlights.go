@@ -245,7 +245,7 @@ func (f *finder) aboutTheRecord() {
 			Kind: "antenna_power_on", Weight: Notable, Basis: Recorded, Sources: []Source{f.own("/applied_gains/bias_tee_enabled")},
 			Title:      "Power was on the antenna port",
 			Plain:      "The receiver fed power into the antenna cable. An active antenna needs it, and some other antennas do not tolerate it.",
-			Technical:  "The bias-tee puts 3.3 V DC on the antenna port. A passive antenna that is a short circuit for DC loads it.",
+			Technical:  "The bias-tee puts 3.3 V DC, or 4.5 V with an RTL-SDR, on the antenna port. A passive antenna that is a short circuit for DC loads it.",
 			CannotTell: "Which antenna was connected, and whether it needs the power.",
 			Actions:    []string{antenna},
 		}, "")
@@ -256,7 +256,7 @@ func (f *finder) aboutTheRecord() {
 			Kind: "manual_settings", Weight: Context, Basis: Recorded, Sources: []Source{f.own("/config_source"), f.own("/applied_gains")},
 			Title:      "Someone changed the settings",
 			Plain:      "This record used other settings than its recipe, so its levels do not compare directly with the usual ones.",
-			Technical:  fmt.Sprintf("Manual override: LNA %d dB, VGA %d dB, amplifier %s, bias-tee %s.", g.LNAGainDB, g.VGAGainDB, onOff(g.AmpEnabled), onOff(g.BiasTeeEnabled)),
+			Technical:  "Manual override: " + g.String() + ".",
 			CannotTell: "How it would have looked with the settings of the recipe.",
 		}, "")
 	}
@@ -281,13 +281,6 @@ func (f *finder) aboutTheRecord() {
 			CannotTell: "Anything about real signals.",
 		}, "")
 	}
-}
-
-func onOff(on bool) string {
-	if on {
-		return "on"
-	}
-	return "off"
 }
 
 func count(n int, one, many string) string {
