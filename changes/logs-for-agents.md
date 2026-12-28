@@ -19,7 +19,7 @@
 
 ## Handoff
 
-The linter and all tests with the race detector passed on Linux x86-64, and so did the 86 browser tests. With the built program and
+The linter and all tests with the race detector passed on Linux x86-64, and so did the 151 browser tests. With the built program and
 simulated data, a killed run was named as `crashed` at the next start, and a wrong configuration and a second station each printed one
 line in the new form. No radio was connected.
 
