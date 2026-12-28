@@ -1,0 +1,67 @@
+# The MCP tool that lists every form in which the station gives a result. It never uses the receiver.
+# See docs/OUTPUTS.md. A name with a * in front is defined in shared.yaml.
+outputs:
+  - name: aetherrf_list_outputs
+    title: Outputs of this station
+    needs: observe
+    description: >-
+      Which kinds of output this station has: texts, pictures, sound and lists, and which it can make now. Use it when you or
+      your program have to know what can be shown to a person, or what is new since you last looked: give the revision that you
+      know as after. Give name for one output, with where its data is and how to show it.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60, description: One output of this list }
+        after: { type: integer, minimum: 0, maximum: 1000000, description: The revision that you know. Without it changes is absent }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [version, revision, outputs, next_actions]
+      properties:
+        version: { type: string }
+        revision: { type: integer, description: "Remember it, and compare it with outputs_revision in aetherrf_get_status" }
+        outputs:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, title, form, shows, available]
+            properties:
+              name: { type: string }
+              title: { type: string }
+              form: { type: string, description: "text, picture, sound or list. A newer station may have more" }
+              shows: { type: string }
+              available: { type: boolean, description: Whether the station can make new ones now. Stored ones can be read either way }
+              reason: { type: string, description: Why it is not available }
+              how: { type: string, description: How to show it and what to say with it. Only with name }
+              when: { type: array, items: { type: string }, description: live or stored. Only with name }
+              signals: { type: array, items: { type: string }, description: The only kinds of signals that it fits. Only with name }
+              page: { type: string, description: Goes after the address of the station's page. Only with name }
+              data:
+                type: array
+                description: Where its values are. Only with name
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [when, method, path, media_type]
+                  properties:
+                    when: { type: string }
+                    method: { type: string }
+                    path: { type: string }
+                    media_type: { type: string }
+                    field: { type: string }
+                    tool: { type: string, description: The tool that gives you the same }
+        changes:
+          type: array
+          description: What came after the revision that you gave, oldest first
+          items:
+            type: object
+            additionalProperties: false
+            required: [revision, change, outputs, detail]
+            properties:
+              revision: { type: integer }
+              change: { type: string }
+              outputs: { type: array, items: { type: string } }
+              detail: { type: string }
+        next_actions: *next_actions

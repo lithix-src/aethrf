@@ -26,3 +26,14 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - choosing, opening and using one never starts the receiver, and made-up data says so;
 - no code of a remote is in it;
 - the page shows it above the chat, once, and the person can go back; a connected agent gets a link to it.
+
+## BA. A service keeps up with the outputs
+
+**Given** a service that shows what the station has, and a station that gets newer.
+**When** it reads the list of outputs, and later only what changed.
+**Then**
+- it learns every form of output, where the data of each is, how to show it, and what has to be said with it;
+- it sees from one number in the status that there is something new, and gets only what came after the number that it knows;
+- an output that this station cannot make now says so and why, and stored ones can still be read;
+- an agent gets the same over MCP, and reading it never uses the receiver;
+- an output that it does not know still has a name, a form and a page to link to.
