@@ -10,6 +10,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/finder"
+	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/mcp"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
@@ -18,15 +19,6 @@ import (
 const (
 	// LocalAgent is the name under which the model's scans appear.
 	LocalAgent = "local-agent"
-	// MostScans is how many the model may start for one answer.
-	MostScans = 3
-	// MostLooks is how many the station makes for it before.
-	MostLooks = 4
-	// PermitTime is how long they stay allowed: as long as an answer can take.
-	PermitTime = answerTime
-
-	scanWithin = 5 * time.Minute  // Of its start.
-	scanWait   = 10 * time.Minute // Of its end.
 	scanLook   = time.Second
 
 	scanName = "start_scan"
@@ -41,15 +33,16 @@ var starts = []struct{ id, use string }{
 	{"find-ship-messages", "reads ships"},
 }
 
-// scanTool describes start_scan to a model that works for p. listener is its recipe for listening.
-func scanTool(p authority.Principal, listener string) models.Tool {
+// scanTool describes start_scan to the model, with its recipe for listening.
+func (w *writer) scanTool() models.Tool {
 	tool := scanBase
+	tool.Description = fmt.Sprintf(tool.Description, w.scansAllowed())
 	for _, s := range starts {
-		if p.MayUse(s.id) {
+		if w.one.asker.MayUse(s.id) {
 			tool.Description += " " + s.id + ": " + s.use + "."
 		}
 	}
-	if listener != "" {
+	if listener := w.able.recorder("audio"); listener != "" {
 		tool.Description += " " + listener + ": records the sound of a station, with frequency_hz."
 	}
 	tool.Description += " Others are in aetherrf_list_profiles and aetherrf_find_signals."
@@ -78,14 +71,17 @@ func (t Turn) live() bool { return t.Action != nil && t.Action.UsesReceiver && t
 // only wait.
 func (w *writer) mayScan() bool {
 	t := w.one.doc.last()
-	return t.Operate && !t.live() && w.scans-w.looks < MostScans && (t.Looked == nil || t.Looked.From != fromLive)
+	return t.Operate && !t.live() && w.scans-w.looks < w.scansAllowed() && (t.Looked == nil || t.Looked.From != fromLive)
 }
 
 // enough ends the lookups, so that it has to answer with what it has. A scan that it was allowed
 // and has not started yet stays possible.
 func (w *writer) enough(request int) {
-	if w.tools != nil && request < mostRequests-1 && w.scans == 0 && w.mayScan() {
-		w.tools = []models.Tool{scanTool(w.one.asker, w.able.recorder("audio"))}
+	if w.tools != nil {
+		w.lookedEnough()
+	}
+	if w.tools != nil && request < w.mostRequests()-1 && w.scans == 0 && w.mayScan() {
+		w.tools = []models.Tool{w.scanTool()}
 		return
 	}
 	w.tools = nil
@@ -93,7 +89,7 @@ func (w *writer) enough(request int) {
 
 var scanBase = models.Tool{
 	Name: scanName,
-	Description: "Starts one scan with the radio now, waits for it, and returns what it measured. The person allowed this for the present question, up to 3 times. " +
+	Description: "Starts one scan with the radio now, waits for it, and returns what it measured. The person allowed this for the present question, at most %d of them. " +
 		"If they ask you to scan or to look now, call this first. Otherwise read what is recorded first. profile_id is one of these.",
 	Parameters: json.RawMessage(`{"type":"object","properties":{"profile_id":{"type":"string","minLength":1,"maxLength":64},` +
 		`"why":{"type":"string","minLength":1,"maxLength":300,"description":"One sentence for the person"},` +
@@ -120,7 +116,7 @@ func (w *writer) scan(ctx context.Context, raw json.RawMessage) (string, error) 
 	if err != nil || why != "" {
 		return why, err
 	}
-	return w.read(ctx, "aetherrf_read_observations", s.ObservationID, mostText)
+	return w.read(ctx, "aetherrf_read_observations", s.ObservationID, w.most.text)
 }
 
 // read gives the model what a scan measured.
@@ -143,18 +139,19 @@ func (w *writer) run(ctx context.Context, profileID, reason string, hz int64, at
 	if !w.one.asker.MayUse(profileID) {
 		return done, "The person may not use the recipe " + profileID + ". aetherrf_list_profiles and aetherrf_find_signals name those there are.", nil
 	}
-	if w.scans-w.looks >= MostScans {
+	if w.scans-w.looks >= w.scansAllowed() {
+		w.reached(limits.Scans, "Scans that the model starts for one question are limited to %d, and it wanted one more.")
 		return done, "You have started enough scans. Answer now with what you have.", nil
 	}
 	if w.agent.GrantID == "" {
-		if w.agent, err = w.station.Permit(ctx, w.one.asker, w.one.row.ID, len(w.one.doc.Turns)); err != nil {
+		if w.agent, err = w.station.Permit(ctx, w.one.asker, w.one.row.ID, len(w.one.doc.Turns), w.one.limits); err != nil {
 			return done, "", err
 		}
 	}
 	w.change(w.one, func(_ *document, t *Turn) { t.Doing = "Scanning: " + title })
 	w.tried++ // Also a refused request uses up its key.
 	key := fmt.Sprintf("%s-%d-%d", w.one.row.ID, len(w.one.doc.Turns), w.tried)
-	s, refused, err := w.Engine.tools.Submit(ctx, w.agent, key, profileID, hz, at, scanWithin)
+	s, refused, err := w.Engine.tools.Submit(ctx, w.agent, key, profileID, hz, at, w.scanTime()/2)
 	if err != nil {
 		return done, "", err
 	}
@@ -170,7 +167,7 @@ func (w *writer) run(ctx context.Context, profileID, reason string, hz int64, at
 		})
 	}
 	show()
-	for until := time.Now().Add(scanWait); !s.Ended() && time.Now().Before(until); {
+	for until := time.Now().Add(w.scanTime()); !s.Ended() && time.Now().Before(until); {
 		select {
 		case <-ctx.Done():
 			return done, "", ctx.Err()
@@ -186,11 +183,19 @@ func (w *writer) run(ctx context.Context, profileID, reason string, hz int64, at
 	}
 	switch {
 	case !s.Ended():
+		w.waited()
 		return done, "The scan has not ended yet. The person will see its result. Answer now with what you have.", nil
 	case s.ObservationID == "":
+		if s.Reason == "start_deadline_passed" {
+			w.waited()
+		}
 		return done, "The scan ended without a result: " + s.State + ", " + s.Reason + ".", nil
 	}
 	return s, "", nil
+}
+
+func (w *writer) waited() {
+	w.reached(limits.ScanWait, "An answer waits at most %d seconds for a scan, half of it for its start. This one took longer.")
 }
 
 // leave ends the permission after an answer that did not come to its end, and with it scans

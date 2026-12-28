@@ -11,12 +11,20 @@ import (
 	"github.com/lithix-src/aetherrf/internal/fmp4"
 )
 
-// Television is kept in memory until the session ends, like sound. At the highest rate this
-// is five minutes, and usually more.
+// Television is kept in memory until the session ends, like sound. A timed recording has the
+// usual length as its most, and videoRate is the highest that is expected, in bytes a second.
 const (
-	MaxVideo      = 5 * time.Minute
-	maxVideoBytes = 200 << 20
+	usualVideo = 5 * time.Minute
+	videoRate  = (200 << 20) / 300
 )
+
+// mostVideo is how many seconds of television the session can keep.
+func (s *Session) mostVideo() float64 {
+	if !s.o.Open {
+		return usualVideo.Seconds()
+	}
+	return s.o.MostVideo.Seconds()
+}
 
 // tube is the television part of a session.
 type tube struct {

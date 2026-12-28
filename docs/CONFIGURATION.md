@@ -29,7 +29,7 @@ Durations are written like `30s`, `5m`, `36h` or `90d`.
 
 These environment variables override the file: `AETHERRF_STATION_ID`, `AETHERRF_MODE`,
 `AETHERRF_DATA_DIR`, `AETHERRF_SOCKET`, `AETHERRF_LOG_LEVEL`, `AETHERRF_LISTEN`,
-`AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`. Three more are for [other devices](#other-devices), and three
+`AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`, `AETHERRF_LIMITS_SIZE`. Three more are for [other devices](#other-devices), and three
 [connect a model](#models-of-your-own). `AETHERRF_PAGE_URL` changes only the address in the link that
 `aetherrf sign-in` prints. Two in `.env` or the shell are for Docker Compose, and not for the station:
 `AETHERRF_CONFIG_FILE` names the file that goes into the image, and `AETHERRF_VERSION` the version that
@@ -110,7 +110,7 @@ agent_connections:
 | `key_env` | none | The **name** of the environment variable that holds the key, never the key. Compose passes on only `AETHERRF_MODEL_KEY` |
 | `level` | `read` | What the model may do. Only `read` is accepted |
 | `allow_public` | `false` | Accepts a server outside of this computer and private networks, with `https` only |
-| `timeout` | `2m` | The longest that one answer may take. 10s to 30m |
+| `timeout` | `reply_seconds` of the [limits](#limits), normally 2 minutes | The longest that one reply may take. 10s to 30m |
 
 A mistake here is an error like any other. A server that is not there, or a key that is not set, is not: the station
 runs, and the connection's test says what is wrong.
@@ -145,6 +145,24 @@ ones. Each has these settings:
 It can also be switched in the page. That lasts until you next edit it here: the latest
 change wins.
 
+## Limits
+
+How much the station and its local agent may do. [Limits](LIMITS.md) lists all of them with what they do, their usual
+values and what is allowed. None is needed here.
+
+```yaml
+limits:
+  size: large
+  scans_per_question: 8
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `limits.size` | `normal` | `small`, `normal` or `large`: a set of values for a computer of that size. `AETHERRF_LIMITS_SIZE` comes before it |
+| `limits.` and the [name of a limit](LIMITS.md#all-limits) | that of the size | One limit that differs. Seconds can be written as `10m` |
+
+An owner can also change them on the page. That lasts until you next edit them here: the latest change wins.
+
 ## Live view
 
 A [live view](UI.md#go-live) uses the receiver until someone stops it. These limits end one
@@ -155,7 +173,8 @@ that was forgotten.
 | `live.max_session` | `1h` | The longest a live view can run |
 | `live.unattended` | `20s` | How long it goes on after its page was closed or lost its connection |
 
-What was measured until then is kept.
+What was measured until then is kept. They are the limits `live_session_seconds` and `live_unattended_seconds` under their older
+names. Set each of them in one place only.
 
 ## Retention
 

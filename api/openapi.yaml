@@ -31,6 +31,7 @@ paths:
   /v1/health: { $ref: "./paths/station.yaml#/health" }
   /v1/station: { $ref: "./paths/station.yaml#/station" }
   /v1/receivers: { $ref: "./paths/receivers.yaml#/receivers" }
+  /v1/limits: { $ref: "./paths/limits.yaml#/limits" }
   /v1/me: { $ref: "./paths/station.yaml#/me" }
   /v1/outputs: { $ref: "./paths/outputs.yaml#/outputs" }
   /v1/capabilities: { $ref: "./paths/station.yaml#/capabilities" }
@@ -87,6 +88,7 @@ paths:
   /v1/admin/grants: { $ref: "./paths/admin.yaml#/admin_grants" }
   /v1/admin/agent-access: { $ref: "./paths/admin.yaml#/admin_agent_access" }
   /v1/admin/ui-settings: { $ref: "./paths/admin.yaml#/admin_ui_settings" }
+  /v1/admin/limits: { $ref: "./paths/limits.yaml#/admin_limits" }
   /v1/admin/retention: { $ref: "./paths/admin.yaml#/admin_retention" }
   /v1/admin/configuration: { $ref: "./paths/admin.yaml#/admin_configuration" }
   /v1/admin/connections: { $ref: "./paths/connections.yaml#/admin_connections" }

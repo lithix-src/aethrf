@@ -7,6 +7,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/api"
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/live"
 )
 
@@ -16,7 +17,7 @@ func (s *Station) openSession(f *flight) {
 	if !f.live && f.profile.Seconds() == 0 {
 		return
 	}
-	o := live.Options{JobID: f.jobID, EndsAt: f.started.Add(f.limit), Open: f.live, Unattended: s.opts.Config.Live.Unattended, Changed: s.attendance, Now: s.wall}
+	o := live.Options{JobID: f.jobID, EndsAt: f.started.Add(f.limit), Open: f.live, Unattended: s.Limits().Time(limits.LiveUnattended), MostRecorded: s.Limits().Time(limits.Recording), MostVideo: s.Limits().Time(limits.VideoRecording), Changed: s.attendance, Now: s.wall}
 	if f.profile.Audio != nil {
 		o.FrequencyHz = f.profile.Audio.FrequencyHz
 	}

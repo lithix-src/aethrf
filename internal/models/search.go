@@ -43,7 +43,10 @@ func (s *Set) Search(ctx context.Context, program, address string) []Tried {
 	defer context.AfterFunc(s.ctx, cancel)()
 	var asking sync.WaitGroup
 	for i := range all {
-		asking.Go(func() { all[i].Answer = NewClient(config.OnPage("search", all[i].URL), s.network).Offers(ctx, s.now()) })
+		s.mu.Lock()
+		conn := s.limited(State{Connection: config.OnPage("search", all[i].URL)}).Connection
+		s.mu.Unlock()
+		asking.Go(func() { all[i].Answer = NewClient(conn, s.network).Offers(ctx, s.now()) })
 	}
 	asking.Wait()
 	return all
@@ -60,11 +63,11 @@ func (s *Set) Put(c config.Connection, model string) State {
 	i := s.find(c.Name)
 	if i < 0 {
 		s.all = append(s.all, one)
-		return one
+		return s.limited(one)
 	}
 	s.end(i)
 	s.all[i] = one
-	return one
+	return s.limited(one)
 }
 
 // Restore brings back the connection of the configuration, or removes it if that has none.

@@ -20,7 +20,7 @@ page, for example one of these [questions](ASK_SAMPLES.md). There is no file to 
 
 The model must support **tools**, because it looks things up while it answers, and read at least **16,000 tokens** at once.
 
-With Ollama there is normally nothing to set. The station asks it for 16,384 tokens of context with each question, which takes
+With Ollama there is normally nothing to set. The station asks it for 16,384 tokens of context with each question, or for what you [set](LIMITS.md), which takes
 more memory than Ollama's own default. LM Studio, vLLM and others are told when they load the model.
 **[Set up a model server](MODEL_SERVERS.md)** has the commands and settings for each, two requests that check it without the
 station, and [what to do](MODEL_SERVERS.md#when-they-do-not-find-each-other) if the station cannot reach it.
@@ -144,7 +144,7 @@ About **16,000 tokens** are enough for a record. More is slower and needs more m
 | | Example |
 | --- | --- |
 | What the model supports | 40,960 |
-| What it gets, **which is what counts** | 16,384 from Ollama, because the station asks for it. From others, what you set there |
+| What it gets, **which is what counts** | 16,384 from Ollama, because the station asks for it. You can [ask for more](LIMITS.md). From others, what you set there |
 
 If a text does not fit, a server refuses it or leaves a part out, and an answer without that part can be wrong. That is
 why the test sends a long text and looks at how much was read. Only the test and your questions use tokens. Each

@@ -265,7 +265,7 @@ event.
 | `grant.minted`, `grant.revoked` | | `grant_id`, `scopes`, `profiles`, `max_jobs` |
 | `client.enrolled`, `client.revoked` | | `name`, `kind` |
 | `station.held`, `station.released` | Emergency stop, and its release | |
-| `retention.changed` | The owner changed the policy | the policy |
+| `retention.changed`, `limits.changed` | The owner changed the policy, or the limits | the policy, or `size` and `own` |
 | `recipe.saved`, `recipe.removed` | A custom recipe changed | `profile_id` |
 | `ui.changed` | The page's settings changed | `advanced_rf_controls`, `agent_looks_live` |
 | `agent_access.changed` | An owner turned the [MCP endpoint](MCP.md) on or off | `mcp` |
@@ -285,7 +285,7 @@ An event about a commissioned job, a grant or a client carries `client_id`, `gra
 `run_id` where they apply. Callers who may not see that job get the evidence and station events without these
 fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
-`duty.*`, `recipe.*`, `ui.changed`, `agent_access.changed`, `retention.changed`, `hardware_defaults.changed`,
+`duty.*`, `recipe.*`, `ui.changed`, `agent_access.changed`, `retention.changed`, `limits.changed`, `hardware_defaults.changed`,
 `receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `antenna.changed`, `connection.changed`, `device.*`, `highlight.*`, `station.held` and
 `station.released` carry the `client_id` of whoever caused them over the API, or `owner` for the local socket. A
 `duty.*` event without one came from the config file. A client with `audit` sees every event in full.
@@ -324,7 +324,7 @@ Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a 
 | Reason | On a job that is | Meaning |
 | --- | --- | --- |
 | `receiver_busy` | `declined` | `start_within_seconds` was 0 and no radio that may do it is free |
-| `queue_full` | `declined` | 16 jobs of this caller, or 64 in total, are already waiting |
+| `queue_full` | `declined` | As many jobs of this caller, or in total, as the [limits](../LIMITS.md) allow, normally 16 and 64, are already waiting |
 | `emergency_stop` | `declined`, `cancelled` | The owner is holding the receiver |
 | `adapter_unavailable` | `declined` | No radio of this station, or not the named one, can run the profile's class |
 | `start_deadline_passed` | `expired` | It could not start within `start_within_seconds` |
@@ -349,14 +349,14 @@ A job with `live: true` runs until someone ends it. Everything else about jobs a
 | --- | --- |
 | `live_finished` | Someone finished it |
 | `live_unattended` | Its watchers left, or none came |
-| `live_time_limit` | It reached `live.max_session` |
+| `live_time_limit` | It reached the limit `live_session_seconds` |
 | `grant_expired`, `station_stopping` | Its grant or the station ended |
 
 ### Sound
 
 Only a `broadcast_audio` profile makes sound, and only of FM radio and NOAA weather radio. Every other frequency is
 `400`, for the owner too. `tune` replaces its frequency for one job. A timed job records `seconds`. A live one
-records while `PUT /v1/jobs/{id}/recording` is on, up to 10 minutes. A failed session keeps no sound.
+records while `PUT /v1/jobs/{id}/recording` is on, up to 10 minutes or the [limit](../LIMITS.md). A failed session keeps no sound.
 
 `sound` of a type in `GET /v1/bands` says whether the station can play it, and if not, why. `station_heard: false` means
 that it is probably only static. `dropouts` counts how often the receiver lost samples, and is absent if it cannot tell.
@@ -365,7 +365,7 @@ The gaps are not filled.
 ### Television
 
 Only a `broadcast_tv` profile makes [video](../TELEVISION.md), and only of the channels 2 to 36. `tune` works as for sound, with any frequency of
-the channel, and `program` chooses one of its programs. A live one records at most 5 minutes. `television` in the record says
+the channel, and `program` chooses one of its programs. A live one records up to 5 minutes or the [limit](../LIMITS.md). `television` in the record says
 what the channel sent; `received: false` is not “no television”. What is encrypted stays closed. An `iss_sstv` profile makes
 [pictures](../PICTURES.md) of the space station on 437.55 and 145.8 MHz, and never sound. Without `pictures` in a record nobody looked.
 
@@ -393,8 +393,8 @@ stops anyway and the call answers `500`.
 through the admin operations, survive restarts, and are retired at startup if their profile has left the config.
 After an outage a duty runs once and reports how many slots it missed. It does not catch up.
 
-## Retention
+## Retention and limits
 
-Sound and video each have a limit on their age and one on their total size. A request without these or `discussions_seconds` keeps them.
-Only an owner may change it. `PUT /v1/admin/retention` applies from the next cleanup and survives a restart. It ends when someone changes
-`retention` in the config file: the latest change wins.
+Only an owner may change them. `PUT /v1/admin/retention` applies from the next cleanup, and `PUT /v1/admin/limits` to the next answer and
+job. Both survive a restart, until someone changes the same in the config file: the latest change wins. Sound and video each have a limit on
+their age and one on their total size. A request without these or `discussions_seconds` keeps them. `GET /v1/limits` lists every [limit](../LIMITS.md).

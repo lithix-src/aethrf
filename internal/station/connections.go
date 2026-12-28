@@ -13,6 +13,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
@@ -55,7 +56,7 @@ func (t talks) StillValid(ctx context.Context, p authority.Principal) error {
 
 // Permit mints an ordinary grant, so that queue, budget, record of who did it, revocation and
 // the emergency stop hold for the station's own model as for every agent.
-func (t talks) Permit(ctx context.Context, p authority.Principal, discussionID string, question int) (authority.Principal, error) {
+func (t talks) Permit(ctx context.Context, p authority.Principal, discussionID string, question int, within limits.Settings) (authority.Principal, error) {
 	var recipes []string
 	for _, all := range [][]profile.Profile{t.opts.Config.Profiles, t.Live().Recipes} {
 		for _, one := range all {
@@ -72,7 +73,7 @@ func (t talks) Permit(ctx context.Context, p authority.Principal, discussionID s
 	slices.Sort(recipes)
 	g, _, err := t.Mint(ctx, p, fmt.Sprintf("%s-%d", discussionID, question), api.GrantRequest{
 		AgentID: discuss.LocalAgent, TeamID: t.opts.Config.StationID, RunID: discussionID, Scopes: []authority.Scope{authority.Observe, authority.Submit},
-		Profiles: slices.Compact(recipes), TTL: discuss.PermitTime, MaxJobs: discuss.MostScans + discuss.MostLooks,
+		Profiles: slices.Compact(recipes), TTL: within.Time(limits.AnswerSeconds), MaxJobs: within.Of(limits.Scans) + within.Of(limits.Looks),
 	})
 	return authority.Principal{Kind: authority.Agent, Attribution: g.Who, Scopes: g.Scopes, Profiles: g.Profiles}, err
 }

@@ -37,7 +37,9 @@ is revoked, and work for any client.
 - `manage` is a lot of trust. A duty may use any profile, whatever the client's own list
   says.
 - Only an owner changes how long records are kept, in either direction: a shorter limit deletes
-  evidence for good, and a longer one can fill the disk. `audit` can read the limits.
+  evidence for good, and a longer one can fill the disk. `audit` can read them.
+- Only an owner changes the [limits](../LIMITS.md) of the station and the local agent. They bind the logins, so a login with `manage`
+  could otherwise raise its own. Everyone with `observe` can read them.
 - Enrolling and revoking clients, agent access, the address of a model, registered remotes and their codes, and the
   emergency stop, stay with owners. So no client can raise its own permissions or anyone else's.
 - Each change is an event that names the client.
@@ -87,7 +89,7 @@ owner names these scopes separately.
 | Operation | Tier | Owner | Broker | Agent | Standalone |
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
-| Station, its radios, capabilities, outputs, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
+| Station, its radios, limits, capabilities, outputs, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
 | Coverage, observations, spectra and their outlines, the strongest signals, frequencies and their levels, processing, the scan library, kinds of signals, snapshots, visuals, sound, television, pictures, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |
@@ -101,7 +103,7 @@ owner names these scopes separately.
 | Read a grant | operate | any | own, or any with `audit` | no | no |
 | Read retention, configuration, hardware defaults, clients, grants and the radios that are plugged in | admin | yes | `audit` | no | `audit` |
 | Change duties, recipes, hardware defaults, the expected HackRF, [more radios](../RECEIVERS.md), the antennas, page settings, reviews | admin | yes | `manage` | no | `manage` |
-| Change retention | admin | yes | no | no | no |
+| Change retention, or the [limits](../LIMITS.md) | admin | yes | no | no | no |
 | Search for, register, list or remove a [remote of the owner](../SENSORS.md#register-a-remote-of-your-own), and see its code | admin | yes | no | no | no |
 | See [connections](../MODELS.md) to models | admin | yes | `audit` | no | `audit` |
 | [Search for a model server](../MODELS.md#2-tell-the-station), set or forget its address | admin | yes | no | no | no |

@@ -78,7 +78,7 @@ export function liveScreen() {
     && button(status().recording ? 'Stop recording' : 'Record', () => record(!live.status.recording), { tone: status().recording ? 'danger' : '', mark: 'record', 'aria-pressed': String(status().recording), disabled: Boolean(status().record_limit_reached) }));
   const kept = region({}, () => status()?.recorded_seconds, () => status()?.recorded_seconds > 0 && h('span', { class: 'mono', 'data-testid': 'recorded' }, `${span(status().recorded_seconds * 1000)} recorded`));
   const quiet = region({}, () => tube.silent(), () => tube.silent() && button('Turn sound on', () => tube.loud(), { mark: 'sound', tone: 'primary' }));
-  const hint = region({}, () => status()?.record_limit_reached, () => h('p', { class: 'dim small' }, status()?.record_limit_reached ? 'One session keeps at most 5 minutes of video.' : 'Pausing stops only the picture on this page. Recorded video stays on this station, and is saved when you press Stop.'));
+  const hint = region({}, () => status()?.record_limit_reached, () => h('p', { class: 'dim small' }, status()?.record_limit_reached ? `One session keeps at most ${span(Math.round(status().recorded_seconds) * 1000)} of video. Settings, Limits has this.` : 'Pausing stops only the picture on this page. Recorded video stays on this station, and is saved when you press Stop.'));
   const whole = card({ 'data-testid': 'watching' }, head, picture, wait, h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, quiet, loud, keep, kept, fill(tube.el))), list, hint);
   const el = region({}, () => going() && watching(), () => (going() && watching() ? whole : null));
   const drawn = el.update;

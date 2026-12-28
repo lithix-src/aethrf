@@ -74,7 +74,7 @@ func newTest(now time.Time) *Test {
 var advice = map[string]string{
 	"no_such_host":    "Check the name in the address. In a container, the computer that runs it is often called host.docker.internal.",
 	"refused":         "Check that the server runs, and the port. In a container, 127.0.0.1 is the container itself: use the address of the computer, and let the server accept connections from it (for Ollama: “Expose Ollama to the network” in its settings, for LM Studio: “Serve on Local Network”).",
-	"no_answer":       "Check the address, and that no firewall drops the connection. If the model is only slow, set a longer timeout.",
+	"no_answer":       "Check the address, and that no firewall drops the connection. If the model is only slow, give it more time for a reply under Settings, Limits.",
 	"public_address":  "Use a server on this computer or in your own network. If evidence may leave it, set allow_public: true and an https address.",
 	"not_encrypted":   "Use an https address, so that nobody on the way can read the evidence.",
 	"bad_certificate": "Use the name that the certificate was made for, and one that this computer trusts.",

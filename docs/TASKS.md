@@ -96,6 +96,7 @@ image:rx         (builds only the test of aetherrf-rx)
 | `task demo`, `task demo:down` | Try the app, with its web page, on simulated data |
 | `task demo:try-model -- --model qwen3.5:9b` | [Try a model](MODEL_TRIAL.md) of yours with the station's questions, on simulated data |
 | `task check` | Everything that must pass before a change is done |
+| `task code:race` | All tests with the race detector. The scenarios run in four parts at once, because one after the other they reach the 10 minutes that Go gives a package |
 | `task ui:test` | The browser tests. Also run them after a change to the page or the API |
 | `task ui:basemap` | Make the [map](MAP.md) of the page anew, from the internet. Only after a change to `tools/basemap` |
 | `task code:test -- -run TestG ./tests/scenario` | Pass options through to `go test` |

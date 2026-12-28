@@ -86,6 +86,22 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a question about the past or about how something works uses the receiver for nothing;
 - a program that does not ask for a look gets none, and the switch of the page allows nothing by itself.
 
+## AQ. Limits that the owner sets
+
+**Given** a station on a large or a small computer, and an owner who wants it to do more or less.
+**When** they choose a size, change a single limit, or leave everything as it is.
+**Then**
+- without a change every limit is what it was before limits were settings;
+- each limit has its value, its default, its range, its value in each size, and a sentence that says what it does;
+- only an owner changes them, on the page, over the API or in the configuration file, and the latest change wins. Everyone who
+  may observe sees them, and so do agents;
+- a value outside of its range, an unknown name, and values that do not fit together are refused, and nothing changes;
+- a change holds after a restart, applies to the next answer and the next observation, and changes nothing that runs;
+- an answer that met a limit names it, with what was left out and where to change it;
+- the station suggests a size from what it can measure, with its reasons, only to who may see the configuration. It changes
+  nothing by itself;
+- no limit gives a login more rights, plays another signal or touches the emergency stop.
+
 ## AS. What an FM station says about itself
 
 **Given** someone who listens to an FM station, once or live, or an agent that does.

@@ -22,6 +22,10 @@ live:                        # a live view holds the receiver, so it ends by its
   max_session: 1h            # after this long at most
   unattended: 20s            # after its page was closed
 
+# Lets a large computer do more and a small one less: small, normal or large. See docs/LIMITS.md.
+# limits:
+#   size: large
+
 # No network port is open unless you uncomment this. See docs/CLIENTS.md.
 # network:
 #   listen: 127.0.0.1:8437

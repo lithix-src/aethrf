@@ -26,7 +26,7 @@ If something is missing, the page says what, and nothing else changes.
 2. Press **Watch** beside one, on Find, in a record or on the page of a frequency. On **Live**, you can also type a channel.
    The first click adds a recipe called Watch television to the station, if your login may do that.
 3. The picture comes a few seconds after the station is found. **Program** changes to another one of the same channel.
-4. **Record** keeps the video, up to 5 minutes in one session. **Stop** saves it.
+4. **Record** keeps the video, up to 5 minutes in one session unless the [limit](LIMITS.md) is another one. **Stop** saves it.
 
 The player has play, pause, volume and full screen. A recording also has a timeline and **Save**, which gives you an MP4 file.
 Some browsers start without sound. Then **Turn sound on** appears.
