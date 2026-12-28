@@ -66,7 +66,7 @@ Observation:
       description: >-
         What the station set, including the amplifier and bias-tee. The HackRF tools cannot
         read gains back, so this is not a confirmation from the hardware
-      $ref: "./station.yaml#/Gains"
+      $ref: "./station.yaml#/AppliedGains"
     config_source: { $ref: "./common.yaml#/ConfigSource" }
     started_at: { $ref: "./common.yaml#/Timestamp" }
     ended_at: { $ref: "./common.yaml#/Timestamp" }
@@ -137,7 +137,7 @@ TimedSpectrum:
     observation_id: { type: string }
     started_at: { $ref: "./common.yaml#/Timestamp" }
     ended_at: { $ref: "./common.yaml#/Timestamp" }
-    applied_gains: { $ref: "./station.yaml#/Gains" }
+    applied_gains: { $ref: "./station.yaml#/AppliedGains" }
     config_source: { $ref: "./common.yaml#/ConfigSource" }
     capture: { type: string, enum: [scan, live] }
     start_hz: { type: integer }

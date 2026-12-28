@@ -6,13 +6,13 @@ ReceiverID:
 
 Kind:
   type: string
-  enum: [hackrf]
-  description: What the station can receive with. More kinds may be added
+  enum: [hackrf, rtlsdr]
+  description: What the station can receive with. More kinds may be added. An rtlsdr can only be registered, and is never main
 
 Receiver:
   type: object
   additionalProperties: false
-  required: [id, kind, model, name, state, classes, antenna]
+  required: [id, kind, model, name, state, classes, from_hz, to_hz, antenna]
   properties:
     id: { $ref: "#/ReceiverID" }
     kind: { $ref: "#/Kind" }
@@ -35,6 +35,8 @@ Receiver:
         sweeps_total: { type: integer, minimum: 1 }
     stop_requested: { type: boolean, const: true }
     classes: { type: array, items: { $ref: "./common.yaml#/ProfileClass" }, description: The kinds of observation it can make now }
+    from_hz: { type: integer, minimum: 0, description: "The lowest frequency that this kind receives. A recipe that leaves the range goes to another radio, or is declined" }
+    to_hz: { type: integer, minimum: 0, description: The highest one. The antenna is another matter }
     antenna: { $ref: "./finder.yaml#/Antenna" }
 
 ReceiverRequest:
