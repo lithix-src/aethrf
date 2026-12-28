@@ -21,6 +21,7 @@ Coverage:
           reason: { type: string }
           detail: { type: string }
           observation_id: { type: string }
+          receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: The radio that this is about. Absent if it is about the whole station }
     totals_ms:
       type: object
       description: Milliseconds per state; states with none are omitted
@@ -35,6 +36,8 @@ Observation:
     - job_id
     - station_id
     - hardware_serial
+    - receiver_id
+    - receiver_kind
     - mode
     - profile
     - applied_gains
@@ -53,6 +56,8 @@ Observation:
     duty_id: { $ref: "./common.yaml#/Slug" }
     station_id: { $ref: "./common.yaml#/Slug" }
     hardware_serial: { type: string, minLength: 1 }
+    receiver_id: { $ref: "./receivers.yaml#/ReceiverID" }
+    receiver_kind: { $ref: "./receivers.yaml#/Kind" }
     mode: { $ref: "./common.yaml#/Mode" }
     profile:
       description: The profile exactly as it was used

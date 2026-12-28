@@ -35,6 +35,7 @@ manage:
         duty_id: *slug
         profile_id: *slug
         cadence_seconds: { type: number, minimum: 1, maximum: 31536000, description: At least the profile's maximum duration }
+        receiver_id: { type: string, minLength: 1, maxLength: 64, description: "Always use this radio. Without it, main" }
     outputSchema: *done
 
   - name: aetherrf_remove_duty

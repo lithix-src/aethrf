@@ -13,6 +13,7 @@ coverage:
         in: query
         description: Count only this duty's evidence as observed
         schema: { $ref: "../schemas/common.yaml#/Slug" }
+      - { $ref: "./receivers.yaml#/ReceiverFilter" }
     responses:
       "200":
         description: Segments that tile the window exactly
@@ -50,6 +51,7 @@ observations:
         in: query
         description: Only observations that still hold this kind of output
         schema: { $ref: "../schemas/live.yaml#/Output" }
+      - { $ref: "./receivers.yaml#/ReceiverFilter" }
       - { $ref: "./shared.yaml#/Limit" }
       - { $ref: "./shared.yaml#/PageToken" }
     responses:
@@ -161,6 +163,7 @@ spectra:
       - name: limit
         in: query
         schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+      - { $ref: "./receivers.yaml#/ReceiverFilter" }
       - { $ref: "./shared.yaml#/PageToken" }
     responses:
       "200":

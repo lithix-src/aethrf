@@ -30,6 +30,22 @@ read:
               enum: [nobody, you, your_run, standing_duty, other, owner_stop]
               description: "other is someone else's work; job_id is there only if you may see it. owner_stop ends only when the owner releases it"
             job_id: { type: string, description: Present if you may see the job }
+        receivers:
+          type: array
+          description: Every radio, if the station has more than one. receiver above is the first of them, main. They work at the same time
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, model, state, free, classes, antenna]
+            properties:
+              id: { type: string, description: Is the receiver_id in other tools }
+              name: { type: string }
+              model: { type: string }
+              state: { type: string, enum: [unknown, ok, error, unavailable] }
+              reason: { type: string }
+              free: { type: boolean }
+              classes: { type: array, items: { type: string }, description: The classes of profiles that it can do }
+              antenna: { type: string, description: Decides what it can receive }
         next_duty:
           type: object
           additionalProperties: false
@@ -116,6 +132,7 @@ read:
         profile_id: { type: string, minLength: 1, maxLength: 64 }
         bin_width_hz: { type: integer, minimum: 10000, maximum: 1000000 }
         range: *range
+        receiver_id: { type: string, minLength: 1, maxLength: 64, description: As in aetherrf_submit_scan }
     outputSchema:
       type: object
       additionalProperties: false
@@ -127,6 +144,7 @@ read:
         max_duration_seconds: { type: number }
         stored_bytes: { type: integer }
         receiver_busy: { type: boolean }
+        receiver_id: { type: string, description: The radio that would do it. Absent if the station has only one }
         delays_duty: { type: string, description: The duty that would start late. Absent if none would }
         delay_seconds: { type: number }
         next_actions: *next_actions
@@ -149,6 +167,7 @@ read:
         signal_from_hz: { type: integer, minimum: 0, maximum: 10000000000, description: Only records with a signal or sound from here up. Needs signal_to_hz }
         signal_to_hz: { type: integer, minimum: 0, maximum: 10000000000, description: Not included. Needs signal_from_hz }
         holds: { type: string, enum: [spectrum, audio, aircraft, ships, devices] }
+        receiver_id: { type: string, minLength: 1, maxLength: 64, description: Only what this radio recorded }
         from: { type: string, format: date-time }
         to: { type: string, format: date-time }
         limit: { type: integer, minimum: 1, maximum: 20, default: 5 }
@@ -168,6 +187,7 @@ read:
               observation_id: { type: string }
               job_id: { type: string }
               summary: { type: string, description: The station's own words for what this record is }
+              receiver_id: { type: string, description: The radio that made it. Absent if it was main }
               profile_id: { type: string }
               mode: { type: string, enum: [hackrf, simulation] }
               capture: { type: string, enum: [scan, live] }
@@ -257,6 +277,7 @@ read:
         from: { type: string, format: date-time }
         to: { type: string, format: date-time }
         duty_id: { type: string, minLength: 1, maxLength: 64 }
+        receiver_id: { type: string, minLength: 1, maxLength: 64, description: Only when this radio was watching }
     outputSchema:
       type: object
       additionalProperties: false
@@ -280,6 +301,7 @@ read:
               from: { type: string, format: date-time }
               to: { type: string, format: date-time }
               seconds: { type: number }
+              receiver_id: { type: string, description: The radio with the fault. Absent for main and for the whole station }
         gaps_total: { type: integer }
         next_actions: *next_actions
 

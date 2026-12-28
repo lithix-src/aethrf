@@ -1,0 +1,84 @@
+package testkit
+
+import (
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/lithix-src/aetherrf/internal/radios"
+	"github.com/lithix-src/aetherrf/internal/receiver"
+)
+
+// Host is a computer with scripted radios on its USB ports. It implements receiver.Host.
+type Host struct {
+	w      *World
+	mu     sync.Mutex
+	listed []radios.Found
+	radios map[string]*Receiver
+}
+
+// Plug connects one more scripted HackRF with this serial.
+func (h *Host) Plug(serial string) *Receiver {
+	rx := &Receiver{AsMode: h.w.Cfg.Mode, Now: h.w.Now, Took: h.w.Rx.Took, board: serial}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.radios[serial] = rx
+	h.listed = append(h.listed, radios.Found{Kind: radios.HackRF, Model: "HackRF One", Serial: serial, USBID: "1d50:6089"})
+	return rx
+}
+
+// PlugOther connects a radio that the station cannot use.
+func (h *Host) PlugOther(f radios.Found) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.listed = append(h.listed, f)
+}
+
+// Connected implements receiver.Host.
+func (h *Host) Connected() ([]radios.Found, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return slices.Clone(h.listed), nil
+}
+
+// Open implements receiver.Host. A radio that was never plugged in has no script and fails.
+func (h *Host) Open(_ radios.Kind, serial string) receiver.Receiver {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if rx, ok := h.radios[serial]; ok {
+		return rx
+	}
+	return receiver.Unavailable{StationMode: h.w.Cfg.Mode}
+}
+
+// Radio is a radio of the station.
+type Radio struct {
+	ID, Kind, Model, Name, Serial string
+	RegisteredAt                  time.Time `json:"registered_at"`
+	State, Reason                 string
+	Found                         string `json:"found_serial"`
+	ActiveJobID                   string `json:"active_job_id"`
+	StopRequested                 bool   `json:"stop_requested"`
+	Classes                       []string
+	Antenna                       struct {
+		Name    string
+		Assumed bool
+	}
+}
+
+// Radios returns every registered radio.
+func (w *World) Radios() []Radio {
+	w.T.Helper()
+	return Get[struct{ Receivers []Radio }](w, "/v1/receivers", nil).Receivers
+}
+
+// Register adds a HackRF to the station under this ID, or changes its name.
+func (w *World) Register(id, serial, name string) Radio {
+	w.T.Helper()
+	return Want[Radio](w.Owner(), 200, "PUT", "/v1/admin/receivers/"+id, "", RadioRequest(serial, name))
+}
+
+// RadioRequest is the body that registers a HackRF.
+func RadioRequest(serial, name string) map[string]any {
+	return map[string]any{"kind": "hackrf", "serial": serial, "name": name}
+}

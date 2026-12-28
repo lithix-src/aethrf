@@ -1,0 +1,61 @@
+# Schemas: receivers. Entry point: ../openapi.yaml
+ReceiverID:
+  type: string
+  pattern: "^[a-z][a-z0-9_-]{0,62}$"
+  description: main is the station's first radio. The others have the ID that they were registered with
+
+Kind:
+  type: string
+  enum: [hackrf]
+  description: What the station can receive with. More kinds may be added
+
+Receiver:
+  type: object
+  additionalProperties: false
+  required: [id, kind, model, name, state, classes, antenna]
+  properties:
+    id: { $ref: "#/ReceiverID" }
+    kind: { $ref: "#/Kind" }
+    model: { type: string, description: What people call this kind }
+    name: { type: string }
+    serial: { type: string, description: The only radio that is accepted here. Absent for main until one has worked, and in simulation }
+    registered_at: { $ref: "./common.yaml#/Timestamp", description: Absent for main }
+    state: { type: string, enum: [unknown, ok, error, unavailable], description: unknown until the first attempt of this session ends }
+    reason: { type: string }
+    detail: { type: string }
+    since: { $ref: "./common.yaml#/Timestamp" }
+    found_serial: { type: string, description: Present with device_identity_mismatch }
+    active_job_id: { type: string }
+    progress:
+      type: object
+      additionalProperties: false
+      required: [sweeps_done, sweeps_total]
+      properties:
+        sweeps_done: { type: integer, minimum: 0 }
+        sweeps_total: { type: integer, minimum: 1 }
+    stop_requested: { type: boolean, const: true }
+    classes: { type: array, items: { $ref: "./common.yaml#/ProfileClass" }, description: The kinds of observation it can make now }
+    antenna: { $ref: "./finder.yaml#/Antenna" }
+
+ReceiverRequest:
+  type: object
+  additionalProperties: false
+  required: [kind, serial, name]
+  properties:
+    kind: { $ref: "#/Kind" }
+    serial: { type: string, minLength: 1, maxLength: 64, description: As GET /v1/admin/receivers/connected shows it }
+    name: { type: string, minLength: 1, maxLength: 200, description: Such as where its antenna is }
+    antenna: { $ref: "./finder.yaml#/AntennaRequest", description: Left as it is if it is not given }
+
+Connected:
+  type: object
+  additionalProperties: false
+  required: [model, usable]
+  properties:
+    kind: { $ref: "#/Kind", description: Absent if the station cannot use it }
+    model: { type: string }
+    serial: { type: string, description: Absent if the radio has none, or the system does not say }
+    usb_id: { type: string, pattern: "^[0-9a-f]{4}:[0-9a-f]{4}$" }
+    usable: { type: boolean, description: Whether it can be registered, or already is }
+    detail: { type: string, description: Why it cannot be used }
+    receiver_id: { $ref: "#/ReceiverID", description: Present if it is registered }

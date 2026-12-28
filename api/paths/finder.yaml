@@ -16,6 +16,12 @@ finder:
           Words, such as "ships", or a frequency, such as "1090" or "162.55 MHz". A number
           without a unit is MHz
         schema: { type: string, minLength: 1, maxLength: 100 }
+      - name: receiver_id
+        in: query
+        description: >-
+          Judge reception and antenna by this radio alone. Without it, reception counts what any radio received since its own
+          antenna was changed, and the advice about antennas is for that of main
+        schema: { $ref: "../schemas/receivers.yaml#/ReceiverID" }
     responses:
       "200":
         description: Everything that fits, best first
