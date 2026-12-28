@@ -50,6 +50,7 @@ in the same way. A HackRF that belongs to another registered radio is never a re
 | `spectrum_sweep` | `hackrf_sweep` | works |
 | `broadcast_audio` | `aetherrf-rx` | works |
 | `broadcast_tv` | `aetherrf-rx`, read by `internal/atsc`, and `ffmpeg` | built, not yet tried with a radio |
+| `iss_sstv` | `aetherrf-rx`, read by `internal/sstv` | built, not yet tried with a radio |
 | `narrowband_iq` | `hackrf_transfer -r` | seam only |
 | `maritime_ais` | `aetherrf-rx`, read by `internal/ais` | built, not yet tried with a radio |
 | `ism_sensors` | `aetherrf-rx`, read by `rtl_433` and `internal/devices` | built, not yet tried with a radio |
@@ -79,7 +80,7 @@ seam is listed by `/v1/capabilities` as `available: false`, and config refuses i
 [`aetherrf-rx`](../../tools/aetherrf-rx/aetherrf-rx.c) is our own program, because
 `hackrf_transfer` can also transmit. It takes a serial, a center, rate, filter and gains, and
 writes samples until `SIGTERM`. It refuses a center outside of the two bands by itself, unless `-u` names
-one of the three kinds of messages or television below.
+one of the three kinds of messages, television or the pictures below.
 
 - The adapter samples at 8 MS/s behind a 6 MHz filter, 300 kHz below the station: a HackRF
   has a false signal at its center.
@@ -102,6 +103,16 @@ programs in it, and without it the first that is not encrypted is shown. `second
 - Without `ffmpeg` the class is not available, and the others are. If it stops by itself, the fault is
   `receiver_unavailable` / `adapter_error`.
 - Nothing received is evidence and no fault. A computer that is too slow loses samples, which `dropouts` counts.
+
+## `iss_sstv` parameters
+
+`frequency_hz` is 437.55 or 145.8 MHz, and `seconds` 5 to 900. Gains are those of a sweep.
+
+- The same sampling as for listening, centered 300 kHz below. `aetherrf-rx` opens 100 kHz around these two centers, only with
+  `-u iss`, and then nothing else.
+- `internal/sstv` follows the signal up to 10 kHz to either side, because the speed of the space station shifts it.
+- Read are Robot 36, PD 120 and PD 180. What did not arrive stays empty. No picture is evidence and no fault.
+- The sound is only in memory, on its way to a picture. Nothing gives it out.
 
 ## `aviation_adsb` parameters
 

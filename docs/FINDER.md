@@ -180,8 +180,8 @@ curl -s -H "$AUTH" "$AETHERRF/v1/observations?signal_from_hz=1085000000&signal_t
 ```
 
 `view` says what to open: `player` ([listen](CLIENTS.md#5-go-live-listen-and-record)
-with a listening recipe and `tune`), `spectrum`, or `messages`. If the station can read them, the entry has a
-`decoder`: a recipe that reads them, such as `find-aircraft-messages` or `find-ship-messages`. [Read messages](DECODERS.md)
+with a listening recipe and `tune`), `spectrum`, `messages`, or [`pictures`](PICTURES.md). If the station can read them, the entry has a
+`decoder`: a recipe that does, such as `find-aircraft-messages` or `find-ship-messages`. [Read messages](DECODERS.md)
 shows the rest.
 
 ### Workflow: a general scan

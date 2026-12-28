@@ -89,13 +89,12 @@ means no data for that bin. Power is relative dB as reported by the receiver, no
 `applied_gains` is what the station set. The HackRF tools do not read gains back, so a client may call these values
 applied, but not confirmed by the hardware. The bin width that was applied is the spectrum's own `bin_width_hz`,
 which differs a little from the one in the profile, because the tool rounds it.
-
 An observation of several sweeps stores the mean power of each bin. `GET /v1/spectra` returns many
 spectra of one profile in one call, for a waterfall.
 
 ### What a record is
 
-`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, `video`, [`station_text`](../STATION_TEXT.md), `aircraft`, `ships`,
+`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, `video`, `pictures`, [`station_text`](../STATION_TEXT.md), `aircraft`, `ships`,
 `devices`. `playback` says whether there is sound or video, and if not, why: `power_only`, `data_only`, `nothing_recorded`,
 `audio_expired` or `video_expired`. Its `listen_to` and `watch` name public broadcasts that the record shows. Asking for one is a new request.
 Reading a record never uses the receiver.
@@ -367,7 +366,8 @@ The gaps are not filled.
 
 Only a `broadcast_tv` profile makes [video](../TELEVISION.md), and only of the channels 2 to 36. `tune` works as for sound, with any frequency of
 the channel, and `program` chooses one of its programs. A live one records at most 5 minutes. `television` in the record says
-what the channel sent; `received: false` is not “no television”. What is encrypted stays closed.
+what the channel sent; `received: false` is not “no television”. What is encrypted stays closed. An `iss_sstv` profile makes
+[pictures](../PICTURES.md) of the space station on 437.55 and 145.8 MHz, and never sound. Without `pictures` in a record nobody looked.
 
 ## Recipes
 

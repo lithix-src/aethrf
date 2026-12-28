@@ -17,13 +17,14 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `tools/basemap`, `tools/notes` | Make the page's map, and check and join the [notes](../changes/README.md) of changes | Be part of the station |
 | `tools/update` | The steps of [`task update`](DEPLOYMENT.md#upgrade) that need care: getting the newest `main`, and copying the records | Discard your changes, or delete records |
 | `tools/image-clean` | Remove the images and build cache that earlier versions [left in Docker](DEPLOYMENT.md#disk-space) | Touch volumes, named images or other projects |
-| `tools/aetherrf-rx` | A small C program that receives around one public broadcast. With `-u adsb` it receives around 1090 MHz instead, with `-u ais` around the AIS channels, with `-u ism` around six frequencies of sensors, and with `-u tv` one television channel | Transmit, or tune anywhere else |
+| `tools/aetherrf-rx` | A small C program that receives around one public broadcast. With `-u adsb` it receives around 1090 MHz instead, with `-u ais` around the AIS channels, with `-u ism` around six frequencies of sensors, with `-u tv` one television channel, and with `-u iss` around the two frequencies of the space station's pictures | Transmit, or tune anywhere else |
 | `tools/ffmpeg` | Builds the small FFmpeg of the container, which makes the video of [television](TELEVISION.md) | Open the network or a device |
 | `internal/demod` | Radio samples to sound and a live spectrum; pure | Keep samples |
 | `internal/rds` | The demodulated signal of an FM station to [what it says about itself](STATION_TEXT.md); pure | Repair or guess a letter |
 | `internal/atsc` | Radio samples of a television channel to [the packets that it sends](plans/WP15.md#can-a-hackrf-receive-television): finds the station, corrects echoes and errors; pure | Give out a damaged packet as a good one |
 | `internal/mpegts` | Those packets to the programs of a channel, and one of them for FFmpeg: [Television](TELEVISION.md); pure. `mpegtstest` makes packets for tests | Pass on an encrypted program |
 | `internal/fmp4` | What FFmpeg writes to pieces that a browser can play from anywhere, and to a recording that starts at zero; pure | Decode or change a picture |
+| `internal/sstv` | Radio samples around a frequency of the space station to [its pictures](PICTURES.md): follows the shift from its speed, finds the start and the rhythm of the lines; pure | Fill in a line that did not arrive, or give out sound |
 | `internal/adsb` | Radio samples to what aircraft say: finds messages, checks them, puts positions together; pure | Repair or estimate, or keep samples |
 | `internal/ais` | The same for ships: two channels, position, identity and voyage; pure | Read messages to one receiver, or free text |
 | `internal/devices` | What rtl_433 says to sensors and remotes, sorted, and the search for an owner's remote; pure | Let the code of a remote out, except to the search |
@@ -38,7 +39,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/library/kinds` | What to check in each [kind of signal](KINDS.md), with sources; pure | State a limit without its source, unless it is marked as judgement |
 | `internal/snapshot` | Measures, judges and ranks the signals in one or more spectra: [the snapshot](SNAPSHOT.md); pure | Do I/O, or say who transmits |
 | `internal/live` | Hands live data to whoever watches, and keeps recordings until a session ends | Wait for a watcher |
-| `internal/receiver/simulated` | Made-up spectra, sound, television from a `testcard`, aircraft, ships, sensors and remotes for simulation mode | Run in a live station |
+| `internal/receiver/simulated` | Made-up spectra, sound, television from a `testcard`, pictures, aircraft, ships, sensors and remotes for simulation mode | Run in a live station |
 | `internal/spectrum` | Bins, stored encoding, averages and diffs; pure | Do I/O, or interpolate |
 | `internal/journal` | All SQL. One writer, and a separate read-only `Reader` | Decide policy |
 | `internal/api` | The HTTP contract. Reads use `Reader` and a status snapshot; changes go through `Control` | Import the receiver or station |
@@ -166,8 +167,11 @@ someone records. The journal stores a recording as one file, in parts of 1 MB.
 aetherrf-rx ──> internal/atsc ──> internal/mpegts ──> ffmpeg ──> internal/fmp4 ──> internal/live
 ```
 
+Pictures of the space station go from `aetherrf-rx` through `internal/sstv` to `internal/live`, a few lines a second as small PNG files. The journal
+stores each picture that came as one PNG.
+
 Radio samples exist only in memory, on the way from `aetherrf-rx` to what reads them: `internal/demod`,
-`internal/atsc`, [the decoders](#messages) and `rtl_433`. Nothing stores or sends them. When the session ends, its mean spectrum and its recordings are
+`internal/atsc`, `internal/sstv`, [the decoders](#messages) and `rtl_433`. Nothing stores or sends them. When the session ends, its mean spectrum and its recordings are
 written in the same transaction as the observation.
 
 Signals are found when an observation is written, and once at startup in what an older

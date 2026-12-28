@@ -103,7 +103,10 @@ func heal(rx *testkit.Receiver, took time.Duration) {
 			}
 			return rx.Healthy(ctx, req)
 		}
-		if req.Profile.TV != nil {
+		if req.Profile.SSTV != nil && !req.Live {
+			return minutes(rx.AsMode, req, took), nil
+		}
+		if req.Profile.TV != nil || req.Profile.SSTV != nil {
 			return rx.Healthy(ctx, req)
 		}
 		if req.Live || req.Profile.Audio != nil {

@@ -252,7 +252,7 @@ func closer(found []Measured, l *looks) []Closer {
 // decoderAt returns the recipe that reads messages at a frequency.
 func decoderAt(hz int64) (string, bool) {
 	for _, e := range finder.Entries {
-		if p, ok := e.Decoder(); ok && hz >= e.FromHz && hz < e.ToHz {
+		if p, ok := e.Decoder(); ok && p.Reads() != "" && hz >= e.FromHz && hz < e.ToHz {
 			return p.ID, true
 		}
 	}

@@ -19,7 +19,7 @@ likely one, from the frequency alone. It is not proof of what was received.
 | Aircraft position | `aircraft_position` | Its messages: who, where and how fast. See [Read messages](DECODERS.md). On 978 MHz only how strongly | Data, with no sound in it. |
 | Ship position | `ship_position` | Its messages: who, where and how fast. See [Read messages](DECODERS.md) | Data, with no sound in it. |
 | Marine voice | `marine_voice` | When it is there and how strongly, and nothing of its content | Calls between people, and not a broadcast to the public. The station never plays them. |
-| Amateur radio | `amateur` | When it is there and how strongly, and nothing of its content | Conversations between people, and not a broadcast to the public. The station never plays them. |
+| Amateur radio | `amateur` | When it is there and how strongly, and nothing of its content. Except the [pictures of the space station](PICTURES.md) | Conversations between people, and not a broadcast to the public. The station never plays them. |
 | Two-way radio | `two_way_radio` | When it is there and how strongly, and nothing of its content | Private calls between people. The station never plays them. |
 | Mobile phone network | `mobile_phone` | When it is there and how strongly, and nothing of its content | Private and encrypted. The station never plays or reads it. |
 | Wireless sensor or remote | `wireless_sensor` | Its messages: who, where and how fast. See [Read messages](DECODERS.md) | Data, with no sound in it. |

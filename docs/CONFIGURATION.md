@@ -187,7 +187,7 @@ when something is removed. Its space is used again.
 ## Profiles
 
 A profile is a recipe for one observation. The web page calls it a recipe. This version has
-six classes: `spectrum_sweep`, `broadcast_audio`, `broadcast_tv`, `aviation_adsb`, `maritime_ais` and `ism_sensors`.
+seven classes: `spectrum_sweep`, `broadcast_audio`, `broadcast_tv`, `iss_sstv`, `aviation_adsb`, `maritime_ais` and `ism_sensors`.
 The names `finder`, `reception-check`, `look-closer` and `find-…` belong to the built-in recipes of the
 [finder](FINDER.md), which need no configuration.
 
@@ -257,6 +257,28 @@ Without one, the page offers to add it.
 | gains, `amp_enabled`, `bias_tee_enabled` | as for a sweep | As for a sweep |
 
 One is enough for all channels, and the page can add it. [What it needs](TELEVISION.md#what-it-needs).
+
+### Pictures from the space station
+
+Not needed to [look for pictures](PICTURES.md): the finder has a recipe for each frequency. Add one for another length or other gains.
+
+```yaml
+  - id: space
+    title: Pictures from the space station
+    class: iss_sstv
+    iss_sstv:
+      frequency_hz: 437_550_000
+      seconds: 600
+      lna_gain_db: 40
+      vga_gain_db: 24
+```
+
+| Setting | Default | Limits |
+| --- | --- | --- |
+| `frequency_hz` | required | `437_550_000` or `145_800_000`. Anything else is refused |
+| `seconds` | `600` | 5 to 900. A live session does not use it |
+| `max_duration` | `seconds` plus 30 s | At least `seconds` plus 10 s |
+| gains, `amp_enabled`, `bias_tee_enabled` | as for a sweep | As for a sweep |
 
 ### Aircraft messages
 

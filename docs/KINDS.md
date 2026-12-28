@@ -27,6 +27,7 @@ snapshot use. Do not edit it here.
 | [Phone network](kinds/data.md#phone-network) | `mobile-phone` | 1000 to 100000 kHz | yes |
 | [Wi-Fi and Bluetooth](kinds/data.md#wi-fi-and-bluetooth) | `wifi-bluetooth` | not checked | no |
 | [Weather satellite in low orbit](kinds/space-and-radar.md#weather-satellite-in-low-orbit) | `weather-satellite` | 40 to 200 kHz | no |
+| [Pictures from the space station](kinds/space-and-radar.md#pictures-from-the-space-station) | `space-station-pictures` | 0 to 40 kHz | no |
 | [Weather balloon](kinds/space-and-radar.md#weather-balloon) | `weather-balloon` | 0 to 200 kHz | yes |
 | [Satellites above 1.5 GHz](kinds/space-and-radar.md#satellites-above-15-ghz) | `high-satellite` | not checked | yes |
 | [GPS and similar](kinds/space-and-radar.md#gps-and-similar) | `satellite-navigation` | none: it cannot be seen | yes |

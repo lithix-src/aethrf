@@ -158,6 +158,9 @@ func TestZ_AnAgentFollowsEveryMethod(t *testing.T) {
 				case "aetherrf_submit_scan":
 					j := testkit.Use[mcpSubmitted](agent, s.Tool, given).Job
 					w.Sleep(6 * time.Minute)
+					if short.MethodID == "receive-space-pictures" {
+						w.Sleep(5 * time.Minute) // A whole pass.
+					}
 					done := testkit.Use[mcpJobs](agent, "aetherrf_read_jobs", args{"job_id": j.ID}).Jobs[0]
 					if done.State != "succeeded" {
 						t.Fatalf("%s, step %d: %+v", short.MethodID, i+1, done)

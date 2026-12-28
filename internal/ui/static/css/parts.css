@@ -238,3 +238,10 @@ dialog.reading { max-width: 760px; }
 .screen { display: block; width: 100%; max-height: 70vh; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; }
 .screen-frame:empty { display: none; }
 td .player .screen { max-width: 340px; }
+.shot { width: 100%; max-width: 640px; border-radius: 6px; overflow: hidden; background: repeating-conic-gradient(var(--raised) 0 25%, var(--card) 0 50%) 0 0 / 16px 16px; }
+.shot[hidden] { display: none; }
+.shot canvas, .shot img { display: block; width: 100%; height: auto; }
+.gallery { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.gallery.small { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.gallery:empty { display: none; }
+.gallery figure { margin: 0; display: grid; gap: 8px; align-content: start; }
