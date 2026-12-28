@@ -47,6 +47,7 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   stations, then television, then AM.
   WP16 is what the page does when the local agent is asked.
   WP17 is limits that the owner sets, which is built. A new limit goes into `internal/limits`, unless it protects rights or safety.
+  WP18 is several broadcasts at once from one radio, which is planned.
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.
