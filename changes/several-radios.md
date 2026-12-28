@@ -21,7 +21,7 @@
 
 ## Handoff
 
-Lint, `go vet`, all Go tests and scenarios with the race detector, the document samples and all 109 page tests passed on Linux
+Lint, `go vet`, all Go tests and scenarios with the race detector, the document samples and all 118 page tests passed on Linux
 x86-64, 2026-12-28. No radio was connected. No earlier test changed. The journal now leaves out a column that a migration
 adds if it is there already, because an earlier test runs migrations twice.
 
