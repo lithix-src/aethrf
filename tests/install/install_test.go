@@ -172,7 +172,7 @@ func TestDockerIsInstalledOnlyWhenAgreed(t *testing.T) {
 
 // hideDocker makes sure that a Docker on the computer that runs the test is not found.
 func (c *computer) hideDocker() {
-	for _, name := range []string{"bash", "env", "sed", "cat", "cp", "mkdir", "dirname", "date", "tar", "head", "tail", "rm", "tr", "id", "mv"} {
+	for _, name := range []string{"bash", "env", "sed", "cat", "cp", "mkdir", "dirname", "date", "tar", "head", "tail", "rm", "tr", "id", "mv", "chmod"} {
 		path := "/usr/bin/" + name
 		if _, err := os.Stat(path); err != nil {
 			path = "/bin/" + name
@@ -219,6 +219,7 @@ func TestInWSLItPointsToTheWindowsScript(t *testing.T) {
 	c := newComputer(t)
 	c.program("uname", `case "$1" in -m) echo x86_64 ;; -r) echo 6.6.87.2-microsoft-standard-WSL2 ;; *) echo Linux ;; esac`)
 	c.set("stopped", "")
+	c.hideDocker()
 	out, ok := c.install("y\ny\ny\n")
 	if ok {
 		t.Error("it went on")

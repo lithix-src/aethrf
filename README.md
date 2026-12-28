@@ -40,6 +40,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Map](docs/MAP.md) of those aircraft and ships, live or from records, without the internet | Works: it showed real aircraft on 2026-12-27. **No real ship yet** |
 | [Reading wireless sensors](docs/SENSORS.md), and recognizing car keys and garage remotes without ever showing their codes, except of remotes that an owner registers as their own | Built, and tested with recordings of real devices but **not yet with a radio** |
 | Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
+| [Installing with one script](docs/INSTALL.md) | Works on Linux. The Windows part is tested with stand-ins but **not yet on a real Windows** |
 | [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data, and used by the owner with a HackRF to listen, read aircraft and see them on the map |
 | [AI agents through MCP](docs/workflows/AGENTS.md), with the same logins and limits as every program, [set up on one screen](docs/UI.md#agents) | Works, off until you turn it on. Tried with Claude Code and the official Go and Python clients on simulated data |
 | [Highlights](docs/HIGHLIGHTS.md) in each record, with their sources, and reviews | Works. Tested with made-up signals |
@@ -54,7 +55,10 @@ Without one, the station keeps running and its timeline shows a `hardware_fault`
 
 ## Quick start
 
-You need Docker with Compose and [Task](docs/TASKS.md#install-it). On Windows, work inside
+**To host a station**, run `./install.sh` on Linux, or double-click `install.cmd` on Windows. It asks before
+it changes anything, and ends at your station's web page: [Install](docs/INSTALL.md).
+
+To work with the parts yourself, you need Docker with Compose and [Task](docs/TASKS.md#install-it). On Windows, work inside
 WSL 2 and [set up usbipd](docs/WINDOWS_WSL.md) to hand over the HackRF.
 
 ```sh
@@ -142,10 +146,12 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | `tools/notes` | Checks and joins the notes in `changes/` |
 | [`changes/`](changes/README.md) | One note for each change that is in no version yet |
 | `tests/hackrf-tools` | Records what the real HackRF programs print, for the receiver's tests, and tests `aetherrf-rx` |
+| `tests/install` | Tests of the install scripts, against stand-ins for Docker and Windows |
 | `tests/arch` | Checks of the rules above, file sizes and these documents |
 | `Taskfile.yml`, `taskfiles/` | Every chore, grouped by what it manages; see [Tasks](docs/TASKS.md) |
 | `Dockerfile`, `compose.yaml`, `compose.network.yaml`, `compose.demo.yaml` | The container; see [Deployment](docs/DEPLOYMENT.md) |
-| [`deploy/`](deploy/aetherrf.example.yaml) | Example configuration and a systemd unit |
+| `install.sh`, `install.cmd` | [Install](docs/INSTALL.md) or update a station. Their parts are in `deploy/` |
+| [`deploy/`](deploy/aetherrf.example.yaml) | Example configuration, a systemd unit and parts of the install scripts |
 
 ## Documentation
 
@@ -163,6 +169,7 @@ The samples in them are run by the tests. Everything else, by subject:
 
 | Document | Read it to | For |
 | --- | --- | --- |
+| [Install](docs/INSTALL.md) | Host a station with one script, and update it | Everyone |
 | [Configuration](docs/CONFIGURATION.md) | Set up a station, profiles, duties and retention | Operators |
 | [Web page](docs/UI.md) | Open the page, use each screen, and see what it cannot do yet | Everyone |
 | [Finder](docs/FINDER.md) | Pick what to receive, check your reception, and do both from a program. With samples | Everyone, agents |
@@ -193,6 +200,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Hardware adapter](docs/specs/HARDWARE_ADAPTER.md) | See profile limits, HackRF facts and fault meanings | Developers, agents |
 | [Agent connections](docs/specs/CONNECTIONS.md) | See the rules for optional models and agent systems, and what is planned | Everyone |
 | [Scenarios](docs/specs/SCENARIOS.md) | See what has to be proven, and by which work package | Developers, agents |
+| [Install plan](docs/plans/INSTALL.md) | See why the install scripts work the way they do | Developers, agents |
 | [Work package 1 plan](docs/plans/WP1.md) | See why the core station is built the way it is | Developers, agents |
 | [Work package 2 plan](docs/plans/WP2.md) | See why logins, grants and the queue work the way they do | Developers, agents |
 | [Work package 3 plan](docs/plans/WP3.md) | See why the receiver works the way it does | Developers, agents |

@@ -1,0 +1,19 @@
+# The scripts that install the station for people without Task: install.sh, and install.cmd with
+# deploy/install.ps1 for Windows. `task code:test` also runs install.sh. See docs/INSTALL.md.
+version: "3"
+
+tasks:
+  check:
+    desc: Check the install scripts, also the one for Windows. Needs only Docker
+    deps: [":image:engine"]
+    vars:
+      # Only these are given to the containers, so nothing of yours reaches them.
+      SHELL_FILES: install.sh deploy/install-docker.sh tests/install/testdata/docker tests/install/testdata/sudo
+      POWERSHELL_FILES: deploy/install.ps1 tests/install/windows.ps1
+    cmds:
+      - >-
+        tar -cf - {{.SHELL_FILES}} | docker run --rm -i --network none --entrypoint sh koalaman/shellcheck-alpine:v0.11.0
+        -c 'mkdir /w && cd /w && tar -xf - && shellcheck -x {{.SHELL_FILES}}'
+      - >-
+        tar -cf - {{.POWERSHELL_FILES}} | docker run --rm -i --network none mcr.microsoft.com/powershell:7.4-ubuntu-22.04
+        sh -c 'mkdir /w && cd /w && tar -xf - && pwsh -NoProfile -File tests/install/windows.ps1'

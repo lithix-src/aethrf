@@ -25,7 +25,8 @@ Without Task, run the command that the task in `taskfiles/` names.
 4. **Tests**: write and commit them before the code. Never weaken an existing one.
 5. **Code**, with its documents and samples in the same commit.
 6. **`task check`**, plus `task ui:test` after a change to the page or the API, and
-   `task image:check` after one to the container.
+   `task image:check` after one to the container. What `task up` does, `install.sh` does too: change both, and run
+   `task install:check`.
 7. **[Note](../../changes/README.md#write-one)**: one new file in `changes/`, with what a user or client can
    notice, what was verified and how, and what was not. Leave the changelog and the handoff alone:
    they get it when a [version](../RELEASES.md#publish-one) is made.

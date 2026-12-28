@@ -5,6 +5,8 @@ Most of it is also in the [web page](../UI.md), under Settings and Station healt
 
 ## Start
 
+The [install script](../INSTALL.md) does all of this, and also updates. By hand, with [Task](../TASKS.md):
+
 1. Windows only: [hand the HackRF to WSL](../WINDOWS_WSL.md#each-time).
 2. `task usb:check` prints the board and its firmware.
 3. `task up` builds and starts the station. `task ui` prints your sign-in link.

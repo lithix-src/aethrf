@@ -19,7 +19,7 @@ docker image inspect aetherrf:local --format '{{index .Config.Labels "org.openco
 | `v0.1.0-beta.1-3-gabc1234` | 3 commits after it, at commit `abc1234` |
 | an ending of `-dirty` | Built with uncommitted changes |
 | `abc1234` | A copy without any release in its history |
-| `dev` | Built without [Task](TASKS.md), so nobody told it |
+| `dev` | Built from a ZIP, or without [Task](TASKS.md) and the [install script](INSTALL.md), so nobody told it |
 
 The git tag is the only place where the version is set. The build reads it.
 
