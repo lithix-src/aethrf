@@ -51,6 +51,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Scan library](docs/LIBRARY.md): for each task the steps, how long to listen, and how to read the result, for agents and programs | Works. Every step is tested with a scripted radio, and each method says what was tried with a real one |
 | [Snapshot](docs/SNAPSHOT.md): what is strongest in a record, whether it looks like its [kind](docs/KINDS.md), and where to look closer, for agents, small models and programs | Works. Tested with made-up signals, **not yet with a radio**. Made from records, and by the local agent from a live view |
 | [Connecting a model of your own](docs/MODELS.md), with Ollama, LM Studio or vLLM, and testing it | Works with Ollama on Linux. On 2026-12-28 a station in a container on Windows also found the owner's Ollama and its models. LM Studio and vLLM are **not tried yet**. No model is needed for anything |
+| [Limits that you set](docs/LIMITS.md) for the size of your computer: what the local agent and the station may do | Works. The usual values are those from before. Tested with a scripted model, **not yet** with a real one that gets more context |
 | [Asking that model](docs/DISCUSS.md) on the first page about records and frequencies, with sources | Works. Asked about now, it [looks first](docs/DISCUSS.md#what-is-on-the-air-now), live or with a scan, unless you turn that off. Tried with one very small model, so how good answers are is **not known**. Searching the internet is [planned](docs/plans/WP11.md#part-4-the-local-agent) |
 | Connections from the station to agent systems (such as Mycelis) | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
@@ -195,6 +196,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [See aircraft and ships on a map](docs/MAP.md) | See where they were, what each marker means, and get the positions into your own program. With samples | Everyone, agents |
 | [Read sensors and remotes](docs/SENSORS.md) | See what sensors near you measure and which remotes are pressed, what is never shown, and how to register a remote of your own. With samples | Everyone, agents |
 | [Connect a model](docs/MODELS.md) | Connect a model that you run yourself, test it, and see what can leave the station. With samples | Operators, agents |
+| [Limits](docs/LIMITS.md) | Let a large computer do more and a small one less, and see what each limit does. With samples | Operators, agents |
 | [Ask the local agent](docs/DISCUSS.md) | Ask your model about what was recorded, check its sources, and do it from a program. With samples | Everyone, client authors |
 | [Ask from a service](docs/ASK_FROM_A_SERVICE.md) | Let Mycelis or another program use the local agent over the API. With samples | Client authors |
 | [What you can look for](docs/SIGNALS.md) | See every kind of signal the finder knows, and how easy it is to receive | Everyone |
@@ -232,6 +234,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 12 plan](docs/plans/WP12.md) | See why the page adapts to a phone the way it does, and how a phone gets in | Developers, agents |
 | [Work package 13 plan](docs/plans/WP13.md) | See why agents point at visuals and the station draws them | Developers, agents |
 | [Work package 14 plan](docs/plans/WP14.md) | See why several radios work the way they do, and what other receivers need | Developers, agents |
+| [Work package 15 plan](docs/plans/WP15.md) | See why limits are settings, which are not, and who may change them | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 8 | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |

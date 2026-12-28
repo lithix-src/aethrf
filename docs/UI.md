@@ -48,7 +48,7 @@ screen offers every recipe, and listening. One click starts, and **Stop** ends i
 - **See.** The line is the signal strength now, the dashed line the highest so far, and the
   picture below shows the last seconds. Click a peak to see what it probably is.
 - **Listen.** Press **Listen** next to a station anywhere on the page, or pick an FM station or a NOAA weather channel, or type its frequency.
-  **Record** keeps the sound, up to 10 minutes in one session.
+  **Record** keeps the sound, up to 10 minutes in one session unless the [limit](LIMITS.md) is another one.
 - **Stop** keeps a record of the session, with everything you recorded. Changing the station
   without having recorded keeps nothing.
 
@@ -146,7 +146,7 @@ covers every type.
 | Records | What is worth a look? What does each observation hold? Then its highlights, sound, signals, settings, who asked for it, and a comparison. Export as JSON |
 | Recipes | What can this station look at, how often, and what does it cost? |
 | Agents | How do I connect an agent, and which ones have a login? |
-| Settings | Local setup, how long data is kept, logins, agent grants, [models of your own](MODELS.md), [ways in for a phone](PHONE.md), RF engineer mode |
+| Settings | Local setup, how long data is kept, [limits](LIMITS.md) for the size of your computer, logins, agent grants, [models of your own](MODELS.md), [ways in for a phone](PHONE.md), RF engineer mode |
 | Station health | Behind the status at the top right: what is broken and how to fix it |
 
 The bar under the menu is on every screen. It says who has the receiver and holds **Stop

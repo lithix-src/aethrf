@@ -44,6 +44,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/coverage` | Turn overlapping facts into one timeline; pure | Do I/O |
 | `internal/profile` | Typed profiles and HackRF limits | |
 | `internal/evidence` | What a receiver may report: evidence or a fault | |
+| `internal/limits` | The [limits](LIMITS.md) that an owner can change, with ranges, the values of each size and the suggestion | Hold a limit that protects rights or safety |
 | `internal/config` | Strict configuration | |
 | `internal/testkit` | A scripted receiver and a test station with a fake clock | Reach the binary |
 

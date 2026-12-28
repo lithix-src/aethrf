@@ -22,7 +22,7 @@ The model must support **tools**, because it looks things up while it answers, a
 
 | Server | What to set there |
 | --- | --- |
-| Ollama | Normally nothing. The station asks it for 16,384 tokens of context with each question. That takes more memory than Ollama's own default, which can be 4,096 |
+| Ollama | Normally nothing. The station asks it for 16,384 tokens of context with each question, or for what you [set](LIMITS.md). That takes more memory than Ollama's own default, which can be 4,096 |
 | LM Studio | Start its server, under **Developer**, and choose a context length of 16,384 or more when loading the model |
 | vLLM | `--enable-auto-tool-choice`, the `--tool-call-parser` for your model, and `--max-model-len 16384` or more |
 
@@ -159,7 +159,7 @@ About **16,000 tokens** are enough for a record. More is slower and needs more m
 | | Example |
 | --- | --- |
 | What the model supports | 40,960 |
-| What it gets, **which is what counts** | 16,384 from Ollama, because the station asks for it. From others, what you set there |
+| What it gets, **which is what counts** | 16,384 from Ollama, because the station asks for it. You can [ask for more](LIMITS.md). From others, what you set there |
 
 If a text does not fit, a server refuses it or leaves a part out, and an answer without that part can be wrong. That is
 why the test sends a long text and looks at how much was read. Only the test and your questions use tokens. Each

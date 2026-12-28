@@ -17,7 +17,7 @@ const (
 )
 
 type limit struct {
-	Name, Group, Title, About, Unit   string
+	Name, Group, Title, About, Unit  string
 	Value, Default, Minimum, Maximum int64
 	Sizes                            map[string]int64
 	Own                              bool
@@ -221,7 +221,7 @@ func TestAQ_RecordingAndQueue(t *testing.T) {
 
 // AQ. With one decoder at a time the second radio still scans, and what has to wait goes next.
 func TestAQ_DecodersAtOnce(t *testing.T) {
-	twoRadios(t, func(w *testkit.World, attic *testkit.Receiver) {
+	twoRadios(t, func(w *testkit.World, _ *testkit.Receiver) {
 		testkit.Want[any](w.Owner(), 200, "PUT", "/v1/admin/profiles/listen", "", map[string]any{
 			"title": "Listen", "class": "broadcast_audio", "max_duration_seconds": 60,
 			"broadcast_audio": map[string]any{"frequency_hz": 98_500_000, "seconds": 20, "gains": map[string]any{"lna_gain_db": 16, "vga_gain_db": 20, "amp_enabled": false, "bias_tee_enabled": false}},
