@@ -51,8 +51,8 @@ func (h *Host) Open(_ radios.Kind, serial string) receiver.Receiver {
 	return receiver.Unavailable{StationMode: h.w.Cfg.Mode}
 }
 
-// Radio is a radio of the station.
-type Radio struct {
+// RadioState is a radio of the station and what it is doing.
+type RadioState struct {
 	ID, Kind, Model, Name, Serial string
 	RegisteredAt                  time.Time `json:"registered_at"`
 	State, Reason                 string
@@ -67,15 +67,15 @@ type Radio struct {
 }
 
 // Radios returns every registered radio.
-func (w *World) Radios() []Radio {
+func (w *World) Radios() []RadioState {
 	w.T.Helper()
-	return Get[struct{ Receivers []Radio }](w, "/v1/receivers", nil).Receivers
+	return Get[struct{ Receivers []RadioState }](w, "/v1/receivers", nil).Receivers
 }
 
 // Register adds a HackRF to the station under this ID, or changes its name.
-func (w *World) Register(id, serial, name string) Radio {
+func (w *World) Register(id, serial, name string) RadioState {
 	w.T.Helper()
-	return Want[Radio](w.Owner(), 200, "PUT", "/v1/admin/receivers/"+id, "", RadioRequest(serial, name))
+	return Want[RadioState](w.Owner(), 200, "PUT", "/v1/admin/receivers/"+id, "", RadioRequest(serial, name))
 }
 
 // RadioRequest is the body that registers a HackRF.

@@ -48,6 +48,7 @@ func filtered(w *testkit.World, radio string) []testkit.Observation {
 // AI. Two radios work side by side, and each record says which one made it.
 func TestAI_TwoRadiosWorkAtTheSameTime(t *testing.T) {
 	twoRadios(t, func(w *testkit.World, attic *testkit.Receiver) {
+		attic.Took = 6 * time.Second // So main is free first.
 		one, two, three := w.Owner().Submit("scan-0001", fm), w.Owner().Submit("scan-0002", fm), w.Owner().Submit("scan-0003", fm)
 		w.Sleep(time.Second)
 		all := w.Radios()

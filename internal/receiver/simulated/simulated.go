@@ -4,6 +4,7 @@
 package simulated
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"math"
@@ -16,7 +17,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/spectrum"
 )
 
-// Serial takes the place of a hardware serial.
+// Serial takes the place of the hardware serial of the first radio.
 const Serial = "simulated"
 
 // Receiver implements receiver.Receiver.
@@ -67,7 +68,7 @@ func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.
 	}
 	summary, packed := bins.Pack()
 	return evidence.Evidence{
-		Mode: evidence.ModeSimulation, HardwareSerial: Serial, AppliedGains: s.Gains,
+		Mode: evidence.ModeSimulation, HardwareSerial: cmp.Or(req.Serial, Serial), AppliedGains: s.Gains,
 		StartedAt: start, EndedAt: r.now(), Summary: summary, Spectrum: packed,
 	}, nil
 }

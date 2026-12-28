@@ -18,7 +18,7 @@ Receiver:
     kind: { $ref: "#/Kind" }
     model: { type: string, description: What people call this kind }
     name: { type: string }
-    serial: { type: string, description: The only radio that is accepted here. Absent for main until one has worked, and in simulation }
+    serial: { type: string, description: "The only radio that is accepted here. Absent for main until one has worked, and in simulation" }
     registered_at: { $ref: "./common.yaml#/Timestamp", description: Absent for main }
     state: { type: string, enum: [unknown, ok, error, unavailable], description: unknown until the first attempt of this session ends }
     reason: { type: string }
@@ -54,8 +54,8 @@ Connected:
   properties:
     kind: { $ref: "#/Kind", description: Absent if the station cannot use it }
     model: { type: string }
-    serial: { type: string, description: Absent if the radio has none, or the system does not say }
+    serial: { type: string, description: "Absent if the radio has none, or the system does not say" }
     usb_id: { type: string, pattern: "^[0-9a-f]{4}:[0-9a-f]{4}$" }
-    usable: { type: boolean, description: Whether it can be registered, or already is }
+    usable: { type: boolean, description: "Whether it can be registered, or already is" }
     detail: { type: string, description: Why it cannot be used }
     receiver_id: { $ref: "#/ReceiverID", description: Present if it is registered }

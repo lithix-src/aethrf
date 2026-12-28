@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/api"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/profile"
@@ -14,18 +16,6 @@ import (
 
 // examinePause is between two rounds of labelling older observations.
 const examinePause = 50 * time.Millisecond
-
-// nextDuty returns the duty that is due first. Ties go to the one listed first in the
-// config, so the order is always the same.
-func (s *Station) nextDuty() *duty {
-	var first *duty
-	for _, d := range s.duties {
-		if first == nil || d.next.Before(first.next) {
-			first = d
-		}
-	}
-	return first
-}
 
 // deadline is when a waiting job must be given up, and why.
 func deadline(q journal.Queued) (time.Time, string) {
@@ -41,18 +31,19 @@ func (s *Station) untilDue() time.Duration {
 	if s.stale {
 		wait = max(0, time.Until(s.retryAt))
 	}
-	if d := s.nextDuty(); s.flight == nil && !s.held && (d != nil || len(s.queue) > 0) {
-		start := time.Duration(0)
-		if len(s.queue) == 0 {
-			start = d.next.Sub(now)
+	if !s.held {
+		wait = min(wait, s.untilStart(now))
+	}
+	for _, f := range s.flights() {
+		if !f.abandoned {
+			wait = min(wait, max(0, time.Until(f.overdue)))
 		}
-		wait = min(wait, max(0, start, time.Until(s.settledAt)))
+		if left, _, ok := s.liveEnds(f); ok {
+			wait = min(wait, max(0, left))
+		}
 	}
 	if s.unexamined {
 		wait = min(wait, examinePause)
-	}
-	if left, _, ok := s.liveEnds(); ok {
-		wait = min(wait, max(0, left))
 	}
 	for _, q := range s.queue {
 		at, _ := deadline(q)
@@ -61,7 +52,7 @@ func (s *Station) untilDue() time.Duration {
 	return wait
 }
 
-// reload reads the queue again after something changed it, and stops the observation in
+// reload reads the queue again after something changed it, and stops each observation in
 // flight if the journal now says so. The journal is the only truth about permissions.
 func (s *Station) reload(ctx context.Context) {
 	s.stale = true
@@ -71,36 +62,45 @@ func (s *Station) reload(ctx context.Context) {
 		return
 	}
 	s.queue = queue
-	if s.flight == nil || s.flight.abandoned || s.flight.stopping != "" {
-		s.stale = false
-		return
-	}
-	j, err := s.journal.Reader().Job(ctx, s.flight.jobID)
-	if err != nil {
-		s.log.Error("could not read the running job", "err", err)
-		return
-	}
-	if f := s.flight; f.live && f.grantID != "" {
-		g, err := s.journal.Reader().Grant(ctx, f.grantID)
-		if err != nil {
-			s.log.Error("could not read the grant behind a live session", "err", err)
-			return
-		}
-		f.expires = time.UnixMilli(g.ExpiresAt)
-	}
 	s.stale = false
-	if j.State == "stopping" {
-		s.stopFlight(j.Reason)
+	for _, f := range s.flights() {
+		if err := s.recheck(ctx, f); err != nil {
+			s.log.Error("could not read what a running job may still do", "job", f.jobID, "err", err)
+			s.stale = true
+		}
 	}
 }
 
+// recheck stops f if the journal says so, and learns when its permission ends.
+func (s *Station) recheck(ctx context.Context, f *flight) error {
+	if f.abandoned || f.stopping != "" {
+		return nil
+	}
+	j, err := s.journal.Reader().Job(ctx, f.jobID)
+	if err != nil {
+		return err
+	}
+	if j.State == "stopping" {
+		s.stopFlight(f, j.Reason)
+		return nil
+	}
+	if f.live && f.grantID != "" {
+		g, err := s.journal.Reader().Grant(ctx, f.grantID)
+		if err != nil {
+			return err
+		}
+		f.expires = time.UnixMilli(g.ExpiresAt)
+	}
+	return nil
+}
+
 // stopFlight tells the receiver to stop. The job ends when it has.
-func (s *Station) stopFlight(reason string) {
-	if f := s.flight; f != nil && !f.abandoned && f.stopping == "" {
+func (s *Station) stopFlight(f *flight, reason string) {
+	if !f.abandoned && f.stopping == "" {
 		f.stopping = reason
 		f.cancel()
-		f.overdue.Reset(receiverGrace)
-		s.update(func(l *liveState) { l.receiver.StopRequested = true })
+		f.overdue = time.Now().Add(receiverGrace)
+		s.show(f.radio.id, func(r *api.Receiver) { r.StopRequested = true })
 	}
 }
 
@@ -135,8 +135,7 @@ func (s *Station) expire(ctx context.Context) {
 	}
 }
 
-// startDue starts whoever has waited longest, if the receiver is free. A duty waits
-// since its slot, and a job since it was requested. A tie goes to the duty.
+// startDue gives every free radio to whoever has waited longest for one like it.
 func (s *Station) startDue(ctx, disk context.Context) {
 	now := s.wall()
 	for _, d := range s.duties {
@@ -145,25 +144,32 @@ func (s *Station) startDue(ctx, disk context.Context) {
 			d.next = now
 		}
 	}
-	for s.flight == nil && !s.held && ctx.Err() == nil && !time.Now().Before(s.settledAt) {
-		d := s.nextDuty()
-		if len(s.queue) > 0 && (d == nil || d.next.After(s.queue[0].Since)) {
-			if s.startJob(ctx, disk, now, s.queue[0]) {
-				continue // That job could not run after all. Look at the next one.
-			}
-			return
-		}
-		if d != nil && !d.next.After(now) {
-			s.startDuty(ctx, disk, now, d)
-		}
-		return
+	for !s.held && ctx.Err() == nil && !time.Now().Before(s.pausedUntil) && s.startNext(ctx, disk, now) {
 	}
 }
 
-func (s *Station) startDuty(ctx, disk context.Context, now time.Time, d *duty) {
+// startNext starts the first in line that has a free radio. Who waits for a busy one holds up
+// nobody behind them. It returns false if there is nobody.
+func (s *Station) startNext(ctx, disk context.Context, now time.Time) bool {
+	for _, w := range s.line(now) {
+		r := pick(w.radios, nil)
+		if r == nil {
+			continue
+		}
+		if w.duty != nil {
+			s.startDuty(ctx, disk, now, r, w.duty)
+		} else {
+			s.startJob(ctx, disk, now, r, w.job)
+		}
+		return true
+	}
+	return false
+}
+
+func (s *Station) startDuty(ctx, disk context.Context, now time.Time, r *radio, d *duty) {
 	// Slots stay on their grid. Run the latest one and count the others: a station that
 	// was away for a week must not observe a week's worth at once.
-	slot := journal.Slot{Duty: d.Duty, Missed: int64(now.Sub(d.next) / d.Cadence), MissedReason: "receiver_busy"}
+	slot := journal.Slot{Duty: d.Duty, ReceiverID: r.id, Missed: int64(now.Sub(d.next) / d.Cadence), MissedReason: "receiver_busy"}
 	switch {
 	case d.next.Before(s.heldUntil):
 		slot.MissedReason = "emergency_stop"
@@ -180,32 +186,30 @@ func (s *Station) startDuty(ctx, disk context.Context, now time.Time, d *duty) {
 		s.evidenceWritten(fmt.Errorf("start job: %w", err))
 		return
 	}
-	s.launch(ctx, now, &flight{jobID: id, dutyID: d.ID, profile: d.profile, source: evidence.ProfileDefault})
+	s.launch(ctx, now, &flight{radio: r, jobID: id, dutyID: d.ID, profile: d.profile, source: evidence.ProfileDefault})
 }
 
-// startJob starts a waiting job. It returns true if the job was cancelled instead,
-// because the config changed while it waited.
-func (s *Station) startJob(ctx, disk context.Context, now time.Time, q journal.Queued) (cancelled bool) {
+// startJob starts a waiting job, or cancels it if the config changed while it waited.
+func (s *Station) startJob(ctx, disk context.Context, now time.Time, r *radio, q journal.Queued) {
 	p, source, why := s.recipe(q)
 	var err error
 	if why != "" {
 		err = s.journal.Withdraw(disk, now, q.ID, why)
 	} else {
-		err = s.journal.StartQueued(disk, now, q.ID)
+		err = s.journal.StartQueued(disk, now, q.ID, r.id)
 	}
 	if err != nil {
 		s.evidenceWritten(fmt.Errorf("start job: %w", err))
-		s.settledAt, s.stale = time.Now().Add(writeRetry), true
-		return false
+		s.pausedUntil, s.stale = time.Now().Add(writeRetry), true
+		return
 	}
-	s.queue = s.queue[1:]
+	s.queue = slices.DeleteFunc(slices.Clone(s.queue), func(o journal.Queued) bool { return o.ID == q.ID })
 	if why != "" {
-		return true
+		return
 	}
 	s.launch(ctx, now, &flight{
-		jobID: q.ID, profile: p, source: source, live: q.Overrides != nil && q.Overrides.Live, expires: q.Expires, grantID: q.Who.GrantID,
+		radio: r, jobID: q.ID, profile: p, source: source, live: q.Overrides != nil && q.Overrides.Live, expires: q.Expires, grantID: q.Who.GrantID,
 	})
-	return false
 }
 
 // recipe builds what a waiting job will run from the profiles the station has now.
@@ -231,7 +235,7 @@ func (s *Station) recipe(q journal.Queued) (p profile.Profile, source evidence.C
 	return p, evidence.ProfileDefault, ""
 }
 
-// launch hands the receiver to a job that the journal already calls running.
+// launch hands a radio to a job that the journal already calls running.
 func (s *Station) launch(ctx context.Context, now time.Time, f *flight) {
 	f.started, f.mono = now, time.Now()
 	f.limit = f.profile.MaxDuration
@@ -244,21 +248,21 @@ func (s *Station) launch(ctx context.Context, now time.Time, f *flight) {
 		}
 		allowed, ctx = f.limit+receiverGrace, context.WithoutCancel(ctx)
 	}
-	f.overdue = time.NewTimer(allowed + receiverGrace)
+	f.overdue = f.mono.Add(allowed + receiverGrace)
 	attempt, cancel := context.WithTimeout(ctx, allowed)
 	f.cancel = cancel
-	s.flight = f
-	s.update(func(l *liveState) {
-		l.receiver.ActiveJobID, l.receiver.SweepsDone = f.jobID, 0
+	f.radio.flight = f
+	s.show(f.radio.id, func(r *api.Receiver) {
+		r.ActiveJobID, r.SweepsDone = f.jobID, 0
 		if f.profile.Sweep != nil && !f.live {
-			l.receiver.SweepsTotal = f.profile.Sweep.Sweeps
+			r.SweepsTotal = f.profile.Sweep.Sweeps
 		}
 	})
 	s.openSession(f)
-	req := receiver.Request{JobID: f.jobID, Profile: f.profile, Serial: s.expected, Live: f.live, Finish: f.finish, Registered: s.mine, Progress: func(done int) {
-		s.update(func(l *liveState) {
-			if l.receiver.ActiveJobID == f.jobID {
-				l.receiver.SweepsDone = min(done, l.receiver.SweepsTotal)
+	req := receiver.Request{JobID: f.jobID, Profile: f.profile, Serial: f.radio.serial, Others: s.others(f.radio), Live: f.live, Finish: f.finish, Registered: s.mine, Progress: func(done int) {
+		s.show(f.radio.id, func(r *api.Receiver) {
+			if r.ActiveJobID == f.jobID {
+				r.SweepsDone = min(done, r.SweepsTotal)
 			}
 		})
 	}}
@@ -270,7 +274,10 @@ func (s *Station) launch(ctx context.Context, now time.Time, f *flight) {
 	}
 	go func() {
 		defer cancel()
-		e, err := s.opts.Receiver.Observe(attempt, req)
-		s.results <- result{e, err, errors.Is(attempt.Err(), context.DeadlineExceeded)}
+		e, err := f.radio.rx.Observe(attempt, req)
+		select {
+		case s.results <- result{f, e, err, errors.Is(attempt.Err(), context.DeadlineExceeded)}:
+		case <-s.done: // The station has given it up and ended.
+		}
 	}()
 }

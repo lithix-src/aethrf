@@ -16,6 +16,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 
@@ -104,10 +105,14 @@ func (j *Journal) migrate(ctx context.Context) error {
 			return err
 		}
 		err = inTx(ctx, j.db, func(tx *sql.Tx) error {
-			if _, err := tx.ExecContext(ctx, string(script)); err != nil {
+			missing, err := onlyMissing(ctx, tx, string(script))
+			if err != nil {
 				return err
 			}
-			_, err := tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", i+1))
+			if _, err := tx.ExecContext(ctx, missing); err != nil {
+				return err
+			}
+			_, err = tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", i+1))
 			return err
 		})
 		if err != nil {
@@ -115,6 +120,24 @@ func (j *Journal) migrate(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+var newColumn = regexp.MustCompile(`(?m)^ALTER TABLE (\w+) ADD COLUMN (\w+) [^;]*;`)
+
+// onlyMissing leaves out columns that the journal already has, because SQLite has no
+// ADD COLUMN IF NOT EXISTS. So a migration that ran before can run again.
+func onlyMissing(ctx context.Context, tx *sql.Tx, script string) (string, error) {
+	var first error
+	out := newColumn.ReplaceAllStringFunc(script, func(statement string) string {
+		name, there := newColumn.FindStringSubmatch(statement), false
+		err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM pragma_table_info(?) WHERE name = ?)`, name[1], name[2]).Scan(&there)
+		first = errors.Join(first, err)
+		if there {
+			return ""
+		}
+		return statement
+	})
+	return out, first
 }
 
 // identify stamps a new journal with its mode and ID, and checks an existing one.
@@ -185,9 +208,13 @@ func (w writer) changed(stmt string, args ...any) (int64, error) {
 type ref struct {
 	job, observation, duty string
 	who                    authority.Attribution
+	radio                  string // Its ID goes in the data of the event. Empty if it is not about one.
 }
 
 func (w writer) event(kind string, about ref, data map[string]any) error {
+	if about.radio != "" {
+		data["receiver_id"] = about.radio
+	}
 	raw, err := json.Marshal(data)
 	if err != nil {
 		return err

@@ -24,6 +24,7 @@ type Level struct {
 // Levels is how strong a frequency was over time, in scans that were made alike.
 type Levels struct {
 	ProfileID  string // Empty if nobody scanned it.
+	ReceiverID string // The radio that made the scans.
 	BinWidthHz float64
 	Gains      profile.Gains
 	Levels     []Level // Oldest first.
@@ -48,9 +49,9 @@ func (r *Reader) LevelsOf(ctx context.Context, hz, from, to int64, profileID str
 	var startHz, bins int64
 	var serial string
 	g := &l.Gains
-	err = r.db.QueryRowContext(ctx, `SELECT profile_id, hardware_serial, lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, start_hz, bin_width_hz, length(data)`+
+	err = r.db.QueryRowContext(ctx, `SELECT profile_id, receiver_id, hardware_serial, lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, start_hz, bin_width_hz, length(data)`+
 		scansOf+only+` ORDER BY started_at DESC, seq DESC LIMIT 1`, args...).
-		Scan(&l.ProfileID, &serial, &g.LNAGainDB, &g.VGAGainDB, &g.AmpEnabled, &g.BiasTeeEnabled, &startHz, &l.BinWidthHz, &bins)
+		Scan(&l.ProfileID, &l.ReceiverID, &serial, &g.LNAGainDB, &g.VGAGainDB, &g.AmpEnabled, &g.BiasTeeEnabled, &startHz, &l.BinWidthHz, &bins)
 	if errors.Is(err, sql.ErrNoRows) {
 		return l, nil
 	}

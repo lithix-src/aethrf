@@ -75,7 +75,7 @@ func (s *Station) Submit(ctx context.Context, p authority.Principal, key string,
 				return err
 			}
 			id, err = s.journal.Commission(disk, now, journal.Commission{
-				Request: q, Who: p.Attribution, ProfileID: r.ProfileID, ParentJobID: r.ParentJobID, Overrides: r.Overrides,
+				Request: q, Who: p.Attribution, ProfileID: r.ProfileID, ParentJobID: r.ParentJobID, Overrides: r.Overrides, ReceiverID: r.ReceiverID,
 				StartWithin: max(r.StartWithin, minStartWithin), Declined: s.declines(p, r, now),
 			})
 			if err != nil {
@@ -116,6 +116,9 @@ func (s *Station) admissible(ctx context.Context, p authority.Principal, r api.J
 	if _, err := recipe.With(settings); err != nil {
 		return authority.Invalid(err.Error())
 	}
+	if r.ReceiverID != "" && s.radio(r.ReceiverID) == nil {
+		return authority.Invalid("there is no radio " + r.ReceiverID)
+	}
 	if r.ParentJobID != "" {
 		parent, err := s.journal.Reader().Job(ctx, r.ParentJobID)
 		if err != nil && !errors.Is(err, journal.ErrNotFound) {
@@ -133,7 +136,9 @@ func (s *Station) declines(p authority.Principal, r api.JobRequest, now time.Tim
 	if s.held {
 		return "emergency_stop"
 	}
-	if !slices.Contains(s.opts.Receiver.Classes(), s.profiles[r.ProfileID].Class) {
+	class := s.profiles[r.ProfileID].Class
+	able := s.candidates(r.ReceiverID, class)
+	if !slices.ContainsFunc(able, func(r *radio) bool { return r.can(class) }) {
 		return "adapter_unavailable"
 	}
 	mine := 0
@@ -145,11 +150,8 @@ func (s *Station) declines(p authority.Principal, r api.JobRequest, now time.Tim
 	if mine >= maxWaitingEach || len(s.queue) >= maxWaiting {
 		return "queue_full"
 	}
-	if r.StartWithin == 0 {
-		d := s.nextDuty()
-		if s.flight != nil || len(s.queue) > 0 || time.Now().Before(s.settledAt) || d != nil && !d.next.After(now) {
-			return "receiver_busy"
-		}
+	if r.StartWithin == 0 && s.wouldWait(able, now) {
+		return "receiver_busy"
 	}
 	return ""
 }

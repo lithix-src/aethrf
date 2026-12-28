@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"slices"
 
 	"github.com/lithix-src/aetherrf/internal/evidence"
 )
@@ -62,18 +63,19 @@ type Reading struct {
 	Count         int
 }
 
-// Readings returns the newest record of a kind since a time, and the newest one that has
+// Readings returns the newest record of a kind among those that count, and the newest one that has
 // something in it. Either is empty if there is none. For devices, which are read on several
 // frequencies, only the records of that one count.
-func (r *Reader) Readings(ctx context.Context, kind string, frequencyHz, sinceMS int64) (newest, full Reading, err error) {
+func (r *Reader) Readings(ctx context.Context, kind string, frequencyHz int64, since []Since) (newest, full Reading, err error) {
+	which, args := counts(since)
 	for _, q := range []struct {
 		least int
 		into  *Reading
 	}{{0, &newest}, {1, &full}} {
 		found, _, err := list(ctx, r.db, `SELECT id, ended_at, decoded_count FROM observations
-			WHERE decoded_kind = ? AND started_at >= ? AND decoded_count >= ?
+			WHERE decoded_kind = ? AND `+which+` AND decoded_count >= ?
 				AND COALESCE(json_extract(profile_json, '$.ism_sensors.frequency_hz'), 0) = ? ORDER BY started_at DESC, seq DESC LIMIT ?`,
-			[]any{kind, sinceMS, q.least, frequencyHz}, 1, func(rows *sql.Rows) (one Reading, err error) {
+			slices.Concat([]any{kind}, args, []any{q.least, frequencyHz}), 1, func(rows *sql.Rows) (one Reading, err error) {
 				return one, rows.Scan(&one.ObservationID, &one.At, &one.Count)
 			})
 		if err != nil {

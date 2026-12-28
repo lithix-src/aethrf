@@ -38,16 +38,9 @@ func (s *Station) Run(ctx context.Context) error {
 		s.checkClock(disk)
 		s.expire(disk)
 		s.endLive()
+		s.giveUp(disk)
 		s.startDue(ctx, disk)
 		due.Reset(s.untilDue())
-		var overdue <-chan time.Time
-		var attendance <-chan struct{}
-		if s.flight != nil {
-			overdue = s.flight.overdue.C
-			if s.flight.session != nil {
-				attendance = s.flight.session.Changed()
-			}
-		}
 		select {
 		case <-ctx.Done():
 			return s.shutdown(disk)
@@ -62,9 +55,7 @@ func (s *Station) Run(ctx context.Context) error {
 		case do := <-s.commands:
 			s.checkClock(disk)
 			do(disk)
-		case <-overdue:
-			s.giveUp(disk)
-		case <-attendance:
+		case <-s.attendance:
 		case <-s.found:
 			s.endSearch()
 		case <-due.C:
@@ -131,23 +122,32 @@ func (s *Station) checkClock(ctx context.Context) {
 	}
 }
 
-// shutdown lets an observation in flight stop, then ends the session. Whatever did not
+// shutdown lets the observations in flight stop, then ends the session. Whatever did not
 // finish is recorded as interrupted.
 func (s *Station) shutdown(ctx context.Context) error {
-	if f := s.flight; f != nil {
-		s.finishFlight("station_stopping")
+	open := s.flights()
+	for _, f := range open {
+		s.finishFlight(f, "station_stopping")
+	}
+	late := time.NewTimer(receiverGrace)
+	defer late.Stop()
+	for returned := 0; returned < len(open); {
 		select {
 		case r := <-s.results:
-			if r.err == nil || f.stopping != "" {
+			returned++
+			if r.err == nil || r.flight.stopping != "" {
 				s.land(ctx, r)
 			}
-		case <-time.After(receiverGrace):
+		case <-late.C:
 			s.log.Error("receiver did not stop in time")
-			f.cancel()
+			returned = len(open)
 		}
-		defer s.closeSession(ctx, f) // If it has not landed, the journal now says so.
 	}
 	err := s.journal.End(ctx, s.wall())
+	for _, f := range open {
+		f.cancel()
+		s.closeSession(ctx, f) // If it has not landed, the journal now says so.
+	}
 	s.log.Info("station stopped", "err", err)
 	return err
 }

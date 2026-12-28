@@ -19,6 +19,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
 )
 
 // Live is a snapshot of what the station is doing.
@@ -27,17 +28,16 @@ type Live struct {
 	SessionID     string
 	StartedMS     int64
 	HeartbeatMS   int64
-	Receiver      Receiver
-	JournalDetail string // Empty while the journal is healthy.
-	Classes       []profile.Class
-	HeldSinceMS   int64 // Zero unless an emergency stop is in force.
+	Radios        []Radio // Main first. There is always that one.
+	JournalDetail string  // Empty while the journal is healthy.
+	HeldSinceMS   int64   // Zero unless an emergency stop is in force.
 	Retention     config.Retention
 	Recipes       []profile.Profile // Custom ones only.
 	UI            config.UI
 	AgentAccess   bool // Whether agents can use the MCP endpoint.
 }
 
-// Receiver is the receiver's part of Live.
+// Receiver is what a radio is doing.
 type Receiver struct {
 	State       string
 	Reason      string
@@ -58,6 +58,8 @@ type Source interface {
 	Live() Live
 	// Session returns what can be watched of a job, or nil if there is nothing.
 	Session(jobID string) *live.Session
+	// Connected lists the radios that the system knows. It opens none of them.
+	Connected() ([]radios.Found, error)
 	// Connections lists the models that the owner configured. It connects to nothing.
 	Connections() []models.State
 }
@@ -88,6 +90,9 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/positions":                      {"GET": {authority.Read, anyone(s.positions)}},
 		"/v1/finder":                         {"GET": {authority.Read, anyone(s.finder)}},
 		"/v1/admin/antenna":                  {"PUT": {authority.ManageStation, o.putAntenna}},
+		"/v1/receivers":                      {"GET": {authority.Read, anyone(s.receivers)}},
+		"/v1/admin/receivers/connected":      {"GET": {authority.Inspect, anyone(s.connectedReceivers)}},
+		"/v1/admin/receivers/{receiver_id}":  {"PUT": {authority.ManageStation, o.putRadio}, "DELETE": {authority.ManageStation, o.deleteRadio}},
 		"/v1/admin/receiver":                 {"PUT": {authority.ManageStation, o.putReceiver}},
 		"/v1/duties":                         {"GET": {authority.Read, anyone(s.duties)}},
 		"/v1/coverage":                       {"GET": {authority.Read, anyone(s.coverage)}},

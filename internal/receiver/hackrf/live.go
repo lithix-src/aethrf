@@ -77,7 +77,12 @@ func (a *Adapter) sweepOn(ctx context.Context, path, serial string, req receiver
 	if req.Stream != nil {
 		data.frames = req.Stream.Spectrum
 	}
-	_, err := endless(ctx, req.Finish, data.whole, path, data.read, sweepArgs(serial, s)...)
+	read, ended, err := a.gate.open(ctx, data.read)
+	if err != nil {
+		return evidence.Evidence{}, err
+	}
+	defer ended()
+	_, err = endless(ctx, req.Finish, data.whole, path, read, sweepArgs(serial, s)...)
 	return data.evidence(serial, data.done(), err)
 }
 
@@ -97,7 +102,7 @@ type sink interface {
 // spectrum leaves this function.
 func (a *Adapter) listen(ctx context.Context, path, serial string, req receiver.Request) (evidence.Evidence, error) {
 	s := *req.Profile.Audio
-	return tuned(ctx, path, serial, req, demod.CenterHz(s.FrequencyHz), s.Seconds, demod.New(s.FrequencyHz, req.Stream))
+	return a.tuned(ctx, path, serial, req, demod.CenterHz(s.FrequencyHz), s.Seconds, demod.New(s.FrequencyHz, req.Stream))
 }
 
 // decoder is a sink that reads messages.
@@ -145,7 +150,7 @@ func (a *Adapter) read(ctx context.Context, path, serial string, req receiver.Re
 	}
 	d := &reader{decoder: from, tell: req.Decoded}
 	// The program opens these frequencies only for a caller that names the use.
-	e, err := tuned(ctx, path, serial, req, centerHz, req.Profile.Reading().Seconds, d, "-u", use)
+	e, err := a.tuned(ctx, path, serial, req, centerHz, req.Profile.Reading().Seconds, d, "-u", use)
 	if s, ok := from.(*sensors); ok && err == nil {
 		err = s.end()
 	}
@@ -157,7 +162,7 @@ func (a *Adapter) read(ctx context.Context, path, serial string, req receiver.Re
 }
 
 // tuned receives around one frequency for some seconds, or until it is told to finish.
-func tuned(ctx context.Context, path, serial string, req receiver.Request, centerHz int64, seconds int, d sink, use ...string) (evidence.Evidence, error) {
+func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.Request, centerHz int64, seconds int, d sink, use ...string) (evidence.Evidence, error) {
 	gains := req.Profile.Gains()
 	var began, ended time.Time
 	heard, full := make(chan struct{}), make(chan struct{})
@@ -196,6 +201,11 @@ func tuned(ctx context.Context, path, serial string, req receiver.Request, cente
 			}
 		}
 	}
+	read, closed, err := a.gate.open(ctx, read)
+	if err != nil {
+		return evidence.Evidence{}, err
+	}
+	defer closed()
 	out, err := endless(ctx, finish, heard, path, read, append(append(gainArgs(serial, gains),
 		"-f", strconv.FormatInt(centerHz, 10),
 		"-s", strconv.Itoa(demod.RateHz), "-b", strconv.Itoa(demod.FilterHz)), use...)...)

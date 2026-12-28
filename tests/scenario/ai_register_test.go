@@ -40,7 +40,7 @@ func TestAI_EachRadioHasItsAntenna(t *testing.T) {
 		before, _ := state("main")
 		body := testkit.RadioRequest(atticBoard, "In the attic")
 		body["antenna"] = map[string]any{"name": "Discone"}
-		if r := testkit.Want[testkit.Radio](w.Owner(), 200, "PUT", "/v1/admin/receivers/attic", "", body); r.Antenna.Name != "Discone" || r.Antenna.Assumed {
+		if r := testkit.Want[testkit.RadioState](w.Owner(), 200, "PUT", "/v1/admin/receivers/attic", "", body); r.Antenna.Name != "Discone" || r.Antenna.Assumed {
 			t.Errorf("radio %+v", r)
 		}
 		if after, _ := state("main"); before == "not_checked" || after != before {
@@ -161,7 +161,7 @@ func TestAI_WhoMayRegister(t *testing.T) {
 		reader.Refused(403, "forbidden", "PUT", "/v1/admin/receivers/third", "", request)
 		reader.Refused(403, "forbidden", "GET", "/v1/admin/receivers/connected", "", nil)
 		testkit.Want[any](reader, 200, "GET", "/v1/receivers", "", nil)
-		testkit.Want[testkit.Radio](manager, 200, "PUT", "/v1/admin/receivers/third", "", request)
+		testkit.Want[testkit.RadioState](manager, 200, "PUT", "/v1/admin/receivers/third", "", request)
 		testkit.Want[any](manager, 200, "GET", "/v1/admin/receivers/connected", "", nil)
 		if j := reader.Submit("scan-0001", on("attic")); j.ReceiverID != "attic" {
 			t.Errorf("job %+v", j)
