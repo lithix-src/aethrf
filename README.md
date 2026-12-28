@@ -17,6 +17,7 @@ It never transmits.
 - [Repository map](#repository-map)
 - [Documentation](#documentation): every document, and who it is for
 - [For coding agents](#for-coding-agents)
+- [License](#license)
 
 ## Status
 
@@ -242,3 +243,10 @@ The samples in them are run by the tests. Everything else, by subject:
 4. Look up the behavior in the [contract](docs/specs/CONTRACT.md) before you read code.
 5. Change the document in the same commit as the behavior. `tests/arch` fails if a link
    breaks, if a document cannot be reached from this page, or if a file passes 400 lines.
+
+## License
+
+[Apache License 2.0](LICENSE). You may use, change and share AetherRF, also for money, as long as you keep the notices.
+Some parts are not ours and keep their own terms: the page's [fonts](internal/ui/static/fonts), with their licenses beside
+them, and its [map](docs/MAP.md), which is in the public domain. The container also holds programs of
+[others](docs/DEPLOYMENT.md#how-the-container-reaches-the-hackrf), such as `rtl_433`, which come from Ubuntu when you build it.
