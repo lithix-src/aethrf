@@ -8,7 +8,7 @@ const SHOWN = 5;
 
 const line = (one, now) => h('li', {}, h('div', {}, h('strong', {}, one.title || one.text), one.title && one.artist && h('span', { class: 'soft' }, ` by ${one.artist}`),
   one.title && h('div', { class: 'dim small' }, one.text)),
-h('span', { class: 'mono dim small' }, now ? 'now' : one.first_received_at === one.last_received_at ? clock(one.first_received_at) : `${clock(one.first_received_at)} to ${clock(one.last_received_at)}`));
+h('span', { class: 'mono dim small' }, now ? 'now' : [...new Set([clock(one.first_received_at), clock(one.last_received_at)])].join(' to ')));
 
 const latest = (texts) => texts.toSorted((a, b) => Date.parse(b.last_received_at) - Date.parse(a.last_received_at));
 

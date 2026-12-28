@@ -1,13 +1,25 @@
-# Read what FM stations say about themselves
+# A player for sound, and what FM stations say about themselves
 
 ## Added
 
 - **[Station text](../docs/STATION_TEXT.md).** While you listen to an FM station, the page shows its name, its kind of program and
   what is playing, if the station sends it. The record keeps every text with its times.
+- **One player for sound.** A recording has play and pause, a timeline, the volume and **Save**. Live sound has the same round
+  button, and says that it is live. Where the browser supports it, a phone shows the station and the song on its lock screen.
+- The visual `sound` opens that player for a frequency or a record: what is live, or else the newest recording, or a button
+  **Listen live**. So an agent has one link for all three.
 - `station_text` in an observation and in the live `status`, `holds=station_text` for records, and the same for agents in
   `aetherrf_read_observations`.
 - A highlight says what a station calls itself.
 - [A plan](../docs/plans/WP15.md) says what each kind of signal can become, television included, and which radio it needs.
+
+## Changed
+
+- One thing plays at a time: a recording silences live sound, and the station goes on listening.
+
+## Fixed
+
+- While a live session was recorded, the volume could slip out of your hand every second.
 
 ## Upgrading
 
@@ -18,13 +30,16 @@
 
 HANDOFF_TEXT
 
-- Scenario AK has its tests in `tests/scenario/ak_station_text_test.go` and `tests/ui/specs/stationtext.spec.js`.
+- Scenario AK has its tests in `tests/scenario/ak_station_text_test.go` and `tests/ui/specs/stationtext.spec.js`. The player has its own in
+  `tests/ui/specs/player.spec.js`.
 - Two earlier tests got a method, because a watcher of the receiver now also hears of station text. What they check is unchanged.
 
 ### Not verified
 
 - Text of a real station. How strong one has to be for its text to be read is not known.
 - Whether the call signs are right for the stations here.
+
+- The lock screen of a real phone, and sound that goes on while the phone is locked.
 
 ### Open edge cases
 

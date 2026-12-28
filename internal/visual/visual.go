@@ -71,9 +71,9 @@ var All = []About{
 		"the station reads messages only of aircraft, ships, sensors and remotes, each on their own frequencies",
 	},
 	{
-		Sound, "Sound", "A recording of a public broadcast.",
+		Sound, "Sound", "A player for a public broadcast: the newest recording, or live while the page listens.",
 		"Clear speech or music is a station. Even hiss is probably only static.",
-		"Play it and save it.",
+		"Play, pause, move in it and save it. Listen live starts the receiver, and only a click does that.",
 		"the station plays only FM radio and NOAA weather radio, which are broadcasts for the public",
 	},
 }

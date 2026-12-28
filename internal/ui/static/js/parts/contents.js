@@ -38,6 +38,6 @@ export function contents(o, read) {
     read?.some((one) => one.latitude !== undefined) && h('div', {}, link(`#/map?record=${o.id}`, 'Show on the map', '', 'map')),
     read && messages(o.decoded.kind, read),
     stationText(o.station_text),
-    (o.recordings || []).map(player),
+    (o.recordings || []).map((r) => player(r, o)),
     !o.playback.available && note('No sound in this record', o.playback.detail), offer(o), signals(o));
 }

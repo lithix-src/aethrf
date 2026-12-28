@@ -61,8 +61,9 @@ You can open other screens meanwhile. A session that you forget ends by itself: 
 its page is closed, and after 1 hour at the latest. Both are
 [settings](CONFIGURATION.md#live-view). What was measured is kept.
 
-If no sound comes, press **Turn sound on**: a browser allows sound only after a click. If the
-page says that there is only static, try a stronger station or move the antenna.
+The round button turns the sound off and on. The station goes on listening meanwhile, and the sound
+comes back at this moment, as with any radio. If no sound comes, press it: a browser allows sound only
+after a click. If the page says that there is only static, try a stronger station or move the antenna.
 
 ## Read the messages of aircraft, ships and sensors
 
@@ -88,7 +89,9 @@ Filter by a known kind or the type of signal, or choose “Sound you can play”
 the list, and every record has a badge with its kind. None of this uses the receiver;
 **Listen now** does.
 
-- A **recording** has a Play button, and can be saved as a WAV file.
+- A **recording** opens in a player with play and pause, a timeline and the volume. **Save** makes a
+  WAV file of it. Only one thing plays at a time, so it silences live sound. A browser that supports it
+  also shows the station and the song on the lock screen of a phone, with its buttons.
 - A **scan** holds only how strong each frequency was. It cannot be played: a sweep looks at
   each frequency for a fraction of a second. If it saw public broadcasts, **Listen now** plays
   what is on the air there at this moment, as a new session. The first click adds a listening

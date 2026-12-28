@@ -5,7 +5,7 @@ import { get, lines, newKey, NoAnswer, post, Refused, replace } from './api.js';
 import { why } from './faults.js';
 import { bounds, decode } from './spectra.js';
 import { speaker } from './sound.js';
-import { can, isOwner, refresh, state } from './store.js';
+import { can, isOwner, profile, refresh, state } from './store.js';
 
 // phase: none, asking, waiting, on, lost, ending, over
 const fresh = () => ({ phase: 'none', job: null, status: null, frame: null, highest: null, range: null, read: null, end: null, problem: '' });
@@ -19,12 +19,15 @@ export function watch(f) {
 }
 const tell = (what) => { for (const f of listeners) f(what); };
 
+speaker.onchange(() => tell('state'));
+
 function set(values) {
   Object.assign(live, values);
   tell('state');
 }
 
 export const going = () => ['asking', 'waiting', 'on', 'lost', 'ending'].includes(live.phase);
+export const hearing = () => Boolean(live.status?.frequency_hz || live.job?.tune || profile(live.job?.profile_id)?.broadcast_audio);
 export const mayFinish = (job) => isOwner() || can('live') && job.client_id === state.me.client_id;
 
 let turn = 0;
