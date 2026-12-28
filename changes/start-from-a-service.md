@@ -21,9 +21,8 @@
 
 ## Handoff
 
-Passed on Linux x86-64, without a radio: lint, the example configuration, all Go tests with the race detector, and the samples of
-all documents against the simulated station. In the full run, with everything at once on a busy computer, one television test of
-`internal/receiver/hackrf`, one sample and the time limit of half of the scenarios failed. Each passed when it ran by itself.
+Passed on Linux x86-64, without a radio, after `main` with the picture before the signal was brought in: lint, the example
+configuration, all Go tests with the race detector, and the samples of all documents against the simulated station.
 
 - [Scenario BF](../docs/specs/SCENARIOS_MORE.md#bf-a-service-starts-what-it-shows) is new. No earlier scenario or contract test changed.
 - The sample for pictures in `docs/OUTPUTS.md` could end its shell when `head` closed early. It uses `grep -m 1` now.
