@@ -22,8 +22,8 @@
 What `task check` runs passed on Linux x86-64: lint with 0 issues, all tests with the race detector, and the example configuration.
 The tests of the page passed: 109. No radio was connected, and the model was scripted.
 
-- Scenario AE has its tests in `tests/scenario/ae_visuals_test.go` and `tests/ui/specs/visuals.spec.js`.
-- Changed earlier tests: the official MCP client now counts 18 tools instead of 17, because there is one more. The list of screens
+- Scenario AH has its tests in `tests/scenario/ah_visuals_test.go` and `tests/ui/specs/visuals.spec.js`.
+- Changed earlier tests: the official MCP client now counts 19 tools instead of 18, because there is one more. The list of screens
   that have to fit has three more.
 
 ### Not verified

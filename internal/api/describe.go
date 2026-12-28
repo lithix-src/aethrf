@@ -154,10 +154,10 @@ func describe(o journal.Observation, p profile.Profile) string {
 		return strings.Join(out, " ")
 	case o.Capture == evidence.Live:
 		say("A live look at %s, %s to %s MHz, that lasted %s. It holds the average strength of each frequency, and no sound.",
-			usedFor(p.Sweep.StartHz, p.Sweep.StopHz), mhz(p.Sweep.StartHz), mhz(p.Sweep.StopHz), length(took))
+			bands.Mostly(p.Sweep.StartHz, p.Sweep.StopHz), mhz(p.Sweep.StartHz), mhz(p.Sweep.StopHz), length(took))
 	default:
 		say("A scan of %s, %s to %s MHz. It holds how strong each frequency was, and no sound.",
-			usedFor(p.Sweep.StartHz, p.Sweep.StopHz), mhz(p.Sweep.StartHz), mhz(p.Sweep.StopHz))
+			bands.Mostly(p.Sweep.StartHz, p.Sweep.StopHz), mhz(p.Sweep.StartHz), mhz(p.Sweep.StopHz))
 	}
 	switch {
 	case !o.Examined:
@@ -252,23 +252,6 @@ func length(d time.Duration) string {
 		return fmt.Sprintf("%d s", s)
 	}
 	return fmt.Sprintf("%d min %d s", s/60, s%60)
-}
-
-// usedFor names the band that a range is mostly in.
-func usedFor(start, stop int64) string {
-	if stop-start > 1_000_000_000 {
-		return "many bands at once"
-	}
-	best, most := "", int64(0)
-	for _, b := range bands.Within(start, stop) {
-		if n := min(stop, b.ToHz) - max(start, b.FromHz); n > most {
-			best, most = b.Title, n
-		}
-	}
-	if best == "" {
-		return "a range that the band table does not know"
-	}
-	return "the band “" + best + "”"
 }
 
 // stoodOut counts the signals by what they probably are, most common first.

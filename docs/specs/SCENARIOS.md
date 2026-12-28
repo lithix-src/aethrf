@@ -26,6 +26,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | Z. The scan library | WP5 | all of it; the radio is scripted |
 | AB. A general scan | WP5 | all of it; the radio is scripted |
 | AC. The station from a phone | WP12 | all of it with a browser that behaves like a phone; no real phone, router or Tailscale |
+| AE. A look that comes judged | WP5 | all of it; the spectra are made up, with noise like that of a receiver |
 | Y. Connecting an agent from the page | WP5 | all of it; the agent is scripted |
 | AA. Discussing what was read | WP11 | all of it; the model is scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
@@ -34,7 +35,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | O. An agent over MCP | WP5 | all of it |
 | P. The finder | WP7 | all of it; the radio is scripted |
 | Q. Reading aircraft | WP9 | all of it; the radio is scripted, and the decoder reads published messages from made-up samples |
-| AE. Visuals that an agent shows | WP13 | all of it; the radio and the model are scripted |
+| AH. Visuals that an agent shows | WP13 | all of it; the radio and the model are scripted |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online
@@ -364,6 +365,19 @@ station works.
 - every page fits every screen from 360 pixels, and everything that a computer can do can be reached with a finger;
 - the discussion on the first page is a window of one size below the visuals. Whatever is said scrolls inside of it.
 
+## AE. A look that comes judged
+
+**Given** a scan or live look of anything from one band to the whole spectrum, and a small model that has to explain it.
+**When** it reads the snapshot.
+**Then**
+- the station has measured, judged and ranked the signals, and says for each what speaks for it and against it;
+- an empty result names its range, and never becomes “no signals”;
+- lines of the receiver are counted and left out, and false signals are doubted with the reason;
+- a single scan never says that something comes and goes, and earlier scans made alike are counted;
+- a general look leads to at most five places, unnamed signals first, and hides nothing that was found;
+- each kind of signal has what to check first, what it is confused with, and which limits are only our judgement;
+- it is short enough for a small model, and reading it never uses the receiver.
+
 ## AA. Discussing what was read
 
 **Given** a person with a question about a record, a highlight or a frequency, and a model of their own.
@@ -380,17 +394,3 @@ station works.
 - each answer says how many tokens it took and how full the model's context was, if the server counts them;
 - without a model nothing looks broken, and the first page says how to add one;
 - nobody else sees the discussion but the owner.
-
-## AE. Visuals that an agent shows
-
-**Given** a person who asks an agent, or the station's own model, about a signal.
-**When** the agent names a frequency or a record, with or without a visual.
-**Then**
-- the station picks the visual that fits the kind of signal: a map only for what says where it is, and others for analog
-  broadcasts, for messages and for bursts;
-- every value in it comes from the station's records. The agent adds none, and cannot name a record that is not there;
-- one that does not fit is refused with the reason and with what fits, and one without data says why it is empty;
-- the person can use it, and it leads to the records behind it;
-- choosing, opening and using one never starts the receiver, and made-up data says so;
-- no code of a remote is in it;
-- the page shows it above the chat, once, and the person can go back; a connected agent gets a link to it.

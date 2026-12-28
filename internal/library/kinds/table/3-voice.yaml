@@ -1,0 +1,43 @@
+# Two-way radio between people. The form of an entry is explained in docs/KINDS.md.
+- id: two-way-radio
+  title: Two-way radio
+  types: [two_way_radio]
+  signals: [two-way-low, two-way-vhf, two-way-uhf, two-way-800, military-aircraft, cb-radio, pagers, trains]
+  look_for:
+    - Thin lines, 12.5 or 25 kHz apart, that come and go within seconds.
+    - One that never pauses while others beside it come and go. That is the control channel of a radio network.
+    - How often each one is used, more than how strong it is.
+  expect: { width_hz: [0, 60000], shapes: [thin, hill] }
+  how: { recipe: find-two-way-uhf, time: "Watch live for 5 minutes, or use a duty and count how often each frequency is on.", live: true }
+  good: 15 dB or more above the noise, seen in several looks.
+  weak: Seen once, close to the limit.
+  false: Many lines at equal distances that all come and go together. That is one strong transmitter in an overloaded receiver.
+  empty: Finding no two-way radio is normal for a single scan. It means that nobody near spoke at that moment.
+  confused_with:
+    - { what: "Pagers and control channels", tell: "They send data without a pause, and are thin and steady." }
+    - { what: "Electronics nearby", tell: "Lines at equal distances that never pause." }
+  next: See in the history how often it is used. The station never plays or reads calls.
+  needs_processing: Telling voice, data and digital systems such as P25 and DMR apart.
+  limits:
+    - { says: "A digital channel of the P25 kind is 12.5 kHz wide", source: "https://sigidwiki.com/wiki/P25" }
+    - { says: "Everything else" }
+
+- id: amateur-radio
+  title: Amateur radio
+  types: [amateur]
+  signals: [amateur-80m, amateur-40m, amateur-20m, amateur-10m, amateur-6m, amateur-2m, amateur-125cm, amateur-70cm, amateur-23cm]
+  look_for:
+    - A thin line that lasts from seconds to minutes.
+    - A repeater, which is on the same frequency each time and stays on a moment after each speaker.
+  expect: { width_hz: [0, 60000], shapes: [thin, hill] }
+  how: { recipe: find-amateur-2m, time: "Watch live for 10 minutes, best in the evening.", live: true }
+  good: 15 dB or more above the noise, on one frequency at several looks.
+  weak: Seen once.
+  false: A line that never pauses. Beacons do that, and so does electronics nearby.
+  empty: Finding no amateur radio is normal. Many of its bands are silent for hours.
+  confused_with:
+    - { what: "Sensors near 433.9 MHz", tell: "They send for a fraction of a second, at regular times." }
+  next: See in the history when the band is busy. The station never plays it.
+  needs_processing: Telling voice, Morse and data apart.
+  limits:
+    - { says: "All values" }

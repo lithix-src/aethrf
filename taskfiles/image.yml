@@ -17,7 +17,12 @@ tasks:
     desc: Build aetherrf:local for this machine, with your configuration in it
     deps: [engine]
     env: { AETHERRF_VERSION: "{{.VERSION}}" }
-    cmd: docker compose build {{.CLI_ARGS}}
+    cmd: docker compose build
+
+  clean:
+    desc: Remove the images and build cache that earlier versions of AetherRF left, and nothing else
+    deps: [engine]
+    cmd: sh tools/image-clean/clean.sh
 
   check:
     desc: Check that the image runs and holds no tool that can transmit

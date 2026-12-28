@@ -43,8 +43,8 @@ func tuned(hz int64) url.Values { return url.Values{"frequency_hz": {fmt.Sprint(
 
 func only(q url.Values, name string) url.Values { q.Set("visual", name); return q }
 
-// AE. A place gets a map, a broadcast its spectrum and sound, and bursts their on and off.
-func TestAE_TheVisualFitsTheSignal(t *testing.T) {
+// AH. A place gets a map, a broadcast its spectrum and sound, and bursts their on and off.
+func TestAH_TheVisualFitsTheSignal(t *testing.T) {
 	reading(t, func(w *testkit.World) {
 		for hz, want := range map[int64][2]string{
 			98_500_000:    {"analog", "spectrum sound waterfall level activity"},
@@ -80,8 +80,8 @@ func TestAE_TheVisualFitsTheSignal(t *testing.T) {
 	})
 }
 
-// AE. One that does not fit is refused, with the reason and what fits.
-func TestAE_WhatDoesNotFitSaysSo(t *testing.T) {
+// AH. One that does not fit is refused, with the reason and what fits.
+func TestAH_WhatDoesNotFitSaysSo(t *testing.T) {
 	reading(t, func(w *testkit.World) {
 		record := readPlanes(w, "planes-01")
 		refused := func(q url.Values, words ...string) {
@@ -105,8 +105,8 @@ func TestAE_WhatDoesNotFitSaysSo(t *testing.T) {
 	})
 }
 
-// AE. What is shown leads to the records behind it.
-func TestAE_AVisualNamesItsRecord(t *testing.T) {
+// AH. What is shown leads to the records behind it.
+func TestAH_AVisualNamesItsRecord(t *testing.T) {
 	reading(t, func(w *testkit.World) {
 		if got := visuals(w, nil); len(got) != 0 {
 			t.Errorf("an empty station shows %+v", got)
@@ -140,7 +140,7 @@ func TestAE_AVisualNamesItsRecord(t *testing.T) {
 	})
 }
 
-func TestAE_ABroadcast(t *testing.T) {
+func TestAH_ABroadcast(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Cfg.Profiles = append(w.Cfg.Profiles, testkit.Radio("listen"))
 		w.Start()
@@ -170,8 +170,8 @@ func TestAE_ABroadcast(t *testing.T) {
 	})
 }
 
-// AE. No code of a remote, and made-up data says so.
-func TestAE_RemotesAndSimulation(t *testing.T) {
+// AH. No code of a remote, and made-up data says so.
+func TestAH_RemotesAndSimulation(t *testing.T) {
 	reading(t, func(w *testkit.World) {
 		j := w.Owner().Submit("sensors-1", deviceScan())
 		w.Sleep(3 * time.Minute)
@@ -204,8 +204,8 @@ type shownVisual struct {
 
 const showTool = "aetherrf_show_visual"
 
-// AE. A connected agent gets the same, with a link for its person.
-func TestAE_AnAgentShowsOne(t *testing.T) {
+// AH. A connected agent gets the same, with a link for its person.
+func TestAH_AnAgentShowsOne(t *testing.T) {
 	quiet(t, func(t *testing.T, w *testkit.World) {
 		w.Rx.Reads = true
 		record := readPlanes(w, "planes-01")
@@ -231,8 +231,8 @@ func TestAE_AnAgentShowsOne(t *testing.T) {
 	})
 }
 
-// AE. The local agent chooses one, and it is no source of the answer.
-func TestAE_TheLocalAgentShowsOne(t *testing.T) {
+// AH. The local agent chooses one, and it is no source of the answer.
+func TestAH_TheLocalAgentShowsOne(t *testing.T) {
 	s := says(
 		uses(showTool, `{"visual":"map","frequency_hz":98500000}`),
 		uses(showTool, `{"frequency_hz":98500000}`),
@@ -272,8 +272,8 @@ func TestAE_TheLocalAgentShowsOne(t *testing.T) {
 	})
 }
 
-// AE. An answer without a visual has none, and what its sources are about can be shown.
-func TestAE_SourcesLeadToVisuals(t *testing.T) {
+// AH. An answer without a visual has none, and what its sources are about can be shown.
+func TestAH_SourcesLeadToVisuals(t *testing.T) {
 	s := says(
 		uses("aetherrf_read_history", `{"frequency_hz":98500000}`),
 		uses("aetherrf_read_processing", `{"id":"changes"}`),

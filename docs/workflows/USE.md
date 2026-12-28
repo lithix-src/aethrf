@@ -156,6 +156,9 @@ to repeat a request that got no answer.
 **Something without a name?** On the page, Find has **Look closer, anywhere** for any range up to 200 MHz wide.
 Programs and agents request the recipe `look-closer`: [samples](../FINDER.md#workflow-a-general-scan).
 
+**Is it a good look, and what next?** `GET /v1/observations/{id}/snapshot` and the tool `aetherrf_read_snapshot` have it judged
+and ranked: [the snapshot](../SNAPSHOT.md).
+
 **Not sure how to go about it?** The [scan library](../LIBRARY.md) has the steps for many tasks, and says how long to
 listen and what an empty result means (`aetherrf_read_library`).
 
