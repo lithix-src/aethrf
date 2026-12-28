@@ -143,9 +143,10 @@ export async function render({ query }) {
   }
 
   // place puts one other visual, as parts/visual.js makes them, where the spectrum and the
-  // waterfall are, and brings them back without one. The chat below stays where it is.
-  function place(visual) {
-    stage.style.minHeight = visual ? `${stage.offsetHeight}px` : '';
+  // waterfall are, and brings them back without one. The chat below stays where it is, unless
+  // `near` moves it up to a small player.
+  function place(visual, near = false) {
+    stage.style.minHeight = visual && !near ? `${stage.offsetHeight}px` : '';
     placed?.close();
     placed = visual;
     more.hidden = Boolean(visual); // It is about the spectrum that is not shown now.
@@ -208,7 +209,7 @@ export async function render({ query }) {
       touched = Date.now();
       if (drawer) shut();
       held = { id: 'other' };
-      place(next);
+      place(next, true);
       shownFor(action.title);
       why.scrollIntoView({ block: 'start', behavior: 'smooth' });
     } catch (err) { swap(why, note('Not opened', err.message, 'warn', 'info')); }

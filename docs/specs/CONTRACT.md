@@ -211,7 +211,7 @@ record, with the numbers of the running program. [Samples](../LOOKUP.md). `GET /
 
 `GET /v1/admin/connections` lists the owner's [models](../MODELS.md); none is normal. `POST …/search` tries addresses, and `PUT …/{name}`
 keeps one. A test answers `202` at once. `POST …/{name}/models` asks for the list, `PUT …/{name}/model` chooses. No `GET` connects.
-`POST /v1/discussions` asks one, and `GET` follows it. [What it says is no evidence](../DISCUSS.md), and has no event. A `409` has a [`reason`](../ASK_FROM_A_SERVICE.md#when-it-says-no).
+`POST /v1/discussions` asks one, and `GET` follows it. With `act` a turn may have an `action`, which the caller [carries out](../DISCUSS.md#play-watch-stop-open). [What it says is no evidence](../DISCUSS.md), and has no event. A `409` has a [`reason`](../ASK_FROM_A_SERVICE.md#when-it-says-no).
 
 ## Finder
 
