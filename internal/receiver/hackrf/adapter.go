@@ -13,6 +13,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strconv"
+	"sync"
 
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/profile"
@@ -26,7 +27,8 @@ type Options struct {
 	Root    string // Where /proc and /sys are. Empty means /.
 }
 
-// Adapter is a receiver.Receiver. The station calls Observe from one goroutine at a time.
+// Adapter is a receiver.Receiver. The station calls Observe again while it runs only for broadcasts
+// that can be received together, see reception.
 type Adapter struct {
 	opts Options
 	kind radios.Kind
@@ -35,6 +37,9 @@ type Adapter struct {
 	board   string
 	classes []profile.Class
 	gate    gate // Shared with the adapters of the other boards.
+
+	mu sync.Mutex
+	on *reception // The broadcasts that are received now, or nil.
 }
 
 // New returns an adapter. It does not touch the hardware.
@@ -90,30 +95,19 @@ func (a *Adapter) tool(name string) (string, error) {
 func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
 	name := "hackrf_sweep"
 	switch {
-	case req.Profile.Audio != nil, req.Profile.TV != nil, req.Profile.SSTV != nil, req.Profile.Reading() != nil:
+	case req.Profile.Audio != nil, req.Profile.TV != nil:
+		return a.receive(ctx, req)
+	case req.Profile.SSTV != nil, req.Profile.Reading() != nil:
 		name = listenTool
 	case req.Profile.Sweep == nil:
 		return evidence.Evidence{}, fmt.Errorf("profile %s has nothing that this receiver can do", req.Profile.ID)
 	}
-	if a.kind == radios.RTLSDR {
-		name = tunerTool
-	}
-	path, err := a.tool(name)
+	path, err := a.ready(ctx, name, req)
 	if err != nil {
 		return evidence.Evidence{}, err
 	}
-	if a.board == "" || req.Serial != "" && req.Serial != a.board {
-		a.board = ""
-		if a.board, err = a.check(ctx, req); err != nil {
-			return evidence.Evidence{}, err
-		}
-	}
 	var e evidence.Evidence
 	switch {
-	case req.Profile.Audio != nil:
-		e, err = a.listen(ctx, path, a.board, req)
-	case req.Profile.TV != nil:
-		e, err = a.watch(ctx, path, a.board, req)
 	case req.Profile.SSTV != nil:
 		e, err = a.lookForPictures(ctx, path, a.board, req)
 	case req.Profile.Reading() != nil:
@@ -128,14 +122,37 @@ func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.E
 	if err == nil {
 		return e, nil
 	}
+	return evidence.Evidence{}, a.failed(ctx, req, err)
+}
+
+// ready returns the path of the program that does the work, once the radio passed its checks.
+func (a *Adapter) ready(ctx context.Context, name string, req receiver.Request) (string, error) {
+	if a.kind == radios.RTLSDR {
+		name = tunerTool
+	}
+	path, err := a.tool(name)
+	if err != nil {
+		return "", err
+	}
+	if a.board == "" || req.Serial != "" && req.Serial != a.board {
+		a.board = ""
+		if a.board, err = a.check(ctx, req); err != nil {
+			return "", err
+		}
+	}
+	return path, nil
+}
+
+// failed says why there is no evidence. The radio is checked again before its next use.
+func (a *Adapter) failed(ctx context.Context, req receiver.Request, err error) error {
 	a.board = ""
 	if ctx.Err() != nil {
-		return evidence.Evidence{}, ctx.Err()
+		return ctx.Err()
 	}
 	if f := (*evidence.Fault)(nil); errors.As(err, &f) {
-		return evidence.Evidence{}, f // It is known already, and the board has nothing to do with it.
+		return f // It is known already, and the board has nothing to do with it.
 	}
-	return evidence.Evidence{}, a.diagnose(ctx, req, err)
+	return a.diagnose(ctx, req, err)
 }
 
 // check returns the serial of the radio to use, or a fault that says what to do.

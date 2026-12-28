@@ -114,6 +114,7 @@ func status(c *call) (object, error) {
 	set(rx, "reason", st.Receiver.Reason)
 	set(rx, "detail", st.Receiver.Detail)
 	set(rx, "job_id", holder.jobID)
+	set(rx, "receiving", all[0].Receiving)
 	mayScan := []string{}
 	if c.who.May(authority.SubmitJob) {
 		mayScan = append(mayScan, who.Profiles...)

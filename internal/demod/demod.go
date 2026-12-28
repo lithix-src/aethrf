@@ -21,10 +21,9 @@ const (
 	FilterHz = 6_000_000 // The widest that keeps what lies outside from folding back in.
 	offsetHz = 300_000
 
-	firstHz = RateHz / 5       // 1.6 MHz.
-	wideHz  = firstHz / 5      // 320 kHz: one FM station. It is also rds.RateHz.
-	audioHz = wideHz / 10      // 32 kHz.
-	turn    = RateHz / 100_000 // Samples in which the station turns a whole number of times.
+	firstHz = RateHz / 5  // 1.6 MHz.
+	wideHz  = firstHz / 5 // 320 kHz: one FM station. It is also rds.RateHz.
+	audioHz = wideHz / 10 // 32 kHz.
 )
 
 // CenterHz is where to tune to receive a station.
@@ -59,11 +58,14 @@ type Demod struct {
 	ints              []int16
 }
 
-// New prepares to listen to a station.
-func New(stationHz int64, out Sink) *Demod {
+// New prepares to listen to a station, for samples that are tuned to CenterHz of it.
+func New(stationHz int64, out Sink) *Demod { return NewAt(stationHz, CenterHz(stationHz), out) }
+
+// NewAt is New for samples that are tuned to centerHz. It may be anywhere within half of FilterHz.
+func NewAt(stationHz, centerHz int64, out Sink) *Demod {
 	d := &Demod{
 		out: out, wide: bands.At(stationHz).Type == bands.FMBroadcast,
-		front: newFront(), view: NewView(stationHz),
+		front: newFront(stationHz - centerHz), view: NewViewAt(stationHz, centerHz),
 	}
 	if d.wide {
 		// Everything above 17 kHz goes: the pilot tone is at 19, and stereo above it.
@@ -172,7 +174,7 @@ func (d *Demod) Seconds() float64 { return float64(d.total) / audioHz }
 // Spectrum returns the mean over the whole session.
 func (d *Demod) Spectrum() (*evidence.Summary, *evidence.Spectrum) { return d.view.Mean() }
 
-// View makes the live spectrum: 5 MHz around the station.
+// View makes the live spectrum: 5 MHz around the station, or beside it if the filter ends there.
 type View struct {
 	fft      fft
 	window   [points]float64
@@ -193,14 +195,19 @@ const (
 )
 
 // NewView prepares the spectrum around a station, for samples that are tuned to CenterHz of it.
-func NewView(stationHz int64) *View {
+func NewView(stationHz int64) *View { return NewViewAt(stationHz, CenterHz(stationHz)) }
+
+// NewViewAt is NewView for samples that are tuned to centerHz.
+func NewViewAt(stationHz, centerHz int64) *View {
 	v := &View{fft: newFFT(points), buf: make([]complex128, points)}
 	for k := range v.window {
 		// Divided so that a full-scale carrier is 0 dB.
 		v.window[k] = (0.5 - 0.5*math.Cos(2*math.Pi*float64(k)/points)) / (points / 2)
 	}
-	v.first = int(math.Round((offsetHz - viewHz/2) / pointHz))
-	start := CenterHz(stationHz) + int64(math.Round((float64(v.first)-0.5)*pointHz))
+	const beside = (FilterHz - viewHz) / 2 // How far its middle can lie from the center.
+	middle := max(-beside, min(beside, stationHz-centerHz))
+	v.first = int(math.Round((float64(middle) - viewHz/2) / pointHz))
+	start := centerHz + int64(math.Round((float64(v.first)-0.5)*pointHz))
 	v.all = spectrum.NewBins(start, pointHz, viewBins)
 	v.now = spectrum.NewBins(start, pointHz, viewBins)
 	return v

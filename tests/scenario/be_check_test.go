@@ -43,7 +43,7 @@ func TestBE_TheAnswerCanBeFollowed(t *testing.T) {
 			s := hearLive(inOrder[n])
 			s.StartWithin, s.ReceiverID = 0, "main"
 			j := w.Owner().Submit("hear-000"+string(rune('0'+n)), s)
-			w.Owner().Watch(j.ID)
+			follow(w, w.Owner(), j.ID)
 			jobs = append(jobs, j)
 		}
 		w.Sleep(5 * time.Second)
@@ -76,7 +76,7 @@ func TestBE_TheAnswerNamesTheReason(t *testing.T) {
 		reason("frequency_hz=539000000,545000000", "too_far_apart")
 		reason("frequency_hz=162400000,162550000", "")
 		j := w.Owner().Submit("hear-0001", hearLive(94_900_000))
-		w.Owner().Watch(j.ID)
+		follow(w, w.Owner(), j.ID)
 		w.Sleep(time.Second)
 		reason("frequency_hz=96100000", "")
 		reason("frequency_hz=96100000&profile_id=listen", "")
@@ -119,7 +119,7 @@ func TestBE_AnAgentAddsABroadcast(t *testing.T) {
 		w.Start()
 		defer w.Stop()
 		one := w.Owner().Submit("hear-0001", hearLive(94_900_000))
-		w.Owner().Watch(one.ID)
+		follow(w, w.Owner(), one.ID)
 		w.Sleep(time.Second)
 		agent := w.Agent(w.Enroll("scout", "standalone", []string{"observe", "submit"}, []string{"listen"}).Secret)
 		type status struct {
@@ -156,8 +156,8 @@ func TestBE_AnRTLSDRTakesInLess(t *testing.T) {
 		w.Sleep(10 * time.Second)
 		testkit.Want[any](w.Owner(), 200, "PUT", "/v1/admin/receivers/stick", "", map[string]any{"kind": "rtlsdr", "serial": "00000001", "name": "Stick"})
 		one, two, far := w.Owner().Submit("hear-0001", hearLive(94_900_000)), w.Owner().Submit("hear-0002", hearLive(95_300_000)), w.Owner().Submit("hear-0003", hearLive(96_100_000))
-		w.Owner().Watch(one.ID)
-		w.Owner().Watch(two.ID)
+		follow(w, w.Owner(), one.ID)
+		follow(w, w.Owner(), two.ID)
 		w.Sleep(5 * time.Second)
 		running(t, w, one, two)
 		if j := w.Owner().Job(far.ID); j.State != "queued" {

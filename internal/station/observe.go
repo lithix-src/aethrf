@@ -15,7 +15,8 @@ import (
 	"github.com/lithix-src/aetherrf/internal/radios"
 )
 
-// flight is the one observation that may be using a radio.
+// flight is an observation that is using a radio. Several can only do so together if they are
+// broadcasts, see shared.
 type flight struct {
 	radio     *radio
 	jobID     string
@@ -29,6 +30,8 @@ type flight struct {
 	stopping  string // Why the receiver was told to stop. Its output no longer counts.
 	abandoned bool   // The job has already been ended, and a late result is ignored.
 
+	since     time.Time     // When its radio began with this, for itself or for one that it joined.
+	most      time.Duration // The longest that it can go on with others. Zero if it is the first.
 	limit     time.Duration // How long it may take.
 	live      bool          // It has no end of its own.
 	finish    chan struct{} // Closed to end a live session and keep what it measured.
@@ -49,11 +52,9 @@ type result struct {
 // land records how an observation in flight ended.
 func (s *Station) land(ctx context.Context, r result) {
 	f := r.flight
-	f.radio.flight = nil
+	f.radio.leave(f)
 	defer s.closeSession(ctx, f)
-	s.show(f.radio.id, func(r *api.Receiver) {
-		r.ActiveJobID, r.StopRequested, r.SweepsDone, r.SweepsTotal = "", false, 0, 0
-	})
+	s.showWork(f.radio)
 	s.update(func(l *liveState) { delete(l.sessions, f.jobID) })
 	if f.abandoned {
 		f.radio.settledAt = time.Now().Add(receiverSettle)
@@ -105,7 +106,7 @@ func (s *Station) land(ctx context.Context, r result) {
 			}
 			l.SinceMS = r.evidence.StartedAt.UnixMilli()
 		}
-		*l = api.Receiver{State: "ok", SinceMS: l.SinceMS, Serial: serial, Expected: f.radio.serial}
+		l.State, l.Reason, l.Detail, l.Found, l.Serial, l.Expected = "ok", "", "", "", serial, f.radio.serial
 	})
 	err := s.journal.Record(ctx, now, s.opts.Config.StationID, f.jobID, f.dutyID, f.profile, f.source, r.evidence)
 	s.evidenceWritten(err)
@@ -158,6 +159,13 @@ func (s *Station) giveUp(ctx context.Context) {
 }
 
 func (s *Station) fault(ctx context.Context, f *flight, fault *evidence.Fault) {
+	if fault.Alone {
+		s.log.Write(logs.JobFailed, logs.Fields{ReceiverID: f.radio.id, JobID: f.jobID, ProfileID: f.profile.ID, Reason: fault.Reason, Detail: fault.Detail})
+		if err := s.journal.FailAlone(ctx, s.wall(), f.jobID, fault); err != nil {
+			s.evidenceWritten(fmt.Errorf("record the end of a broadcast: %w", err))
+		}
+		return
+	}
 	state := "error"
 	if fault.Kind == evidence.ReceiverUnavailable {
 		state = "unavailable"
@@ -168,14 +176,14 @@ func (s *Station) fault(ctx context.Context, f *flight, fault *evidence.Fault) {
 			s.log.Write(logs.ReceiverFault, logs.Fields{
 				ReceiverID: f.radio.id, State: state, Reason: fault.Reason, Detail: fault.Detail, ProfileID: f.profile.ID, DutyID: f.dutyID, Serials: serials,
 			})
-			r.SinceMS = f.started.UnixMilli()
+			r.SinceMS = f.since.UnixMilli()
 		}
 		r.State, r.Reason, r.Detail, r.Found = state, fault.Reason, fault.Detail, fault.Found
 	})
 	if f.dutyID == "" && f.stopping == "" {
 		s.log.Write(logs.JobFailed, logs.Fields{ReceiverID: f.radio.id, JobID: f.jobID, ProfileID: f.profile.ID, Reason: fault.Reason, Detail: fault.Detail, Serials: serials})
 	}
-	if err := s.journal.Fail(ctx, s.wall(), f.started, f.jobID, f.stopping != "", fault); err != nil {
+	if err := s.journal.Fail(ctx, s.wall(), f.since, f.jobID, f.stopping != "", fault); err != nil {
 		s.evidenceWritten(fmt.Errorf("record fault: %w", err))
 	}
 }

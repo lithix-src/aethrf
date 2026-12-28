@@ -28,6 +28,7 @@ type job struct {
 	ObservationID string `json:"observation_id"`
 	ParentJobID   string `json:"parent_job_id"`
 	Radio         string `json:"receiver_id"`
+	Reception     string `json:"reception_id"`
 	Live          bool   `json:"live"`
 	ClientID      string `json:"client_id"`
 	GrantID       string `json:"grant_id"`
@@ -63,6 +64,7 @@ func (c *call) showJob(j job) object {
 	set(o, "observation_id", j.ObservationID)
 	set(o, "parent_job_id", j.ParentJobID)
 	set(o, "receiver_id", j.Radio)
+	set(o, "reception_id", j.Reception)
 	set(o, "live", j.Live)
 	set(o, "agent_id", j.AgentID)
 	set(o, "run_id", j.RunID)

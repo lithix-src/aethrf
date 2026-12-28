@@ -46,10 +46,10 @@ func TestBE_JoiningDoesNotProlongIt(t *testing.T) {
 		defer w.Stop()
 		began := w.Now()
 		one := w.Owner().Submit("hear-0001", hearLive(94_900_000))
-		w.Owner().Watch(one.ID)
+		follow(w, w.Owner(), one.ID)
 		w.Sleep(5 * time.Minute)
 		two := w.Owner().Submit("hear-0002", hearLive(95_700_000))
-		s := w.Owner().Watch(two.ID)
+		s := follow(w, w.Owner(), two.ID)
 		if got := s.Messages("status")[0].EndsAt.Sub(began).Round(time.Second); got != 10*time.Minute {
 			t.Errorf("the second one ends after %s", got)
 		}
@@ -85,9 +85,9 @@ func TestBE_CallersStayApart(t *testing.T) {
 		_, ann := client("ann")
 		second, ben := client("ben")
 		one := ann.Submit("hear-0001", hearLive(94_900_000))
-		ann.Watch(one.ID)
+		follow(w, ann, one.ID)
 		two := ben.Submit("hear-0002", hearLive(95_700_000))
-		ben.Watch(two.ID)
+		follow(w, ben, two.ID)
 		w.Sleep(5 * time.Second)
 		running(t, w, one, two)
 		see := func(c testkit.Caller) *testkit.Receiving {
@@ -121,8 +121,8 @@ func TestBE_TheEmergencyStopEndsAll(t *testing.T) {
 		w.Start()
 		defer w.Stop()
 		one, two := w.Owner().Submit("hear-0001", hearLive(94_900_000)), w.Owner().Submit("hear-0002", hearLive(95_700_000))
-		w.Owner().Watch(one.ID)
-		w.Owner().Watch(two.ID)
+		follow(w, w.Owner(), one.ID)
+		follow(w, w.Owner(), two.ID)
 		w.Sleep(5 * time.Second)
 		if got := together(w.Owner(), "frequency_hz=95300000").Broadcasts[0]; !got.Fits || !got.Joins {
 			t.Errorf("before: %+v", got)
@@ -152,10 +152,10 @@ func TestBE_AFaultIsReportedOnce(t *testing.T) {
 		began := w.Now()
 		w.Rx.Unplug(20 * time.Second)
 		one := w.Owner().Submit("hear-0001", hearLive(94_900_000))
-		w.Owner().Watch(one.ID)
+		follow(w, w.Owner(), one.ID)
 		w.Sleep(10 * time.Second)
 		two := w.Owner().Submit("hear-0002", hearLive(95_700_000))
-		w.Owner().Watch(two.ID)
+		follow(w, w.Owner(), two.ID)
 		w.Sleep(15 * time.Second)
 		for _, j := range []testkit.Job{one, two} {
 			if got := w.Owner().Job(j.ID); got.State != "failed" || got.Reason != evidence.ReasonUSBDisconnected {
@@ -187,7 +187,7 @@ func TestBE_OneCanFailAlone(t *testing.T) {
 		w.Start()
 		defer w.Stop()
 		one := w.Owner().Submit("watch-0001", watch(539_000_000, 0, 3))
-		w.Owner().Watch(one.ID)
+		follow(w, w.Owner(), one.ID)
 		w.Sleep(5 * time.Second)
 		w.Rx.FailAlone(evidence.ReceiverUnavailable, evidence.ReasonAdapterError)
 		two := w.Owner().Submit("watch-0002", watch(539_000_000, 0, 4))
@@ -208,8 +208,8 @@ func TestBE_PowerLoss(t *testing.T) {
 		radio(w)
 		w.Start()
 		one, two := w.Owner().Submit("hear-0001", hearLive(94_900_000)), w.Owner().Submit("hear-0002", hearLive(95_700_000))
-		w.Owner().Watch(one.ID)
-		w.Owner().Watch(two.ID)
+		follow(w, w.Owner(), one.ID)
+		follow(w, w.Owner(), two.ID)
 		w.Sleep(5 * time.Second)
 		running(t, w, one, two)
 		w.PowerLoss()
@@ -252,7 +252,7 @@ func TestBE_TheOwnerDecidesHowMany(t *testing.T) {
 		for i, hz := range []int64{94_900_000, 95_700_000, 96_500_000} {
 			j := w.Owner().Submit("hear-000"+string(rune('1'+i)), hearLive(hz))
 			if i < 2 {
-				w.Owner().Watch(j.ID)
+				follow(w, w.Owner(), j.ID)
 			}
 			jobs = append(jobs, j)
 		}

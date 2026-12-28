@@ -8,16 +8,17 @@ import (
 
 // radio is one of the station's radios, as the API shows it.
 type radio struct {
-	ID            string   `json:"id"`
-	Name          string   `json:"name"`
-	Model         string   `json:"model"`
-	State         string   `json:"state"`
-	Reason        string   `json:"reason"`
-	ActiveJobID   string   `json:"active_job_id"`
-	StopRequested bool     `json:"stop_requested"`
-	Classes       []string `json:"classes"`
-	FromHz        int64    `json:"from_hz"`
-	ToHz          int64    `json:"to_hz"`
+	ID            string     `json:"id"`
+	Name          string     `json:"name"`
+	Model         string     `json:"model"`
+	State         string     `json:"state"`
+	Reason        string     `json:"reason"`
+	ActiveJobID   string     `json:"active_job_id"`
+	StopRequested bool       `json:"stop_requested"`
+	Classes       []string   `json:"classes"`
+	FromHz        int64      `json:"from_hz"`
+	ToHz          int64      `json:"to_hz"`
+	Receiving     *receiving `json:"receiving"`
 	Antenna       struct {
 		Name string `json:"name"`
 	} `json:"antenna"`
@@ -41,6 +42,7 @@ func showRadios(all []radio, held bool) []object {
 			"free": !held && r.ActiveJobID == "" && !r.StopRequested,
 		}
 		set(o, "reason", r.Reason)
+		set(o, "receiving", r.Receiving)
 		out = append(out, o)
 	}
 	return out

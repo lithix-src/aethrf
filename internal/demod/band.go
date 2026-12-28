@@ -19,7 +19,7 @@ const (
 
 // NewBand prepares for samples that are tuned with CenterHz of the frequency.
 func NewBand(wide bool) *Band {
-	b := &Band{front: newFront()}
+	b := &Band{front: newFront(offsetHz)}
 	b.front.first = lowPass(47, 900_000, RateHz, RateHz/bandFirstHz)
 	b.front.second = lowPass(73, 480_000, bandFirstHz, bandFirstHz/WideRateHz)
 	if !wide {

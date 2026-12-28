@@ -1,0 +1,52 @@
+# The MCP tool that says which broadcasts can play at once. It never uses the receiver. See
+# docs/SEVERAL_BROADCASTS.md. A name with a * in front is defined in shared.yaml.
+together:
+  - name: aetherrf_check_together
+    title: Check what can play at once
+    needs: observe
+    description: >-
+      Whether several public broadcasts, such as FM stations close to each other or two programs of a television channel, can
+      run at the same time now, on which radio, and why not. Use it before you ask for more than one. It never uses a radio.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [frequencies_hz]
+      properties:
+        frequencies_hz:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items: { type: integer, minimum: 0, maximum: 1000000000000 }
+          description: "In Hz. For television any frequency of the channel, and the same one twice for two programs"
+        profile_id: { type: string, description: The profile that you will use. Its gains matter if a radio receives already }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [all, broadcasts, decoders, next_actions]
+      properties:
+        all: { type: boolean, description: Whether every one of them fits }
+        broadcasts:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [frequency_hz, title, fits, detail]
+            properties:
+              frequency_hz: { type: integer }
+              kind: { type: string, enum: [sound, video] }
+              channel: { type: integer }
+              title: { type: string }
+              fits: { type: boolean }
+              order: { type: integer, description: Ask for them in this order }
+              receiver_id: { type: string, description: Name this radio when you ask }
+              joins: { type: boolean, description: That radio receives already or will with an earlier one }
+              reason: { type: string, enum: [not_a_broadcast, too_far_apart, receiver_line, other_gain, ends_soon, decoders_at_once, receiver_busy, adapter_unavailable, emergency_stop] }
+              detail: { type: string }
+        decoders:
+          type: object
+          additionalProperties: false
+          required: [limit, in_use]
+          properties:
+            limit: { type: integer }
+            in_use: { type: integer }
+        next_actions: *next_actions

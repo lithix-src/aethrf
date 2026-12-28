@@ -36,13 +36,13 @@ func TestBE_TwoStationsPlayAtOnce(t *testing.T) {
 		w.Start()
 		defer w.Stop()
 		one := w.Owner().Submit("hear-0001", hearLive(94_900_000))
-		first := w.Owner().Watch(one.ID)
+		first := follow(w, w.Owner(), one.ID)
 		w.Sleep(10 * time.Second)
 		if j := w.Owner().Job(one.ID); j.ReceptionID != "" {
 			t.Errorf("one broadcast alone has the reception %q", j.ReceptionID)
 		}
 		two := w.Owner().Submit("hear-0002", hearLive(96_500_000))
-		second := w.Owner().Watch(two.ID)
+		second := follow(w, w.Owner(), two.ID)
 		w.Sleep(5 * time.Second)
 		running(t, w, one, two)
 		calls := w.Rx.Calls()
@@ -95,7 +95,7 @@ func TestBE_TwoProgramsOfOneChannel(t *testing.T) {
 		defer w.Stop()
 		main := w.Owner().Submit("watch-0001", watch(539_000_000, 0, 3))
 		kids := w.Owner().Submit("watch-0002", watch(541_000_000, 0, 4))
-		one, two := w.Owner().Watch(main.ID), w.Owner().Watch(kids.ID)
+		one, two := follow(w, w.Owner(), main.ID), follow(w, w.Owner(), kids.ID)
 		w.Sleep(5 * time.Second)
 		running(t, w, main, kids)
 		for n, s := range []*testkit.Watching{one, two} {
@@ -124,7 +124,7 @@ func TestBE_ARecordingJoinsALiveSession(t *testing.T) {
 		w.Start()
 		defer w.Stop()
 		live := w.Owner().Submit("hear-0001", hearLive(94_900_000))
-		w.Owner().Watch(live.ID)
+		follow(w, w.Owner(), live.ID)
 		w.Sleep(time.Second)
 		now := tune(95_700_000, 10)
 		now.StartWithin = 0
@@ -150,8 +150,8 @@ func TestBE_WhatDoesNotFitWaits(t *testing.T) {
 		w.Start()
 		defer w.Stop()
 		one, two := w.Owner().Submit("hear-0001", hearLive(94_900_000)), w.Owner().Submit("hear-0002", hearLive(95_700_000))
-		w.Owner().Watch(one.ID)
-		w.Owner().Watch(two.ID)
+		follow(w, w.Owner(), one.ID)
+		follow(w, w.Owner(), two.ID)
 		louder := hearLive(96_100_000)
 		louder.Gains = &profile.Gains{LNAGainDB: 32, VGAGainDB: 20}
 		waiting := map[string]testkit.Job{
@@ -183,4 +183,10 @@ func TestBE_WhatDoesNotFitWaits(t *testing.T) {
 			t.Error("something started while the second one still played")
 		}
 	})
+}
+
+// follow watches a job as soon as the station has started it.
+func follow(w *testkit.World, c testkit.Caller, id string) *testkit.Watching {
+	w.Sleep(10 * time.Millisecond)
+	return c.Watch(id)
 }

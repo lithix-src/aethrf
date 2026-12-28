@@ -106,6 +106,7 @@ type liveState struct {
 	ui                     config.UI
 	agentAccess            bool
 	limits                 limits.Settings
+	decoding               int                      // How many decoders are at work.
 	sessions               map[string]*live.Session // Of the active jobs that can be watched.
 }
 
@@ -276,7 +277,7 @@ func (s *Station) Live() api.Live {
 	l := api.Live{
 		NowMS: s.wall().UnixMilli(), SessionID: s.live.sessionID, StartedMS: s.live.startedMS,
 		HeartbeatMS: s.live.heartbeatMS, Radios: slices.Clone(s.live.radios),
-		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep, Recipes: s.live.recipes, UI: s.live.ui, AgentAccess: s.live.agentAccess, Limits: s.live.limits,
+		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep, Recipes: s.live.recipes, UI: s.live.ui, AgentAccess: s.live.agentAccess, Limits: s.live.limits, Decoding: s.live.decoding,
 	}
 	if err := errors.Join(s.live.evidenceErr, s.live.beatErr); err != nil {
 		l.JournalDetail = err.Error()
