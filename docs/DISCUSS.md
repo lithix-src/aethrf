@@ -22,6 +22,10 @@ none**: without one everything else works as before. Back to the [README](../REA
 4. Ask again in the same discussion, up to 20 times. **New discussion** starts afresh, and **Earlier discussions** has the
    last ones, to open or delete.
 
+In the question box, **↑** brings back earlier questions and **↓** goes forward again to what you were typing. Change one if you like, and
+press Enter to ask it. In a question of several lines the arrows move the cursor first. Of earlier discussions you get the first question,
+and all of one that you open. This browser keeps none of them: a deleted discussion takes its questions with it.
+
 The chat is a window of one size below the spectrum and the waterfall. What is said scrolls inside of it.
 
 **Show in the visuals**, next to a source about a record, a recipe or a frequency, draws it above: the spectrum and the waterfall, or
