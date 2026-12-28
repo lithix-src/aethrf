@@ -44,7 +44,7 @@ by itself.
 | `code:` | Format, lint, test and compile the Go code | Go 1.27. The first `lint` also fetches the linter, which takes a minute or so |
 | `config:` | Create and check the station's settings | Go for `config:check` |
 | `docs:` | Write the documents that come from the code, and run the samples in them | Go 1.27, and `curl` and `jq` for samples |
-| `image:` | Build and check the container image, and test its receiving program | Docker |
+| `image:` | Build and check the container image, clean up after earlier ones, and test its receiving program | Docker |
 | `release:` | Join the notes, then check and publish a [version](RELEASES.md) | Git, and what `task check` needs |
 | `station:` | Start, stop, hold, watch and back up the station | Docker |
 | `access:` | List, enroll and revoke network clients | Docker, and a running station |
@@ -57,9 +57,10 @@ Tasks name what they depend on, and Task runs independent ones at the same time:
 ```
 up ──> station:up ──┬──> config:init      (skipped if the files exist)
                     ├──> image:build      (copies the config in; reuses unchanged layers)
-                    └──> usb:bus          (makes sure the USB directory exists)
+                    ├──> usb:bus          (makes sure the USB directory exists)
+                    └──> image:clean      (last: removes what earlier versions left in Docker)
 
-demo ──> demo:up ───> image:build
+demo ──> demo:up ───> image:build, image:clean
 
 check ──┬──> code:check ──┬──> code:lint
         │                 └──> code:race
@@ -91,6 +92,7 @@ image:rx         (builds only the test of aetherrf-rx)
 | `task release:version` | Print the version of this copy |
 | `task image:rx` | Test the program that receives for listening and for reading messages, without a radio |
 | `task image:check` | Check that the image runs and holds no program that can transmit |
+| `task image:clean` | Remove the images and build cache of earlier versions, [and nothing else](DEPLOYMENT.md#disk-space). `task up` does it too |
 | `task usb:check` | Ask the HackRF who it is |
 | `task access:enroll -- --name x --kind standalone --level read` | Create a [login](CLIENTS.md) |
 | `task access:list`, `task access:revoke -- cli_…` | See the logins, and end one |

@@ -19,6 +19,11 @@ tasks:
     env: { AETHERRF_VERSION: "{{.VERSION}}" }
     cmd: docker compose build {{.CLI_ARGS}}
 
+  clean:
+    desc: Remove the images and build cache that earlier versions of AetherRF left, and nothing else
+    deps: [engine]
+    cmd: sh tools/image-clean/clean.sh
+
   check:
     desc: Check that the image runs and holds no tool that can transmit
     deps: [build]

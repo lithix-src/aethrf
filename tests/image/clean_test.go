@@ -167,6 +167,15 @@ func TestStepsAreRecognizedByWhatTheyDo(t *testing.T) {
 	expect(t, changes, "build1", "source1")
 }
 
+// The example configuration is copied in until someone has their own.
+func TestAnotherConfigurationReplacesTheEarlierOne(t *testing.T) {
+	changes, _ := clean(t, render(join(base, []record{
+		{"example", "golang", 1, "[stage-4 5/7] COPY deploy/aetherrf.example.yaml /etc/aetherrf/aetherrf.yaml"},
+		{"own", "golang", 2, config},
+	}), newParents), "none")
+	expect(t, changes, "example")
+}
+
 func TestAStepThatTheDockerfileNoLongerHasIsRemoved(t *testing.T) {
 	changes, _ := clean(t, render(join(base, []record{
 		{"config", "golang", 1, config},

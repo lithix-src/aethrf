@@ -3,12 +3,13 @@ version: "3"
 
 tasks:
   up:
-    desc: Start the station, or restart it with a changed config, and wait until it answers
+    desc: Start the station, or restart it with a changed config, wait until it answers, and clean up
     cmds:
       - task: :config:init
       - task: :image:build
       - task: :usb:bus
       - docker compose up -d --no-build --wait
+      - task: :image:clean
 
   down:
     desc: Stop and remove the container; the journal volume stays
