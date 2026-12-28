@@ -2,7 +2,7 @@
 
 Back to the [README](../../README.md). Builds on [the local agent](WP11.md#part-4-the-local-agent) and on the
 [logins](../CLIENTS.md). The user's document is [Ask from a service](../ASK_FROM_A_SERVICE.md). Proven by
-[scenario AG](../specs/SCENARIOS.md#ag-a-service-asks-the-local-agent).
+[scenario AG](../specs/SCENARIOS_MORE.md#ag-a-service-asks-the-local-agent).
 
 ## Outcome
 

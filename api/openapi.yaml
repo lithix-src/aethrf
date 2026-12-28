@@ -58,6 +58,9 @@ paths:
   /v1/finder: { $ref: "./paths/finder.yaml#/finder" }
   /v1/library: { $ref: "./paths/library.yaml#/library" }
   /v1/library/{method_id}: { $ref: "./paths/library.yaml#/library_method_id" }
+  /v1/kinds: { $ref: "./paths/kinds.yaml#/kinds" }
+  /v1/kinds/{kind_id}: { $ref: "./paths/kinds.yaml#/kinds_kind_id" }
+  /v1/observations/{observation_id}/snapshot: { $ref: "./paths/kinds.yaml#/observations_observation_id_snapshot" }
   /v1/events: { $ref: "./paths/evidence.yaml#/events" }
   /v1/jobs: { $ref: "./paths/work.yaml#/jobs" }
   /v1/jobs/{job_id}: { $ref: "./paths/work.yaml#/jobs_job_id" }

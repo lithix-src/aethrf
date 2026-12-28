@@ -1,6 +1,7 @@
 package mcp
 
 import (
+	"encoding/json"
 	"net/url"
 	"strconv"
 
@@ -14,9 +15,16 @@ func readLibrary(c *call) (object, error) {
 	a, err := args[struct {
 		Query string `json:"query"`
 		ID    string `json:"method_id"`
+		Kind  string `json:"kind_id"`
 	}](c)
 	if err != nil {
 		return nil, err
+	}
+	if a.Kind != "" {
+		if a.Query+a.ID != "" {
+			return nil, badArgument("kind_id names one kind of signal, so give nothing else with it")
+		}
+		return c.oneKind(a.Kind)
 	}
 	if a.ID != "" {
 		if a.Query != "" {
@@ -48,7 +56,84 @@ func readLibrary(c *call) (object, error) {
 	} else {
 		c.suggest("aetherrf_read_library", object{"method_id": found.Methods[0].ID}, "Read this one, or another that fits the task better.")
 	}
-	return object{"methods": items}, nil
+	out := object{"methods": items}
+	if a.Query == "" {
+		return out, nil
+	}
+	var known struct {
+		Kinds []struct {
+			ID    string `json:"id"`
+			Title string `json:"title"`
+		} `json:"kinds"`
+	}
+	if err := c.get("/v1/kinds", q, &known); err != nil {
+		return nil, err
+	}
+	fitting := []object{}
+	for _, k := range known.Kinds {
+		fitting = append(fitting, object{"kind_id": k.ID, "title": k.Title})
+	}
+	out["kinds"] = fitting
+	if len(fitting) > 0 {
+		c.suggest("aetherrf_read_library", object{"kind_id": known.Kinds[0].ID}, "See what to check first in this kind of signal.")
+	}
+	return out, nil
+}
+
+// oneKind leaves out what only programs need.
+func (c *call) oneKind(id string) (object, error) {
+	k := object{}
+	if err := c.get(in("/v1/kinds", id), nil, &k); err != nil {
+		return nil, err
+	}
+	k["kind_id"] = k["id"]
+	for _, name := range []string{"id", "types", "from_hz", "to_hz"} {
+		delete(k, name)
+	}
+	return object{"kind": k}, nil
+}
+
+// readSnapshot hands the answer on as it is, because its order matters.
+func readSnapshot(c *call) (object, error) {
+	a, err := args[struct {
+		ID string `json:"observation_id"`
+	}](c)
+	if err != nil {
+		return nil, err
+	}
+	var raw json.RawMessage
+	if err := c.get(in("/v1/observations", a.ID)+"/snapshot", nil, &raw); err != nil {
+		return nil, err
+	}
+	var s struct {
+		Closer []struct {
+			Hz        int64  `json:"frequency_hz"`
+			ProfileID string `json:"profile_id"`
+			Why       string `json:"why"`
+			Range     object `json:"range"`
+		} `json:"look_closer"`
+		Check []struct {
+			KindID string `json:"kind_id"`
+		} `json:"check"`
+	}
+	if err := json.Unmarshal(raw, &s); err != nil {
+		return nil, err
+	}
+	for _, p := range s.Closer {
+		if p.ProfileID == "" || !c.mayScan(p.ProfileID) {
+			continue
+		}
+		scan := newScan(p.ProfileID)
+		if p.Range != nil {
+			scan["range"] = p.Range
+		}
+		c.suggest("aetherrf_submit_scan", scan, megahertz(p.Hz)+": "+p.Why)
+		break // One after the other. The list has the rest.
+	}
+	if len(s.Check) > 0 {
+		c.suggest("aetherrf_read_library", object{"kind_id": s.Check[0].KindID}, "See all that there is to check in this kind.")
+	}
+	return object{"snapshot": raw}, nil
 }
 
 // oneMethod adds to a method what depends on the caller: which steps it may do, and a key for

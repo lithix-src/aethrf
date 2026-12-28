@@ -26,6 +26,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | Z. The scan library | WP5 | all of it; the radio is scripted |
 | AB. A general scan | WP5 | all of it; the radio is scripted |
 | AC. The station from a phone | WP12 | all of it with a browser that behaves like a phone; no real phone, router or Tailscale |
+| AE. A look that comes judged | WP5 | all of it; the spectra are made up, with noise like that of a receiver |
 | Y. Connecting an agent from the page | WP5 | all of it; the agent is scripted |
 | AA. Discussing what was read | WP11 | all of it; the model is scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
@@ -34,7 +35,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | O. An agent over MCP | WP5 | all of it |
 | P. The finder | WP7 | all of it; the radio is scripted |
 | Q. Reading aircraft | WP9 | all of it; the radio is scripted, and the decoder reads published messages from made-up samples |
-| AG. A service asks the local agent | WP5 | all of it; the model, the radio and the service are scripted |
+| [AG. A service asks the local agent](SCENARIOS_MORE.md#ag-a-service-asks-the-local-agent) | WP5 | all of it; the model, the radio and the service are scripted |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online
@@ -364,6 +365,19 @@ station works.
 - every page fits every screen from 360 pixels, and everything that a computer can do can be reached with a finger;
 - the discussion on the first page is a window of one size below the visuals. Whatever is said scrolls inside of it.
 
+## AE. A look that comes judged
+
+**Given** a scan or live look of anything from one band to the whole spectrum, and a small model that has to explain it.
+**When** it reads the snapshot.
+**Then**
+- the station has measured, judged and ranked the signals, and says for each what speaks for it and against it;
+- an empty result names its range, and never becomes “no signals”;
+- lines of the receiver are counted and left out, and false signals are doubted with the reason;
+- a single scan never says that something comes and goes, and earlier scans made alike are counted;
+- a general look leads to at most five places, unnamed signals first, and hides nothing that was found;
+- each kind of signal has what to check first, what it is confused with, and which limits are only our judgement;
+- it is short enough for a small model, and reading it never uses the receiver.
+
 ## AA. Discussing what was read
 
 **Given** a person with a question about a record, a highlight or a frequency, and a model of their own.
@@ -380,13 +394,3 @@ station works.
 - each answer says how many tokens it took and how full the model's context was, if the server counts them;
 - without a model nothing looks broken, and the first page says how to add one;
 - nobody else sees the discussion but the owner.
-
-## AG. A service asks the local agent
-
-**Given** a service such as Mycelis with a login of its own, and a model that the owner connected.
-**When** it asks, waits, loses a reply and asks again, or lets the model scan.
-**Then**
-- it gets all that a person gets on the page, and waiting for an answer takes few requests;
-- the same request with the same key asks once and scans once, also after a restart;
-- each refusal says whether trying again helps;
-- it never gets more than its login allows, whether it runs agents or not, and no scan starts that it did not allow.

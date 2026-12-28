@@ -209,8 +209,8 @@ tool aetherrf_read_jobs "{\"job_id\":\"$JOB\",\"wait_seconds\":20}"
 If it still waits, call again. If it is `expired`, the receiver was busy for too long and no
 scan happened.
 
-**Read the highlights** of a record first. They say what stands out, how it is known and what does not follow
-from it. [How to pass them on](../HIGHLIGHTS.md#as-an-agent).
+**Read the highlights** of a record first: what stands out, how it is known and what does not follow
+([passing them on](../HIGHLIGHTS.md#as-an-agent)). What is strongest and where to look closer: `aetherrf_read_snapshot` ([how](../SNAPSHOT.md)).
 
 <!-- sample, prints "cannot_tell" -->
 ```sh
