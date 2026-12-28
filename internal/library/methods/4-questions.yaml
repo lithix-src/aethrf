@@ -226,3 +226,33 @@
   cannot_tell: How long others will keep the receiver.
   tried: { with_radio: "no", detail: Tested with simulated and scripted receivers. }
   see_also: [answer-about-the-past]
+
+- id: why-something-failed
+  title: Find out why something failed
+  use_when: A scan failed, records are missing, an agent cannot connect, the model gives no answer, or someone asks what went wrong.
+  words: why fail failed failure error errors problem problems wrong broken broke crash crashed log logs logging debug diagnose trouble missing stopped restart
+  needs: Nothing. It works without a radio.
+  time: Two or three calls. The log goes back days to weeks.
+  steps:
+    - do: See how the station is now. A problem in the log may be long over.
+      tool: aetherrf_get_status
+    - do: Read each problem of the last day once, with what it means and what to do.
+      tool: aetherrf_read_logs
+    - do: "If the question is about one scan, call the same tool with its job_id. For the network, the journal or the model, call it with part."
+    - do: If time is missing in the records, see when the station was not watching.
+      tool: aetherrf_read_coverage
+      fill_in: { from: "Start of the time in question, such as 2026-12-28T00:00:00Z", to: Its end }
+  complete_when: You can name the entry that fits the time and the thing that failed, or say that the log has none.
+  results:
+    - see: An entry with the same time and job or part
+      means: That is what the station noticed. The first entry of a series is mostly the cause, and later ones follow from it.
+      then: Tell what it means and its advice. If you may not do it, name who can.
+    - see: over_at in a problem
+      means: It was over at that time.
+      then: Say so, and do not ask anyone to repair it.
+    - see: No entry that fits
+      means: The station noticed nothing, or limited is true and you may not see it, or it was before kept_since.
+      then: Say which of the three it is. Do not guess a cause.
+  cannot_tell: What went wrong outside of the station, such as in Docker, on the computer, or in the program that called it.
+  tried: { with_radio: "no", detail: Tested with scripted faults. }
+  see_also: [check-reception, explain-a-drop]

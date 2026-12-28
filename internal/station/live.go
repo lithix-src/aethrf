@@ -9,6 +9,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/live"
+	"github.com/lithix-src/aetherrf/internal/logs"
 )
 
 // openSession lets others watch f. A scheduled or commissioned scan of a band is over
@@ -46,7 +47,7 @@ func (s *Station) closeSession(ctx context.Context, f *flight) {
 	}
 	end := live.End{State: "failed", Reason: "journal_write_failed"}
 	if j, err := s.journal.Reader().Job(ctx, f.jobID); err != nil {
-		s.log.Error("could not read how a live job ended", "job", f.jobID, "err", err)
+		s.log.Write(logs.JournalReadFailed, logs.Fields{Doing: "read how a live job ended", JobID: f.jobID, Err: err})
 	} else if j.EndedAt != nil {
 		end = live.End{State: j.State, Reason: j.Reason, ObservationID: j.ObservationID}
 	}

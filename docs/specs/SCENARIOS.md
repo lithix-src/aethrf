@@ -27,6 +27,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [AE. A look that comes judged](SCENARIOS_MORE.md#ae-a-look-that-comes-judged) | WP5 | all of it; the spectra are made up, with noise like that of a receiver |
 | Y. Connecting an agent from the page | WP5 | all of it; the agent is scripted |
 | AA. Discussing what was read | WP11 | all of it; the model is scripted |
+| [AD. Reading the log](SCENARIOS_MORE.md#ad-reading-the-log) | WP5 | all of it; the radio and the model are scripted |
 | [AF. Installing with one script](../plans/INSTALL.md#af-installing-with-one-script) | [Install](../plans/INSTALL.md) | all of it, in `tests/install`; Docker, WSL and usbipd are scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records, and N. Explained changes | WP6 | all of it |

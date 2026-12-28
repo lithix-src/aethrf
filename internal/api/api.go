@@ -7,7 +7,6 @@ package api
 
 import (
 	"encoding/json"
-	"log/slog"
 	"net/http"
 	"strings"
 
@@ -18,6 +17,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/library"
 	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/live"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/radios"
@@ -72,14 +72,14 @@ type Server struct {
 	version string
 	journal *journal.Reader
 	source  Source
-	log     *slog.Logger
+	log     *logs.Log
 	library library.Library
 	routes  map[string]map[string]route
 	used    lastUse
 }
 
 // New returns a server for the whole contract.
-func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl Control, log *slog.Logger) *Server {
+func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl Control, log *logs.Log) *Server {
 	s := &Server{cfg: cfg, version: version, journal: r, source: src, log: log, library: library.With(cfg.Library)}
 	o := operations{s, ctl}
 	s.routes = map[string]map[string]route{
@@ -120,7 +120,9 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/kinds":                                          {"GET": {authority.Read, anyone(s.kinds)}},
 		"/v1/kinds/{kind_id}":                                {"GET": {authority.Read, anyone(s.kind)}},
 		"/v1/observations/{observation_id}/snapshot":         {"GET": {authority.Read, anyone(s.snapshot)}},
-		"/v1/highlights":                                     {"GET": {authority.Read, anyone(s.toReview)}},
+		"/v1/logs":          {"GET": {authority.Read, s.logEntries}},
+		"/v1/logs/problems": {"GET": {authority.Read, s.logProblems}},
+		"/v1/highlights":    {"GET": {authority.Read, anyone(s.toReview)}},
 		"/v1/admin/observations/{observation_id}/highlights/{highlight_id}/review": {"PUT": {authority.ManageStation, o.putReview}, "DELETE": {authority.ManageStation, o.deleteReview}},
 		"/v1/admin/devices":                                {"GET": {authority.Administer, anyone(s.devices)}, "POST": {authority.Administer, o.registerDevice}},
 		"/v1/admin/devices/discovery":                      {"GET": {authority.Administer, o.discovery}, "POST": {authority.Administer, o.startDiscovery}, "DELETE": {authority.Administer, o.stopDiscovery}},
@@ -286,13 +288,13 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, status int, conten
 	}
 	body, err := json.Marshal(v)
 	if err != nil {
-		s.log.Error("encode response", "path", r.URL.Path, "err", err)
+		s.log.Write(logs.RequestFailed, logs.Fields{Path: r.Pattern, Err: err})
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", contentType)
 	w.WriteHeader(status)
 	if _, err := w.Write(body); err != nil {
-		s.log.Debug("client went away", "path", r.URL.Path, "err", err)
+		s.log.Write(logs.ClientGone, logs.Fields{Path: r.Pattern, Err: err})
 	}
 }

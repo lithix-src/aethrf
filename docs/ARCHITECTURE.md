@@ -40,6 +40,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/visual` | Which [visual](VISUALS.md) fits which kind of signal, and how to read it; pure | Draw, or know what was recorded |
 | `internal/outputs` | Every [form in which results come](OUTPUTS.md), where its data is, how to show it, and the history of the list; pure | Know what was recorded, or what the radio can do |
 | `internal/library` | [Methods](LIBRARY.md) for tasks, built in and from the configuration, checked against the tools and recipes that exist; pure | Copy settings of a recipe, or allow anything |
+| `internal/logs` | [The log](LOGS.md): every kind of entry with its meaning, what is taken out, the files, and reading them. The only package that logs | Hold evidence, or stop anything because it cannot write |
 | `internal/library/kinds` | What to check in each [kind of signal](KINDS.md), with sources; pure | State a limit without its source, unless it is marked as judgement |
 | `internal/snapshot` | Measures, judges and ranks the signals in one or more spectra: [the snapshot](SNAPSHOT.md); pure | Do I/O, or say who transmits |
 | `internal/live` | Hands live data to whoever watches, and keeps recordings until a session ends | Wait for a watcher |
@@ -231,8 +232,12 @@ rejects simulated rows in a live journal and any edit to evidence, through trigg
 ```
 <data_dir>/station.lock             one station per data directory
 <data_dir>/live/journal.db          real observations
+<data_dir>/live/log.jsonl           the log of that station, and log.1.jsonl before it
 <data_dir>/simulation/journal.db    simulated ones
 ```
+
+The log is apart from it, in files that are not flushed for each line. So it still works when the database does not, and may
+miss the last moment before a power cut. [What it holds](LOGS.md).
 
 ## Changing the schema
 

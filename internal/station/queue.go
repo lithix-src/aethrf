@@ -11,6 +11,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/limits"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 )
@@ -59,14 +60,14 @@ func (s *Station) reload(ctx context.Context) {
 	s.stale = true
 	queue, err := s.journal.Reader().Queue(ctx)
 	if err != nil {
-		s.log.Error("could not read the queue", "err", err)
+		s.log.Write(logs.JournalReadFailed, logs.Fields{Doing: "read the queue", Err: err})
 		return
 	}
 	s.queue = queue
 	s.stale = false
 	for _, f := range s.flights() {
 		if err := s.recheck(ctx, f); err != nil {
-			s.log.Error("could not read what a running job may still do", "job", f.jobID, "err", err)
+			s.log.Write(logs.JournalReadFailed, logs.Fields{Doing: "read what a running job may still do", JobID: f.jobID, Err: err})
 			s.stale = true
 		}
 	}
@@ -125,10 +126,11 @@ func (s *Station) expire(ctx context.Context) {
 			end = s.journal.Withdraw
 		}
 		if err := end(ctx, now, q.ID, why); err != nil {
-			s.log.Error("could not expire a job, will retry", "job", q.ID, "err", err)
+			s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "end a job that waited too long", JobID: q.ID, Err: err})
 			s.retryAt = time.Now().Add(writeRetry)
 			break
 		}
+		s.log.Write(logs.JobExpired, logs.Fields{JobID: q.ID, ProfileID: q.ProfileID, Reason: why})
 		changed = true
 	}
 	if changed {

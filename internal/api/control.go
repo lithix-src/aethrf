@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -12,6 +13,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/limits"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -103,12 +105,16 @@ type GrantRequest struct {
 func (s *Server) bearer(r *http.Request) (authority.Principal, error) {
 	scheme, secret, _ := strings.Cut(r.Header.Get("Authorization"), " ")
 	if !strings.EqualFold(scheme, "Bearer") || secret == "" {
+		s.log.Write(logs.LoginRefused, logs.Fields{Path: r.Pattern, Reason: "no_login"})
 		return authority.Principal{}, journal.ErrUnauthenticated
 	}
 	now := s.source.Live().NowMS
 	p, err := s.journal.Authenticate(r.Context(), authority.Hash(secret), now)
 	if err == nil && p.Kind != authority.Agent {
 		s.used.note(p.ClientID, now)
+	}
+	if errors.Is(err, journal.ErrUnauthenticated) {
+		s.log.Write(logs.LoginRefused, logs.Fields{Path: r.Pattern, Reason: "not_valid"})
 	}
 	return p, err
 }

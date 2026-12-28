@@ -89,6 +89,9 @@ func (c *call) afterJob(j job) {
 		c.suggest("aetherrf_read_observations", object{"observation_id": j.ObservationID}, "Read what it measured.")
 		c.suggest("aetherrf_read_changes", object{"observation_id": j.ObservationID}, "Compare it with what is usual.")
 	default:
+		if j.State == "failed" || j.State == "expired" {
+			c.suggest("aetherrf_read_logs", object{"job_id": j.ID}, "See why it "+j.State+".")
+		}
 		c.suggest("aetherrf_get_status", nil, "It ended without an observation. See whether the receiver works and is free.")
 	}
 }

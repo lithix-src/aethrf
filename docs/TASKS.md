@@ -113,6 +113,7 @@ image:rx         (builds only the test of aetherrf-rx)
 | `task access:enroll -- --name x --kind standalone --level read` | Create a [login](CLIENTS.md) |
 | `task access:list`, `task access:revoke -- cli_…` | See the logins, and end one |
 | `task station:backup` | [Copy the journal](DEPLOYMENT.md#data) to `backups/` |
+| `task station:problems` | What [went wrong](LOGS.md) in the last 24 hours, and what to do |
 | `task station:logs` | Follow the station's log |
 | `task station:hold`, `task station:release` | Emergency stop, and its end |
 

@@ -11,6 +11,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/limits"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -91,7 +92,7 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 		}
 		if garbled(err) && !w.repeated {
 			w.repeated = true
-			w.log.Warn("the server could not read what the model wrote, and is asked again", "model", w.one.model.Model)
+			w.log.Write(logs.ModelAskedAgain, logs.Fields{Connection: w.one.model.Name, Reason: "not_readable"})
 			continue
 		}
 		if err != nil {

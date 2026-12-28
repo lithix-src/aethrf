@@ -3,6 +3,9 @@ package mcp
 import (
 	"errors"
 	"fmt"
+
+	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/logs"
 )
 
 // refusal is why a call did not do what was asked. Its first fields are those of the API's
@@ -29,6 +32,17 @@ func asRefusal(err error) *refusal {
 		return r
 	}
 	return &refusal{Code: "internal"}
+}
+
+// note logs that a tool did not do what was asked. What was asked is not logged.
+func (s *server) note(who authority.Principal, t *tool, r *refusal, err error) {
+	f := logs.Fields{Tool: t.def.Name, ClientID: who.ClientID, Reason: r.Code}
+	if r.Code != "internal" {
+		s.log.Write(logs.ToolRefused, f)
+		return
+	}
+	f.Err = err
+	s.log.Write(logs.ToolFailed, f)
 }
 
 // What to do after a refusal.
@@ -87,6 +101,8 @@ func (r *refusal) next(c *call) []action {
 		c.suggest("aetherrf_get_status", nil, "See who holds the receiver and what is waiting.")
 	case "budget_exhausted":
 		c.suggest("aetherrf_read_observations", nil, "Recorded observations may already answer the question.")
+	case "internal":
+		c.suggest("aetherrf_read_logs", nil, "See what the station noticed when it failed.")
 	}
 	return c.next
 }

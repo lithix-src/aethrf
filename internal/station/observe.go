@@ -10,6 +10,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/live"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/radios"
 )
@@ -56,7 +57,7 @@ func (s *Station) land(ctx context.Context, r result) {
 	s.update(func(l *liveState) { delete(l.sessions, f.jobID) })
 	if f.abandoned {
 		f.radio.settledAt = time.Now().Add(receiverSettle)
-		s.log.Warn("receiver returned long after its deadline, result ignored", "receiver", f.radio.id, "job", f.jobID)
+		s.log.Write(logs.ReceiverLate, logs.Fields{ReceiverID: f.radio.id, JobID: f.jobID, ProfileID: f.profile.ID})
 		return
 	}
 	if f.stopping != "" {
@@ -81,7 +82,7 @@ func (s *Station) land(ctx context.Context, r result) {
 		r.evidence.Pictures = f.session.Pictures()
 	}
 	if err := s.checkEvidence(f, r.evidence, now); err != nil {
-		s.log.Error("evidence rejected", "job", f.jobID, "err", err)
+		s.log.Write(logs.EvidenceRejected, logs.Fields{ReceiverID: f.radio.id, JobID: f.jobID, ProfileID: f.profile.ID, Detail: err.Error()})
 		if err := s.journal.Reject(ctx, now, f.jobID, err.Error()); err != nil {
 			s.evidenceWritten(fmt.Errorf("record rejected evidence: %w", err))
 		}
@@ -99,6 +100,9 @@ func (s *Station) land(ctx context.Context, r result) {
 	s.expectFirst(ctx, now, f.radio, serial)
 	s.show(f.radio.id, func(l *api.Receiver) {
 		if l.State != "ok" {
+			if l.State != "unknown" {
+				s.log.Write(logs.ReceiverRecovered, logs.Fields{ReceiverID: f.radio.id, ProfileID: f.profile.ID, DutyID: f.dutyID})
+			}
 			l.SinceMS = r.evidence.StartedAt.UnixMilli()
 		}
 		*l = api.Receiver{State: "ok", SinceMS: l.SinceMS, Serial: serial, Expected: f.radio.serial}
@@ -107,12 +111,12 @@ func (s *Station) land(ctx context.Context, r result) {
 	s.evidenceWritten(err)
 	if err != nil {
 		if err := s.journal.Abandon(ctx, now, f.jobID, err.Error()); err != nil {
-			s.log.Error("could not close the job either; the next one will", "job", f.jobID, "err", err)
+			s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "end the job. The next one does it", JobID: f.jobID, Err: err})
 		}
 	} else if len(r.evidence.Recordings)+len(r.evidence.Videos) > 0 {
 		// Sound and video are large, so their limits cannot wait for the next cleanup.
 		if err := s.journal.PruneMedia(ctx, now, s.keep); err != nil {
-			s.log.Error("could not keep recorded sound and video within their limits, will retry", "err", err)
+			s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "keep recorded sound and video within their limits", Err: err})
 		}
 	}
 }
@@ -124,7 +128,7 @@ func (s *Station) expectFirst(ctx context.Context, now time.Time, r *radio, seri
 		return
 	}
 	if err := s.journal.ExpectSerial(ctx, now, authority.Attribution{}, serial); err != nil {
-		s.log.Error("could not remember the receiver, will try again next time", "err", err)
+		s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "remember the receiver", Err: err})
 		return
 	}
 	s.knowMain(serial)
@@ -158,13 +162,19 @@ func (s *Station) fault(ctx context.Context, f *flight, fault *evidence.Fault) {
 	if fault.Kind == evidence.ReceiverUnavailable {
 		state = "unavailable"
 	}
+	serials := []string{f.radio.serial, fault.Found}
 	s.show(f.radio.id, func(r *api.Receiver) {
 		if r.State != state || r.Reason != fault.Reason {
-			s.log.Warn("receiver fault", "receiver", f.radio.id, "state", state, "reason", fault.Reason, "detail", fault.Detail)
+			s.log.Write(logs.ReceiverFault, logs.Fields{
+				ReceiverID: f.radio.id, State: state, Reason: fault.Reason, Detail: fault.Detail, ProfileID: f.profile.ID, DutyID: f.dutyID, Serials: serials,
+			})
 			r.SinceMS = f.started.UnixMilli()
 		}
 		r.State, r.Reason, r.Detail, r.Found = state, fault.Reason, fault.Detail, fault.Found
 	})
+	if f.dutyID == "" && f.stopping == "" {
+		s.log.Write(logs.JobFailed, logs.Fields{ReceiverID: f.radio.id, JobID: f.jobID, ProfileID: f.profile.ID, Reason: fault.Reason, Detail: fault.Detail, Serials: serials})
+	}
 	if err := s.journal.Fail(ctx, s.wall(), f.started, f.jobID, f.stopping != "", fault); err != nil {
 		s.evidenceWritten(fmt.Errorf("record fault: %w", err))
 	}

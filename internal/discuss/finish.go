@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/lithix-src/aetherrf/internal/limits"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
 )
 
@@ -13,7 +14,10 @@ import (
 // and, where that can be asked for, without thinking. The reason is mostly in what it thought.
 func (w *writer) insist(got models.Reply) {
 	w.again++
-	w.log.Warn("the model wrote no answer, and is asked again", "model", w.one.model.Model, "time", w.again, "at_limit", got.Cut, "thought_characters", len(got.Thought))
+	w.log.Write(logs.ModelAskedAgain, logs.Fields{
+		Connection: w.one.model.Name, Reason: "no_text", Count: w.again,
+		Detail: fmt.Sprintf("It thought %d characters. Cut off at its limit: %t.", len(got.Thought), got.Cut),
+	})
 	more := " If a source is still missing, use a tool."
 	if w.again == mostAgain || got.Cut {
 		w.again, w.tools, w.direct, more = mostAgain, nil, got.Thought != "", ""

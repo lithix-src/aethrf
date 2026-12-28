@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -16,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/mcp"
 	"github.com/lithix-src/aetherrf/internal/station"
 	"github.com/lithix-src/aetherrf/internal/ui"
@@ -30,17 +30,19 @@ func Run(ctx context.Context, opts station.Options) (err error) {
 	if err != nil {
 		return err
 	}
-	defer func() { err = errors.Join(err, st.Close()) }()
+	defer func() {
+		if err != nil {
+			st.Log().Keep(logs.StationFailed, logs.Fields{Err: err})
+		}
+		err = errors.Join(err, st.Close())
+	}()
 
 	// Opened after the station: only the owner of the data lock may replace the socket.
 	ln, err := listen(ctx, opts.Config.Socket)
 	if err != nil {
 		return fmt.Errorf("owner socket: %w", err)
 	}
-	log := opts.Logger
-	if log == nil {
-		log = slog.Default()
-	}
+	log := st.Log()
 	// The servers outlive the station by a moment, so that it can answer until it stops.
 	serving, stopServing := context.WithCancel(context.WithoutCancel(ctx))
 	defer stopServing()
@@ -55,17 +57,18 @@ func Run(ctx context.Context, opts station.Options) (err error) {
 	n := opts.Config.Network
 	if n.Listen != "" || n.DirectListen != "" {
 		h := agentsIfAllowed(st, ui.Handler(st.NetworkHandler()), opts.Version, log)
-		log.Info("agent access through MCP", "on", st.Live().AgentAccess, "path", mcp.Path)
+		on := st.Live().AgentAccess
+		log.Write(logs.AgentAccess, logs.Fields{Enabled: &on})
 		if n.Listen != "" {
-			servers.Go(func() { serveNetwork(serving, "network API", ordinary(n), h, log) })
+			servers.Go(func() { serveNetwork(serving, "network", ordinary(n), h, log) })
 		}
 		if n.DirectListen != "" {
 			servers.Go(func() {
-				serveNetwork(serving, "direct port", direct(n, opts.Config.DataDir), privateOnly(h), log)
+				serveNetwork(serving, "direct", direct(n, opts.Config.DataDir), privateOnly(h), log)
 			})
 		}
 	} else if st.Live().AgentAccess {
-		log.Warn("MCP is turned on, but agents cannot reach it: no network port is open")
+		log.Write(logs.AgentsCutOff, logs.Fields{})
 	}
 
 	runErr := st.Run(running)
@@ -79,7 +82,7 @@ func Run(ctx context.Context, opts station.Options) (err error) {
 
 // agentsIfAllowed adds the MCP endpoint while the owner allows it. Otherwise its path is as
 // unknown as any other.
-func agentsIfAllowed(st *station.Station, page http.Handler, version string, log *slog.Logger) http.Handler {
+func agentsIfAllowed(st *station.Station, page http.Handler, version string, log *logs.Log) http.Handler {
 	agents := mcp.Handler(page, st, version, log)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if st.Live().AgentAccess {

@@ -11,6 +11,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -29,11 +30,11 @@ func (s *Station) loadProfiles(ctx context.Context) error {
 	}
 	for _, p := range custom {
 		if finder.Reserved(p.ID) {
-			s.log.Warn("a custom recipe has a name that the finder needs now, and is left out", "profile", p.ID)
+			s.log.Write(logs.RecipeLeftOut, logs.Fields{ProfileID: p.ID, Detail: "The finder needs its name now."})
 			continue
 		}
 		if s.configured(p.ID) {
-			s.log.Warn("the config replaces a custom recipe with the same ID", "profile", p.ID)
+			s.log.Write(logs.RecipeLeftOut, logs.Fields{ProfileID: p.ID, Detail: "The configuration has one with the same ID."})
 			continue
 		}
 		s.recipes = append(s.recipes, p)
@@ -147,6 +148,7 @@ func (s *Station) SetAgentAccess(ctx context.Context, p authority.Principal, on 
 			return err
 		}
 		s.update(func(l *liveState) { l.agentAccess = on })
+		s.log.Write(logs.AgentAccess, logs.Fields{Enabled: &on, ClientID: p.ClientID})
 		return nil
 	})
 }

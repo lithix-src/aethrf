@@ -25,6 +25,7 @@ type request struct {
 // flags, and then turns the remaining arguments into a request.
 var ownerCalls = map[string]func(*flag.FlagSet) func(args []string) (request, error){
 	"status":        plain(http.MethodGet, "/v1/station"),
+	"problems":      plain(http.MethodGet, "/v1/logs/problems"),
 	"health":        plain(http.MethodGet, "/v1/health"),
 	"clients":       plain(http.MethodGet, "/v1/admin/clients"),
 	"hold":          plain(http.MethodPost, "/v1/admin/emergency-stop"),

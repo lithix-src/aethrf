@@ -6,6 +6,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/limits"
+	"github.com/lithix-src/aetherrf/internal/logs"
 )
 
 // Limits are those in force. Whatever has begun keeps the ones it began with.
@@ -22,7 +23,7 @@ func (s *Station) loadLimits(ctx context.Context) error {
 	}
 	if wrong := in.Check(); wrong != nil {
 		// Another version of the station may allow less than the one that stored them.
-		s.log.Warn("the limits that an owner chose are not allowed any more, so those of the configuration hold", "err", wrong)
+		s.log.Write(logs.LimitsNotUsed, logs.Fields{Detail: wrong.Error()})
 		in = s.opts.Config.LimitSettings()
 	}
 	s.applyLimits(in)

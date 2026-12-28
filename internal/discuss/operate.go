@@ -11,6 +11,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/limits"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/mcp"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
@@ -205,6 +206,6 @@ func (e *Engine) leave(agent authority.Principal) {
 		return
 	}
 	if err := e.station.Withdraw(context.WithoutCancel(e.ctx), agent); err != nil && e.ctx.Err() == nil {
-		e.log.Error("could not end the scans of an answer", "err", err)
+		e.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "end the scans of an answer", Err: err})
 	}
 }

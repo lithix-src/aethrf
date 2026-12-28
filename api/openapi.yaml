@@ -23,6 +23,7 @@ tags:
   - name: live
   - name: finder
   - name: library
+  - name: logs
   - name: discussions
   - name: grants
   - name: admin
@@ -65,6 +66,8 @@ paths:
   /v1/finder: { $ref: "./paths/finder.yaml#/finder" }
   /v1/library: { $ref: "./paths/library.yaml#/library" }
   /v1/library/{method_id}: { $ref: "./paths/library.yaml#/library_method_id" }
+  /v1/logs: { $ref: "./paths/logs.yaml#/logs" }
+  /v1/logs/problems: { $ref: "./paths/logs.yaml#/logs_problems" }
   /v1/kinds: { $ref: "./paths/kinds.yaml#/kinds" }
   /v1/kinds/{kind_id}: { $ref: "./paths/kinds.yaml#/kinds_kind_id" }
   /v1/observations/{observation_id}/snapshot: { $ref: "./paths/kinds.yaml#/observations_observation_id_snapshot" }

@@ -22,6 +22,8 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
 - **RF amp and bias-tee default OFF.**
 - **Contract first:** tests and `api/openapi.yaml` are committed before the code.
   Never weaken, skip or edit an existing contract or scenario test to make code pass.
+- **One log:** only `internal/logs` writes it, as a kind of its list with its fields. No secret, code, serial number or place
+  goes in ([docs](docs/LOGS.md)).
 - No hardware claim without a HackRF attached to the machine that ran the check.
 
 ## Specs (source of truth, in this order when they disagree)

@@ -3,6 +3,19 @@
 The second part of the [scenarios](SCENARIOS.md), with the same rules. The table there says what is proven. Back to the
 [README](../../README.md).
 
+## AD. Reading the log
+
+**Given** a person, an agent or the owner's model that wants to know why something failed.
+**When** the receiver, a scan, a login, the journal, the model or the station itself fails, and they read the log.
+**Then**
+- every entry has the same form and a code with its meaning, and each kind of problem is there once, with what to do;
+- it says when a problem was over, for each radio by itself, and what the log cannot know: the time before it, and what the caller may not see;
+- no secret, code, serial number or place is in it, in no answer, on no disk and on no screen;
+- without `audit` nobody learns of the logins and jobs of others from it;
+- it survives restarts, power cuts and crashes, and a crash is named at the next start;
+- a log that cannot be written stops nothing, and a flood of one entry pushes out no other;
+- reading it never uses the receiver and never writes to the journal, and an answer is short enough for a small model.
+
 ## AE. A look that comes judged
 
 **Given** a scan or live look of anything from one band to the whole spectrum, and a small model that has to explain it.
