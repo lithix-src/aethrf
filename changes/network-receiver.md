@@ -15,7 +15,9 @@
 
 ## Handoff
 
-NUMBERS
+Lint, `go vet`, all Go tests and 362 scenarios with the race detector, and the page tests (147 passed) passed on Linux x86-64, 2026-12-28. One
+document sample in `docs/OUTPUTS.md` failed once, because `head` closed the pipe before `grep` had finished. It now uses `grep -m 1`, and passed. The
+container image was built, and the program's own tests passed in it. No radio was connected. No earlier contract or scenario test changed.
 
 One check changed: `tests/arch` lets only `internal/models` connect to the outside. `internal/receiver/hackrf/remote.go` may now look up the name that
 the owner gave, and still connects nowhere itself.
