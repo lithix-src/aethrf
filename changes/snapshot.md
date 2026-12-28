@@ -20,7 +20,7 @@
 [Plan](../docs/plans/WP5-SNAPSHOT.md), and [scenario AE](../docs/specs/SCENARIOS.md#ae-a-look-that-comes-judged).
 
 On Linux x86-64, 2026-12-28, with no radio connected: lint has no findings, all Go tests pass with the race detector, all
-samples in the documents work, the example configuration is valid, and all 86 browser tests pass.
+samples in the documents work, the example configuration is valid, and all 103 browser tests pass.
 
 ### Changes to tests
 
