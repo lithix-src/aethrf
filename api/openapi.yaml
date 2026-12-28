@@ -7,8 +7,8 @@ info:
     Semantics are in docs/specs/CONTRACT.md. Read operations never cause a hardware
     action. Operations owned by a later work package answer 501.
   license:
-    name: Proprietary
-    identifier: LicenseRef-Proprietary
+    name: Apache 2.0
+    identifier: Apache-2.0
 servers:
   - url: http://localhost
     description: Owner Unix socket (WP1), authenticated TCP (WP2)

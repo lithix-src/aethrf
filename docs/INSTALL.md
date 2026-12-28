@@ -9,13 +9,16 @@ It asks before it changes anything, and you can run it again at any time.
   [Linux](DEPLOYMENT.md#where-it-runs). It has to be 64-bit.
 - A HackRF One and an antenna. The station also starts without them, and says that they are missing.
 - Internet during the installation and for updates.
-- The files of AetherRF. The repository is private for now, so its owner either gives you access to it, or sends you a ZIP
-  of a version. There is no ready image and no address for everyone yet.
+- The files of AetherRF, in a folder that stays. There is no ready image: your computer builds it.
 
-  | You have | Do |
-  | --- | --- |
-  | Access | `git clone https://github.com/lithix-src/aethrf`. The script can then fetch newer versions |
-  | A ZIP | Unpack all of it into a folder that stays. Its version is shown as `dev` |
+## Get the files
+
+| You have | Do |
+| --- | --- |
+| Git | `git clone https://github.com/lithix-src/aethrf`. The script can then fetch newer versions by itself |
+| No Git | Download [the newest ZIP](https://github.com/lithix-src/aethrf/archive/refs/heads/main.zip) and unpack all of it. Its version is shown as `dev`, and you update with a new ZIP |
+
+Both have the newest state of `main`. [Releases](RELEASES.md#run-a-certain-version) says how to run a certain version.
 
 ## Linux
 
