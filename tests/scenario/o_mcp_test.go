@@ -160,6 +160,7 @@ func TestO_ReadingNeverUsesTheReceiver(t *testing.T) {
 			"aetherrf_estimate_scan":     {{"profile_id": "fm_baseline"}},
 			"aetherrf_read_changes":      {{"observation_id": id}, {"observation_id": id, "baseline_id": id}},
 			"aetherrf_explain_frequency": {{"frequency_hz": 98_500_000}, {"frequency_hz": 0}},
+			"aetherrf_read_snapshot":     {{"observation_id": id}},
 			"aetherrf_read_spectrum":     {{"observation_id": id}, {"observation_id": id, "points": 3}},
 			"aetherrf_read_history":      {{"frequency_hz": 98_500_000}, {"frequency_hz": 850_000_000}},
 			"aetherrf_read_processing":   {{"id": "spectrum_sweep"}},

@@ -41,14 +41,14 @@ type sent struct {
 }
 
 func thin(hz int64, db, width float64) sent {
-	return sent{hz, func(off float64) float64 { return db - 12*math.Pow(off/(width/2), 2) }}
+	return sent{hz, func(off float64) float64 { return db - 12*(off/(width/2))*(off/(width/2)) }}
 }
 
 // fm falls by 25 dB within 120 kHz, and by 35 dB within 240 kHz.
 func fm(hz int64, db float64) sent {
 	return sent{hz, func(off float64) float64 {
 		if off = math.Abs(off); off <= 120*kHz {
-			return db - 25*math.Pow(off/(120*kHz), 2)
+			return db - 25*(off/(120*kHz))*(off/(120*kHz))
 		}
 		return db - 25 - 10*(off-120*kHz)/(120*kHz) - max(0, off-240*kHz)/(5*kHz)
 	}}
@@ -71,7 +71,9 @@ func (a air) look(at time.Time, all ...sent) Frame {
 		mid := float64(a.from) + (float64(i)+0.5)*a.width
 		power := 1.0
 		for _, s := range all {
-			power += math.Pow(10, s.above(mid-float64(s.hz))/10)
+			// The nearest point of the bin counts, or a line narrower than a bin would be lost.
+			off := math.Abs(mid - float64(s.hz))
+			power += math.Pow(10, s.above(max(0, off-a.width/2))/10)
 		}
 		sum := 0.0
 		for range a.sweeps {
@@ -205,7 +207,7 @@ func TestLinesOfTheReceiverAreOnlyCounted(t *testing.T) {
 // A general look first leads to what nobody has a name for, and never hides the rest.
 func TestAGeneralLookIsRankedAndShort(t *testing.T) {
 	a := over(1*mhz, 6000*mhz, 98_039.2, 20)
-	all := []sent{thin(385*mhz, 18, 30*kHz), thin(1_450*mhz, 25, 30*kHz), thin(1_090*mhz, 14, 900*kHz), thin(433_920*kHz, 15, 50*kHz)}
+	all := []sent{thin(385*mhz, 18, 30*kHz), thin(1_452*mhz, 25, 30*kHz), thin(1_090*mhz, 14, 900*kHz), thin(433_920*kHz, 15, 50*kHz)}
 	for hz := int64(88_100 * kHz); hz < 107*mhz; hz += 1_600 * kHz {
 		all = append(all, fm(hz, 30+float64(hz%7)))
 	}
@@ -223,7 +225,7 @@ func TestAGeneralLookIsRankedAndShort(t *testing.T) {
 	if sum != s.Found {
 		t.Errorf("the kinds count %d of %d", sum, s.Found)
 	}
-	if len(s.Closer) < 4 || s.Closer[0].FrequencyHz/mhz != 1450 && s.Closer[0].FrequencyHz/mhz != 1449 || s.Closer[0].Action != LookCloser || s.Closer[0].Range == nil {
+	if len(s.Closer) < 4 || s.Closer[0].FrequencyHz/mhz != 1452 && s.Closer[0].FrequencyHz/mhz != 1451 || s.Closer[0].Action != LookCloser || s.Closer[0].Range == nil {
 		t.Errorf("look closer %+v", s.Closer)
 	}
 	if !slices.ContainsFunc(s.Closer, func(c Closer) bool { return c.Action == ReadMessages && c.ProfileID == "find-aircraft-messages" }) {

@@ -206,16 +206,16 @@ func (c comparison) tracks() []track {
 	}
 	var out []track
 	for _, f := range hz {
-		t := track{Change: Change{Subject: Signal, Hz: f}, now: c.now.has(f)}
+		t := track{Change: Change{Subject: Signal, Hz: f}, now: c.now.Has(f)}
 		here := 0
 		for _, r := range c.reference {
-			if r.has(f) {
+			if r.Has(f) {
 				here++
 			}
 		}
 		for _, r := range c.history {
-			t.seen = append(t.seen, r.has(f))
-			if r.has(f) {
+			t.seen = append(t.seen, r.Has(f))
+			if r.Has(f) {
 				t.SeenIn++
 			}
 		}

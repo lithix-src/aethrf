@@ -1,0 +1,108 @@
+# What to look for in each kind of signal. The form of an entry is explained in docs/KINDS.md.
+- id: fm-radio
+  title: FM radio station
+  types: [fm_broadcast]
+  signals: [fm-radio]
+  look_for:
+    - A rounded hill 100 to 450 kHz wide, not a thin line.
+    - Its center on an odd tenth of a MHz, such as 94.9.
+    - There in every look. Its height may move by a few dB.
+  expect: { width_hz: [100000, 450000], shapes: [hill], patterns: [steady], step_hz: 200000, offset_hz: 100000 }
+  how: { recipe: find-fm-radio, time: "One scan. All stations are always on the air." }
+  good: 25 dB or more above the noise. It plays clearly.
+  weak: Under 15 dB. Sound has static, and the measured width is too small.
+  false: Off the odd tenths, or beside a station that is much stronger.
+  empty: FM stations are on the air nearly everywhere, so finding none points to the antenna, its cable or the gain first.
+  confused_with:
+    - { what: "The digital sidebands of a strong station", tell: "They are two flat shoulders some 100 to 200 kHz beside its center, equally strong." }
+    - { what: "An overloaded receiver", tell: "Hills between the channels, which vanish when the gain is lowered." }
+  next: Listen to it. The sound settles what it is.
+  needs_processing: The name that a station sends as data (RDS) is not read.
+  limits:
+    - { says: "Beyond 120 kHz from its center an FM station is at least 25 dB weaker, and beyond 240 kHz at least 35 dB", source: "https://www.law.cornell.edu/cfr/text/47/73.317" }
+    - { says: "100 to 450 kHz as measured here, and 25 dB for clear sound" }
+
+- id: weather-radio
+  title: NOAA weather radio
+  types: [weather_radio]
+  signals: [weather-radio]
+  look_for:
+    - A thin line at one of seven frequencies, 162.400 to 162.550 MHz in steps of 25 kHz.
+    - There in every look, day and night.
+  expect: { width_hz: [0, 60000], shapes: [thin, hill], patterns: [steady], at_hz: [162400000, 162425000, 162450000, 162475000, 162500000, 162525000, 162550000] }
+  how: { recipe: find-weather-radio, time: "One scan. It never stops sending." }
+  good: 20 dB or more above the noise.
+  weak: Under 15 dB. Speech is hard to follow.
+  false: A line between the seven frequencies, or one that comes and goes.
+  empty: The transmitters reach about 40 miles, so none may be near. It says nothing about ships beside it at 162 MHz.
+  confused_with:
+    - { what: "Two-way radio next to it", tell: "Calls stop after seconds. Weather radio does not." }
+  next: Listen to it. It names its place.
+  limits:
+    - { says: "Seven frequencies, around the clock, about 40 miles", source: "https://www.weather.gov/dtx/nwr_faq" }
+    - { says: "60 kHz as measured here, and the dB values" }
+
+- id: television
+  title: Television channel
+  types: [tv_broadcast]
+  signals: [television-low, television-vhf, television-uhf]
+  look_for:
+    - A flat block about 6 MHz wide with steep sides.
+    - A thin peak 0.31 MHz above its lower edge, the pilot. It is often all that a weak channel shows.
+    - No change from look to look.
+  expect: { width_hz: [3500000, 8000000], shapes: [block], patterns: [steady] }
+  how: { recipe: find-television-uhf, time: "One scan. Stations are always on the air." }
+  good: The whole block stands out, by 15 dB or more.
+  weak: Only the pilot stands out, as a thin line.
+  false: A block that is much narrower or wider than 6 MHz.
+  empty: No station arrives with this antenna. If most of a range is filled with blocks, the noise is judged too high and blocks can go unseen.
+  confused_with:
+    - { what: "A phone tower", tell: "Phone blocks are 5, 10 or 20 MHz wide, have no pilot, and begin at 617 MHz." }
+    - { what: "A line of the receiver", tell: "The pilot sits 0.31 MHz above a channel edge. Look closer for the block to its right." }
+  next: Look closer at the channel to see the block and the pilot.
+  needs_processing: Which station it is, and its picture, need a television decoder.
+  limits:
+    - { says: "6 MHz channels, with the pilot 309.44 kHz above the lower edge", source: "https://sigidwiki.com/wiki/ATSC_Broadcast" }
+    - { says: "3.5 to 8 MHz as measured here, because noise eats the edges" }
+
+- id: shortwave
+  title: AM or shortwave station
+  types: [shortwave_broadcast]
+  signals: [am-radio, shortwave, shortwave-49m, shortwave-31m, shortwave-19m]
+  look_for:
+    - A thin line, with a smear of about 5 kHz on both sides that the bins hardly show.
+    - Several in a row, spaced 5 or 10 kHz.
+    - Slow fading over seconds to minutes.
+  expect: { width_hz: [0, 40000], shapes: [thin, hill] }
+  how: { recipe: find-shortwave, time: "One scan by day and one at night. They differ." }
+  good: 20 dB or more above the noise, at both looks a few minutes apart.
+  weak: It fades in and out of the noise.
+  false: A line that is equally strong day and night. That is often electronics nearby.
+  empty: Normal with a short antenna. It needs a long wire, and the right time of day.
+  confused_with:
+    - { what: "Noise of power supplies and screens", tell: "Many lines at equal distances, or a broad hump, that ends when a device is switched off." }
+  next: Look again at another time of day.
+  needs_processing: The station has no AM decoder, so it cannot play them.
+  limits:
+    - { says: "All values" }
+
+- id: time-signal
+  title: Time signal (WWV)
+  types: [time_signal]
+  signals: [time-signals]
+  look_for:
+    - One thin line at exactly 2.5, 5, 10, 15, 20 or 25 MHz.
+    - The same line at another of these frequencies. Two together make it far more likely.
+  expect: { width_hz: [0, 40000], shapes: [thin], patterns: [steady], at_hz: [2500000, 5000000, 10000000, 15000000, 20000000, 25000000] }
+  how: { recipe: find-time-signals, time: "One scan by day and one at night." }
+  good: It fades slowly, and is stronger at some hours than at others.
+  weak: Under 15 dB with a short antenna. Do not call it received.
+  false: A line that never changes by a dB. Receivers make lines of their own at round frequencies.
+  empty: Normal with a short antenna.
+  confused_with:
+    - { what: "A line of the receiver", tell: "Unscrew the antenna and scan again. A line that stays was never on the air." }
+  next: Compare its level by day and by night in the history.
+  needs_processing: The ticks and the voice need an AM decoder.
+  limits:
+    - { says: "2.5, 5, 10, 15, 20 and 25 MHz", source: "https://nist.gov/pml/time-and-frequency-division/time-distribution/radio-station-wwv" }
+    - { says: "The dB values" }

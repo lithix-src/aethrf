@@ -167,7 +167,7 @@ func TestAE_AKindSaysWhatToLookFor(t *testing.T) {
 				KindID string `json:"kind_id"`
 			}
 		}](agent, "aetherrf_read_library", args{"query": "ships"})
-		if len(found.Kinds) != 1 || found.Kinds[0].KindID != "ship-messages" {
+		if len(found.Kinds) == 0 || found.Kinds[0].KindID != "ship-messages" {
 			t.Errorf("%+v", found)
 		}
 		if len(w.Rx.Calls()) != 0 {

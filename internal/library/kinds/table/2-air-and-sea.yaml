@@ -1,0 +1,144 @@
+# Aircraft and ships. The form of an entry is explained in docs/KINDS.md.
+- id: aircraft-voice
+  title: Aircraft voice
+  types: [aircraft_voice]
+  signals: [aircraft-voice, aircraft-data]
+  look_for:
+    - A thin line that comes and goes within seconds.
+    - The same few frequencies again and again.
+    - One that never stops, which is a recorded airport report and a good test.
+  expect: { width_hz: [0, 60000], shapes: [thin, hill], patterns: [on_and_off, once] }
+  how: { recipe: find-aircraft-voice, time: "Watch live for 5 minutes. One scan catches only who speaks at that moment.", live: true }
+  good: 15 dB or more above the noise while someone speaks.
+  weak: Seen in one look only.
+  false: On a frequency that never pauses and lies on a round multiple of 10 MHz.
+  empty: Normal for a single scan. Calls last seconds, with long pauses.
+  confused_with:
+    - { what: "FM stations just below 108 MHz", tell: "In an overloaded receiver they show up here as wide hills, not as thin lines." }
+    - { what: "Aircraft data at 136.975 MHz", tell: "Dashes far shorter than a second." }
+  next: See how often each frequency was used. The station never plays calls.
+  limits:
+    - { says: "All values" }
+
+- id: navigation-beacon
+  title: Navigation beacon
+  types: [aircraft_navigation]
+  to_hz: 118000000
+  signals: [aircraft-navigation]
+  look_for:
+    - A thin line between 108 and 118 MHz that never moves and never pauses.
+    - The same level at every look, because the beacon stands still.
+  expect: { width_hz: [0, 80000], shapes: [thin, hill], patterns: [steady] }
+  how: { recipe: find-aircraft-navigation, time: One scan. }
+  good: 15 dB or more above the noise, in every look.
+  weak: There in some scans only.
+  false: A hill 100 kHz wide or more, which is FM radio in the wrong place.
+  empty: No beacon is within reach of this antenna.
+  confused_with:
+    - { what: "FM radio in an overloaded receiver", tell: "It is wide, and vanishes when the gain is lowered." }
+  next: Watch its level in the history. A beacon that is suddenly gone is worth another scan.
+  limits:
+    - { says: "All values" }
+
+- id: distance-beacon
+  title: Distance beacons and transponders near 1 GHz
+  types: [aircraft_navigation]
+  from_hz: 979000000
+  to_hz: 1215000000
+  signals: [aircraft-distance]
+  look_for:
+    - Pulses of a few microseconds. A scan catches some by chance, on another frequency each time.
+    - 1030 and 1090 MHz, where most of the traffic is.
+  expect: { shapes: [thin, hill], patterns: [on_and_off, once] }
+  how: { recipe: find-aircraft-distance, time: "Many sweeps, or live for a minute.", live: true }
+  good: Seen again and again on the same frequency.
+  weak: Seen once.
+  false: A line that is always there. Beacons send pulses.
+  empty: Normal. The pulses are far shorter than the time between two sweeps.
+  confused_with:
+    - { what: "A line of the receiver", tell: "It is there in every look, and thin." }
+  next: Read the aircraft messages at 1090 MHz. They say more.
+  needs_processing: Pulses have to be timed to tell the systems apart.
+  limits:
+    - { says: "All values" }
+
+- id: altimeter
+  title: Aircraft altimeters
+  types: [aircraft_navigation]
+  from_hz: 4200000000
+  signals: [aircraft-altimeters]
+  look_for:
+    - A faint, wide rise for a few seconds while an aircraft passes low overhead.
+  expect: { patterns: [on_and_off, once] }
+  how: { recipe: find-aircraft-altimeters, time: "Live, beside an airport.", live: true }
+  good: A rise that comes together with an aircraft.
+  weak: Anything else.
+  false: A steady signal.
+  empty: Normal everywhere but beside a runway.
+  confused_with:
+    - { what: "Links and phone networks next to it", tell: "They do not pass by." }
+  next: Compare the time with the aircraft messages.
+  limits:
+    - { says: "All values" }
+
+- id: aircraft-messages
+  title: Aircraft positions (ADS-B)
+  types: [aircraft_position]
+  signals: [aircraft-positions, aircraft-positions-978]
+  look_for:
+    - Messages that were read, and not the spectrum. One message lasts about a tenth of a millisecond.
+    - Messages for each aircraft and second. Each sends up to 6 on average.
+    - How many aircraft were heard only once.
+  expect: { shapes: [thin, hill], patterns: [on_and_off, once] }
+  messages: { kind: aircraft, good_rate: 2, most_rate: 6.2 }
+  how: { recipe: find-aircraft-messages, time: 30 seconds. }
+  good: 2 messages or more for each aircraft and second. Then positions are complete.
+  weak: Fewer than 2 for each aircraft and second. Most were lost on the way, so farther aircraft are missing altogether.
+  false: A line in the spectrum that stays on. Only messages prove aircraft.
+  empty: No aircraft was heard with this antenna here. Ones that are far, low or behind a building go unheard.
+  confused_with:
+    - { what: "A line of the receiver at 1088 MHz", tell: "It is a multiple of the sample rate, 8 MHz." }
+  next: Read the messages once more. If they stay few, move the antenna to a window or change the gain by one step.
+  limits:
+    - { says: "An aircraft should send at most 6.2 messages a second on average", source: "https://arxiv.org/pdf/1809.09026" }
+    - { says: "2 messages for each aircraft and second as the limit between good and weak" }
+
+- id: marine-voice
+  title: Marine voice
+  types: [marine_voice]
+  signals: [marine-voice]
+  look_for:
+    - A thin line that comes and goes within seconds.
+    - 156.8 MHz, the calling channel, and then the same talk on another channel.
+  expect: { width_hz: [0, 60000], shapes: [thin, hill], patterns: [on_and_off, once] }
+  how: { recipe: find-marine-voice, time: "Watch live for 10 minutes.", live: true }
+  good: 15 dB or more above the noise while someone speaks.
+  weak: Seen in one look only.
+  false: A line that never pauses, above 157 MHz. That is mostly a pager or a business.
+  empty: Normal for a single scan, also at the coast.
+  confused_with:
+    - { what: "Trains and businesses above 160 MHz", tell: "The frequency alone does not settle it. Inland it is hardly ever a ship." }
+  next: Read the ship messages. They name the ships that are near.
+  limits:
+    - { says: "All values" }
+
+- id: ship-messages
+  title: Ship positions (AIS)
+  types: [ship_position]
+  signals: [ship-positions]
+  look_for:
+    - Messages that were read. A burst lasts 27 ms, so a scan mostly misses it.
+    - Bursts on both channels, 161.975 and 162.025 MHz. A ship takes turns.
+  expect: { width_hz: [0, 60000], shapes: [thin, hill], patterns: [on_and_off, once], at_hz: [161975000, 162025000] }
+  messages: { kind: ships }
+  how: { recipe: find-ship-messages, time: "10 minutes in all. A ship under way reports every 2 to 10 seconds, and one at anchor every 3 minutes." }
+  good: A ship under way with several messages a minute.
+  weak: One message in 10 minutes, or ships that were heard only once.
+  false: A line that stays on. AIS is sent in bursts.
+  empty: No ship was heard. Under 3 minutes that does not even exclude a ship at anchor close by.
+  confused_with:
+    - { what: "Weather radio 0.4 MHz higher", tell: "It never pauses." }
+  next: Read for 10 minutes. If weather radio at 162 MHz arrives well, distance or hills are the likely limit.
+  limits:
+    - { says: "Every 2 to 10 seconds under way and every 3 minutes at anchor", source: "https://navcen.uscg.gov/node/89" }
+    - { says: "What counts as good and weak" }

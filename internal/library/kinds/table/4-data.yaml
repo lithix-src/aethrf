@@ -1,0 +1,67 @@
+# Data nearby: sensors, Wi-Fi, phones. The form of an entry is explained in docs/KINDS.md.
+- id: sensors-and-remotes
+  title: Wireless sensors and remotes
+  types: [wireless_sensor]
+  signals: [remotes-315, alarms-319, alarms-345, garage-390, sensors-433, meters, lora]
+  look_for:
+    - Messages that were read. A burst lasts a fraction of a second.
+    - Regular pauses, such as every 50 seconds. That is a sensor.
+    - A few bursts close together, once. That is a remote that someone pressed.
+  expect: { width_hz: [0, 600000], shapes: [thin, hill], patterns: [on_and_off, once] }
+  messages: { kind: devices }
+  how: { recipe: find-devices-433, time: "2 minutes on each frequency." }
+  good: A sensor whose checksum was right, heard at least twice.
+  weak: Heard once, or without a checksum.
+  false: A line that stays on. In the United States a remote has to stop within 5 seconds.
+  empty: Nobody sent on this frequency in that time. It says nothing about the other five.
+  confused_with:
+    - { what: "Amateur radio near 433.9 MHz", tell: "It lasts for seconds to minutes." }
+    - { what: "A remote that a neighbor pressed", tell: "The station cannot tell whose it is. Never guess." }
+  next: Read the messages on the frequency. For a remote, ask its owner to press it meanwhile.
+  needs_processing: Devices whose protocol the decoder does not know stay unseen.
+  limits:
+    - { says: "A remote stops within 5 seconds, and a sensor pauses for at least 30 times as long as it sends", source: "https://www.law.cornell.edu/cfr/text/47/15.231" }
+    - { says: "600 kHz as measured here" }
+
+- id: mobile-phone
+  title: Phone network
+  types: [mobile_phone]
+  signals: [phones-600, phones-850, phones-1900, phones-2100, phones-2500, phones-3500]
+  look_for:
+    - A flat block with steep sides, 5, 10, 15 or 20 MHz wide, or wider above 2.5 GHz.
+    - Towers never pause. Phones are weak and flicker.
+    - Several blocks side by side, one for each company.
+  expect: { width_hz: [1000000, 100000000], shapes: [block, hill] }
+  how: { recipe: find-phones-850, time: One scan. }
+  good: The whole block stands out, by 10 dB or more.
+  weak: A few single peaks in place of a block.
+  false: A thin line. Phone networks send none.
+  empty: Rare in a town. Then the antenna does not suit this range.
+  confused_with:
+    - { what: "Television", tell: "Its blocks are 6 MHz wide with a pilot at the lower edge, and end at 608 MHz." }
+  next: Compare its level over days. Its content is encrypted, and the station never reads it.
+  limits:
+    - { says: "Blocks of 1.4, 3, 5, 10, 15 or 20 MHz in 4G", source: "https://itecspec.com/spec/3gpp-36-101-5-6-channel-bandwidth" }
+    - { says: "Everything else" }
+
+- id: wifi-bluetooth
+  title: Wi-Fi and Bluetooth
+  types: [wifi_bluetooth]
+  signals: [wifi-24, wifi-5, wifi-6]
+  look_for:
+    - Blocks 20 MHz wide or more that flicker. They are Wi-Fi.
+    - Dots 1 or 2 MHz wide that are somewhere else each time. They are Bluetooth.
+    - How busy the band is, more than any single peak.
+  expect: { shapes: [thin, hill, block], patterns: [on_and_off, once] }
+  how: { recipe: find-wifi-24, time: "Live for 30 seconds.", live: true }
+  good: The same block in most looks.
+  weak: Single peaks, never twice in the same place.
+  false: A steady thin line, or a hump that drifts and ends after minutes. A microwave oven does that.
+  empty: Rare indoors. Then nothing nearby was sending.
+  confused_with:
+    - { what: "Video links and cordless phones", tell: "They stay in one place and do not flicker." }
+  next: Look at the level over a day to see when the band is busy. Its content is never read.
+  needs_processing: Which networks there are. The station does not read them.
+  limits:
+    - { says: "Bluetooth has channels 1 or 2 MHz wide, and the older kind hops 1600 times a second", source: "https://classes.engineering.wustl.edu/~jain/cse574-24/ftp/j_11blez.pdf" }
+    - { says: "Everything else" }
