@@ -167,6 +167,7 @@ func (d *television) list() {
 		}
 		d.now.Programs = append(d.now.Programs, one)
 	}
+	d.now.Explain(d.after.There, d.wanted)
 }
 
 // Flush waits for the end of the video.

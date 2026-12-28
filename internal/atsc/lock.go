@@ -12,9 +12,11 @@ func (d *Decoder) lock() bool {
 		d.samples = d.samples[:copy(d.samples, d.samples[need:])]
 		return false
 	}
+	d.tries++
 	if clean < 20 {
 		return give()
 	}
+	d.pilots++
 	x := make([]complex64, window+block)
 	run := func(ppm float64) {
 		d.front = newResampler(d.rate)

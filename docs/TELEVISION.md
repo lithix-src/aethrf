@@ -22,11 +22,16 @@ If something is missing, the page says what, and nothing else changes.
 
 ## On the page
 
-1. On **Find**, look for **Television, channels 14 to 36**. Each flat block, 6 MHz wide, is a channel.
-2. Press **Watch** beside one, on Find, in a record or on the page of a frequency. On **Live**, you can also type a channel.
+1. On **Find**, open **Television, channels 14 to 36** and press **Find a channel and watch it**. The station scans the band once and
+   shows the strongest channel. **See the signal live** shows only how strong each is: flat blocks, 6 MHz wide. Above them are buttons to
+   watch those channels.
+2. Or press **Watch** beside a channel, on Find, in a record or on the page of a frequency. On **Live**, you can also type a channel.
    The first click adds a recipe called Watch television to the station, if your login may do that.
 3. The picture comes a few seconds after the station is found. **Program** changes to another one of the same channel.
 4. **Record** keeps the video, up to 5 minutes in one session unless the [limit](LIMITS.md) is another one. **Stop** saves it.
+
+The screen is there from the first moment. While it has no picture, it says why, and the station goes on trying. How strong the signal
+is comes below it, folded up.
 
 The player has play, pause, volume and full screen. A recording also has a timeline and **Save**, which gives you an MP4 file.
 Some browsers start without sound. Then **Turn sound on** appears.
@@ -35,8 +40,9 @@ You can also [ask the local agent](DISCUSS.md#play-watch-stop-open) on the first
 
 - **The number is the one on the air**, 2 to 36. A television shows another one, such as 9.1, which the station sends along.
   The page shows that one with each program.
-- **Nothing received** means that nothing could be read: too weak, too many echoes, or ATSC 3.0. It does not mean that there
-  is no television.
+- **No television station arrives** means that nothing was noticed that this station can read. It can still be ATSC 3.0, or too
+  weak to notice. It does not mean that there is no television.
+- **Arrives, but not well enough** means that a station is there, too weak or with too many echoes. Moving the antenna can help.
 - **Encrypted** programs are listed and stay closed, for everyone.
 - **Damaged packets** show as blocks in the picture. Move the antenna, not the gain, first.
 - One radio does one thing at a time. While you watch, scheduled scans of that radio wait.
@@ -105,11 +111,37 @@ curl -s -H "$AUTH" "$AETHERRF/v1/observations?holds=video" \
 | Value | Meaning |
 | --- | --- |
 | `television.received` | `false` means that nothing could be read, and not that there is nothing |
+| `television.no_picture` | [Why nothing is shown](#why-there-is-no-picture). Absent while a program is shown, and in records from before this existed |
 | `television.snr_db` | How clean the signal was, after echoes were removed. Below about 15 nothing can be read |
 | `programs[].number` | For `tune.program`. `channel` is what a television shows |
 | `programs[].name` | What the station calls itself. Nobody checked it |
 | `packets_damaged` | Of `packets`. Each can be a flaw in the picture |
 | `videos[].state` | `expired` once [retention](CONFIGURATION.md#retention) removed the video. The file then answers `410 video_expired` |
+
+### Why there is no picture
+
+`no_picture` is in the `television` of a record, of each live `status` line, and of `aetherrf_read_observations`. So a service such as
+Mycelis can say the same as the page, where it would show the picture:
+
+| `no_picture` | What to say | What may help |
+| --- | --- | --- |
+| `no_station` | Nothing arrives that can be read. Never “there is no television” | Another channel, or the antenna at a window |
+| `not_readable` | A station is there, too weak or with too many echoes | Moving the antenna a little at a time |
+| `not_yet` | It is found, and the picture is about to start | Waiting some seconds |
+| `all_encrypted` | Every program is closed | Another channel. There is no way around it |
+| `not_shown` | The program in `tune.program` is encrypted or not there | Another `number` from `programs` |
+
+Channel 14 is empty in simulation:
+
+<!-- sample, prints "no_station" -->
+```sh
+JOB=$(curl -s -H "$AUTH" -H "Idempotency-Key: empty-$(date +%s)" -H "Content-Type: application/json" $AETHERRF/v1/jobs \
+  -d '{"profile_id":"watch","start_within_seconds":60,"tune":{"frequency_hz":473000000,"seconds":5}}' | jq -r .id)
+until curl -s -H "$AUTH" $AETHERRF/v1/jobs/$JOB | grep -q '"observation_id"'; do sleep 1; done
+curl -s -H "$AUTH" $AETHERRF/v1/observations/$(curl -s -H "$AUTH" $AETHERRF/v1/jobs/$JOB | jq -r .observation_id) | jq .television
+```
+
+A new value may come later. Then say that there is no picture, and show `description` of the record.
 
 ### Live
 
@@ -141,8 +173,8 @@ curl -s $AETHERRF/mcp -H "Authorization: Bearer $TOKEN" -H "Content-Type: applic
 | What you see | Try |
 | --- | --- |
 | No radio can do it now | Is the HackRF connected? `task image:check` says whether the container has `ffmpeg` |
-| Nothing received on every channel | Look at the band on **Find**. If no blocks show, it is the antenna or its place |
-| Blocks show, but nothing is received | Turn or move the antenna, away from walls and electronics. Then try **LNA** and **VGA** gain lower and higher |
+| No station arrives on any channel | Look at the band on **Find**. If no blocks show, it is the antenna or its place |
+| Blocks show, but no picture | Turn or move the antenna, away from walls and electronics. Then try **LNA** and **VGA** gain lower and higher |
 | Picture with blocks, or it stops | See the damaged packets on the page. If lost samples are above 0, the computer is too slow or USB is |
 
 How a channel becomes a picture, step by step with its numbers: [Processing](PROCESSING.md#watch-television). Why it is built

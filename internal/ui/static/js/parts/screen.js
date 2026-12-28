@@ -54,6 +54,19 @@ export function programs(tv, pick) {
     h('p', { class: 'dim small' }, flaws, closed > 0 && `${plural(closed, 'program')} encrypted, and ${closed === 1 ? 'stays' : 'stay'} closed. `, 'The names are what the station says about itself.'));
 }
 
+// missing says why there is no picture, and what may help: a title and some sentences.
+function missing(tv, hz) {
+  const number = tvChannel(hz)?.number;
+  if (live.phase !== 'on') return ['Waiting for the receiver', ''];
+  if (!tv) return [`Looking for channel ${number}`, 'The picture comes a few seconds after the station is found.'];
+  return {
+    no_station: [`No television station arrives on channel ${number}`, 'Nothing could be read on this channel. Perhaps nobody sends here, it does not reach your antenna, or it uses the newer format ATSC 3.0, which the station cannot show. That does not mean that there is none.', 'Try another channel, or put the antenna at a window.'],
+    not_readable: [`Channel ${number} arrives, but not well enough for a picture`, 'It is too weak, or too many echoes come with it. Television needs a clean signal: it is there completely or not at all.', 'Move the antenna a little at a time, best at a window and away from electronics. The picture appears here by itself.'],
+    all_encrypted: [`Channel ${number} is encrypted`, 'The station closed all its programs. They stay closed.', 'Try another channel.'],
+    not_shown: ['This program cannot be shown', 'It is encrypted, or the station stopped sending it.', 'Choose another program below.'],
+  }[tv.no_picture] || ['Station found', 'The picture is about to start.'];
+}
+
 const tuned = () => live.status?.television?.frequency_hz || live.job?.tune?.frequency_hz || profile(live.job?.profile_id)?.broadcast_tv?.frequency_hz;
 
 // liveScreen returns an element with update(), which the page calls when the session changed.
@@ -62,14 +75,21 @@ export function liveScreen() {
   const tv = () => status()?.television;
   const main = playButton(() => (tube.playing() ? tube.off() : tube.on()), { play: 'Play', pause: 'Pause' });
   const loud = volume((v) => { tube.el.volume = v; if (tube.silent()) tube.loud(); });
-  const head = region({}, () => [tuned(), live.job?.receiver_id, shown(tv()), tv()?.received], () => {
+  const head = region({}, () => [tuned(), live.job?.receiver_id, shown(tv()), tv()?.received, tv()?.no_picture], () => {
     const on = shown(tv());
     return h('div', { class: 'setting' }, h('div', {}, h('p', { class: 'label' }, `${titled(tuned())} · ${tuned() / 1e6} MHz`), h('p', { class: 'big' }, on ? name(on) : 'Television'), several() && live.job?.receiver_id && h('p', { class: 'soft small' }, `From ${radioName(live.job.receiver_id)}`)),
-      !tv() ? badge('', 'Looking for the station') : tv().received ? badge('good', 'Station received') : badge('warn', 'Nothing received'));
+      !tv() ? badge('', 'Looking for the station') : tv().received ? badge('good', 'Station received') : badge('warn', tv().no_picture === 'not_readable' ? 'Too weak to read' : 'Nothing received'));
   });
-  const picture = h('div', { class: 'screen-frame' });
-  const wait = region({}, () => [Boolean(shown(tv())), tv()?.received, tube.problem()], () => (tube.problem() ? alarm(tube.problem()) : !shown(tv()) && h('p', { class: 'soft', role: 'status' }, tv() && !tv().received ? '' : 'The picture comes a few seconds after the station is found.')));
-  const list = region({}, () => { const t = tv(); return t && [t.received, t.programs, t.packets_damaged > 0 && Math.floor(Date.now() / 5000)]; }, () => programs(tv(), mayFinish(live.job) && ((n) => watchTelevision(tuned(), n, { stay: true }))));
+  // The place of the picture is there from the first moment, and says why it is empty.
+  const drawing = () => Boolean(shown(tv())) && tube.el.readyState >= 2;
+  const picture = h('div', { class: 'screen-video' });
+  const empty = region({ class: 'blank', role: 'status' }, () => [live.phase === 'on', drawing(), Boolean(tv()), tv()?.no_picture, tuned(), tube.problem()], () => {
+    if (tube.problem()) return alarm(tube.problem());
+    if (drawing()) return null;
+    const [title, why, help] = missing(tv(), tuned());
+    return [h('strong', {}, title), why && h('p', {}, why), help && h('p', {}, help)];
+  });
+  const list = region({}, () => { const t = tv(); return t?.received && [t.programs, t.packets_damaged > 0 && Math.floor(Date.now() / 5000)]; }, () => tv()?.received && programs(tv(), mayFinish(live.job) && ((n) => watchTelevision(tuned(), n, { stay: true }))));
   const time = region({ class: 'onair' }, () => [live.phase, status()?.started_at], () => {
     const from = Date.parse(status()?.started_at);
     return [h('span', { class: `dot ${live.phase === 'on' ? 'busy' : 'fault'}` }), h('strong', {}, 'Live'), Boolean(from) && ticking(() => span(now() - from), { class: 'mono dim' })];
@@ -79,7 +99,7 @@ export function liveScreen() {
   const kept = region({}, () => status()?.recorded_seconds, () => status()?.recorded_seconds > 0 && h('span', { class: 'mono', 'data-testid': 'recorded' }, `${span(status().recorded_seconds * 1000)} recorded`));
   const quiet = region({}, () => tube.silent(), () => tube.silent() && button('Turn sound on', () => tube.loud(), { mark: 'sound', tone: 'primary' }));
   const hint = region({}, () => status()?.record_limit_reached, () => h('p', { class: 'dim small' }, status()?.record_limit_reached ? `One session keeps at most ${span(Math.round(status().recorded_seconds) * 1000)} of video. Settings, Limits has this.` : 'Pausing stops only the picture on this page. Recorded video stays on this station, and is saved when you press Stop.'));
-  const whole = card({ 'data-testid': 'watching' }, head, picture, wait, h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, quiet, loud, keep, kept, fill(tube.el))), list, hint);
+  const whole = card({ 'data-testid': 'watching' }, head, h('div', { class: 'screen-frame', 'data-testid': 'screen' }, picture, empty), h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, quiet, loud, keep, kept, fill(tube.el))), list, hint);
   const el = region({}, () => going() && watching(), () => (going() && watching() ? whole : null));
   const drawn = el.update;
   el.update = () => {
@@ -88,7 +108,7 @@ export function liveScreen() {
     if (tube.el.parentNode !== picture) { tube.el.className = 'screen'; swap(picture, tube.el); if (tube.wants()) tube.on(); }
     picture.hidden = !shown(tv());
     main.show(tube.playing());
-    for (const part of [head, wait, list, time, keep, kept, quiet, hint]) part.update();
+    for (const part of [head, empty, list, time, keep, kept, quiet, hint]) part.update();
   };
   el.update();
   return el;

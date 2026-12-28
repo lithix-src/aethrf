@@ -109,7 +109,8 @@ Someone wants to watch television, or to know which programs a channel has. ID: 
 | You see | It means | Then |
 | --- | --- | --- |
 | received is true, and videos has an entry | The channel was read, and the person can watch it. | Name the programs with the numbers that a television shows, and say that the names are the station's own claim. |
-| received is false, and snr_db is below 15 or absent | Too weak, too many echoes, or another format such as ATSC 3.0. It does not mean that there is no television. | Try the next strongest channel, then a better place for the antenna. |
+| no_picture is not_readable | A station is there, too weak or with too many echoes. | Ask for a better place for the antenna, then try the next strongest channel. |
+| no_picture is no_station | Nothing arrives that can be read. It can still be ATSC 3.0. It does not mean that there is no television. | Try the next strongest channel, then a better place for the antenna. |
 | A program has encrypted | It stays closed, for everyone. | Choose another program. Do not look for a way around it. |
 | The error is adapter_unavailable | No radio of this station can do it, or the program for the picture is missing. | Say so. Nothing else that you can ask for helps. |
 

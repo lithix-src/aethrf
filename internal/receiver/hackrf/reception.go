@@ -209,7 +209,7 @@ func (r *reception) start(ctx context.Context) (output, error) {
 	if r.channel != nil {
 		args = append(r.a.samplesArgs(r.serial, r.req.Profile.Gains(), hz, tvFilterHz), "-u", "tv")
 	}
-	out, err := endless(ctx, r.finish, r.finish, &r.stderr, path, read, args...)
+	out, err := endlessSaying(ctx, r.finish, r.finish, &r.stderr, path, read, args...)
 	if err == nil {
 		_, err = r.a.applied(r.req.Profile.Gains(), out)
 	}

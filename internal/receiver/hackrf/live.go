@@ -27,19 +27,17 @@ const listenTool = "aetherrf-rx"
 // limit, because it has a deadline.
 const stalledAfter = 5 * time.Second
 
-// stuckAfter is how long the work on one piece of what it printed may take. A slow computer is no
-// fault of the radio, so this is much longer, and says something else.
-const stuckAfter = time.Minute
-
-var (
-	errStalled = errors.New("it measured nothing for 5 seconds")
-	errStuck   = unavailable(evidence.ReasonAdapterError, "The station did not get on with what it received for a minute. This computer may be too slow or too busy. The radio is not the cause.")
-)
+var errStalled = errors.New("it measured nothing for 5 seconds")
 
 // endless runs a program that goes on until it is told to stop. That happens when finish is
 // closed, but not before there is something to keep. If the program ends without being told,
 // something is wrong, whatever its exit code says.
-func endless(ctx context.Context, finish, enough <-chan struct{}, stderr *tail, path string, read func(io.Reader) error, args ...string) (output, error) {
+func endless(ctx context.Context, finish, enough <-chan struct{}, path string, read func(io.Reader) error, args ...string) (output, error) {
+	return endlessSaying(ctx, finish, enough, &tail{}, path, read, args...)
+}
+
+// endlessSaying is endless for a caller who needs to know what the program says while it runs.
+func endlessSaying(ctx context.Context, finish, enough <-chan struct{}, stderr *tail, path string, read func(io.Reader) error, args ...string) (output, error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	stop := make(chan struct{})
@@ -55,21 +53,17 @@ func endless(ctx context.Context, finish, enough <-chan struct{}, stderr *tail, 
 	}()
 	idle := time.AfterFunc(stalledAfter, func() { cancel(errStalled) })
 	defer idle.Stop()
-	stuck := time.AfterFunc(stuckAfter, func() { cancel(errStuck) })
-	defer stuck.Stop()
 	out, err := runUntil(ctx, stop, stderr, path, func(from io.Reader) error {
 		return read(readerFunc(func(p []byte) (int, error) {
-			stuck.Stop()
+			// Only waiting for the program counts. What we do with its samples can take long on a
+			// slow computer, and that is not the radio's fault.
 			idle.Reset(stalledAfter)
-			n, err := from.Read(p)
-			idle.Stop()
-			stuck.Reset(stuckAfter)
-			return n, err
+			defer idle.Stop()
+			return from.Read(p)
 		}))
 	}, args...)
-	switch cause := context.Cause(ctx); {
-	case errors.Is(cause, errStalled), errors.Is(cause, errStuck):
-		return out, cause
+	if errors.Is(context.Cause(ctx), errStalled) {
+		return out, errStalled
 	}
 	select {
 	case <-stop:
@@ -101,7 +95,7 @@ func (a *Adapter) sweepOn(ctx context.Context, path, serial string, req receiver
 		return evidence.Evidence{}, err
 	}
 	defer ended()
-	out, err := endless(ctx, req.Finish, data.whole, &tail{}, path, read, args...)
+	out, err := endless(ctx, req.Finish, data.whole, path, read, args...)
 	return a.measured(data, serial, data.done(), out, err)
 }
 
@@ -226,7 +220,7 @@ func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.R
 		return evidence.Evidence{}, err
 	}
 	defer closed()
-	out, err := endless(ctx, finish, heard, &tail{}, path, read, append(a.samplesArgs(serial, gains, hz, demod.FilterHz), use...)...)
+	out, err := endless(ctx, finish, heard, path, read, append(a.samplesArgs(serial, gains, hz, demod.FilterHz), use...)...)
 	if err == nil {
 		gains, err = a.applied(gains, out)
 	}

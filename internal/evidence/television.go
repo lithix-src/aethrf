@@ -1,6 +1,9 @@
 package evidence
 
-import "time"
+import (
+	"slices"
+	"time"
+)
 
 // TVProgram is one of the programs of a television channel. The names are what the station says.
 type TVProgram struct {
@@ -16,10 +19,46 @@ type Television struct {
 	Channel     int         `json:"channel"`
 	FrequencyHz int64       `json:"frequency_hz"` // Its middle.
 	Received    bool        `json:"received"`
+	Missing     NoPicture   `json:"no_picture,omitempty"` // Empty while a program is shown.
 	SNRDB       float64     `json:"snr_db,omitempty"`
 	Programs    []TVProgram `json:"programs"`
 	Packets     int         `json:"packets"`
 	Damaged     int         `json:"packets_damaged"`
+}
+
+// NoPicture is why no program is shown.
+type NoPicture string
+
+// Reasons for it.
+const (
+	NoStation    NoPicture = "no_station"    // Nothing that this station can read, or it does not arrive.
+	NotReadable  NoPicture = "not_readable"  // Something is there, too weak or with too many echoes.
+	NotYet       NoPicture = "not_yet"       // It is read, and the picture is about to start.
+	AllEncrypted NoPicture = "all_encrypted" // Every program is closed.
+	NotShown     NoPicture = "not_shown"     // The program that was asked for is encrypted or not there.
+)
+
+// Explain sets why nothing is shown. there says that a station was noticed, and wanted is the
+// program that was asked for, or 0.
+func (t *Television) Explain(there bool, wanted int) {
+	open := func(p TVProgram) bool { return !p.Encrypted }
+	_, shown := t.Shown()
+	switch {
+	case shown:
+		t.Missing = ""
+	case !t.Received && there:
+		t.Missing = NotReadable
+	case !t.Received:
+		t.Missing = NoStation
+	case len(t.Programs) == 0:
+		t.Missing = NotYet
+	case !slices.ContainsFunc(t.Programs, open):
+		t.Missing = AllEncrypted
+	case wanted != 0 && !slices.ContainsFunc(t.Programs, func(p TVProgram) bool { return p.Number == wanted && open(p) }):
+		t.Missing = NotShown
+	default:
+		t.Missing = NotYet
+	}
 }
 
 // Shown returns the program that is played.

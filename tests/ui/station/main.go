@@ -108,6 +108,9 @@ func run() error {
 			return fmt.Errorf("seed: %w", err)
 		}
 	}
+	if *television {
+		channels = []float64{539, 479, 587}
+	}
 	rx := &testkit.Receiver{AsMode: cfg.Mode, Now: time.Now, Took: 300 * time.Millisecond, Reads: *aircraft, Shows: *television, Space: *space}
 	heal(rx, 300*time.Millisecond)
 
