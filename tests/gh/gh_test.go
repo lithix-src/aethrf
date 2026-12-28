@@ -178,6 +178,29 @@ func TestStatusSaysWhoAndWhatToDo(t *testing.T) {
 	has(t, out, "task gh:login GH_PROFILE=mycelis")
 }
 
+// The stand-in for a file as gh writes it, with the made-up tokens of its accounts.
+func hosts(users ...string) string {
+	text := "github.com:\n    git_protocol: ssh\n    users:\n"
+	for _, u := range users {
+		text += "        " + u + ":\n            oauth_token: made-up\n"
+	}
+	return text + "    user: " + users[0] + "\n    oauth_token: made-up\n"
+}
+
+func TestStatusPointsOutASecondAccount(t *testing.T) {
+	c := newComputer(t)
+	file := "home/.config/gh-profiles/aethrf/hosts.yml"
+	c.write(file, hosts("one"), 0o600)
+	if out := c.must("status"); strings.Contains(out, "accounts") {
+		t.Errorf("one account is as it should be:\n%s", out)
+	}
+	c.write(file, hosts("one", "two"), 0o600)
+	has(t, c.must("status"), "2 accounts", "task gh:run -- auth logout --hostname github.com --user NAME")
+	c.env = []string{"GH_PROFILE=other"}
+	c.write("home/.config/gh-profiles/other/hosts.yml", hosts("one", "two"), 0o600)
+	has(t, c.must("status"), "task gh:run GH_PROFILE=other -- auth logout")
+}
+
 func TestListShowsProfilesAndTheDefault(t *testing.T) {
 	c := newComputer(t)
 	has(t, c.must("list"), c.profiles(), "aethrf (default, in use): not signed in")
