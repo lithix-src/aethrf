@@ -52,13 +52,24 @@ func withModel(t *testing.T, m *testkit.Model, change func(*config.Connection), 
 		if change != nil {
 			change(&c)
 		}
-		w.Cfg.Connections = []config.Connection{c}
-		w.Model = m
-		m.Serve(w.T)
-		w.Start()
-		defer w.Stop()
-		f(w)
+		serve(w, m, c, f)
 	})
+}
+
+// connected is the same with a station that was changed before.
+func connected(w *testkit.World, m *testkit.Model, f func(w *testkit.World)) {
+	w.T.Helper()
+	serve(w, m, modelConnection(), f)
+}
+
+func serve(w *testkit.World, m *testkit.Model, c config.Connection, f func(w *testkit.World)) {
+	w.T.Helper()
+	w.Cfg.Connections = []config.Connection{c}
+	w.Model = m
+	m.Serve(w.T)
+	w.Start()
+	defer w.Stop()
+	f(w)
 }
 
 func connections(c testkit.Caller) []connection {

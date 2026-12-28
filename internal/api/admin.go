@@ -171,6 +171,8 @@ func (o operations) putRetention(r *http.Request, p authority.Principal) (any, e
 		Events       *int64 `json:"events_seconds"`
 		Audio        *int64 `json:"audio_seconds"`
 		AudioBytes   *int64 `json:"audio_max_bytes"`
+		Video        *int64 `json:"video_seconds"`
+		VideoBytes   *int64 `json:"video_max_bytes"`
 		Discussions  *int64 `json:"discussions_seconds"`
 	}
 	if err := decode(r, &b); err != nil {
@@ -183,12 +185,18 @@ func (o operations) putRetention(r *http.Request, p authority.Principal) (any, e
 		Observations: time.Duration(f.integer("observations_seconds", b.Observations, 1, century)) * time.Second,
 		Events:       time.Duration(f.integer("events_seconds", b.Events, 1, century)) * time.Second,
 	}
-	// Clients from before there was sound do not send these, and must not change them.
+	// Clients from before there was sound, video or discussions do not send these, and must not change them.
 	if b.Audio != nil {
 		keep.Audio = time.Duration(f.integer("audio_seconds", b.Audio, 1, century)) * time.Second
 	}
 	if b.AudioBytes != nil {
 		keep.AudioMaxBytes = f.integer("audio_max_bytes", b.AudioBytes, config.MinAudioBytes, config.MaxAudioBytes)
+	}
+	if b.Video != nil {
+		keep.Video = time.Duration(f.integer("video_seconds", b.Video, 1, century)) * time.Second
+	}
+	if b.VideoBytes != nil {
+		keep.VideoMaxBytes = f.integer("video_max_bytes", b.VideoBytes, config.MinVideoBytes, config.MaxAudioBytes)
 	}
 	if b.Discussions != nil {
 		keep.Discussions = time.Duration(f.integer("discussions_seconds", b.Discussions, 1, century)) * time.Second

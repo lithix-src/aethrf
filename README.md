@@ -34,6 +34,10 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Several radios](docs/RECEIVERS.md) at the same time, HackRFs and RTL-SDRs, each with its antenna, faults and records | Built, and tested with made-up radios. **Neither two real HackRFs nor a real RTL-SDR has been tried.** Other kinds and receivers in the home network are [planned](docs/plans/WP14.md) |
 | Fault messages, such as for an unplugged or busy board | Built, and tested with the real HackRF programs but **not yet with a radio** |
 | [Live view](docs/UI.md#go-live), listening to FM and NOAA weather radio, recordings | Listening **works with a HackRF One**, as the owner reported on 2026-12-26. A live view of the spectrum alone and recordings are tested with simulated and made-up signals |
+| [What FM stations say about themselves](docs/STATION_TEXT.md): name, kind of program, song | Built, and tested with made-up signals but **not yet with a radio** |
+| [Television](docs/TELEVISION.md) with picture and sound, live and recorded | Built, and tested from the samples to the video with made-up channels but **not yet with a radio** |
+| [Pictures from the space station](docs/PICTURES.md), line by line and in records | Built, and tested from the samples to the picture with made-up signals but **not yet with a radio** |
+| AM and shortwave radio | Not built. [Planned](docs/plans/WP15.md) |
 | [Finder](docs/FINDER.md): pick a known kind of signal from 1 MHz to 6 GHz, or search, and check what your antenna picks up | Reading aircraft from it **works with a HackRF One**. The reception check and the other entries are tested with made-up signals but **not yet with a radio** |
 | Every signal marked with its likely type, records filtered by it | Works. The type comes from the frequency: see [the bands](docs/BANDS.md) |
 | [What changed](docs/UI.md#what-changed-and-what-it-means) in a scan, explained or marked as unexplained, and a guide to each band | Works, tested with made-up signals. Real ones may need other limits |
@@ -50,9 +54,9 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Looking things up](docs/LOOKUP.md): which signals are strongest, what a frequency is, how strong it was over time, the shape of a spectrum, and how each value comes about, for programs and agents | Works. Tested with made-up signals. The page does not use it yet |
 | [Visuals](docs/VISUALS.md) that an agent shows: a map for what says where it is, and charts, timelines or sound for other signals | Works. Tested with made-up signals and a scripted model, **not yet** with a real one |
 | [Scan library](docs/LIBRARY.md): for each task the steps, how long to listen, and how to read the result, for agents and programs | Works. Every step is tested with a scripted radio, and each method says what was tried with a real one |
-| [Snapshot](docs/SNAPSHOT.md): what is strongest in a record, whether it looks like its [kind](docs/KINDS.md), and where to look closer, for agents, small models and programs | Works. Tested with made-up signals, **not yet with a radio**. Made from records; from a live look is planned |
-| [Connecting a model of your own](docs/MODELS.md), with Ollama, LM Studio or vLLM, and testing it | Works with Ollama on Linux. On 2026-12-28 a station in a container on Windows also found the owner's Ollama and its models. LM Studio and vLLM are **not tried yet**. No model is needed for anything |
-| [Asking that model](docs/DISCUSS.md) on the first page about records and frequencies, with sources | Works. It reads, and [scans](docs/DISCUSS.md#let-it-scan) if you tick that. Tried with one very small model, so how good answers are is **not known**. Searching the internet is [planned](docs/plans/WP11.md#part-4-the-local-agent) |
+| [Snapshot](docs/SNAPSHOT.md): what is strongest in a record, whether it looks like its [kind](docs/KINDS.md), and where to look closer, for agents, small models and programs | Works. Tested with made-up signals, **not yet with a radio**. Made from records, and by the local agent from a live view |
+| [Connecting a model of your own](docs/MODELS.md), with Ollama, LM Studio or vLLM, and testing it | Works with Ollama on Linux. A station in a container also found Ollama on Windows and its models. llama.cpp's server passed the station's test. LM Studio and vLLM are **not tried yet**. No model is needed for anything |
+| [Asking that model](docs/DISCUSS.md) on the first page about records and frequencies, with sources | Works. Asked about now, it [looks first](docs/DISCUSS.md#what-is-on-the-air-now), live or with a scan, unless you turn that off. [Sample questions](docs/ASK_SAMPLES.md) were tried once each with Qwen3.5 9B on simulated data. Most answers were right, and some were not. Searching the internet is [planned](docs/plans/WP11.md#part-4-the-local-agent) |
 | Connections from the station to agent systems (such as Mycelis) | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
 The [handoff](HANDOFF.md#verified) says exactly what was verified on a physical HackRF.
@@ -189,15 +193,23 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Scan library](docs/LIBRARY.md) | Have an agent do a task well, and add what you know about your place. With samples | Everyone, agents |
 | [Methods](docs/METHODS.md) | Read each method in the scan library | Everyone, agents |
 | [Snapshot](docs/SNAPSHOT.md) | Read a record that is already measured, judged and ranked, and see by which rules. With samples | Everyone, agents |
-| [Kinds of signals](docs/KINDS.md) | See for 23 kinds what to check first, what good, weak and false ones look like, and what they are confused with | Everyone, agents |
+| [Kinds of signals](docs/KINDS.md) | See for 24 kinds what to check first, what good, weak and false ones look like, and what they are confused with | Everyone, agents |
 | [How the station gets its results](docs/PROCESSING.md) | Follow each step from the antenna to a record, with its numbers and what it loses | Everyone, agents |
+| [Listen, and read what a station sends](docs/STATION_TEXT.md) | See the name and the song of an FM station, on the page, over the API or as an agent. With samples | Everyone, agents |
+| [Watch television](docs/TELEVISION.md) | See and record a television channel, on the page, over the API or as an agent, and what it needs. With samples | Everyone, agents |
+| [Pictures from the space station](docs/PICTURES.md) | Receive the pictures that it sends on a few days a year, know when to look, and get them over the API or as an agent. With samples | Everyone, agents |
 | [Read messages](docs/DECODERS.md) | See what can be read and how it is shown, and which aircraft are near, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Read ship messages](docs/SHIPS.md) | See which ships are near, in the same ways. With samples | Everyone, agents |
 | [See aircraft and ships on a map](docs/MAP.md) | See where they were, what each marker means, and get the positions into your own program. With samples | Everyone, agents |
 | [Read sensors and remotes](docs/SENSORS.md) | See what sensors near you measure and which remotes are pressed, what is never shown, and how to register a remote of your own. With samples | Everyone, agents |
 | [Connect a model](docs/MODELS.md) | Connect a model that you run yourself, test it, and see what can leave the station. With samples | Operators, agents |
+| [Set up a model server](docs/MODEL_SERVERS.md) | Set up Ollama on Windows or Linux, LM Studio, vLLM or another server for the station, check it, and fix the connection | Operators |
+| [Try a model](docs/MODEL_TRIAL.md) | Find out with one command how well a model answers the station's questions, on simulated data | Operators |
 | [Ask the local agent](docs/DISCUSS.md) | Ask your model about what was recorded, check its sources, and do it from a program. With samples | Everyone, client authors |
+| [Sample questions](docs/ASK_SAMPLES.md) | Ask what works, know what a good answer has in it, and send the same from a program. With samples | Everyone, client authors |
 | [Ask from a service](docs/ASK_FROM_A_SERVICE.md) | Let Mycelis or another program use the local agent over the API. With samples | Client authors |
+| [Outputs for services](docs/OUTPUTS.md) | Show the station's texts, pictures, sound and lists in your own program, and notice new kinds by itself. With samples | Client authors, agents |
+| [Brief for a service](docs/workflows/SERVICE_BRIEF.md) | Paste it to the agent that builds the connection in Mycelis or another system | Client authors, agents |
 | [What you can look for](docs/SIGNALS.md) | See every kind of signal the finder knows, and how easy it is to receive | Everyone |
 | [Bands](docs/BANDS.md) | See what is on each frequency, how to read it, and what the station can do with it | Everyone |
 | [Changelog](CHANGELOG.md) | See what each version brings, and what to do when upgrading | Everyone |
@@ -223,6 +235,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 5 plan, MCP](docs/plans/WP5-MCP.md) | See why the MCP endpoint works the way it does | Developers, agents |
 | [Work package 5 plan, scan library](docs/plans/WP5-LIBRARY.md) | See why the scan library works the way it does | Developers, agents |
 | [Work package 5 plan, snapshot](docs/plans/WP5-SNAPSHOT.md) | See why the snapshot and the kinds of signals work the way they do | Developers, agents |
+| [Work package 5 plan, outputs](docs/plans/WP5-OUTPUTS.md) | See why services read one list of outputs, and what keeps it complete | Developers, agents |
 | [Work package 6 plan](docs/plans/WP6.md) | See why live view, listening and labels work the way they do | Developers, agents |
 | [Work package 5 plan, general scan](docs/plans/WP5-GENERAL.md) | See why a scan of any range works the way it does | Developers, agents |
 | [Work package 7 plan](docs/plans/WP7.md) | See why the finder works the way it does, and its sources | Developers, agents |
@@ -233,6 +246,8 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 12 plan](docs/plans/WP12.md) | See why the page adapts to a phone the way it does, and how a phone gets in | Developers, agents |
 | [Work package 13 plan](docs/plans/WP13.md) | See why agents point at visuals and the station draws them | Developers, agents |
 | [Work package 14 plan](docs/plans/WP14.md) | See why several radios work the way they do, and what other receivers need | Developers, agents |
+| [Work package 15 plan](docs/plans/WP15.md) | See what each kind of signal can become, which radio it needs, and what comes next, such as weather satellites | Everyone |
+| [Work package 16 plan](docs/plans/WP16.md) | See why the page does what the local agent is asked, and the model gets a list | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 8 | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |
@@ -252,4 +267,4 @@ The samples in them are run by the tests. Everything else, by subject:
 [Apache License 2.0](LICENSE). You may use, change and share AetherRF, also for money, as long as you keep the notices.
 Some parts are not ours and keep their own terms: the page's [fonts](internal/ui/static/fonts), with their licenses beside
 them, and its [map](docs/MAP.md), which is in the public domain. The container also holds programs of
-[others](docs/DEPLOYMENT.md#how-the-container-reaches-the-hackrf), such as `rtl_433`, which come from Ubuntu when you build it.
+[others](docs/DEPLOYMENT.md#how-the-container-reaches-the-hackrf), such as `rtl_433` and FFmpeg, which come from Ubuntu when you build it.

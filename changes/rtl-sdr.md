@@ -3,7 +3,7 @@
 ## Added
 
 - **RTL-SDR receivers.** Add one under **Settings, Radios** beside the HackRF. It scans from 24 to 1766 MHz, plays FM and weather radio, and
-  reads aircraft, ships and sensors, while the HackRF does something else. See [RTL-SDR](../docs/RECEIVERS.md#rtl-sdr).
+  reads station text, aircraft, ships, sensors and pictures from the space station, while the HackRF does something else. Television needs the HackRF. See [RTL-SDR](../docs/RECEIVERS.md#rtl-sdr).
 - `from_hz` and `to_hz` of each radio in `GET /v1/receivers` and `aetherrf_get_status`. A scan goes only to a radio that receives all of its
   range, and the page says so before you start one.
 - `tuner_gain_db` in `applied_gains` of a record that an RTL-SDR made, instead of the gains of a HackRF.

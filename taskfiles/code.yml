@@ -27,6 +27,10 @@ tasks:
     desc: Run all tests, uncached, with the race detector
     cmd: go test -race -count=1 ./... {{.CLI_ARGS}}
 
+  video:
+    desc: Test the making of video with the ffmpeg that is installed here
+    cmd: go test -tags ffmpeg -count=1 -run TestTheRealVideoTool ./internal/receiver/hackrf
+
   build:
     desc: Compile bin/aetherrf for this machine
     cmd: { task: compile, vars: { OUT: bin/aetherrf } }

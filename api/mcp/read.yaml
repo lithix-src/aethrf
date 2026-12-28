@@ -11,11 +11,12 @@ read:
     outputSchema:
       type: object
       additionalProperties: false
-      required: [station_id, mode, now, receiver, you, open_jobs, next_actions]
+      required: [station_id, mode, now, outputs_revision, receiver, you, open_jobs, next_actions]
       properties:
         station_id: { type: string }
         mode: { type: string, enum: [hackrf, simulation], description: Evidence from simulation is made up }
         now: { type: string, format: date-time, description: The station's clock }
+        outputs_revision: { type: integer, description: "If it is not the one that you know, aetherrf_list_outputs says what is new" }
         receiver:
           type: object
           additionalProperties: false
@@ -156,7 +157,7 @@ read:
     needs: observe
     description: >-
       What the station measured. Without observation_id, the newest records that match, each with its strongest
-      signals. With observation_id, one record with its highlights, all of its signals, settings and aircraft, ships or devices, which are wireless sensors and remotes.
+      signals. With observation_id, one record with its highlights, all of its signals, settings, what an FM station said about itself in text, and aircraft, ships or devices, which are wireless sensors and remotes.
       Start with the highlights: they say what stands out, how it is known and what cannot be told from it. An empty signals list means that
       nothing stood out, unless signals_examined is false. Never starts a scan.
     inputSchema:
@@ -168,7 +169,7 @@ read:
         signal_type: { type: string, minLength: 1, maxLength: 64, description: "Such as fm_broadcast. aetherrf_read_bands lists them" }
         signal_from_hz: { type: integer, minimum: 0, maximum: 10000000000, description: Only records with a signal or sound from here up. Needs signal_to_hz }
         signal_to_hz: { type: integer, minimum: 0, maximum: 10000000000, description: Not included. Needs signal_from_hz }
-        holds: { type: string, enum: [spectrum, audio, aircraft, ships, devices] }
+        holds: { type: string, enum: [spectrum, audio, video, pictures, station_text, aircraft, ships, devices] }
         receiver_id: { type: string, minLength: 1, maxLength: 64, description: Only what this radio recorded }
         from: { type: string, format: date-time }
         to: { type: string, format: date-time }
@@ -199,7 +200,8 @@ read:
               signals_examined: { type: boolean, description: "If false, nobody looked for signals before the spectrum expired" }
               signals: { type: array, items: *signal, description: Strongest above the noise first }
               signals_total: { type: integer }
-              holds: { type: array, items: { type: string, enum: [spectrum, audio, aircraft, ships, devices] } }
+              holds: { type: array, items: { type: string, enum: [spectrum, audio, video, pictures, station_text, aircraft, ships, devices] } }
+              station_text: *station_text
               decoded: *decoded
               aircraft: { type: array, items: *aircraft, description: "Only with observation_id. Last heard first, 100 at most; decoded.count says how many there are" }
               ships: { type: array, items: *ship, description: "Only with observation_id. Last heard first, 100 at most; decoded.count says how many there are" }
@@ -221,6 +223,9 @@ read:
                     seconds: { type: number }
                     state: { type: string, enum: [available, expired] }
                     station_heard: { type: boolean, description: "If false, it is probably only static" }
+              videos: *videos
+              pictures: *pictures
+              television: *television
         next_page_token: { type: string }
         next_actions: *next_actions
 

@@ -22,6 +22,8 @@ test('without a model the first page works as before, and one line says how to a
 
 test.describe('with a model', () => {
   test.use({ flags: ['-model=agent'] });
+  // These are about reading and proposing. What happens by default is in now.spec.js.
+  test.beforeEach(({ station }) => station.call('PUT', '/v1/admin/ui-settings', { advanced_rf_controls: false, agent_looks_live: false }));
 
   test('someone asks on the first page, and sees where the answer comes from', async ({ page, station, traffic }) => {
     await station.idle();
@@ -80,8 +82,10 @@ test.describe('with a model', () => {
     await expect(page.getByTestId('ask')).toContainText('It may start up to 3 scans');
     await ask(page, 'Look again');
     await expect(turns(page)).toHaveAttribute('data-state', 'answered');
-    await expect(page.getByTestId('started-scan')).toContainText('Focused anomaly check');
-    await expect(page.getByTestId('started-scan').getByRole('link', { name: 'Open the record' })).toBeVisible();
+    // The station looks first, and then the model wants another scan.
+    await expect(page.getByTestId('started-scan').first()).toContainText('Reception check');
+    await expect(page.getByTestId('started-scan').last()).toContainText('Focused anomaly check');
+    await expect(page.getByTestId('started-scan').last().getByRole('link', { name: 'Open the record' })).toBeVisible();
     expect(writes(traffic)).toEqual(['POST /v1/discussions']); // The station scanned, not the page.
     const { jobs } = await station.call('GET', '/v1/jobs?limit=1');
     expect(jobs[0].agent_id).toBe('local-agent');

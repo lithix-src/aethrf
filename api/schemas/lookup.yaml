@@ -50,7 +50,7 @@ Levels:
     to: { type: string, format: date-time }
     profile_id: { type: string, description: Absent if nobody scanned this frequency in the window }
     bin_width_hz: { type: number }
-    applied_gains: { $ref: "./station.yaml#/AppliedGains" }
+    applied_gains: { $ref: "./gains.yaml#/AppliedGains" }
     scans: { type: integer }
     scans_left_out: { type: integer, description: Scans of this frequency with another recipe or other settings }
     latest_db: { type: number }
@@ -93,7 +93,7 @@ Ability:
   additionalProperties: false
   required: [what, possible, detail]
   properties:
-    what: { type: string, enum: [measure, read_messages, listen], description: "measure: how strong it is, now and over time" }
+    what: { type: string, enum: [measure, read_messages, listen, watch, receive_pictures], description: "measure: how strong it is, now and over time" }
     possible: { type: boolean, description: This version can do it on this frequency. The station may still lack the program or you the permission }
     detail: { type: string, minLength: 1, description: "How, or why not" }
     frequency_hz: { type: integer, description: The nearest frequency for it }
@@ -108,9 +108,9 @@ Frequency:
     frequency_hz: { type: integer }
     case:
       type: string
-      enum: [messages, sound, levels, unknown, out_of_range]
+      enum: [messages, sound, video, pictures, levels, unknown, out_of_range]
       description: >-
-        messages: the station can read what is sent here. sound: it can play it. levels: it knows what is normally here and
+        messages: the station can read what is sent here. sound: it can play it. video: it can show it. pictures: it can receive those of the space station. levels: it knows what is normally here and
         measures only how strong it is. unknown: the band table has no entry, so it does not know. out_of_range: no HackRF
         profile reaches it
     summary: { type: string, minLength: 1 }
@@ -169,7 +169,7 @@ Frequency:
 
 ProcessID:
   type: string
-  enum: [spectrum_sweep, broadcast_audio, aviation_adsb, maritime_ais, ism_sensors, changes]
+  enum: [spectrum_sweep, broadcast_audio, broadcast_tv, iss_sstv, aviation_adsb, maritime_ais, ism_sensors, changes]
   description: A profile class, or changes for the comparison of scans
 
 Processing:

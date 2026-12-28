@@ -34,6 +34,12 @@ type Receiver struct {
 	Took time.Duration
 	// Deaf means that it cannot listen to broadcasts.
 	Deaf bool
+	// Shows means that it can receive television. Channels with an odd number are on the air.
+	Shows bool
+	// Space means that it can receive the pictures of the space station, which sends on 437.55 MHz.
+	Space bool
+	// Says, if set, is what an FM station says about itself in each second. False is nothing new.
+	Says func(second int) (evidence.Said, bool)
 	// Reads means that it can read the messages of aircraft, ships, sensors and remotes.
 	Reads bool
 	// Tuner means that it is an RTL-SDR, with one gain.
@@ -58,6 +64,12 @@ func (r *Receiver) Classes() []profile.Class {
 	out := []profile.Class{profile.SpectrumSweep}
 	if !r.Deaf {
 		out = append(out, profile.BroadcastAudio)
+	}
+	if r.Shows && !r.Tuner {
+		out = append(out, profile.BroadcastTV)
+	}
+	if r.Space {
+		out = append(out, profile.ISSPictures)
 	}
 	if r.Reads {
 		out = append(out, profile.AviationADSB, profile.MaritimeAIS, profile.ISMSensors)
@@ -145,7 +157,7 @@ func (r *Receiver) Healthy(ctx context.Context, req receiver.Request) (evidence.
 	if req.Profile.Reading() != nil {
 		return r.read(ctx, req)
 	}
-	if req.Live || req.Profile.Audio != nil {
+	if req.Live || req.Profile.Audio != nil || req.Profile.TV != nil || req.Profile.SSTV != nil {
 		return r.stream(ctx, req)
 	}
 	start := r.Now()

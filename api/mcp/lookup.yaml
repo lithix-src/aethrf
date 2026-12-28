@@ -21,7 +21,7 @@ lookup:
       required: [frequency_hz, case, summary, region, abilities, processing, entries, records, next_actions]
       properties:
         frequency_hz: { type: integer }
-        case: { type: string, enum: [messages, sound, levels, unknown, out_of_range], description: "messages: they can be read here. sound: it can be played, and you cannot hear it. levels: only how strong it is. unknown: the band table has no entry, so do not guess. out_of_range: the receiver does not reach it" }
+        case: { type: string, enum: [messages, sound, video, pictures, levels, unknown, out_of_range], description: "messages: they can be read here. sound: it can be played, and you cannot hear it. video: television that can be shown to a person, and you cannot see it. pictures: those of the space station, which you cannot see either. levels: only how strong it is. unknown: the band table has no entry, so do not guess. out_of_range: the receiver does not reach it" }
         summary: { type: string }
         region: { type: string, description: The band table follows the rules of this country }
         band:
@@ -52,7 +52,7 @@ lookup:
             additionalProperties: false
             required: [what, possible, detail]
             properties:
-              what: { type: string, enum: [measure, read_messages, listen] }
+              what: { type: string, enum: [measure, read_messages, listen, watch, receive_pictures] }
               possible: { type: boolean }
               detail: { type: string, description: "How, or why not" }
               frequency_hz: { type: integer }
@@ -135,8 +135,9 @@ lookup:
     title: Strongest signals
     needs: observe
     description: >-
-      Which signals are strongest, over all bands. The station ranks them by level above the noise, from the newest look at each
-      frequency. Use it for “what is on the air” and “strongest signals”, because one record covers only its own band.
+      Which signals are there, over all bands, from the newest look at each frequency. Use it for “what is on the air” and
+      “strongest signals”, because one record covers only its own band. kinds has one line for each kind, messages says who
+      was heard of aircraft, ships and sensors or that nobody listened, and signals ranks single ones by level above the noise.
       looked has every range that was looked at, and signals 0 means nothing stood out in that range only. Never starts a scan.
     inputSchema:
       type: object
@@ -148,11 +149,42 @@ lookup:
     outputSchema:
       type: object
       additionalProperties: false
-      required: [from, to, summary, signals, signals_total, looked, looked_total, next_actions]
+      required: [from, to, summary, kinds, messages, signals, signals_total, looked, looked_total, next_actions]
       properties:
         from: { type: string, format: date-time }
         to: { type: string, format: date-time }
         summary: { type: string }
+        kinds:
+          type: array
+          description: One line for each kind of signal that stood out, with its strongest one
+          items:
+            type: object
+            additionalProperties: false
+            required: [type, title, signals, frequency_hz, above_noise_db, measured_at, observation_id]
+            properties:
+              type: { type: string }
+              title: { type: string }
+              signals: { type: integer, description: How many }
+              frequency_hz: { type: integer }
+              above_noise_db: { type: number }
+              measured_at: { type: string, format: date-time }
+              observation_id: { type: string }
+        messages:
+          type: array
+          description: Who was heard when the station last listened for messages. They rarely stand out in a scan
+          items:
+            type: object
+            additionalProperties: false
+            required: [kind, title, state, summary]
+            properties:
+              kind: { type: string, enum: [aircraft, ships, devices] }
+              title: { type: string }
+              state: { type: string, enum: [heard, none_heard, not_listened] }
+              summary: { type: string }
+              senders: { type: integer }
+              listened_seconds: { type: integer }
+              at: { type: string, format: date-time }
+              observation_id: { type: string }
         signals:
           type: array
           description: Strongest first
@@ -280,7 +312,7 @@ lookup:
       additionalProperties: false
       required: [id]
       properties:
-        id: { type: string, enum: [spectrum_sweep, broadcast_audio, aviation_adsb, maritime_ais, ism_sensors, changes], description: "The class of a profile, or changes for how scans are compared" }
+        id: { type: string, enum: [spectrum_sweep, broadcast_audio, broadcast_tv, iss_sstv, aviation_adsb, maritime_ais, ism_sensors, changes], description: "The class of a profile, or changes for how scans are compared" }
     outputSchema:
       type: object
       additionalProperties: false

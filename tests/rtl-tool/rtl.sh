@@ -48,10 +48,13 @@ try ok 1 0 "Lost samples: " $one -f 161700000 -u ais
 for hz in 314700000 319200000 344700000 389700000 433620000 914700000; do
 	try ok 1 0 "Lost samples: " $one -f $hz -u ism
 done
+for hz in 145500000 437250000; do
+	try ok 1 0 "Lost samples: " $one -f $hz -u iss
+done
 for hz in 118300000 156800000 433620000 462562500 1090000000; do
 	try ok 5 2 "not open for this use" $one -f $hz
 done
-for use in adsb ais ism; do
+for use in adsb ais ism iss; do
 	try ok 5 2 "not open for this use" $one -u $use -f 98200000
 	try ok 5 2 "not open for this use" $one -u $use -f 460000000
 done

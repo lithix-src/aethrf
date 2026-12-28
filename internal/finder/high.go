@@ -15,6 +15,8 @@ var uhf = []Entry{
 		"Weather stations, thermometers and remotes.", "Short dashes, most of them at 433.92 MHz.", "Every minute or so if there is a sensor nearby.", "A simple antenna, within some 50 meters.", "thermometer ism rtl_433 remote temperature"},
 	{"amateur-70cm", "Amateur radio, 70 cm", "amateur", bands.Amateur, 434_790 * kHz, 450 * mhz, 10 * kHz, 20, Possible,
 		"Radio amateurs and their repeaters.", thinLines, "Several times an hour near a city.", simple, "ham repeater dmr"},
+	{"space-pictures-437", "Pictures from the space station, 437.55 MHz", "space", bands.Amateur, 437_535 * kHz, 437_565 * kHz, 10 * kHz, 100, Possible,
+		"The International Space Station sends pictures here on a few days a year. All events of 2026 used this frequency.", spaceLook, spaceWhen, spaceNeeds, spaceWords},
 	{"two-way-uhf", "Two-way radio, UHF", "voice", bands.TwoWayRadio, 450 * mhz, 470 * mhz, 10 * kHz, 20, Easy,
 		"Businesses, public services, and family radios at 462 and 467 MHz.", thinLines, "Many times an hour near a city.", simple, "gmrs frs walkie talkie business"},
 	{"television-uhf", "Television, channels 14 to 36", "broadcast", bands.TVBroadcast, 470 * mhz, 608 * mhz, 100 * kHz, 10, Easy,

@@ -205,4 +205,34 @@ func (f *finder) sound() {
 		}
 		f.add(h, strconv.Itoa(i))
 	}
+	f.stationText()
+}
+
+// stationText highlights what an FM station says about itself.
+func (f *finder) stationText() {
+	t := f.StationText
+	if !t.Any() {
+		return
+	}
+	h := Highlight{
+		Kind: "station_text", Weight: Notable, Basis: SenderSaid, FrequencyHz: f.Recipe.Audio.FrequencyHz, reachHz: bands.At(f.Recipe.Audio.FrequencyHz).ApartHz / 2,
+		Sources: []Source{f.own("/station_text")}, Actions: []string{listen},
+		Title:      "The station says what it is",
+		Plain:      "It sends text for the display of a radio.",
+		Technical:  fmt.Sprintf("RDS, %d whole groups, %s.", t.Groups, count(len(t.Texts), "text", "texts")),
+		CannotTell: "Whether it is true. Anyone who transmits can send any text.",
+	}
+	if t.Name != "" {
+		h.Title = "The station calls itself “" + t.Name + "”"
+	}
+	if t.ProgramType != "" {
+		h.Plain += " Kind of program: " + t.ProgramType + "."
+	}
+	if n := len(t.Texts); n > 0 {
+		h.Plain += " Its last text: “" + t.Texts[n-1].Text + "”."
+	}
+	if t.CallSign != "" {
+		h.Technical += " Its number " + t.ProgramID + " stands for the call sign " + t.CallSign + ", unless the station sends another number than its own."
+	}
+	f.add(h, "")
 }

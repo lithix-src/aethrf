@@ -1,0 +1,150 @@
+// Television: the player for recorded video, the one for the channel that the station
+// receives now, and the buttons that start it. Only those buttons use the receiver.
+import { h, region, swap, ticking } from '../lib/dom.js';
+import { blob, replace } from '../lib/api.js';
+import { tvChannel } from '../lib/bands.js';
+import { bytes, plural, span, when } from '../lib/format.js';
+import { going, live, mayFinish, record, start, watching } from '../lib/live.js';
+import { describe, gone, plays, televised } from '../lib/nowplaying.js';
+import { onRadio, radioName, several } from '../lib/radios.js';
+import { can, canWatch, now, profile, refresh, state, viewer } from '../lib/store.js';
+import { tube } from '../lib/tube.js';
+import { alarm, badge, button, card, note, select } from './fields.js';
+import { blockedLive, starting, trouble } from './golive.js';
+import { filePlayer } from './player.js';
+import { playButton, transport, volume } from './transport.js';
+
+const name = (p) => [p.channel, p.name].filter(Boolean).join(' ') || `Program ${p.number}`;
+const shown = (tv) => tv?.programs.find((p) => p.shown);
+const titled = (hz) => `Channel ${tvChannel(hz)?.number}`;
+
+function wide(video) {
+  if (document.fullscreenElement) document.exitFullscreen();
+  else if (video.requestFullscreen) video.requestFullscreen();
+  else video.webkitEnterFullscreen?.(); // An iPhone has it only for a video.
+}
+const fill = (video) => button('Full screen', () => wide(video), { mark: 'expand' });
+
+// videoPlayer shows one recording of the observation `o`. With now, it starts by itself, if the
+// browser allows that.
+export function videoPlayer(v, o, { now: at } = {}) {
+  const on = o?.television?.programs.find((p) => p.number === v.program);
+  const video = h('video', { preload: 'none', playsinline: true, class: 'screen' });
+  const title = on ? name(on) : titled(v.frequency_hz);
+  const { toggle, save, problem } = filePlayer(video, { path: `/v1/videos/${v.id}/file`, seconds: v.seconds, name: `${v.id}.mp4`, kind: 'an MP4 file', about: () => ({ title, artist: `Television, recorded ${when(v.started_at)}` }) });
+  video.addEventListener('click', toggle);
+  video.addEventListener('dblclick', () => wide(video));
+  if (at && v.state !== 'expired') toggle();
+  return swap(h('div', { class: 'player', 'data-testid': 'video' }),
+    h('div', { class: 'setting' }, h('div', {}, h('strong', {}, title), h('p', { class: 'soft small' }, `${titled(v.frequency_hz)} · ${when(v.started_at, true)} · ${plural(Math.round(v.seconds), 'second')} · ${bytes(v.bytes)}`)), badge('good', 'Television')),
+    v.state === 'expired' ? note('', 'This video was removed because the station keeps video for a limited time. The rest of the record is kept.')
+      : [video, transport(video, v.seconds, toggle, fill(video), save)], problem);
+}
+
+// programs lists what a channel sends. The names are what the station says about itself.
+export function programs(tv, pick) {
+  if (!tv) return null;
+  if (!tv.received) return h('p', { class: 'soft', 'data-testid': 'programs' }, 'Nothing could be read on this channel. The station may be too weak here, or send in the newer format ATSC 3.0. That does not mean that there is none.');
+  const open = tv.programs.filter((p) => !p.encrypted);
+  const closed = tv.programs.length - open.length;
+  const flaws = tv.packets_damaged > 0 && `${tv.packets_damaged.toLocaleString('en-US')} of ${tv.packets.toLocaleString('en-US')} packets were damaged, which can show as blocks in the picture. `;
+  return h('div', { class: 'stack', 'data-testid': 'programs' },
+    pick && open.length > 1 ? select('Program', open.map((p) => [String(p.number), name(p)]), String(shown(tv)?.number || ''), (n) => pick(Number(n)))
+      : h('div', { class: 'actions tags' }, h('span', { class: 'label' }, 'Programs'), open.map((p) => badge(p.shown ? 'good' : '', name(p)))),
+    h('p', { class: 'dim small' }, flaws, closed > 0 && `${plural(closed, 'program')} encrypted, and ${closed === 1 ? 'stays' : 'stay'} closed. `, 'The names are what the station says about itself.'));
+}
+
+const tuned = () => live.status?.television?.frequency_hz || live.job?.tune?.frequency_hz || profile(live.job?.profile_id)?.broadcast_tv?.frequency_hz;
+
+// liveScreen returns an element with update(), which the page calls when the session changed.
+export function liveScreen() {
+  const status = () => live.status;
+  const tv = () => status()?.television;
+  const main = playButton(() => (tube.playing() ? tube.off() : tube.on()), { play: 'Play', pause: 'Pause' });
+  const loud = volume((v) => { tube.el.volume = v; if (tube.silent()) tube.loud(); });
+  const head = region({}, () => [tuned(), live.job?.receiver_id, shown(tv()), tv()?.received], () => {
+    const on = shown(tv());
+    return h('div', { class: 'setting' }, h('div', {}, h('p', { class: 'label' }, `${titled(tuned())} · ${tuned() / 1e6} MHz`), h('p', { class: 'big' }, on ? name(on) : 'Television'), several() && live.job?.receiver_id && h('p', { class: 'soft small' }, `From ${radioName(live.job.receiver_id)}`)),
+      !tv() ? badge('', 'Looking for the station') : tv().received ? badge('good', 'Station received') : badge('warn', 'Nothing received'));
+  });
+  const picture = h('div', { class: 'screen-frame' });
+  const wait = region({}, () => [Boolean(shown(tv())), tv()?.received, tube.problem()], () => (tube.problem() ? alarm(tube.problem()) : !shown(tv()) && h('p', { class: 'soft', role: 'status' }, tv() && !tv().received ? '' : 'The picture comes a few seconds after the station is found.')));
+  const list = region({}, () => { const t = tv(); return t && [t.received, t.programs, t.packets_damaged > 0 && Math.floor(Date.now() / 5000)]; }, () => programs(tv(), mayFinish(live.job) && ((n) => watchTelevision(tuned(), n, { stay: true }))));
+  const time = region({ class: 'onair' }, () => [live.phase, status()?.started_at], () => {
+    const from = Date.parse(status()?.started_at);
+    return [h('span', { class: `dot ${live.phase === 'on' ? 'busy' : 'fault'}` }), h('strong', {}, 'Live'), Boolean(from) && ticking(() => span(now() - from), { class: 'mono dim' })];
+  });
+  const keep = region({}, () => [live.phase, status()?.recording, status()?.record_limit_reached], () => live.phase === 'on' && mayFinish(live.job)
+    && button(status().recording ? 'Stop recording' : 'Record', () => record(!live.status.recording), { tone: status().recording ? 'danger' : '', mark: 'record', 'aria-pressed': String(status().recording), disabled: Boolean(status().record_limit_reached) }));
+  const kept = region({}, () => status()?.recorded_seconds, () => status()?.recorded_seconds > 0 && h('span', { class: 'mono', 'data-testid': 'recorded' }, `${span(status().recorded_seconds * 1000)} recorded`));
+  const quiet = region({}, () => tube.silent(), () => tube.silent() && button('Turn sound on', () => tube.loud(), { mark: 'sound', tone: 'primary' }));
+  const hint = region({}, () => status()?.record_limit_reached, () => h('p', { class: 'dim small' }, status()?.record_limit_reached ? 'One session keeps at most 5 minutes of video.' : 'Pausing stops only the picture on this page. Recorded video stays on this station, and is saved when you press Stop.'));
+  const whole = card({ 'data-testid': 'watching' }, head, picture, wait, h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, quiet, loud, keep, kept, fill(tube.el))), list, hint);
+  const el = region({}, () => going() && watching(), () => (going() && watching() ? whole : null));
+  const drawn = el.update;
+  el.update = () => {
+    drawn();
+    if (!going() || !watching()) return;
+    if (tube.el.parentNode !== picture) { tube.el.className = 'screen'; swap(picture, tube.el); if (tube.wants()) tube.on(); }
+    picture.hidden = !shown(tv());
+    main.show(tube.playing());
+    for (const part of [head, wait, list, time, keep, kept, quiet, hint]) part.update();
+  };
+  el.update();
+  return el;
+}
+
+// Without a recipe for television, the first click adds one, if this login may.
+const mayAdd = () => canWatch() && !viewer() && can('manage');
+export function blockedWatching() {
+  if (!canWatch()) return 'No radio of this station can receive television now. It takes a HackRF, because a channel is wider than other radios can take in, and the newest container of the station.';
+  if (!viewer() && !can('manage')) return 'This login has no recipe for television. The owner can add one, or allow this login to use it.';
+  return blockedLive(viewer() || { class: 'broadcast_tv' });
+}
+
+// With stay, the page that asked shows the player itself.
+export async function watchTelevision(hz, program, { stay = false } = {}) {
+  const { middle } = tvChannel(hz);
+  tube.expect(); // This runs in a click, which is when a browser allows sound.
+  if (mayAdd()) await saveViewer(middle);
+  if (!viewer()) return;
+  start({ profile_id: viewer().id, ...onRadio(), tune: { frequency_hz: middle, ...(program && { program }) } });
+  if (!stay && !location.hash.startsWith('#/look')) location.hash = '#/live';
+}
+
+async function saveViewer(hz) {
+  const gains = state.profiles.find((p) => p.spectrum_sweep)?.spectrum_sweep.gains || { lna_gain_db: 16, vga_gain_db: 20 };
+  await replace('/v1/admin/profiles/watch', {
+    title: 'Watch television', class: 'broadcast_tv', max_duration_seconds: 60,
+    broadcast_tv: { frequency_hz: hz, seconds: 30, gains: { ...gains, amp_enabled: false, bias_tee_enabled: false } },
+  });
+  await refresh();
+}
+
+export const watchButton = (hz, text = `Watch channel ${tvChannel(hz).number}`, tone = 'primary') => starting(text, blockedWatching, () => watchTelevision(hz), { tone, mark: 'screen' });
+export const watchNote = () => {
+  const words = blockedWatching() || trouble() || (mayAdd() && 'The first click also adds a recipe for television to the station.');
+  return words && h('p', { class: 'soft small' }, words);
+};
+
+const air = {
+  play: () => tube.on(), pause: () => tube.off(),
+  about: () => ({ title: televised(live.status?.television) || titled(tuned()), artist: 'Television, live' }),
+};
+tube.watch(() => {
+  if (!going() || !watching()) gone(air);
+  else if (tube.playing()) plays(air);
+  else describe(air, false);
+});
+
+// screenTuner lets someone choose a channel. seen are the ones that a scan showed.
+export function screenTuner(seen) {
+  const field = h('input', { type: 'number', min: 2, max: 36, step: 1, required: true, 'aria-label': 'Television channel', placeholder: '25' });
+  const middle = (n) => (n < 5 ? 57 + 6 * (n - 2) : n < 7 ? 79 + 6 * (n - 5) : n < 14 ? 177 + 6 * (n - 7) : 473 + 6 * (n - 14)) * 1e6;
+  const go = (hz) => h('button', { type: 'button', 'aria-pressed': String(watching() && tuned() === hz), onclick: () => watchTelevision(hz) }, String(tvChannel(hz).number));
+  const problem = blockedWatching() || (mayAdd() && 'The first click also adds a recipe for television to the station.');
+  return h('div', { class: 'stack', 'data-testid': 'screen-tuner' }, problem && h('p', { class: 'soft small' }, problem), !blockedWatching() && [
+    seen.length > 0 && [h('p', { class: 'label' }, 'Channels seen in the last scan'), h('div', { class: 'signals' }, seen.map(go))],
+    h('form', { class: 'inline', onsubmit: (event) => { event.preventDefault(); watchTelevision(middle(Number(field.value))); } }, field, h('button', { class: 'button' }, 'Watch')),
+    h('p', { class: 'dim small' }, 'This is the channel on the air, 2 to 36. It is often another number than the one on a television: “Find” shows which ones arrive here.')]);
+}

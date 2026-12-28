@@ -169,6 +169,14 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 	if d := e.Decoded; d != nil {
 		kind, messages, count, once = p.Reads(), d.Messages, d.Count(), d.HeardOnce
 	}
+	var said any
+	if e.StationText != nil {
+		said = marshal(e.StationText)
+	}
+	var tv any
+	if e.Television != nil {
+		tv = marshal(e.Television)
+	}
 	g := e.AppliedGains
 	return j.write(ctx, now, func(w writer) error {
 		about, err := w.usedBy(jobID)
@@ -181,12 +189,12 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 				lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, tuner_gain_tenths, config_source, started_at, ended_at, recorded_at,
 				peak_db, peak_hz, median_db, spectrum_state, capture, averaged_sweeps, dropouts,
 				decoded_kind, decoded_messages, decoded_count, decoded_once,
-				receiver_id, receiver_kind)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT kind FROM receivers WHERE id = ?), 'hackrf')) RETURNING seq`,
+				receiver_id, receiver_kind, station_text, television)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT kind FROM receivers WHERE id = ?), 'hackrf'), ?, ?) RETURNING seq`,
 			id, jobID, null(dutyID), stationID, e.HardwareSerial, e.Mode, p.ID, string(snapshot),
 			g.LNAGainDB, g.VGAGainDB, g.AmpEnabled, g.BiasTeeEnabled, tunerGain(g), src, start, end, w.now,
 			peakDB, peakHz, medianDB, spectrum, cmp.Or(e.Capture, evidence.Scan), sweeps, e.Dropouts,
-			kind, messages, count, once, about.radio, about.radio).Scan(&seq)
+			kind, messages, count, once, about.radio, about.radio, said, tv).Scan(&seq)
 		if err != nil {
 			return err
 		}
@@ -207,6 +215,16 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 		}
 		for _, r := range e.Recordings {
 			if err := w.recording(id, r); err != nil {
+				return err
+			}
+		}
+		for _, v := range e.Videos {
+			if err := w.video(id, v); err != nil {
+				return err
+			}
+		}
+		for _, p := range e.Pictures {
+			if err := w.picture(id, p); err != nil {
 				return err
 			}
 		}

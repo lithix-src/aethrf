@@ -39,6 +39,13 @@ COPY tests/rtl-tool /aetherrf-tests
 LABEL org.opencontainers.image.title=aetherrf
 CMD ["/aetherrf-tests/rtl.sh", "/usr/bin/aetherrf-rtl"]
 
+# Turns television into what browsers play. tools/ffmpeg/build.sh says why it is built here.
+FROM ubuntu:26.04 AS ffmpeg
+RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources \
+    && apt-get update && apt-get install -y --no-install-recommends dpkg-dev gcc make nasm pkg-config libc6-dev libx264-dev
+COPY tools/ffmpeg /aetherrf-tools
+RUN mkdir /src && cd /src && apt-get source ffmpeg && cd ffmpeg-*/ && sh /aetherrf-tools/build.sh /usr/bin/ffmpeg
+
 # Only the receive-side tools are copied. The package's hackrf_transfer can transmit and
 # hackrf_spiflash can rewrite firmware, so neither is in the image.
 FROM ubuntu:26.04
@@ -48,6 +55,7 @@ RUN apt-get update \
 COPY --from=hackrf /aetherrf-tools/ /usr/bin/
 COPY --from=rx /usr/bin/aetherrf-rx /usr/bin/
 COPY --from=rtl /usr/bin/aetherrf-rtl /usr/bin/
+COPY --from=ffmpeg /usr/bin/ffmpeg /usr/bin/
 COPY --from=build /out/aetherrf /usr/bin/aetherrf
 # Copied, not mounted: see docs/DEPLOYMENT.md. The file is checked before it is used.
 ARG CONFIG=deploy/aetherrf.example.yaml

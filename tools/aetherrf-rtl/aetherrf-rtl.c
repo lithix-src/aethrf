@@ -4,7 +4,8 @@
  *   -r LOW:HIGH  measures how strong each frequency is, and prints rows as hackrf_sweep does.
  *                Samples do not leave the program.
  *   -f CENTER    writes samples to standard output, unsigned bytes, I and Q in turn. Only around
- *                public broadcasts or, with -u, where aircraft, ships or sensors send.
+ *                public broadcasts or, with -u, where aircraft, ships, sensors or the space
+ *                station's pictures are.
  *
  * An RTL-SDR cannot transmit. The program writes no file, and never the memory of the radio. It
  * goes on until it has finished or gets SIGTERM. Exit code 0 means that nothing failed. */
@@ -38,6 +39,8 @@ static const struct { const char *use; long long low, high; } allowed[] = {
 	{"", 162000000, 162600000},
 	{"adsb", 1089000000, 1091000000},
 	{"ais", 161500000, 161900000},
+	{"iss", 145450000, 145550000},
+	{"iss", 437200000, 437300000},
 	{"ism", 314600000, 314800000},
 	{"ism", 319100000, 319300000},
 	{"ism", 344600000, 344800000},
@@ -358,7 +361,7 @@ int main(int argc, char **argv)
 	int scans = high && fft, fits = scans ? !hz && !*use && low < high : hz && !high && !fft && !passes;
 	if (bad || optind != argc || !serial || !*serial || gain == -1000 || bias < 0 || !fits) {
 		fprintf(stderr, "argument error\nusage: aetherrf-rtl -d SERIAL -g TENTHS_DB -p 0|1 "
-			"{-r LOW_MHZ:HIGH_MHZ -n BINS [-N PASSES] | -f CENTER_HZ [-u adsb|ais|ism]}\n");
+			"{-r LOW_MHZ:HIGH_MHZ -n BINS [-N PASSES] | -f CENTER_HZ [-u adsb|ais|ism|iss]}\n");
 		return 2;
 	}
 	int open = scans;

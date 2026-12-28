@@ -70,7 +70,7 @@ find:
               rank: { type: string, enum: [active_now, good_start, worth_a_try, needs_more] }
               ease: { type: string, enum: [easy, possible, hard] }
               antenna: { type: string, enum: [fits, partly, outside, unknown], description: Whether the antenna is made for this range }
-              view: { type: string, enum: [player, messages, spectrum], description: "player: it can be listened to. messages: they can be read if there is a decoder_profile_id" }
+              view: { type: string, enum: [player, messages, pictures, spectrum], description: "player: it can be listened to. messages: they can be read if there is a decoder_profile_id" }
               reception:
                 type: object
                 additionalProperties: false

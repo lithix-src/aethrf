@@ -24,12 +24,13 @@ const tunerTool = "aetherrf-rtl"
 // tunerRows is how it prints a scan.
 var tunerRows = shape{rowHz: spectrum.TunerStepHz, rateHz: spectrum.TunerRateHz, stepHz: spectrum.TunerStepHz, took: spectrum.TunerDwell}
 
-// NewRTLSDR returns an adapter for an RTL-SDR. It does not touch the hardware.
+// NewRTLSDR returns an adapter for an RTL-SDR. It does not touch the hardware. Television is not
+// among its classes: a channel is 6 MHz wide, and this radio receives 2.4 MHz at once.
 func NewRTLSDR(o Options) *Adapter {
 	a := New(o)
 	a.kind, a.classes = radios.RTLSDR, nil
 	if _, err := a.tool(tunerTool); err == nil {
-		a.classes = []profile.Class{profile.SpectrumSweep, profile.BroadcastAudio, profile.AviationADSB, profile.MaritimeAIS}
+		a.classes = []profile.Class{profile.SpectrumSweep, profile.BroadcastAudio, profile.ISSPictures, profile.AviationADSB, profile.MaritimeAIS}
 		if _, err := a.tool(sensorTool); err == nil {
 			a.classes = append(a.classes, profile.ISMSensors)
 		}

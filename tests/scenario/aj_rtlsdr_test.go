@@ -17,11 +17,11 @@ const stick = "00000001"
 func withStick(t *testing.T, f func(w *testkit.World, rtl *testkit.Receiver)) {
 	t.Helper()
 	world(t, func(w *testkit.World) {
-		w.Cfg.Duties = nil
+		w.Cfg.Duties, w.Rx.Shows = nil, true
 		w.Cfg.Profiles = append(w.Cfg.Profiles, profile.Profile{
 			ID: "wifi", Title: "Wi-Fi", Class: profile.SpectrumSweep, MaxDuration: time.Minute,
 			Sweep: &profile.Sweep{StartHz: 2_400_000_000, StopHz: 2_500_000_000, BinWidthHz: 100_000, Sweeps: 1, Gains: profile.Gains{LNAGainDB: 16, VGAGainDB: 20}},
-		})
+		}, testkit.Watch("watch"))
 		rtl := w.Host.PlugRTLSDR(stick)
 		w.Start()
 		defer func() { w.Stop() }()
@@ -119,7 +119,7 @@ func TestAJ_ItsRecordsAreItsOwn(t *testing.T) {
 // AJ. Which radio it is never depends on a guess.
 func TestAJ_TwoWithTheSameSerial(t *testing.T) {
 	world(t, func(w *testkit.World) {
-		w.Cfg.Duties = nil
+		w.Cfg.Duties, w.Rx.Shows = nil, true
 		w.Host.PlugRTLSDR(stick)
 		w.Host.PlugOther(radios.Found{Kind: radios.RTLSDR, Model: "RTL-SDR", Serial: stick, USBID: "0bda:2838"})
 		w.Start()
@@ -169,6 +169,20 @@ func TestAJ_TheLinesOfAHackRFAreNotItsOwn(t *testing.T) {
 			if r.ReceiverID != id || len(r.Signals) == 0 || r.Signals[0].Basis != want {
 				t.Errorf("%s: %+v", id, r.Signals)
 			}
+		}
+	})
+}
+
+// A television channel is wider than what an RTL-SDR receives at once.
+func TestAJ_TelevisionNeedsTheHackRF(t *testing.T) {
+	withStick(t, func(w *testkit.World, _ *testkit.Receiver) {
+		if slices.Contains(w.Radios()[1].Classes, "broadcast_tv") || !slices.Contains(w.Radios()[0].Classes, "broadcast_tv") {
+			t.Errorf("%+v", w.Radios())
+		}
+		tv := watch(485_000_000, 5, 0)
+		tv.ReceiverID = "stick"
+		if p := w.Owner().Refused(422, "declined", "POST", "/v1/jobs", "scan-tv-01", tv); p.Reason != "adapter_unavailable" {
+			t.Errorf("%+v", p)
 		}
 	})
 }

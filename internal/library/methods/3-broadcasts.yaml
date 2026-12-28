@@ -75,7 +75,7 @@
     - see: A weak peak right beside a very strong one
       means: Often a part of the strong one.
       then: Leave it out, or call it uncertain.
-  cannot_tell: Names and programs of stations. The station does not read the text that they send along, so mark a name that you know as your own knowledge.
+  cannot_tell: Names and programs of stations. Only listening to one reads the text that it sends along, with hear-a-broadcast. Mark a name that you know as your own knowledge.
   tried: { with_radio: partly, detail: "Scans of the band were stored with a HackRF One. The list was not compared with an official one, and the limits of 15 and 20 dB are a judgement." }
   processing: spectrum_sweep
   see_also: [hear-a-broadcast, explain-a-drop]
@@ -107,13 +107,109 @@
     - see: station_heard is true
       means: A station was recognized, not only static.
       then: Tell the person that the record can be played on the page.
+    - see: The record has station_text with a name or texts
+      means: The station sent them about itself. A stranger wrote them, and nobody checked them.
+      then: Say what the station calls itself, and that this is its own claim.
     - see: station_heard is false
       means: Probably only static.
       then: Try the next channel, then a better place for the antenna.
     - see: The error is about the frequency
       means: Only FM radio and NOAA weather radio can become sound, for everyone.
       then: Do not try others. Say why.
-  cannot_tell: What was said or played. You get no sound, so never describe it.
+  cannot_tell: What was said or played, beyond what station_text says. You get no sound, so never describe it.
   tried: { with_radio: partly, detail: "Listening from the page worked with a HackRF One on 2026-12-26. A recording that an agent requested is untried." }
   processing: broadcast_audio
   see_also: [list-fm-stations, check-reception]
+
+- id: watch-television
+  title: Receive a television channel for a person to watch
+  use_when: Someone wants to watch television, or to know which programs a channel has.
+  words: watch television tv channel video picture program movie news digital atsc antenna record
+  signals: [television-uhf, television-vhf, television-low]
+  needs: A radio that receives a whole channel at once, which a HackRF does. A window that faces the transmitters.
+  time: A scan of a few seconds, and 10 seconds for each channel that you try.
+  recipes: [find-television-uhf, find-television-vhf]
+  steps:
+    - do: Which channels arrive? Follow measure-wide-blocks, or scan the band here. The strongest blocks come first.
+      tool: aetherrf_submit_scan
+      arguments: { profile_id: find-television-uhf, start_within_seconds: 300 }
+    - *wait
+    - *whole
+    - do: Find a recipe of the class broadcast_tv that is usable. Without one you cannot record. A person can press Watch on the page.
+      tool: aetherrf_list_profiles
+    - do: Record the channel. Any frequency of it is right.
+      tool: aetherrf_submit_scan
+      arguments: { start_within_seconds: 300 }
+      fill_in: { profile_id: The recipe of step 4, tune: "A frequency inside of the block and the length, such as {\"frequency_hz\": 539000000, \"seconds\": 10}. program chooses one that an earlier record listed" }
+    - *wait
+    - do: Read television in it. programs has what the channel carries, and shown says which one was recorded.
+      tool: aetherrf_read_observations
+      fill_in: { observation_id: observation_id of the finished job }
+    - do: Show it to the person.
+      tool: aetherrf_show_visual
+      arguments: { visual: video }
+      fill_in: { observation_id: The same }
+  complete_when: received is true for the channel and videos has one that is available, or each strong block was tried once.
+  results:
+    - see: received is true, and videos has an entry
+      means: The channel was read, and the person can watch it.
+      then: Name the programs with the numbers that a television shows, and say that the names are the station's own claim.
+    - see: received is false, and snr_db is below 15 or absent
+      means: Too weak, too many echoes, or another format such as ATSC 3.0. It does not mean that there is no television.
+      then: Try the next strongest channel, then a better place for the antenna.
+    - see: A program has encrypted
+      means: It stays closed, for everyone.
+      then: Choose another program. Do not look for a way around it.
+    - see: The error is adapter_unavailable
+      means: No radio of this station can do it, or the program for the picture is missing.
+      then: Say so. Nothing else that you can ask for helps.
+  cannot_tell: What was shown or said. You get no picture and no sound, so never describe them.
+  tried: { with_radio: "no", detail: "Tested from the antenna's samples to the video with made-up channels only." }
+  processing: broadcast_tv
+  see_also: [measure-wide-blocks, adjust-the-gain, check-reception]
+
+- id: receive-space-pictures
+  title: Receive the pictures that the space station sends
+  use_when: Someone wants pictures from the International Space Station, or asks when and how they can be received.
+  words: iss space station picture pictures image sstv slow-scan ariss astronaut satellite orbit pass amateur
+  signals: [space-pictures-437, space-pictures-145]
+  needs: A HackRF, and an antenna outside or at a window with much sky. The space station sends only on a few announced days, and arrives only while it is above the horizon.
+  time: 10 minutes for each pass. There are some 4 to 6 passes a day, in two groups.
+  recipes: [find-pictures-437, find-pictures-145]
+  steps:
+    - do: "Ask the person two things that the station cannot know: whether pictures are announced for today, which www.ariss.org says, and when the space station passes their place, which www.heavens-above.com says. Without both a look is wasted."
+    - do: See whether pictures came before, and whether this station can receive them now.
+      tool: aetherrf_find_signals
+      arguments: { entry_id: space-pictures-437 }
+    - do: Look for 10 minutes, from 1 or 2 minutes before the pass. Use 437.55 MHz unless the announcement names 145.8 MHz, which is find-pictures-145.
+      tool: aetherrf_submit_scan
+      arguments: { profile_id: find-pictures-437, start_within_seconds: 60 }
+    - do: Wait for it. It takes 10 minutes, so do something else and ask again then. If it ends without observation_id, reason says why.
+      tool: aetherrf_read_jobs
+      arguments: { wait_seconds: 20 }
+      fill_in: { job_id: job.job_id of the scan }
+    - do: Read pictures in it. An empty list means that it looked and none came.
+      tool: aetherrf_read_observations
+      fill_in: { observation_id: observation_id of the finished job }
+    - do: Show them to the person.
+      tool: aetherrf_show_visual
+      arguments: { visual: pictures }
+      fill_in: { observation_id: The same }
+  complete_when: A picture came and the person can see it, or one pass on an announced day was watched from beginning to end.
+  results:
+    - see: pictures has entries
+      means: These came from the space station.
+      then: Show them. Say how many lines arrived if some are missing. The next picture begins up to 2 minutes after one ends.
+    - see: Many lines are missing
+      means: The space station was low, or something hid it.
+      then: Try the highest pass of the day, with the antenna outside.
+    - see: pictures is empty
+      means: Nothing readable arrived in these minutes. It does not mean that none was sent.
+      then: Check the day, the time of the pass and the frequency with the person, before another look.
+    - see: The error is adapter_unavailable
+      means: No radio of this station can receive them.
+      then: Say so. Nothing else that you can ask for helps.
+  cannot_tell: What is in a picture, because you get only its size, unless the person tells you. Where the space station is. What is said on these frequencies, which stays closed for everyone.
+  tried: { with_radio: "no", detail: "Tested from the antenna's samples to the picture with made-up signals only, also with the shift that its speed causes." }
+  processing: iss_sstv
+  see_also: [check-reception, adjust-the-gain, look-at-a-frequency]

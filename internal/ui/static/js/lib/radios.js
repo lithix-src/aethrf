@@ -26,9 +26,10 @@ export const rangeOf = (r) => `${r.from_hz / 1e6} to ${r.to_hz / 1e6} MHz`;
 export const kindOf = (id) => radio(id)?.kind;
 
 // outOfReach says why the chosen radio cannot do a scan, if it receives only a part of the range.
-// Everything but a scan is on frequencies that every kind of radio receives.
+// Everything but a scan is on frequencies that every kind of radio receives. Television takes a HackRF.
 export function outOfReach(recipe, range = recipe?.spectrum_sweep && { from_hz: recipe.spectrum_sweep.start_hz, to_hz: recipe.spectrum_sweep.stop_hz }) {
   const r = radio(chosenRadio());
+  if (r && recipe?.class && !r.classes.includes(recipe.class)) return `“${r.name}” cannot do this. Choose another radio, or any that is free.`;
   return r && !reaches(r, range) ? `“${r.name}” receives only ${rangeOf(r)}. Choose another radio, or any that is free.` : '';
 }
 const reaches = (r, range) => !range || (range.from_hz >= r.from_hz && range.to_hz <= r.to_hz);

@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -36,8 +37,11 @@ func (f fake) stick() int {
 		return f.passes(stop)
 	}
 	iq := fmStation()
-	if slices.Contains(os.Args, "-u") {
+	switch arg("-u") {
+	case "adsb":
 		iq = aircraft()
+	case "iss":
+		iq, _ = os.ReadFile(filepath.Join(f.Dir, onAir))
 	}
 	for part := range forever(iq) {
 		select {

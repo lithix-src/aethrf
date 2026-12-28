@@ -44,8 +44,30 @@ type observation struct {
 	Gains        json.RawMessage `json:"applied_gains"`
 	Serial       string          `json:"hardware_serial"`
 	Radio        string          `json:"receiver_id"`
-	Decoded      json.RawMessage `json:"decoded"` // Nil unless it was made to read messages.
-	Recordings   []struct {
+	Decoded      json.RawMessage `json:"decoded"`      // Nil unless it was made to read messages.
+	StationText  json.RawMessage `json:"station_text"` // Nil unless someone looked for it.
+	Television   *struct {
+		Channel  int             `json:"channel"`
+		Received bool            `json:"received"`
+		SNR      *float64        `json:"snr_db"`
+		Programs json.RawMessage `json:"programs"`
+	} `json:"television"` // Nil unless someone looked for it.
+	Pictures *[]struct {
+		ID          string `json:"id"`
+		Mode        string `json:"mode"`
+		StartedAt   string `json:"started_at"`
+		Height      int    `json:"height"`
+		Received    int    `json:"lines_received"`
+		StartMissed bool   `json:"start_missed"`
+	} `json:"pictures"` // Nil unless someone looked for any.
+	Videos []struct {
+		ID          string  `json:"id"`
+		FrequencyHz int64   `json:"frequency_hz"`
+		Program     int     `json:"program"`
+		Seconds     float64 `json:"seconds"`
+		State       string  `json:"state"`
+	} `json:"videos"`
+	Recordings []struct {
 		ID          string  `json:"id"`
 		FrequencyHz int64   `json:"frequency_hz"`
 		Seconds     float64 `json:"seconds"`
@@ -73,8 +95,36 @@ func (o observation) show(whole bool) object {
 	if o.Decoded != nil {
 		out["decoded"] = o.Decoded
 	}
+	if o.StationText != nil {
+		out["station_text"] = o.StationText
+	}
+	if t := o.Television; t != nil {
+		tv := object{"channel": t.Channel, "received": t.Received, "programs": t.Programs}
+		if t.SNR != nil {
+			tv["snr_db"] = *t.SNR
+		}
+		out["television"] = tv
+	}
+	if o.Pictures != nil {
+		pictures := []object{}
+		for _, p := range *o.Pictures {
+			pictures = append(pictures, object{
+				"picture_id": p.ID, "mode": p.Mode, "started_at": p.StartedAt, "height": p.Height, "lines_received": p.Received, "start_missed": p.StartMissed,
+			})
+		}
+		out["pictures"] = pictures
+	}
 	if !whole {
 		return out
+	}
+	videos := []object{}
+	for _, v := range o.Videos {
+		one := object{"video_id": v.ID, "frequency_hz": v.FrequencyHz, "seconds": v.Seconds, "state": v.State}
+		set(one, "program", v.Program)
+		videos = append(videos, one)
+	}
+	if len(videos) > 0 {
+		out["videos"] = videos
 	}
 	out["applied_gains"], out["hardware_serial"] = o.Gains, o.Serial
 	recordings := []object{}

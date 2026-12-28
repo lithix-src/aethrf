@@ -121,7 +121,8 @@ addEventListener('keydown', (e) => { if (e.key === 'Escape') unfold(false); });
 addEventListener('click', (e) => { if (!e.target.closest?.('.top')) unfold(false); });
 whenLoginEnds(() => { signOut(); leave('This login has ended. Ask the owner for a new one.'); });
 addEventListener('hashchange', () => {
-  if (location.hash.includes('sign-in=')) { takeLink(); enter().catch((err) => leave(err.message)); } else show();
+  // The page is made anew for the login of the link, so nobody should click on the old one meanwhile.
+  if (location.hash.includes('sign-in=')) { takeLink(); swap(document.body); enter().catch((err) => leave(err.message)); } else show();
 });
 
 takeLink();

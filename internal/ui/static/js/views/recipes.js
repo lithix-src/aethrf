@@ -8,6 +8,7 @@ import { activeDuties, can, canListen, listener, mayScan, refresh, state } from 
 import { alarm, badge, button, card, confirm, facts, link, page, select } from '../parts/fields.js';
 import { addListener, blockedSound, goLive } from '../parts/golive.js';
 import { speaker } from '../lib/sound.js';
+import { tube } from '../lib/tube.js';
 
 const cadences = [['0', 'Not scheduled'], ['60', 'Every minute'], ['300', 'Every 5 minutes'], ['900', 'Every 15 minutes'], ['3600', 'Every hour'], ['86400', 'Every day']];
 const day = 86400;
@@ -32,10 +33,10 @@ export function schedule(recipe, duties, again) {
 }
 
 function show(recipe, estimate, again) {
-  const { spectrum_sweep: sweep, broadcast_audio: audio } = recipe;
+  const { spectrum_sweep: sweep, broadcast_audio: audio, broadcast_tv: tv } = recipe;
   const messages = reading(recipe);
-  const { gains } = sweep || audio || messages;
-  const size = stored(estimate.spectrum_bytes || 0) + (estimate.audio_bytes || 0);
+  const { gains } = sweep || audio || tv || messages;
+  const size = stored(estimate.spectrum_bytes || 0) + (estimate.audio_bytes || 0) + (estimate.video_bytes || 0);
   const duties = activeDuties().filter((d) => d.profile_id === recipe.id);
   const perDay = duties.reduce((sum, d) => sum + (size * day) / d.cadence_seconds, 0);
   const own = recipe.source === 'api';
@@ -46,14 +47,14 @@ function show(recipe, estimate, again) {
   };
   return card({ class: 'recipe', 'data-testid': 'recipe' }, h('header', {}, h('h2', {}, recipe.title || recipe.id), own ? badge('data', 'Custom') : duties.length ? badge('good', 'Standing duty') : badge('', 'On demand')),
     h('p', { class: 'soft' }, describe(recipe)), facts([
-      sweep ? ['Frequency range', range(sweep)] : [messages ? 'Frequency' : 'Station', extent(recipe)], ['Runs', duties.length ? duties.map((d) => every(d.cadence_seconds)).join(', ') : 'Only when you start it'],
-      ['Storage', perDay ? `about ${bytes(perDay)} a day` : `about ${bytes(size)} a ${audio ? 'recording' : messages ? 'reading, and more with many senders' : 'scan'}`], ['Uses the receiver for', `about ${span(estimate.duration_ms)}`],
+      sweep ? ['Frequency range', range(sweep)] : [messages ? 'Frequency' : tv ? 'Channel' : 'Station', extent(recipe)], ['Runs', duties.length ? duties.map((d) => every(d.cadence_seconds)).join(', ') : 'Only when you start it'],
+      ['Storage', perDay ? `about ${bytes(perDay)} a day` : `about ${bytes(size)} a ${audio || tv ? 'recording' : recipe.iss_sstv ? 'look, and more with each picture' : messages ? 'reading, and more with many senders' : 'scan'}`], ['Uses the receiver for', `about ${span(estimate.duration_ms)}`],
     ]), schedule(recipe, duties, again),
     h('details', {}, h('summary', {}, 'Hardware Truth'), facts([
       ['Gain', `LNA ${gains.lna_gain_db} dB, VGA ${gains.vga_gain_db} dB`], ['Front-end amp', gains.amp_enabled ? 'on' : 'off'], ['Antenna power', gains.bias_tee_enabled ? 'on, 3.3 V' : 'off'],
-      ...(sweep ? [['Bin width asked for', hertz(sweep.bin_width_hz)], ['Bin width applied', `${hertz(estimate.bin_width_hz)}, ${estimate.bin_count.toLocaleString('en-US')} bins`], ['Sweeps in one scan', sweep.sweeps], ['Sampling', '20 MS/s, 15 MHz filter (fixed)']] : [audio ? ['Sound', `${audio.seconds} s, 32 kHz mono`] : ['Reads for', `${messages.seconds} s`], ['Sampling', '8 MS/s, 6 MHz filter (fixed)']]),
+      ...(sweep ? [['Bin width asked for', hertz(sweep.bin_width_hz)], ['Bin width applied', `${hertz(estimate.bin_width_hz)}, ${estimate.bin_count.toLocaleString('en-US')} bins`], ['Sweeps in one scan', sweep.sweeps], ['Sampling', '20 MS/s, 15 MHz filter (fixed)']] : [audio ? ['Sound', `${audio.seconds} s, 32 kHz mono`] : tv ? ['Video', `${tv.seconds} s, at most 720 lines`] : [recipe.iss_sstv ? 'Looks for' : 'Reads for', `${messages.seconds} s`], ['Sampling', `8 MS/s, ${tv ? 7 : 6} MHz filter (fixed)`]]),
       ['Stopped after', span(recipe.max_duration_seconds * 1000)], ['Recipe ID', h('span', { class: 'mono' }, recipe.id)],
-    ])), h('div', { class: 'actions' }, h('span', { onclick: () => audio && !blockedSound() && speaker.on() }, goLive(recipe, audio ? 'Listen live' : messages ? 'Read live' : 'Go live')), link(`#/plan?recipe=${recipe.id}`, audio ? 'Record now' : messages ? 'Read once' : 'Plan a scan', mayScan() ? '' : 'off'), sweep ? link(`#/station?recipe=${recipe.id}`, 'Latest reading') : link(`#/records?recipe=${recipe.id}`, 'Its records'), own && can('manage') && button('Delete', drop, { tone: 'quiet-danger' })), problem);
+    ])), h('div', { class: 'actions' }, h('span', { onclick: () => { if (audio && !blockedSound()) speaker.on(); if (tv) tube.expect(); } }, goLive(recipe, audio ? 'Listen live' : tv ? 'Watch live' : recipe.iss_sstv ? 'Look live' : messages ? 'Read live' : 'Go live')), link(`#/plan?recipe=${recipe.id}`, audio || tv ? 'Record now' : recipe.iss_sstv ? 'Look once' : messages ? 'Read once' : 'Plan a scan', mayScan() ? '' : 'off'), sweep ? link(`#/station?recipe=${recipe.id}`, 'Latest reading') : link(`#/records?recipe=${recipe.id}`, 'Its records'), own && can('manage') && button('Delete', drop, { tone: 'quiet-danger' })), problem);
 }
 
 export async function render({ again }) {

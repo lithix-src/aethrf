@@ -22,6 +22,16 @@ type strongest struct {
 		At            time.Time `json:"measured_at"`
 		ObservationID string    `json:"observation_id"`
 	}
+	Kinds []struct {
+		Title   string
+		Signals int
+		Hz      int64 `json:"frequency_hz"`
+	}
+	Messages []struct {
+		Kind, State, Summary string
+		Senders              *int
+		ObservationID        string `json:"observation_id"`
+	}
 	Total  int `json:"signals_total"`
 	Looked []struct {
 		From          int64 `json:"from_hz"`
@@ -109,6 +119,36 @@ func TestW_TheReceiversOwnLinesAreLeftOut(t *testing.T) {
 		got := testkit.Get[strongest](w, "/v1/signals", nil)
 		if got.Total != 1 || got.Signals[0].Type != "aircraft_position" || got.Signals[0].Basis != "decoded" || got.Looked[0].Signals != 1 {
 			t.Errorf("%+v", got)
+		}
+	})
+}
+
+// W. Many signals of one kind take one line, and what a scan rarely meets has a line of its own.
+func TestW_OneLineForEachKind(t *testing.T) {
+	reading(t, func(w *testkit.World) {
+		nobody := testkit.Get[strongest](w, "/v1/signals", nil)
+		if len(nobody.Messages) != 3 || nobody.Messages[1].State != "not_listened" || nobody.Messages[1].Senders != nil {
+			t.Errorf("before anyone listened: %+v", nobody.Messages)
+		}
+		w.Owner().Submit("fm-000001", testkit.Scan{ProfileID: "fm_baseline", StartWithin: 60})
+		w.Owner().Submit("planes-01", testkit.Scan{ProfileID: readAircraft, StartWithin: 60})
+		w.Sleep(2 * time.Minute)
+		got := testkit.Get[strongest](w, "/v1/signals", url.Values{"limit": {"1"}})
+		n, seen := 0, map[string]bool{}
+		for _, k := range got.Kinds {
+			if seen[k.Title] {
+				t.Errorf("%s twice", k.Title)
+			}
+			n, seen[k.Title] = n+k.Signals, true
+		}
+		if n != got.Total || len(got.Signals) != 1 || len(got.Kinds) == 0 || got.Kinds[0].Hz != got.Signals[0].Hz {
+			t.Errorf("%+v", got)
+		}
+		if a := got.Messages[0]; a.Kind != "aircraft" || a.State != "heard" || a.Senders == nil || *a.Senders == 0 || a.ObservationID == "" {
+			t.Errorf("aircraft %+v", a)
+		}
+		if got.Messages[1].State != "not_listened" {
+			t.Errorf("ships %+v", got.Messages[1])
 		}
 	})
 }

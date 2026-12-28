@@ -76,7 +76,9 @@ func (s *Station) land(ctx context.Context, r result) {
 		r.evidence.Capture, r.evidence.EndedBecause = evidence.Live, f.finishing
 	}
 	if f.session != nil {
-		r.evidence.Recordings = f.session.Recordings()
+		r.evidence.Recordings, r.evidence.StationText = f.session.Recordings(), f.session.StationText()
+		r.evidence.Videos, r.evidence.Television = f.session.Videos(), f.session.Watched()
+		r.evidence.Pictures = f.session.Pictures()
 	}
 	if err := s.checkEvidence(f, r.evidence, now); err != nil {
 		s.log.Error("evidence rejected", "job", f.jobID, "err", err)
@@ -107,10 +109,10 @@ func (s *Station) land(ctx context.Context, r result) {
 		if err := s.journal.Abandon(ctx, now, f.jobID, err.Error()); err != nil {
 			s.log.Error("could not close the job either; the next one will", "job", f.jobID, "err", err)
 		}
-	} else if len(r.evidence.Recordings) > 0 {
-		// Sound is large, so its limit cannot wait for the next cleanup.
-		if err := s.journal.PruneAudio(ctx, now, s.keep); err != nil {
-			s.log.Error("could not keep recorded sound within its limit, will retry", "err", err)
+	} else if len(r.evidence.Recordings)+len(r.evidence.Videos) > 0 {
+		// Sound and video are large, so their limits cannot wait for the next cleanup.
+		if err := s.journal.PruneMedia(ctx, now, s.keep); err != nil {
+			s.log.Error("could not keep recorded sound and video within their limits, will retry", "err", err)
 		}
 	}
 }
@@ -203,6 +205,10 @@ func (s *Station) checkEvidence(f *flight, e evidence.Evidence, now time.Time) e
 		return errors.New("a live session ended without being told to")
 	case f.profile.Audio != nil && !f.live && len(e.Recordings) == 0:
 		return errors.New("there is no sound")
+	case (f.profile.TV != nil) != (e.Television != nil):
+		return errors.New("it does not say what a television channel sent, or says so without being asked")
+	case f.profile.SSTV == nil && len(e.Pictures) > 0:
+		return errors.New("it has pictures that nobody asked for")
 	case (f.profile.Reading() != nil) != (e.Decoded != nil):
 		return errors.New("it does not say which messages were read, or says so without being asked")
 	case e.AppliedGains.Tuner != (f.radio.kind == radios.RTLSDR):

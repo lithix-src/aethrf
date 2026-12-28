@@ -3,6 +3,19 @@
 The second part of the [scenarios](SCENARIOS.md), with the same rules. The table there says what is proven. Back to the
 [README](../../README.md).
 
+## AE. A look that comes judged
+
+**Given** a scan or live look of anything from one band to the whole spectrum, and a small model that has to explain it.
+**When** it reads the snapshot.
+**Then**
+- the station has measured, judged and ranked the signals, and says for each what speaks for it and against it;
+- an empty result names its range, and never becomes “no signals”;
+- lines of the receiver are counted and left out, and false signals are doubted with the reason;
+- a single scan never says that something comes and goes, and earlier scans made alike are counted;
+- a general look leads to at most five places, unnamed signals first, and hides nothing that was found;
+- each kind of signal has what to check first, what it is confused with, and which limits are only our judgement;
+- it is short enough for a small model, and reading it never uses the receiver.
+
 ## AG. A service asks the local agent
 
 **Given** a service such as Mycelis with a login of its own, and a model that the owner connected.
@@ -54,3 +67,89 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - its levels are never called unusual by comparing them with those of a HackRF;
 - a radio is opened only if its whole serial fits, and one of two with the same serial is never guessed;
 - a part of a spectrum that it did not receive is a hole, and not silence.
+
+## AK. What is on the air now
+
+**Given** a person who asks the local agent about the present, with the receiver free, in use or gone.
+**When** the page asks the station to look first, which it does unless the owner or the person turned that off.
+**Then**
+- if a live view runs that they may see, the answer comes from what it shows now, and nothing is started;
+- otherwise the station makes the scan that fits the question. After a scan of everything it listens shortly for aircraft, ships
+  and sensors, or, asked for the strongest, looks closer at up to two places;
+- what it could not listen for is said, and none heard is never none there;
+- the visual that fits the new record appears above the chat, without the model asking for it;
+- the model gets the looks measured, judged and ranked, with how many earlier scans had each signal;
+- the answer says whether it comes from the live view, a new scan or older records, and when that was. That does not
+  depend on the model;
+- if the station cannot look, it says why, and does not pass off old records as new;
+- without permission to scan it proposes the look, and a click starts it;
+- a question about the past or about how something works uses the receiver for nothing;
+- a program that does not ask for a look gets none, and the switch of the page allows nothing by itself.
+
+## AS. What an FM station says about itself
+
+**Given** someone who listens to an FM station, once or live, or an agent that does.
+**When** the station sends its name, its kind of program and what is playing.
+**Then**
+- the page, the API and agents show it while it plays, and the record keeps it with the times;
+- a station that sends none, and one that nobody listened to for text, are two different answers;
+- the call sign says that it is worked out, and what was not received is absent. Nothing is guessed or repaired;
+- it is text of a stranger: plain, bounded, marked as data for a model, and never a link;
+- only FM radio is read, by listening as before, and what a cancelled session heard does not stay;
+- reading it later never uses the receiver.
+
+## AT. Watching television
+
+**Given** a station whose radio can receive a whole television channel, and someone who wants to watch.
+**When** they pick a channel, live or for a recording, or ask an agent to.
+**Then**
+- the picture with its sound plays in the browser, and whoever joins later sees it at once;
+- the channel's programs have the numbers and names that a television shows, and each can be chosen;
+- a recording is a video that starts at zero and says how long it is. Watching it again never uses the receiver;
+- live, only what someone records is kept;
+- no other frequency becomes a video, and an encrypted program stays closed and says so;
+- nothing received is an answer with possible reasons, and never means that there is no television;
+- video has its own limits on age and size, and `video_expired` is not “nothing was recorded”;
+- a radio or a station that cannot do it says so before it starts;
+- an agent gets the names as data that nobody checked, never the picture, and can show it to the person.
+
+## AU. Pictures from the space station
+
+**Given** someone who wants to see the pictures that the International Space Station sends on some days, live or later.
+**When** they look for them while it passes, once or live, or ask an agent to.
+**Then**
+- a picture appears line by line, and whoever joins later sees what is there of it at once;
+- the record keeps every picture that came, also one that began before or was cut off, and says how much of it arrived;
+- what did not arrive stays empty. Nothing is filled in or repaired;
+- no picture is an answer, and never means that none was sent. A record that did not look for any says neither;
+- only the two frequencies of the space station are opened, and nobody can point it elsewhere;
+- there is no sound: what is spoken there is never played, recorded or sent on;
+- cancelling keeps nothing, and seeing a picture again never uses the receiver;
+- an agent is told that there are pictures and shows them to the person. It does not see them.
+
+## BA. A service keeps up with the outputs
+
+**Given** a service that shows what the station has, and a station that gets newer.
+**When** it reads the list of outputs, and later only what changed.
+**Then**
+- it learns every form of output, where the data of each is, how to show it, and what has to be said with it;
+- it sees from one number in the status that there is something new, and gets only what came after the number that it knows;
+- an output that this station cannot make now says so and why, and stored ones can still be read;
+- an agent gets the same over MCP, and reading it never uses the receiver;
+- an output that it does not know still has a name, a form and a page to link to.
+
+## BB. The local agent uses the page
+
+**Given** a person who asks the local agent on the page to play, watch, stop or open something, in everyday words.
+**When** they say “play 90.3”, “let me hear that station”, “play the last recording”, “show me the planes live” or “stop”.
+**Then**
+- the player that fits, for sound or for television, opens above the chat and starts, without waiting for the model, and the model says what was opened;
+- what uses the receiver starts by itself only if the person allowed it for this question. Otherwise a button waits for them;
+- it runs with the login of the person, who can stop it, and it ends when they leave. The model gets no new right;
+- a frequency that cannot be played opens nothing, and the reason comes from the band table;
+- without the program, the permission or a free station it says which of them is missing, and opens nothing;
+- if the browser wants a click before it plays sound, a button says so;
+- the model gets a list of what this station can and cannot do now, made from its own tables, receiver and the person's login;
+- “never transmits” is never given as a reason for not playing;
+- schedules, settings, logins, data retention and the emergency stop stay with the person: the agent can only lead there;
+- a program that does not ask for actions gets none.

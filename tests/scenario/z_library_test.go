@@ -104,12 +104,12 @@ func TestZ_AMethodShowsTheStationsOwnRecipes(t *testing.T) {
 // A method that a small model reads has to be short, too.
 func TestZ_AnAgentFollowsEveryMethod(t *testing.T) {
 	world(t, func(w *testkit.World) {
-		w.Cfg.Policy.AllowManualOverrides, w.Rx.Reads = true, true
-		w.Cfg.Profiles = append(w.Cfg.Profiles, testkit.Radio("listen"))
+		w.Cfg.Policy.AllowManualOverrides, w.Rx.Reads, w.Rx.Shows, w.Rx.Space = true, true, true, true
+		w.Cfg.Profiles = append(w.Cfg.Profiles, testkit.Radio("listen"), testkit.Watch("watch"))
 		w.Start()
 		defer w.Stop()
 		w.Sleep(20 * time.Minute)
-		agent := w.Agent(w.Enroll("scout", "standalone", []string{"observe", "submit", "cancel", "manage", "override_rf_params"}, []string{"finder", "fm_baseline", "listen"}).Secret)
+		agent := w.Agent(w.Enroll("scout", "standalone", []string{"observe", "submit", "cancel", "manage", "override_rf_params"}, []string{"finder", "fm_baseline", "listen", "watch"}).Secret)
 		list := testkit.Use[mcpLibrary](agent, "aetherrf_read_library", args{})
 		if len(list.Methods) < 12 || list.Method != nil {
 			t.Fatalf("%+v", list)
@@ -130,6 +130,10 @@ func TestZ_AnAgentFollowsEveryMethod(t *testing.T) {
 				"from_hz": 98_000_000, "to_hz": 99_000_000, "duty_id": "often", "query": "radio",
 				"gain_overrides": args{"lna_gain_db": 24, "vga_gain_db": 20, "amp_enabled": false, "bias_tee_enabled": false},
 			}
+			broadcast := "listen"
+			if short.MethodID == "watch-television" {
+				broadcast, values["tune"] = "watch", args{"frequency_hz": 539_000_000, "seconds": 5}
+			}
 			for i, s := range one.Method.Steps {
 				if s.Tool == "" {
 					continue
@@ -148,12 +152,15 @@ func TestZ_AnAgentFollowsEveryMethod(t *testing.T) {
 					given[k] = values[k]
 				}
 				if given["tune"] != nil {
-					given["profile_id"] = "listen"
+					given["profile_id"] = broadcast
 				}
 				switch s.Tool {
 				case "aetherrf_submit_scan":
 					j := testkit.Use[mcpSubmitted](agent, s.Tool, given).Job
 					w.Sleep(6 * time.Minute)
+					if short.MethodID == "receive-space-pictures" {
+						w.Sleep(5 * time.Minute) // A whole pass.
+					}
 					done := testkit.Use[mcpJobs](agent, "aetherrf_read_jobs", args{"job_id": j.ID}).Jobs[0]
 					if done.State != "succeeded" {
 						t.Fatalf("%s, step %d: %+v", short.MethodID, i+1, done)

@@ -220,7 +220,11 @@ func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.R
 		return evidence.Evidence{}, err
 	}
 	defer closed()
-	args := append(gainArgs(serial, gains), "-f", strconv.FormatInt(hz, 10), "-s", strconv.Itoa(demod.RateHz), "-b", strconv.Itoa(demod.FilterHz))
+	filterHz := demod.FilterHz
+	if req.Profile.TV != nil {
+		filterHz = tvFilterHz
+	}
+	args := append(gainArgs(serial, gains), "-f", strconv.FormatInt(hz, 10), "-s", strconv.Itoa(demod.RateHz), "-b", strconv.Itoa(filterHz))
 	if a.kind == radios.RTLSDR {
 		args = append(tunerArgs(serial, gains), "-f", strconv.FormatInt(hz, 10))
 	}

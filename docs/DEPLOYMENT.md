@@ -107,7 +107,9 @@ The image builds natively on x86-64 and ARM64. The ARM64 image has not been run 
 The image holds five programs besides the station. `hackrf_info` and `hackrf_sweep` find the board and
 sweep. [`aetherrf-rx`](../tools/aetherrf-rx/aetherrf-rx.c), which is compiled in the build, receives
 public broadcasts and the messages of aircraft, ships and sensors, and cannot transmit. [`aetherrf-rtl`](RECEIVERS.md#rtl-sdr) is ours too, and works with an RTL-SDR. `rtl_433`
-[reads sensors](SENSORS.md) from what it is given, and opens no radio. `hackrf_transfer`, which can
+[reads sensors](SENSORS.md) from what it is given, and opens no radio. `ffmpeg` makes the video of
+[television](TELEVISION.md) from what it is given. It is a small one without network and devices, which the build
+[makes](../tools/ffmpeg/build.sh) from the source of Ubuntu, and has the GPL: if you pass the image on, so do its terms. `hackrf_transfer`, which can
 transmit, and `hackrf_spiflash`, which can replace firmware, are left out on purpose.
 `task image:check` verifies that.
 

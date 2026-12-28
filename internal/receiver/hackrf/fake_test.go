@@ -31,6 +31,7 @@ type fake struct {
 	Sweep       string // "", or a capture to replay, or hang, stubborn, garbage.
 	Rx          string // What aetherrf-rx does: "", or silent, unplug, hang.
 	Sensors     string // What rtl_433 does: "", or crash, hang.
+	Video       string // What ffmpeg does: "", or crash.
 	Rows        int    // Sweeps to print. 0 means as many as were asked for.
 	SlowMS      int    // Pause after each sweep.
 	Dir         string
@@ -39,7 +40,7 @@ type fake struct {
 
 func TestMain(m *testing.M) {
 	switch filepath.Base(os.Args[0]) {
-	case "hackrf_info", "hackrf_sweep", listenTool, sensorTool, tunerTool:
+	case "hackrf_info", "hackrf_sweep", listenTool, sensorTool, videoTool, tunerTool:
 		// Not os.Exit: with the race detector, that takes a second longer.
 		syscall.Exit(pretend(filepath.Base(os.Args[0]), filepath.Dir(os.Args[0])))
 	}
@@ -57,7 +58,7 @@ func install(t *testing.T, f fake) string {
 	if f.TestdataDir, err = filepath.Abs("testdata"); err != nil {
 		t.Fatal(err)
 	}
-	for _, tool := range []string{"hackrf_info", "hackrf_sweep", listenTool, sensorTool, tunerTool} {
+	for _, tool := range []string{"hackrf_info", "hackrf_sweep", listenTool, sensorTool, videoTool, tunerTool} {
 		if err := os.Symlink(self, filepath.Join(f.Dir, tool)); err != nil {
 			t.Fatal(err)
 		}
@@ -120,6 +121,8 @@ func pretend(tool, dir string) int {
 		return f.stick()
 	case sensorTool:
 		return f.sensors()
+	case videoTool:
+		return f.video()
 	}
 	switch f.Sweep {
 	case "":
@@ -161,7 +164,7 @@ func (f fake) listen() int {
 	signal.Notify(stop, syscall.SIGTERM)
 	const rate = 8_000_000
 	if slices.Contains(os.Args, "-u") {
-		return traffic(os.Args[len(os.Args)-1], stop)
+		return f.traffic(os.Args[len(os.Args)-1], stop)
 	}
 	iq, phase := make([]byte, rate/100*2), 0.0 // 10 ms, in which everything turns a whole number of times.
 	for n := range rate / 100 {
@@ -191,12 +194,14 @@ func (f fake) listen() int {
 
 // traffic behaves like aetherrf-rx near two aircraft that send 500 messages a second each, or
 // near two ships that send 8.
-func traffic(use string, stop <-chan os.Signal) int {
+func (f fake) traffic(use string, stop <-chan os.Signal) int {
 	random := rand.New(rand.NewPCG(1, 2))
 	var iq []byte
 	switch use {
 	case "ism":
 		iq = pulses()
+	case "tv", "iss":
+		iq, _ = os.ReadFile(filepath.Join(f.Dir, onAir))
 	case "ais":
 		var sent []aistest.Message
 		for _, m := range []string{"15RTgt0PAso;90TKcjM8h6g208CQ", "B52K>;h00Fc>jpUlNV@ikwpUoP06"} {

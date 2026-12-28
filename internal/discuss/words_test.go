@@ -14,3 +14,11 @@ func TestFrequenciesAsPeopleWriteThem(t *testing.T) {
 		}
 	}
 }
+
+func TestThePartOfTheSpectrumHasItsName(t *testing.T) {
+	for mhz, name := range map[string]string{"19.999": "HF, shortwave", "161.975": "VHF", "535.16": "UHF", "2455.13": "UHF", "5740": "SHF, microwave"} {
+		if got, want := ranges(`{"frequency_mhz":`+mhz+`}`), `{"frequency_mhz":`+mhz+`,"frequency_in":"`+name+`"}`; got != want {
+			t.Errorf("%s, want %s", got, want)
+		}
+	}
+}

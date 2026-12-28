@@ -117,7 +117,7 @@ func ask(w *testkit.World, c testkit.Caller, path string, body any) discussion {
 
 func ended(w *testkit.World, c testkit.Caller, id string) discussion {
 	w.T.Helper()
-	for range 100 {
+	for range 200 {
 		w.Sleep(time.Second)
 		if d := testkit.Want[discussion](c, http.StatusOK, "GET", discussPath+"/"+id, "", nil); d.State != "answering" {
 			return d

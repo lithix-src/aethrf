@@ -41,12 +41,16 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   finder and the reception check. WP8 is hearing a signal from where it is shown. WP9 reads messages: aircraft first, then ships
   and sensors, before the rest of WP5. WP10 is the map of aircraft and ships. WP11 is highlights
   and lookups, the connection to a model, asking it and letting it scan, which are built. Research is planned. WP12 is every screen size and the station from a phone. WP13 is visuals that an agent shows.
-  WP14 is several radios: HackRFs and RTL-SDRs beside them are built, sources in the home network are next.
+  WP14 is several radios: HackRFs and RTL-SDRs beside them are built, sources in the home network are next. WP15 is what else a signal can become: text of FM
+  stations, then television, then AM.
+  WP16 is what the page does when the local agent is asked.
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.
-- Samples in `docs/CLIENTS.md`, `docs/DECODERS.md`, `docs/SHIPS.md`, `docs/SENSORS.md`, `docs/MAP.md`, `docs/HIGHLIGHTS.md`, `docs/LOOKUP.md`, `docs/LIBRARY.md`, `docs/SNAPSHOT.md`, `docs/MODELS.md`, `docs/DISCUSS.md`, `docs/ASK_FROM_A_SERVICE.md`, `docs/VISUALS.md`, `docs/RECEIVERS.md`, `docs/FINDER.md` and `docs/workflows/` run in `tests/docs`. How to add an operation or a tool:
+- Samples in the documents that `tests/docs/samples_test.go` lists run in `tests/docs`. A new document with samples is added to
+  that list, on a line of its own. How to add an operation or a tool:
   `docs/workflows/DEVELOP.md`.
+- A new form of output, such as video, goes into `internal/outputs` in the same change, so that services find it ([steps](docs/workflows/DEVELOP.md#an-output)).
 - No file over 400 lines, code or docs. Split by responsibility.
 - `README.md` is the entry point for people and agents. Every document is reachable
   from it, and a change in behavior changes its document in the same commit.

@@ -5,6 +5,7 @@
 !internal
 !api/mcp
 !tools/aetherrf-rx
+!tools/ffmpeg
 !tests/hackrf-tools
 !deploy/aetherrf.example.yaml
 !config/station.yaml

@@ -15,6 +15,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/receiver"
+	"github.com/lithix-src/aetherrf/internal/sstv/sstvtest"
 )
 
 const stick = "00000001"
@@ -38,7 +39,7 @@ func fmScan(sweeps int) receiver.Request {
 func TestRTLSDR_ScansInPasses(t *testing.T) {
 	a, dir := rtl(t, fake{}, tunerUSB)
 	for _, c := range profile.Classes {
-		if want := c != profile.NarrowbandIQ; slices.Contains(a.Classes(), c) != want {
+		if want := c != profile.NarrowbandIQ && c != profile.BroadcastTV; slices.Contains(a.Classes(), c) != want {
 			t.Errorf("class %s: %v", c, !want)
 		}
 	}
@@ -106,6 +107,46 @@ func TestRTLSDR_ListensAndReads(t *testing.T) {
 	}
 	got := ran(t, dir, tunerTool)
 	if len(got) != 2 || !strings.HasSuffix(got[0], "-g 400 -p 0 -f 98200000") || !strings.HasSuffix(got[1], "-g 800 -p 0 -f 1090000000 -u adsb") {
+		t.Errorf("%q", got)
+	}
+}
+
+// passingStick is the beginning of a picture as this radio delivers it, 300 kHz above the middle.
+func passingStick(seconds float64) []byte {
+	i, q := sstvtest.Signal{Mode: "Robot 36", SNRDB: 25, OffsetHz: 6000, DriftHz: -50}.Send(sstvtest.Card(320, 240))
+	const rate = 2_400_000
+	iq := make([]byte, 0, int(2*seconds*rate))
+	for n := range int(seconds * rate) {
+		at := float64(n) * sstvtest.RateHz / rate
+		k := int(at)
+		f := at - float64(k)
+		a, b := float64(i[k])*(1-f)+float64(i[k+1])*f, float64(q[k])*(1-f)+float64(q[k+1])*f
+		sin, cos := math.Sincos(2 * math.Pi * float64(n%8) / 8)
+		iq = append(iq, byte(127.5+50*(a*cos-b*sin)), byte(127.5+50*(a*sin+b*cos)))
+	}
+	return iq
+}
+
+func TestRTLSDR_LooksForPictures(t *testing.T) {
+	a, dir := rtl(t, fake{}, tunerUSB)
+	if err := os.WriteFile(filepath.Join(dir, onAir), passingStick(5), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	v := &viewer{}
+	e, err := a.Observe(context.Background(), receiver.Request{JobID: "job_1", Serial: stick, Stream: v, Profile: profile.Profile{
+		ID: "pictures", Class: profile.ISSPictures, MaxDuration: time.Minute,
+		SSTV: &profile.Decode{FrequencyHz: 145_800_000, Seconds: 5, Gains: profile.Gains{LNAGainDB: 40, VGAGainDB: 24}},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(v.pictures) < 3 || len(v.pcm) != 0 || !e.AppliedGains.Tuner {
+		t.Fatalf("%d messages about pictures, %d samples of sound, %+v", len(v.pictures), len(v.pcm), e.AppliedGains)
+	}
+	if last := v.pictures[len(v.pictures)-1]; last.Mode != "Robot 36" || last.Received < 24 || last.StartMissed {
+		t.Errorf("mode %s, %d of %d lines", last.Mode, last.Received, last.Lines)
+	}
+	if got := ran(t, dir, tunerTool); len(got) != 1 || !strings.HasSuffix(got[0], "-g 640 -p 0 -f 145500000 -u iss") {
 		t.Errorf("%q", got)
 	}
 }

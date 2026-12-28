@@ -5,7 +5,10 @@ import (
 	"math/cmplx"
 	"testing"
 
+	"github.com/lithix-src/aetherrf/internal/demod"
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/rds/rdstest"
+	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/spectrum"
 )
 
@@ -71,5 +74,38 @@ func BenchmarkWidenOneSecond(b *testing.B) {
 	for range b.N {
 		k := &kept{iq: make([]byte, 0, 17e6)}
 		_, _ = newWiden(k, 300_000).Write(iq)
+	}
+}
+
+type told struct {
+	receiver.Stream
+	said evidence.Said
+}
+
+func (s *told) Said(t evidence.Said)         { s.said = t }
+func (s *told) Spectrum(evidence.Spectrum)   {}
+func (s *told) Audio([]int16)                {}
+func (s *told) Reception(evidence.Reception) {}
+
+// What a station says about itself is a faint part of its signal, and has to survive.
+func TestWiden_KeepsStationText(t *testing.T) {
+	var groups [][4]uint16
+	for range 8 {
+		groups = append(groups, rdstest.Name(0x1CF5, 10, "KEXP-FM")...)
+	}
+	const rate = 2_400_000
+	wave, phase, iq := rdstest.Wave(groups), 0.0, []byte(nil)
+	for n := range int(2.05 * rate) {
+		at := float64(n) / rate
+		v, _ := wave(at)
+		phase += 2 * math.Pi * (300_000 + 75_000*(0.7*math.Sin(2*math.Pi*1000*at)+0.1*math.Sin(2*math.Pi*19_000*at)+0.04*v)) / rate
+		iq = append(iq, byte(127.5+60*math.Cos(phase)), byte(127.5+60*math.Sin(phase)))
+	}
+	got := &told{}
+	if _, err := newWiden(demod.New(98_500_000, got), 0).Write(iq); err != nil {
+		t.Fatal(err)
+	}
+	if got.said.Name != "KEXP-FM" || got.said.CallSign != "KEXP" {
+		t.Errorf("%+v", got.said)
 	}
 }

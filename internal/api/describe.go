@@ -66,6 +66,12 @@ func signalsJSON(o journal.Observation) []object {
 				basis = basisReceived
 			}
 		}
+		if c, ok := bands.TelevisionAt(f.Hz); ok && o.Television != nil && o.Television.Received && c.MiddleHz == o.Television.FrequencyHz {
+			basis = basisReceived
+		}
+		if at, ok := bands.PicturesAt(f.Hz); ok && slices.ContainsFunc(o.Pictures, func(p journal.Picture) bool { return p.FrequencyHz == at }) {
+			basis = basisReceived
+		}
 		if messages.Near(f.Hz) {
 			basis = basisDecoded
 		}
@@ -89,14 +95,26 @@ func holds(o journal.Observation) []string {
 	if slices.ContainsFunc(o.Recordings, func(r journal.Recording) bool { return !r.Expired }) {
 		out = append(out, "audio")
 	}
+	if slices.ContainsFunc(o.Videos, func(v journal.Video) bool { return !v.Expired }) {
+		out = append(out, "video")
+	}
+	if len(o.Pictures) > 0 {
+		out = append(out, "pictures")
+	}
+	if o.StationText.Any() {
+		out = append(out, "station_text")
+	}
 	if read(o) {
 		out = append(out, o.Decoded.Kind)
 	}
 	return out
 }
 
-// playback says whether there is sound, and if not, why.
+// playback says whether there is sound or video, and if not, why.
 func playback(o journal.Observation, p profile.Profile) object {
+	if p.TV != nil {
+		return playbackTV(o)
+	}
 	kept := slices.DeleteFunc(slices.Clone(o.Recordings), func(r journal.Recording) bool { return r.Expired })
 	out := object{"available": len(kept) > 0}
 	switch {
@@ -106,6 +124,8 @@ func playback(o journal.Observation, p profile.Profile) object {
 		out["reason"], out["detail"] = "audio_expired", "The sound was removed by retention. The rest of the record is kept."
 	case p.Audio != nil:
 		out["reason"], out["detail"] = "nothing_recorded", "Someone listened live, and recorded nothing."
+	case p.SSTV != nil:
+		out["reason"], out["detail"] = "data_only", "This record was made to look for pictures. There is no sound in it, and what is spoken on this frequency stays closed."
 	case p.Reading() != nil:
 		out["reason"], out["detail"] = "data_only", "This record was made to read messages. They are data, with no sound in them."
 	default:
@@ -114,6 +134,9 @@ func playback(o journal.Observation, p profile.Profile) object {
 	}
 	if to := listenTo(o); len(to) > 0 && len(kept) == 0 {
 		out["listen_to"] = to
+	}
+	if to := toWatch(o); len(to) > 0 {
+		out["watch"] = to
 	}
 	return out
 }
@@ -145,6 +168,12 @@ func describe(o journal.Observation, p profile.Profile) string {
 	switch {
 	case p.Audio != nil:
 		describeSound(o, p, took, say)
+		return strings.Join(out, " ")
+	case p.TV != nil:
+		describeTelevision(o, p, took, say)
+		return strings.Join(out, " ")
+	case p.SSTV != nil:
+		describePictures(o, p, took, say)
 		return strings.Join(out, " ")
 	case o.Decoded != nil:
 		describeMessages(o, p, took, say)
@@ -222,8 +251,14 @@ func grouped(n map[string]int) string {
 
 func describeSound(o journal.Observation, p profile.Profile, took time.Duration, say func(string, ...any)) {
 	station := mhz(p.Audio.FrequencyHz) + " MHz (" + bands.At(p.Audio.FrequencyHz).Title + ")"
+	calls := func() {
+		if t := o.StationText; t != nil && t.Name != "" {
+			say("The station calls itself “%s”.", t.Name)
+		}
+	}
 	if len(o.Recordings) == 0 {
 		say("Someone listened live to %s for %s. No sound was recorded.", station, length(took))
+		calls()
 		return
 	}
 	total, heard := 0.0, false
@@ -241,6 +276,7 @@ func describeSound(o journal.Observation, p profile.Profile, took time.Duration,
 	} else {
 		say("No station was heard, so it is probably only static.")
 	}
+	calls()
 	if o.Dropouts != nil && *o.Dropouts > 0 {
 		say("Samples were lost %d times, so parts of the sound are missing.", *o.Dropouts)
 	}

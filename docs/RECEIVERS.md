@@ -59,8 +59,9 @@ what has to go on for long, such as listening or reading aircraft. [Add it](#add
 | --- | --- | --- |
 | Receives | 1 MHz to 6 GHz | About 24 to 1766 MHz, less with some tuners |
 | Sees at once | 20 MHz in a scan | 2 MHz, so it scans 100 MHz in about a second |
-| Scans, FM and weather radio, aircraft, ships, sensors | Yes | Yes |
-| The whole spectrum, the reception check, television | The first two | None of them: they need more than it receives |
+| Scans, FM and weather radio, [station text](STATION_TEXT.md), aircraft, ships, sensors, [pictures from the space station](PICTURES.md) | Yes | Yes |
+| [Television](TELEVISION.md) | Yes | Never: a channel is 6 MHz wide |
+| The reception check, which looks at the whole spectrum | Yes | No: it needs more than an RTL-SDR reaches |
 | Gain | LNA, VGA and an amplifier | One. It takes its step closest to LNA plus VGA of the recipe. The record says which |
 | Lost samples | Counted | Unknown when USB lost them |
 
@@ -69,7 +70,7 @@ what has to go on for long, such as listening or reading aircraft. [Add it](#add
 - **Its levels are not those of a HackRF.** Changes and usual levels compare only scans of the same board.
 - **Give it a serial number of its own.** Many are sold with `00000001`. If two radios have the same one, the station uses neither. With
   only one of them plugged in, `rtl_eeprom -s 00000002` from the package `rtl-sdr` changes it. Plug it in again afterwards.
-- **Its clock is less exact.** A cheap one can show a signal at 1 GHz some 100 kHz beside its place. Messages can then be missed.
+- **Its clock is less exact.** A cheap one can show a signal at 1 GHz some 100 kHz beside its place. Messages and pictures can then be missed.
 - The supply for an antenna amplifier stays off, unless a recipe turns it on. Not every RTL-SDR has one.
 - If Linux has given it to its television driver, the station takes it over for as long as it works. If the station says that another
   program uses it, block that driver: put `blacklist dvb_usb_rtl28xxu` into `/etc/modprobe.d/rtl-sdr.conf` and plug the radio in again.

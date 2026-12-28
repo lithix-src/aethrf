@@ -11,6 +11,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/rds"
 	"github.com/lithix-src/aetherrf/internal/spectrum"
 )
 
@@ -21,7 +22,7 @@ const (
 	offsetHz = 300_000
 
 	firstHz = RateHz / 5       // 1.6 MHz.
-	wideHz  = firstHz / 5      // 320 kHz: one FM station.
+	wideHz  = firstHz / 5      // 320 kHz: one FM station. It is also rds.RateHz.
 	audioHz = wideHz / 10      // 32 kHz.
 	turn    = RateHz / 100_000 // Samples in which the station turns a whole number of times.
 )
@@ -34,6 +35,7 @@ type Sink interface {
 	Spectrum(s evidence.Spectrum)
 	Audio(pcm []int16)
 	Reception(r evidence.Reception)
+	Said(s evidence.Said)
 }
 
 // Demod is one listening session. It is an io.Writer for samples as a HackRF sends them:
@@ -45,6 +47,7 @@ type Demod struct {
 	front  front
 	narrow *fir // Only for a voice channel.
 	sound  *fir
+	text   *rds.Decoder // Only for an FM broadcast.
 
 	lastI, lastQ float32
 	soft         float32 // The de-emphasis filter's memory.
@@ -65,6 +68,7 @@ func New(stationHz int64, out Sink) *Demod {
 	if d.wide {
 		// Everything above 17 kHz goes: the pilot tone is at 19, and stereo above it.
 		d.sound = lowPass(601, 16_000, wideHz, wideHz/audioHz)
+		d.text = rds.New()
 	} else {
 		d.narrow = lowPass(301, 8_000, wideHz, wideHz/audioHz)
 		d.sound = lowPass(101, 3_800, audioHz, 1)
@@ -111,8 +115,14 @@ func (d *Demod) samples(iq []byte) {
 		d.freq = append(d.freq, float32(math.Atan2(im, re)/(2*math.Pi))/deviation)
 		d.lastI, d.lastQ = i, q
 	}
+	if d.wide {
+		d.text.Add(d.freq)
+	}
 	if r, ok := d.quality.add(chI, chQ, d.freq, d.wide); ok {
 		d.out.Reception(r)
+		if d.wide {
+			d.out.Said(d.text.Said())
+		}
 	}
 	d.pcm = d.sound.real(d.freq, d.pcm[:0])
 	d.play()

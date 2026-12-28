@@ -5,8 +5,8 @@ Part of the [plan for several radios](WP14.md). Back to the [README](../../READM
 
 ## Outcome
 
-An owner adds an RTL-SDR beside the HackRF. It then scans, plays FM and weather radio, and reads aircraft, ships and sensors
-like any other radio of the station. So the HackRF is free for what only it can do.
+An owner adds an RTL-SDR beside the HackRF. It then scans, plays FM and weather radio, and reads aircraft, ships, sensors
+and pictures from the space station, like any other radio of the station. So the HackRF is free for what only it can do.
 
 The RTL-SDR as the only radio of a station comes afterwards, because the first radio also decides what the finder, the
 reception check and the setup page say.
@@ -40,4 +40,4 @@ never becomes part of the station's binary. The image already has `hackrf_sweep`
 
 ## Schema
 
-`0011_tuner_gain.sql`: the gain of a tuner on observations.
+`0014_tuner_gain.sql`: the gain of a tuner on observations.

@@ -3,6 +3,7 @@ package api
 import (
 	"cmp"
 	"encoding/json"
+	"fmt"
 	"slices"
 	"time"
 
@@ -135,23 +136,64 @@ func (q *seeing) sound(hz int64, out object) (string, error) {
 	if channel == 0 {
 		return "Nothing was recorded yet.", nil
 	}
+	o, there, err := q.newest(journal.ObservationFilter{Audio: true}, func(o journal.Observation) bool { return kept(o, channel) })
+	if err != nil || !there {
+		return "There is no recording of " + mhz(channel) + " MHz. Only a person or a request can start one.", err
+	}
+	q.showing(o, out)
+	return "", nil
+}
+
+// newest finds the newest record that passes, and whether there is one.
+func (q *seeing) newest(f journal.ObservationFilter, passes func(journal.Observation) bool) (journal.Observation, bool, error) {
 	page := journal.Page{Limit: 200}
 	for {
-		found, more, err := q.journal.Observations(q.ctx, journal.ObservationFilter{Audio: true}, page)
+		found, more, err := q.journal.Observations(q.ctx, f, page)
 		if err != nil {
-			return "", err
+			return journal.Observation{}, false, err
 		}
-		for _, o := range found {
-			if kept(o, channel) {
-				q.showing(o, out)
-				return "", nil
-			}
+		if i := slices.IndexFunc(found, passes); i >= 0 {
+			return found[i], true, nil
 		}
 		if !more {
-			return "There is no recording of " + mhz(channel) + " MHz. Only a person or a request can start one.", nil
+			return journal.Observation{}, false, nil
 		}
 		page.Before = &found[len(found)-1].Position
 	}
+}
+
+// recorded finds the newest video of the television channel at a frequency.
+func (q *seeing) recorded(hz int64) (journal.Observation, bool, error) {
+	c, _ := bands.TelevisionAt(hz)
+	return q.newest(journal.ObservationFilter{Video: true}, func(o journal.Observation) bool { return hasVideo(o, c.MiddleHz) })
+}
+
+// hasVideo reports whether a record can still show a channel. 0 is any.
+func hasVideo(o journal.Observation, middleHz int64) bool {
+	return slices.ContainsFunc(o.Videos, func(v journal.Video) bool { return !v.Expired && (middleHz == 0 || v.FrequencyHz == middleHz) })
+}
+
+func (q *seeing) video(hz int64, out object) (string, error) {
+	c, ok := bands.TelevisionAt(hz)
+	if q.o != nil {
+		q.showing(*q.o, out)
+		if hasVideo(*q.o, 0) {
+			return "", nil
+		}
+		if recipe := recipeOf(*q.o); recipe.TV != nil {
+			return playbackTV(*q.o)["detail"].(string), nil
+		}
+		return "This record has no video.", nil
+	}
+	if !ok {
+		return "Nothing was recorded yet.", nil
+	}
+	o, there, err := q.recorded(hz)
+	if err != nil || !there {
+		return fmt.Sprintf("There is no recording of television channel %d. Only a person or a request can start one.", c.Number), err
+	}
+	q.showing(o, out)
+	return "", nil
 }
 
 // levels is for a spectrum and a waterfall: the record, or the newest one with the frequency.
@@ -225,6 +267,10 @@ func covers(o journal.Observation, p profile.Profile) (from, to int64) {
 		return p.Sweep.StartHz, p.Sweep.StopHz
 	case p.Audio != nil:
 		return p.Audio.FrequencyHz - sameStation, p.Audio.FrequencyHz + sameStation
+	case p.SSTV != nil:
+		return p.SSTV.FrequencyHz - bands.PicturesWidthHz, p.SSTV.FrequencyHz + bands.PicturesWidthHz
+	case p.TV != nil:
+		return p.TV.FrequencyHz - bands.WidthTelevisionHz/2, p.TV.FrequencyHz + bands.WidthTelevisionHz/2
 	case o.Decoded != nil && p.Reading() != nil:
 		about, _ := bands.ReadingOf(o.Decoded.Kind)
 		low, high := slices.Min(about.Hz), slices.Max(about.Hz)

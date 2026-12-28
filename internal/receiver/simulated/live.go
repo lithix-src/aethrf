@@ -7,6 +7,7 @@ import (
 	"math/rand/v2"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/spectrum"
@@ -50,10 +51,25 @@ func (r *Receiver) listen(ctx context.Context, req receiver.Request) (evidence.E
 				heard.SNRDB = 32
 			}
 			req.Stream.Reception(heard)
+			if bands.At(hz).Type == bands.FMBroadcast {
+				req.Stream.Said(says(on, next/evidence.AudioRateHz))
+			}
 		}
 	})
 	e.Sweeps, e.Dropouts = 0, new(int)
 	return e, err
+}
+
+// says is what an invented station sends as text, a new song every ten seconds.
+func says(on bool, second int) evidence.Said {
+	if !on {
+		return evidence.Said{}
+	}
+	title := []string{"Slow Scale", "Slower Scale", "The Same Scale Again"}[second/10%3]
+	return evidence.Said{
+		Groups: 11 * second, Name: "MADE UP", ProgramType: "Classical",
+		Text: title + " - The Simulator", Title: title, Artist: "The Simulator",
+	}
 }
 
 // tune is a slow scale of soft notes, half a second each.
@@ -98,14 +114,7 @@ func (r *Receiver) stream(ctx context.Context, req receiver.Request, startHz int
 			also()
 		}
 		n++
-		seconds := 0
-		switch p := req.Profile; {
-		case p.Audio != nil:
-			seconds = p.Audio.Seconds
-		case p.Reading() != nil:
-			seconds = p.Reading().Seconds
-		}
-		if seconds > 0 && !req.Live {
+		if seconds := req.Profile.Seconds(); seconds > 0 && !req.Live {
 			done = time.Duration(n)*frame >= time.Duration(seconds)*time.Second
 		}
 	}

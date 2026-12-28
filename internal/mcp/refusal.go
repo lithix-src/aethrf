@@ -51,6 +51,7 @@ var advice = map[string]struct{ retry, text string }{
 	"cursor_expired":         {fix, "Record that you missed these events. Then go on from oldest_cursor."},
 	"cursor_unknown_journal": {fix, "The station has another journal than before. Record the gap, then go on from oldest_cursor."},
 	"spectrum_expired":       {no, "Retention removed the spectrum. The rest of the record is kept."},
+	"video_expired":          {no, "Retention removed the video. The rest of the record is kept."},
 	"audio_expired":          {no, "Retention removed the sound. The rest of the record is kept."},
 	"shutting_down":          {same, "The station is restarting and did nothing. Repeat the same call in a moment."},
 	"rate_limited":           {later, "Wait some seconds. Use wait_seconds instead of asking repeatedly."},

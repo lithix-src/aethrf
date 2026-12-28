@@ -32,6 +32,10 @@ type Options struct {
 	EndsAt time.Time
 	// FrequencyHz is the broadcast that is listened to, or zero if there is no sound.
 	FrequencyHz int64
+	// TelevisionHz is the middle of the channel that is watched, or zero if there is no video.
+	TelevisionHz int64
+	// PicturesHz is where pictures are looked for, or zero if none are.
+	PicturesHz int64
 	// Reads is the kind of message that is read, or empty if none is.
 	Reads string
 	// Open means that it runs until someone ends it, and that recording is a choice. A
@@ -53,9 +57,12 @@ type Session struct {
 	watchers  map[*Watcher]bool // True if it keeps the session going.
 	aloneFrom time.Time         // When the owner is taken to have left, while nobody keeps it.
 	reception *evidence.Reception
+	said      *evidence.StationText
 	recording bool
 	clips     []clip
 	recorded  int // Bytes of PCM.
+	tv        tube
+	album     album
 	end       *End
 }
 
@@ -76,7 +83,7 @@ type End struct {
 func New(o Options) *Session {
 	return &Session{
 		o: o, started: o.Now(), watchers: map[*Watcher]bool{},
-		aloneFrom: time.Now().Add(firstVisit), recording: !o.Open && o.FrequencyHz != 0,
+		aloneFrom: time.Now().Add(firstVisit), recording: !o.Open && (o.FrequencyHz != 0 || o.TelevisionHz != 0),
 	}
 }
 
@@ -114,6 +121,12 @@ func (s *Session) Watch(owner bool) *Watcher {
 		return w
 	}
 	s.watchers[w] = owner
+	if opening := s.tv.opening(); opening != nil {
+		w.c <- opening
+	}
+	if opening := s.album.opening(); opening != nil {
+		w.c <- opening
+	}
 	s.notify()
 	return w
 }
@@ -249,6 +262,7 @@ func (c *clip) closed() bool { return c.RateHz != 0 }
 
 func (s *Session) stop() {
 	s.recording = false
+	s.tv.cut()
 	if len(s.clips) == 0 {
 		return
 	}
@@ -266,7 +280,12 @@ func (s *Session) stop() {
 	}
 }
 
-// Record starts or stops keeping sound. It is false if there is none to keep, or if the
+// full reports whether the session holds all it can.
+func (s *Session) full() bool {
+	return s.recorded == maxPCM || s.tv.bytes >= maxVideoBytes || s.tv.kept >= MaxVideo.Seconds()
+}
+
+// Record starts or stops keeping sound or video. It is false if there is none to keep, or if the
 // session already kept all it can.
 func (s *Session) Record(on bool) bool {
 	s.mu.Lock()
@@ -274,7 +293,7 @@ func (s *Session) Record(on bool) bool {
 	switch {
 	case !on:
 		s.stop()
-	case s.o.FrequencyHz == 0 || s.recorded == maxPCM:
+	case s.o.FrequencyHz == 0 && s.o.TelevisionHz == 0 || s.full():
 		return false
 	default:
 		s.recording = true
@@ -324,29 +343,37 @@ func (w *Watcher) Status() []byte {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	m := struct {
-		Type         string   `json:"type"`
-		JobID        string   `json:"job_id"`
-		Now          string   `json:"now"`
-		StartedAt    string   `json:"started_at"`
-		EndsAt       string   `json:"ends_at"`
-		FrequencyHz  int64    `json:"frequency_hz,omitempty"`
-		SampleRateHz int      `json:"sample_rate_hz,omitempty"`
-		StationHeard *bool    `json:"station_heard,omitempty"`
-		SNRDB        *float64 `json:"snr_db,omitempty"`
-		StereoPilot  *bool    `json:"stereo_pilot,omitempty"`
-		Recording    bool     `json:"recording"`
-		Recorded     float64  `json:"recorded_seconds"`
-		LimitReached bool     `json:"record_limit_reached,omitempty"`
-		Skipped      int      `json:"skipped"`
+		Type         string                `json:"type"`
+		JobID        string                `json:"job_id"`
+		Now          string                `json:"now"`
+		StartedAt    string                `json:"started_at"`
+		EndsAt       string                `json:"ends_at"`
+		FrequencyHz  int64                 `json:"frequency_hz,omitempty"`
+		SampleRateHz int                   `json:"sample_rate_hz,omitempty"`
+		StationHeard *bool                 `json:"station_heard,omitempty"`
+		SNRDB        *float64              `json:"snr_db,omitempty"`
+		StereoPilot  *bool                 `json:"stereo_pilot,omitempty"`
+		StationText  *evidence.StationText `json:"station_text,omitempty"`
+		Television   *evidence.Television  `json:"television,omitempty"`
+		Pictures     *int                  `json:"pictures,omitempty"`
+		Recording    bool                  `json:"recording"`
+		Recorded     float64               `json:"recorded_seconds"`
+		LimitReached bool                  `json:"record_limit_reached,omitempty"`
+		Skipped      int                   `json:"skipped"`
 	}{
 		Type: "status", JobID: s.o.JobID, Now: stamp(s.o.Now()), StartedAt: stamp(s.started), EndsAt: stamp(s.o.EndsAt),
-		FrequencyHz: s.o.FrequencyHz, Recording: s.recording, Skipped: w.skipped,
-		Recorded: math.Round(float64(s.recorded)/2/evidence.AudioRateHz*10) / 10, LimitReached: s.recorded == maxPCM,
+		FrequencyHz: max(s.o.FrequencyHz, s.o.TelevisionHz, s.o.PicturesHz), StationText: s.said, Television: s.tv.now, Recording: s.recording, Skipped: w.skipped,
+		Recorded: math.Round((float64(s.recorded)/2/evidence.AudioRateHz+s.tv.kept)*10) / 10, LimitReached: s.full(),
 	}
 	if s.o.FrequencyHz != 0 {
 		m.SampleRateHz = evidence.AudioRateHz
 	}
-	if r := s.reception; r != nil {
+	if s.o.PicturesHz != 0 {
+		m.Pictures = &s.album.came
+		if s.reception != nil {
+			m.StationHeard = &s.reception.Heard
+		}
+	} else if r := s.reception; r != nil {
 		m.StationHeard, m.SNRDB, m.StereoPilot = &r.Heard, &r.SNRDB, &r.StereoPilot
 	}
 	return encode(m)

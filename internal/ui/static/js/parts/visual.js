@@ -8,10 +8,12 @@ import { hertz, when } from '../lib/format.js';
 import { going, live, watch } from '../lib/live.js';
 import { reads } from '../lib/bands.js';
 import { profile, simulated, state } from '../lib/store.js';
-import { blockedLive, goLive } from './golive.js';
+import { blockedLive, goLive, listenButton, listenNote } from './golive.js';
+import { watchButton, watchNote } from './screen.js';
 import { alarm, badge, card, choice, note, select } from './fields.js';
-import { drawers } from './drawers.js';
+import { drawers, onPictures, onScreen, onTheAir } from './drawers.js';
 import { kinds } from './messages.js';
+import { lookButton } from './pictures.js';
 
 const natures = { analog: 'Analog', digital: 'Digital', mixed: 'Analog or digital' };
 const periods = [['1', 'Last hour'], ['6', 'Last 6 hours'], ['24', 'Last 24 hours'], ['168', 'Last 7 days']];
@@ -49,7 +51,7 @@ export async function visual(look, moved = () => {}) {
   let seen = state.latest?.id;
 
   const reading = () => (going() ? reads(profile(live.job?.profile_id)) : '');
-  const fromLive = () => !fixed() && ((look.visual === 'map' && ['aircraft', 'ships'].includes(reading()) && (!look.kind || look.kind === reading())) || (look.visual === 'spectrum' && going() && live.frame && look.frequency_hz && look.frequency_hz >= live.frame.startHz && look.frequency_hz <= live.frame.startHz + live.frame.levels.length * live.frame.binHz));
+  const fromLive = () => !fixed() && ((look.visual === 'sound' && onTheAir(look)) || (look.visual === 'video' && onScreen(look)) || (look.visual === 'pictures' && onPictures(look)) || (look.visual === 'map' && ['aircraft', 'ships'].includes(reading()) && (!look.kind || look.kind === reading())) || (look.visual === 'spectrum' && going() && live.frame && look.frequency_hz && look.frequency_hz >= live.frame.startHz && look.frequency_hz <= live.frame.startHz + live.frame.levels.length * live.frame.binHz));
   const fixed = () => Boolean(about(look).observation_id);
   const age = h('span', { class: 'tags actions' });
   const drawAge = () => swap(age, simulated() ? badge('simulated', 'Simulated') : null, fromLive() ? badge('data', 'Live') : look.newest_at && badge('', `Recorded, ${when(look.newest_at, true)}`));
@@ -58,7 +60,8 @@ export async function visual(look, moved = () => {}) {
   function nothing() {
     const kind = look.kind || (look.visual === 'map' ? 'aircraft' : '');
     const recipe = kind && !going() && !fixed() && state.finds.map((e) => e.decoder).find((d) => d && reads(d) === kind && (kind !== 'devices' || d.ism_sensors.frequency_hz === look.frequency_hz));
-    return h('div', { class: 'stack', 'data-testid': 'missing' }, note('Nothing to see yet', look.missing), recipe && !blockedLive(recipe) && h('div', { class: 'actions' }, goLive(recipe, `Read ${kinds[kind].many} live`, ''), h('span', { class: 'dim small' }, 'Uses the receiver until you stop.')));
+    return h('div', { class: 'stack', 'data-testid': 'missing' }, note(['sound', 'video'].includes(look.visual) ? 'No recording yet' : 'Nothing to see yet', look.missing),
+      look.visual === 'sound' && look.frequency_hz && [h('div', { class: 'actions' }, listenButton(look.frequency_hz, 'Listen live')), listenNote()], look.visual === 'video' && look.frequency_hz && [h('div', { class: 'actions' }, watchButton(look.frequency_hz, 'Watch live')), watchNote()], look.visual === 'pictures' && !fixed() && h('div', { class: 'actions' }, lookButton(look.frequency_hz || 0)), recipe && !blockedLive(recipe) && h('div', { class: 'actions' }, goLive(recipe, `Read ${kinds[kind].many} live`, ''), h('span', { class: 'dim small' }, 'Uses the receiver until you stop.')));
   }
 
   async function draw() {

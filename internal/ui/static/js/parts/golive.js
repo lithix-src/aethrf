@@ -13,7 +13,7 @@ import { button } from './fields.js';
 export function blockedLive(recipe) {
   if (!mayGoLive()) return 'This login may not go live. Sign in as the owner with the link from “task ui”, or ask the owner for a login with the permission “live”.';
   if (state.station.hold) return 'The emergency stop is in force. Release it at the top of the page first.';
-  return recipe && !mayUse(recipe) ? 'This login may not use this recipe.' : outOfReach(recipe);
+  return recipe?.id && !mayUse(recipe) ? 'This login may not use this recipe.' : outOfReach(recipe);
 }
 
 // trouble says that the last attempt failed. That blocks nothing: trying again is the way to
@@ -40,7 +40,8 @@ export function goLive(recipe, text = 'Go live', tone = 'primary', { stay = fals
 const mayAdd = () => canListen() && !listener() && can('manage');
 export const blockedListening = () => (mayAdd() ? blockedLive() : blockedSound());
 
-export async function listenTo(hz) {
+// With stay, the page that asked shows the player itself.
+export async function listenTo(hz, { stay = false } = {}) {
   const at = channel(hz);
   if (!at) return;
   speaker.on(); // This runs in a click, which is when a browser allows it.
@@ -48,24 +49,26 @@ export async function listenTo(hz) {
   const recipe = listener();
   if (!recipe) return;
   start({ profile_id: recipe.id, ...onRadio(), tune: { frequency_hz: at } });
-  show();
+  if (!stay) show();
 }
 
 const named = (hz) => `Listen to ${megahertz(channel(hz), 2.5e4).replace(/0$/, '')} MHz`;
 
-export function listenButton(hz, text = named(hz), tone = 'primary') {
+// starting makes a button that is never grey: a click on it says why it cannot, and what to do.
+export function starting(text, blocked, act, props) {
   let said = null;
   const say = (words) => { said?.remove(); said = words && h('p', { class: 'alarm small', role: 'alert', 'data-testid': 'cannot-listen' }, words); if (said) el.after(said); };
-  // It is never grey: a click on it says why it cannot listen, and what to do.
   const el = button(text, async () => {
-    say(blockedListening());
+    say(blocked());
     if (said) return;
     el.disabled = true;
-    try { await listenTo(hz); } catch (err) { say(err.message); }
+    try { await act(); } catch (err) { say(err.message); }
     el.disabled = false;
-  }, { tone, mark: 'sound' });
+  }, props);
   return el;
 }
+
+export const listenButton = (hz, text = named(hz), tone = 'primary') => starting(text, blockedListening, () => listenTo(hz), { tone, mark: 'sound' });
 
 // listenNow is the small one for lists and tables.
 export function listenNow(hz) {
