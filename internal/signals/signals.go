@@ -84,6 +84,11 @@ func Find(s evidence.Spectrum, sweeps int) []Signal {
 	return out
 }
 
+// Noise returns the noise at every bin, as Find judges it. A bin without it has +Inf.
+func Noise(s evidence.Spectrum, sweeps int) []float64 {
+	return levels(spectrum.Decode(s.OffsetDB, s.ScaleDB, s.Data), s.BinWidthHz, sweeps)
+}
+
 // A scan of more than twice the window is wide.
 const (
 	windowHz    = 100_000_000

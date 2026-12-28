@@ -203,9 +203,9 @@ of the same recipe up to 7 days away; `review.observation_id` names its own.
 `GET /v1/frequencies/{hz}` answers for every frequency, and `case` says how much is known: `messages`, `sound`,
 `levels`, `unknown` or `out_of_range`. `…/levels` has its level over time, only from scans made like the newest one
 in the window; `scans_left_out` counts the others. `gaps` names when the station could not look, and no point fills
-one in. `GET /v1/observations/{id}/spectrum/outline` is a spectrum in at most 200 points that keep the highest and
-lowest bin. `null` is a hole. `GET /v1/processing` has the steps behind each kind of record, with the numbers of the
-running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md) for tasks. It allows nothing.
+one in. `GET /v1/observations/{id}/spectrum/outline` is a spectrum in at most 200 points that keep the highest and lowest bin,
+and `null` is a hole. `…/snapshot` is a record [judged and ranked](../SNAPSHOT.md). `GET /v1/processing` has the steps behind each
+record, with the numbers of the running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md), and `GET /v1/kinds` what to check in each kind.
 
 ## Connections and discussions
 
