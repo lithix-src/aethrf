@@ -94,17 +94,19 @@ func TestAK_OneQuestionLooksAndFollowsUp(t *testing.T) {
 // AK. The scan fits the question.
 func TestAK_TheScanFitsTheQuestion(t *testing.T) {
 	for text, want := range map[string]string{
-		"What is on the air?":                            "reception-check",
-		"which aircraft do you hear right now?":          "find-aircraft-messages",
-		"Are there any ships near now?":                  "find-ship-messages",
-		"Is there anything at 433.92 MHz at the moment?": "look-closer",
-		"Which FM radio stations can you receive?":       "find-fm-radio",
-		"try again with active scanning":                 "reception-check",
-		"strongest signals now, not FM radio":            "reception-check",
-		"Which aircraft did you hear yesterday?":         "",
-		"What stands out in the newest scan?":            "",
-		"How does a signal become a record?":             "",
-		"What is 1090 MHz for?":                          "",
+		"What is on the air?":                              "reception-check",
+		"which aircraft do you hear right now?":            "find-aircraft-messages",
+		"Are there any ships near now?":                    "find-ship-messages",
+		"Is there anything at 433.92 MHz at the moment?":   "look-closer",
+		"Which FM radio stations can you receive?":         "find-fm-radio",
+		"Is a weather radio station on the air right now?": "find-weather-radio",
+		"Is there a weather radio station on the air?":     "find-weather-radio",
+		"try again with active scanning":                   "reception-check",
+		"strongest signals now, not FM radio":              "reception-check",
+		"Which aircraft did you hear yesterday?":           "",
+		"What stands out in the newest scan?":              "",
+		"How does a signal become a record?":               "",
+		"What is 1090 MHz for?":                            "",
 	} {
 		t.Run(text, func(t *testing.T) {
 			discussing(t, says(testkit.ModelSay{Text: "Done."}), func(w *testkit.World) {
@@ -169,14 +171,23 @@ func TestAK_FromTheLiveViewOfAnotherRadio(t *testing.T) {
 
 // AK. Without permission it proposes the look, and old records are not passed off as new.
 func TestAK_ItProposesTheLook(t *testing.T) {
+	for text, want := range map[string]string{
+		"What is on the air?":                              "reception-check",
+		"Is a weather radio station on the air right now?": "find-weather-radio",
+	} {
+		t.Run(text, func(t *testing.T) { proposesTheLook(t, text, want) })
+	}
+}
+
+func proposesTheLook(t *testing.T, text, want string) {
 	s := says(testkit.ModelSay{Text: "From the records [2]."})
 	discussing(t, s, func(w *testkit.World) {
-		d := askNow(w, w.Owner(), discussPath, looking("What is on the air?", false))
+		d := askNow(w, w.Owner(), discussPath, looking(text, false))
 		turn := d.Turns[0]
 		if len(scans(w)) != 0 || turn.Looked == nil || turn.Looked.From != "records" || turn.Looked.Detail == "" {
 			t.Errorf("%+v", turn)
 		}
-		if len(turn.Proposals) != 1 || turn.Proposals[0].ProfileID != "reception-check" || !turn.Proposals[0].MayStart {
+		if len(turn.Proposals) != 1 || turn.Proposals[0].ProfileID != want || !turn.Proposals[0].MayStart {
 			t.Errorf("proposals %+v", turn.Proposals)
 		}
 	})
