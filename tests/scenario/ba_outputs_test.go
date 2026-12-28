@@ -63,7 +63,7 @@ func TestBA_EveryOutputSaysHowToGetAndShowIt(t *testing.T) {
 			list.of(t, name)
 		}
 		for _, o := range list.Outputs {
-			if !slices.Contains([]string{"text", "picture", "sound", "list"}, o.Form) || o.Title == "" || o.Shows == "" || o.How == "" || len(o.Data) == 0 {
+			if !slices.Contains([]string{"text", "picture", "sound", "video", "list"}, o.Form) || o.Title == "" || o.Shows == "" || o.How == "" || len(o.Data) == 0 {
 				t.Errorf("%+v", o)
 			}
 			if o.Available != (o.Reason == "") {
