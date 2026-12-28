@@ -8,6 +8,13 @@
 - `operate` in a question over the API, for logins that may scan, and `scans` in the answer. They run under a grant with
   the agent `local-agent`.
 
+- Models that write a tool call as plain text, as qwen2.5-coder in Ollama is reported to do, can look things up all the same.
+
+## Changed
+
+- In the list of models **Fits** reads **Fits the task**, with a line that says how to judge whether a model is fast on your
+  graphics card, which the station does not know. See [Choose a model](../docs/MODELS.md#3-choose-a-model).
+
 ## Handoff
 
 HANDOFF
