@@ -26,6 +26,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | Z. The scan library | WP5 | all of it; the radio is scripted |
 | AB. A general scan | WP5 | all of it; the radio is scripted |
 | AC. The station from a phone | WP12 | all of it with a browser that behaves like a phone; no real phone, router or Tailscale |
+| AE. A look that comes judged | WP5 | all of it; the spectra are made up, with noise like that of a receiver |
 | Y. Connecting an agent from the page | WP5 | all of it; the agent is scripted |
 | AA. Discussing what was read | WP11 | all of it; the model is scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
@@ -362,6 +363,19 @@ station works.
 - a login is needed on every way, and only the local socket makes one for an owner. Each phone has its own;
 - every page fits every screen from 360 pixels, and everything that a computer can do can be reached with a finger;
 - the discussion on the first page is a window of one size below the visuals. Whatever is said scrolls inside of it.
+
+## AE. A look that comes judged
+
+**Given** a scan or live look of anything from one band to the whole spectrum, and a small model that has to explain it.
+**When** it reads the snapshot.
+**Then**
+- the station has measured, judged and ranked the signals, and says for each what speaks for it and against it;
+- an empty result names its range, and never becomes “no signals”;
+- lines of the receiver are counted and left out, and false signals are doubted with the reason;
+- a single scan never says that something comes and goes, and earlier scans made alike are counted;
+- a general look leads to at most five places, unnamed signals first, and hides nothing that was found;
+- each kind of signal has what to check first, what it is confused with, and which limits are only our judgement;
+- it is short enough for a small model, and reading it never uses the receiver.
 
 ## AA. Discussing what was read
 
