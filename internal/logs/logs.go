@@ -126,6 +126,9 @@ type Fields struct {
 
 	// Err becomes Error.
 	Err error `json:"-"`
+	// Serials are the serial numbers that the texts may hold. An RTL-SDR can have any, such as 7,
+	// so no pattern finds it.
+	Serials []string `json:"-"`
 }
 
 // Public is f without what only those see who may read everything.
@@ -139,6 +142,10 @@ func (f Fields) ready() Fields {
 	if f.Err != nil {
 		f.Error, f.Err = f.Err.Error(), nil
 	}
+	for _, s := range f.Serials {
+		f.Detail, f.Error = without(f.Detail, s), without(f.Error, s)
+	}
+	f.Serials = nil
 	v := reflect.ValueOf(&f).Elem()
 	for i := range v.NumField() {
 		if one := v.Field(i); one.Kind() == reflect.String {

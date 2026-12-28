@@ -162,15 +162,18 @@ func (s *Station) fault(ctx context.Context, f *flight, fault *evidence.Fault) {
 	if fault.Kind == evidence.ReceiverUnavailable {
 		state = "unavailable"
 	}
+	serials := []string{f.radio.serial, fault.Found}
 	s.show(f.radio.id, func(r *api.Receiver) {
 		if r.State != state || r.Reason != fault.Reason {
-			s.log.Write(logs.ReceiverFault, logs.Fields{ReceiverID: f.radio.id, State: state, Reason: fault.Reason, Detail: fault.Detail, ProfileID: f.profile.ID, DutyID: f.dutyID})
+			s.log.Write(logs.ReceiverFault, logs.Fields{
+				ReceiverID: f.radio.id, State: state, Reason: fault.Reason, Detail: fault.Detail, ProfileID: f.profile.ID, DutyID: f.dutyID, Serials: serials,
+			})
 			r.SinceMS = f.started.UnixMilli()
 		}
 		r.State, r.Reason, r.Detail, r.Found = state, fault.Reason, fault.Detail, fault.Found
 	})
 	if f.dutyID == "" && f.stopping == "" {
-		s.log.Write(logs.JobFailed, logs.Fields{ReceiverID: f.radio.id, JobID: f.jobID, ProfileID: f.profile.ID, Reason: fault.Reason, Detail: fault.Detail})
+		s.log.Write(logs.JobFailed, logs.Fields{ReceiverID: f.radio.id, JobID: f.jobID, ProfileID: f.profile.ID, Reason: fault.Reason, Detail: fault.Detail, Serials: serials})
 	}
 	if err := s.journal.Fail(ctx, s.wall(), f.started, f.jobID, f.stopping != "", fault); err != nil {
 		s.evidenceWritten(fmt.Errorf("record fault: %w", err))

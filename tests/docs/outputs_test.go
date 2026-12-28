@@ -28,6 +28,8 @@ var notOutputs = map[string]string{
 	"/v1/jobs/{job_id}":                  "work, whose result is a record",
 	"/v1/grants/{grant_id}":              "about access",
 	"/v1/visuals":                        "picks among outputs",
+	"/v1/logs":                           "what failed, and no result",
+	"/v1/logs/problems":                  "what failed, and no result",
 	"/v1/processing":                     "knowledge about the station, the same everywhere",
 	"/v1/bands":                          "a table of knowledge, the same everywhere",
 	"/v1/finder":                         "a table to choose from",
@@ -45,6 +47,7 @@ var notOutputTools = map[string]string{
 	"aetherrf_read_jobs":       "work, whose result is a record",
 	"aetherrf_read_bands":      "a table of knowledge",
 	"aetherrf_find_signals":    "a table to choose from",
+	"aetherrf_read_logs":       "what failed, and no result",
 	"aetherrf_read_processing": "knowledge about the station",
 	"aetherrf_read_library":    "instructions for tasks",
 }

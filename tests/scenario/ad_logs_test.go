@@ -160,6 +160,23 @@ func TestAD_EachRadioHasItsOwnProblems(t *testing.T) {
 	})
 }
 
+// AD. The serial number of an RTL-SDR can look like anything, and is not in the log either.
+func TestAD_NoSerialOfAnRTLSDR(t *testing.T) {
+	withStick(t, func(w *testkit.World, rtl *testkit.Receiver) {
+		rtl.Script(func(context.Context, receiver.Request) (evidence.Evidence, error) {
+			return evidence.Evidence{}, &evidence.Fault{Kind: evidence.HardwareFault, Reason: evidence.ReasonDeviceNotFound, Detail: "RTL-SDR " + stick + " was not found."}
+		})
+		w.Owner().Submit("fails-0001", on("stick"))
+		w.Sleep(20 * time.Second)
+		for _, code := range []string{"receiver_fault", "job_failed"} {
+			got := entries(w.Owner(), "code="+code)
+			if len(got) != 1 || got[0].Fields["receiver_id"] != "stick" || got[0].Fields["detail"] != "RTL-SDR [number] was not found." {
+				t.Errorf("%s: %+v", code, got)
+			}
+		}
+	})
+}
+
 // AD. What must not be read by a model is on no disk, on no screen and in no answer.
 func TestAD_NothingSecretIsLogged(t *testing.T) {
 	world(t, func(w *testkit.World) {
@@ -345,14 +362,14 @@ func TestAD_AnAgentFindsOutWhy(t *testing.T) {
 
 // AD. The owner's own model can look into the log, also for why it did not answer before.
 func TestAD_TheLocalAgentReadsTheLog(t *testing.T) {
-	s := says(uses("aetherrf_read_logs", `{}`), testkit.ModelSay{Text: "The receiver was unplugged [3]."})
+	s := says(uses("aetherrf_read_logs", `{}`), testkit.ModelSay{Text: "The receiver was unplugged [4]."})
 	discussing(t, s, func(w *testkit.World) {
 		w.Rx.Fail(evidence.HardwareFault, evidence.ReasonUSBDisconnected)
 		w.Sleep(2 * time.Minute)
 		d := testkit.Want[discussion](w.Owner(), http.StatusAccepted, "POST", discussPath, "", question("Why are there no new records?", nil))
 		w.Sleep(5 * time.Second)
 		d = testkit.Want[discussion](w.Owner(), http.StatusOK, "GET", discussPath+"/"+d.ID, "", nil)
-		if d.State != "answered" || len(d.Sources) != 3 || d.Sources[2].Tool != "aetherrf_read_logs" {
+		if d.State != "answered" || len(d.Sources) != 4 || d.Sources[3].Tool != "aetherrf_read_logs" {
 			t.Fatalf("%+v", d)
 		}
 		if got := told(s.asks()[1]); !strings.Contains(got, "usb_disconnected") || !strings.Contains(got, "receiver_fault") {

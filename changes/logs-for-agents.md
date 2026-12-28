@@ -2,8 +2,8 @@
 
 ## Added
 
-- **Why something failed**: agents have the tool `aetherrf_read_logs`, and so has the local agent. It gives each problem once, with
-  what it means and what to do. Over the API it is `GET /v1/logs/problems` and `GET /v1/logs`. See
+- **Why something failed**: agents have the tool `aetherrf_read_logs`, and so has the local agent. It gives each problem once for each
+  radio, port and model, with what it means and what to do. Over the API it is `GET /v1/logs/problems` and `GET /v1/logs`. See
   [Find out why something failed](../docs/LOGS.md).
 - `task station:problems` prints the same on the computer, or the container's state if the station does not answer.
 - The scan library has the method `why-something-failed`.
@@ -23,7 +23,8 @@ The linter and all tests with the race detector passed on Linux x86-64, and so d
 simulated data, a killed run was named as `crashed` at the next start, and a wrong configuration and a second station each printed one
 line in the new form. No radio was connected.
 
-One earlier test changed: `TestO_TheOfficialClientWorks` counts 18 reading and scanning tools instead of 17.
+One earlier test changed: `TestO_TheOfficialClientWorks` counts 22 reading and scanning tools instead of 21.
+`TestWhatCanBeReadBelongsToAnOutput` lists the log among what is no output, which that test asks for.
 
 ### Not verified
 

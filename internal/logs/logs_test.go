@@ -43,6 +43,17 @@ func TestCleanTakesOutWhatNobodyMayRead(t *testing.T) {
 	}
 }
 
+func TestAShortSerialIsTakenOut(t *testing.T) {
+	for in, want := range map[string]string{
+		"RTL-SDR 7 was not found.":        "RTL-SDR [number] was not found.",
+		"7, 7 and 17, 7th, fm_7 and 70 7": "[number], [number] and 17, 7th, fm_7 and 70 [number]",
+	} {
+		if f := (Fields{Detail: in, Serials: []string{"", "7"}}).ready(); f.Detail != want || f.Serials != nil {
+			t.Errorf("%q\n got %q\nwant %q", in, f.Detail, want)
+		}
+	}
+}
+
 func TestEveryKindIsComplete(t *testing.T) {
 	for name, k := range kinds {
 		if !code.MatchString(name) || !k.Part.Valid() || !k.Level.Valid() || k.Message == "" {

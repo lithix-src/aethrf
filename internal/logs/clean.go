@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 )
 
 const mostText = 500 // Characters of one field.
@@ -49,4 +50,28 @@ func Clean(s string) string {
 		s = string(text[:mostText]) + "…"
 	}
 	return s
+}
+
+// without takes the word out of s, wherever it is not a part of a longer one.
+func without(s, word string) string {
+	if word == "" {
+		return s
+	}
+	inWord := func(r rune) bool { return r == '_' || unicode.IsLetter(r) || unicode.IsDigit(r) }
+	var out strings.Builder
+	for {
+		i := strings.Index(s, word)
+		if i < 0 {
+			return out.String() + s
+		}
+		before, _ := utf8.DecodeLastRuneInString(out.String() + s[:i])
+		after, _ := utf8.DecodeRuneInString(s[i+len(word):])
+		out.WriteString(s[:i])
+		if inWord(before) || inWord(after) {
+			out.WriteString(word)
+		} else {
+			out.WriteString("[number]")
+		}
+		s = s[i+len(word):]
+	}
 }
