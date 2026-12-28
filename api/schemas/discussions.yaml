@@ -29,6 +29,13 @@ Look:
     a scan of everything up to 2 closer ones. They count as scans of the model. Without operate it proposes one. A
     question about the past or how something works uses no receiver, and one about a record also gets its snapshot
 
+Act:
+  type: boolean
+  default: false
+  description: >-
+    The caller shows a page that can open a player, go live and stop, and carries out the `action` of an answer. Without it
+    no answer has one. It starts nothing in the station
+
 TimeZone:
   type: string
   minLength: 1
@@ -46,6 +53,7 @@ DiscussionRequest:
     depth: { $ref: "#/Depth" }
     operate: { $ref: "#/Operate" }
     look: { $ref: "#/Look" }
+    act: { $ref: "#/Act" }
     time_zone: { $ref: "#/TimeZone" }
     about: { $ref: "#/DiscussionAbout" }
     connection: { $ref: "./common.yaml#/Slug" }
@@ -59,6 +67,7 @@ QuestionRequest:
     depth: { $ref: "#/Depth" }
     operate: { $ref: "#/Operate" }
     look: { $ref: "#/Look" }
+    act: { $ref: "#/Act" }
     time_zone: { $ref: "#/TimeZone" }
 
 AnswerState:
@@ -176,6 +185,7 @@ Turn:
     show:
       description: The visual that the model chose for this answer. Absent if it chose none. Choosing one starts nothing
       $ref: "./visuals.yaml#/Visual"
+    action: { $ref: "#/PageAction" }
     reason:
       type: string
       description: Why there is no answer. The reasons of a connection's test, or one of those listed here
@@ -198,6 +208,25 @@ Turn:
         - internal
     detail: { type: string }
     advice: { type: string }
+
+PageAction:
+  type: object
+  additionalProperties: false
+  required: [action, title, starts, uses_receiver]
+  description: >-
+    Something that the page of the caller does for them, with their own login. Only with `act`, and at most one for each
+    question. The station has done nothing yet: listen and go_live become a job with live true once the caller requests it
+  properties:
+    action: { type: string, enum: [listen, play_recording, go_live, stop, open] }
+    title: { type: string, description: "What it does, for a button" }
+    starts: { type: boolean, description: "Whether to do it at once. If false, it waits for a click: without operate, whatever uses the receiver does" }
+    uses_receiver: { type: boolean }
+    player: { type: string, enum: [audio], description: What plays it. Only for listen and play_recording }
+    frequency_hz: { type: integer, description: The station to listen to }
+    observation_id: { type: string, description: "The record to play, or to open" }
+    profile_id: { description: "The recipe for the live session. Absent if this station has none for listening yet", $ref: "./common.yaml#/Slug" }
+    kind: { type: string, enum: [aircraft, ships, devices], description: Whose messages are read live }
+    page: { type: string, pattern: "^#/", description: Goes after the address of the page. Only for open }
 
 AnswerPart:
   type: object
