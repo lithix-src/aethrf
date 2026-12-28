@@ -20,6 +20,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `tools/aetherrf-rx` | A small C program that receives around one public broadcast. With `-u adsb` it receives around 1090 MHz instead, with `-u ais` around the AIS channels, and with `-u ism` around six frequencies of sensors | Transmit, or tune anywhere else |
 | `internal/demod` | Radio samples to sound and a live spectrum; pure | Keep samples |
 | `internal/rds` | The demodulated signal of an FM station to [what it says about itself](STATION_TEXT.md); pure | Repair or guess a letter |
+| `internal/atsc` | Radio samples of a television channel to [the packets that it sends](plans/WP15.md#can-a-hackrf-receive-television): finds the station, corrects echoes and errors; pure. Nothing uses it yet | Give out a damaged packet as a good one |
 | `internal/adsb` | Radio samples to what aircraft say: finds messages, checks them, puts positions together; pure | Repair or estimate, or keep samples |
 | `internal/ais` | The same for ships: two channels, position, identity and voyage; pure | Read messages to one receiver, or free text |
 | `internal/devices` | What rtl_433 says to sensors and remotes, sorted, and the search for an owner's remote; pure | Let the code of a remote out, except to the search |
