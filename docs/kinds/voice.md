@@ -17,7 +17,7 @@ ID: `two-way-radio`. Look with `find-two-way-uhf`. Watch live for 5 minutes, or 
 | Good | 15 dB or more above the noise, seen in several looks. |
 | Weak | Seen once, close to the limit. |
 | False | Many lines at equal distances that all come and go together. That is one strong transmitter in an overloaded receiver. |
-| Nothing | Normal for a single scan. Nobody spoke at that moment. |
+| Nothing | Finding no two-way radio is normal for a single scan. It means that nobody near spoke at that moment. |
 
 **Confused with:**
 
@@ -45,7 +45,7 @@ ID: `amateur-radio`. Look with `find-amateur-2m`. Watch live for 10 minutes, bes
 | Good | 15 dB or more above the noise, on one frequency at several looks. |
 | Weak | Seen once. |
 | False | A line that never pauses. Beacons do that, and so does electronics nearby. |
-| Nothing | Normal. Many bands are silent for hours. |
+| Nothing | Finding no amateur radio is normal. Many of its bands are silent for hours. |
 
 **Confused with:**
 

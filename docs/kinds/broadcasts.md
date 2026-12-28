@@ -17,7 +17,7 @@ ID: `fm-radio`. Look with `find-fm-radio`. One scan. All stations are always on 
 | Good | 25 dB or more above the noise. It plays clearly. |
 | Weak | Under 15 dB. Sound has static, and the measured width is too small. |
 | False | Off the odd tenths, or beside a station that is much stronger. |
-| Nothing | FM stations are on the air nearly everywhere, so finding none points to the antenna, its cable or the gain first. |
+| Nothing | Finding no FM station points to the antenna, its cable or the gain first, because FM stations are on the air nearly everywhere. |
 
 **Confused with:**
 
@@ -45,7 +45,7 @@ ID: `weather-radio`. Look with `find-weather-radio`. One scan. It never stops se
 | Good | 20 dB or more above the noise. |
 | Weak | Under 15 dB. Speech is hard to follow. |
 | False | A line between the seven frequencies, or one that comes and goes. |
-| Nothing | The transmitters reach about 40 miles, so none may be near. It says nothing about ships beside it at 162 MHz. |
+| Nothing | Finding no weather radio can mean that no transmitter is near, because they reach about 40 miles. It says nothing about ships beside it at 162 MHz. |
 
 **Confused with:**
 
@@ -71,7 +71,7 @@ ID: `television`. Look with `find-television-uhf`. One scan. Stations are always
 | Good | The whole block stands out, by 15 dB or more. |
 | Weak | Only the pilot stands out, as a thin line. |
 | False | A block that is much narrower or wider than 6 MHz. |
-| Nothing | No station arrives with this antenna. If most of a range is filled with blocks, the noise is judged too high and blocks can go unseen. |
+| Nothing | Finding no television channel means that none arrives with this antenna. If most of a range is filled with channels, the noise is judged too high and channels can go unseen. |
 
 **Confused with:**
 
@@ -100,7 +100,7 @@ ID: `shortwave`. Look with `find-shortwave`. One scan by day and one at night. T
 | Good | 20 dB or more above the noise, at both looks a few minutes apart. |
 | Weak | It fades in and out of the noise. |
 | False | A line that is equally strong day and night. That is often electronics nearby. |
-| Nothing | Normal with a short antenna. It needs a long wire, and the right time of day. |
+| Nothing | Finding no shortwave station is normal with a short antenna. It needs a long wire, and the right time of day. |
 
 **Confused with:**
 
@@ -126,7 +126,7 @@ ID: `time-signal`. Look with `find-time-signals`. One scan by day and one at nig
 | Good | It fades slowly, and is stronger at some hours than at others. |
 | Weak | Under 15 dB with a short antenna. Do not call it received. |
 | False | A line that never changes by a dB. Receivers make lines of their own at round frequencies. |
-| Nothing | Normal with a short antenna. |
+| Nothing | Finding no time signal is normal with a short antenna. |
 
 **Confused with:**
 

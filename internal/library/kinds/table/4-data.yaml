@@ -13,7 +13,7 @@
   good: A sensor whose checksum was right, heard at least twice.
   weak: Heard once, or without a checksum.
   false: A line that stays on. In the United States a remote has to stop within 5 seconds.
-  empty: Nobody sent on this frequency in that time. It says nothing about the other five.
+  empty: If no sensor or remote was heard, none that this antenna can hear sent on this frequency in that time. It says nothing about the other five frequencies.
   confused_with:
     - { what: "Amateur radio near 433.9 MHz", tell: "It lasts for seconds to minutes." }
     - { what: "A remote that a neighbor pressed", tell: "The station cannot tell whose it is. Never guess." }
@@ -36,7 +36,7 @@
   good: The whole block stands out, by 10 dB or more.
   weak: A few single peaks in place of a block.
   false: A thin line. Phone networks send none.
-  empty: Rare in a town. Then the antenna does not suit this range.
+  empty: Finding no mobile phone network is unusual in a town. It then points to an antenna that does not suit this range.
   confused_with:
     - { what: "Television", tell: "Its blocks are 6 MHz wide with a pilot at the lower edge, and end at 608 MHz." }
   next: Compare its level over days. Its content is encrypted, and the station never reads it.
@@ -57,7 +57,7 @@
   good: The same block in most looks.
   weak: Single peaks, never twice in the same place.
   false: A steady thin line, or a hump that drifts and ends after minutes. A microwave oven does that.
-  empty: Rare indoors. Then nothing nearby was sending.
+  empty: Finding no Wi-Fi or Bluetooth does not mean that no device is near. They send in short bursts, and a sweep can miss them.
   confused_with:
     - { what: "Video links and cordless phones", tell: "They stay in one place and do not flicker." }
   next: Look at the level over a day to see when the band is busy. Its content is never read.

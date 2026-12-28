@@ -38,6 +38,16 @@ gets the same object, with `pattern` filled in. A live look is not part of this 
 [Scenario AE](../specs/SCENARIOS.md#ae-a-look-that-comes-judged), and tests of the package with made-up signals of the main
 kinds in noise like that of a receiver.
 
+## First tries with a model
+
+`qwen3.5:9b`, 2026-12-28, simulated data, each question once, so only hints:
+
+- It never opened the snapshot by itself, and then called an empty range “nothing on the air”. With the snapshot as the first
+  source it named the range, and exactly the places in `look_closer`. The local agent should therefore start with it. That is
+  a change of its own.
+- It took short texts such as “Rare indoors.” out of context. What an empty result means is now in whole sentences that
+  stand alone. **Not tried again since.**
+
 ## Not in this part
 
 Everything that needs [new processing](../SNAPSHOT.md#what-would-need-new-processing), and showing it on the page.

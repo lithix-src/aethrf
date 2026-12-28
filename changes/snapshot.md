@@ -29,6 +29,7 @@ The count of tools for one login went from 17 to 18, and the test that calls eve
 ### Not verified
 
 - With a radio: every limit that is marked as judgement, and widths of real signals.
-- With a real model: whether its answers get better.
+- With a real model: `qwen3.5:9b` was tried once per question, before the texts about empty results were rewritten. It read the
+  snapshot well when it was given it, and did not open it by itself in the local agent. See the plan.
 - What comes and goes: tested with made-up spectra only. Records cannot show it, so nobody sees it until the live look
   uses this package.

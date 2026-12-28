@@ -12,7 +12,7 @@
   good: 10 dB or more above the noise in the middle of the pass.
   weak: Only just there for a minute or two.
   false: Something that is there for longer than 15 minutes.
-  empty: Normal outside of a pass, which is most of the day.
+  empty: Finding no weather satellite is normal outside of a pass, which is most of the day.
   confused_with:
     - { what: "Aircraft voice below 137 MHz", tell: "Thin lines that last for seconds." }
   next: Compare the time with a table of passes.
@@ -35,7 +35,7 @@
   good: 10 dB or more above the noise, in several scans in a row.
   weak: Seen in one scan.
   false: Something that is there all day.
-  empty: Normal at other hours, or if no launch site is within some 200 km.
+  empty: Finding no weather balloon is normal at other hours, or if no launch site is within some 200 km.
   confused_with:
     - { what: "Satellite uplinks and beacons at 401 to 406 MHz", tell: "Bursts of a second and not a lasting line." }
   next: See in the history when it began and ended.
@@ -57,7 +57,7 @@
   good: It is there with a dish or patch antenna and gone when that points elsewhere.
   weak: Anything that a simple antenna shows.
   false: A strong or thin line. That is nearly always from the ground or from the receiver.
-  empty: Normal without a special antenna.
+  empty: Finding no high satellite is normal without a special antenna.
   confused_with:
     - { what: "Phone towers and links on the ground", tell: "They do not care where the antenna points." }
   next: Leave it out, or look closer if it is strong.
@@ -76,7 +76,7 @@
   good: None can be seen, however good the reception is.
   weak: The same.
   false: Every peak. It is not a navigation satellite.
-  empty: Exactly what is expected. It does not mean that GPS is missing.
+  empty: Finding no satellite navigation is exactly what is expected. It does not mean that GPS is missing.
   confused_with:
     - { what: "Interference from electronics or a transmitter", tell: "Everything that is visible here is that." }
   next: Look closer, and see whether it was there before.
@@ -96,7 +96,7 @@
   good: At least 4 flashes at equal pauses.
   weak: One flash.
   false: A line that is always there.
-  empty: Normal. The beam points somewhere else nearly all of the time, and a sweep can miss a pulse of 2 microseconds.
+  empty: Finding no radar is normal. The beam points somewhere else nearly all of the time, and a sweep can miss a pulse of 2 microseconds.
   confused_with:
     - { what: "Phone networks above 3.45 GHz", tell: "Wide blocks that never pause." }
   next: Watch live and measure the pause.
@@ -119,7 +119,7 @@
   good: There in two looks, 15 dB or more above the noise, with no sign that the receiver made it.
   weak: Seen once, or close to the limit.
   false: It moves or vanishes when the gain changes, or stays when the antenna is unscrewed.
-  empty: Nothing stood out in this range at that moment. Weak and short signals look the same.
+  empty: If nothing stood out, weak and short signals can still be there. They go unseen in a look like this.
   confused_with:
     - { what: "A strong station elsewhere", tell: "Lower the gain by 8 dB. A true signal gets weaker by as much, and a false one by more." }
     - { what: "Electronics nearby", tell: "Switch off lamps, chargers and screens one by one." }

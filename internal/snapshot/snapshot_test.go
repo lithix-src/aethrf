@@ -183,6 +183,10 @@ func TestNoiseAloneIsNothing(t *testing.T) {
 		if !strings.Contains(s.Summary, "118 to 137 MHz") || !strings.Contains(s.Empty, "118 to 137 MHz") || !strings.Contains(s.Empty, "other") {
 			t.Errorf("an empty look does not say where it looked: %q %q", s.Summary, s.Empty)
 		}
+		// Models copy the first words, so the range comes first and silence is never claimed.
+		if !strings.HasPrefix(s.Summary, "From 118 to 137 MHz") || !strings.HasPrefix(s.Empty, "Only 118 to 137 MHz") || !strings.Contains(s.Summary, "does not mean that nothing was on the air") {
+			t.Errorf("an empty look can be read as silence: %q %q", s.Summary, s.Empty)
+		}
 	}
 }
 

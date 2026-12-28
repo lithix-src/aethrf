@@ -12,7 +12,7 @@
   good: 15 dB or more above the noise while someone speaks.
   weak: Seen in one look only.
   false: On a frequency that never pauses and lies on a round multiple of 10 MHz.
-  empty: Normal for a single scan. Calls last seconds, with long pauses.
+  empty: Finding no aircraft voice is normal for a single scan. Calls last seconds, with long pauses.
   confused_with:
     - { what: "FM stations just below 108 MHz", tell: "In an overloaded receiver they show up here as wide hills, not as thin lines." }
     - { what: "Aircraft data at 136.975 MHz", tell: "Dashes far shorter than a second." }
@@ -33,7 +33,7 @@
   good: 15 dB or more above the noise, in every look.
   weak: There in some scans only.
   false: A hill 100 kHz wide or more, which is FM radio in the wrong place.
-  empty: No beacon is within reach of this antenna.
+  empty: Finding no navigation beacon means that none is within reach of this antenna.
   confused_with:
     - { what: "FM radio in an overloaded receiver", tell: "It is wide, and vanishes when the gain is lowered." }
   next: Watch its level in the history. A beacon that is suddenly gone is worth another scan.
@@ -54,7 +54,7 @@
   good: Seen again and again on the same frequency.
   weak: Seen once.
   false: A line that is always there. Beacons send pulses.
-  empty: Normal. The pulses are far shorter than the time between two sweeps.
+  empty: Finding no distance beacon is normal. The pulses are far shorter than the time between two sweeps.
   confused_with:
     - { what: "A line of the receiver", tell: "It is there in every look, and thin." }
   next: Read the aircraft messages at 1090 MHz. They say more.
@@ -74,7 +74,7 @@
   good: A rise that comes together with an aircraft.
   weak: Anything else.
   false: A steady signal.
-  empty: Normal everywhere but beside a runway.
+  empty: Finding no altimeter is normal everywhere but beside a runway.
   confused_with:
     - { what: "Links and phone networks next to it", tell: "They do not pass by." }
   next: Compare the time with the aircraft messages.
@@ -95,7 +95,7 @@
   good: 2 messages or more for each aircraft and second. Then positions are complete.
   weak: Fewer than 2 for each aircraft and second. Most were lost on the way, so farther aircraft are missing altogether.
   false: A line in the spectrum that stays on. Only messages prove aircraft.
-  empty: No aircraft was heard with this antenna here. Ones that are far, low or behind a building go unheard.
+  empty: If no aircraft was heard, there can still be some. Ones that are far, low or behind a building go unheard with this antenna.
   confused_with:
     - { what: "A line of the receiver at 1088 MHz", tell: "It is a multiple of the sample rate, 8 MHz." }
   next: Read the messages once more. If they stay few, move the antenna to a window or change the gain by one step.
@@ -115,7 +115,7 @@
   good: 15 dB or more above the noise while someone speaks.
   weak: Seen in one look only.
   false: A line that never pauses, above 157 MHz. That is mostly a pager or a business.
-  empty: Normal for a single scan, also at the coast.
+  empty: Finding no marine voice is normal for a single scan, also at the coast.
   confused_with:
     - { what: "Trains and businesses above 160 MHz", tell: "The frequency alone does not settle it. Inland it is hardly ever a ship." }
   next: Read the ship messages. They name the ships that are near.
@@ -135,7 +135,7 @@
   good: A ship under way with several messages a minute.
   weak: One message in 10 minutes, or ships that were heard only once.
   false: A line that stays on. AIS is sent in bursts.
-  empty: No ship was heard. Under 3 minutes that does not even exclude a ship at anchor close by.
+  empty: If no ship was heard, there can still be some. Under 3 minutes that does not even exclude a ship at anchor close by.
   confused_with:
     - { what: "Weather radio 0.4 MHz higher", tell: "It never pauses." }
   next: Read for 10 minutes. If weather radio at 162 MHz arrives well, distance or hills are the likely limit.

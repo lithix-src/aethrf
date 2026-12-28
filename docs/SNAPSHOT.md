@@ -82,7 +82,7 @@ tool aetherrf_read_library '{"kind_id":"fm-radio"}' | jq '.kind | {look_for, goo
 
 Rules:
 
-- Begin with `summary`. Never turn “nothing stood out from 118 to 137 MHz” into “no signals”.
+- Begin with `summary`, and keep its range when nothing was found. Never turn “nothing stood out from 118 to 137 MHz” into “no signals”.
 - Pass on `because` when a reading is `weak` or `doubtful`. Do not name a `doubtful` signal as if it were sure.
 - Do not compare levels or widths yourself. They were compared already.
 

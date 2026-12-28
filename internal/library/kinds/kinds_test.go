@@ -75,6 +75,10 @@ func TestEveryKindIsComplete(t *testing.T) {
 				t.Errorf("%s: %+v", k.ID, l)
 			}
 		}
+		// It is read without its heading, so it has to say what was not found.
+		if !strings.HasPrefix(k.Empty, "Finding no ") && !strings.HasPrefix(k.Empty, "If no") {
+			t.Errorf("%s: %q does not stand alone", k.ID, k.Empty)
+		}
 		if raw, err := json.Marshal(k); err != nil || len(raw) > 3500 {
 			t.Errorf("%s has %d characters, which is too long for a small model (%v)", k.ID, len(raw), err)
 		}

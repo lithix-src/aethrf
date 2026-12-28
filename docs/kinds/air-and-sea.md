@@ -17,7 +17,7 @@ ID: `aircraft-voice`. Look with `find-aircraft-voice`. Watch live for 5 minutes.
 | Good | 15 dB or more above the noise while someone speaks. |
 | Weak | Seen in one look only. |
 | False | On a frequency that never pauses and lies on a round multiple of 10 MHz. |
-| Nothing | Normal for a single scan. Calls last seconds, with long pauses. |
+| Nothing | Finding no aircraft voice is normal for a single scan. Calls last seconds, with long pauses. |
 
 **Confused with:**
 
@@ -42,7 +42,7 @@ ID: `navigation-beacon`. Look with `find-aircraft-navigation`. One scan.
 | Good | 15 dB or more above the noise, in every look. |
 | Weak | There in some scans only. |
 | False | A hill 100 kHz wide or more, which is FM radio in the wrong place. |
-| Nothing | No beacon is within reach of this antenna. |
+| Nothing | Finding no navigation beacon means that none is within reach of this antenna. |
 
 **Confused with:**
 
@@ -66,7 +66,7 @@ ID: `distance-beacon`. Look with `find-aircraft-distance`. Many sweeps, or live 
 | Good | Seen again and again on the same frequency. |
 | Weak | Seen once. |
 | False | A line that is always there. Beacons send pulses. |
-| Nothing | Normal. The pulses are far shorter than the time between two sweeps. |
+| Nothing | Finding no distance beacon is normal. The pulses are far shorter than the time between two sweeps. |
 
 **Confused with:**
 
@@ -91,7 +91,7 @@ ID: `altimeter`. Look with `find-aircraft-altimeters`. Live, beside an airport.
 | Good | A rise that comes together with an aircraft. |
 | Weak | Anything else. |
 | False | A steady signal. |
-| Nothing | Normal everywhere but beside a runway. |
+| Nothing | Finding no altimeter is normal everywhere but beside a runway. |
 
 **Confused with:**
 
@@ -116,7 +116,7 @@ ID: `aircraft-messages`. Look with `find-aircraft-messages`. 30 seconds.
 | Good | 2 messages or more for each aircraft and second. Then positions are complete. |
 | Weak | Fewer than 2 for each aircraft and second. Most were lost on the way, so farther aircraft are missing altogether. |
 | False | A line in the spectrum that stays on. Only messages prove aircraft. |
-| Nothing | No aircraft was heard with this antenna here. Ones that are far, low or behind a building go unheard. |
+| Nothing | If no aircraft was heard, there can still be some. Ones that are far, low or behind a building go unheard with this antenna. |
 
 **Confused with:**
 
@@ -141,7 +141,7 @@ ID: `marine-voice`. Look with `find-marine-voice`. Watch live for 10 minutes.
 | Good | 15 dB or more above the noise while someone speaks. |
 | Weak | Seen in one look only. |
 | False | A line that never pauses, above 157 MHz. That is mostly a pager or a business. |
-| Nothing | Normal for a single scan, also at the coast. |
+| Nothing | Finding no marine voice is normal for a single scan, also at the coast. |
 
 **Confused with:**
 
@@ -165,7 +165,7 @@ ID: `ship-messages`. Look with `find-ship-messages`. 10 minutes in all. A ship u
 | Good | A ship under way with several messages a minute. |
 | Weak | One message in 10 minutes, or ships that were heard only once. |
 | False | A line that stays on. AIS is sent in bursts. |
-| Nothing | No ship was heard. Under 3 minutes that does not even exclude a ship at anchor close by. |
+| Nothing | If no ship was heard, there can still be some. Under 3 minutes that does not even exclude a ship at anchor close by. |
 
 **Confused with:**
 

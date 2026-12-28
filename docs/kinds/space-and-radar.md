@@ -16,7 +16,7 @@ ID: `weather-satellite`. Look with `find-weather-satellites`. Live during a pass
 | Good | 10 dB or more above the noise in the middle of the pass. |
 | Weak | Only just there for a minute or two. |
 | False | Something that is there for longer than 15 minutes. |
-| Nothing | Normal outside of a pass, which is most of the day. |
+| Nothing | Finding no weather satellite is normal outside of a pass, which is most of the day. |
 
 **Confused with:**
 
@@ -43,7 +43,7 @@ ID: `weather-balloon`. Look with `find-weather-balloons`. One scan every 10 minu
 | Good | 10 dB or more above the noise, in several scans in a row. |
 | Weak | Seen in one scan. |
 | False | Something that is there all day. |
-| Nothing | Normal at other hours, or if no launch site is within some 200 km. |
+| Nothing | Finding no weather balloon is normal at other hours, or if no launch site is within some 200 km. |
 
 **Confused with:**
 
@@ -70,7 +70,7 @@ ID: `high-satellite`. Look with `find-satellite-radio`. One scan.
 | Good | It is there with a dish or patch antenna and gone when that points elsewhere. |
 | Weak | Anything that a simple antenna shows. |
 | False | A strong or thin line. That is nearly always from the ground or from the receiver. |
-| Nothing | Normal without a special antenna. |
+| Nothing | Finding no high satellite is normal without a special antenna. |
 
 **Confused with:**
 
@@ -94,7 +94,7 @@ ID: `satellite-navigation`. Look with `find-gps`. One scan.
 | Good | None can be seen, however good the reception is. |
 | Weak | The same. |
 | False | Every peak. It is not a navigation satellite. |
-| Nothing | Exactly what is expected. It does not mean that GPS is missing. |
+| Nothing | Finding no satellite navigation is exactly what is expected. It does not mean that GPS is missing. |
 
 **Confused with:**
 
@@ -120,7 +120,7 @@ ID: `radar`. Look with `find-weather-radar`. Live for 3 minutes. One scan mostly
 | Good | At least 4 flashes at equal pauses. |
 | Weak | One flash. |
 | False | A line that is always there. |
-| Nothing | Normal. The beam points somewhere else nearly all of the time, and a sweep can miss a pulse of 2 microseconds. |
+| Nothing | Finding no radar is normal. The beam points somewhere else nearly all of the time, and a sweep can miss a pulse of 2 microseconds. |
 
 **Confused with:**
 
@@ -149,7 +149,7 @@ ID: `unknown`. Look with `look-closer`. One closer look, 5 MHz to either side. T
 | Good | There in two looks, 15 dB or more above the noise, with no sign that the receiver made it. |
 | Weak | Seen once, or close to the limit. |
 | False | It moves or vanishes when the gain changes, or stays when the antenna is unscrewed. |
-| Nothing | Nothing stood out in this range at that moment. Weak and short signals look the same. |
+| Nothing | If nothing stood out, weak and short signals can still be there. They go unseen in a look like this. |
 
 **Confused with:**
 

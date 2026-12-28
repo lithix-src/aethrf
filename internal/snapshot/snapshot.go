@@ -97,7 +97,7 @@ type Check struct {
 	Next     string   `json:"next,omitempty"`
 }
 
-const cannotTell = "Who transmits, from where, and what it says. The type of a signal comes from its frequency alone. Levels are relative dB."
+const cannotTell = "Who transmits, from where, and what it says. The type of a signal comes from its frequency alone. Levels are relative dB, so they do not say how quiet a place is."
 
 // Of examines spectra of the same range, oldest first. Those on another grid than the last
 // one are left out. Without any, only the messages are judged.
@@ -218,13 +218,13 @@ func (s *Snapshot) words(l *looks) {
 	}
 	where := fmt.Sprintf("%s to %s MHz", megahertz(s.Looked.FromHz), megahertz(s.Looked.ToHz))
 	if s.Found == 0 {
-		s.Summary += fmt.Sprintf("From %s, %s, nothing stood out from the noise.", where, s.Looked.Title)
+		s.Summary += fmt.Sprintf("From %s, %s, nothing stood out from the noise. That does not mean that nothing was on the air.", where, s.Looked.Title)
 	} else {
 		best := s.Signals[0]
 		s.Summary += fmt.Sprintf("%s stood out from %s, %s. The strongest is at %s MHz, %s dB above the noise: probably %s.",
 			count(s.Found, "signal"), where, s.Looked.Title, megahertz(best.FrequencyHz), number(best.AboveDB), best.Title)
 	}
-	s.Empty = fmt.Sprintf("This holds only for %s at that time, and says nothing about other frequencies.", where)
+	s.Empty = fmt.Sprintf("Only %s was looked at, so this says nothing about other frequencies or times.", where)
 	if !reads {
 		// One kind explains an empty result, if the range is made for it.
 		about = kinds.At((s.Looked.FromHz + s.Looked.ToHz) / 2)
@@ -232,7 +232,7 @@ func (s *Snapshot) words(l *looks) {
 			about, _ = kinds.Of("unknown")
 		}
 	}
-	s.Empty += " If nothing was found: " + about.Empty
+	s.Empty += " " + about.Empty
 }
 
 func checkOf(k kinds.Kind) Check {

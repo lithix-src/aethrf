@@ -17,7 +17,7 @@ ID: `sensors-and-remotes`. Look with `find-devices-433`. 2 minutes on each frequ
 | Good | A sensor whose checksum was right, heard at least twice. |
 | Weak | Heard once, or without a checksum. |
 | False | A line that stays on. In the United States a remote has to stop within 5 seconds. |
-| Nothing | Nobody sent on this frequency in that time. It says nothing about the other five. |
+| Nothing | If no sensor or remote was heard, none that this antenna can hear sent on this frequency in that time. It says nothing about the other five frequencies. |
 
 **Confused with:**
 
@@ -46,7 +46,7 @@ ID: `mobile-phone`. Look with `find-phones-850`. One scan.
 | Good | The whole block stands out, by 10 dB or more. |
 | Weak | A few single peaks in place of a block. |
 | False | A thin line. Phone networks send none. |
-| Nothing | Rare in a town. Then the antenna does not suit this range. |
+| Nothing | Finding no mobile phone network is unusual in a town. It then points to an antenna that does not suit this range. |
 
 **Confused with:**
 
@@ -72,7 +72,7 @@ ID: `wifi-bluetooth`. Look with `find-wifi-24`. Live for 30 seconds.
 | Good | The same block in most looks. |
 | Weak | Single peaks, never twice in the same place. |
 | False | A steady thin line, or a hump that drifts and ends after minutes. A microwave oven does that. |
-| Nothing | Rare indoors. Then nothing nearby was sending. |
+| Nothing | Finding no Wi-Fi or Bluetooth does not mean that no device is near. They send in short bursts, and a sweep can miss them. |
 
 **Confused with:**
 
