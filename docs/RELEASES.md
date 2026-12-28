@@ -80,11 +80,13 @@ A published tag is never moved or deleted. A mistake gets the next number.
 ## Run a certain version
 
 ```sh
-task station:backup
 git fetch --tags
 git switch --detach v0.1.0-beta.2      # the version you want; "git tag" lists them
-task up
+task station:renew                     # copies the records to backups/, then starts it
 ```
+
+A version from before `task station:renew` needs `task station:backup` before the switch and `task up` after it.
+`task update` goes back to the newest `main`.
 
 Going back works as long as the journal format is the same. An older version refuses to open
 a newer journal and leaves it as it is. Then
