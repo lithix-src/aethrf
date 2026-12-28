@@ -44,6 +44,7 @@ by itself.
 | `code:` | Format, lint, test and compile the Go code | Go 1.27. The first `lint` also fetches the linter, which takes a minute or so |
 | `config:` | Create and check the station's settings | Go for `config:check` |
 | `docs:` | Write the documents that come from the code, and run the samples in them | Go 1.27, and `curl` and `jq` for samples |
+| `gh:` | Use GitHub with [a login of its own for each account](workflows/GITHUB.md) | The GitHub CLI |
 | `image:` | Build and check the container image, clean up after earlier ones, and test its receiving program | Docker |
 | `install:` | Check the [install scripts](INSTALL.md) | Docker |
 | `release:` | Join the notes, then check and publish a [version](RELEASES.md) | Git, and what `task check` needs |
@@ -105,6 +106,9 @@ image:rx         (builds only the test of aetherrf-rx)
 | `task docs:samples` | Run the samples in [the documents](workflows/DEVELOP.md#documents-and-samples) |
 | `task release:notes` | Print what is on `main` and in no version yet |
 | `task release:version` | Print the version of this copy |
+| `task gh:login`, `task gh:status`, `task gh:list` | Sign a [GitHub profile](workflows/GITHUB.md) in, see who it is, and see them all |
+| `task gh:run -- pr list --state open` | Run any GitHub CLI command with the profile |
+| `task gh:pr-create -- --base main --title "..." --body "..."` | Open a pull request with the profile |
 | `task image:rx` | Test the program that receives for listening and for reading messages, without a radio |
 | `task install:check` | Check the install scripts, also the one for Windows |
 | `task image:check` | Check that the image runs and holds no program that can transmit |
