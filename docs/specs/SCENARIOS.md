@@ -27,6 +27,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | AB. A general scan | WP5 | all of it; the radio is scripted |
 | Y. Connecting an agent from the page | WP5 | all of it; the agent is scripted |
 | AA. Discussing what was read | WP11 | all of it; the model is scripted |
+| AD. Reading the log | WP5 | all of it; the radio and the model are scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
@@ -348,6 +349,19 @@ station works.
 - it waits its turn, counts against the scans of a grant, ends by itself, and duties go on;
 - it needs the finder's permission, or its own, and no other recipe can be pointed elsewhere;
 - only levels are measured there. No sound and no message comes from it.
+
+## AD. Reading the log
+
+**Given** a person, an agent or the owner's model that wants to know why something failed.
+**When** the receiver, a scan, a login, the journal, the model or the station itself fails, and they read the log.
+**Then**
+- every entry has the same form and a code with its meaning, and each kind of problem is there once, with what to do;
+- it says when a problem was over, and what the log cannot know: the time before it, and what the caller may not see;
+- no secret, code, serial number or place is in it, in no answer, on no disk and on no screen;
+- without `audit` nobody learns of the logins and jobs of others from it;
+- it survives restarts, power cuts and crashes, and a crash is named at the next start;
+- a log that cannot be written stops nothing, and a flood of one entry pushes out no other;
+- reading it never uses the receiver and never writes to the journal, and an answer is short enough for a small model.
 
 ## AA. Discussing what was read
 

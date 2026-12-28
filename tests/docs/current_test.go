@@ -51,6 +51,8 @@ func TestDocumentsNameWhatIsBuilt(t *testing.T) {
 			regexp.MustCompile(`"([a-z_]+\.[a-z_]{3,})"`), 35},
 		{"tool", "docs/specs/MCP.md", []string{"internal/mcp/*.go"},
 			regexp.MustCompile(`"(aetherrf_[a-z_]+)"`), 20},
+		{"log entry", "docs/LOGS.md", []string{"internal/logs/kinds.go"},
+			regexp.MustCompile(`Code: +"([a-z_]+)"`), 30},
 	} {
 		document := text(t, c.document)
 		found := map[string]bool{}
