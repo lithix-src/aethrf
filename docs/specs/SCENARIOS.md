@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP parts of WP5, WP9, WP10 and parts 1 to 3 of WP11 are done: the last column says
+The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP parts of WP5, WP9, WP10 and parts 1 to 4 of WP11 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -23,7 +23,10 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | V. Highlights and reviews | WP11 | all of it; the radio is scripted |
 | W. Looking things up | WP11 | all of it; the radio is scripted |
 | X. A model of your own | WP11 | all of it; the model is scripted |
+| Z. The scan library | WP5 | all of it; the radio is scripted |
+| AB. A general scan | WP5 | all of it; the radio is scripted |
 | Y. Connecting an agent from the page | WP5 | all of it; the agent is scripted |
+| AA. Discussing what was read | WP11 | all of it; the model is scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
@@ -292,9 +295,13 @@ station works.
 **When** they configure a connection to it, look at it, or test it.
 **Then**
 - without one everything else works as before, and nothing looks broken;
+- an owner can set all of it up without a file or a restart: the station tries the usual addresses on request, and says
+  what each one answered. What is set this way survives a restart;
+- only an owner can say where the model is, never a login with `manage`, and a key is sent only to its own address;
+- nobody has to give Ollama more context: the station asks it for enough with each question;
 - the test finds the first problem, names it and says what to do: not there, no key, another model, no tools, or
   too little text at once;
-- the station connects only to the configured address, not where that one sends it, and to one on the internet
+- otherwise the station connects only to the address that was set, not where that one sends it, and to one on the internet
   only if the owner allowed it, and then encrypted;
 - the key is in no answer and not in the log, and the test sends nothing that the station recorded;
 - the server is asked for its models only on request, and someone picks one, which survives a restart;
@@ -316,3 +323,43 @@ station works.
 - a new login comes with a setup to paste for their program, and its secret is shown only once;
 - the page says when the agent has connected, and “not since the station started” is never “never”;
 - looking at the page changes nothing.
+
+## Z. The scan library
+
+**Given** a person, a program or a model with a task and no idea how to do it well.
+**When** they ask for it in words or with a frequency, and follow the method that they get.
+**Then**
+- the method that fits comes first, and nothing is offered if none fits;
+- each step works as written, with ready arguments and the origin of every value that has to be added;
+- it says when everything was read, what weak and empty results mean, what cannot be known, and whether anyone tried
+  it with a radio;
+- recipes are shown as the station has them now, and steps that the caller may not do are marked;
+- owners add methods in the configuration, and a mistake in one is found when the station starts;
+- reading it never uses the receiver, and a method is short enough for a small model.
+
+## AB. A general scan
+
+**Given** an agent or a person who wants to know what is on the air, also where no known kind of signal is.
+**When** they look at everything once, choose what stands out, and look closer there.
+**Then**
+- what has no name is reported as unknown, with its frequency, and nobody guesses;
+- a closer look works at any range up to 200 MHz wide, and its record names that range;
+- the station chooses its settings, the same for the same range, so that looks can be compared;
+- it waits its turn, counts against the scans of a grant, ends by itself, and duties go on;
+- it needs the finder's permission, or its own, and no other recipe can be pointed elsewhere;
+- only levels are measured there. No sound and no message comes from it.
+
+## AA. Discussing what was read
+
+**Given** a person with a question about a record, a highlight or a frequency, and a model of their own.
+**When** they ask, ask again, stop it, or lose their access.
+**Then**
+- the answer comes from the station's own data, each source has a number that leads to it, and a number without a
+  source or a figure that is in none of them is marked;
+- the model only reads, and only what the person may read. It can propose a scan, which only a person can start;
+- no code of a remote reaches it, and what strangers wrote comes marked as data;
+- a model without tools still explains, and one that is slow, gone or never satisfied has an end and delays no duty;
+- what it said is kept apart from the evidence, with its model and sources, for a limited time, and goes on request;
+- each answer says how many tokens it took and how full the model's context was, if the server counts them;
+- without a model nothing looks broken, and the first page says how to add one;
+- nobody else sees the discussion but the owner.

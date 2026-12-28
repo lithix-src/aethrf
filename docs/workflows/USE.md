@@ -71,6 +71,12 @@ curl -s $AETHERRF/v1/frequencies/$HZ/levels -H "Authorization: Bearer $TOKEN" | 
 
 [Look things up](../LOOKUP.md) has the shape of a spectrum and how each value comes about, too.
 
+## What does my own model say about it?
+
+**Page:** Station, **Ask the local agent**. It answers from the records, with sources, and starts nothing.
+First [set a model up](../MODELS.md) under Settings, Models. [Ask the local agent](../DISCUSS.md) says how far to
+trust an answer, and has the samples for programs.
+
 ## Did anything change?
 
 **Page:** Station, **What changed**.
@@ -146,6 +152,12 @@ to repeat a request that got no answer.
 | `expired` | The receiver was busy for longer than `start_within_seconds`. Ask again with a new key |
 | `failed` | Look at Station health, or [what is wrong](OPERATE.md#when-something-is-wrong), first |
 | `cancelled` | Someone stopped it. `reason` says how. Do not repeat it without asking them |
+
+**Something without a name?** On the page, Find has **Look closer, anywhere** for any range up to 200 MHz wide.
+Programs and agents request the recipe `look-closer`: [samples](../FINDER.md#workflow-a-general-scan).
+
+**Not sure how to go about it?** The [scan library](../LIBRARY.md) has the steps for many tasks, and says how long to
+listen and what an empty result means (`aetherrf_read_library`).
 
 ## Listen to a broadcast
 

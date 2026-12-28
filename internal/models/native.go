@@ -122,15 +122,16 @@ func (o *Offered) can(all []string) {
 }
 
 // showOllama adds what Ollama says only about one model at a time.
-func (c *Client) showOllama(ctx context.Context, root string, o *Offered) {
+// It returns false if there is no answer like Ollama's.
+func (c *Client) showOllama(ctx context.Context, root string, o *Offered) bool {
 	var m struct {
 		Capabilities []string       `json:"capabilities"`
 		RemoteHost   string         `json:"remote_host"`
 		Info         map[string]any `json:"model_info"`
 		Serving      int64          `json:"serving_context_length"`
 	}
-	if c.ask(ctx, http.MethodPost, root+"/api/show", map[string]string{"model": o.Name}, &m) != nil {
-		return
+	if c.ask(ctx, http.MethodPost, root+"/api/show", map[string]string{"model": o.Name}, &m) != nil || m.Capabilities == nil && m.Info == nil {
+		return false
 	}
 	o.can(m.Capabilities)
 	o.Elsewhere = o.Elsewhere || m.RemoteHost != ""
@@ -142,6 +143,7 @@ func (c *Client) showOllama(ctx context.Context, root string, o *Offered) {
 	if o.Context == 0 && m.Serving > 0 {
 		o.Context = m.Serving
 	}
+	return true
 }
 
 type lmStudioInstance struct {

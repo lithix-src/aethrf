@@ -1,0 +1,119 @@
+# Methods for public broadcasts, and for checking reception with them.
+- id: check-reception
+  title: Check that reception works at all
+  use_when: Something was expected and not heard, or someone doubts the antenna, the cable or the station.
+  words: antenna working broken test cable nothing heard reception hardware connected problem fault weak
+  needs: Any antenna, also indoors. FM radio arrives almost everywhere.
+  time: Two scans of a few seconds.
+  recipes: [find-fm-radio, find-weather-radio]
+  steps:
+    - do: Look at receiver.state first. With error or unavailable the detail says what to do, and no scan helps. With the mode simulation everything is made up.
+      tool: aetherrf_get_status
+    - do: Scan FM radio. Its stations are strong and always on the air.
+      tool: aetherrf_submit_scan
+      arguments: { profile_id: find-fm-radio, start_within_seconds: 300 }
+    - &wait
+      do: Wait for it. Repeat while the state is queued, running or stopping. If it ends without observation_id, reason says why, and nothing was measured.
+      tool: aetherrf_read_jobs
+      arguments: { wait_seconds: 20 }
+      fill_in: { job_id: job.job_id of the scan }
+    - &whole
+      do: Read how many signals there are, and how far above the noise.
+      tool: aetherrf_read_observations
+      fill_in: { observation_id: observation_id of the finished job }
+    - do: Scan NOAA weather radio, and read it in the same way. It is weaker, and closer to the frequencies of ships.
+      tool: aetherrf_submit_scan
+      arguments: { profile_id: find-weather-radio, start_within_seconds: 300 }
+    - do: Was it better before? Compare with the last days.
+      tool: aetherrf_read_history
+      fill_in: { frequency_hz: The strongest FM station that you found }
+  complete_when: You can say whether FM and weather radio arrive, how strong, and whether that is as before.
+  results:
+    - see: FM stations and a weather channel stand out
+      means: Antenna, cable and receiver work around 100 and 160 MHz.
+      then: Look for the cause elsewhere, in the place, the antenna's range or the time of day. At 1090 MHz an antenna can still be unsuitable.
+    - see: FM stations, and no weather channel
+      means: Reception works. The weather transmitter is far away or hidden.
+      then: Advise a window, more height, or outside.
+    - see: No FM station
+      means: Most likely the antenna is not connected, or the place shields it.
+      then: Ask the person to look at the antenna and its plug, and scan again.
+    - see: Many FM stations were strong before and are weak now
+      means: Something on this side is the first thing to doubt.
+      then: Use explain-a-drop.
+  cannot_tell: What is wrong with a cable or an antenna. The station cannot recognize its antenna.
+  tried: { with_radio: partly, detail: "FM radio was scanned and heard with a HackRF One in December 2026. The comparison with weather radio is untried." }
+  processing: spectrum_sweep
+  see_also: [explain-a-drop, adjust-the-gain]
+
+- id: list-fm-stations
+  title: List the FM stations that arrive
+  use_when: Someone asks which radio stations can be received, or which one is strongest.
+  words: fm music broadcast stations strongest list listen
+  signals: [fm-radio]
+  needs: Any antenna, also indoors.
+  time: One scan of a few seconds.
+  recipes: [find-fm-radio]
+  steps:
+    - do: Look for a scan of the last hours. Stations do not move, so it is good enough.
+      tool: aetherrf_read_observations
+      arguments: { signal_type: fm_broadcast, limit: 1 }
+    - do: If there is none, scan the whole band.
+      tool: aetherrf_submit_scan
+      arguments: { profile_id: find-fm-radio, start_within_seconds: 300 }
+    - *wait
+    - *whole
+    - do: Turn frequencies into channels. In the United States they end in an odd tenth, such as 98.1 or 98.3 MHz, so round to the nearest. Two peaks within 200 kHz are usually one station.
+  complete_when: Every signal in the record belongs to a channel, strongest first, and signals_total is accounted for.
+  results:
+    - see: 20 dB or more above the noise
+      means: A strong station, which should sound clear.
+      then: Suggest it for listening.
+    - see: Less than 15 dB above the noise
+      means: Weak. It may only be static.
+      then: Use hear-a-broadcast to be sure.
+    - see: A weak peak right beside a very strong one
+      means: Often a part of the strong one.
+      then: Leave it out, or call it uncertain.
+  cannot_tell: Names and programs of stations. The station does not read the text that they send along, so mark a name that you know as your own knowledge.
+  tried: { with_radio: partly, detail: "Scans of the band were stored with a HackRF One. The list was not compared with an official one, and the limits of 15 and 20 dB are a judgement." }
+  processing: spectrum_sweep
+  see_also: [hear-a-broadcast, explain-a-drop]
+
+- id: hear-a-broadcast
+  title: Check whether a broadcast can be heard
+  use_when: Someone wants to listen to FM or NOAA weather radio, or to know whether a station is more than static.
+  words: listen hear sound audio play weather noaa forecast record recording music
+  signals: [weather-radio]
+  needs: A signal that stands out. For weather radio a window or outside is better.
+  time: 10 seconds decide it. A recording for a person can take as long as the recipe allows.
+  recipes: [find-weather-radio]
+  steps:
+    - do: Which channel arrives? For weather radio scan its seven channels. For FM use list-fm-stations instead.
+      tool: aetherrf_submit_scan
+      arguments: { profile_id: find-weather-radio, start_within_seconds: 300 }
+    - *wait
+    - *whole
+    - do: Find a recipe of the class broadcast_audio that is usable. Without one you cannot record. A person can press Listen on the page.
+      tool: aetherrf_list_profiles
+    - do: Record it.
+      tool: aetherrf_submit_scan
+      arguments: { start_within_seconds: 300 }
+      fill_in: { profile_id: The recipe of step 4, tune: "The strongest channel and the length, such as {\"frequency_hz\": 162550000, \"seconds\": 10}" }
+    - *wait
+    - *whole
+  complete_when: recordings has station_heard for the channel that arrived best.
+  results:
+    - see: station_heard is true
+      means: A station was recognized, not only static.
+      then: Tell the person that the record can be played on the page.
+    - see: station_heard is false
+      means: Probably only static.
+      then: Try the next channel, then a better place for the antenna.
+    - see: The error is about the frequency
+      means: Only FM radio and NOAA weather radio can become sound, for everyone.
+      then: Do not try others. Say why.
+  cannot_tell: What was said or played. You get no sound, so never describe it.
+  tried: { with_radio: partly, detail: "Listening from the page worked with a HackRF One on 2026-12-26. A recording that an agent requested is untried." }
+  processing: broadcast_audio
+  see_also: [list-fm-stations, check-reception]

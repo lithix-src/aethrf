@@ -49,7 +49,7 @@ function retentionCard(keep) {
     const options = sizes.some(([v]) => v === value) ? sizes : [[value, bytes(current.audio_max_bytes)], ...sizes];
     return select('Space for recorded sound', options, value, (next) => change('audio_max_bytes', Number(next)), { disabled: !isOwner() });
   };
-  const fields = () => [field('spectra_seconds', 'Full spectra'), field('observations_seconds', 'Observations and coverage'), field('events_seconds', 'Event log'), current.audio_seconds && field('audio_seconds', 'Recorded sound'), current.audio_max_bytes && size()];
+  const fields = () => [field('spectra_seconds', 'Full spectra'), field('observations_seconds', 'Observations and coverage'), field('events_seconds', 'Event log'), current.audio_seconds && field('audio_seconds', 'Recorded sound'), current.audio_max_bytes && size(), current.discussions_seconds && field('discussions_seconds', 'Questions to a model')];
   const form = h('div', { class: 'stack' }, fields());
   return card({ 'data-testid': 'retention' }, h('h2', {}, 'How long data is kept'), h('p', { class: 'soft' }, 'Removed time shows as “Nothing known”, never as quiet.'), form,
     !isOwner() && h('p', { class: 'dim small' }, 'Only the owner can change this.'), problem);

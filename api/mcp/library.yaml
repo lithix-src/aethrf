@@ -1,0 +1,100 @@
+# The MCP tool for the scan library: how to do a task well. It uses no receiver. See docs/specs/MCP.md.
+# A name with a * in front is defined in shared.yaml.
+library:
+  - name: aetherrf_read_library
+    title: How to do a task
+    needs: observe
+    description: >-
+      Tried ways to do a task with this station, such as reading aircraft, finding out why a level dropped, or saving scans.
+      Give query with words or a frequency for a short list, then method_id for one method: its steps with ready arguments,
+      when the reading is complete, and what weak and empty results mean. Look here before your first scan of a task.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        query: { type: string, minLength: 1, maxLength: 100, description: "Words of the task, or a frequency with its unit, such as 162 MHz. Without it, all methods" }
+        method_id: { <<: *slug, description: One method in full. Give no query with it }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [next_actions]
+      properties:
+        methods:
+          type: array
+          description: Only without method_id. The best match first. Empty if nothing fits
+          items:
+            type: object
+            additionalProperties: false
+            required: [method_id, title, use_when]
+            properties:
+              method_id: { type: string }
+              title: { type: string }
+              use_when: { type: string }
+        method:
+          type: object
+          description: Only with method_id
+          additionalProperties: false
+          required: [method_id, title, use_when, source, needs, time, recipes, steps, complete_when, results, cannot_tell, tried, see_also]
+          properties:
+            method_id: { type: string }
+            title: { type: string }
+            use_when: { type: string }
+            source: { type: string, enum: [built_in, config], description: "config: the owner of this station wrote it" }
+            needs: { type: string, description: What the antenna and the place have to offer }
+            time: { type: string, description: "How long to listen, and how often" }
+            recipes:
+              type: array
+              description: What it scans with, as this station has it now
+              items:
+                type: object
+                additionalProperties: false
+                required: [profile_id, available, usable]
+                properties:
+                  profile_id: { type: string }
+                  available: { type: boolean, description: The station has this recipe and a receiver for it }
+                  usable: { type: boolean, description: You may request a scan with it }
+                  title: { type: string }
+                  class: { type: string }
+                  from_hz: { type: integer }
+                  to_hz: { type: integer }
+                  bin_width_hz: { type: integer }
+                  sweeps: { type: integer }
+                  frequency_hz: { type: integer }
+                  seconds: { type: integer }
+                  gains: *gains
+            steps:
+              type: array
+              description: In order. Stop as soon as the question is answered
+              items:
+                type: object
+                additionalProperties: false
+                required: [do, uses_receiver]
+                properties:
+                  do: { type: string }
+                  tool: { type: string }
+                  arguments: { type: object, description: Ready to use. The idempotency_key is new each time you read the method }
+                  fill_in: { type: object, additionalProperties: { type: string }, description: "Arguments that you have to add, and where each value comes from" }
+                  uses_receiver: { type: boolean }
+                  usable: { type: boolean, description: "False means that you may not do this step. Propose it to a person instead" }
+            complete_when: { type: string, description: When everything that can be read has been read }
+            results:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [see, means, then]
+                properties:
+                  see: { type: string }
+                  means: { type: string }
+                  then: { type: string }
+            cannot_tell: { type: string, description: Never claim it }
+            tried:
+              type: object
+              additionalProperties: false
+              required: [with_radio, detail]
+              properties:
+                with_radio: { type: string, enum: ["yes", partly, "no"], description: "no: the settings are a starting point that nobody has measured. Say so" }
+                detail: { type: string }
+            processing: { type: string, description: The id for aetherrf_read_processing }
+            see_also: { type: array, items: { type: string }, description: Values of method_id that often come next }
+        next_actions: *next_actions

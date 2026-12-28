@@ -35,13 +35,15 @@ const (
 	Live   Scope = "live"
 	Audit  Scope = "audit"
 	Manage Scope = "manage"
+	// Discuss allows asking the owner's model. No level includes it, and no grant carries it.
+	Discuss Scope = "discuss"
 )
 
 // GrantScopes are the scopes a grant can carry, and ClientScopes those an enrolled
 // client can.
 var (
 	GrantScopes  = []Scope{Observe, Submit, Cancel, OverrideRFParams, Live}
-	ClientScopes = append([]Scope{Audit, Manage}, GrantScopes...)
+	ClientScopes = append([]Scope{Audit, Manage, Discuss}, GrantScopes...)
 )
 
 // Action is what an operation needs. Each operation in the contract has exactly one.
@@ -55,6 +57,7 @@ const (
 	CancelJob                   // operate
 	SteerLive                   // operate: finish a live session, or record in it
 	Delegate                    // operate: mint, read and revoke grants
+	Converse                    // operate: ask the owner's model
 	Inspect                     // admin, with audit
 	ManageStation               // admin, with manage
 	Administer                  // admin, owners only
@@ -109,6 +112,8 @@ func (p Principal) May(a Action) bool {
 		return p.Has(Live)
 	case Delegate:
 		return p.Kind == Owner || p.Kind == Broker
+	case Converse:
+		return p.Has(Observe) && p.Has(Discuss)
 	case Inspect:
 		return p.Has(Audit)
 	case ManageStation:
@@ -116,6 +121,16 @@ func (p Principal) May(a Action) bool {
 	default:
 		return p.Kind == Owner
 	}
+}
+
+// Reading is p with nothing but the right to read, for a model that answers p. It sees what
+// p sees, and no more.
+func (p Principal) Reading() Principal {
+	scopes := []Scope{Observe}
+	if p.SeesAll() {
+		scopes = append(scopes, Audit)
+	}
+	return Principal{Kind: Standalone, Attribution: p.Attribution, Scopes: scopes, Profiles: p.Profiles, Local: p.Local}
 }
 
 // SeesAll reports whether p may know about everyone's work.

@@ -1,12 +1,19 @@
 # Schemas: connections from the station to other programs. Entry point: ../openapi.yaml
+Address:
+  type: string
+  minLength: 1
+  maxLength: 300
+  description: Such as http://192.168.1.20:11434/v1. Missing http:// and /v1 are added. No login, key, ? or # in it
+
 Connection:
   type: object
   additionalProperties: false
-  required: [name, type, url, level, has_key, allow_public, timeout_seconds]
+  required: [name, type, url, url_source, level, has_key, allow_public, timeout_seconds]
   properties:
     name: { $ref: "./common.yaml#/Slug" }
     type: { type: string, enum: [openai_compatible] }
     url: { type: string, description: "Where it is, such as http://192.168.1.20:11434/v1" }
+    url_source: { type: string, enum: [config, chosen], description: "chosen: an owner set it over the API or on the page. Only then can it be changed or forgotten there, or if it comes from AETHERRF_MODEL_URL" }
     model: { type: string, minLength: 1, description: Absent until one is configured or chosen }
     model_source:
       type: string

@@ -9,6 +9,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/finder"
+	"github.com/lithix-src/aetherrf/internal/library"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -30,6 +31,8 @@ type Config struct {
 	Duties    []Duty
 	// Connections lead from the station to other programs. None is normal.
 	Connections []Connection
+	// Library holds the owner's own methods.
+	Library []library.Method
 }
 
 // Network describes the optional port. An empty Listen means there is none.
@@ -72,12 +75,16 @@ type Retention struct {
 	// AudioMaxBytes of it, oldest first.
 	Audio         time.Duration
 	AudioMaxBytes int64
+	// Discussions with a model go this long after their last question.
+	Discussions time.Duration
 }
 
 // Defaults for recorded sound. An hour takes about 230 MB.
 const (
 	DefaultAudioAge   = 30 * 24 * time.Hour
 	DefaultAudioBytes = 1_000_000_000
+	// DefaultDiscussions is how long discussions are kept.
+	DefaultDiscussions = 30 * 24 * time.Hour
 	// MinAudioBytes is about 15 seconds.
 	MinAudioBytes = 1_000_000
 	MaxAudioBytes = 1_000_000_000_000
@@ -127,7 +134,7 @@ func (c Config) validate() error {
 	for _, d := range []struct {
 		name  string
 		value time.Duration
-	}{{"spectra", r.Spectra}, {"observations", r.Observations}, {"events", r.Events}, {"interval", r.Interval}, {"audio", r.Audio}} {
+	}{{"spectra", r.Spectra}, {"observations", r.Observations}, {"events", r.Events}, {"interval", r.Interval}, {"audio", r.Audio}, {"discussions", r.Discussions}} {
 		if d.value < time.Second {
 			fail("retention.%s must be at least 1s", d.name)
 		}
@@ -175,6 +182,13 @@ func (c Config) validate() error {
 		if d.Cadence < p.MaxDuration || d.Cadence < time.Second {
 			fail("duty %q: cadence %v must be at least 1s and at least the profile's max_duration %v", d.ID, d.Cadence, p.MaxDuration)
 		}
+	}
+	if err := library.Library(c.Library).Check(func(id string) bool {
+		_, own := profiles[id]
+		_, built := finder.Recipe(id)
+		return own || built
+	}); err != nil {
+		errs = append(errs, err)
 	}
 	return errors.Join(errs...)
 }

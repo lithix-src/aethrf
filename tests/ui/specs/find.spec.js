@@ -104,3 +104,42 @@ test('an antenna of fixed length, of which nobody knows the range', async ({ pag
   await expect(mine).toContainText('not known');
   await expect(mine).not.toContainText(' cm');
 });
+
+test('a general scan: what the check could not name, and any range of your own', async ({ page, station, traffic }) => {
+  await station.idle();
+  await open(page, station, 'find');
+  const card = page.getByTestId('anywhere');
+  await expect(card).toContainText('Check first');
+  await card.getByLabel('From, MHz').fill('380');
+  await card.getByLabel('To, MHz').fill('700');
+  await card.getByRole('button', { name: 'Look at this range' }).click();
+  await expect(card).toContainText('At most 200 MHz');
+  expect(await jobs(station)).toHaveLength(0);
+  await card.getByLabel('To, MHz').fill('390');
+  await card.getByRole('button', { name: 'Look at this range' }).click();
+  await expect(card.getByRole('link', { name: 'Open the record' })).toBeVisible();
+  await page.getByTestId('check').getByRole('button', { name: 'Check what I can receive' }).click();
+  await expect(page.getByTestId('check')).toContainText(/Something stood out in/);
+  await expect(card).not.toContainText('Check first');
+  const [first, second] = (await jobs(station)).reverse();
+  expect([first.profile_id, first.range, second.profile_id]).toEqual(['look-closer', { from_hz: 380e6, to_hz: 390e6 }, 'reception-check']);
+});
+
+test('looking closer at what the check could not name', async ({ page, station, traffic }) => {
+  await station.idle();
+  // The made-up air of the test station has a name for everything, so one signal loses its name here.
+  await page.route(/\/v1\/observations\/[^/?]+$/, async (route) => {
+    const answer = await route.fetch();
+    const record = await answer.json();
+    record.signals = [{ frequency_hz: 385_040_000, level_db: -40, above_noise_db: 31, type: 'unknown', title: 'Unknown signal', basis: 'band_plan' }, ...(record.signals || [])];
+    await route.fulfill({ response: answer, json: record });
+  });
+  await open(page, station, 'find');
+  await page.getByTestId('check').getByRole('button', { name: 'Check what I can receive' }).click();
+  const card = page.getByTestId('anywhere');
+  await expect(card).toContainText('1 signal without a name');
+  await expect(card).toContainText('385.0 MHz');
+  await card.getByRole('button', { name: 'Look closer' }).click();
+  await expect(card.getByRole('link', { name: 'Open the record' })).toBeVisible();
+  expect((await jobs(station))[0].range).toEqual({ from_hz: 380e6, to_hz: 390e6 });
+});

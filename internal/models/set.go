@@ -15,8 +15,10 @@ type State struct {
 	config.Connection
 	// Chosen is true if the model is not the one of the configuration.
 	Chosen bool
-	Test   *Test
-	stop   context.CancelFunc // Ends the test.
+	// Moved is true if an owner set the address, and not the configuration.
+	Moved bool
+	Test  *Test
+	stop  context.CancelFunc // Ends the test.
 }
 
 // Set holds every configured connection. It works apart from the station's loop, so that a
@@ -34,9 +36,9 @@ type Set struct {
 	ended bool
 }
 
-// Open connects to nothing until someone asks for it. Chosen has the models that someone
-// chose, by the name of their connection.
-func Open(all []config.Connection, chosen map[string]string, n Network, now func() time.Time, log *slog.Logger) *Set {
+// Open connects to nothing until someone asks for it. Moved has the connections that an owner
+// set, and chosen the models that someone chose, by the name of their connection.
+func Open(all, moved []config.Connection, chosen map[string]string, n Network, now func() time.Time, log *slog.Logger) *Set {
 	s := &Set{network: n, now: now, log: log}
 	s.ctx, s.stop = context.WithCancel(context.Background())
 	for _, c := range all {
@@ -45,6 +47,9 @@ func Open(all []config.Connection, chosen map[string]string, n Network, now func
 			one.Model, one.Chosen = name, true
 		}
 		s.all = append(s.all, one)
+	}
+	for _, c := range moved {
+		s.Put(c, chosen[c.Name])
 	}
 	return s
 }
@@ -96,9 +101,7 @@ func (s *Set) Choose(name, model string) (State, bool) {
 		return State{}, false
 	}
 	c := &s.all[i]
-	if c.stop != nil {
-		c.stop()
-	}
+	s.end(i)
 	c.Model, c.Chosen, c.Test, c.stop = model, true, nil, nil
 	return *c, true
 }
@@ -124,8 +127,9 @@ func (s *Set) Test(name string) (State, bool) {
 		client.run(ctx, t, func() {
 			s.mu.Lock()
 			defer s.mu.Unlock()
-			if ctx.Err() != nil && s.ctx.Err() == nil {
-				return // Another model was chosen meanwhile.
+			i := s.find(name) // Others may have been removed meanwhile.
+			if i < 0 || ctx.Err() != nil && s.ctx.Err() == nil {
+				return // Another model or address was chosen meanwhile.
 			}
 			if t.State != Testing {
 				t.End = s.now()

@@ -9,7 +9,7 @@
 ## Handoff
 
 [Part 3 of work package 11](../docs/plans/WP11.md#part-3-a-connection-to-a-model). Next is
-[part 4](../docs/plans/WP11.md#part-4-discussion), the discussion on the page.
+[part 4](../docs/plans/WP11.md#part-4-the-local-agent), the discussion on the page.
 
 On Linux x86-64, 2026-12-27: lint (0 issues), `go vet ./...`, all packages and all scenario tests with the race
 detector, the document samples, `tests/arch` and the example configuration passed. Of the 65 page tests one failed,
@@ -24,4 +24,5 @@ Ollama's default context, and `ready` with `OLLAMA_CONTEXT_LENGTH=16384`, in 57 
 ### Not verified
 
 - LM Studio, vLLM, and any larger model.
-- Whether a container on Rancher Desktop reaches a model on the same Windows computer, and by which name.
+- By which name a container on Rancher Desktop reaches a model on the same Windows computer. The owner's station found it
+  there on 2026-12-28.

@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"unicode/utf8"
 
 	"github.com/lithix-src/aetherrf/internal/config"
@@ -62,6 +63,8 @@ type Reply struct {
 	Cut bool
 	// Read is how many tokens the model says it read, or zero if it does not say.
 	Read int
+	// Wrote is how many it says it wrote, its thoughts included.
+	Wrote int
 }
 
 // Failure is a connection that did not work. Reason is one of the contract, and Detail is
@@ -77,6 +80,15 @@ func (f *Failure) Error() string { return f.Reason + ": " + f.Detail }
 type Client struct {
 	conn config.Connection
 	http *http.Client
+	// Of Ollama's own API, once it was asked.
+	once   sync.Once
+	root   string
+	tokens int64
+}
+
+type function struct {
+	Type     string `json:"type"`
+	Function Tool   `json:"function"`
 }
 
 // NewClient connects to nothing yet.
@@ -114,13 +126,12 @@ func (c *Client) list(ctx context.Context) ([]listed, error) {
 func (c *Client) Chat(ctx context.Context, r Request, more func(text string)) (Reply, error) {
 	ctx, cancel := context.WithTimeout(ctx, c.conn.Timeout)
 	defer cancel()
-	type function struct {
-		Type     string `json:"type"`
-		Function Tool   `json:"function"`
-	}
 	var tools []function
 	for _, t := range r.Tools {
 		tools = append(tools, function{"function", t})
+	}
+	if root, tokens, ok := c.ollama(ctx); ok {
+		return c.chatOllama(ctx, root, tokens, r, tools, more)
 	}
 	body, err := json.Marshal(struct {
 		Model     string         `json:"model"`
@@ -139,13 +150,18 @@ func (c *Client) Chat(ctx context.Context, r Request, more func(text string)) (R
 	}
 	defer func() { _ = resp.Body.Close() }()
 	out, err := read(io.LimitReader(resp.Body, mostAnswer), more)
+	return out, c.unreadable(ctx, err)
+}
+
+// unreadable names what is wrong with an answer, if anything is.
+func (c *Client) unreadable(ctx context.Context, err error) error {
+	if err == nil {
+		return nil
+	}
 	if told := (*told)(nil); errors.As(err, &told) {
-		return out, &Failure{Reason: "server_error", Detail: c.quote("The server reports a problem", told.text)}
+		return &Failure{Reason: "server_error", Detail: c.quote("The server reports a problem", told.text)}
 	}
-	if err != nil {
-		return out, c.failure(ctx, err, "its answer cannot be understood")
-	}
-	return out, nil
+	return c.failure(ctx, err, "its answer cannot be understood")
 }
 
 // sendTo returns only an answer that is a success. The address is always one of the

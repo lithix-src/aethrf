@@ -22,6 +22,8 @@ tags:
   - name: jobs
   - name: live
   - name: finder
+  - name: library
+  - name: discussions
   - name: grants
   - name: admin
 
@@ -54,6 +56,8 @@ paths:
   /v1/recordings/{recording_id}/audio: { $ref: "./paths/live.yaml#/recordings_recording_id_audio" }
   /v1/bands: { $ref: "./paths/live.yaml#/bands" }
   /v1/finder: { $ref: "./paths/finder.yaml#/finder" }
+  /v1/library: { $ref: "./paths/library.yaml#/library" }
+  /v1/library/{method_id}: { $ref: "./paths/library.yaml#/library_method_id" }
   /v1/events: { $ref: "./paths/evidence.yaml#/events" }
   /v1/jobs: { $ref: "./paths/work.yaml#/jobs" }
   /v1/jobs/{job_id}: { $ref: "./paths/work.yaml#/jobs_job_id" }
@@ -61,6 +65,11 @@ paths:
   /v1/jobs/{job_id}/live: { $ref: "./paths/live.yaml#/jobs_job_id_live" }
   /v1/jobs/{job_id}/finish: { $ref: "./paths/live.yaml#/jobs_job_id_finish" }
   /v1/jobs/{job_id}/recording: { $ref: "./paths/live.yaml#/jobs_job_id_recording" }
+  /v1/discussions: { $ref: "./paths/discussions.yaml#/discussions" }
+  /v1/discussions/{discussion_id}: { $ref: "./paths/discussions.yaml#/discussions_discussion_id" }
+  /v1/discussions/{discussion_id}/questions: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_questions" }
+  /v1/discussions/{discussion_id}/stop: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_stop" }
+  /v1/discussions/{discussion_id}/sources/{number}: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_sources_number" }
   /v1/grants: { $ref: "./paths/work.yaml#/grants" }
   /v1/grants/{grant_id}: { $ref: "./paths/work.yaml#/grants_grant_id" }
   /v1/grants/{grant_id}/revoke: { $ref: "./paths/work.yaml#/grants_grant_id_revoke" }
@@ -72,6 +81,8 @@ paths:
   /v1/admin/retention: { $ref: "./paths/admin.yaml#/admin_retention" }
   /v1/admin/configuration: { $ref: "./paths/admin.yaml#/admin_configuration" }
   /v1/admin/connections: { $ref: "./paths/connections.yaml#/admin_connections" }
+  /v1/admin/connections/search: { $ref: "./paths/connections.yaml#/admin_connections_search" }
+  /v1/admin/connections/{connection_name}: { $ref: "./paths/connections.yaml#/admin_connections_connection_name" }
   /v1/admin/connections/{connection_name}/model: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_model" }
   /v1/admin/connections/{connection_name}/models: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_models" }
   /v1/admin/connections/{connection_name}/test: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_test" }

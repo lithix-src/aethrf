@@ -14,6 +14,7 @@ retention:
   events: 90d                # clients that stay away longer get an explicit gap
   audio: 30d                 # recorded sound of public broadcasts
   audio_max_bytes: 1_000_000_000 # the oldest sound goes first above this
+  discussions: 30d           # questions to a model of your own, and its answers
 
 live:                        # a live view holds the receiver, so it ends by itself
   max_session: 1h            # after this long at most
@@ -102,6 +103,9 @@ duties:
   - { id: ism, profile: ism_2g4, cadence: 5m }
   - { id: sensors, profile: local_sensors_433, cadence: 15m }
   - { id: ais, profile: maritime_ais_band, cadence: 15m }
+
+# What you know about your place, as methods for agents. See docs/LIBRARY.md.
+# scan_library: []
 
 # A model of your own, if you want one. The station needs none. See docs/MODELS.md.
 # agent_connections:

@@ -38,17 +38,18 @@ is revoked, and work for any client.
   says.
 - Only an owner changes how long records are kept, in either direction: a shorter limit deletes
   evidence for good, and a longer one can fill the disk. `audit` can read the limits.
-- Enrolling and revoking clients, agent access, registered remotes and their codes, and the
+- Enrolling and revoking clients, agent access, the address of a model, registered remotes and their codes, and the
   emergency stop, stay with owners. So no client can raise its own permissions or anyone else's.
 - Each change is an event that names the client.
 
 ## The finder
 
-The finder's recipes, `find-…` and `reception-check`, are not part of any list until an owner
+The finder's recipes, `find-…`, `reception-check` and `look-closer`, are not part of any list until an owner
 puts them there. `finder` among a client's or a grant's profiles stands for all of them. A
 broker can pass on `finder`, or a single one of them. Owners may always use them.
 That includes `find-aircraft-messages`, `find-ship-messages` and `find-devices-…`, which [read
 messages](../DECODERS.md): whoever may use `finder` may use them, and whoever has `observe` may read what was found.
+`look-closer` measures how strong any range is, and nothing else. No other recipe takes a range from a caller.
 
 ## Permission levels
 
@@ -66,8 +67,9 @@ word. The station stores the scopes, and any other combination can still be chos
 stay out of it. Enrolling with a level and no profile list gives every profile the station has at that
 moment. `GET /v1/capabilities` lists the levels for user interfaces.
 
-No level includes `live`. A live session holds the receiver for longer than any scan, so an
-owner names that scope separately.
+No level includes `live` or `discuss`. `discuss` lets a login [ask the owner's model](../DISCUSS.md), which works on the
+owner's computer and gets only what that login may read. A live session holds the receiver for longer than any scan, so an
+owner names these scopes separately.
 
 ## Operations
 
@@ -75,11 +77,12 @@ owner names that scope separately.
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
 | Station, capabilities, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
-| Coverage, observations, spectra and their outlines, frequencies and their levels, processing, sound, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, estimates, events | observe | yes | `observe` | `observe` | `observe` |
+| Coverage, observations, spectra and their outlines, frequencies and their levels, processing, the scan library, sound, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |
 | Go live | operate | yes | no | `submit` + `live` | `submit` + `live` |
+| [Ask a model](../DISCUSS.md), read, stop and delete discussions | operate | all | no | no | own, `observe` + `discuss` |
 | Finish a live session, switch its recording | operate | any | no | own, `live` | own, `live` |
 | Cancel job | operate | any | own grants | own, `cancel` | own, `cancel` |
 | Mint or revoke grant | operate | yes | own grants | no | no |
@@ -89,6 +92,7 @@ owner names that scope separately.
 | Change retention | admin | yes | no | no | no |
 | Search for, register, list or remove a [remote of the owner](../SENSORS.md#register-a-remote-of-your-own), and see its code | admin | yes | no | no | no |
 | See [connections](../MODELS.md) to models | admin | yes | `audit` | no | `audit` |
+| [Search for a model server](../MODELS.md#2-tell-the-station), set or forget its address | admin | yes | no | no | no |
 | Ask a server for its models, choose one, test a connection | admin | yes | `manage` | no | `manage` |
 | Enroll or revoke a client | admin | yes | no | no | no |
 | Enroll an owner credential | admin | socket only | no | no | no |
@@ -107,8 +111,8 @@ observer.
 
 `agent_id`, `team_id`, `run_id`, `scopes`, `profiles`, `ttl_seconds`, `max_jobs`.
 
-- Scopes: `observe`, `submit`, `cancel`, `override_rf_params`, `live`. `audit` and `manage` are
-  refused, also when an owner mints.
+- Scopes: `observe`, `submit`, `cancel`, `override_rf_params`, `live`. `audit`, `manage` and
+  `discuss` are refused, also when an owner mints.
 - A broker can mint only scopes and profiles its own enrollment allows.
 - Attribution on jobs and events comes from the grant, never from the request body.
 - The station stores a hash of the token. The token is returned once.

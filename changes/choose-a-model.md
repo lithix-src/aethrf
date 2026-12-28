@@ -17,7 +17,7 @@
 ## Handoff
 
 This belongs to [part 3 of work package 11](../docs/plans/WP11.md#built-choosing-a-model). Next is
-[part 4](../docs/plans/WP11.md#part-4-discussion), the discussion on the page, with the tokens of each answer.
+[part 4](../docs/plans/WP11.md#part-4-the-local-agent), the discussion on the page, with the tokens of each answer.
 
 On Linux x86-64, 2026-12-27: lint (0 issues), `go vet ./...`, all packages and all scenario tests with the race
 detector, the document samples, `tests/arch` and the example configuration passed. Of the 66 page tests 65 passed. The
@@ -32,6 +32,5 @@ graphics card, and Ollama still reported part of the memory as being on one. The
 
 ### Not verified
 
-- Ollama on Windows from a container under Rancher Desktop. Rancher Desktop's own documents name the address used here.
 - LM Studio, vLLM and Ollama's cloud models. Those were scripted: LM Studio and Ollama from their documents, and vLLM's
   `max_model_len` without a document that confirms it.

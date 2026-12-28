@@ -35,7 +35,7 @@ Without Docker, set `network.listen: 127.0.0.1:8437`
 
 **Find** lists known kinds of signals, from FM radio to weather balloons. Search by name or
 frequency, see what your antenna picks up now, and look, listen or go live with one click.
-[The finder](FINDER.md) explains it, with the reception check and the antenna setting.
+[The finder](FINDER.md) explains it, with the reception check, the antenna setting and [a closer look](FINDER.md#look-closer-anywhere) at any range.
 
 ## Go live
 
@@ -129,7 +129,7 @@ covers every type.
 
 | Screen | Answers |
 | --- | --- |
-| Station | What did the last sweep show? What changed from the usual level? |
+| Station | What did the last sweep show? What changed from the usual level? What does [my own model](DISCUSS.md) say about it? |
 | Find | What can I receive, and where is it? What does my antenna pick up? |
 | Live | What is there right now, and how does it sound? |
 | Map | Where were the aircraft and ships that the station heard, and how old is each position? |
@@ -147,7 +147,7 @@ observation** and **Emergency stop**.
 ## What it promises
 
 - **Looking never scans.** Only buttons that say so use the radio: Go live, Listen, Read, Start
-  scan, Scan once, Check what I can receive, Run one-off scan, Check receiver, and accepting a new receiver, which then checks
+  scan, Start this scan, Scan once, Check what I can receive, Run one-off scan, Check receiver, and accepting a new receiver, which then checks
   it. A second click or a lost reply does not start anything twice.
 - **Blind time is marked, never filled in.** Solid cyan is observed, amber stripes a
   hardware fault, slate dashes the station being off, purple stripes simulation. Lines break
@@ -200,15 +200,19 @@ Work by an agent carries its agent and run in the bar, the queue and the record.
 
 ## Models
 
-The page is as complete without one. Settings, **Models** shows the [connections](MODELS.md) of the configuration, and
-**Show its models** lists what a server offers, with memory, context and what each one can do, to pick one.
+The page is as complete without one. Settings, **Models** shows the [connections](MODELS.md) that there are.
+**Find my models** looks for Ollama, LM Studio or vLLM on the station's computer, for owners only. **Choose another
+model** lists what a server offers, with memory, context and what each one can do, to pick one.
 **Test connection** finds out whether a model can be used and what to do if not. Opening the page connects to nothing.
+
+With a model, **Ask the local agent** is at the top of the first page. It answers from what the station recorded, with
+sources, and only reads: [Ask the local agent](DISCUSS.md). Without one there is a line that leads to the setup.
 
 ## Not there yet
 
 | Missing | Why |
 | --- | --- |
-| Asking a model about a record | [Planned](plans/WP11.md#part-4-discussion). Settings, Models already [connects and tests one](MODELS.md) |
+| Asking from a record or a highlight, and letting the model scan or search the internet | [Planned](plans/WP11.md#part-4-the-local-agent). Asking [on the first page](DISCUSS.md) works |
 | Connections from the station to agent systems | [Work package 5](specs/CONNECTIONS.md) |
 | Agent comments beside the evidence, and approving an agent's scan | Work package 5 |
 | Streets on the map, and paths over time | [Not built](MAP.md#not-there-yet) |

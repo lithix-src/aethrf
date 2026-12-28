@@ -57,6 +57,7 @@ lookup:
               detail: { type: string, description: "How, or why not" }
               frequency_hz: { type: integer }
               profile_id: { type: string }
+              range: *range
               usable: { type: boolean, description: You may request a scan with profile_id }
         processing: { type: array, items: { type: string }, description: Values of id for aetherrf_read_processing }
         entries:

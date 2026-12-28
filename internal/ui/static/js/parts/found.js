@@ -33,22 +33,29 @@ export const row = (e) => h('li', { 'data-testid': 'entry', 'data-id': e.id }, h
   h('div', { class: 'aside' }, h('span', { class: 'mono dim small' }, span(e)), h('div', { class: 'actions tags' }, e.view === 'player' && badge('data', 'Sound'), heard(e), e.reception.state !== 'active' && badge(e.ease === 'easy' ? 'good' : '', eases[e.ease])),
     strongestOf(e) > 0 && listenButton(strongestOf(e), undefined, 'small')));
 
-// scanning runs one scan and shows how it goes. `done` is called once it is saved.
-export function scanning(recipe, text, done, { tone = '', mark = 'play', before } = {}) {
+// scanning runs one scan and shows how it goes. `done` is called once it is saved. `more` adds
+// to the request, or returns null if there is none to make. `start` on the result does the same as its button.
+export function scanning(recipe, text, done, { tone = '', mark = 'play', before, more = () => ({}) } = {}) {
   const scan = intention();
   let step = null;
   const busy = () => Boolean(step && !step.over && !['unsure', 'refused'].includes(step.phase));
-  const el = region({ class: 'stack' }, () => [step, blockedScan(recipe), running()?.id], () => {
-    const why = blockedScan(recipe);
-    return [h('div', { class: 'actions' }, button(text, () => { before?.(); scan.run({ profile_id: recipe.id, start_within_seconds: 600 }, (next) => {
+  function start() {
+    before?.();
+    const added = more();
+    if (added) scan.run({ profile_id: recipe.id, start_within_seconds: 600, ...added }, (next) => {
       step = next;
       el.update();
       if (next.phase === 'succeeded') done?.(next.job);
-    }); }, { tone, mark, disabled: Boolean(why) || busy() })),
+    });
+  }
+  const el = region({ class: 'stack' }, () => [step, blockedScan(recipe), running()?.id], () => {
+    const why = blockedScan(recipe);
+    return [h('div', { class: 'actions' }, button(text, start, { tone, mark, disabled: Boolean(why) || busy() })),
     why ? h('p', { class: 'soft small' }, why) : !busy() && running() && h('p', { class: 'soft small' }, `The receiver is busy with ${title(running().profile_id)}. This would wait its turn.`),
     step && h('div', { 'data-testid': 'outcome', role: 'status' }, h('p', { class: step.phase === 'refused' || step.phase === 'failed' ? 'alarm' : '' }, step.text),
       step.job?.observation_id && h('a', { href: `#/record/${step.job.observation_id}` }, 'Open the record'))];
   });
+  el.start = start;
   return el;
 }
 

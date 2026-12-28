@@ -178,6 +178,9 @@ func jobJSON(j journal.Job) object {
 	if j.Overrides.Tune != nil {
 		o["tune"] = j.Overrides.Tune
 	}
+	if j.Overrides.Range != nil {
+		o["range"] = j.Overrides.Range
+	}
 	setWho(o, j.Who)
 	setTime(o, "scheduled_for", j.ScheduledFor)
 	setTime(o, "started_at", j.StartedAt)

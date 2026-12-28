@@ -2,7 +2,7 @@
 
 | Connection | State |
 | --- | --- |
-| To a self-hosted model | **Built**: set up, see and test it ([Connect a model](../MODELS.md)). **Planned**: asking it something |
+| To a self-hosted model | **Built**: set up, see and test it ([Connect a model](../MODELS.md)), and [ask it](../DISCUSS.md). **Planned**: letting it scan and do research |
 | To an agent system, such as Mycelis | **Planned, not built** |
 | From an agent *to* the station | **Built**: [MCP](MCP.md) and [logins](../CLIENTS.md) |
 
@@ -13,7 +13,8 @@ Back to the [README](../../README.md).
 AetherRF is a standalone app. Nothing in it needs an agent system or a model:
 
 - the station observes, records and serves its API with no connection configured;
-- without the section `agent_connections` it connects to nothing, and nothing in the code names a particular system;
+- it connects to nothing until an owner sets up a model, on the page or in the configuration, and nothing in the code
+  names a particular agent system;
 - any program can connect *to* the station with its own login
   ([Connecting clients](../CLIENTS.md)), and AI agents through MCP
   ([Connect and run an agent](../workflows/AGENTS.md)). Mycelis is one `broker` among others.
@@ -28,7 +29,8 @@ agent system or a model is an option that the owner turns on.
 | Agent system | Mycelis with Soma, or another agent API |
 | Self-hosted model | vLLM; on Windows, tools such as Ollama or LM Studio |
 
-One section of the [configuration](../CONFIGURATION.md), `agent_connections`, lists every
+A model can be [set up on the page](../MODELS.md#2-tell-the-station). Otherwise one
+section of the [configuration](../CONFIGURATION.md), `agent_connections`, lists every
 connection the same way, whatever is at the other end: a name, a type, how to reach it,
 and how much it may do. The station accepts the second one today. The type `mycelis` and levels above
 `read` are a sketch, and refused:
@@ -62,16 +64,15 @@ OpenAI-compatible API, so one adapter serves all three.
    scopes, budgets and queue as everyone else's ([authority matrix](AUTH_MATRIX.md)).
 4. What a model says is interpretation. It is stored and shown apart from evidence, and
    never changes it ([scenario J](SCENARIOS.md)).
-5. Evidence leaves the station only for connections the owner configured.
+5. Evidence leaves the station only for connections that the owner set up.
 6. Secrets are not echoed by the API or written to logs.
 
 ## Next
 
-[Work package 11](../plans/WP11.md) has the reasons behind the connection to a model, and plans what it is for:
-discussing records. Agent systems such as Mycelis stay in work package 5.
+[Work package 11](../plans/WP11.md) has the reasons behind the connection to a model, and behind what it is for:
+[discussing records](../DISCUSS.md). Agent systems such as Mycelis stay in work package 5.
 
 ## Open for the rest of work package 5
 
 - The fields for an agent system.
 - Which agent APIs come first after Mycelis.
-- Whether a container on Rancher Desktop reaches a model on the same Windows computer.

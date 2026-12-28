@@ -7,6 +7,7 @@ import { channel } from '../lib/bands.js';
 import { comparable, ENOUGH, levelAt, notable, sameRange, spectraOf, stopHz, strongest, usual, snap } from '../lib/spectra.js';
 import { activeDuties, advanced, now, profile, simulated, state, title, waiting, working } from '../lib/store.js';
 import { badge, button, card, choice, facts, link, page } from '../parts/fields.js';
+import { askPanel } from '../parts/ask.js';
 import { changesCard, changesOf } from '../parts/changes.js';
 import { about as bandAbout, place } from '../parts/band.js';
 import { goLive, listenButton, listenNote } from '../parts/golive.js';
@@ -126,6 +127,7 @@ export async function render({ query }) {
     } finally { busy = false; }
   }
 
+  const agent = askPanel();
   const head = h('div', {});
   const drawHead = () => swap(head, page(`${state.station.station_id} / ${recipe?.id || 'no recipe'}`, 'Station monitor',
     duties.length > 1 && choice('Recipe shown', duties.map((d) => ({ value: d.profile_id, label: title(d.profile_id) })), recipe.id, async (id) => {
@@ -139,7 +141,7 @@ export async function render({ query }) {
   drawHead();
   draw();
   return {
-    el: h('div', {}, head, banner, h('div', { class: 'split' }, left, side)),
+    el: h('div', {}, head, banner, agent.el, h('div', { class: 'split' }, left, side)),
     update() {
       about.update();
       drawer?.update();
@@ -148,7 +150,7 @@ export async function render({ query }) {
         reload().catch(() => { seen = null; });
       }
     },
-    close: () => drawer?.close(),
+    close() { drawer?.close(); agent.close(); },
   };
 }
 

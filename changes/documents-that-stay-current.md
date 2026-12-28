@@ -7,8 +7,10 @@
   can be connected.
 - [Operate a station](../docs/workflows/OPERATE.md#let-others-in) leads to the Agents screen, and
   [Read messages](../docs/DECODERS.md#allow-it) shows how to make each login that its samples use.
+- [Use the station](../docs/workflows/USE.md) leads to the local agent, the closer look and the scan library.
 - [Connecting clients](../docs/CLIENTS.md#2-enroll-the-client) lists the requests for managing logins, and
   [Configuration](../docs/CONFIGURATION.md#station) every environment variable.
+- While the local agent answers, the token counts that you read no longer change halfway through.
 
 ## Changed
 
@@ -18,10 +20,15 @@
 
 ## Handoff
 
-The document samples, `tests/arch` and the linters passed on Linux x86-64. No radio was connected.
+Lint, all Go tests with the race detector, the document samples and the example configuration passed on Linux x86-64,
+2026-12-28, over two runs. No radio was connected. The page did not change, so its browser tests were not run.
 
 The new checks are in `tests/docs/current_test.go`. Removing an event and an operation from the documents made
 them fail, as they should. No earlier test changed.
+
+The first run failed in the document samples: the race detector found that `internal/discuss` handed out a pointer
+to token counts that it still changed. `TestACopyDoesNotChangeWithTheAnswer` covers the fix, and the packages that
+use it were run again.
 
 ### Not verified
 

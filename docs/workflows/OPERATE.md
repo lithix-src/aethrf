@@ -102,6 +102,8 @@ curl -s -X PUT $AETHERRF/v1/admin/retention -H "Authorization: Bearer $OWNER_SEC
 4. For AI agents, open **Agents** on the page instead. It turns agent access on, makes the login and gives
    you the [setup to paste](../UI.md#agents). Without the page: [turn MCP on](AGENTS.md#1-turn-mcp-on).
 
+A model of your own is not a login. [Set it up](../MODELS.md) under Settings, Models. Only you can say where it is.
+
 Who did what is in the events, for every login with `audit`:
 
 <!-- sample, prints "helper" -->

@@ -1,0 +1,249 @@
+# Methods that look for signals. The form of an entry is explained in docs/LIBRARY.md.
+- id: survey-the-air
+  title: Survey everything that is on the air, and look closer where it is interesting
+  use_when: Someone asks what can be received here, wants a general scan, or wants you to explore and decide yourself where to look.
+  words: survey explore everything anything around overview air spectrum receive check whole general interesting discover scan unknown decide
+  needs: Any antenna. What it finds depends on it.
+  time: One look at everything takes under a minute. The closer looks take most of the time.
+  recipes: [reception-check, look-closer]
+  steps:
+    - do: See what was received in the last hour. check.looked_at says when somebody last looked at everything.
+      tool: aetherrf_find_signals
+      arguments: { rank: active_now, limit: 20 }
+    - do: If that is older than an hour, look at everything from 1 MHz to 6 GHz once.
+      tool: aetherrf_submit_scan
+      arguments: { profile_id: reception-check, start_within_seconds: 300 }
+    - &wait
+      do: Wait for it. Repeat while the state is queued, running or stopping. If it ends without observation_id, reason says why, and nothing was measured.
+      tool: aetherrf_read_jobs
+      arguments: { wait_seconds: 20 }
+      fill_in: { job_id: job.job_id of the scan }
+    - do: Read every signal of the check, not only the strongest five. Group them by type. Those with the type unknown and the basis band_plan are the ones that nobody has a name for.
+      tool: aetherrf_read_observations
+      fill_in: { observation_id: observation_id of the finished job }
+    - do: Decide where to look closer, at 5 places at most. Take unknown ones first, then what is unusual here, then the strongest of a type. A place needs no name to be worth it. Look at each, one after the other.
+      tool: aetherrf_submit_scan
+      arguments: { profile_id: look-closer, start_within_seconds: 300 }
+      fill_in: { range: "An object with from_hz and to_hz, in whole MHz: from 5 MHz below the signal to 5 MHz above it" }
+    - *wait
+    - do: Read it. It shows width and shape much better than the check. For one that stays unknown, use name-a-signal.
+      tool: aetherrf_read_observations
+      fill_in: { observation_id: observation_id of the closer look }
+    - do: Follow the method for kinds that carry messages. read-aircraft, read-ships and read-sensors are worth a try even if the check showed nothing there, because it misses short bursts.
+  complete_when: Each group of signals is named or called unknown, and each place that you chose had its closer look. Stop then. Say what you chose and why, and which ranges you did not look at closely.
+  results:
+    - see: Many signals in FM radio, television and phone bands
+      means: Reception works, and these are always on the air.
+      then: Mention them in one line, and spend your scans on the rest.
+    - see: A signal of the type unknown
+      means: The band table has no entry. Nobody knows yet what it is.
+      then: Use name-a-signal. Report it as unidentified, with frequency, width and strength.
+    - see: "basis: receiver"
+      means: Most likely a line that the receiver makes itself.
+      then: Leave it out, or say so.
+    - see: Hardly anything, not even FM radio
+      means: The antenna or its connection is the first thing to doubt.
+      then: Use check-reception.
+  cannot_tell: What was silent at that moment. Each frequency is looked at for only a tiny part of the time.
+  tried: { with_radio: "no", detail: "The check was tested with the real programs and a stand-in for the radio, where it took about 10 seconds." }
+  processing: spectrum_sweep
+  see_also: [name-a-signal, look-for-a-kind, check-reception]
+
+- id: look-for-a-kind
+  title: Look for one kind of signal
+  use_when: Someone names a kind of signal, such as weather balloons or two-way radio, that no other method is made for.
+  words: kind balloon satellite pager amateur ham police shortwave gps wifi bluetooth drone military train marine voice look receive
+  needs: The finder's needs and antenna_advice say it for each kind.
+  time: One scan of a few seconds for what is always on the air. For what comes and goes, use catch-short-bursts.
+  steps:
+    - do: Find its entry. The query takes words or a frequency.
+      tool: aetherrf_find_signals
+      fill_in: { query: One or two words for the kind }
+    - do: Read the entry in full. look says how it appears, when at what times, and output what you can get.
+      tool: aetherrf_find_signals
+      fill_in: { entry_id: entry_id of the best match }
+    - do: Does reception show a recent look? Then read that record. Otherwise scan once, with decoder_profile_id if there is one, and profile_id if not.
+      tool: aetherrf_submit_scan
+      arguments: { start_within_seconds: 300 }
+      fill_in: { profile_id: decoder_profile_id or profile_id of the entry }
+    - *wait
+    - do: Read the whole record, and compare its signals with look.
+      tool: aetherrf_read_observations
+      fill_in: { observation_id: observation_id of the finished job }
+  complete_when: You compared what was measured with how the kind should look, and with when it is on the air.
+  results:
+    - see: A signal in the range that looks as described
+      means: Probably this kind. The type comes from the frequency alone.
+      then: Say “probably”, with frequency and strength.
+    - see: A signal in the range that looks different
+      means: It may be something else, or a strong transmitter that shows up where it is not.
+      then: Use name-a-signal.
+    - see: No signal, and the kind comes in bursts or passes
+      means: One scan proves nothing.
+      then: Use catch-short-bursts, at a time that when names.
+    - see: No signal, and ease is hard or the antenna does not fit
+      means: That was to be expected with this setup.
+      then: Say what it would take, from needs.
+  cannot_tell: Who transmits. What is said in phones, pagers and two-way radio is never played or read.
+  tried: { with_radio: partly, detail: "FM radio and aircraft were found this way with a HackRF One. The other kinds are untried." }
+  processing: spectrum_sweep
+  see_also: [catch-short-bursts, name-a-signal]
+
+- id: catch-short-bursts
+  title: Catch something that comes and goes
+  use_when: A signal is on the air only now and then, such as two-way radio, gadgets or small aircraft on 978 MHz, and one scan missed it.
+  words: burst intermittent sometimes occasional rarely short brief missed twoway talk walkie
+  signals: [aircraft-positions-978, two-way-uhf, two-way-vhf, amateur-2m, amateur-70cm, marine-voice, aircraft-voice, pagers]
+  needs: What the finder says for the kind.
+  time: Five scans, spread over at least half an hour. More looks find more than longer ones.
+  steps:
+    - do: See what is known. pattern is bursts or passes for such signals, and records may already show it.
+      tool: aetherrf_explain_frequency
+      fill_in: { frequency_hz: The middle of the range }
+    - do: Can messages be read there? Then stop here, and use the method for them. It listens all the time and finds far more than scans do.
+    - do: Scan the range with the recipe of its finder entry.
+      tool: aetherrf_submit_scan
+      arguments: { start_within_seconds: 600 }
+      fill_in: { profile_id: profile_id of the narrowest entry that covers it }
+    - *wait
+    - do: Repeat steps 3 and 4 until there are five scans. Then see all of them together.
+      tool: aetherrf_read_history
+      fill_in: { frequency_hz: "Where a signal showed up, or the usual channel" }
+  complete_when: Five scans over half an hour are done. Report in how many of them something was there, and at which frequencies.
+  results:
+    - see: Signals in some of the scans, on changing frequencies
+      means: Several channels are in use. That is typical for two-way radio.
+      then: List the channels, and how often each one was busy.
+    - see: A signal in every scan at the same strength
+      means: It does not come and go.
+      then: Use name-a-signal.
+    - see: Nothing in five scans
+      means: It was silent each time, or too weak for this antenna.
+      then: Propose a standing duty, as in learn-what-is-usual, so that the station keeps looking by itself.
+  cannot_tell: How long a burst lasted, and how many were missed. A scan with many sweeps stores their mean, so a short burst looks weaker than it was.
+  tried: { with_radio: "no", detail: Tested with made-up signals. }
+  processing: spectrum_sweep
+  see_also: [learn-what-is-usual, name-a-signal]
+
+- id: name-a-signal
+  title: Work out what a signal probably is
+  use_when: A signal stands out and nobody knows what it is, or the name that it got looks doubtful.
+  words: identify unknown unidentified strange name what's which source type classify mystery peak
+  recipes: [look-closer]
+  needs: Nothing more than what recorded it.
+  time: Reading is enough at first. One narrow scan shows its width.
+  steps:
+    - do: Read the record. Note its frequency, above_noise_db and basis. If basis is receiver, it is most likely no signal, and you are done.
+      tool: aetherrf_read_observations
+      fill_in: { observation_id: The record that shows it }
+    - do: See what is normally there, and what it looks like.
+      tool: aetherrf_explain_frequency
+      fill_in: { frequency_hz: frequency_hz of the signal }
+    - do: See its shape. Take 5 MHz on either side first, and then a range about three times as wide as the signal.
+      tool: aetherrf_read_spectrum
+      arguments: { points: 60 }
+      fill_in: { observation_id: The same record, from_hz: Below the signal, to_hz: Above the signal }
+    - do: See whether it is always there. It takes several scans with the same settings.
+      tool: aetherrf_read_history
+      fill_in: { frequency_hz: frequency_hz of the signal }
+    - do: Are the bins too wide to see the width? Then look closer once, and repeat step 3 with the new record.
+      tool: aetherrf_submit_scan
+      arguments: { profile_id: look-closer, start_within_seconds: 300 }
+      fill_in: { range: "An object with from_hz and to_hz, in whole MHz: from 5 MHz below the signal to 5 MHz above it" }
+    - do: Compare width, shape and pattern with guide.look.
+  complete_when: You have four facts, which are frequency, width, shape and whether it stays. Then say what fits, and what does not.
+  results:
+    - see: A rounded hill about 200 kHz wide at 88 to 108 MHz
+      means: An FM radio station.
+      then: Use list-fm-stations.
+    - see: A flat block about 6 MHz wide, in a television band
+      means: A digital television channel.
+      then: Use measure-wide-blocks.
+    - see: A flat block 5 to 100 MHz wide, in a phone band
+      means: A cell tower.
+      then: Name the band. Its content is encrypted and never read.
+    - see: One bin wide, always there, and at a round frequency such as a multiple of 10 MHz
+      means: Often a line from electronics nearby or from the receiver, and no transmitter.
+      then: Call it a possible false signal.
+    - see: Nothing fits
+      means: It stays unidentified.
+      then: Report the four facts without a name. That is a good answer.
+  cannot_tell: Who transmits, and what it carries. The station knows the type from the frequency, unless basis is received or decoded.
+  tried: { with_radio: "no", detail: "The shapes are those of the band table. They were compared with made-up signals only." }
+  processing: spectrum_sweep
+  see_also: [measure-wide-blocks, catch-short-bursts, look-at-a-frequency]
+
+- id: look-at-a-frequency
+  title: Find out what is on a frequency
+  use_when: Someone gives a frequency and asks what it is, or whether something is there.
+  words: khz ghz channel band
+  any_frequency: true
+  needs: Whatever the guide for that frequency says.
+  time: Usually no scan at all. One takes a few seconds.
+  steps:
+    - do: Start here. case says how much is known, abilities what can be done there, and records who looked last.
+      tool: aetherrf_explain_frequency
+      fill_in: { frequency_hz: "The frequency in Hz, so 98.5 MHz is 98500000" }
+    - do: See how strong it was in the last 24 hours.
+      tool: aetherrf_read_history
+      fill_in: { frequency_hz: The same frequency }
+    - do: Too old, or nobody looked? Scan with a recipe that step 1 names. The one to read messages is best where there is one.
+      tool: aetherrf_submit_scan
+      arguments: { start_within_seconds: 300 }
+      fill_in: { profile_id: "profile_id of the ability read_messages, or else of measure. If measure has a range, add it as range" }
+    - *wait
+    - do: Read the new record.
+      tool: aetherrf_read_observations
+      fill_in: { observation_id: observation_id of the finished job }
+  complete_when: You can say what is normally there, whether something was there now, and since when.
+  results:
+    - see: "case: unknown"
+      means: The band table has no entry. The station can only measure how strong it is.
+      then: Say that. Mark what you know yourself as your own knowledge.
+    - see: signal_here is true, or a peak at the frequency
+      means: Something was on the air there.
+      then: Compare it with guide.look, or use name-a-signal.
+    - see: No signal in a new scan
+      means: Nothing stood out then.
+      then: If pattern is bursts or passes, use catch-short-bursts before you say more.
+    - see: "case: out_of_range"
+      means: The receiver works from 1 MHz to 6 GHz.
+      then: Say so, and stop.
+  cannot_tell: Who transmits there.
+  tried: { with_radio: partly, detail: "Histories of FM frequencies were read from real scans on 2026-12-27." }
+  processing: spectrum_sweep
+  see_also: [name-a-signal, catch-short-bursts]
+
+- id: measure-wide-blocks
+  title: Tell television channels and phone towers apart
+  use_when: Someone asks which television channels arrive, or a spectrum shows wide, flat blocks.
+  words: television tv channel phone cell tower lte 5g block wide atsc mobile
+  signals: [television-uhf, television-vhf, television-low, phones-600, phones-850, phones-1900, phones-2100, phones-2500, phones-3500]
+  needs: Any antenna for phones. For television, a window that faces the transmitters.
+  time: One scan for each band. They are on the air all day.
+  recipes: [find-television-uhf, find-television-vhf, find-phones-600]
+  steps:
+    - do: Scan the band. This is television from channel 14 to 36. find-television-vhf has 7 to 13, and find-phones-600 the first phone band.
+      tool: aetherrf_submit_scan
+      arguments: { profile_id: find-television-uhf, start_within_seconds: 300 }
+    - *wait
+    - do: Do not count signals. A block can be listed as several, or as none if blocks fill most of the range. Read the shape instead. With 23 points each one is a channel in this range.
+      tool: aetherrf_read_spectrum
+      arguments: { from_hz: 470000000, to_hz: 608000000, points: 23 }
+      fill_in: { observation_id: observation_id of the finished job }
+    - do: A point whose low_db, middle_db and high_db are all well above the quietest points is a full channel. For 470 MHz and up, the channel is 14 + (from_hz - 470000000) / 6000000. For 174 to 216 MHz it is 7 + (from_hz - 174000000) / 6000000.
+  complete_when: Each 6 MHz channel of the range is called busy, empty or unclear.
+  results:
+    - see: Lowest, middle and highest level are high together
+      means: A block fills the channel.
+      then: Give the channel that is transmitted. What a television shows can be another number.
+    - see: Only high_db is high
+      means: Something narrow, and no television channel.
+      then: Use name-a-signal.
+    - see: All points are about equally high
+      means: The gain may be too high, or the band is full.
+      then: Compare with a band that is known to be empty, or use adjust-the-gain.
+  cannot_tell: Which station or company it is, and how good a picture would be. Phone content is encrypted and never read.
+  tried: { with_radio: "no", detail: Tested with made-up signals. }
+  processing: spectrum_sweep
+  see_also: [name-a-signal, adjust-the-gain]

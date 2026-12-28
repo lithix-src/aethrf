@@ -1,0 +1,174 @@
+# Schemas: asking the owner's model about records and frequencies. Entry point: ../openapi.yaml
+DiscussionAbout:
+  type: object
+  additionalProperties: false
+  description: What the first question is about. Without any field it is about the station in general
+  properties:
+    observation_id: { type: string, minLength: 1, maxLength: 100 }
+    highlight_id: { type: string, minLength: 1, maxLength: 200, description: One of that record. Needs observation_id }
+    frequency_hz: { type: integer, minimum: 1, maximum: 1000000000000 }
+
+Depth:
+  type: string
+  enum: [plain, technical]
+  description: Changes the words and never the facts
+
+DiscussionRequest:
+  type: object
+  additionalProperties: false
+  required: [question]
+  properties:
+    question: { type: string, minLength: 1, maxLength: 2000 }
+    depth: { $ref: "#/Depth" }
+    about: { $ref: "#/DiscussionAbout" }
+    connection: { $ref: "./common.yaml#/Slug" }
+
+QuestionRequest:
+  type: object
+  additionalProperties: false
+  required: [question]
+  properties:
+    question: { type: string, minLength: 1, maxLength: 2000 }
+    depth: { $ref: "#/Depth" }
+
+AnswerState:
+  type: string
+  enum: [answering, answered, stopped, failed]
+
+DiscussionSummary:
+  type: object
+  additionalProperties: false
+  required: [id, about, first_question, connection, state, questions, created_at, updated_at]
+  properties:
+    id: { type: string }
+    about: { $ref: "#/DiscussionAbout" }
+    first_question: { type: string }
+    connection: { $ref: "./common.yaml#/Slug" }
+    client_id: { type: string, description: Who asked. The word owner stands for the local socket }
+    state: { $ref: "#/AnswerState" }
+    questions: { type: integer, minimum: 1 }
+    created_at: { $ref: "./common.yaml#/Timestamp" }
+    updated_at: { $ref: "./common.yaml#/Timestamp" }
+
+Discussion:
+  type: object
+  additionalProperties: false
+  description: What a model said is no evidence. It is kept apart from the records and changes none of them
+  required: [id, about, connection, state, created_at, updated_at, expires_at, turns, sources]
+  properties:
+    id: { type: string }
+    about: { $ref: "#/DiscussionAbout" }
+    connection: { $ref: "./common.yaml#/Slug" }
+    client_id: { type: string }
+    state: { $ref: "#/AnswerState" }
+    created_at: { $ref: "./common.yaml#/Timestamp" }
+    updated_at: { $ref: "./common.yaml#/Timestamp" }
+    expires_at: { description: When retention removes it, unless someone asks again, $ref: "./common.yaml#/Timestamp" }
+    turns: { type: array, minItems: 1, items: { $ref: "#/Turn" } }
+    sources:
+      type: array
+      description: Everything that the station gave the model, in the order of its numbers
+      items: { $ref: "#/DiscussionSource" }
+
+Turn:
+  type: object
+  additionalProperties: false
+  required: [question, depth, state, model, asked_at, looked_up, parts, proposals]
+  properties:
+    question: { type: string }
+    depth: { $ref: "#/Depth" }
+    state: { $ref: "#/AnswerState" }
+    model: { type: string, description: The name of the model that answered }
+    asked_at: { $ref: "./common.yaml#/Timestamp" }
+    ended_at: { $ref: "./common.yaml#/Timestamp" }
+    doing: { type: string, description: What happens now. Only while it is answering }
+    looked_up:
+      type: boolean
+      description: Whether the model could look things up. If not, it knew only the sources it was given at the start
+    tokens:
+      type: object
+      additionalProperties: false
+      required: [in, out, used]
+      description: As the server counted them. Absent if it does not. Every lookup is a request of its own
+      properties:
+        in: { type: integer, minimum: 0, description: Read by the model, over all requests of this answer }
+        out: { type: integer, minimum: 0, description: Written by the model, its thoughts included }
+        used: { type: integer, minimum: 0, description: "Of its context at the end: what the last request had, and its answer" }
+        context: { type: integer, minimum: 1, description: "How many fit at once, as far as a test of the connection found out" }
+    cut: { type: boolean, const: true, description: The answer reached its limit and ends too early }
+    parts:
+      type: array
+      description: The answer in pieces. Their texts together are the whole. While it is answering they are not checked yet
+      items: { $ref: "#/AnswerPart" }
+    proposals:
+      type: array
+      maxItems: 3
+      description: Scans that the model suggests. None starts by itself; use POST /v1/jobs
+      items:
+        type: object
+        additionalProperties: false
+        required: [profile_id, title, why, may_start]
+        properties:
+          profile_id: { $ref: "./common.yaml#/Slug" }
+          title: { type: string }
+          range: { $ref: "./jobs.yaml#/Range" }
+          why: { type: string, description: In the words of the model }
+          may_start: { type: boolean, description: Whether the caller may request this scan }
+    reason:
+      type: string
+      description: Why there is no answer. The reasons of a connection's test, or one of those listed here
+      enum:
+        - no_such_host
+        - refused
+        - no_answer
+        - public_address
+        - not_encrypted
+        - bad_certificate
+        - key_missing
+        - key_refused
+        - not_an_api
+        - server_error
+        - no_text
+        - interrupted
+        - stop_requested
+        - station_stopped
+        - access_ended
+        - internal
+    detail: { type: string }
+    advice: { type: string }
+
+AnswerPart:
+  type: object
+  additionalProperties: false
+  required: [text, kind]
+  properties:
+    text: { type: string, minLength: 1 }
+    kind:
+      type: string
+      enum: [text, source, unknown_source, not_found]
+      description: >-
+        source is a number such as [2] that leads to a source. unknown_source is such a number without a source, so
+        ignore it. not_found is a figure with a unit that is in none of the sources: the model worked it out, knows it
+        from elsewhere or made it up
+    source: { type: integer, minimum: 1, description: Of a source }
+
+DiscussionSource:
+  type: object
+  additionalProperties: false
+  required: [number, title, tool, arguments, at, shortened]
+  properties:
+    number: { type: integer, minimum: 1 }
+    title: { type: string }
+    tool: { type: string, description: The tool in api/mcp that gave it }
+    arguments: { type: object, description: What it was asked. An observation_id or a frequency_hz leads to the data }
+    at: { description: When it was read, $ref: "./common.yaml#/Timestamp" }
+    shortened: { type: boolean, description: Whether the model got only the beginning }
+
+SourceText:
+  type: object
+  additionalProperties: false
+  required: [number, title, text]
+  properties:
+    number: { type: integer, minimum: 1 }
+    title: { type: string }
+    text: { type: string, description: Exactly what the model got }

@@ -2,13 +2,17 @@ package station
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/discuss"
+	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/models"
+	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
 // Connections implements api.Source.
@@ -24,6 +28,46 @@ func (s *Station) TestConnection(_ context.Context, _ authority.Principal, name 
 	return c, nil
 }
 
+// Discussions implements api.Control.
+func (s *Station) Discussions() *discuss.Engine { return s.discuss }
+
+// talks gives the discussions what they need of the station.
+type talks struct{ *Station }
+
+func (t talks) Now() time.Time { return t.wall() }
+
+func (t talks) Keep() time.Duration { return t.Live().Retention.Discussions }
+
+func (t talks) PutDiscussion(ctx context.Context, d journal.Discussion) error {
+	return t.do(ctx, authority.SocketOwner(), func(disk context.Context, now time.Time) error { return t.journal.PutDiscussion(disk, now, d) })
+}
+
+func (t talks) RemoveDiscussion(ctx context.Context, id string) error {
+	return t.do(ctx, authority.SocketOwner(), func(disk context.Context, now time.Time) error { return t.journal.RemoveDiscussion(disk, now, id) })
+}
+
+func (t talks) StillValid(ctx context.Context, p authority.Principal) error {
+	return t.journal.Reader().StillValid(ctx, p, t.wall().UnixMilli())
+}
+
+func (t talks) Recipe(id string, at *profile.Range) (string, error) {
+	for _, all := range [][]profile.Profile{t.opts.Config.Profiles, finder.Recipes(), t.Live().Recipes} {
+		for _, p := range all {
+			if p.ID != id {
+				continue
+			}
+			if _, err := p.With(profile.Overrides{Range: at}); err != nil {
+				return "", err
+			}
+			if at == nil {
+				return p.Title, nil
+			}
+			return fmt.Sprintf("%s, %d to %d MHz", p.Title, at.FromHz/1e6, at.ToHz/1e6), nil
+		}
+	}
+	return "", fmt.Errorf("there is no recipe %s, and aetherrf_list_profiles and aetherrf_find_signals name those there are", id)
+}
+
 // OfferedModels implements api.Control. Like a test, it stays out of the station's loop.
 func (s *Station) OfferedModels(ctx context.Context, _ authority.Principal, name string) (models.List, error) {
 	all, ok := s.models.Offers(ctx, name)
@@ -35,17 +79,83 @@ func (s *Station) OfferedModels(ctx context.Context, _ authority.Principal, name
 
 // ChooseModel implements api.Control.
 func (s *Station) ChooseModel(ctx context.Context, p authority.Principal, name, model string) (out models.State, err error) {
-	configured := s.opts.Config.Connections
-	i := slices.IndexFunc(configured, func(c config.Connection) bool { return c.Name == name })
-	if i < 0 {
-		return out, journal.ErrNotFound
-	}
 	err = s.do(ctx, p, func(disk context.Context, now time.Time) error {
-		if err := s.journal.ChooseModel(disk, now, p.Attribution, name, configured[i].Model, model); err != nil {
+		all := s.models.All()
+		i := slices.IndexFunc(all, func(c models.State) bool { return c.Name == name })
+		if i < 0 {
+			return journal.ErrNotFound
+		}
+		configured := ""
+		if c := s.inConfiguration(name); c != nil && !all[i].Moved {
+			configured = c.Model
+		}
+		if err := s.journal.ChooseModel(disk, now, p.Attribution, name, configured, model); err != nil {
 			return err
 		}
 		out, _ = s.models.Choose(name, model)
 		return nil
 	})
 	return out, err
+}
+
+// inConfiguration is the connection of the configuration with this name, or nil.
+func (s *Station) inConfiguration(name string) *config.Connection {
+	for i, c := range s.opts.Config.Connections {
+		if c.Name == name {
+			return &s.opts.Config.Connections[i]
+		}
+	}
+	return nil
+}
+
+// withoutThose leaves out the connections that an owner gave another address.
+func withoutThose(all, moved []config.Connection) []config.Connection {
+	return slices.DeleteFunc(slices.Clone(all), func(c config.Connection) bool {
+		return slices.ContainsFunc(moved, func(m config.Connection) bool { return m.Name == c.Name })
+	})
+}
+
+// SearchModels implements api.Control. It changes nothing, and stays out of the station's loop.
+func (s *Station) SearchModels(ctx context.Context, _ authority.Principal, program, address string) []models.Tried {
+	return s.models.Search(ctx, program, address)
+}
+
+var errOfTheFile = authority.WrongState("this connection belongs to the configuration, which has to be changed there")
+
+// SetConnection implements api.Control.
+func (s *Station) SetConnection(ctx context.Context, p authority.Principal, name, address, model string) (out models.State, err error) {
+	err = s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		preset, instead := s.inConfiguration(name), ""
+		if preset != nil && !preset.Preset {
+			return errOfTheFile
+		}
+		if preset != nil {
+			instead = preset.URL
+		}
+		if err := s.journal.SetAddress(disk, now, p.Attribution, name, instead, address, model); err != nil {
+			return err
+		}
+		out = s.models.Put(config.OnPage(name, address), model)
+		return nil
+	})
+	return out, err
+}
+
+// ForgetConnection implements api.Control.
+func (s *Station) ForgetConnection(ctx context.Context, p authority.Principal, name string) error {
+	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		all := s.models.All()
+		i := slices.IndexFunc(all, func(c models.State) bool { return c.Name == name })
+		if i < 0 {
+			return journal.ErrNotFound
+		}
+		if !all[i].Moved {
+			return errOfTheFile
+		}
+		if err := s.journal.SetAddress(disk, now, p.Attribution, name, "", "", ""); err != nil {
+			return err
+		}
+		s.models.Restore(name, s.inConfiguration(name))
+		return nil
+	})
 }

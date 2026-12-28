@@ -44,8 +44,9 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [AI agents through MCP](docs/workflows/AGENTS.md), with the same logins and limits as every program, [set up on one screen](docs/UI.md#agents) | Works, off until you turn it on. Tried with Claude Code and the official Go and Python clients on simulated data |
 | [Highlights](docs/HIGHLIGHTS.md) in each record, with their sources, and reviews | Works. Tested with made-up signals |
 | [Looking things up](docs/LOOKUP.md): what a frequency is, how strong it was over time, the shape of a spectrum, and how each value comes about, for programs and agents | Works. Tested with made-up signals. The page does not use it yet |
-| [Connecting a model of your own](docs/MODELS.md), with Ollama, LM Studio or vLLM, and testing it | Works with Ollama on Linux. The others, and a container on Windows, are **not tried yet**. No model is needed for anything |
-| Discussing records and frequencies with that model | Not yet: [planned](docs/plans/WP11.md) as parts 4 and 5 of work package 11 |
+| [Scan library](docs/LIBRARY.md): for each task the steps, how long to listen, and how to read the result, for agents and programs | Works. Every step is tested with a scripted radio, and each method says what was tried with a real one |
+| [Connecting a model of your own](docs/MODELS.md), with Ollama, LM Studio or vLLM, and testing it | Works with Ollama on Linux. On 2026-12-28 a station in a container on Windows also found the owner's Ollama and its models. LM Studio and vLLM are **not tried yet**. No model is needed for anything |
+| [Asking that model](docs/DISCUSS.md) on the first page about records and frequencies, with sources | Works. It only reads. Tried with one very small model, so how good answers are is **not known**. Letting it scan and search the internet is [planned](docs/plans/WP11.md#part-4-the-local-agent) |
 | Connections from the station to agent systems (such as Mycelis) | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
 The [handoff](HANDOFF.md#verified) says exactly what was verified on a physical HackRF.
@@ -85,7 +86,7 @@ To work on the code you also need Go 1.27. `task check` runs every test and lint
 - The **API** can read the journal and has no path to the receiver, so a question can
   never cause a scan. Only an explicit, authorized request can.
 - The station connects to nothing by itself. The one exception is a
-  [model of your own](docs/MODELS.md), if you configure one.
+  [model of your own](docs/MODELS.md), if you set one up.
 
 [Architecture](docs/ARCHITECTURE.md) explains the parts and why they are split this way.
 
@@ -152,7 +153,7 @@ Start with what you want to do:
 
 | Workflow | For |
 | --- | --- |
-| [Use the station](docs/workflows/USE.md): see a band and what is worth a look, find changes, scan, listen, read aircraft, ships and sensors | Everyone |
+| [Use the station](docs/workflows/USE.md): see a band and what is worth a look, find changes, scan, listen, read aircraft, ships and sensors, ask your own model | Everyone |
 | [Operate a station](docs/workflows/OPERATE.md): start, look after, change, share, fix | Operators |
 | [Connect and run an agent](docs/workflows/AGENTS.md): set up on the page or by hand, work through a task, run many | Operators, agents, client authors |
 | [Develop AetherRF](docs/workflows/DEVELOP.md): the way of a change, and recipes for common ones | Developers, coding agents |
@@ -166,12 +167,15 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Finder](docs/FINDER.md) | Pick what to receive, check your reception, and do both from a program. With samples | Everyone, agents |
 | [Highlights](docs/HIGHLIGHTS.md) | See what stands out in a record, by which rules, and mark it as reviewed. With samples | Everyone, agents |
 | [Look things up](docs/LOOKUP.md) | Ask what a frequency is, how it behaved and how a value came about, from a program or as an agent. With samples | Everyone, agents |
+| [Scan library](docs/LIBRARY.md) | Have an agent do a task well, and add what you know about your place. With samples | Everyone, agents |
+| [Methods](docs/METHODS.md) | Read each method in the scan library | Everyone, agents |
 | [How the station gets its results](docs/PROCESSING.md) | Follow each step from the antenna to a record, with its numbers and what it loses | Everyone, agents |
 | [Read messages](docs/DECODERS.md) | See what can be read and how it is shown, and which aircraft are near, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Read ship messages](docs/SHIPS.md) | See which ships are near, in the same ways. With samples | Everyone, agents |
 | [See aircraft and ships on a map](docs/MAP.md) | See where they were, what each marker means, and get the positions into your own program. With samples | Everyone, agents |
 | [Read sensors and remotes](docs/SENSORS.md) | See what sensors near you measure and which remotes are pressed, what is never shown, and how to register a remote of your own. With samples | Everyone, agents |
 | [Connect a model](docs/MODELS.md) | Connect a model that you run yourself, test it, and see what can leave the station. With samples | Operators, agents |
+| [Ask the local agent](docs/DISCUSS.md) | Ask your model about what was recorded, check its sources, and do it from a program. With samples | Everyone, client authors |
 | [What you can look for](docs/SIGNALS.md) | See every kind of signal the finder knows, and how easy it is to receive | Everyone |
 | [Bands](docs/BANDS.md) | See what is on each frequency, how to read it, and what the station can do with it | Everyone |
 | [Changelog](CHANGELOG.md) | See what each version brings, and what to do when upgrading | Everyone |
@@ -194,12 +198,14 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 4 plan](docs/plans/WP4.md) | See why the web UI works the way it does | Developers, agents |
 | [Work package 5 plan, connecting an agent](docs/plans/WP5-CONNECT.md) | See why the Agents screen works the way it does | Developers, agents |
 | [Work package 5 plan, MCP](docs/plans/WP5-MCP.md) | See why the MCP endpoint works the way it does | Developers, agents |
+| [Work package 5 plan, scan library](docs/plans/WP5-LIBRARY.md) | See why the scan library works the way it does | Developers, agents |
 | [Work package 6 plan](docs/plans/WP6.md) | See why live view, listening and labels work the way they do | Developers, agents |
+| [Work package 5 plan, general scan](docs/plans/WP5-GENERAL.md) | See why a scan of any range works the way it does | Developers, agents |
 | [Work package 7 plan](docs/plans/WP7.md) | See why the finder works the way it does, and its sources | Developers, agents |
 | [Work package 8 plan](docs/plans/WP8.md) | See how a signal is played from where it is shown, and what cannot be played | Developers, agents |
 | [Work package 9 plan](docs/plans/WP9.md) | See why the messages of aircraft, ships, sensors and remotes are read the way they are, and what stays unread | Developers, agents |
 | [Work package 10 plan](docs/plans/WP10.md) | See why the map works the way it does, and where its coasts come from | Developers, agents |
-| [Work package 11 plan](docs/plans/WP11.md) | See why highlights, lookups and the connection to a model work the way they do, and what is planned: discussing records with it | Everyone |
+| [Work package 11 plan](docs/plans/WP11.md) | See why highlights, lookups and the local agent work the way they do, and what is planned | Everyone |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 8 | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |

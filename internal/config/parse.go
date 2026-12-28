@@ -13,6 +13,7 @@ import (
 	"go.yaml.in/yaml/v3"
 
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/library"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -49,6 +50,7 @@ type file struct {
 		Interval     *duration `yaml:"interval"`
 		Audio        *duration `yaml:"audio"`
 		AudioBytes   *int64    `yaml:"audio_max_bytes"`
+		Discussions  *duration `yaml:"discussions"`
 	} `yaml:"retention"`
 	Live struct {
 		MaxSession *duration `yaml:"max_session"`
@@ -63,7 +65,8 @@ type file struct {
 	MCP struct {
 		Enabled bool `yaml:"enabled"`
 	} `yaml:"mcp"`
-	Connections []connection `yaml:"agent_connections"`
+	Connections []connection     `yaml:"agent_connections"`
+	Library     []library.Method `yaml:"scan_library"`
 	Policy      struct {
 		AllowManualOverrides bool `yaml:"allow_manual_overrides"`
 	} `yaml:"policy"`
@@ -185,6 +188,7 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 			Events:       time.Duration(or(r.Events, duration(90*day))),
 			Interval:     time.Duration(or(r.Interval, hour)),
 			Audio:        time.Duration(or(r.Audio, duration(DefaultAudioAge))), AudioMaxBytes: or(r.AudioBytes, DefaultAudioBytes),
+			Discussions: time.Duration(or(r.Discussions, duration(DefaultDiscussions))),
 		},
 		Live: Live{
 			MaxSession: time.Duration(or(f.Live.MaxSession, hour)),
@@ -231,6 +235,7 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 	for _, d := range f.Duties {
 		c.Duties = append(c.Duties, Duty{ID: d.ID, ProfileID: d.Profile, Cadence: time.Duration(d.Cadence)})
 	}
+	c.Library = f.Library
 	var err error
 	if c.Connections, err = connections(f.Connections, getenv); err != nil {
 		return Config{}, fmt.Errorf("invalid config:\n%w", err)

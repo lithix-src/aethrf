@@ -51,6 +51,9 @@ func (s *Station) checkDuty(d config.Duty) error {
 	if !ok {
 		return authority.Invalid("there is no profile " + d.ProfileID)
 	}
+	if _, err := p.With(profile.Overrides{}); err != nil {
+		return authority.Invalid(d.ProfileID + " has no range of its own. Save a recipe for the range, and use that one")
+	}
 	if d.Cadence < p.MaxDuration {
 		return authority.Invalid(fmt.Sprintf("the cadence must be at least the profile's max_duration, %v", p.MaxDuration))
 	}
@@ -159,6 +162,7 @@ func (s *Station) SetRetention(ctx context.Context, p authority.Principal, keep 
 		configured := s.opts.Config.Retention
 		keep.Interval = configured.Interval
 		keep.Audio, keep.AudioMaxBytes = cmp.Or(keep.Audio, s.keep.Audio), cmp.Or(keep.AudioMaxBytes, s.keep.AudioMaxBytes)
+		keep.Discussions = cmp.Or(keep.Discussions, s.keep.Discussions)
 		if err := s.journal.SetRetention(disk, now, p.Attribution, configured, keep); err != nil {
 			return err
 		}

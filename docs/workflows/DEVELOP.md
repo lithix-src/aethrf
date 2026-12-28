@@ -84,6 +84,12 @@ A band or a type goes into `internal/bands`, with its guide and why it can or ca
 people look for goes into `internal/finder`. Then run `task docs:bands`. What may be played is a
 limit of its own: widening it is the owner's decision.
 
+### A method
+
+A better way to do a task goes into `internal/library/methods`, in [this form](../LIBRARY.md#what-is-in-a-method). Then run
+`task docs:bands`. Write under `tried` only what was done with a radio, and update it when that changes. Scenario Z
+follows every step, and the test names a value that it does not know yet.
+
 ### A profile class or decoder
 
 Read [the hardware adapter](../specs/HARDWARE_ADAPTER.md#profile-classes). It needs a parameter
@@ -125,6 +131,6 @@ Add a task to the file in `taskfiles/` for the thing it manages, and to
 - `task docs:samples` runs them. It also fails if a document names a `task` that does not exist, or if a new
   setting, variable, event, API operation, tool, package or document is not described where it belongs. It
   cannot tell whether a sentence is still true: search the documents for what your change replaces.
-- `task docs:bands` writes [the band table](../BANDS.md), [the list of signals](../SIGNALS.md) and [the
-  processing](../PROCESSING.md) from the code. A new step or limit in how something is received belongs in
+- `task docs:bands` writes [the band table](../BANDS.md), [the list of signals](../SIGNALS.md), [the
+  processing](../PROCESSING.md) and [the methods](../METHODS.md) from the code. A new step or limit in how something is received belongs in
   `internal/processing`, so that the station can explain it.

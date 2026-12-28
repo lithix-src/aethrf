@@ -82,7 +82,11 @@ func (s *Server) recipes() []profile.Profile {
 	return slices.Concat(s.cfg.Profiles, s.source.Live().Recipes, finder.Recipes())
 }
 
-// measuringAt names the recipe with the narrowest range that covers a frequency.
+// wide is a range in which one frequency gets little attention.
+const wide = 100_000_000
+
+// measuringAt names the recipe with the narrowest range that covers a frequency, or the one
+// that looks anywhere if none comes close.
 func (s *Server) measuringAt(hz int64) object {
 	var best *profile.Profile
 	for _, p := range s.recipes() {
@@ -90,8 +94,11 @@ func (s *Server) measuringAt(hz int64) object {
 			best = &p
 		}
 	}
-	if best == nil {
-		return s.able("measure", "A scan can measure it, but no recipe covers it yet. Someone who may manage the station can add one.", hz, profile.SpectrumSweep)
+	if best == nil || best.Sweep.StopHz-best.Sweep.StartHz > wide {
+		around := profile.Around(hz)
+		out := s.able("measure", fmt.Sprintf("No recipe is made for this frequency. A scan with %s and this range measures how strong it is, in relative dB.", profile.LookCloser), hz, profile.SpectrumSweep)
+		out["profile_id"], out["range"] = profile.LookCloser, around
+		return out
 	}
 	out := s.able("measure", fmt.Sprintf("A scan with the recipe %s measures how strong it is, in relative dB.", best.ID), hz, profile.SpectrumSweep)
 	out["profile_id"] = best.ID

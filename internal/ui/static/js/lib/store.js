@@ -19,7 +19,7 @@ export const isOwner = () => state.me?.kind === 'owner';
 export const mayScan = () => can('submit') && state.me.kind !== 'broker';
 // Live view holds the receiver until someone ends it, so it needs a permission of its own.
 export const mayGoLive = () => mayScan() && (isOwner() || can('live'));
-export const mayUse = (recipe) => isOwner() || Boolean(state.me?.profiles?.includes(recipe?.id) || (state.me?.profiles?.includes('finder') && /^(find-|reception-check$)/.test(recipe?.id)));
+export const mayUse = (recipe) => isOwner() || Boolean(state.me?.profiles?.includes(recipe?.id) || (state.me?.profiles?.includes('finder') && /^(find-|reception-check$|look-closer$)/.test(recipe?.id)));
 export const listener = () => state.profiles.find((p) => p.broadcast_audio && mayUse(p));
 export const canListen = () => state.classes.some((c) => c.class === 'broadcast_audio' && c.available);
 export const advanced = () => Boolean(state.config?.ui.advanced_rf_controls);
@@ -27,7 +27,7 @@ export const simulated = () => state.station?.mode === 'simulation';
 export const working = () => !['error', 'unavailable'].includes(state.station?.receiver.state);
 export const activeDuties = () => state.duties.filter((d) => d.state === 'active');
 export const profile = (id) => state.profiles.find((p) => p.id === id) || state.finds.flatMap((e) => [e.recipe, e.decoder]).find((p) => p?.id === id);
-export const title = (id) => profile(id)?.title || (id === 'reception-check' ? 'Reception check' : id);
+export const title = (id) => profile(id)?.title || ({ 'reception-check': 'Reception check', 'look-closer': 'Closer look' }[id] || id);
 export const running = () => state.jobs.find((j) => j.state === 'running' || j.state === 'stopping');
 export const waiting = () => state.jobs.filter((j) => j.state === 'queued').reverse();
 export const nextDuty = () => activeDuties().sort((a, b) => a.next_due_at.localeCompare(b.next_due_at))[0];

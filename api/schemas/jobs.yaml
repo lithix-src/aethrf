@@ -1,4 +1,15 @@
 # Schemas: jobs. Entry point: ../openapi.yaml
+Range:
+  type: object
+  additionalProperties: false
+  description: >-
+    Only for the built-in recipe look-closer, which needs it. Whole MHz, 1 to 200 MHz wide. The station chooses
+    the bin width and the number of sweeps for it, always the same ones for the same range
+  required: [from_hz, to_hz]
+  properties:
+    from_hz: { type: integer, minimum: 1000000, maximum: 5999000000, multipleOf: 1000000 }
+    to_hz: { type: integer, minimum: 2000000, maximum: 6000000000, multipleOf: 1000000 }
+
 JobRequest:
   type: object
   additionalProperties: false
@@ -13,6 +24,7 @@ JobRequest:
       type: boolean
       description: Run until finished, unattended or at the station's limit. Needs the scope live
     tune: { $ref: "./live.yaml#/Tune" }
+    range: { $ref: "#/Range" }
 
 Job:
   type: object
@@ -34,6 +46,7 @@ Job:
     parent_job_id: { type: string }
     live: { type: boolean, const: true, description: Present on a live session }
     tune: { $ref: "./live.yaml#/Tune" }
+    range: { $ref: "#/Range" }
     client_id: { type: string }
     grant_id: { type: string }
     agent_id: { type: string }
@@ -51,8 +64,8 @@ PermissionLevel:
 
 ClientScope:
   type: string
-  enum: [observe, submit, cancel, override_rf_params, live, audit, manage]
-  description: audit and manage can be enrolled but never put in a grant. No permission level includes live
+  enum: [observe, submit, cancel, override_rf_params, live, audit, manage, discuss]
+  description: audit, manage and discuss can be enrolled but never put in a grant. No permission level includes live or discuss
 
 GrantRequest:
   type: object
@@ -148,6 +161,22 @@ Me:
     agent_id: { type: string }
     team_id: { type: string }
     run_id: { type: string }
+    discuss:
+      type: object
+      additionalProperties: false
+      description: Present if the caller may ask a model questions, and one is chosen
+      required: [connections]
+      properties:
+        connections:
+          type: array
+          minItems: 1
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, model]
+            properties:
+              name: { $ref: "./common.yaml#/Slug" }
+              model: { type: string }
     grant:
       type: object
       additionalProperties: false

@@ -193,11 +193,10 @@ begun and is not an explanation. No answer names a cause that was not recorded, 
 
 ## Highlights
 
-`GET /v1/observations/{id}/highlights` says what stands out in a record, by [fixed
-rules](../HIGHLIGHTS.md#the-rules) over what is stored. Changes in it have the words and actions of `/changes`.
-`sources` lead to the data. `complete: false` means that something needed is gone, not that nothing else stood out.
-A review covers the same thing in records of the same recipe up to 7 days away; `review.observation_id` names its
-own.
+`GET /v1/observations/{id}/highlights` says what stands out in a record, by [fixed rules](../HIGHLIGHTS.md#the-rules)
+over what is stored. Changes in it have the words and actions of `/changes`. `sources` lead to the data. `complete:
+false` means that something needed is gone, not that nothing else stood out. A review covers the same thing in records
+of the same recipe up to 7 days away; `review.observation_id` names its own.
 
 ## Looking things up
 
@@ -206,12 +205,13 @@ own.
 in the window; `scans_left_out` counts the others. `gaps` names when the station could not look, and no point fills
 one in. `GET /v1/observations/{id}/spectrum/outline` is a spectrum in at most 200 points that keep the highest and
 lowest bin. `null` is a hole. `GET /v1/processing` has the steps behind each kind of record, with the numbers of the
-running program. [Samples](../LOOKUP.md).
+running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md) for tasks. It allows nothing.
 
-## Connections
+## Connections and discussions
 
-`GET /v1/admin/connections` lists the [models](../MODELS.md) that the owner configured; none is normal. A test answers
-`202` at once and is read there. `POST …/{name}/models` asks for the list, `PUT …/{name}/model` chooses. A `GET` never connects.
+`GET /v1/admin/connections` lists the owner's [models](../MODELS.md); none is normal. `POST …/search` tries addresses, and `PUT …/{name}`
+keeps one. A test answers `202` at once. `POST …/{name}/models` asks for the list, `PUT …/{name}/model` chooses. No `GET` connects.
+`POST /v1/discussions` asks one, and `GET` follows it. [What it says is no evidence](../DISCUSS.md), and has no event.
 
 ## Finder
 
@@ -227,15 +227,15 @@ entry whose messages the station can read also has a `decoder`. [The finder](../
 | `nothing` | The whole range was looked at and nothing stood out. Not the same as nothing there |
 | `not_checked` | Nobody looked at the whole range |
 
-The recipes are not in `GET /v1/profiles`. Jobs and duties name them like any other. The station cannot recognize an
+The recipes are not in `GET /v1/profiles`. Jobs and duties name them like any other. Only `look-closer` takes, and
+needs, a `range` in the job: up to 200 whole MHz. The station picks its bins and sweeps. The station cannot recognize an
 antenna: `assumed` is true until someone names it. Without `from_hz` and `to_hz` its range is not known.
 
 ## Estimates
 
 `GET /v1/profiles/{id}/estimate` says what one scan would cost if it started now: time, storage, and by how much it
-would delay the next duty. It reads the profile, the schedule and past runs, and never the receiver.
-`duration_basis` is `measured` when the last finished run with the same settings supplied the time, and `modelled`
-when there was none.
+would delay the next duty. It reads the profile, the schedule and past runs, and never the receiver. `duration_basis`
+is `measured` when the last finished run with the same settings supplied the time, and `modelled` when there was none.
 
 Lists are newest first. `next_page_token` is absent on the last page.
 
@@ -278,7 +278,7 @@ event.
 | `receiver.expected_changed` | A HackRF was accepted as the station's own | `expected_serial`, `previous_serial` if there was one |
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
 | `device.registered`, `device.removed` | An owner registered or removed a remote | `device_id`, and `name` when registered |
-| `connection.changed` | Someone chose a model | `connection`, its name. Not the model |
+| `connection.changed` | Someone chose a model or its address | `connection`, its name, and nothing else |
 | `antenna.changed` | Someone named or described the antenna | `name`, and `kind`, `from_hz`, `to_hz` if known |
 | `highlight.reviewed`, `highlight.review_removed` | Someone marked a [highlight](#highlights), or took it back | `highlight_id`, and `kind` when reviewed. Not the note |
 | `retention.pruned` | Retention removed records | counts per kind |
@@ -394,7 +394,7 @@ After an outage a duty runs once and reports how many slots it missed. It does n
 
 ## Retention
 
-Sound has a limit on its age and one on its total size. A request that leaves them out does not change them.
+Sound has a limit on its age and one on its total size. A request without these or `discussions_seconds` keeps them.
 
 Only an owner may change it. `PUT /v1/admin/retention` applies from the next cleanup and survives a restart. It ends when someone changes
 `retention` in the config file: the latest change wins.
