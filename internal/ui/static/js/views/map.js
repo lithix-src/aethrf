@@ -1,16 +1,17 @@
 // Where the aircraft and ships were that the station heard. Opening, moving and filtering it
 // reads records only. Its two Read buttons use the receiver.
-import { h, region, s, ticking } from '../lib/dom.js';
+import { h, region } from '../lib/dom.js';
 import { reads } from '../lib/bands.js';
 import { why } from '../lib/faults.js';
-import { clock, plural, span, when } from '../lib/format.js';
+import { clock, plural, when } from '../lib/format.js';
 import { finish, forget, going, join, live, mayFinish, watch } from '../lib/live.js';
 import { located, ofRecord, recent, withLive } from '../lib/positions.js';
-import { now, profile, running, simulated, state } from '../lib/store.js';
+import { now, profile, running, state } from '../lib/store.js';
 import { alarm, badge, button, card, facts, link, page, select } from '../parts/fields.js';
 import { blockedLive, goLive, trouble } from '../parts/golive.js';
-import { counted, kinds, messages, tag } from '../parts/messages.js';
-import { shapes, worldMap } from '../parts/worldmap.js';
+import { mapKey, markers, sender } from '../parts/markers.js';
+import { counted, kinds, messages } from '../parts/messages.js';
+import { worldMap } from '../parts/worldmap.js';
 
 const periods = [['0.25', 'Last 15 minutes'], ['1', 'Last hour'], ['24', 'Last 24 hours'], ['168', 'Last 7 days']];
 const kept = { view: null }; // Where someone moved the map, for as long as the page is open.
@@ -39,13 +40,6 @@ export async function render({ query, go }) {
   const places = () => (record ? found.list : withLive(found.list, kind).filter((p) => p.at >= now() - Number(hours) * 3600_000));
   const map = worldMap(record ? { view: null } : kept, (key) => { chosen = chosen === key ? '' : key; draw(); });
 
-  const fresh = (p) => now() - p.at <= kinds[p.kind].place.fresh;
-  const marks = (list) => list.map((p) => {
-    const { name, direction, shape } = kinds[p.kind].place;
-    const turn = direction(p.sender);
-    return { key: p.key, kind: p.kind, lat: p.sender.latitude, lon: p.sender.longitude, name: name(p.sender), turn, shape: shape(p.sender, turn), fresh: fresh(p), label: `${name(p.sender)}, ${kinds[p.kind].title}, position from ${when(p.at, true)}` };
-  });
-
   // Why there is nothing to see. Each reason means something else.
   function reason() {
     const some = wanted.map((k) => [k, found.looked[k]]).filter(([, l]) => l);
@@ -60,12 +54,7 @@ export async function render({ query, go }) {
   const selected = region({ class: 'card', 'data-testid': 'chosen' }, () => places().find((p) => p.key === chosen) || '', () => {
     const p = places().find((one) => one.key === chosen);
     if (!p) return [h('h2', {}, 'Who is that?'), h('p', { class: 'soft' }, 'Click a marker to see what it said about itself.')];
-    const { columns, row, note } = kinds[p.kind];
-    return [h('header', {}, h('h2', {}, kinds[p.kind].place.name(p.sender)), h('div', { class: 'actions tags' }, tag(p.kind), !p.record && badge('data', 'Live'), simulated() && badge('simulated', 'Simulated'))),
-      h('p', { class: 'soft' }, 'Was here ', ticking(() => `${span(now() - p.at)} ago`), `, at ${clock(p.at, true)}. The map does not guess where it went.`),
-      facts(row(p.sender).map((td, i) => [columns[i], [...td.childNodes]])),
-      h('p', { class: 'dim small' }, note),
-      p.record ? h('div', {}, link(`#/record/${p.record}`, 'Open the record', '', 'records')) : h('p', { class: 'dim small' }, 'From the live session. It becomes a record when you stop it.')];
+    return sender(p);
   });
 
   const unplaced = () => both(wanted.map((k) => found.looked[k] && found.looked[k].senders > found.looked[k].with_position && word(k, found.looked[k].senders - found.looked[k].with_position)));
@@ -100,13 +89,11 @@ export async function render({ query, go }) {
       list.length > LISTED && h('p', { class: 'soft small' }, `The newest ${LISTED} of ${list.length}. The others are on the map.`));
   }));
 
-  const key = (shape, group, age, text) => h('span', {}, s('svg', { viewBox: '-12 -12 24 24', class: 'marks', 'aria-hidden': 'true' }, s('g', { 'data-kind': group, 'data-age': age }, s('path', { d: shapes[shape] }))), text);
-  const legend = h('div', { class: 'map-key' }, wanted.includes('aircraft') && key('plane', 'aircraft', 'new', 'Aircraft'), wanted.includes('ships') && [key('boat', 'ships', 'new', 'Ship'), key('fixed', 'ships', 'new', 'Buoy or station')],
-    key('dot', wanted[0], 'new', 'Direction not received'), key(kind === 'ships' ? 'boat' : 'plane', wanted[0], 'old', `Outline: older than ${both([wanted.includes('aircraft') && '1 minute (aircraft)', wanted.includes('ships') && '10 minutes (ships)'])}`));
+  const legend = mapKey(wanted);
 
   const parts = [bar, wrong, empty, selected, looked, start, tables];
   function draw() {
-    map.show(marks(places()), chosen);
+    map.show(markers(places()), chosen);
     parts.forEach((r) => r.update());
   }
   async function again() {

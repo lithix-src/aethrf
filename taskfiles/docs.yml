@@ -3,8 +3,8 @@ version: "3"
 
 tasks:
   bands:
-    desc: Write docs/BANDS.md, docs/SIGNALS.md, docs/PROCESSING.md and docs/METHODS.md with its pages from their tables
-    cmd: go test ./internal/bands ./internal/finder ./internal/processing ./internal/library ./internal/library/kinds -run TestTheDocumentShowsTheTable -count=1 -update
+    desc: Write docs/BANDS.md, docs/SIGNALS.md, docs/PROCESSING.md and docs/METHODS.md with its pages, and the table in docs/VISUALS.md, from the code
+    cmd: go test ./internal/bands ./internal/finder ./internal/processing ./internal/library ./internal/library/kinds ./internal/visual -run TestTheDocumentShowsTheTable -count=1 -update
 
   samples:
     desc: Run the samples in the documents against a simulated station. Needs bash, curl and jq

@@ -77,9 +77,11 @@ type Turn struct {
 	Operate   bool       `json:"operate,omitempty"`
 	Scans     []Scan     `json:"scans,omitempty"`
 	Tokens    *Tokens    `json:"tokens,omitempty"`
-	Reason    string     `json:"reason,omitempty"`
-	Detail    string     `json:"detail,omitempty"`
-	Advice    string     `json:"advice,omitempty"`
+	// Show is the visual that the model chose, as the API described it.
+	Show   json.RawMessage `json:"show,omitempty"`
+	Reason string          `json:"reason,omitempty"`
+	Detail string          `json:"detail,omitempty"`
+	Advice string          `json:"advice,omitempty"`
 }
 
 func (t Turn) text() string {
@@ -98,6 +100,7 @@ type Source struct {
 	Arguments json.RawMessage `json:"arguments"`
 	At        string          `json:"at"`
 	Shortened bool            `json:"shortened"`
+	Shows     *Shows          `json:"shows,omitempty"`
 }
 
 // View is a whole discussion, in the form of the contract.

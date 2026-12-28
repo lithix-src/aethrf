@@ -170,6 +170,8 @@ and ranked: [the snapshot](../SNAPSHOT.md).
 **Not sure how to go about it?** The [scan library](../LIBRARY.md) has the steps for many tasks, and says how long to
 listen and what an empty result means (`aetherrf_read_library`).
 
+**Would a picture help?** Ask your agent to show it: a map of aircraft and ships, or [the visual that fits the signal](../VISUALS.md).
+
 ## Listen to a broadcast
 
 FM radio and NOAA weather radio only. For everything else the [band table](../BANDS.md) says why
