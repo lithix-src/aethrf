@@ -5,6 +5,7 @@ import { change, db, every, extent, megahertz, span, tail, when, zone } from '..
 import { get, Refused } from '../lib/api.js';
 import { channel } from '../lib/bands.js';
 import { comparable, ENOUGH, levelAt, notable, sameRange, spectraOf, spectrumOf, stopHz, strongest, usual, snap } from '../lib/spectra.js';
+import { several, shownRadio } from '../lib/radios.js';
 import { activeDuties, advanced, now, profile, simulated, state, title, waiting, working } from '../lib/store.js';
 import { badge, button, card, choice, facts, link, note, page } from '../parts/fields.js';
 import { askPanel } from '../parts/ask.js';
@@ -13,6 +14,7 @@ import { about as bandAbout, place as kindAt } from '../parts/band.js';
 import { goLive, listenButton, listenNote } from '../parts/golive.js';
 import { spectrumChart } from '../parts/spectrum.js';
 import { blind, parse } from '../parts/timeline.js';
+import { radioField, radioList } from '../parts/radios.js';
 import { tuning } from '../parts/tuning.js';
 import { legend, waterfall } from '../parts/waterfall.js';
 
@@ -70,20 +72,22 @@ export async function render({ query }) {
 
   function drawSide() {
     if (drawer) return swap(side, drawer.el);
-    return swap(side, about, selected);
+    return swap(side, receivers, selected);
   }
   const duty = () => activeDuties().find((d) => d.profile_id === recipe?.id);
-  const about = region({ class: 'card' }, () => [state.station.receiver, state.station.hold, duty(), waiting().length], () => {
+  const about = region({}, () => [several() ? state.radios : state.station.receiver, state.station.hold, duty(), waiting().length], () => {
     const rx = state.station.receiver;
     const mine = duty();
     const tone = state.station.hold ? ['bad', 'Held'] : !working() ? ['warn', fault(rx.reason).title] : rx.active_job_id ? ['data', 'Scanning'] : rx.state === 'unknown' ? ['', 'Not used yet'] : ['good', 'Monitoring'];
-    return [h('header', {}, h('h2', {}, 'Receiver'), badge(...tone)), facts([
-      ['Device', simulated() ? 'Simulated' : 'HackRF One'], ...(simulated() ? [] : [['Serial ending', tail(rx.hardware_serial || rx.expected_serial)]]),
+    const one = !several();
+    return [h('header', {}, h('h2', {}, one ? 'Receiver' : 'Receivers'), one && badge(...tone)), radioList(), facts([
+      one && ['Device', simulated() ? 'Simulated' : 'HackRF One'], ...(simulated() || !one ? [] : [['Serial ending', tail(rx.hardware_serial || rx.expected_serial)]]),
       ['Standing duty', mine ? mine.id : 'None'], mine && ['Sweeps', every(mine.cadence_seconds)],
       ['Last reading', data.latest ? ticking(() => `${span(now() - data.latest.to)} ago`) : 'None yet', mine?.freshness === 'stale' ? 'warn' : ''],
       mine && ['Next sweep', when(mine.next_due_at, true)],
     ])];
   });
+  const receivers = card({}, about, several() && [h('hr'), radioField(() => reload()), h('p', { class: 'dim small' }, 'The charts show this radio, or the main one. Buttons on this page use it too.')]);
 
   function tune() {
     if (drawer) return shut();
@@ -220,7 +224,8 @@ export async function render({ query }) {
 // load reads the newest sweeps of a recipe, or those up to the record `o`.
 async function load(recipe, o) {
   if (!recipe) return { rows: [], gaps: [] };
-  const spectra = await spectraOf(recipe.id, { to: o && Date.parse(o.started_at) + 1 });
+  const radio = o ? o.receiver_id : shownRadio();
+  const spectra = await spectraOf(recipe.id, { radio, to: o && Date.parse(o.started_at) + 1 });
   if (o && spectra.at(-1)?.id !== o.id) { // A live view is not among them.
     const own = await spectrumOf(o);
     if (!own) return { rows: [], gaps: [] };
@@ -233,7 +238,7 @@ async function load(recipe, o) {
   const from = rows[0].from;
   const to = Math.max(from + 1000, latest.to);
   const [covered, changes] = await Promise.all([
-    get('/v1/coverage', { from: new Date(from).toISOString(), to: new Date(to).toISOString() }),
+    get('/v1/coverage', { from: new Date(from).toISOString(), to: new Date(to).toISOString(), receiver_id: radio }),
     changesOf(latest.id).catch(() => null), // The spectrum may just have expired. The rest still counts.
   ]);
   const coverage = parse(covered);

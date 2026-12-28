@@ -6,7 +6,7 @@ import { why } from '../lib/faults.js';
 import { clock, plural, span, when } from '../lib/format.js';
 import { finish, forget, going, join, live, mayFinish, watch } from '../lib/live.js';
 import { located, ofRecord, recent, withLive } from '../lib/positions.js';
-import { now, profile, running, simulated, state } from '../lib/store.js';
+import { allRunning, now, profile, simulated, state } from '../lib/store.js';
 import { alarm, badge, button, card, facts, link, page, select } from '../parts/fields.js';
 import { blockedLive, goLive, trouble } from '../parts/golive.js';
 import { counted, kinds, messages, tag } from '../parts/messages.js';
@@ -28,8 +28,8 @@ export async function render({ query, go }) {
   const reading = () => going() && located.includes(reads(profile(live.job?.profile_id)));
   const load = () => (record ? ofRecord(record) : recent(Number(hours), kind, now()));
 
-  const theirs = running();
-  if (!record && !going() && theirs?.live && mayFinish(theirs) && located.includes(reads(profile(theirs.profile_id)))) join(theirs);
+  const theirs = allRunning().find((j) => j.live && mayFinish(j) && located.includes(reads(profile(j.profile_id))));
+  if (!record && !going() && theirs) join(theirs);
 
   let found = await load();
   let latest = state.latest?.id;

@@ -4,7 +4,8 @@ import { forget } from './lib/live.js';
 import { NoAnswer, signedIn, signIn, signOut, whenLoginEnds } from './lib/api.js';
 import { fault } from './lib/faults.js';
 import { span, zone } from './lib/format.js';
-import { now, simulated, start, state, stop, subscribe, working } from './lib/store.js';
+import { broken, several } from './lib/radios.js';
+import { now, simulated, start, state, stop, subscribe } from './lib/store.js';
 import { alarm, button } from './parts/fields.js';
 import { strip } from './parts/strip.js';
 import { signInPage } from './views/signin.js';
@@ -37,7 +38,8 @@ function takeLink() {
 function health() {
   if (simulated()) return ['simulated', 'Simulation'];
   if (state.station.hold) return ['fault', 'Held'];
-  return working() ? ['', 'Station online'] : ['fault', fault(state.station.receiver.reason).title];
+  const [bad] = broken();
+  return bad ? ['fault', several() ? `${bad.name}: ${fault(bad.reason).title}` : fault(bad.reason).title] : ['', 'Station online'];
 }
 
 function header() {
@@ -62,7 +64,7 @@ function build() {
   frame = { bar, main, stale, top };
   swap(document.body, top, bar, stale,
     simulated() && h('div', { class: 'banner simulated', 'data-testid': 'simulation' }, 'Simulation mode. Nothing here was measured by a radio. It is kept apart from real observations.'),
-    main, h('footer', {}, h('span', {}, `${simulated() ? 'Simulated receiver' : 'HackRF One'} / Receive only / Stored on this station / ${state.station.version}`), h('span', { class: 'mono' }, ticking(() => `${new Date(now()).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'medium', hour12: false })} ${zone()}`))));
+    main, h('footer', {}, h('span', {}, `${simulated() ? 'Simulated receiver' : state.radios[0].model} / Receive only / Stored on this station / ${state.station.version}`), h('span', { class: 'mono' }, ticking(() => `${new Date(now()).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'medium', hour12: false })} ${zone()}`))));
 }
 
 async function show() {

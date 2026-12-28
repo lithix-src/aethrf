@@ -87,7 +87,7 @@ func NewWorld(t testing.TB) *World {
 		Duties:   []config.Duty{{ID: "fm", ProfileID: "fm_baseline", Cadence: time.Minute}},
 	}
 	w.Rx = &Receiver{AsMode: evidence.ModeHackRF, Now: w.Now, Took: 5 * time.Second}
-	w.Host = &Host{w: w, radios: map[string]*Receiver{}}
+	w.Host = NewHost(w.Rx)
 	return w
 }
 

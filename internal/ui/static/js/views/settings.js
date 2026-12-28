@@ -6,6 +6,7 @@ import { advanced, can, isOwner, refresh, simulated, state } from '../lib/store.
 import { access } from '../parts/access.js';
 import { loadModels, models } from '../parts/models.js';
 import { phone } from '../parts/phone.js';
+import { radiosPage } from '../parts/radios.js';
 import { remotes } from '../parts/remotes.js';
 import { alarm, badge, card, confirm, facts, link, note, page, select, toggle } from '../parts/fields.js';
 
@@ -15,7 +16,7 @@ const terms = [7, 30, 90, 180, 365, 730].map((d) => [String(d * day), d === 365 
 const sizes = [100e6, 500e6, 1e9, 5e9, 20e9].map((n) => [String(n), n >= 1e9 ? `${n / 1e9} GB` : bytes(n)]);
 
 function tabs(now) {
-  const places = [['settings', 'General'], ['settings/access', 'Access & agents'], ['settings/models', 'Models'], ['settings/remotes', 'My remotes'], ['settings/phone', 'Phone'], ['setup', 'Local setup']];
+  const places = [['settings', 'General'], ['settings/access', 'Access & agents'], ['settings/models', 'Models'], ['settings/radios', 'Radios'], ['settings/remotes', 'My remotes'], ['settings/phone', 'Phone'], ['setup', 'Local setup']];
   const el = h('div', { class: 'tabs', role: 'navigation', 'aria-label': 'Settings' }, places.map(([to, text]) => h('a', { href: `#/${to}`, 'aria-current': to === now && 'page' }, text)));
   // On a phone the row is wider than the screen.
   requestAnimationFrame(() => { const at = el.querySelector('[aria-current]'); if (at) el.scrollLeft = at.offsetLeft - el.offsetLeft - 60; });
@@ -62,7 +63,7 @@ function retentionCard(keep) {
     !isOwner() && h('p', { class: 'dim small' }, 'Only the owner can change this.'), problem);
 }
 
-const parts = { access: 'Access & agents', models: 'Models', remotes: 'My remotes', phone: 'Use it on a phone' };
+const parts = { access: 'Access & agents', models: 'Models', radios: 'Radios', remotes: 'My remotes', phone: 'Use it on a phone' };
 
 export async function render({ rest, query }) {
   const part = parts[rest[0]] ? `settings/${rest[0]}` : 'settings';
@@ -70,6 +71,10 @@ export async function render({ rest, query }) {
   if (rest[0] === 'remotes') {
     const view = await remotes(Number(query.get('hz')));
     return { el: h('div', {}, head, tabs(part), view.el), close: view.close };
+  }
+  if (rest[0] === 'radios') {
+    const view = await radiosPage();
+    return { el: h('div', {}, head, tabs(part), view.el), update: view.update };
   }
   if (!can('audit') || !state.config) {
     return { el: h('div', {}, head, tabs(part), note('This login cannot see settings', 'Ask the owner for a login with the level “manage”.', '', 'lock')) };
@@ -89,7 +94,7 @@ export async function render({ rest, query }) {
   return {
     el: h('div', {}, head, tabs(part), h('div', { class: 'split' }, h('div', { class: 'stack' }, rf.el, retentionCard(keep)),
       h('div', { class: 'stack' }, card({}, h('h2', {}, 'This station'), h('hr'), facts([
-        ['Name', c.station_id], ['Version', state.station.version], ['Receiver', simulated() ? 'Simulated' : 'HackRF One'], ['Direction', 'Receive only'],
+        ['Name', c.station_id], ['Version', state.station.version], ['Radios', h('a', { href: '#/settings/radios' }, state.radios.length === 1 ? simulated() ? 'Simulated' : 'HackRF One' : String(state.radios.length))], ['Direction', 'Receive only'],
         ['Network', c.network.open ? c.network.listen : 'Closed'], ['Encryption', c.network.tls ? 'TLS' : 'None: use it on this computer only', c.network.tls ? '' : 'warn'],
         c.live && ['A live view ends', `after ${span(c.live.max_session_seconds * 1000)}, or ${span(c.live.unattended_seconds * 1000)} after its page is closed`],
         ['Gain for new recipes', `LNA ${defaults.lna_gain_db} dB, VGA ${defaults.vga_gain_db} dB`],

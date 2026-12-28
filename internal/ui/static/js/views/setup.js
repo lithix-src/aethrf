@@ -18,7 +18,7 @@ export async function render() {
     const good = rx.state === 'ok';
     const serial = rx.expected_serial || rx.hardware_serial || state.latest?.hardware_serial;
     return [h('header', {}, h('h2', {}, 'Receiver'), badge(good ? 'good' : working() ? '' : 'warn', good ? 'Verified' : working() ? 'Not checked yet' : fault(rx.reason).title)),
-      h('p', { class: 'soft' }, 'The station uses one HackRF. It remembers the first one that works and refuses any other until you accept it.'), h('hr'), facts([
+      h('p', { class: 'soft' }, 'The station remembers the first HackRF that works. It uses another one only after you add it. ', h('a', { href: '#/settings/radios' }, 'Add more radios')), h('hr'), facts([
         ['Device', simulated() ? 'Simulated receiver' : 'HackRF One'], ['Bound to serial', serial ? h('span', { class: 'mono' }, serial) : 'Not bound yet'], ['Test reading', state.latest ? `Saved ${when(state.latest.ended_at, true)}` : 'None yet'],
       ]), h('hr'), link('#/health', working() ? 'Check the receiver' : 'Fix the receiver', working() ? '' : 'primary', 'pulse')];
   });

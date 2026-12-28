@@ -26,6 +26,8 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
+	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/station"
 	"github.com/lithix-src/aetherrf/internal/testkit"
 )
@@ -55,6 +57,7 @@ func run() error {
 	aircraft := flag.Bool("aircraft", false, "read the messages of made-up aircraft, ships, sensors and remotes")
 	flag.BoolVar(&jumping, "jumps", false, "let the level of 94.9 MHz fall by 25 dB three times a day")
 	model := flag.String("model", "", "connect a scripted model: works, limited, missing, choose, find or away, which nobody set up, or agent, which answers questions")
+	attic := flag.Bool("attic", false, "plug in a second made-up HackRF, and a radio that cannot be used")
 	direct := flag.Bool("direct", false, "also open the encrypted port for other devices")
 	flag.Parse()
 	dir, err := os.MkdirTemp("", "aetherrf-ui-")
@@ -105,12 +108,26 @@ func run() error {
 	rx := &testkit.Receiver{AsMode: cfg.Mode, Now: time.Now, Took: 300 * time.Millisecond, Reads: *aircraft}
 	heal(rx, 300*time.Millisecond)
 
+	host := testkit.NewHost(rx)
+	if *attic {
+		const serial = "00000000000000000000000000000a11"
+		second := host.Plug(serial)
+		second.Script(func(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
+			if req.Live || req.Profile.Sweep == nil {
+				return second.Healthy(ctx, req)
+			}
+			e := measure(cfg.Mode, *req.Profile.Sweep, time.Now(), 0, 300*time.Millisecond)
+			e.HardwareSerial = serial
+			return e, nil
+		})
+		host.PlugOther(radios.Found{Model: "SDRplay", Serial: "1234", USBID: "1df7:3000", Detail: "The station cannot use this radio."})
+	}
 	outside := scripted(*model, &cfg)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	done := make(chan error, 1)
 	go func() {
-		done <- daemon.Run(ctx, station.Options{Config: cfg, Outside: outside, Receiver: rx, Version: "test", Logger: slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError}))})
+		done <- daemon.Run(ctx, station.Options{Config: cfg, Outside: outside, Receiver: rx, Host: host, Version: "test", Logger: slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError}))})
 	}()
 	token, err := enroll(cfg.Socket)
 	if err != nil {

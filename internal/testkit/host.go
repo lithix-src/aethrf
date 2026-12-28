@@ -11,15 +11,18 @@ import (
 
 // Host is a computer with scripted radios on its USB ports. It implements receiver.Host.
 type Host struct {
-	w      *World
+	first  *Receiver // The others have its mode, clock and speed.
 	mu     sync.Mutex
 	listed []radios.Found
 	radios map[string]*Receiver
 }
 
+// NewHost returns a computer without radios but the first.
+func NewHost(first *Receiver) *Host { return &Host{first: first, radios: map[string]*Receiver{}} }
+
 // Plug connects one more scripted HackRF with this serial.
 func (h *Host) Plug(serial string) *Receiver {
-	rx := &Receiver{AsMode: h.w.Cfg.Mode, Now: h.w.Now, Took: h.w.Rx.Took, board: serial}
+	rx := &Receiver{AsMode: h.first.AsMode, Now: h.first.Now, Took: h.first.Took, Reads: h.first.Reads, board: serial}
 	h.mu.Lock()
 	defer h.mu.Unlock()
 	h.radios[serial] = rx
@@ -48,7 +51,7 @@ func (h *Host) Open(_ radios.Kind, serial string) receiver.Receiver {
 	if rx, ok := h.radios[serial]; ok {
 		return rx
 	}
-	return receiver.Unavailable{StationMode: h.w.Cfg.Mode}
+	return receiver.Unavailable{StationMode: h.first.AsMode}
 }
 
 // RadioState is a radio of the station and what it is doing.
