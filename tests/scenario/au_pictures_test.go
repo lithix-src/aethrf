@@ -89,8 +89,9 @@ func TestAU_APictureAppearsLineByLine(t *testing.T) {
 		w.Start()
 		defer w.Stop()
 		j := w.Owner().Submit("space-0001", testkit.Scan{ProfileID: pictures437, StartWithin: 60, Live: true})
+		w.Sleep(100 * time.Millisecond) // The session is there as soon as the job runs.
 		early := w.Owner().Watch(j.ID)
-		w.Sleep(20*time.Second + 100*time.Millisecond)
+		w.Sleep(20 * time.Second)
 		late := w.Owner().Watch(j.ID)
 		w.Sleep(19 * time.Second)
 		got := late.Messages("picture")

@@ -104,7 +104,7 @@ func TestZ_AMethodShowsTheStationsOwnRecipes(t *testing.T) {
 // A method that a small model reads has to be short, too.
 func TestZ_AnAgentFollowsEveryMethod(t *testing.T) {
 	world(t, func(w *testkit.World) {
-		w.Cfg.Policy.AllowManualOverrides, w.Rx.Reads, w.Rx.Shows = true, true, true
+		w.Cfg.Policy.AllowManualOverrides, w.Rx.Reads, w.Rx.Shows, w.Rx.Space = true, true, true, true
 		w.Cfg.Profiles = append(w.Cfg.Profiles, testkit.Radio("listen"), testkit.Watch("watch"))
 		w.Start()
 		defer w.Stop()
