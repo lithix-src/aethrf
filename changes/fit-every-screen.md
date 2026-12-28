@@ -35,7 +35,7 @@
 `task check` passed on Linux x86-64: lint with 0 issues, and all tests with the race detector. `task ui:test` passed with 103 tests.
 No radio was connected.
 
-- Scenario AF has its tests in `tests/scenario/ac_phone_test.go` and `tests/ui/specs/fit.spec.js`. No existing test was changed.
+- Scenario AC has its tests in `tests/scenario/ac_phone_test.go` and `tests/ui/specs/fit.spec.js`. No existing test was changed.
 - With four models, Models went from 2.4 to 1.1 screens on a computer and from 4.4 to 1.8 on a phone, measured with the test station.
 
 ### Not verified

@@ -20,7 +20,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/testkit"
 )
 
-// Scenario AF: the station from a phone.
+// Scenario AC: the station from a phone.
 
 type devicePorts struct {
 	Open      bool

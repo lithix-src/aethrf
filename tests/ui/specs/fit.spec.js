@@ -1,6 +1,6 @@
 const { test, expect, open, ready } = require('../fixture');
 
-// Scenario AF: every page fits the screen that it is on, and a phone can do what a computer can.
+// Scenario AC: every page fits the screen that it is on, and a phone can do what a computer can.
 const screens = [['station', 'station'], ['find', 'find'], ['live', 'live'], ['map', 'map'], ['history', 'history'], ['queue', 'queue'], ['records', 'records'], ['recipes', 'recipes'],
   ['agents', 'agents'], ['settings', 'settings'], ['settings', 'settings/access'], ['settings', 'settings/models'], ['settings', 'settings/remotes'], ['settings', 'settings/phone'], ['setup', 'setup'], ['health', 'health'], ['plan', 'plan']];
 const sizes = [[360, 740], [844, 390], [820, 1180], [1100, 800], [1360, 900], [1920, 1080]];
