@@ -1,0 +1,99 @@
+/* Screens that are narrower than a computer's, and fingers instead of a pointer. Loaded last.
+   1100 px: the menu folds. 700 px: tables become blocks, as lib/dom.js says too. */
+.command { align-items: center; justify-content: space-between; padding: 6px 6px 6px 12px; border-radius: 6px; background: var(--ground); }
+.command code { background: none; padding: 0; overflow-wrap: anywhere; min-width: 0; }
+.wide td:first-child, .wide th:first-child { position: sticky; left: 0; background: var(--card); }
+@media (min-width: 1250px) { .finds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } .finds > li:nth-child(2) { border-top: 0; } }
+
+@media (max-width: 1100px) {
+  html { scroll-padding-top: 68px; }
+  .top { position: sticky; top: 0; z-index: 20; height: 56px; background: var(--ground); }
+  .top > .button.quiet { display: none; }
+  .top .menu-button { display: inline-flex; }
+  .top nav { justify-content: flex-end; }
+  .top nav .state { margin: 0; }
+  .screens { display: none; }
+  .screens.open { position: absolute; top: 100%; left: 0; right: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; padding: 12px max(14px, env(safe-area-inset-right)) 14px max(14px, env(safe-area-inset-left)); max-height: calc(100dvh - 56px); overflow-y: auto; background: var(--card); border-bottom: 1px solid var(--line-2); box-shadow: 0 16px 32px rgb(0 0 0 / 50%); }
+  .top nav .screens a { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; }
+  .top nav .screens a[aria-current] { border-color: var(--lime-line); background: var(--lime-ground); }
+  .top nav .screens a .icon { display: block; }
+  .screens .button { display: inline-flex; min-height: 44px; }
+}
+
+@media (max-width: 700px) {
+  .top, .strip-box, .banner, main, footer { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
+  .top { gap: 6px; }
+  .top .menu-button { padding-inline: 10px; }
+  .brand { gap: 8px; font-size: 19px; }
+  .top nav .state a { padding: 0 8px; }
+  h1 { font-size: 22px; }
+  main { padding-block: 14px 24px; }
+  .page { gap: 10px; margin-bottom: 14px; }
+  .page .actions { gap: 8px; }
+  .card { padding: 14px; }
+  .card > .rule, .card > hr, hr { margin: 14px -14px; }
+  .strip { gap: 10px; padding-block: 8px; }
+  .owner-now { flex: 1; gap: 0 8px; font-size: 12.5px; }
+  .owner-now strong { font-size: 14px; }
+  .strip-actions { flex: none; justify-content: flex-end; gap: 8px; max-width: 55%; }
+  .strip-actions a.none { display: none; }
+  .tabs { flex-wrap: nowrap; overflow-x: auto; margin-inline: -14px; padding-inline: 14px; scrollbar-width: none; }
+  .tabs a { padding-inline: 11px; white-space: nowrap; }
+  .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .picks { gap: 8px; }
+  .pick { padding: 10px 12px; }
+  .list > li { flex-wrap: wrap; gap: 6px 12px; }
+  .list > li > div { flex-basis: 70%; }
+  .pairs { grid-template-columns: minmax(0, 1fr); }
+  footer { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+
+  .offer .first { white-space: normal; }
+  .offer .use, .offer > * { grid-column: 1 / -1; grid-row: auto; }
+  .offer .use .button { width: 100%; }
+
+  /* Each row is a block: the name of a value on the left, and the value on the right. */
+  .blocks, .blocks tbody, .blocks tr { display: block; }
+  .blocks thead { display: none; }
+  .blocks tr { padding: 10px; border-top: 1px solid var(--line); }
+  .blocks tr:first-child { border-top: 0; }
+  .blocks td { display: flex; justify-content: space-between; align-items: center; gap: 14px; width: auto; max-width: none; padding: 3px 0; border: 0; text-align: right; white-space: normal; }
+  .blocks td:not([data-label]) { display: block; text-align: left; }
+  .blocks td:not([data-label]) > * + * { display: block; margin-top: 4px; }
+  .blocks td:first-child { font-size: 14px; }
+  .blocks td[data-label]::before { content: attr(data-label); flex: none; color: var(--dim); font: 12.5px Inter, sans-serif; }
+  .blocks td:empty { display: none; }
+  .blocks td.sound:last-child { justify-content: flex-end; }
+  /* A record starts with what it is. */
+  .records tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; }
+  .records td { display: block; padding: 0; text-align: left; }
+  .records td::before { display: none; }
+  .records td:nth-child(2) { grid-column: 1; grid-row: 1; }
+  .records td:nth-child(1) { grid-column: 2; grid-row: 1; font-size: 12px; color: var(--dim); padding-top: 3px; }
+  .records td:nth-child(3) { grid-column: 1 / -1; }
+  .records td:nth-child(4) { grid-column: 1; align-self: center; font-size: 12.5px; }
+  .records td:nth-child(5) { grid-column: 2; }
+  .records td:has(.player) { grid-column: 1 / -1; }
+
+  /* The search comes first, and what helps to search after it. */
+  .side-first > .stack { display: contents; }
+  .side-first .search { order: -3; }
+  .side-first [data-testid="check"] { order: -2; }
+  .side-first .results { order: -1; }
+  .side-first > .stack > :not(.search, .results, [data-testid="check"]) { order: 0; }
+  .finds > li { padding: 9px 0; gap: 3px; }
+}
+
+/* Fingers need more room, and a phone zooms into a field with letters under 16 px. */
+@media (pointer: coarse) {
+  .button, select, .field input, main input:not([type="checkbox"], [type="radio"], [type="range"]) { min-height: 44px; }
+  .button.small, .signals button, .switch { min-height: 40px; }
+  main input, main select, main textarea { font-size: 16px !important; }
+  input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }
+  .check { align-items: center; min-height: 40px; }
+  .choice span { padding-block: 11px; }
+  .tabs a { padding-block: 12px; }
+  summary { padding-block: 12px; }
+  .switch { width: 64px; border-radius: 20px; padding: 0 5px; display: flex; align-items: center; }
+  .switch span { width: 26px; height: 26px; }
+  .switch[aria-checked="true"] span { transform: translateX(26px); }
+}

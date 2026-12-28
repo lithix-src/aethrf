@@ -43,6 +43,9 @@ export function region(props, depends, draw) {
   return el;
 }
 
+// narrow says whether the page has the width of a phone, as css/narrow.css does.
+export const narrow = () => matchMedia('(max-width: 700px)').matches;
+
 // ticking is text that changes by itself, such as an age or a countdown.
 const clocks = new Set();
 export function ticking(text, props) {
