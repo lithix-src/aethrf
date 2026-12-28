@@ -163,4 +163,4 @@ Someone asks which television channels arrive, or a spectrum shows wide, flat bl
 
 - **Cannot tell:** Which station or company it is, and how good a picture would be. Phone content is encrypted and never read.
 - **Tried with a radio:** no. Tested with made-up signals.
-- **See also:** `name-a-signal`, `adjust-the-gain`
+- **See also:** `name-a-signal`, `watch-television`, `adjust-the-gain`

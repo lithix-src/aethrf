@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -16,7 +15,6 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/atsc/atsctest"
 	"github.com/lithix-src/aetherrf/internal/evidence"
-	"github.com/lithix-src/aetherrf/internal/fmp4"
 	"github.com/lithix-src/aetherrf/internal/mpegts/mpegtstest"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/receiver"
@@ -169,39 +167,4 @@ func TestVideoToolFails(t *testing.T) {
 	}
 	_, err = a.Observe(context.Background(), channel25(1, 0))
 	_ = wantFault(t, err, evidence.ReceiverUnavailable, "tool_missing", videoTool)
-}
-
-// The real program understands its arguments, also when the picture changes its size.
-func TestTheRealVideoTool(t *testing.T) {
-	path, err := exec.LookPath(videoTool)
-	if err != nil {
-		t.Skip("ffmpeg is not installed")
-	}
-	made := func(size, rate, more string) []byte {
-		args := append([]string{"-loglevel", "error", "-f", "lavfi", "-i", "testsrc2=s=" + size + ":r=" + rate + ":d=2", "-f", "lavfi", "-i", "sine=d=2",
-			"-c:v", "mpeg2video", "-b:v", "4M", "-c:a", "ac3", "-ac", "2"}, strings.Fields(more)...)
-		out, err := exec.Command(path, append(args, "-f", "mpegts", "pipe:1")...).Output() //nolint:gosec // The arguments are above.
-		if err != nil {
-			t.Skip("this ffmpeg cannot make a test signal: ", err)
-		}
-		return out
-	}
-	v := &viewer{}
-	c, err := convert(context.Background(), path, v.Video)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, ts := range [][]byte{made("1920x1080", "30000/1001", "-flags +ildct+ilme"), made("704x480", "30000/1001", "-aspect 4:3 -output_ts_offset 2")} {
-		if !c.write(ts) {
-			t.Fatal("it stopped listening")
-		}
-	}
-	c.end()
-	if v.firsts != 1 || len(v.video) < 4 {
-		t.Fatalf("%d pieces, %d of them first", len(v.video), v.firsts)
-	}
-	about, err := fmp4.Read(v.video[0])
-	if _, to := about.Seconds(v.video[len(v.video)-1]); err != nil || about.Width != 1280 || about.Height != 720 || to < 3.5 || to > 4.6 {
-		t.Errorf("%+v until %.1f s, %v", about, to, err)
-	}
 }

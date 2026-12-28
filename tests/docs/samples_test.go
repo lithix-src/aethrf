@@ -51,6 +51,7 @@ var documents = []string{
 	"docs/ASK_FROM_A_SERVICE.md",
 	"docs/VISUALS.md",
 	"docs/STATION_TEXT.md",
+	"docs/TELEVISION.md",
 	"docs/FINDER.md",
 	"docs/RECEIVERS.md",
 	"docs/workflows/AGENTS.md",

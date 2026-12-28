@@ -218,6 +218,7 @@ func estimate(c *call) (object, error) {
 		MaxMS      int64  `json:"max_duration_ms"`
 		Spectrum   int64  `json:"spectrum_bytes"`
 		Audio      int64  `json:"audio_bytes"`
+		Video      int64  `json:"video_bytes"`
 		Busy       bool   `json:"receiver_busy"`
 		Radio      string `json:"receiver_id"`
 		Next       *struct {
@@ -230,7 +231,7 @@ func estimate(c *call) (object, error) {
 	}
 	out := object{"profile_id": a.ProfileID, "duration_seconds": seconds(e.DurationMS), "duration_basis": e.Basis, "receiver_busy": e.Busy}
 	set(out, "max_duration_seconds", seconds(e.MaxMS))
-	set(out, "stored_bytes", e.Spectrum+e.Audio)
+	set(out, "stored_bytes", e.Spectrum+e.Audio+e.Video)
 	all, err := c.radios()
 	if err != nil {
 		return nil, err

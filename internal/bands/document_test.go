@@ -29,6 +29,7 @@ func write() string {
 	line("| --- | --- | --- | --- |")
 	words := map[Output]string{
 		Audio:          "Sound, live and recorded",
+		Video:          "Its picture with sound, live and recorded. See [Watch television](TELEVISION.md)",
 		LevelsOnly:     "When it is there and how strongly, and nothing of its content",
 		Messages:       "Its messages: who, where and how fast. See [Read messages](DECODERS.md)",
 		DecoderPlanned: "Strength only. Reading its messages is planned",
