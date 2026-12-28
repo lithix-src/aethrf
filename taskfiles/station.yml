@@ -34,6 +34,11 @@ tasks:
     desc: Follow the log
     cmd: docker compose logs --follow --tail 100 station
 
+  problems:
+    desc: What went wrong lately, and what to do. If the station does not answer, its container's state and last lines
+    # Nothing can be asked while it is down, so Docker says what it knows.
+    cmd: docker compose exec -T station aetherrf problems || { docker compose ps --all station; docker compose logs --tail 30 station; }
+
   backup:
     desc: Copy the journal to backups/, with the station stopped while it copies
     vars:

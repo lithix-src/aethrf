@@ -154,3 +154,27 @@ You have a budget of scans, the receiver is busy, or a task needs several looks.
 - **Cannot tell:** How long others will keep the receiver.
 - **Tried with a radio:** no. Tested with simulated and scripted receivers.
 - **See also:** `answer-about-the-past`
+
+## Find out why something failed
+
+A scan failed, records are missing, an agent cannot connect, the model gives no answer, or someone asks what went wrong. ID: `why-something-failed`.
+
+- **Needs:** Nothing. It works without a radio.
+- **Time:** Two or three calls. The log goes back days to weeks.
+
+1. See how the station is now. A problem in the log may be long over.<br>`aetherrf_get_status`
+2. Read each problem of the last day once, with what it means and what to do.<br>`aetherrf_read_logs`
+3. If the question is about one scan, call the same tool with its job_id. For the network, the journal or the model, call it with part.
+4. If time is missing in the records, see when the station was not watching.<br>`aetherrf_read_coverage`; `from`: Start of the time in question, such as 2026-12-28T00:00:00Z; `to`: Its end
+
+**Complete when:** You can name the entry that fits the time and the thing that failed, or say that the log has none.
+
+| You see | It means | Then |
+| --- | --- | --- |
+| An entry with the same time and job or part | That is what the station noticed. The first entry of a series is mostly the cause, and later ones follow from it. | Tell what it means and its advice. If you may not do it, name who can. |
+| over_at in a problem | It was over at that time. | Say so, and do not ask anyone to repair it. |
+| No entry that fits | The station noticed nothing, or limited is true and you may not see it, or it was before kept_since. | Say which of the three it is. Do not guess a cause. |
+
+- **Cannot tell:** What went wrong outside of the station, such as in Docker, on the computer, or in the program that called it.
+- **Tried with a radio:** no. Tested with scripted faults.
+- **See also:** `check-reception`, `explain-a-drop`

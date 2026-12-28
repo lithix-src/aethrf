@@ -20,9 +20,9 @@ checks the file, and a file with a mistake leaves the running station alone.
 | --- | --- | --- |
 | `station_id` | required | Lowercase name stamped on every observation |
 | `mode` | required | `hackrf`, or [`simulation`](#simulation) for invented data. Each has its own journal |
-| `data_dir` | required | Absolute path for the journals |
+| `data_dir` | required | Absolute path for the journals and logs |
 | `socket` | `<data_dir>/aetherrf.sock` | The owner's API socket |
-| `log_level` | `info` | `debug`, `info`, `warn` or `error` |
+| `log_level` | `info` | `debug`, `info`, `warn` or `error`: what is shown. [What is kept](LOGS.md#where-it-is-kept) never has less than `info` |
 | `heartbeat` | `30s` | How precisely the start of a crash is known. 1s to 10m |
 
 Durations are written like `30s`, `5m`, `36h` or `90d`.

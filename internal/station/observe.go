@@ -10,6 +10,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/live"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -54,7 +55,7 @@ func (s *Station) land(ctx context.Context, r result) {
 	})
 	if f.abandoned {
 		s.settledAt = time.Now().Add(receiverSettle)
-		s.log.Warn("receiver returned long after its deadline, result ignored", "job", f.jobID)
+		s.log.Write(logs.ReceiverLate, logs.Fields{JobID: f.jobID, ProfileID: f.profile.ID})
 		return
 	}
 	if f.stopping != "" {
@@ -77,7 +78,7 @@ func (s *Station) land(ctx context.Context, r result) {
 		r.evidence.Recordings = f.session.Recordings()
 	}
 	if err := s.checkEvidence(f, r.evidence, now); err != nil {
-		s.log.Error("evidence rejected", "job", f.jobID, "err", err)
+		s.log.Write(logs.EvidenceRejected, logs.Fields{JobID: f.jobID, ProfileID: f.profile.ID, Detail: err.Error()})
 		if err := s.journal.Reject(ctx, now, f.jobID, err.Error()); err != nil {
 			s.evidenceWritten(fmt.Errorf("record rejected evidence: %w", err))
 		}
@@ -95,6 +96,9 @@ func (s *Station) land(ctx context.Context, r result) {
 	s.expectFirst(ctx, now, serial)
 	s.update(func(l *liveState) {
 		if l.receiver.State != "ok" {
+			if l.receiver.State != "unknown" {
+				s.log.Write(logs.ReceiverRecovered, logs.Fields{ProfileID: f.profile.ID, DutyID: f.dutyID})
+			}
 			l.receiver.SinceMS = r.evidence.StartedAt.UnixMilli()
 		}
 		l.receiver = api.Receiver{State: "ok", SinceMS: l.receiver.SinceMS, Serial: serial, Expected: s.expected}
@@ -103,12 +107,12 @@ func (s *Station) land(ctx context.Context, r result) {
 	s.evidenceWritten(err)
 	if err != nil {
 		if err := s.journal.Abandon(ctx, now, f.jobID, err.Error()); err != nil {
-			s.log.Error("could not close the job either; the next one will", "job", f.jobID, "err", err)
+			s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "end the job. The next one does it", JobID: f.jobID, Err: err})
 		}
 	} else if len(r.evidence.Recordings) > 0 {
 		// Sound is large, so its limit cannot wait for the next cleanup.
 		if err := s.journal.PruneAudio(ctx, now, s.keep); err != nil {
-			s.log.Error("could not keep recorded sound within its limit, will retry", "err", err)
+			s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "keep recorded sound within its limit", Err: err})
 		}
 	}
 }
@@ -119,7 +123,7 @@ func (s *Station) expectFirst(ctx context.Context, now time.Time, serial string)
 		return
 	}
 	if err := s.journal.ExpectSerial(ctx, now, authority.Attribution{}, serial); err != nil {
-		s.log.Error("could not remember the receiver, will try again next time", "err", err)
+		s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "remember the receiver", Err: err})
 		return
 	}
 	s.expected = serial
@@ -145,11 +149,14 @@ func (s *Station) fault(ctx context.Context, f *flight, fault *evidence.Fault) {
 	s.update(func(l *liveState) {
 		r := &l.receiver
 		if r.State != state || r.Reason != fault.Reason {
-			s.log.Warn("receiver fault", "state", state, "reason", fault.Reason, "detail", fault.Detail)
+			s.log.Write(logs.ReceiverFault, logs.Fields{State: state, Reason: fault.Reason, Detail: fault.Detail, ProfileID: f.profile.ID, DutyID: f.dutyID})
 			r.SinceMS = f.started.UnixMilli()
 		}
 		r.State, r.Reason, r.Detail, r.Found = state, fault.Reason, fault.Detail, fault.Found
 	})
+	if f.dutyID == "" && f.stopping == "" {
+		s.log.Write(logs.JobFailed, logs.Fields{JobID: f.jobID, ProfileID: f.profile.ID, Reason: fault.Reason, Detail: fault.Detail})
+	}
 	if err := s.journal.Fail(ctx, s.wall(), f.started, f.jobID, f.stopping != "", fault); err != nil {
 		s.evidenceWritten(fmt.Errorf("record fault: %w", err))
 	}

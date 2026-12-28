@@ -29,7 +29,7 @@ is revoked, and work for any client.
 
 | Scope | Allows |
 | --- | --- |
-| `audit` | Read everything: with `observe`, every caller's jobs and events with who did what. Also clients, grants, retention, connections and configuration. Never a secret |
+| `audit` | Read everything: with `observe`, every caller's jobs, events and log entries with who did what. Also clients, grants, retention, connections and configuration. Never a secret |
 | `manage` | Change standing duties, recipes, hardware defaults, the expected HackRF, the antenna and the page's settings. Review highlights, choose and test models |
 
 - Neither can be put in a grant, so a managing client cannot pass them to its agents.
@@ -77,7 +77,7 @@ owner names these scopes separately.
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
 | Station, capabilities, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
-| Coverage, observations, spectra and their outlines, frequencies and their levels, processing, the scan library, sound, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, estimates, events | observe | yes | `observe` | `observe` | `observe` |
+| Coverage, observations, spectra and their outlines, frequencies and their levels, processing, the scan library, [the log](../LOGS.md#who-sees-what), sound, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |

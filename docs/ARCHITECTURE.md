@@ -25,6 +25,7 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | `internal/highlights` | The [rules](HIGHLIGHTS.md#the-rules) for what stands out in a record, with their words and sources; pure | Do I/O, or name a cause that nobody recorded |
 | `internal/processing` | Describes the steps from the antenna to a record, with the numbers of the code itself: [the description](PROCESSING.md); pure | Process anything |
 | `internal/library` | [Methods](LIBRARY.md) for tasks, built in and from the configuration, checked against the tools and recipes that exist; pure | Copy settings of a recipe, or allow anything |
+| `internal/logs` | [The log](LOGS.md): every kind of entry with its meaning, what is taken out, the files, and reading them. The only package that logs | Hold evidence, or stop anything because it cannot write |
 | `internal/live` | Hands live data to whoever watches, and keeps recordings until a session ends | Wait for a watcher |
 | `internal/receiver/simulated` | Made-up spectra, sound, aircraft, ships, sensors and remotes for simulation mode | Run in a live station |
 | `internal/spectrum` | Bins, stored encoding, averages and diffs; pure | Do I/O, or interpolate |
@@ -195,8 +196,12 @@ rejects simulated rows in a live journal and any edit to evidence, through trigg
 ```
 <data_dir>/station.lock             one station per data directory
 <data_dir>/live/journal.db          real observations
+<data_dir>/live/log.jsonl           the log of that station, and log.1.jsonl before it
 <data_dir>/simulation/journal.db    simulated ones
 ```
+
+The log is apart from it, in files that are not flushed for each line. So it still works when the database does not, and may
+miss the last moment before a power cut. [What it holds](LOGS.md).
 
 ## Changing the schema
 

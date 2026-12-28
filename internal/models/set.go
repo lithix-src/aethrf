@@ -2,12 +2,12 @@ package models
 
 import (
 	"context"
-	"log/slog"
 	"slices"
 	"sync"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/logs"
 )
 
 // State is a connection and its last test, which is nil if there was none.
@@ -26,7 +26,7 @@ type State struct {
 type Set struct {
 	network Network
 	now     func() time.Time
-	log     *slog.Logger
+	log     *logs.Log
 	ctx     context.Context //nolint:containedctx // The life of the set, which outlives every request.
 	stop    context.CancelFunc
 	running sync.WaitGroup
@@ -38,7 +38,7 @@ type Set struct {
 
 // Open connects to nothing until someone asks for it. Moved has the connections that an owner
 // set, and chosen the models that someone chose, by the name of their connection.
-func Open(all, moved []config.Connection, chosen map[string]string, n Network, now func() time.Time, log *slog.Logger) *Set {
+func Open(all, moved []config.Connection, chosen map[string]string, n Network, now func() time.Time, log *logs.Log) *Set {
 	s := &Set{network: n, now: now, log: log}
 	s.ctx, s.stop = context.WithCancel(context.Background())
 	for _, c := range all {
@@ -133,7 +133,7 @@ func (s *Set) Test(name string) (State, bool) {
 			}
 			if t.State != Testing {
 				t.End = s.now()
-				s.log.Info("tested a connection", "name", name, "result", t.State)
+				s.note(name, *t)
 			}
 			s.show(i, *t)
 		})
@@ -145,4 +145,15 @@ func (s *Set) Test(name string) (State, bool) {
 func (s *Set) show(i int, t Test) {
 	t.Checks = slices.Clone(t.Checks)
 	s.all[i].Test = &t
+}
+
+// note logs how a test ended. What the server said is not logged, because it is not ours.
+func (s *Set) note(name string, t Test) {
+	for _, c := range t.Checks {
+		if c.State == Failed {
+			s.log.Write(logs.ModelTestFailed, logs.Fields{Connection: name, Doing: c.Title, Reason: c.Reason})
+			return
+		}
+	}
+	s.log.Write(logs.ModelReady, logs.Fields{Connection: name, State: t.State})
 }

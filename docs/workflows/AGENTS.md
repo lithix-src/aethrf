@@ -304,7 +304,7 @@ mcp tools/call '{"name":"aetherrf_read_observations","arguments":{"observation_i
 | `same_arguments` | Call again exactly like this, with the same key |
 | `later` | Wait. For a scan, use a new key |
 
-HTTP `401` means that your access has ended. Do not retry.
+HTTP `401` means that your access has ended. Do not retry. To find out why a scan or the station failed: [`aetherrf_read_logs`](../LOGS.md#as-an-agent).
 
 ## 6. Run many agents
 

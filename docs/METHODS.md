@@ -42,3 +42,4 @@ agents' tool `aetherrf_read_library` use. Do not edit it here.
 | [Say what happened at an earlier time](methods/questions.md#say-what-happened-at-an-earlier-time) | `answer-about-the-past` | no |
 | [Find out whether the gain is too high or too low](methods/questions.md#find-out-whether-the-gain-is-too-high-or-too-low) | `adjust-the-gain` | partly |
 | [Work with few scans and little waiting](methods/questions.md#work-with-few-scans-and-little-waiting) | `spend-few-scans` | no |
+| [Find out why something failed](methods/questions.md#find-out-why-something-failed) | `why-something-failed` | no |

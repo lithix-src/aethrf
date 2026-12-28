@@ -302,7 +302,7 @@ func TestAD_AnAgentFindsOutWhy(t *testing.T) {
 		}
 		for i := range 60 {
 			failWith(w, strings.Repeat("Another problem. ", 30)+strings.Repeat("x", i))
-			testkit.Use[mcpSubmitted](agent, "aetherrf_submit_scan", args{"profile_id": "fm_baseline", "idempotency_key": "many-" + strings.Repeat("k", i+1)})
+			testkit.Use[mcpSubmitted](agent, "aetherrf_submit_scan", args{"profile_id": "fm_baseline", "idempotency_key": "many-keys-" + strings.Repeat("k", i+1)})
 			w.Sleep(10 * time.Second)
 		}
 		raw = testkit.Use[json.RawMessage](agent, "aetherrf_read_logs", args{"code": "job_failed"})

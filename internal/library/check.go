@@ -34,12 +34,12 @@ type tool struct {
 
 // tools reads the contract once. An error is a mistake in this program.
 var tools = sync.OnceValues(func() (map[string]tool, error) {
-	var doc struct{ Read, Find, Lookup, Library, Operate, Manage []map[string]any }
+	var doc struct{ Read, Find, Lookup, Library, Logs, Operate, Manage []map[string]any }
 	if err := yaml.Unmarshal(contract.Document(), &doc); err != nil {
 		return nil, err
 	}
 	out := map[string]tool{}
-	for _, t := range slices.Concat(doc.Read, doc.Find, doc.Lookup, doc.Library, doc.Operate, doc.Manage) {
+	for _, t := range slices.Concat(doc.Read, doc.Find, doc.Lookup, doc.Library, doc.Logs, doc.Operate, doc.Manage) {
 		raw, err := json.Marshal(t["inputSchema"])
 		if err != nil {
 			return nil, err

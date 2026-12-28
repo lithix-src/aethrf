@@ -39,6 +39,7 @@ is in the records.
 - The question, the discussion so far, and the record or frequency that it is about. If it is about none, the station's
   status and its two newest records.
 - What it looks up, with the [reading tools](specs/MCP.md#tools) of every agent and **the rights of the person who asks**.
+- The [log](LOGS.md), so it can say why something failed. Without `audit` that is only a part of it.
 - Never a code of a [remote](SENSORS.md#what-is-never-shown), a key, a login's secret or raw samples.
 - Names of ships, callsigns and notes come from strangers. They are passed on marked as data. A model can still be
   misled by them, and then it can only say something wrong, because it cannot act.
@@ -53,7 +54,7 @@ Owners may. Another login needs `observe` and the scope `discuss`, which is in n
 because it uses the owner's computer. Agents cannot have it. Everyone sees their own discussions, and owners see all.
 
 Discussions are kept apart from the records, for 30 days after their last question. `retention.discussions` in the
-[configuration](CONFIGURATION.md#retention) changes that. The log and the events never contain a question. If the login
+[configuration](CONFIGURATION.md#retention) changes that. The [log](LOGS.md) and the events never contain a question. If the login
 ends while the model answers, that answer is thrown away.
 
 ## Over the API

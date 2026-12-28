@@ -7,7 +7,6 @@ package api
 
 import (
 	"encoding/json"
-	"log/slog"
 	"net/http"
 	"strings"
 
@@ -17,6 +16,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/library"
 	"github.com/lithix-src/aetherrf/internal/live"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -68,14 +68,14 @@ type Server struct {
 	version string
 	journal *journal.Reader
 	source  Source
-	log     *slog.Logger
+	log     *logs.Log
 	library library.Library
 	routes  map[string]map[string]route
 	used    lastUse
 }
 
 // New returns a server for the whole contract.
-func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl Control, log *slog.Logger) *Server {
+func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl Control, log *logs.Log) *Server {
 	s := &Server{cfg: cfg, version: version, journal: r, source: src, log: log, library: library.With(cfg.Library)}
 	o := operations{s, ctl}
 	s.routes = map[string]map[string]route{
@@ -94,59 +94,61 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/observations":                   {"GET": {authority.Read, anyone(s.observations)}},
 		"/v1/observations/{observation_id}":  {"GET": {authority.Read, anyone(s.observation)}},
 		"/v1/me":                             {"GET": {authority.Read, s.me}},
-		"/v1/observations/{observation_id}/spectrum":                               {"GET": {authority.Read, anyone(s.spectrum)}},
-		"/v1/observations/{observation_id}/diff":                                   {"GET": {authority.Read, anyone(s.diff)}},
-		"/v1/observations/{observation_id}/changes":                                {"GET": {authority.Read, anyone(s.changes)}},
-		"/v1/observations/{observation_id}/aircraft":                               {"GET": {authority.Read, anyone(s.readings(bands.ReadAircraft))}},
-		"/v1/observations/{observation_id}/ships":                                  {"GET": {authority.Read, anyone(s.readings(bands.ReadShips))}},
-		"/v1/observations/{observation_id}/devices":                                {"GET": {authority.Read, anyone(s.readings(bands.ReadDevices))}},
-		"/v1/observations/{observation_id}/highlights":                             {"GET": {authority.Read, anyone(s.highlights)}},
-		"/v1/observations/{observation_id}/spectrum/outline":                       {"GET": {authority.Read, anyone(s.outline)}},
-		"/v1/frequencies/{frequency_hz}":                                           {"GET": {authority.Read, anyone(s.explain)}},
-		"/v1/frequencies/{frequency_hz}/levels":                                    {"GET": {authority.Read, anyone(s.levels)}},
-		"/v1/processing":                                                           {"GET": {authority.Read, anyone(s.processing)}},
-		"/v1/library":                                                              {"GET": {authority.Read, anyone(s.methods)}},
-		"/v1/library/{method_id}":                                                  {"GET": {authority.Read, anyone(s.method)}},
-		"/v1/highlights":                                                           {"GET": {authority.Read, anyone(s.toReview)}},
+		"/v1/observations/{observation_id}/spectrum":         {"GET": {authority.Read, anyone(s.spectrum)}},
+		"/v1/observations/{observation_id}/diff":             {"GET": {authority.Read, anyone(s.diff)}},
+		"/v1/observations/{observation_id}/changes":          {"GET": {authority.Read, anyone(s.changes)}},
+		"/v1/observations/{observation_id}/aircraft":         {"GET": {authority.Read, anyone(s.readings(bands.ReadAircraft))}},
+		"/v1/observations/{observation_id}/ships":            {"GET": {authority.Read, anyone(s.readings(bands.ReadShips))}},
+		"/v1/observations/{observation_id}/devices":          {"GET": {authority.Read, anyone(s.readings(bands.ReadDevices))}},
+		"/v1/observations/{observation_id}/highlights":       {"GET": {authority.Read, anyone(s.highlights)}},
+		"/v1/observations/{observation_id}/spectrum/outline": {"GET": {authority.Read, anyone(s.outline)}},
+		"/v1/frequencies/{frequency_hz}":                     {"GET": {authority.Read, anyone(s.explain)}},
+		"/v1/frequencies/{frequency_hz}/levels":              {"GET": {authority.Read, anyone(s.levels)}},
+		"/v1/processing":                                     {"GET": {authority.Read, anyone(s.processing)}},
+		"/v1/library":                                        {"GET": {authority.Read, anyone(s.methods)}},
+		"/v1/library/{method_id}":                            {"GET": {authority.Read, anyone(s.method)}},
+		"/v1/logs":                                           {"GET": {authority.Read, s.logEntries}},
+		"/v1/logs/problems":                                  {"GET": {authority.Read, s.logProblems}},
+		"/v1/highlights":                                     {"GET": {authority.Read, anyone(s.toReview)}},
 		"/v1/admin/observations/{observation_id}/highlights/{highlight_id}/review": {"PUT": {authority.ManageStation, o.putReview}, "DELETE": {authority.ManageStation, o.deleteReview}},
-		"/v1/admin/devices":                                                        {"GET": {authority.Administer, anyone(s.devices)}, "POST": {authority.Administer, o.registerDevice}},
-		"/v1/admin/devices/discovery":                                              {"GET": {authority.Administer, o.discovery}, "POST": {authority.Administer, o.startDiscovery}, "DELETE": {authority.Administer, o.stopDiscovery}},
-		"/v1/admin/devices/{device_id}":                                            {"DELETE": {authority.Administer, o.removeDevice}},
-		"/v1/admin/devices/{device_id}/code":                                       {"GET": {authority.Administer, anyone(s.deviceCode)}},
-		"/v1/events":                                                               {"GET": {authority.Read, s.events}},
-		"/v1/jobs":                                                                 {"GET": {authority.Read, s.jobs}, "POST": {authority.SubmitJob, o.submit}},
-		"/v1/jobs/{job_id}":                                                        {"GET": {authority.Read, s.job}},
-		"/v1/jobs/{job_id}/cancel":                                                 {"POST": {authority.CancelJob, o.cancel}},
-		"/v1/jobs/{job_id}/live":                                                   {"GET": {authority.Read, s.watch}},
-		"/v1/jobs/{job_id}/finish":                                                 {"POST": {authority.SteerLive, o.finish}},
-		"/v1/jobs/{job_id}/recording":                                              {"PUT": {authority.SteerLive, o.setRecording}},
-		"/v1/recordings/{recording_id}/audio":                                      {"GET": {authority.Read, anyone(s.audio)}},
-		"/v1/bands":                                                                {"GET": {authority.Read, anyone(s.bandPlan)}},
-		"/v1/grants":                                                               {"POST": {authority.Delegate, o.mint}},
-		"/v1/grants/{grant_id}":                                                    {"GET": {authority.Delegate, s.grant}},
-		"/v1/grants/{grant_id}/revoke":                                             {"POST": {authority.Delegate, o.revokeGrant}},
-		"/v1/admin/duties/{duty_id}":                                               {"PUT": {authority.ManageStation, o.putDuty}, "DELETE": {authority.ManageStation, o.deleteDuty}},
-		"/v1/admin/profiles/{profile_id}":                                          {"PUT": {authority.ManageStation, o.putProfile}, "DELETE": {authority.ManageStation, o.deleteProfile}},
-		"/v1/admin/grants":                                                         {"GET": {authority.Inspect, anyone(s.grants)}},
-		"/v1/admin/agent-access":                                                   {"PUT": {authority.Administer, o.putAgentAccess}},
-		"/v1/discussions":                                                          {"GET": {authority.Converse, o.discussions}, "POST": {authority.Converse, o.startDiscussion}},
-		"/v1/discussions/{discussion_id}":                                          {"GET": {authority.Converse, o.discussion}, "DELETE": {authority.Converse, o.deleteDiscussion}},
-		"/v1/discussions/{discussion_id}/questions":                                {"POST": {authority.Converse, o.askAgain}},
-		"/v1/discussions/{discussion_id}/stop":                                     {"POST": {authority.Converse, o.stopAnswer}},
-		"/v1/discussions/{discussion_id}/sources/{number}":                         {"GET": {authority.Converse, o.discussionSource}},
-		"/v1/admin/ui-settings":                                                    {"PUT": {authority.ManageStation, o.putUI}},
-		"/v1/admin/retention":                                                      {"GET": {authority.Inspect, anyone(s.retention)}, "PUT": {authority.Administer, o.putRetention}},
-		"/v1/admin/configuration":                                                  {"GET": {authority.Inspect, anyone(s.configuration)}},
-		"/v1/admin/connections":                                                    {"GET": {authority.Inspect, anyone(s.connections)}},
-		"/v1/admin/connections/search":                                             {"POST": {authority.Administer, o.searchForModels}},
-		"/v1/admin/connections/{connection_name}":                                  {"PUT": {authority.Administer, o.setConnection}, "DELETE": {authority.Administer, o.forgetConnection}},
-		"/v1/admin/connections/{connection_name}/model":                            {"PUT": {authority.ManageStation, o.chooseModel}},
-		"/v1/admin/connections/{connection_name}/models":                           {"POST": {authority.ManageStation, o.askForModels}},
-		"/v1/admin/connections/{connection_name}/test":                             {"POST": {authority.ManageStation, o.testConnection}},
-		"/v1/admin/clients":                                                        {"GET": {authority.Inspect, anyone(s.clients)}, "POST": {authority.Administer, o.enroll}},
-		"/v1/admin/clients/{client_id}/revoke":                                     {"POST": {authority.Administer, o.revokeClient}},
-		"/v1/admin/hardware-defaults":                                              {"GET": {authority.Inspect, anyone(s.hardwareDefaults)}, "PUT": {authority.ManageStation, o.putHardwareDefaults}},
-		"/v1/admin/emergency-stop":                                                 {"POST": {authority.Administer, o.hold}, "DELETE": {authority.Administer, o.release}},
+		"/v1/admin/devices":                                {"GET": {authority.Administer, anyone(s.devices)}, "POST": {authority.Administer, o.registerDevice}},
+		"/v1/admin/devices/discovery":                      {"GET": {authority.Administer, o.discovery}, "POST": {authority.Administer, o.startDiscovery}, "DELETE": {authority.Administer, o.stopDiscovery}},
+		"/v1/admin/devices/{device_id}":                    {"DELETE": {authority.Administer, o.removeDevice}},
+		"/v1/admin/devices/{device_id}/code":               {"GET": {authority.Administer, anyone(s.deviceCode)}},
+		"/v1/events":                                       {"GET": {authority.Read, s.events}},
+		"/v1/jobs":                                         {"GET": {authority.Read, s.jobs}, "POST": {authority.SubmitJob, o.submit}},
+		"/v1/jobs/{job_id}":                                {"GET": {authority.Read, s.job}},
+		"/v1/jobs/{job_id}/cancel":                         {"POST": {authority.CancelJob, o.cancel}},
+		"/v1/jobs/{job_id}/live":                           {"GET": {authority.Read, s.watch}},
+		"/v1/jobs/{job_id}/finish":                         {"POST": {authority.SteerLive, o.finish}},
+		"/v1/jobs/{job_id}/recording":                      {"PUT": {authority.SteerLive, o.setRecording}},
+		"/v1/recordings/{recording_id}/audio":              {"GET": {authority.Read, anyone(s.audio)}},
+		"/v1/bands":                                        {"GET": {authority.Read, anyone(s.bandPlan)}},
+		"/v1/grants":                                       {"POST": {authority.Delegate, o.mint}},
+		"/v1/grants/{grant_id}":                            {"GET": {authority.Delegate, s.grant}},
+		"/v1/grants/{grant_id}/revoke":                     {"POST": {authority.Delegate, o.revokeGrant}},
+		"/v1/admin/duties/{duty_id}":                       {"PUT": {authority.ManageStation, o.putDuty}, "DELETE": {authority.ManageStation, o.deleteDuty}},
+		"/v1/admin/profiles/{profile_id}":                  {"PUT": {authority.ManageStation, o.putProfile}, "DELETE": {authority.ManageStation, o.deleteProfile}},
+		"/v1/admin/grants":                                 {"GET": {authority.Inspect, anyone(s.grants)}},
+		"/v1/admin/agent-access":                           {"PUT": {authority.Administer, o.putAgentAccess}},
+		"/v1/discussions":                                  {"GET": {authority.Converse, o.discussions}, "POST": {authority.Converse, o.startDiscussion}},
+		"/v1/discussions/{discussion_id}":                  {"GET": {authority.Converse, o.discussion}, "DELETE": {authority.Converse, o.deleteDiscussion}},
+		"/v1/discussions/{discussion_id}/questions":        {"POST": {authority.Converse, o.askAgain}},
+		"/v1/discussions/{discussion_id}/stop":             {"POST": {authority.Converse, o.stopAnswer}},
+		"/v1/discussions/{discussion_id}/sources/{number}": {"GET": {authority.Converse, o.discussionSource}},
+		"/v1/admin/ui-settings":                            {"PUT": {authority.ManageStation, o.putUI}},
+		"/v1/admin/retention":                              {"GET": {authority.Inspect, anyone(s.retention)}, "PUT": {authority.Administer, o.putRetention}},
+		"/v1/admin/configuration":                          {"GET": {authority.Inspect, anyone(s.configuration)}},
+		"/v1/admin/connections":                            {"GET": {authority.Inspect, anyone(s.connections)}},
+		"/v1/admin/connections/search":                     {"POST": {authority.Administer, o.searchForModels}},
+		"/v1/admin/connections/{connection_name}":          {"PUT": {authority.Administer, o.setConnection}, "DELETE": {authority.Administer, o.forgetConnection}},
+		"/v1/admin/connections/{connection_name}/model":    {"PUT": {authority.ManageStation, o.chooseModel}},
+		"/v1/admin/connections/{connection_name}/models":   {"POST": {authority.ManageStation, o.askForModels}},
+		"/v1/admin/connections/{connection_name}/test":     {"POST": {authority.ManageStation, o.testConnection}},
+		"/v1/admin/clients":                                {"GET": {authority.Inspect, anyone(s.clients)}, "POST": {authority.Administer, o.enroll}},
+		"/v1/admin/clients/{client_id}/revoke":             {"POST": {authority.Administer, o.revokeClient}},
+		"/v1/admin/hardware-defaults":                      {"GET": {authority.Inspect, anyone(s.hardwareDefaults)}, "PUT": {authority.ManageStation, o.putHardwareDefaults}},
+		"/v1/admin/emergency-stop":                         {"POST": {authority.Administer, o.hold}, "DELETE": {authority.Administer, o.release}},
 	}
 	return s
 }
@@ -269,13 +271,13 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, status int, conten
 	}
 	body, err := json.Marshal(v)
 	if err != nil {
-		s.log.Error("encode response", "path", r.URL.Path, "err", err)
+		s.log.Write(logs.RequestFailed, logs.Fields{Path: r.Pattern, Err: err})
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", contentType)
 	w.WriteHeader(status)
 	if _, err := w.Write(body); err != nil {
-		s.log.Debug("client went away", "path", r.URL.Path, "err", err)
+		s.log.Write(logs.ClientGone, logs.Fields{Path: r.Pattern, Err: err})
 	}
 }

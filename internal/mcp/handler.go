@@ -8,7 +8,6 @@ package mcp
 import (
 	"context"
 	"encoding/json"
-	"log/slog"
 	"net/http"
 	"slices"
 	"time"
@@ -16,6 +15,7 @@ import (
 	sdk "github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/logs"
 )
 
 // Path is where the endpoint is.
@@ -50,12 +50,12 @@ type server struct {
 	tools   []*tool
 	api     http.Handler
 	version string
-	log     *slog.Logger
+	log     *logs.Log
 	limits  *limiter
 }
 
 // Handler serves the MCP endpoint, and leaves every other path to next.
-func Handler(next http.Handler, st Station, version string, log *slog.Logger) http.Handler {
+func Handler(next http.Handler, st Station, version string, log *logs.Log) http.Handler {
 	tools, err := catalog()
 	if err != nil {
 		panic("api/mcp: " + err.Error()) // The files are part of the binary.
@@ -167,9 +167,7 @@ func (s *server) answer(c *call, t *tool, out object, err error) (*sdk.CallToolR
 		return nil, c.ctx.Err()
 	}
 	r := asRefusal(err)
-	if r.Code == "internal" {
-		s.log.Error("tool failed", "tool", t.def.Name, "err", err)
-	}
+	s.note(c.who, t, r, err)
 	r.advise()
 	raw, merr := json.Marshal(object{"error": r, "next_actions": c.usable(r.next(c))})
 	if merr != nil {

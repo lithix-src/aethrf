@@ -10,12 +10,15 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/daemon"
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/receiver/hackrf"
 	"github.com/lithix-src/aetherrf/internal/receiver/simulated"
@@ -36,6 +39,7 @@ Commands for the owner, through the running station's local socket:
   sign-in       [--url URL]
                 print a link that opens the web page, signed in as the owner
   status        how the station is
+  problems      what went wrong in the last 24 hours, and what to do about it
   health        exit 0 if the station answers (for health checks)
   clients       list everyone who can log in over the network
   enroll        --name NAME --kind broker|standalone|owner [--level read|operate|manage|full]
@@ -51,7 +55,12 @@ The config file defaults to $AETHERRF_CONFIG, then /etc/aetherrf/aetherrf.yaml.
 
 func main() {
 	if err := run(os.Args[1:], os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, "aetherrf:", err)
+		if len(os.Args) > 1 && os.Args[1] == "serve" {
+			// The same form as everything else that the station logs.
+			logs.Open(screen(slog.LevelInfo), "", time.Now).Write(logs.StationFailed, logs.Fields{Err: err})
+		} else {
+			fmt.Fprintln(os.Stderr, "aetherrf:", err)
+		}
 		os.Exit(1)
 	}
 }
@@ -124,15 +133,20 @@ func defaultConfig() string {
 	return "/etc/aetherrf/aetherrf.yaml"
 }
 
+func screen(level slog.Level) *slog.Logger {
+	return slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
+}
+
 func serve(cfg config.Config) error {
 	var level slog.Level
 	if err := level.UnmarshalText([]byte(cfg.LogLevel)); err != nil {
 		return err
 	}
-	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
+	// Without it a crash is only on the screen. That is no reason not to start.
+	_ = logs.CatchCrash(filepath.Dir(journal.Path(cfg.DataDir, cfg.Mode)))
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	return daemon.Run(ctx, station.Options{Config: cfg, Version: version, Logger: log, Receiver: receiverFor(cfg.Mode)})
+	return daemon.Run(ctx, station.Options{Config: cfg, Version: version, Logger: screen(level), Receiver: receiverFor(cfg.Mode)})
 }
 
 // receiverFor returns the one receiver for a mode. There is no fallback between them.

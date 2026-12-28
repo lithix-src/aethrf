@@ -292,7 +292,7 @@ fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_even
 `duty.*`, `recipe.*`, `ui.changed`, `agent_access.changed`, `retention.changed`, `hardware_defaults.changed`,
 `receiver.expected_changed`, `antenna.changed`, `connection.changed`, `device.*`, `highlight.*`, `station.held` and
 `station.released` carry the `client_id` of whoever caused them over the API, or `owner` for the local socket. A
-`duty.*` event without one came from the config file. A client with `audit` sees every event in full.
+`duty.*` event without one came from the config file. A client with `audit` sees every event in full. [The log](../LOGS.md) (`/v1/logs`) is no evidence.
 
 ## Idempotency
 

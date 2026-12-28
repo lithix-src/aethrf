@@ -6,6 +6,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/logs"
 )
 
 // problem is an RFC 9457 error with a stable code.
@@ -68,7 +69,7 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	p := explain(err)
 	if p == nil {
 		if r.Context().Err() == nil {
-			s.log.Error("request failed", "path", r.URL.Path, "err", err)
+			s.log.Write(logs.RequestFailed, logs.Fields{Path: r.Pattern, Err: err})
 		}
 		p = &problem{Status: http.StatusInternalServerError, Code: "internal"}
 	}

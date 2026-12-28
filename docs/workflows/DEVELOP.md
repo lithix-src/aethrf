@@ -110,6 +110,13 @@ Add the next file in `internal/journal/migrations`. Never edit one that was merg
 Add it to `internal/config` with a test, to
 [the example](../../deploy/aetherrf.example.yaml) and to [Configuration](../CONFIGURATION.md).
 
+### An entry in the log
+
+Add its kind to `internal/logs/kinds.go`, with what it means and what to do if it is a problem, and to [the
+list](../LOGS.md#every-code). Write it with `s.log.Write(logs.YourKind, logs.Fields{…})`. Every problem that someone may ask about gets one.
+There is no other way to log, and a new field goes into `logs.Fields` and the contract. Never put in what a caller sent,
+or what a server or a model said.
+
 ### A chore
 
 Add a task to the file in `taskfiles/` for the thing it manages, and to

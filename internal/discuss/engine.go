@@ -4,12 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"log/slog"
 	"sync"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/mcp"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
@@ -42,7 +42,7 @@ type Engine struct {
 	reader  *journal.Reader
 	tools   *mcp.Toolbox
 	client  func(models.State) *models.Client
-	log     *slog.Logger
+	log     *logs.Log
 	ctx     context.Context //nolint:containedctx // The life of the engine, which outlives every request.
 	stop    context.CancelFunc
 	running sync.WaitGroup
@@ -67,7 +67,7 @@ var (
 )
 
 // New answers nothing by itself.
-func New(st Station, r *journal.Reader, tools *mcp.Toolbox, client func(models.State) *models.Client, log *slog.Logger) *Engine {
+func New(st Station, r *journal.Reader, tools *mcp.Toolbox, client func(models.State) *models.Client, log *logs.Log) *Engine {
 	e := &Engine{station: st, reader: r, tools: tools, client: client, log: log}
 	e.ctx, e.stop = context.WithCancel(context.Background())
 	return e
@@ -253,11 +253,13 @@ func (e *Engine) run(ctx context.Context, one *answer) {
 			t.Parts, t.Proposals = []Part{}, []Proposal{}
 			t.end(Stopped, errAccess.Error(), "", stamp(at))
 		case errors.As(err, &f):
+			e.log.Write(logs.AnswerFailed, logs.Fields{Connection: one.model.Name, Reason: f.Reason})
 			t.end(Failed, f.Reason, f.Detail, stamp(at))
 		case limited.Err() != nil:
+			e.log.Write(logs.AnswerFailed, logs.Fields{Connection: one.model.Name, Reason: "no_answer"})
 			t.end(Failed, "no_answer", "The answer took longer than "+answerTime.String()+".", stamp(at))
 		case err != nil:
-			e.log.Error("could not answer a question", "err", err)
+			e.log.Write(logs.AnswerFailed, logs.Fields{Connection: one.model.Name, Reason: "internal", Err: err})
 			t.end(Failed, "internal", "The station could not go on.", stamp(at))
 		default:
 			t.end(Answered, "", "", stamp(at))
@@ -270,7 +272,7 @@ func (e *Engine) run(ctx context.Context, one *answer) {
 		err = e.station.PutDiscussion(context.WithoutCancel(ctx), row)
 	}
 	if err != nil && e.ctx.Err() == nil {
-		e.log.Error("could not keep an answer", "err", err)
+		e.log.Write(logs.AnswerLost, logs.Fields{Err: err})
 	}
 	e.mu.Lock()
 	e.now = nil

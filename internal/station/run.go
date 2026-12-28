@@ -3,6 +3,8 @@ package station
 import (
 	"context"
 	"time"
+
+	"github.com/lithix-src/aetherrf/internal/logs"
 )
 
 const (
@@ -77,7 +79,7 @@ func (s *Station) beat(ctx context.Context) {
 	now := s.wall()
 	err := s.journal.Heartbeat(ctx, now)
 	if err != nil {
-		s.log.Error("heartbeat failed", "err", err)
+		s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "record the heartbeat", Err: err})
 	}
 	s.update(func(l *liveState) {
 		if l.beatErr = err; err == nil {
@@ -88,7 +90,7 @@ func (s *Station) beat(ctx context.Context) {
 
 func (s *Station) prune(ctx context.Context) {
 	if err := s.journal.Prune(ctx, s.wall(), s.keep); err != nil {
-		s.log.Error("retention failed, will retry", "err", err)
+		s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "remove what is older than its limit", Err: err})
 	}
 }
 
@@ -100,7 +102,7 @@ func (s *Station) examine(ctx context.Context) {
 	}
 	more, err := s.journal.Examine(ctx, s.wall())
 	if err != nil {
-		s.log.Error("could not label older observations, will retry after a restart", "err", err)
+		s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "label older observations. It goes on after a restart", Err: err})
 	}
 	s.unexamined = more && err == nil
 }
@@ -114,18 +116,18 @@ func (s *Station) checkClock(ctx context.Context) {
 	moved := now.Sub(last)
 	switch {
 	case moved < -regressTolerance:
-		s.log.Warn("wall clock went back", "before", last, "after", now)
+		s.log.Write(logs.ClockWentBack, logs.Fields{From: logs.Stamp(last), To: logs.Stamp(now)})
 		if err := s.journal.Regressed(ctx, last, now, passed-moved, s.opts.Version); err != nil {
-			s.log.Error("could not record the clock step", "err", err)
+			s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "record that the clock went back", Err: err})
 			return
 		}
 		s.newSession(now)
 		s.offlineUntil, s.heldUntil = time.Time{}, time.Time{}
 		s.reload(ctx) // Deadlines moved back with the clock.
 	case moved-passed > skipTolerance, moved > 3*s.opts.Config.Heartbeat:
-		s.log.Warn("time passed that nobody observed", "from", last, "to", now)
+		s.log.Write(logs.TimeSkipped, logs.Fields{From: logs.Stamp(last), To: logs.Stamp(now)})
 		if err := s.journal.Discontinuity(ctx, last, now); err != nil {
-			s.log.Error("could not record the gap", "err", err)
+			s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "record a gap", Err: err})
 		}
 		s.offlineUntil = now
 	}
@@ -142,12 +144,15 @@ func (s *Station) shutdown(ctx context.Context) error {
 				s.land(ctx, r)
 			}
 		case <-time.After(receiverGrace):
-			s.log.Error("receiver did not stop in time")
+			s.log.Write(logs.ReceiverNotStopped, logs.Fields{})
 			f.cancel()
 		}
 		defer s.closeSession(ctx, f) // If it has not landed, the journal now says so.
 	}
 	err := s.journal.End(ctx, s.wall())
-	s.log.Info("station stopped", "err", err)
+	if err != nil {
+		s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "record that the station stopped", Err: err})
+	}
+	s.log.Write(logs.StationStopped, logs.Fields{})
 	return err
 }

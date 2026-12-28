@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
+	"path/filepath"
 	"slices"
 	"sync"
 	"time"
@@ -22,6 +24,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/discuss"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/live"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/mcp"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
@@ -33,7 +36,8 @@ type Options struct {
 	Config   config.Config
 	Receiver receiver.Receiver
 	Version  string
-	Logger   *slog.Logger
+	// Logger is the screen. The station also keeps its log next to the journal.
+	Logger *slog.Logger
 	// Now is the wall clock. It defaults to time.Now.
 	Now func() time.Time
 	// Outside is how configured connections leave. It defaults to the computer's network.
@@ -43,7 +47,7 @@ type Options struct {
 // Station owns the receiver and the journal.
 type Station struct {
 	opts    Options
-	log     *slog.Logger
+	log     *logs.Log
 	lock    *dirLock
 	journal *journal.Journal
 	models  *models.Set
@@ -105,7 +109,7 @@ func Open(ctx context.Context, opts Options) (*Station, error) {
 		opts.Now = time.Now
 	}
 	if opts.Logger == nil {
-		opts.Logger = slog.Default()
+		opts.Logger = slog.New(slog.NewTextHandler(os.Stderr, nil))
 	}
 	if opts.Outside == nil {
 		opts.Outside = models.Real{}
@@ -118,26 +122,38 @@ func Open(ctx context.Context, opts Options) (*Station, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Now nobody else writes there. It comes first, because it has to say why nothing else opens.
+	log := logs.Open(opts.Logger, filepath.Dir(journal.Path(cfg.DataDir, cfg.Mode)), wall(opts.Now))
+	s, err := open(ctx, opts, lock, log)
+	if err != nil {
+		log.Keep(logs.StationFailed, logs.Fields{Err: err})
+		log.Close()
+	}
+	return s, err
+}
+
+func open(ctx context.Context, opts Options, lock *dirLock, log *logs.Log) (*Station, error) {
+	cfg := opts.Config
 	j, err := journal.Open(ctx, cfg.DataDir, cfg.Mode)
 	if err != nil {
 		return nil, errors.Join(err, lock.release())
 	}
 	s := &Station{
-		opts: opts, log: opts.Logger, lock: lock, journal: j, results: make(chan result, 1),
+		opts: opts, log: log, lock: lock, journal: j, results: make(chan result, 1),
 		commands: make(chan func(context.Context)), found: make(chan struct{}, 1), done: make(chan struct{}), profiles: map[string]profile.Profile{},
 	}
 	moved, err := j.Reader().Addresses(ctx, cfg.Connections)
 	chosen, err2 := j.Reader().ChosenModels(ctx, slices.Concat(withoutThose(cfg.Connections, moved), moved))
-	s.models = models.Open(cfg.Connections, moved, chosen, opts.Outside, s.wall, opts.Logger)
+	s.models = models.Open(cfg.Connections, moved, chosen, opts.Outside, s.wall, log)
 	if err := errors.Join(err, err2); err != nil {
 		return nil, errors.Join(fmt.Errorf("load chosen models: %w", err), s.Close())
 	}
 	if err := s.begin(ctx); err != nil {
 		return nil, errors.Join(err, s.Close())
 	}
-	s.api = api.New(cfg, opts.Version, j.Reader(), s, s, opts.Logger)
+	s.api = api.New(cfg, opts.Version, j.Reader(), s, s, log)
 	client := func(c models.State) *models.Client { return models.NewClient(c.Connection, opts.Outside) }
-	s.discuss = discuss.New(talks{s}, j.Reader(), mcp.NewToolbox(s.api.HandlerAs, opts.Logger), client, opts.Logger)
+	s.discuss = discuss.New(talks{s}, j.Reader(), mcp.NewToolbox(s.api.HandlerAs, log), client, log)
 	return s, nil
 }
 
@@ -195,8 +211,10 @@ func (s *Station) begin(ctx context.Context) error {
 	s.offlineUntil, s.lastWall, s.lastMono = offlineUntil, now, time.Now()
 	s.live.receiver.State, s.unexamined = "unknown", true
 	s.newSession(now)
-	s.log.Info("station started", "station", s.opts.Config.StationID, "mode", s.opts.Config.Mode,
-		"duties", len(s.duties), "waiting_jobs", len(s.queue), "held", s.held, "was_offline", !offlineUntil.IsZero())
+	s.log.Write(logs.StationStarted, logs.Fields{
+		Mode: string(s.opts.Config.Mode), Version: s.opts.Version,
+		Detail: fmt.Sprintf("%d duties and %d waiting jobs. Emergency stop: %t.", len(s.duties), len(s.queue), s.held),
+	})
 	return nil
 }
 
@@ -225,11 +243,19 @@ func (s *Station) Close() error {
 		s.discuss.Close()
 	}
 	s.models.Close()
+	s.log.Close()
 	return errors.Join(s.journal.Close(), s.lock.release())
 }
 
+// Log is where everything that belongs to this station writes.
+func (s *Station) Log() *logs.Log { return s.log }
+
 // wall is the wall clock without Go's monotonic reading, which would hide clock steps.
-func (s *Station) wall() time.Time { return s.opts.Now().Round(0) }
+func (s *Station) wall() time.Time { return wall(s.opts.Now)() }
+
+func wall(now func() time.Time) func() time.Time {
+	return func() time.Time { return now().Round(0) }
+}
 
 // Live implements api.Source.
 func (s *Station) Live() api.Live {
@@ -256,7 +282,7 @@ func (s *Station) update(f func(l *liveState)) {
 // evidence write clears a failure: a heartbeat that works does not bring data back.
 func (s *Station) evidenceWritten(err error) {
 	if err != nil {
-		s.log.Error("could not record evidence", "err", err)
+		s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "record evidence", Err: err})
 	}
 	s.update(func(l *liveState) { l.evidenceErr = err })
 }

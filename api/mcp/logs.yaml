@@ -12,11 +12,11 @@ logs:
       type: object
       additionalProperties: false
       properties:
-        code: { <<: *slug, description: One kind of entry, such as receiver_fault }
+        code: { <<: *slug, description: "One kind of entry, such as receiver_fault" }
         part: { type: string, enum: [station, receiver, journal, api, network, agents, models] }
         level: { type: string, enum: [info, warn, error], description: This level and worse }
         job_id: { type: string, minLength: 1, maxLength: 64 }
-        hours: { type: integer, minimum: 1, maximum: 720, default: 24, description: How far back }
+        hours: { type: integer, minimum: 1, maximum: 720, description: "How far back. Without it 24 hours, and for single entries as far as the log goes" }
     outputSchema:
       type: object
       additionalProperties: false

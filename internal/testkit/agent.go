@@ -118,7 +118,7 @@ func (a Agent) On(h http.Handler) Agent { a.on = h; return a }
 
 // MCPHandler is the network port of a station that has MCP turned on.
 func (w *World) MCPHandler() http.Handler {
-	return mcp.Handler(w.st.NetworkHandler(), w.st, "test", w.log())
+	return mcp.Handler(w.st.NetworkHandler(), w.st, "test", w.st.Log())
 }
 
 // Post sends one message and returns the raw answer.
