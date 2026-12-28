@@ -12,6 +12,7 @@ import { askPanel } from '../parts/ask.js';
 import { changesCard, changesOf } from '../parts/changes.js';
 import { about as bandAbout, place as kindAt } from '../parts/band.js';
 import { goLive, listenButton, listenNote } from '../parts/golive.js';
+import { carryOut } from '../parts/players.js';
 import { spectrumChart } from '../parts/spectrum.js';
 import { blind, parse } from '../parts/timeline.js';
 import { radioField, radioList } from '../parts/radios.js';
@@ -198,6 +199,20 @@ export async function render({ query }) {
       missing(err instanceof Refused && err.status === 404 ? 'That record is gone.' : err.message);
     } finally { busy = false; }
   }
+  // act does what the agent answered with, as if the person had pressed the button for it. What
+  // they asked for replaces what is shown.
+  async function act(action) {
+    try {
+      const next = await carryOut(action);
+      if (!next) return;
+      touched = Date.now();
+      if (drawer) shut();
+      held = { id: 'other' };
+      place(next);
+      shownFor(action.title);
+      why.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    } catch (err) { swap(why, note('Not opened', err.message, 'warn', 'info')); }
+  }
   async function back() {
     touched = Date.now();
     held = null;
@@ -209,7 +224,7 @@ export async function render({ query }) {
     await reload();
   }
 
-  const agent = askPanel({ show });
+  const agent = askPanel({ show, act });
   const live = region({}, () => [recipe?.id], () => recipe && goLive(recipe));
   const head = h('div', {});
   const drawHead = () => live.update() || swap(head, page(`${state.station.station_id} / ${recipe?.id || 'no recipe'}`, 'Station monitor',

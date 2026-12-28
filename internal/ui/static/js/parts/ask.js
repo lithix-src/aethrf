@@ -7,6 +7,7 @@ import { can, isOwner, mayScan, state } from '../lib/store.js';
 import { sources, turn } from './answer.js';
 import { alarm, badge, button, card, confirm, link } from './fields.js';
 import { depth, depthChoice } from './highlights.js';
+import { ready } from './players.js';
 import { recall } from './recall.js';
 
 const root = '/v1/discussions';
@@ -20,8 +21,9 @@ const mayAsk = () => isOwner() || can('discuss');
 let shown = null; // The discussion on the page. It stays while someone looks at other screens.
 let whose = ''; // And goes when another login is used.
 
-// show(look, asked) puts something into the visuals of the page: see views/station.js.
-export function askPanel({ show }) {
+// show(look, asked) puts something into the visuals of the page, and act(action) does what the
+// agent answers with: see views/station.js.
+export function askPanel({ show, act }) {
   const el = h('div', { class: 'ask-panel' });
   if (!mayAsk()) return { el, close() {} };
   if (whose !== state.me.client_id) [shown, whose] = [null, state.me.client_id];
@@ -57,13 +59,14 @@ export function askPanel({ show }) {
   async function ask() {
     const question = field.value.trim();
     if (!question || sending || answering()) return;
+    ready(question);
     sending = true;
     following = true;
     asked = Date.now();
     draw();
     await attempt(async () => {
       const more = shown && shown.turns.length < MOST;
-      put(await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), look: true, ...(operates() && { operate: true }) }).finally(() => { sending = false; }));
+      put(await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), look: true, act: true, ...(operates() && { operate: true }) }).finally(() => { sending = false; }));
       field.value = '';
       before.reset();
     });
@@ -78,9 +81,12 @@ export function askPanel({ show }) {
       await attempt(async () => {
         const next = await get(`${root}/${id}`);
         if (shown?.id !== id) return;
-        const had = JSON.stringify(shown.turns.at(-1).show);
+        const before = shown.turns.at(-1);
+        const had = JSON.stringify(before.show);
         shown = next;
-        const look = shown.turns.at(-1).show;
+        const { show: look, action } = shown.turns.at(-1);
+        // Once, and only for what was asked here.
+        if (asked && action?.starts && !before.action) act(action);
         if (asked && look && JSON.stringify(look) !== had) show(look, asked);
         if (!answering()) await list();
       });
@@ -101,7 +107,7 @@ export function askPanel({ show }) {
     });
   }
 
-  const talk = region({ class: 'turns' }, () => [shown], () => shown && [shown.turns.map((t) => turn(shown, t, show)), sources(shown, show)]);
+  const talk = region({ class: 'turns' }, () => [shown], () => shown && [shown.turns.map((t) => turn(shown, t, { show, act })), sources(shown, show)]);
   const doing = region({ role: 'status', class: 'soft small' }, () => [answering() && shown.turns.at(-1).doing], () => answering() && `${shown.turns.at(-1).doing}…`);
   const controls = region({ class: 'actions' }, () => [answering(), sending, shown?.id], () => [
     answering() ? button('Stop', () => attempt(async () => { shown = await post(`${root}/${shown.id}/stop`); }), { tone: 'danger' })
