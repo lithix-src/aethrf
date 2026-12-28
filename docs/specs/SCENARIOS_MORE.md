@@ -82,3 +82,17 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - video has its own limits on age and size, and `video_expired` is not “nothing was recorded”;
 - a radio or a station that cannot do it says so before it starts;
 - an agent gets the names as data that nobody checked, never the picture, and can show it to the person.
+
+## AU. Pictures from the space station
+
+**Given** someone who wants to see the pictures that the International Space Station sends on some days, live or later.
+**When** they look for them while it passes, once or live, or ask an agent to.
+**Then**
+- a picture appears line by line, and whoever joins later sees what is there of it at once;
+- the record keeps every picture that came, also one that began before or was cut off, and says how much of it arrived;
+- what did not arrive stays empty. Nothing is filled in or repaired;
+- no picture is an answer, and never means that none was sent. A record that did not look for any says neither;
+- only the two frequencies of the space station are opened, and nobody can point it elsewhere;
+- there is no sound: what is spoken there is never played, recorded or sent on;
+- cancelling keeps nothing, and seeing a picture again never uses the receiver;
+- an agent is told that there are pictures and shows them to the person. It does not see them.

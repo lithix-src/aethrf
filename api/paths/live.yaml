@@ -89,6 +89,25 @@ recordings_recording_id_audio:
             schema: { $ref: "../schemas/common.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }
 
+pictures_picture_id_file:
+  parameters:
+    - { name: picture_id, in: path, required: true, schema: { type: string } }
+  get:
+    operationId: getPicture
+    summary: A picture that came by radio, as a PNG file
+    description: Points that did not arrive are transparent. It is kept as long as its record
+    tags: [live]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP15
+    responses:
+      "200":
+        description: The picture as it was received
+        content:
+          image/png:
+            schema: { type: string, format: binary }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
 videos_video_id_file:
   parameters:
     - { name: video_id, in: path, required: true, schema: { type: string } }

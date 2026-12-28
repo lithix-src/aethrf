@@ -61,6 +61,7 @@ type Record struct {
 	Recordings  []Recording
 	Videos      []Video
 	Television  *Television
+	Pictures    *[]Picture // Nil if nobody looked for any.
 	Decoded     *Decoded
 	StationText *StationText `json:"station_text"`
 	Playback    struct {
@@ -68,6 +69,19 @@ type Record struct {
 		Reason, Detail string
 		ListenTo       []int64 `json:"listen_to"`
 	}
+}
+
+// Picture is one that came by radio.
+type Picture struct {
+	ID            string
+	Number        int
+	Hz            int64 `json:"frequency_hz"`
+	Mode          string
+	Width, Height int
+	Seconds       float64
+	Received      int  `json:"lines_received"`
+	StartMissed   bool `json:"start_missed"`
+	Bytes         int
 }
 
 // Television is what a television channel sent.

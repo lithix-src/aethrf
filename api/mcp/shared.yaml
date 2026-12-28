@@ -52,6 +52,22 @@ shared:
       type: { type: string }
       title: { type: string }
       basis: { type: string, enum: [band_plan, received, decoded, receiver], description: "band_plan is likely, from the frequency alone. received was recognized while listening. decoded means that messages were read there. receiver is probably made by the receiver itself, and nothing on the air" }
+  - &pictures
+    type: array
+    description: >-
+      Those of the space station. Absent if nobody looked for any, and empty if none came. You cannot see them.
+      aetherrf_show_visual opens them for a person, and the API returns one at /v1/pictures/{id}/file
+    items:
+      type: object
+      additionalProperties: false
+      required: [picture_id, mode, started_at, height, lines_received, start_missed]
+      properties:
+        picture_id: { type: string }
+        mode: { type: string }
+        started_at: { type: string }
+        height: { type: integer }
+        lines_received: { type: integer, description: Of height. The others are empty }
+        start_missed: { type: boolean }
   - &videos
     type: array
     description: Only with observation_id. You cannot see them. aetherrf_show_visual opens one for a person, and the API returns it at /v1/videos/{id}/file
