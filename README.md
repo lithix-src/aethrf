@@ -58,7 +58,7 @@ Without one, the station keeps running and its timeline shows a `hardware_fault`
 
 ## Quick start
 
-**To host a station**, run `./install.sh` on Linux, or double-click `install.cmd` on Windows. It asks before
+**To host a station**, [get the files](docs/INSTALL.md#get-the-files), then run `./install.sh` on Linux, or double-click `install.cmd` on Windows. It asks before
 it changes anything, and ends at your station's web page: [Install](docs/INSTALL.md).
 
 To work with the parts yourself, you need Docker with Compose and [Task](docs/TASKS.md#install-it). On Windows, work inside

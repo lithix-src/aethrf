@@ -25,8 +25,8 @@ station. The same file, run again, updates it.
 
 ## Not in this part
 
-- One command that downloads everything, and a ready image. The repository is private, so there is no
-  address to download from. Whether to publish is the owner's decision, and it needs a license first.
+- One command that downloads and runs everything. People should see what they start, so they get the files first.
+- A ready image. It would hold programs under the GPL, such as `rtl_433`, whose terms then apply to whoever publishes it.
 - A native Windows station, and macOS.
 - Starting by itself after a Windows restart. Run `install.cmd` again: it attaches the HackRF and starts the station.
 
