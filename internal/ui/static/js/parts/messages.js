@@ -29,7 +29,7 @@ function table(kind, list) {
 }
 
 function rows(kind, { columns, row }, list, place) {
-  return h('div', { class: 'scroll' }, h('table', { class: 'wide', 'data-testid': kind }, h('thead', {}, h('tr', { class: 'label' }, columns.map((t) => h('th', {}, t)))), h('tbody', {}, list.map((one) => h('tr', { 'data-place': place(one) }, row(one))))));
+  return h('div', { class: 'scroll', tabindex: 0 }, h('table', { class: 'wide', 'data-testid': kind }, h('thead', {}, h('tr', { class: 'label' }, columns.map((t) => h('th', {}, t)))), h('tbody', {}, list.map((one) => h('tr', { 'data-place': place(one) }, row(one))))));
 }
 
 // heard says between which times these came in.

@@ -20,7 +20,10 @@ const none = () => card({ 'data-testid': 'no-model' }, h('header', {}, h('h2', {
   h('p', { class: 'soft' }, 'The station needs none: it observes, highlights and explains by itself. You can connect a model that you run with Ollama, LM Studio, vLLM or another server with the same API.'),
   !isOwner() && h('p', {}, 'Only an owner can say where the model is. Sign in as one to set it up.'));
 
-const tokens = () => card({}, h('h2', {}, 'Tokens and context'),
+// folded is a card of which only the title shows until someone wants to know.
+const folded = (title, ...text) => card({}, h('details', {}, h('summary', {}, h('h2', {}, title)), h('div', { class: 'stack' }, text)));
+
+const tokens = () => folded('Tokens and context',
   h('p', { class: 'soft' }, 'A model reads and writes in tokens, which are short words or parts of words. Its context is how many it can keep in mind at once.'),
   h('p', { class: 'soft' }, 'Your question, what the station tells it about a record, what it looks up, its own thoughts and its answer all share that space. About 16,000 tokens are enough for a record.'),
   h('p', { class: 'soft' }, 'What a model supports and what the server gives it are two numbers. This page shows both, and the smaller one counts. The station asks Ollama for enough by itself. In LM Studio and vLLM you set it there. More context needs more memory.'));
@@ -84,10 +87,10 @@ export async function models() {
     const its = asked?.name === c.name && asked.list;
     const lead = c.model ? 'test' : 'ask';
     return card({ 'data-testid': 'model' }, h('header', {}, h('h2', {}, c.model || 'Choose a model'), badge(...(c.model ? stateOf(c) : ['', 'None chosen']))),
-      facts([['Address', h('span', { class: 'mono' }, c.url)], c.about && t.finished_at && ['Measured', `At the end of the test, ${when(t.finished_at, true)}`], ...(c.about ? main(c.about) : [])]),
+      facts([['Address', h('span', { class: 'mono' }, c.url)], c.about && t.finished_at && ['Measured', `At the end of the test, ${when(t.finished_at, true)}`], ...(c.about ? main(c.about) : [])], { class: 'facts pairs' }),
       c.about && remarks(c.about),
       h('div', { role: 'status' }, h('p', {}, t ? t.summary : c.model ? 'Not tested since the station started.' : 'The address is set. Ask the server what it offers, and pick one.')),
-      t && c.model && h('ul', { class: 'list' }, t.checks.map(line)),
+      t && c.model && h('details', { open: t.state !== 'ready' }, h('summary', {}, `What was tested: ${plural(t.checks.length, 'check')}`), h('ul', { class: 'list checks' }, t.checks.map(line))),
       t?.available_models && h('p', { class: 'soft small' }, `The server offers: ${t.available_models.join(', ')}`),
       h('div', { class: 'actions' },
         c.model && button(busy ? 'Testing' : t ? 'Test again' : 'Test connection', () => test(c.name), { tone: t || lead !== 'test' ? '' : 'primary', mark: 'pulse', disabled: busy || !can('manage') }),
@@ -103,7 +106,7 @@ export async function models() {
   next();
   return {
     el: h('div', { class: 'split' }, h('div', { class: 'stack' }, problem, list),
-      h('div', { class: 'stack' }, tokens(), card({}, h('h2', {}, 'What a model is for'), h('p', { class: 'soft' }, 'It is the station’s local agent. Ask it on the first page what was recorded, what a frequency is for, or how a reading came about, in plain or technical words.'),
+      h('div', { class: 'stack' }, tokens(), folded('What a model is for', h('p', { class: 'soft' }, 'It is the station’s local agent. Ask it on the first page what was recorded, what a frequency is for, or how a reading came about, in plain or technical words.'),
         h('p', { class: 'soft' }, 'It gets what you may read yourself, and nothing else. What it says is kept apart from the records.'), h('div', { class: 'actions' }, link('#/station', 'Ask it on the first page'))))),
     close: () => { here = false; clearTimeout(timer); },
   };

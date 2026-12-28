@@ -55,7 +55,7 @@ export function strip() {
     const job = running();
     const queued = waiting().length;
     return [h('div', { class: 'owner-now' }, headline()), h('div', { class: 'strip-actions' },
-      h('a', { href: '#/queue', class: 'mono' }, queued ? `${queued} waiting` : 'Nothing waiting'),
+      h('a', { href: '#/queue', class: queued ? 'mono' : 'mono none' }, queued ? `${queued} waiting` : 'Nothing waiting'),
       job && stopper(job),
       isOwner() && !state.station.hold && button('Emergency stop', hold, { tone: 'quiet-danger' }))];
   });

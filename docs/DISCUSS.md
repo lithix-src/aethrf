@@ -8,6 +8,8 @@ none**: without one everything else works as before. Back to the [README](../REA
 | --- | --- |
 | Ask on the **Station** page, over the API, and see the sources and the tokens of each answer | **Built.** Tried with one very small model, which shows that it works and not that answers are good |
 | [Let it start scans itself](#let-it-scan), with a checkbox next to the question | **Built.** Tested with a scripted model and receiver, not with a real one |
+| Show a source in the visuals above the chat | **Built** |
+| An answer that changes the visuals by itself | **Planned.** The page is ready for it, and the station does not say yet what an answer is about |
 | Let it look things up on the internet | **Planned**, [part 4c](plans/WP11.md#research-outside-the-station) |
 | Ask from a record, a highlight or a frequency on the page | **Planned**, part 4d. The [API](#over-the-api) can already do it |
 | Keep an answer with a record | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
@@ -19,6 +21,11 @@ none**: without one everything else works as before. Back to the [README](../REA
 3. Choose **Plain** or **Technical** for the next answer. It changes the words and not the facts.
 4. Ask again in the same discussion, up to 20 times. **New discussion** starts afresh, and **Earlier discussions** has the
    last ones, to open or delete.
+
+The chat is a window of one size below the spectrum and the waterfall. What is said scrolls inside of it.
+
+**Show in the visuals**, next to a source about a record, a recipe or a frequency, draws it in the spectrum and the waterfall above. A line
+there says so, and **Back to the latest** ends it. It never uses the receiver, and something that no stored scan covers is not drawn.
 
 You can look at other screens meanwhile, and the answer goes on. **Stop** ends it and keeps what was written.
 

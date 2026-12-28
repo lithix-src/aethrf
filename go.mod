@@ -9,6 +9,7 @@ require (
 	github.com/pb33f/libopenapi-validator v0.17.1
 	go.yaml.in/yaml/v3 v3.0.6
 	modernc.org/sqlite v1.64.0
+	rsc.io/qr v0.2.0
 )
 
 require (

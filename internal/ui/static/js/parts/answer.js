@@ -17,6 +17,15 @@ function target(s) {
   return null;
 }
 
+// visual is what the visuals of the page can show of a source. The station says it, or the
+// model's own request to the station does.
+function visual(s) {
+  if (s.shows) return s.shows;
+  const { observation_id, profile_id, frequency_hz } = s.arguments || {};
+  return (observation_id || profile_id || frequency_hz) && { observation_id, profile_id, frequency_hz };
+}
+const toVisuals = (look, show) => look && button('Show in the visuals', () => show(look), { tone: 'small' });
+
 // showSource opens exactly what the model got.
 async function showSource(id, s) {
   const text = h('div', {}, h('p', { class: 'soft' }, 'Loading'));
@@ -74,13 +83,14 @@ const failed = (t) => {
   return note(title, [t.detail, t.advice].filter(Boolean).join(' '), 'warn', 'warn');
 };
 
-// turn draws one question of the discussion d.
-export function turn(d, t) {
+// turn draws one question of the discussion d. show puts something into the visuals.
+export function turn(d, t, show) {
   const has = (kind) => t.parts.some((p) => p.kind === kind);
   const over = t.state !== 'answering';
   return h('article', { class: 'turn', 'data-testid': 'turn', 'data-state': t.state }, h('p', { class: 'asked' }, t.question),
     t.parts.length > 0 && h('p', { class: 'said', 'data-testid': 'answer' }, t.parts.map((p) => (pieces[p.kind] ? pieces[p.kind](p, d) : p.text))),
     failed(t),
+    t.show && h('div', { class: 'actions' }, toVisuals(t.show, show)),
     t.cut && note('', 'The answer reached its limit and ends too early. Ask for the rest, or for a shorter one.', 'warn', 'warn'),
     has('not_found') && h('p', { class: 'small soft' }, 'A marked figure is in none of the sources. The model worked it out, knows it from elsewhere or made it up.'),
     has('unknown_source') && h('p', { class: 'small soft' }, 'A crossed-out number leads nowhere: there is no such source.'),
@@ -93,6 +103,6 @@ export function turn(d, t) {
 }
 
 // sources lists what the station gave the model.
-export const sources = (d) => d.sources.length > 0 && h('details', { 'data-testid': 'sources' }, h('summary', {}, `What the model was given: ${d.sources.length} ${d.sources.length === 1 ? 'source' : 'sources'}`),
+export const sources = (d, show) => d.sources.length > 0 && h('details', { 'data-testid': 'sources' }, h('summary', {}, `What the model was given: ${d.sources.length} ${d.sources.length === 1 ? 'source' : 'sources'}`),
   h('ul', { class: 'list' }, d.sources.map((s) => h('li', {}, h('div', {}, h('strong', {}, `[${s.number}] ${s.title}`), h('code', { class: 'source' }, `${s.tool} ${JSON.stringify(s.arguments)}`)),
-    button('Show it', () => showSource(d.id, s), { tone: 'small' })))));
+    h('div', { class: 'actions' }, toVisuals(visual(s), show), button('Show it', () => showSource(d.id, s), { tone: 'small' }))))));

@@ -41,6 +41,13 @@ type Network struct {
 	TLSCert, TLSKey string
 	// AllowPlaintext accepts credentials in the clear on an address others can reach.
 	AllowPlaintext bool
+	// Addresses lead to Listen through something in front of it, which encrypts. They are
+	// only printed: naming one opens nothing.
+	Addresses []string
+	// DirectListen is a second port, for the owner's other devices. It is always encrypted,
+	// with a certificate that the station makes for DirectNames.
+	DirectListen string
+	DirectNames  []string
 }
 
 // MCP is the endpoint for agents on the network port.
