@@ -19,6 +19,8 @@ import (
 // and a small model believes it.
 type able struct {
 	mcp.Now
+	// What the asker may have done counts, and not only what they may do themselves: a broker never
+	// uses the receiver, and may give an agent a grant for whatever it holds.
 	asker authority.Principal
 }
 
@@ -37,7 +39,7 @@ func (a able) recipe(player string) string {
 
 // recorder is the recipe with which a scan can keep sound or video now, or nothing.
 func (a able) recorder(player string) string {
-	if !a.Classes[playing[player]] || !a.asker.May(authority.SubmitJob) {
+	if !a.Classes[playing[player]] || !a.asker.May(authority.Entrust) {
 		return ""
 	}
 	return a.recipe(player)
@@ -46,7 +48,7 @@ func (a able) recorder(player string) string {
 // closed says why the asker cannot use the receiver live now, or nothing.
 func (a able) closed() string {
 	switch {
-	case !a.asker.May(authority.SubmitJob) || !a.asker.May(authority.SteerLive):
+	case !a.asker.May(authority.Entrust) || !a.asker.May(authority.SteerLive):
 		return "This person's login may not go live or listen live. The owner can give it the permission “live”."
 	case a.Held:
 		return "The emergency stop holds the receiver. The owner can release it at the top of the page."
@@ -115,7 +117,7 @@ func (a able) list(act bool) string {
 	line("Receive pictures of the International Space Station on %s. It sends them only on a few announced days, and arrives only while it passes, which you cannot know. %s", frequencies(bands.PicturesHz), or(a.unread(profile.ISSPictures)))
 	scan := works
 	switch {
-	case !a.asker.May(authority.SubmitJob):
+	case !a.asker.May(authority.Entrust):
 		scan = "Not now: this person's login may not scan."
 	case a.Held:
 		scan = "Not now: " + a.closed()
@@ -164,7 +166,7 @@ func playable() []string {
 			continue
 		}
 		for _, b := range bands.Ranges(k.Type) {
-			from, to := ends(b)
+			from, to := b.PlayableEnds()
 			out = append(out, fmt.Sprintf("%s, %s to %s", strings.TrimSuffix(k.Title, " station"), figure(from), mhz(to)))
 		}
 	}
@@ -172,18 +174,6 @@ func playable() []string {
 }
 
 const step = 25_000 // Both bands have their channels on multiples of it.
-
-// ends are the lowest and the highest frequency that can be played in a band.
-func ends(b bands.Band) (from, to int64) {
-	from, to = (b.FromHz+step-1)/step*step, b.ToHz
-	for from < b.ToHz && !bands.Playable(from) {
-		from += step
-	}
-	for to = to / step * step; to > from && !bands.Playable(to); {
-		to -= step
-	}
-	return from, to
-}
 
 func figure(hz int64) string { return strconv.FormatFloat(float64(hz)/1e6, 'f', -1, 64) }
 

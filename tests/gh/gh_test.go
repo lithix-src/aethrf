@@ -13,6 +13,7 @@ import (
 // The stand-in says which login it would use, and prints each argument on a line of its own.
 const standIn = `#!/bin/sh
 [ "$1" = --version ] && { echo "gh version ${GH_TEST_VERSION:-2.89.0} (2026-03-26)"; exit 0; }
+[ "$3" = --help ] && { echo "$GH_TEST_HELP"; exit 0; }
 echo "dir=$GH_CONFIG_DIR token=$GH_TOKEN$GITHUB_TOKEN$GH_ENTERPRISE_TOKEN$GITHUB_ENTERPRISE_TOKEN"
 for a; do echo "<$a>"; done
 case "$1 $2" in
@@ -110,6 +111,16 @@ func TestALoginStaysInItsProfile(t *testing.T) {
 	}
 }
 
+// gh would offer to upload an SSH key, and fail if another account or repository has it.
+func TestALoginLeavesKeysAlone(t *testing.T) {
+	c := newComputer(t, "GH_TEST_HELP=      --skip-ssh-key   Skip generate/upload SSH key prompt")
+	has(t, c.must("login", "--web"), "<ssh>\n<--skip-ssh-key>\n<--web>\n")
+	c = newComputer(t, "GH_TEST_HELP=      --web") // Before 2.48 it has no such option.
+	if out := c.must("login"); strings.Contains(out, "skip-ssh-key") {
+		t.Errorf("an unknown option was used:\n%s", out)
+	}
+}
+
 func TestATokenInTheEnvironmentIsNotUsed(t *testing.T) {
 	c := newComputer(t, "GH_TOKEN=a", "GITHUB_TOKEN=b", "GH_ENTERPRISE_TOKEN=c", "GITHUB_ENTERPRISE_TOKEN=d")
 	c.must("login")
@@ -165,6 +176,29 @@ func TestStatusSaysWhoAndWhatToDo(t *testing.T) {
 	c.env = []string{"GH_PROFILE=mycelis"}
 	out, _ = c.run("status")
 	has(t, out, "task gh:login GH_PROFILE=mycelis")
+}
+
+// The stand-in for a file as gh writes it, with the made-up tokens of its accounts.
+func hosts(users ...string) string {
+	text := "github.com:\n    git_protocol: ssh\n    users:\n"
+	for _, u := range users {
+		text += "        " + u + ":\n            oauth_token: made-up\n"
+	}
+	return text + "    user: " + users[0] + "\n    oauth_token: made-up\n"
+}
+
+func TestStatusPointsOutASecondAccount(t *testing.T) {
+	c := newComputer(t)
+	file := "home/.config/gh-profiles/aethrf/hosts.yml"
+	c.write(file, hosts("one"), 0o600)
+	if out := c.must("status"); strings.Contains(out, "accounts") {
+		t.Errorf("one account is as it should be:\n%s", out)
+	}
+	c.write(file, hosts("one", "two"), 0o600)
+	has(t, c.must("status"), "2 accounts", "task gh:run -- auth logout --hostname github.com --user NAME")
+	c.env = []string{"GH_PROFILE=other"}
+	c.write("home/.config/gh-profiles/other/hosts.yml", hosts("one", "two"), 0o600)
+	has(t, c.must("status"), "task gh:run GH_PROFILE=other -- auth logout")
 }
 
 func TestListShowsProfilesAndTheDefault(t *testing.T) {

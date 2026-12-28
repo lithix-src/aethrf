@@ -9,6 +9,7 @@ itself. Back to the [README](../README.md).
 | Pictures from weather satellites, and more sound | **Planned.** They will be in the list as soon as a station has them |
 | Mycelis reading it | **Not built here, and not tried** |
 
+To have something new made, there is [start from a service](START_FROM_A_SERVICE.md): `start` in the list says with which recipe.
 Building the client with an agent? Give it [the brief](workflows/SERVICE_BRIEF.md). For questions in words, there is
 [asking the local agent](ASK_FROM_A_SERVICE.md).
 

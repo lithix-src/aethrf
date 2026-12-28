@@ -21,8 +21,9 @@ valid "$profile" || fail "GH_PROFILE has to be 1 to 64 letters, digits, dots, un
 case $profiles in /*) ;; *) fail "GH_PROFILES_DIR has to be an absolute path." ;; esac
 
 dir=$profiles/$profile
-login="task gh:login"
-[ "$profile" = "$default" ] || login="$login GH_PROFILE=$profile"
+named=
+[ "$profile" = "$default" ] || named=" GH_PROFILE=$profile"
+login="task gh:login$named"
 
 # A token in the environment would win over the profile, so it is left out.
 scoped() {
@@ -39,6 +40,16 @@ own_token() {
   major=${version% *} minor=${version#* }
   if [ "${major:-0}" -gt 2 ] || { [ "${major:-0}" -eq 2 ] && [ "$minor" -ge 75 ]; }; then return; fi
   fail "this version mixes up the logins of profiles in the keyring. Update the GitHub CLI to 2.75 or newer."
+}
+
+# How many names stand below "users:" in the profile's file.
+accounts() {
+  awk '{ match($0, /^ */); indent = RLENGTH }
+    inside && indent <= outer { inside = 0 }
+    inside && !child { child = indent }
+    inside && indent == child { n++ }
+    /^ +users: *$/ { inside = 1; outer = indent; child = 0 }
+    END { print n + 0 }' "$dir/hosts.yml" 2>/dev/null || echo 0
 }
 
 ready() {
@@ -61,6 +72,8 @@ case $action in
   login)
     installed
     mkdir -p -m 700 "$dir"
+    # Which key git uses is set per repository. gh knows this option since 2.48.
+    if scoped auth login --help 2>/dev/null | grep -q -e --skip-ssh-key; then set -- --skip-ssh-key "$@"; fi
     scoped auth login --hostname github.com --git-protocol ssh "$@"
     ;;
   status)
@@ -69,6 +82,11 @@ case $action in
     echo "GH_CONFIG_DIR: $dir"
     if [ -s "$dir/hosts.yml" ]; then own_token; fi
     scoped auth status || fail "to sign profile $profile in, run: $login (never gh auth login by itself)"
+    n=$(accounts)
+    if [ "$n" -gt 1 ]; then
+      echo "This profile holds $n accounts, and is meant for one. Remove the other from it with:"
+      echo "  task gh:run$named -- auth logout --hostname github.com --user NAME"
+    fi
     ;;
   list)
     echo "Profiles in $profiles:"

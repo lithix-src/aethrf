@@ -209,3 +209,17 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - one that fails alone, such as its video, ends alone, and the radio is not blamed;
 - only what was asked for is read, and only public broadcasts;
 - asking what fits never uses the radio, and following the answer works.
+
+## BF. A service starts what it shows
+
+**Given** a system of agents with one login of the kind broker, and a person there who wants to hear, watch or see something new.
+**When** it reads the list of outputs, asks the local agent, and gives an agent a grant.
+**Then**
+- the list names the recipes that make each output, the frequencies that can be chosen, and whether this login may start one
+  itself, through a grant, or not at all;
+- what the list says is what happens: a job made from it is accepted, records what was asked, and the stored output is where the
+  list says it is;
+- a station without a recipe or a radio for something says so, and offers no recipe that would be refused;
+- the local agent tells a broker what it can have done. With `act` it gets the action, and an agent with a grant carries it out;
+- the broker follows the live session of its agent, records in it and ends it;
+- nothing of this lets a broker use the receiver itself, or gives anyone a new right.
