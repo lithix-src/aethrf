@@ -10,8 +10,9 @@ import { transport } from './transport.js';
 const open = new Set(); // What holds a file in memory: { url, stop() }.
 const release = () => { for (const one of open) { one.stop(); URL.revokeObjectURL(one.url); } open.clear(); };
 
-// player shows one recording of the observation `o`.
-export function player(r, o) {
+// player shows one recording of the observation `o`. With now, it starts by itself, if the browser
+// allows that.
+export function player(r, o, { now = false } = {}) {
   const seconds = Math.round(r.seconds);
   const box = h('div', { class: 'player', 'data-testid': 'recording' });
   const problem = h('div', {});
@@ -46,9 +47,11 @@ export function player(r, o) {
   });
   const save = button('Save', () => attempt(async () => { h('a', { href: await file(), download: `${r.id}.wav` }).click(); }), { mark: 'down', title: 'Save as a WAV file' });
 
-  return swap(box, h('div', { class: 'setting' }, h('div', {}, h('strong', {}, hertz(r.frequency_hz)), h('p', { class: 'soft small' }, `${when(r.started_at, true)} · ${plural(seconds, 'second')} · ${bytes(r.bytes)}`)),
+  swap(box, h('div', { class: 'setting' }, h('div', {}, h('strong', {}, hertz(r.frequency_hz)), h('p', { class: 'soft small' }, `${when(r.started_at, true)} · ${plural(seconds, 'second')} · ${bytes(r.bytes)}`)),
     r.station_heard ? badge('good', r.stereo_pilot ? 'Station heard, in stereo' : 'Station heard') : badge('warn', 'Probably only static')),
   r.state === 'expired' ? note('', 'This sound was removed because the station keeps sound for a limited time. The rest of the record is kept.') : [transport(sound, r.seconds, toggle, save), sound], problem);
+  if (now && r.state !== 'expired') toggle();
+  return box;
 }
 
 player.release = release;

@@ -1,0 +1,25 @@
+# Operations: every form in which this station gives a result. Entry point: ../openapi.yaml
+outputs:
+  get:
+    operationId: listOutputs
+    summary: Every output that this station supports, and what changed in the list
+    description: >-
+      For a service that shows what the station has: which outputs exist, how to get and show each, and whether this station
+      can make new ones now. Read it at the start, and again when `outputs_revision` in `/v1/station` differs from the
+      `revision` that you know. It never uses the receiver.
+    tags: [station]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP5
+    parameters:
+      - name: after
+        in: query
+        description: The revision that you know. `changes` then has only what came later. All of them without it
+        schema: { type: integer, minimum: 0, maximum: 1000000 }
+    responses:
+      "200":
+        description: The outputs, all of them whatever `after` is
+        content:
+          application/json:
+            schema: { $ref: "../schemas/outputs.yaml#/Outputs" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

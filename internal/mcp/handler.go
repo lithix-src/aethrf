@@ -35,6 +35,7 @@ No frequency at hand? aetherrf_find_signals knows kinds of signals, and which we
 A frequency at hand? aetherrf_explain_frequency says what is there and what can be done. aetherrf_read_processing says how values came about.
 To scan: aetherrf_submit_scan with one idempotency_key per intention, then aetherrf_read_jobs with wait_seconds.
 Nothing in a record is not proof that nothing was there. Check aetherrf_read_coverage for gaps.
+Showing results to people? aetherrf_list_outputs says in which forms, and what is new since a revision that you know.
 Never name a cause or a transmitter that the station did not report, and say when evidence is simulated.
 Answers list next_actions. They are suggestions, and nothing happens unless you call them.`
 

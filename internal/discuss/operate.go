@@ -10,6 +10,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/finder"
+	"github.com/lithix-src/aetherrf/internal/mcp"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -17,8 +18,10 @@ import (
 const (
 	// LocalAgent is the name under which the model's scans appear.
 	LocalAgent = "local-agent"
-	// MostScans is how many one answer may start.
+	// MostScans is how many the model may start for one answer.
 	MostScans = 3
+	// MostLooks is how many the station makes for it before.
+	MostLooks = 4
 	// PermitTime is how long they stay allowed: as long as an answer can take.
 	PermitTime = answerTime
 
@@ -38,13 +41,16 @@ var starts = []struct{ id, use string }{
 	{"find-ship-messages", "reads ships"},
 }
 
-// scanTool describes start_scan to a model that works for p.
-func scanTool(p authority.Principal) models.Tool {
+// scanTool describes start_scan to a model that works for p. listener is its recipe for listening.
+func scanTool(p authority.Principal, listener string) models.Tool {
 	tool := scanBase
 	for _, s := range starts {
 		if p.MayUse(s.id) {
 			tool.Description += " " + s.id + ": " + s.use + "."
 		}
+	}
+	if listener != "" {
+		tool.Description += " " + listener + ": records the sound of a station, with frequency_hz."
 	}
 	tool.Description += " Others are in aetherrf_list_profiles and aetherrf_find_signals."
 	return tool
@@ -56,7 +62,7 @@ var asksToScan = regexp.MustCompile(`(?i)\b(re-?)?scan(ning)?\b|\bsweep\b|\b(rea
 // remind asks once for the scan that the person asked for and allowed, if there was none.
 func (w *writer) remind(got models.Reply) bool {
 	t := w.one.doc.Turns[len(w.one.doc.Turns)-1]
-	if !t.Operate || w.reminded || w.scans > 0 || w.tools == nil || !asksToScan.MatchString(t.Question) {
+	if !t.Operate || t.Looked != nil || w.reminded || w.scans > 0 || w.tools == nil || !asksToScan.MatchString(t.Question) {
 		return false
 	}
 	w.reminded = true
@@ -65,11 +71,21 @@ func (w *writer) remind(got models.Reply) bool {
 	return true
 }
 
+// live is whether the page holds the receiver because of this question.
+func (t Turn) live() bool { return t.Action != nil && t.Action.UsesReceiver && t.Action.Starts }
+
+// mayScan is whether the model can start another scan. While someone watches live, one would
+// only wait.
+func (w *writer) mayScan() bool {
+	t := w.one.doc.last()
+	return t.Operate && !t.live() && w.scans-w.looks < MostScans && (t.Looked == nil || t.Looked.From != fromLive)
+}
+
 // enough ends the lookups, so that it has to answer with what it has. A scan that it was allowed
 // and has not started yet stays possible.
 func (w *writer) enough(request int) {
-	if w.tools != nil && request < mostRequests-1 && w.scans == 0 && w.one.doc.Turns[len(w.one.doc.Turns)-1].Operate {
-		w.tools = []models.Tool{scanTool(w.one.asker)}
+	if w.tools != nil && request < mostRequests-1 && w.scans == 0 && w.mayScan() {
+		w.tools = []models.Tool{scanTool(w.one.asker, w.able.recorder())}
 		return
 	}
 	w.tools = nil
@@ -97,67 +113,84 @@ func (w *writer) scan(ctx context.Context, raw json.RawMessage) (string, error) 
 	if json.Unmarshal(raw, &a) != nil || strings.TrimSpace(a.Why) == "" {
 		return "A scan needs a profile_id and a why.", nil
 	}
-	title, err := w.station.Recipe(a.ProfileID, a.Range)
+	if w.one.doc.last().live() {
+		return "The receiver works for the live view that was just opened, so a scan would only wait. Answer now.", nil
+	}
+	s, why, err := w.run(ctx, a.ProfileID, a.Why, a.FrequencyHz, a.Range)
+	if err != nil || why != "" {
+		return why, err
+	}
+	return w.read(ctx, "aetherrf_read_observations", s.ObservationID, mostText)
+}
+
+// read gives the model what a scan measured.
+func (w *writer) read(ctx context.Context, tool, observationID string, most int) (string, error) {
+	arguments, _ := json.Marshal(map[string]any{"observation_id": observationID})
+	text, ok, err := w.lookUp(ctx, tool, arguments)
+	if err != nil || !ok {
+		return text, err
+	}
+	w.whole = text
+	return w.keep(tool, arguments, text, most), nil
+}
+
+// run starts a scan and waits for its end. If there is no result, the text says why.
+func (w *writer) run(ctx context.Context, profileID, reason string, hz int64, at *profile.Range) (done mcp.Scan, none string, err error) {
+	title, err := w.station.Recipe(profileID, at)
 	if err != nil {
-		return "This scan cannot be started: " + err.Error() + ". Correct it.", nil
+		return done, "This scan cannot be started: " + err.Error() + ". Correct it.", nil
 	}
-	if !w.one.asker.MayUse(a.ProfileID) {
-		return "The person may not use the recipe " + a.ProfileID + ". aetherrf_list_profiles and aetherrf_find_signals name those there are.", nil
+	if !w.one.asker.MayUse(profileID) {
+		return done, "The person may not use the recipe " + profileID + ". aetherrf_list_profiles and aetherrf_find_signals name those there are.", nil
 	}
-	if w.scans >= MostScans {
-		return "You have started enough scans. Answer now with what you have.", nil
+	if w.scans-w.looks >= MostScans {
+		return done, "You have started enough scans. Answer now with what you have.", nil
 	}
 	if w.agent.GrantID == "" {
 		if w.agent, err = w.station.Permit(ctx, w.one.asker, w.one.row.ID, len(w.one.doc.Turns)); err != nil {
-			return "", err
+			return done, "", err
 		}
 	}
 	w.change(w.one, func(_ *document, t *Turn) { t.Doing = "Scanning: " + title })
 	w.tried++ // Also a refused request uses up its key.
 	key := fmt.Sprintf("%s-%d-%d", w.one.row.ID, len(w.one.doc.Turns), w.tried)
-	s, refused, err := w.Engine.tools.Submit(ctx, w.agent, key, a.ProfileID, a.FrequencyHz, a.Range, scanWithin)
+	s, refused, err := w.Engine.tools.Submit(ctx, w.agent, key, profileID, hz, at, scanWithin)
 	if err != nil {
-		return "", err
+		return done, "", err
 	}
 	if refused != "" {
-		return "The scan was not started. " + refused, nil
+		return done, "The scan was not started. " + refused, nil
 	}
-	at := w.scans
+	n := w.scans
 	w.scans++
-	why, _ := shorten(strings.Join(strings.Fields(a.Why), " "), 300)
+	reason, _ = shorten(strings.Join(strings.Fields(reason), " "), 300)
 	show := func() {
 		w.change(w.one, func(_ *document, t *Turn) {
-			t.Scans = append(t.Scans[:at:at], Scan{s.JobID, a.ProfileID, title, why, s.State, s.Reason, s.ObservationID})
+			t.Scans = append(t.Scans[:n:n], Scan{s.JobID, profileID, title, reason, s.State, s.Reason, s.ObservationID})
 		})
 	}
 	show()
 	for until := time.Now().Add(scanWait); !s.Ended() && time.Now().Before(until); {
 		select {
 		case <-ctx.Done():
-			return "", ctx.Err()
+			return done, "", ctx.Err()
 		case <-time.After(scanLook):
 		}
 		if err := w.allowed(ctx, w.one); err != nil {
-			return "", err
+			return done, "", err
 		}
 		if s, refused, err = w.Engine.tools.Look(ctx, w.agent, s.JobID); err != nil || refused != "" {
-			return "What became of the scan is not known. " + refused, err
+			return done, "What became of the scan is not known. " + refused, err
 		}
 		show()
 	}
 	switch {
 	case !s.Ended():
-		return "The scan has not ended yet. The person will see its result. Answer now with what you have.", nil
+		return done, "The scan has not ended yet. The person will see its result. Answer now with what you have.", nil
 	case s.ObservationID == "":
-		return "The scan ended without a result: " + s.State + ", " + s.Reason + ".", nil
+		return done, "The scan ended without a result: " + s.State + ", " + s.Reason + ".", nil
 	}
-	const tool = "aetherrf_read_observations"
-	arguments, _ := json.Marshal(map[string]any{"observation_id": s.ObservationID})
-	text, ok, err := w.lookUp(ctx, tool, arguments)
-	if err != nil || !ok {
-		return text, err
-	}
-	return w.add(tool, arguments, text), nil
+	return s, "", nil
 }
 
 // leave ends the permission after an answer that did not come to its end, and with it scans

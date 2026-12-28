@@ -56,7 +56,25 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - looking for radios opens none of them, and nothing registers itself;
 - a station with one radio, its records and its clients go on as before.
 
-## AK. What an FM station says about itself
+## AK. What is on the air now
+
+**Given** a person who asks the local agent about the present, with the receiver free, in use or gone.
+**When** the page asks the station to look first, which it does unless the owner or the person turned that off.
+**Then**
+- if a live view runs that they may see, the answer comes from what it shows now, and nothing is started;
+- otherwise the station makes the scan that fits the question. After a scan of everything it listens shortly for aircraft, ships
+  and sensors, or, asked for the strongest, looks closer at up to two places;
+- what it could not listen for is said, and none heard is never none there;
+- the visual that fits the new record appears above the chat, without the model asking for it;
+- the model gets the looks measured, judged and ranked, with how many earlier scans had each signal;
+- the answer says whether it comes from the live view, a new scan or older records, and when that was. That does not
+  depend on the model;
+- if the station cannot look, it says why, and does not pass off old records as new;
+- without permission to scan it proposes the look, and a click starts it;
+- a question about the past or about how something works uses the receiver for nothing;
+- a program that does not ask for a look gets none, and the switch of the page allows nothing by itself.
+
+## AS. What an FM station says about itself
 
 **Given** someone who listens to an FM station, once or live, or an agent that does.
 **When** the station sends its name, its kind of program and what is playing.
@@ -67,3 +85,30 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - it is text of a stranger: plain, bounded, marked as data for a model, and never a link;
 - only FM radio is read, by listening as before, and what a cancelled session heard does not stay;
 - reading it later never uses the receiver.
+
+## BA. A service keeps up with the outputs
+
+**Given** a service that shows what the station has, and a station that gets newer.
+**When** it reads the list of outputs, and later only what changed.
+**Then**
+- it learns every form of output, where the data of each is, how to show it, and what has to be said with it;
+- it sees from one number in the status that there is something new, and gets only what came after the number that it knows;
+- an output that this station cannot make now says so and why, and stored ones can still be read;
+- an agent gets the same over MCP, and reading it never uses the receiver;
+- an output that it does not know still has a name, a form and a page to link to.
+
+## BB. The local agent uses the page
+
+**Given** a person who asks the local agent on the page to play, watch, stop or open something, in everyday words.
+**When** they say “play 90.3”, “let me hear that station”, “play the last recording”, “show me the planes live” or “stop”.
+**Then**
+- the player that fits opens above the chat and starts, without waiting for the model, and the model says what was opened;
+- what uses the receiver starts by itself only if the person allowed it for this question. Otherwise a button waits for them;
+- it runs with the login of the person, who can stop it, and it ends when they leave. The model gets no new right;
+- a frequency that cannot be played opens nothing, and the reason comes from the band table;
+- without the program, the permission or a free station it says which of them is missing, and opens nothing;
+- if the browser wants a click before it plays sound, a button says so;
+- the model gets a list of what this station can and cannot do now, made from its own tables, receiver and the person's login;
+- “never transmits” is never given as a reason for not playing;
+- schedules, settings, logins, data retention and the emergency stop stay with the person: the agent can only lead there;
+- a program that does not ask for actions gets none.

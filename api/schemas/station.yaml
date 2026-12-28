@@ -10,11 +10,12 @@ Health:
 Station:
   type: object
   additionalProperties: false
-  required: [station_id, mode, version, now, session, receiver, journal]
+  required: [station_id, mode, version, outputs_revision, now, session, receiver, journal]
   properties:
     station_id: { $ref: "./common.yaml#/Slug" }
     mode: { $ref: "./common.yaml#/Mode" }
     version: { type: string }
+    outputs_revision: { type: integer, minimum: 1, description: "The `revision` of `/v1/outputs`. If it is not the one that you know, read that list again" }
     now: { $ref: "./common.yaml#/Timestamp" }
     session:
       type: object
@@ -209,6 +210,11 @@ UISettings:
   required: [advanced_rf_controls]
   properties:
     advanced_rf_controls: { type: boolean }
+    agent_looks_live:
+      type: boolean
+      description: >-
+        Whether “Let it start scans itself” starts ticked on the page, until a person changes it there. It allows nothing:
+        each question says what is allowed for it. If it is absent in a request, it stays as it is
 
 ExpectedReceiver:
   type: object

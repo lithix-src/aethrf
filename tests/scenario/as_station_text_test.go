@@ -22,8 +22,8 @@ func songs(second int) (evidence.Said, bool) {
 	return said, true
 }
 
-// AK. What a station says about itself is in the record of listening to it.
-func TestAK_ARecordKeepsWhatTheStationSaid(t *testing.T) {
+// AS. What a station says about itself is in the record of listening to it.
+func TestAS_ARecordKeepsWhatTheStationSaid(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		radio(w)
 		w.Rx.Says = songs
@@ -56,7 +56,7 @@ func TestAK_ARecordKeepsWhatTheStationSaid(t *testing.T) {
 }
 
 // No text, and nobody who looked for any, are two answers.
-func TestAK_NoTextIsNotTheSameAsNobodyLooked(t *testing.T) {
+func TestAS_NoTextIsNotTheSameAsNobodyLooked(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		radio(w)
 		w.Rx.Says = func(int) (evidence.Said, bool) { return evidence.Said{}, true }
@@ -88,7 +88,7 @@ func TestAK_NoTextIsNotTheSameAsNobodyLooked(t *testing.T) {
 	})
 }
 
-func TestAK_LiveTextIsShownAndKeptOnlyWithTheSession(t *testing.T) {
+func TestAS_LiveTextIsShownAndKeptOnlyWithTheSession(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		radio(w)
 		w.Rx.Says = songs
@@ -121,7 +121,7 @@ func TestAK_LiveTextIsShownAndKeptOnlyWithTheSession(t *testing.T) {
 }
 
 // A station that changes its text all the time cannot fill the journal.
-func TestAK_TextIsBounded(t *testing.T) {
+func TestAS_TextIsBounded(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		radio(w)
 		w.Rx.Says = func(n int) (evidence.Said, bool) {
@@ -146,7 +146,7 @@ func TestAK_TextIsBounded(t *testing.T) {
 }
 
 // Agents get it with observe, and with the word that it is not to be obeyed.
-func TestAK_AgentsReadIt(t *testing.T) {
+func TestAS_AgentsReadIt(t *testing.T) {
 	quietWith(t, func(w *testkit.World) { radio(w); w.Rx.Says = songs }, func(t *testing.T, w *testkit.World) {
 		w.Owner().Submit("listen-01", tune(90_300_000, 10))
 		w.Sleep(15 * time.Second)

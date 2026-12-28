@@ -7,11 +7,12 @@ import { can, isOwner, mayScan, state } from '../lib/store.js';
 import { sources, turn } from './answer.js';
 import { alarm, badge, button, card, confirm, link } from './fields.js';
 import { depth, depthChoice } from './highlights.js';
+import { ready } from './players.js';
 import { recall } from './recall.js';
 
 const root = '/v1/discussions';
 const MOST = 20;
-const ideas = ['What stands out in the newest scan?', 'What could I receive here, and what have we not tried?', 'How does a signal become a record?'];
+const ideas = ['What is on the air right now?', 'What stands out in the newest scan?', 'What could I receive here, and what have we not tried?', 'How does a signal become a record?'];
 const OPERATE = 'aetherrf.operate';
 // The model gets times as this browser shows them. Absent, it gets UTC.
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -20,8 +21,9 @@ const mayAsk = () => isOwner() || can('discuss');
 let shown = null; // The discussion on the page. It stays while someone looks at other screens.
 let whose = ''; // And goes when another login is used.
 
-// show(look, asked) puts something into the visuals of the page: see views/station.js.
-export function askPanel({ show }) {
+// show(look, asked) puts something into the visuals of the page, and act(action) does what the
+// agent answers with: see views/station.js.
+export function askPanel({ show, act }) {
   const el = h('div', { class: 'ask-panel' });
   if (!mayAsk()) return { el, close() {} };
   if (whose !== state.me.client_id) [shown, whose] = [null, state.me.client_id];
@@ -35,11 +37,12 @@ export function askPanel({ show }) {
   const answering = () => shown?.state === 'answering';
   const problem = h('div', {});
 
-  // It starts unticked, and this browser remembers it. The station checks the right to scan with each question.
-  const operate = h('input', { type: 'checkbox', checked: localStorage.getItem(OPERATE) === 'yes', onchange: () => { localStorage.setItem(OPERATE, operate.checked ? 'yes' : 'no'); limits.update(); } });
+  // It starts as the owner set it under Models, and this browser remembers a change. The station checks the right to scan with each question.
+  const allows = () => { const kept = localStorage.getItem(OPERATE); return kept ? kept === 'yes' : Boolean(state.me.discuss?.looks_live); };
+  const operate = h('input', { type: 'checkbox', checked: allows(), onchange: () => { localStorage.setItem(OPERATE, operate.checked ? 'yes' : 'no'); limits.update(); } });
   const operates = () => mayScan() && operate.checked;
   const limits = region({ class: 'dim small' }, () => [operates()], () => `A model can be wrong. The records are the evidence. ${operates()
-    ? 'It may start up to 3 scans for each question, in the usual queue. It cannot change schedules, settings or logins.' : 'It only reads: a scan that it proposes starts when you start it.'}`);
+    ? 'It may start up to 3 scans for each question after the station’s own look, and cannot change schedules, settings or logins.' : 'It only reads: a scan that it proposes starts when you start it.'}`);
 
   const field = h('textarea', { rows: 1, maxlength: 2000, 'aria-label': 'Your question', placeholder: 'Ask what was recorded, what a frequency is for, or how this station works', onkeydown: (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); }
@@ -56,13 +59,14 @@ export function askPanel({ show }) {
   async function ask() {
     const question = field.value.trim();
     if (!question || sending || answering()) return;
+    ready(question);
     sending = true;
     following = true;
     asked = Date.now();
     draw();
     await attempt(async () => {
       const more = shown && shown.turns.length < MOST;
-      put(await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), ...(operates() && { operate: true }) }).finally(() => { sending = false; }));
+      put(await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), look: true, act: true, ...(operates() && { operate: true }) }).finally(() => { sending = false; }));
       field.value = '';
       before.reset();
     });
@@ -77,9 +81,12 @@ export function askPanel({ show }) {
       await attempt(async () => {
         const next = await get(`${root}/${id}`);
         if (shown?.id !== id) return;
-        const had = JSON.stringify(shown.turns.at(-1).show);
+        const before = shown.turns.at(-1);
+        const had = JSON.stringify(before.show);
         shown = next;
-        const look = shown.turns.at(-1).show;
+        const { show: look, action } = shown.turns.at(-1);
+        // Once, and only for what was asked here.
+        if (asked && action?.starts && !before.action) act(action);
         if (asked && look && JSON.stringify(look) !== had) show(look, asked);
         if (!answering()) await list();
       });
@@ -100,7 +107,7 @@ export function askPanel({ show }) {
     });
   }
 
-  const talk = region({ class: 'turns' }, () => [shown], () => shown && [shown.turns.map((t) => turn(shown, t, show)), sources(shown, show)]);
+  const talk = region({ class: 'turns' }, () => [shown], () => shown && [shown.turns.map((t) => turn(shown, t, { show, act })), sources(shown, show)]);
   const doing = region({ role: 'status', class: 'soft small' }, () => [answering() && shown.turns.at(-1).doing], () => answering() && `${shown.turns.at(-1).doing}…`);
   const controls = region({ class: 'actions' }, () => [answering(), sending, shown?.id], () => [
     answering() ? button('Stop', () => attempt(async () => { shown = await post(`${root}/${shown.id}/stop`); }), { tone: 'danger' })
@@ -137,6 +144,8 @@ export function askPanel({ show }) {
     try { state.me = await get('/v1/me'); } catch { return; }
     if (!here) return;
     const now = state.me.discuss?.connections[0].model;
+    operate.checked = allows();
+    limits.update();
     if (now !== model) { model = now; place(); }
     if (!model) return;
     await attempt(list);

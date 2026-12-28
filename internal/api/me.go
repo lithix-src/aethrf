@@ -37,7 +37,7 @@ func (s *Server) me(r *http.Request, p authority.Principal) (any, error) {
 			}
 		}
 		if all != nil {
-			out["discuss"] = object{"connections": all}
+			out["discuss"] = object{"connections": all, "looks_live": !s.source.Live().UI.AgentStaysOff}
 		}
 	}
 	if p.Kind == authority.Agent {
