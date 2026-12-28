@@ -21,7 +21,7 @@ lookup:
       required: [frequency_hz, case, summary, region, abilities, processing, entries, records, next_actions]
       properties:
         frequency_hz: { type: integer }
-        case: { type: string, enum: [messages, sound, levels, unknown, out_of_range], description: "messages: they can be read here. sound: it can be played, and you cannot hear it. levels: only how strong it is. unknown: the band table has no entry, so do not guess. out_of_range: the receiver does not reach it" }
+        case: { type: string, enum: [messages, sound, video, levels, unknown, out_of_range], description: "messages: they can be read here. sound: it can be played, and you cannot hear it. video: television that can be shown to a person, and you cannot see it. levels: only how strong it is. unknown: the band table has no entry, so do not guess. out_of_range: the receiver does not reach it" }
         summary: { type: string }
         region: { type: string, description: The band table follows the rules of this country }
         band:
@@ -52,7 +52,7 @@ lookup:
             additionalProperties: false
             required: [what, possible, detail]
             properties:
-              what: { type: string, enum: [measure, read_messages, listen] }
+              what: { type: string, enum: [measure, read_messages, listen, watch] }
               possible: { type: boolean }
               detail: { type: string, description: "How, or why not" }
               frequency_hz: { type: integer }
@@ -280,7 +280,7 @@ lookup:
       additionalProperties: false
       required: [id]
       properties:
-        id: { type: string, enum: [spectrum_sweep, broadcast_audio, aviation_adsb, maritime_ais, ism_sensors, changes], description: "The class of a profile, or changes for how scans are compared" }
+        id: { type: string, enum: [spectrum_sweep, broadcast_audio, broadcast_tv, aviation_adsb, maritime_ais, ism_sensors, changes], description: "The class of a profile, or changes for how scans are compared" }
     outputSchema:
       type: object
       additionalProperties: false

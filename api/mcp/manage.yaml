@@ -66,7 +66,7 @@ manage:
       properties:
         profile_id: *slug
         title: { type: string, minLength: 1, maxLength: 200 }
-        class: { type: string, enum: [spectrum_sweep, broadcast_audio, aviation_adsb, maritime_ais, ism_sensors] }
+        class: { type: string, enum: [spectrum_sweep, broadcast_audio, broadcast_tv, aviation_adsb, maritime_ais, ism_sensors] }
         max_duration_seconds: { type: number, minimum: 1, maximum: 3600 }
         spectrum_sweep:
           type: object
@@ -84,6 +84,15 @@ manage:
           required: [frequency_hz, seconds, gains]
           properties:
             frequency_hz: { type: integer, description: FM radio or a NOAA weather channel }
+            seconds: { type: integer, minimum: 5, maximum: 120 }
+            gains: *gains
+        broadcast_tv:
+          type: object
+          additionalProperties: false
+          required: [frequency_hz, seconds, gains]
+          properties:
+            frequency_hz: { type: integer, description: Any frequency of a television channel from 2 to 36 }
+            program: { type: integer, minimum: 1, maximum: 65535, description: "Without it, the first one" }
             seconds: { type: integer, minimum: 5, maximum: 120 }
             gains: *gains
         aviation_adsb:

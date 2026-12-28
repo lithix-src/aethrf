@@ -40,6 +40,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | [AH. Visuals that an agent shows](SCENARIOS_MORE.md#ah-visuals-that-an-agent-shows) | WP13 | all of it; the radio and the model are scripted |
 | [AI. Several radios](SCENARIOS_MORE.md#ai-several-radios) | WP14 | all of it; the radios are scripted, and two real ones were never connected |
 | [AK. What an FM station says about itself](SCENARIOS_MORE.md#ak-what-an-fm-station-says-about-itself) | WP15 | all of it; the signal is made up |
+| [AT. Watching television](SCENARIOS_MORE.md#at-watching-television) | WP15 | all of it; the video is a made-up test card |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online

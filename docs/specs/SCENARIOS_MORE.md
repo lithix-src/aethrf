@@ -67,3 +67,18 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - it is text of a stranger: plain, bounded, marked as data for a model, and never a link;
 - only FM radio is read, by listening as before, and what a cancelled session heard does not stay;
 - reading it later never uses the receiver.
+
+## AT. Watching television
+
+**Given** a station whose radio can receive a whole television channel, and someone who wants to watch.
+**When** they pick a channel, live or for a recording, or ask an agent to.
+**Then**
+- the picture with its sound plays in the browser, and whoever joins later sees it at once;
+- the channel's programs have the numbers and names that a television shows, and each can be chosen;
+- a recording is a video that starts at zero and says how long it is. Watching it again never uses the receiver;
+- live, only what someone records is kept;
+- no other frequency becomes a video, and an encrypted program stays closed and says so;
+- nothing received is an answer with possible reasons, and never means that there is no television;
+- video has its own limits on age and size, and `video_expired` is not “nothing was recorded”;
+- a radio or a station that cannot do it says so before it starts;
+- an agent gets the names as data that nobody checked, never the picture, and can show it to the person.
