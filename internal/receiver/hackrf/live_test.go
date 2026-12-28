@@ -56,7 +56,8 @@ func (v *viewer) Reception(r evidence.Reception) {
 	v.reception = r
 }
 
-func (v *viewer) Said(evidence.Said) {}
+func (v *viewer) Said(evidence.Said)           {}
+func (v *viewer) Alerts([]evidence.HeardAlert) {}
 func (v *viewer) Television(t evidence.Television) {
 	v.mu.Lock()
 	v.tv = append(v.tv, t)

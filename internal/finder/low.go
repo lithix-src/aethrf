@@ -78,7 +78,7 @@ var vhf = []Entry{
 	{"ship-positions", "Ship positions (AIS)", "sea", bands.ShipPosition, 161_950 * kHz, 162_050 * kHz, 10 * kHz, 100, Possible,
 		"Ships report where they are on 161.975 and 162.025 MHz.", "Short dashes on two frequencies.", "Every few seconds near a busy harbor.", "A simple antenna, close to the water or high up.", "vessel boat ferry marine tracking"},
 	{"weather-radio", "NOAA weather radio", "weather", bands.WeatherRadio, 162_375 * kHz, 162_575 * kHz, 10 * kHz, 20, Easy,
-		"Public forecasts and warnings, read aloud around the clock on seven channels.", "A thin line that never moves.", allDay, simple, "nwr forecast warning listen broadcast"},
+		"Public forecasts and warnings, read aloud around the clock on seven channels.", "A thin line that never moves.", allDay, simple, "nwr forecast warning alert same storm tornado listen broadcast"},
 	{"television-vhf", "Television, channels 7 to 13", "broadcast", bands.TVBroadcast, 174 * mhz, 216 * mhz, 100 * kHz, 10, Easy,
 		"Digital TV.", "Flat blocks 6 MHz wide, like a table.", allDay, simple, "tv atsc"},
 	{"amateur-125cm", "Amateur radio, 1.25 m", "amateur", bands.Amateur, 222 * mhz, 225 * mhz, 10 * kHz, 20, Hard,

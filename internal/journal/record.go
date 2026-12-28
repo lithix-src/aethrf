@@ -173,6 +173,10 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 	if e.StationText != nil {
 		said = marshal(e.StationText)
 	}
+	var alerts any
+	if e.Alerts != nil {
+		alerts = marshal(e.Alerts)
+	}
 	var tv any
 	if e.Television != nil {
 		tv = marshal(e.Television)
@@ -189,12 +193,12 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 				lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, tuner_gain_tenths, config_source, started_at, ended_at, recorded_at,
 				peak_db, peak_hz, median_db, spectrum_state, capture, averaged_sweeps, dropouts,
 				decoded_kind, decoded_messages, decoded_count, decoded_once,
-				receiver_id, receiver_kind, station_text, television)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT kind FROM receivers WHERE id = ?), 'hackrf'), ?, ?) RETURNING seq`,
+				receiver_id, receiver_kind, station_text, television, alerts)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT kind FROM receivers WHERE id = ?), 'hackrf'), ?, ?, ?) RETURNING seq`,
 			id, jobID, null(dutyID), stationID, e.HardwareSerial, e.Mode, p.ID, string(snapshot),
 			g.LNAGainDB, g.VGAGainDB, g.AmpEnabled, g.BiasTeeEnabled, tunerGain(g), src, start, end, w.now,
 			peakDB, peakHz, medianDB, spectrum, cmp.Or(e.Capture, evidence.Scan), sweeps, e.Dropouts,
-			kind, messages, count, once, about.radio, about.radio, said, tv).Scan(&seq)
+			kind, messages, count, once, about.radio, about.radio, said, tv, alerts).Scan(&seq)
 		if err != nil {
 			return err
 		}

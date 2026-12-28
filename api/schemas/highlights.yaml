@@ -28,6 +28,8 @@ Highlight:
         - station_heard
         - only_static
         - station_text
+        - alert
+        - alert_test
         - nothing_recorded
         - emergency_vehicle
         - highest_aircraft

@@ -57,11 +57,11 @@ THREE WAYS TO CONNECT
 3. The station's own agent, a model the owner connected. Use it for an answer in words with sources. See C.
 
 OUTPUTS: SHOW WHAT THE STATION HAS, AND KEEP UP BY YOURSELF
-  GET /v1/outputs   {"version":"...","revision":7,"start":{...},"outputs":[...],"changes":[...]}
+  GET /v1/outputs   {"version":"...","revision":8,"start":{...},"outputs":[...],"changes":[...]}
 Each output: name (never changes its meaning), title, form (text | picture | sound | video | list, later more), shows, how (how to
 show it and what must be said with it), when (live, stored), signals, holds, needs (scopes), available and reason,
 data[] (method, path, media_type, field, tool) and page. Today: record, highlights, changes, snapshot, frequency,
-station_text, answer, map, spectrum, waterfall, level, activity, pictures, messages, sound, video, signals, coverage, events.
+station_text, answer, map, spectrum, waterfall, level, activity, pictures, alerts, messages, sound, video, signals, coverage, events.
 - Read it at the start and store the revision. GET /v1/station has outputs_revision (over MCP: aetherrf_get_status).
   Compare it whenever you read the status anyway, and after each station.started event. If it differs, read
   GET /v1/outputs?after=<your revision>: changes[] says what was added, changed or removed, and detail what to do.
@@ -106,12 +106,12 @@ START SOUND, TELEVISION, PICTURES AND MESSAGES (docs/START_FROM_A_SERVICE.md has
   or "no" = a scope is missing. classes[]: class (as in made_by of an output), available, profiles (recipes you may use; empty =
   the owner has to add or allow one) and tune.ranges (frequencies to choose from, if any).
 - Put the recipe into a grant, and send the job as in B, with more fields:
-    sound, station_text   {"profile_id":"listen","start_within_seconds":120,"tune":{"frequency_hz":98500000,"seconds":30}}
+    sound, station_text, alerts   {"profile_id":"listen","start_within_seconds":120,"tune":{"frequency_hz":98500000,"seconds":30}}
     video                 {"profile_id":"watch",...,"tune":{"frequency_hz":539000000,"seconds":30}}   tune.program = another program
     pictures              {"profile_id":"find-pictures-437",...}   only on announced days, while the space station passes
     messages, map         {"profile_id":"find-aircraft-short",...}   also find-ship-short, find-devices-433-short
     any range             {"profile_id":"look-closer",...,"range":{"from_hz":2400000000,"to_hz":2500000000}}   whole MHz, up to 200 wide
-  The record then has recordings[], videos[], pictures[], station_text or decoded. Files: GET /v1/recordings/{id}/audio (WAV),
+  The record then has recordings[], videos[], pictures[], station_text, alerts or decoded. Files: GET /v1/recordings/{id}/audio (WAV),
   GET /v1/videos/{id}/file (MP4), GET /v1/pictures/{id}/file (PNG).
 - Live: "live":true instead of tune.seconds, and "live" in the grant. Then the broker itself keeps GET /v1/jobs/{id}/live open (one
   JSON object per line; 409 until it is its turn), switches PUT /v1/jobs/{id}/recording {"on":true}, and ends it with

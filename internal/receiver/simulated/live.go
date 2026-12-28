@@ -3,6 +3,7 @@ package simulated
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"math"
 	"math/rand/v2"
 	"time"
@@ -18,6 +19,7 @@ const (
 	// What the live spectrum around a station looks like with a real receiver.
 	aroundHz  = 5_000_000
 	liveBinHz = 7812.5
+	weatherHz = 162_550_000
 )
 
 // sweepOn invents spectra until it is told to finish.
@@ -53,6 +55,8 @@ func (r *Receiver) listen(ctx context.Context, req receiver.Request) (evidence.E
 			req.Stream.Reception(heard)
 			if bands.At(hz).Type == bands.FMBroadcast {
 				req.Stream.Said(says(on, next/evidence.AudioRateHz))
+			} else {
+				req.Stream.Alerts(warns(on, next/evidence.AudioRateHz, r.now()))
 			}
 		}
 	})
@@ -70,6 +74,17 @@ func says(on bool, second int) evidence.Said {
 		Groups: 11 * second, Name: "MADE UP", ProgramType: "Classical",
 		Text: title + " - The Simulator", Title: title, Artist: "The Simulator",
 	}
+}
+
+// warns is the test that an invented weather station sends after five seconds, and never a
+// warning, so that nobody is frightened.
+func warns(on bool, second int, now time.Time) []evidence.HeardAlert {
+	if !on || second != 5 {
+		return nil
+	}
+	now = now.UTC()
+	header := fmt.Sprintf("ZCZC-WXR-DMO-000000+0015-%03d%s-MADE UP -", now.YearDay(), now.Format("1504"))
+	return []evidence.HeardAlert{{Number: 1, Header: header, Copies: 3, Confirmed: true, Ended: true}}
 }
 
 // tune is a slow scale of soft notes, half a second each.

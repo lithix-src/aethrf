@@ -71,7 +71,7 @@ likely one, from the frequency alone. It is not proof of what was received.
 | 150 to 156 | Two-way radio, VHF | Businesses, public services and pagers. Short bursts. | In short bursts |
 | 156 to 161.95 | Marine voice | Ships and harbors, with calls on 156.8 MHz. Trains and businesses share the upper part. Short bursts. | In short bursts |
 | 161.95 to 162.05 | Ship positions (AIS) | Ships report where they are on 161.975 and 162.025 MHz, in bursts of a fraction of a second. One sweep often misses them. | In short bursts |
-| 162.375 to 162.575 | NOAA weather radio | Public forecasts and warnings around the clock, on seven channels. The station can play them. | All the time |
+| 162.375 to 162.575 | NOAA weather radio | Public forecasts and warnings around the clock, on seven channels. The station can play them, and shows warnings as text. | All the time |
 | 162.575 to 174 | Two-way radio, federal | Federal agencies and wireless microphones. Short bursts. | In short bursts |
 | 174 to 216 | Television, channels 7 to 13 | Digital TV. Each station is a flat block 6 MHz wide, on the air all day. | All the time |
 | 222 to 225 | Amateur radio, 1.25 m | Licensed radio amateurs. | Now and then |

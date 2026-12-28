@@ -72,6 +72,7 @@ An agent gets the same from `aetherrf_list_outputs`: without arguments a short l
 | [`snapshot`](#snapshot) | text | stored | `GET /v1/observations/{observation_id}/snapshot` | `aetherrf_read_snapshot` |
 | [`frequency`](#frequency) | text | stored | `GET /v1/frequencies/{frequency_hz}` | `aetherrf_explain_frequency` |
 | [`station_text`](#station_text) | text | live, stored | `GET /v1/jobs/{job_id}/live` lines `status`<br>`GET /v1/observations/{observation_id}` | `aetherrf_read_observations` |
+| [`alerts`](#alerts) | text | live, stored | `GET /v1/jobs/{job_id}/live` lines `status`<br>`GET /v1/observations/{observation_id}` | `aetherrf_read_observations` |
 | [`answer`](#answer) | text | stored | `POST /v1/discussions`<br>`POST /v1/discussions/{discussion_id}/questions`<br>`GET /v1/discussions`<br>`GET /v1/discussions/{discussion_id}`<br>`GET /v1/discussions/{discussion_id}/sources/{number}` |  |
 | [`map`](#map) | picture | live, stored | `GET /v1/jobs/{job_id}/live` lines `aircraft`<br>`GET /v1/jobs/{job_id}/live` lines `ships`<br>`GET /v1/positions` | `aetherrf_show_visual` |
 | [`spectrum`](#spectrum) | picture | live, stored | `GET /v1/jobs/{job_id}/live` lines `spectrum`<br>`GET /v1/observations/{observation_id}/spectrum/outline`<br>`GET /v1/observations/{observation_id}/spectrum` | `aetherrf_read_spectrum` |
@@ -305,6 +306,21 @@ get "/v1/observations?holds=station_text&limit=5" | jq -c '.observations[] | {id
 ```
 
 A stranger wrote it, so show it as plain text. Without `station_text` nobody listened for any.
+
+### alerts
+
+Warnings and tests of NOAA weather radio [as text](WEATHER_ALERTS.md). Live, each `status` line of `/v1/jobs/{job_id}/live` has them
+within seconds, and later `/v1/observations/{observation_id}`:
+
+<!-- sample, prints "Practice/Demo Warning" -->
+```sh
+go_live outputs-alerts-1 '{"profile_id":"listen","start_within_seconds":60,"live":true,"tune":{"frequency_hz":162550000}}' audio
+sleep 8
+finish
+get "/v1/observations?holds=alerts&limit=1" | jq -c '.observations[0].alerts[] | {title, kind, until, areas: [.areas[].title]}'
+```
+
+Never show the kind `test` as a warning, or an empty list as “no warning”.
 
 ### video
 

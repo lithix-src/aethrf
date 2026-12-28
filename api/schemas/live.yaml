@@ -24,8 +24,8 @@ SignalType:
 
 Output:
   type: string
-  enum: [spectrum, audio, video, pictures, station_text, aircraft, ships, devices]
-  description: spectrum is power per frequency, and cannot be played. video is television with its sound. pictures are those of the space station. station_text is what an FM station says about itself. aircraft, ships and devices are lists of what these said about themselves. devices are wireless sensors and remotes
+  enum: [spectrum, audio, video, pictures, station_text, alerts, aircraft, ships, devices]
+  description: spectrum is power per frequency, and cannot be played. video is television with its sound. pictures are those of the space station. station_text is what an FM station says about itself. alerts are warnings and tests of weather radio. aircraft, ships and devices are lists of what these said about themselves. devices are wireless sensors and remotes
 
 Basis:
   type: string
@@ -282,6 +282,7 @@ LiveStatus:
     snr_db: { type: number }
     stereo_pilot: { type: boolean }
     station_text: { $ref: "#/StationText" }
+    alerts: { type: array, maxItems: 100, items: { $ref: "./alerts.yaml#/Alert" }, description: "What NOAA weather radio sent in this session so far, oldest first. Only on weather radio" }
     television: { $ref: "#/Television" }
     pictures: { type: integer, minimum: 0, description: How many came in this session so far. Only where pictures are looked for }
     recording: { type: boolean }

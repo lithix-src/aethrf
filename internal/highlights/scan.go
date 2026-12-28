@@ -206,6 +206,7 @@ func (f *finder) sound() {
 		f.add(h, strconv.Itoa(i))
 	}
 	f.stationText()
+	f.alerts()
 }
 
 // stationText highlights what an FM station says about itself.

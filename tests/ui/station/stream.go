@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"time"
 
@@ -43,7 +44,9 @@ func stream(ctx context.Context, mode evidence.Mode, req receiver.Request) (evid
 			req.Stream.Audio(pcm)
 			if n%3 == 0 {
 				req.Stream.Reception(evidence.Reception{Heard: true, SNRDB: 31, StereoPilot: true})
-				if audio.FrequencyHz < 108_000_000 {
+				if audio.FrequencyHz > 162_000_000 {
+					req.Stream.Alerts(warn(audio.FrequencyHz, n))
+				} else {
 					req.Stream.Said(evidence.Said{
 						Groups: 7 * n, ProgramID: "1CF5", CallSign: "KEXP", Name: "KEXP-FM", ProgramType: "Public",
 						Text: "Blue Train - John Coltrane", Title: "Blue Train", Artist: "John Coltrane",
@@ -65,6 +68,25 @@ func stream(ctx context.Context, mode evidence.Mode, req receiver.Request) (evid
 			return out, nil
 		}
 	}
+}
+
+// warn is a weekly test on every channel of weather radio but 162.55 MHz, which says nothing, and
+// then a warning on 162.4.
+func warn(hz int64, n int) []evidence.HeardAlert {
+	at := time.Now().UTC()
+	header := func(event string) string {
+		return fmt.Sprintf("ZCZC-WXR-%s-006037-006111+0045-%03d%s-KLOX/NWS-", event, at.YearDay(), at.Format("1504"))
+	}
+	switch {
+	case hz == 162_550_000:
+	case n == 3:
+		return []evidence.HeardAlert{{Number: 1, Header: header("RWT"), Copies: 3, Confirmed: true, Ended: true}}
+	case n == 6 && hz == 162_400_000:
+		return []evidence.HeardAlert{{Number: 2, Header: header("SVR"), Copies: 1}}
+	case n == 24 && hz == 162_400_000:
+		return []evidence.HeardAlert{{Number: 2, Header: header("SVR"), Copies: 3, Confirmed: true}}
+	}
+	return nil
 }
 
 // minutes looks for pictures of the space station for the whole time that was asked for, in

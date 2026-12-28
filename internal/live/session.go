@@ -58,6 +58,7 @@ type Session struct {
 	aloneFrom time.Time         // When the owner is taken to have left, while nobody keeps it.
 	reception *evidence.Reception
 	said      *evidence.StationText
+	warned    warned
 	recording bool
 	asked     bool // Someone recorded at some time.
 	clips     []clip
@@ -363,6 +364,7 @@ func (w *Watcher) Status() []byte {
 		SNRDB        *float64              `json:"snr_db,omitempty"`
 		StereoPilot  *bool                 `json:"stereo_pilot,omitempty"`
 		StationText  *evidence.StationText `json:"station_text,omitempty"`
+		Alerts       []evidence.Alert      `json:"alerts,omitzero"`
 		Television   *evidence.Television  `json:"television,omitempty"`
 		Pictures     *int                  `json:"pictures,omitempty"`
 		Recording    bool                  `json:"recording"`
@@ -371,7 +373,7 @@ func (w *Watcher) Status() []byte {
 		Skipped      int                   `json:"skipped"`
 	}{
 		Type: "status", JobID: s.o.JobID, Now: stamp(s.o.Now()), StartedAt: stamp(s.started), EndsAt: stamp(s.o.EndsAt),
-		FrequencyHz: max(s.o.FrequencyHz, s.o.TelevisionHz, s.o.PicturesHz), StationText: s.said, Television: s.tv.now, Recording: s.recording, Skipped: w.skipped,
+		FrequencyHz: max(s.o.FrequencyHz, s.o.TelevisionHz, s.o.PicturesHz), StationText: s.said, Alerts: s.warned.alerts, Television: s.tv.now, Recording: s.recording, Skipped: w.skipped,
 		Recorded: math.Round((float64(s.recorded)/2/evidence.AudioRateHz+s.tv.kept)*10) / 10, LimitReached: s.full(),
 	}
 	if s.o.FrequencyHz != 0 {
