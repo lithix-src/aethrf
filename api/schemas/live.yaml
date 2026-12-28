@@ -152,6 +152,14 @@ Television:
           encrypted: { type: boolean, description: It stays closed }
     packets: { type: integer, minimum: 0 }
     packets_damaged: { type: integer, minimum: 0, description: Each can be a flaw in the picture }
+    too_slow:
+      type: boolean
+      description: >-
+        The computer could not read as fast as the radio sent, so parts were lost: live in the last 10 seconds, and in a record at any
+        time. The station and its antenna are not the cause. Absent otherwise
+    recording_empty:
+      type: boolean
+      description: Someone recorded for a while, and no picture came in that time, so there is no video. Absent otherwise
 
 Video:
   type: object

@@ -89,6 +89,8 @@ export function liveScreen() {
     const [title, why, help] = missing(tv(), tuned());
     return [h('strong', {}, title), why && h('p', {}, why), help && h('p', {}, help)];
   });
+  const slow = region({ role: 'status' }, () => Boolean(tv()?.too_slow), () => tv()?.too_slow && note('This computer cannot keep up',
+    'It gets more from the radio than it can read, so the picture stops at times. Close other programs that are busy, and other pages with this picture. If it stays, this computer is too slow for television. Everything else works.', 'warn'));
   const list = region({}, () => { const t = tv(); return t?.received && [t.programs, t.packets_damaged > 0 && Math.floor(Date.now() / 5000)]; }, () => tv()?.received && programs(tv(), mayFinish(live.job) && ((n) => watchTelevision(tuned(), n, { stay: true }))));
   const time = region({ class: 'onair' }, () => [live.phase, status()?.started_at], () => {
     const from = Date.parse(status()?.started_at);
@@ -96,10 +98,10 @@ export function liveScreen() {
   });
   const keep = region({}, () => [live.phase, status()?.recording, status()?.record_limit_reached], () => live.phase === 'on' && mayFinish(live.job)
     && button(status().recording ? 'Stop recording' : 'Record', () => record(!live.status.recording), { tone: status().recording ? 'danger' : '', mark: 'record', 'aria-pressed': String(status().recording), disabled: Boolean(status().record_limit_reached) }));
-  const kept = region({}, () => status()?.recorded_seconds, () => status()?.recorded_seconds > 0 && h('span', { class: 'mono', 'data-testid': 'recorded' }, `${span(status().recorded_seconds * 1000)} recorded`));
+  const kept = region({}, () => [status()?.recorded_seconds, status()?.recording], () => status()?.recording && !status().recorded_seconds ? h('span', { class: 'soft small', role: 'status', 'data-testid': 'nothing-kept' }, 'Nothing is recorded yet. It starts with the next picture.') : status()?.recorded_seconds > 0 && h('span', { class: 'mono', 'data-testid': 'recorded' }, `${span(status().recorded_seconds * 1000)} recorded`));
   const quiet = region({}, () => tube.silent(), () => tube.silent() && button('Turn sound on', () => tube.loud(), { mark: 'sound', tone: 'primary' }));
   const hint = region({}, () => status()?.record_limit_reached, () => h('p', { class: 'dim small' }, status()?.record_limit_reached ? `One session keeps at most ${span(Math.round(status().recorded_seconds) * 1000)} of video. Settings, Limits has this.` : 'Pausing stops only the picture on this page. Recorded video stays on this station, and is saved when you press Stop.'));
-  const whole = card({ 'data-testid': 'watching' }, head, h('div', { class: 'screen-frame', 'data-testid': 'screen' }, picture, empty), h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, quiet, loud, keep, kept, fill(tube.el))), list, hint);
+  const whole = card({ 'data-testid': 'watching' }, head, h('div', { class: 'screen-frame', 'data-testid': 'screen' }, picture, empty), h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, quiet, loud, keep, kept, fill(tube.el))), slow, list, hint);
   const el = region({}, () => going() && watching(), () => (going() && watching() ? whole : null));
   const drawn = el.update;
   el.update = () => {
@@ -108,7 +110,7 @@ export function liveScreen() {
     if (tube.el.parentNode !== picture) { tube.el.className = 'screen'; swap(picture, tube.el); if (tube.wants()) tube.on(); }
     picture.hidden = !shown(tv());
     main.show(tube.playing());
-    for (const part of [head, empty, list, time, keep, kept, quiet, hint]) part.update();
+    for (const part of [head, empty, slow, list, time, keep, kept, quiet, hint]) part.update();
   };
   el.update();
   return el;
@@ -157,14 +159,14 @@ tube.watch(() => {
   else describe(air, false);
 });
 
-// screenTuner lets someone choose a channel. seen are the ones that a scan showed.
+// screenTuner lets someone choose a channel. seen are the ones that arrived before.
 export function screenTuner(seen) {
   const field = h('input', { type: 'number', min: 2, max: 36, step: 1, required: true, 'aria-label': 'Television channel', placeholder: '25' });
   const middle = (n) => (n < 5 ? 57 + 6 * (n - 2) : n < 7 ? 79 + 6 * (n - 5) : n < 14 ? 177 + 6 * (n - 7) : 473 + 6 * (n - 14)) * 1e6;
   const go = (hz) => h('button', { type: 'button', 'aria-pressed': String(watching() && tuned() === hz), onclick: () => watchTelevision(hz) }, String(tvChannel(hz).number));
   const problem = blockedWatching() || (mayAdd() && 'The first click also adds a recipe for television to the station.');
   return h('div', { class: 'stack', 'data-testid': 'screen-tuner' }, problem && h('p', { class: 'soft small' }, problem), !blockedWatching() && [
-    seen.length > 0 && [h('p', { class: 'label' }, 'Channels seen in the last scan'), h('div', { class: 'signals' }, seen.map(go))],
+    seen.length > 0 && [h('p', { class: 'label' }, 'Channels that arrived here before'), h('div', { class: 'signals' }, seen.map(go))],
     h('form', { class: 'inline', onsubmit: (event) => { event.preventDefault(); watchTelevision(middle(Number(field.value))); } }, field, h('button', { class: 'button' }, 'Watch')),
     h('p', { class: 'dim small' }, 'This is the channel on the air, 2 to 36. It is often another number than the one on a television: “Find” shows which ones arrive here.')]);
 }

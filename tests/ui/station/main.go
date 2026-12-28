@@ -56,6 +56,7 @@ func run() error {
 	mute := flag.Bool("mute", false, "start without a recipe for listening")
 	aircraft := flag.Bool("aircraft", false, "read the messages of made-up aircraft, ships, sensors and remotes")
 	television := flag.Bool("television", false, "receive a made-up television channel on every odd number")
+	behind := flag.Bool("behind", false, "with -television: a computer that is too slow for it")
 	space := flag.Bool("space", false, "receive made-up pictures of the space station on 437.55 MHz")
 	flag.BoolVar(&jumping, "jumps", false, "let the level of 94.9 MHz fall by 25 dB three times a day")
 	model := flag.String("model", "", "connect a scripted model: works, limited, missing, choose, find or away, which nobody set up, or agent, which answers questions")
@@ -110,8 +111,9 @@ func run() error {
 	}
 	if *television {
 		channels = []float64{539, 479, 587}
+		signals = append(signals, carrier{61.3, 0.1, -40, 99}) // A line in channel 3, which is no station.
 	}
-	rx := &testkit.Receiver{AsMode: cfg.Mode, Now: time.Now, Took: 300 * time.Millisecond, Reads: *aircraft, Shows: *television, Space: *space}
+	rx := &testkit.Receiver{AsMode: cfg.Mode, Now: time.Now, Took: 300 * time.Millisecond, Reads: *aircraft, Shows: *television, Behind: *behind, Space: *space}
 	heal(rx, 300*time.Millisecond)
 
 	host := testkit.NewHost(rx)

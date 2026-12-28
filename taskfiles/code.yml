@@ -24,7 +24,7 @@ tasks:
     cmd: go test ./... {{.CLI_ARGS}}
 
   race:
-    desc: Run all tests, uncached, with the race detector, and the scenarios in four parts at once
+    desc: Run all tests, uncached, with the race detector, and the longest packages in parts at once
     cmd: sh tools/race/run.sh
 
   video:

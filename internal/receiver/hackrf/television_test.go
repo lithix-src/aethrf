@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/atsc"
 	"github.com/lithix-src/aetherrf/internal/atsc/atsctest"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/mpegts/mpegtstest"
@@ -72,7 +73,7 @@ var sent = sync.OnceValue(func() []byte {
 			}
 		}
 	}
-	return atsctest.Way{SNR: 25}.Samples(atsctest.Symbols(ts), 8e6)
+	return atsctest.Way{SNR: 25}.Samples(atsctest.Symbols(ts), atsc.RateHz)
 })
 
 func channel25(seconds, program int) receiver.Request {
@@ -94,7 +95,7 @@ func TestWatchTelevision(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "env=[TZ=UTC] args=-d " + serial + " -a 0 -p 0 -l 16 -g 20 -f 538700000 -s 8000000 -b 7000000 -u tv"
+	want := "env=[TZ=UTC] args=-d " + serial + " -a 0 -p 0 -l 16 -g 20 -f 538700000 -s 12000000 -b 7000000 -u tv"
 	if got := ran(t, dir, listenTool); len(got) != 1 || got[0] != want {
 		t.Errorf("ran  %q\nwant %q", got, want)
 	}
