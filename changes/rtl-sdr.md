@@ -16,13 +16,14 @@
 
 ## Handoff
 
-HANDOFF_TEXT
+Lint, `go vet`, all Go tests and 304 scenarios with the race detector, the document samples and the page tests (119 passed) passed on Linux
+x86-64, 2026-12-28. The container image was built, holds the new program and no tool that transmits, and the program's own test passed in it.
+No radio was connected. No earlier contract or scenario test changed. One unit test that listed RTL-SDR as unusable now expects it to work.
 
 ### Not verified
 
 - **A real RTL-SDR.** Every test uses made-up radios, or our program with a stand-in for its library. Reception, the exactness of the clock,
   gains, tuning speed, how well it reads messages, and use through usbipd and WSL are not known.
-- The container image with the new program was not built where these tests ran, if the line above does not say so.
 
 ### Open edge cases
 
