@@ -213,6 +213,9 @@ Each model is one line with what decides. A click on that line shows the rest.
 With a model, **Ask the local agent** is on the first page, below the spectrum and the waterfall. It answers from what the station recorded, with
 sources, and scans only if someone ticks that: [Ask the local agent](DISCUSS.md). Without one there is a line that leads to the setup.
 
+An answer can put a [visual](VISUALS.md) that fits the signal above the chat, and another agent can give you a link to one, which opens on a
+screen of its own.
+
 ## Not there yet
 
 | Missing | Why |

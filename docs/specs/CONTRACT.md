@@ -200,12 +200,12 @@ of the same recipe up to 7 days away; `review.observation_id` names its own.
 
 ## Looking things up
 
-`GET /v1/frequencies/{hz}` answers for every frequency, and `case` says how much is known: `messages`, `sound`,
-`levels`, `unknown` or `out_of_range`. `…/levels` has its level over time, only from scans made like the newest one
-in the window; `scans_left_out` counts the others. `gaps` names when the station could not look, and no point fills
-one in. `GET /v1/observations/{id}/spectrum/outline` is a spectrum in at most 200 points that keep the highest and
-lowest bin. `null` is a hole. `GET /v1/processing` has the steps behind each kind of record, with the numbers of the
-running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md) for tasks. It allows nothing.
+`GET /v1/frequencies/{hz}` answers for every frequency, and `case` says how much is known: `messages`, `sound`, `levels`, `unknown` or `out_of_range`.
+`…/levels` has its level over time, only from scans made like the newest one in the window; `scans_left_out` counts the others. `gaps` names when the
+station could not look, and no point fills one in. `GET /v1/observations/{id}/spectrum/outline` is a spectrum in at most 200 points that keep the
+highest and lowest bin. `null` is a hole. `GET /v1/processing` has the steps behind each kind of record, with the numbers of the running program.
+[Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md) for tasks. It allows nothing. `GET /v1/visuals` names the
+[visuals](../VISUALS.md) that fit a frequency or a record, and why there is nothing to see. The page draws them.
 
 ## Connections and discussions
 

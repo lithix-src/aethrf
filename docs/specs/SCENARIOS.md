@@ -1,7 +1,7 @@
 # Acceptance scenarios
 
 Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP parts of WP5, WP9, WP10 and parts 1 to 4 of WP11 are done: the last column says
+The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP parts of WP5, WP9, WP10, WP12, WP13 and parts 1 to 4 of WP11 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |

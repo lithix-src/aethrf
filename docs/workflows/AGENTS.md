@@ -210,7 +210,7 @@ If it still waits, call again. If it is `expired`, the receiver was busy for too
 scan happened.
 
 **Read the highlights** of a record first. They say what stands out, how it is known and what does not follow
-from it. [How to pass them on](../HIGHLIGHTS.md#as-an-agent).
+from it. [How to pass them on](../HIGHLIGHTS.md#as-an-agent). [Show the person a picture](../VISUALS.md#as-an-agent) with a link to it.
 
 <!-- sample, prints "cannot_tell" -->
 ```sh

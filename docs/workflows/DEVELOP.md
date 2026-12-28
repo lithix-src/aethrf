@@ -84,6 +84,11 @@ A band or a type goes into `internal/bands`, with its guide and why it can or ca
 people look for goes into `internal/finder`. Then run `task docs:bands`. What may be played is a
 limit of its own: widening it is the owner's decision.
 
+### A visual
+
+Which visual fits a type, in which order, and how to read it is in `internal/visual`. Then run `task docs:bands`. What draws it is in
+`js/parts/drawers.js`. A new name also goes into the enums of `api/schemas/visuals.yaml` and `api/mcp/visuals.yaml`.
+
 ### A method
 
 A better way to do a task goes into `internal/library/methods`, in [this form](../LIBRARY.md#what-is-in-a-method). Then run
