@@ -113,7 +113,8 @@ func (w *writer) scan(ctx context.Context, raw json.RawMessage) (string, error) 
 		}
 	}
 	w.change(w.one, func(_ *document, t *Turn) { t.Doing = "Scanning: " + title })
-	key := fmt.Sprintf("%s-%d-%d", w.one.row.ID, len(w.one.doc.Turns), w.scans+1)
+	w.tried++ // Also a refused request uses up its key.
+	key := fmt.Sprintf("%s-%d-%d", w.one.row.ID, len(w.one.doc.Turns), w.tried)
 	s, refused, err := w.Engine.tools.Submit(ctx, w.agent, key, a.ProfileID, a.FrequencyHz, a.Range, scanWithin)
 	if err != nil {
 		return "", err

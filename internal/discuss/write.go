@@ -35,6 +35,7 @@ type writer struct {
 	tools  []models.Tool
 	agent  authority.Principal // Who it is while it scans. Without a grant until the first scan.
 	scans  int
+	tried  int
 	again  int
 	// reminded is whether it was told that it may scan, after an answer without a scan.
 	reminded bool
