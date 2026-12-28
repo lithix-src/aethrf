@@ -61,7 +61,7 @@ func TestAQ_TheDefaultsAreWhatTheStationAlwaysDid(t *testing.T) {
 		want := map[string]int64{
 			"scans_per_question": 3, "looks_per_question": 4, "scan_wait_seconds": 600, "lookups_per_answer": 10, "tokens_per_reply": 3000,
 			"context_tokens": 16384, "questions_per_discussion": 20, "reply_seconds": 120, "answer_seconds": 1800,
-			"live_session_seconds": 3600, "live_unattended_seconds": 20, "recording_seconds": 600, "decoders_at_once": 8,
+			"live_session_seconds": 3600, "live_unattended_seconds": 20, "recording_seconds": 600, "video_recording_seconds": 300, "decoders_at_once": 8,
 			"jobs_waiting_each": 16, "jobs_waiting": 64,
 		}
 		if got.Size != "normal" || !maps.Equal(got.values(), want) {
@@ -215,6 +215,25 @@ func TestAQ_RecordingAndQueue(t *testing.T) {
 		w.Owner().Submit("scan-0001", fm)
 		if p := w.Owner().Refused(422, "declined", "POST", "/v1/jobs", "scan-0002", fm); p.Reason != "queue_full" {
 			t.Errorf("%+v", p)
+		}
+	})
+}
+
+// AQ. Video is much larger than sound, so it has a limit of its own.
+func TestAQ_RecordingVideo(t *testing.T) {
+	world(t, func(w *testkit.World) {
+		television(w)
+		w.Start()
+		defer w.Stop()
+		setLimits(w.Owner(), "normal", map[string]int64{"video_recording_seconds": 10})
+		j := w.Owner().Submit("watch-0001", watch(539_000_000, 0, 0))
+		w.Sleep(3 * time.Second)
+		seen := w.Owner().Watch(j.ID)
+		record(w, j.ID, true)
+		w.Sleep(20 * time.Second)
+		status := seen.Messages("status")
+		if last := status[len(status)-1]; last.Recording || !last.LimitReached || last.Recorded < 10 || last.Recorded > 11.5 {
+			t.Errorf("status %+v", last)
 		}
 	})
 }

@@ -19,6 +19,7 @@ LimitName:
     - live_session_seconds
     - live_unattended_seconds
     - recording_seconds
+    - video_recording_seconds
     - decoders_at_once
     - jobs_waiting_each
     - jobs_waiting
