@@ -24,7 +24,15 @@ task gh:status    # says which profile, which folder and which account
 task gh:list      # every profile on this computer
 ```
 
-Options after `--` go on to `gh auth login`, for example `task gh:login -- --web --skip-ssh-key`.
+Options after `--` go on to `gh auth login`, for example `task gh:login -- --web`.
+
+- Sign in with an account that may write to the repository. Any other can approve a pull request there, and not merge it.
+- One profile holds one account. Signing in with a second one keeps both, and the last is used. `task gh:status` points that out.
+  `task gh:run -- auth logout --hostname github.com --user NAME` removes one from the profile.
+- The task leaves SSH keys alone: see [A key for this repository](#a-key-for-this-repository). `task gh:login -- --skip-ssh-key=false` has
+  `gh` offer to upload one.
+- After an interrupted login, ask `task gh:status`. `gh` stores the login before it uploads a key, so an error such as `key is already in
+  use` comes after a login that works. If nobody is signed in, run `task gh:login` again. Nothing has to be cleaned up.
 
 ## Use it
 
@@ -67,11 +75,16 @@ Other repositories can share the folder. A program that follows the same convent
 
 ## A key for this repository
 
-The profile is for `gh`. `git push` uses SSH, and by default the same key for every repository. If this one has its own key, say so
-in your copy. The setting stays in `.git/config` and is never committed:
+The profile is for `gh`. `git push`, also the one that `gh:pr-create` offers, uses SSH, and by default the same key for every
+repository. If this one has its own key, say so in your copy. The settings stay in `.git/config` and are never committed:
 
 ```sh
+git remote -v                                       # has to start with git@github.com: or the key is not used
+git remote set-url origin git@github.com:lithix-src/aethrf.git     # only if it starts with https://
 git config --local core.sshCommand "ssh -i ~/.ssh/YOUR-KEY -o IdentitiesOnly=yes"
-git fetch origin                                    # works if GitHub knows the key
+git push --dry-run origin HEAD:refs/heads/try-my-key               # changes nothing, and fails if the key may not write
 git config --local --unset core.sshCommand          # takes it back
 ```
+
+GitHub takes each key once: for one account, or as a deploy key of one repository. `key is already in use` means that it belongs to
+another account or to a repository. A deploy key with write access is enough for `git push` here, and does not have to be uploaded again.
