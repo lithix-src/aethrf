@@ -19,4 +19,19 @@
 
 ## Handoff
 
-Checks pending.
+The linter and all tests with the race detector passed on Linux x86-64, and so did the 86 browser tests. With the built program and
+simulated data, a killed run was named as `crashed` at the next start, and a wrong configuration and a second station each printed one
+line in the new form. No radio was connected.
+
+One earlier test changed: `TestO_TheOfficialClientWorks` counts 18 reading and scanning tools instead of 17.
+
+### Not verified
+
+- The container and `task station:problems` in it, which was only checked with a dry run.
+- Whether a real model, such as qwen3.5:9b, picks the tool by itself and explains the log well. The model in the tests is scripted.
+- How long 2 MB last on a busy station. Days to weeks is an estimate.
+
+### Open edges
+
+- Taking out secrets works by pattern, so a text of another program in an unknown form can get through.
+- There is no screen for the log on the page.
