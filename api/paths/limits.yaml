@@ -8,7 +8,7 @@ limits:
       `suggestion` is there only for owners and logins with `audit`, because it names the owner's computer and model.
     tags: [station]
     x-aetherrf-tier: observe
-    x-aetherrf-package: WP15
+    x-aetherrf-package: WP17
     responses:
       "200":
         description: The limits in force
@@ -26,7 +26,7 @@ admin_limits:
       began. Holds until the limits in the configuration file change. Only an owner may do this.
     tags: [admin]
     x-aetherrf-tier: admin
-    x-aetherrf-package: WP15
+    x-aetherrf-package: WP17
     requestBody:
       required: true
       content:

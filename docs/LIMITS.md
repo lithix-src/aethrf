@@ -127,4 +127,4 @@ Each change is an event, `limits.changed`, that says who made it.
 - The ranges and gains of [recipes](CONFIGURATION.md#profiles), and how long records are [kept](CONFIGURATION.md#retention). They
   have settings of their own.
 
-Why it is built this way: [the plan](plans/WP15.md).
+Why it is built this way: [the plan](plans/WP17.md).

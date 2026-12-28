@@ -42,7 +42,7 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   and sensors, before the rest of WP5. WP10 is the map of aircraft and ships. WP11 is highlights
   and lookups, the connection to a model, asking it and letting it scan, which are built. Research is planned. WP12 is every screen size and the station from a phone. WP13 is visuals that an agent shows.
   WP14 is several radios: HackRFs are built, RTL-SDR is next, then sources in the home network.
-  WP15 is limits that the owner sets, which is built. A new limit goes into `internal/limits`, unless it protects rights or safety.
+  WP17 is limits that the owner sets, which is built. A new limit goes into `internal/limits`, unless it protects rights or safety.
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.
