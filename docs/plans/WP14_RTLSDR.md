@@ -40,4 +40,4 @@ never becomes part of the station's binary. The image already has `hackrf_sweep`
 
 ## Schema
 
-`0012_tuner_gain.sql`: the gain of a tuner on observations. `0011` belongs to another work package.
+`0011_tuner_gain.sql`: the gain of a tuner on observations.

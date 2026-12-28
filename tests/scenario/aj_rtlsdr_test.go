@@ -80,12 +80,7 @@ func TestAJ_ItsRecordsAreItsOwn(t *testing.T) {
 		j := owner.Submit("scan-0001", on("stick"))
 		w.Sleep(10 * time.Second)
 		id := owner.Job(j.ID).ObservationID
-		var o struct {
-			Kind   string         `json:"receiver_kind"`
-			Serial string         `json:"hardware_serial"`
-			Gains  map[string]any `json:"applied_gains"`
-		}
-		o = testkit.Get[struct {
+		o := testkit.Get[struct {
 			Kind   string         `json:"receiver_kind"`
 			Serial string         `json:"hardware_serial"`
 			Gains  map[string]any `json:"applied_gains"`

@@ -2,6 +2,7 @@ package hackrf
 
 import (
 	"math"
+	"slices"
 
 	"github.com/lithix-src/aetherrf/internal/demod"
 	"github.com/lithix-src/aetherrf/internal/spectrum"
@@ -58,7 +59,7 @@ func newWiden(to sink, upHz int) *widen {
 func (w *widen) Write(p []byte) (int, error) {
 	from := p
 	if len(w.odd) > 0 {
-		from = append(w.odd, p...)
+		from = slices.Concat(w.odd, p)
 	}
 	whole := len(from) &^ 1
 	for _, b := range from[:whole] {
