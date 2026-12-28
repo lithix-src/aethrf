@@ -29,6 +29,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | AE. A look that comes judged | WP5 | all of it; the spectra are made up, with noise like that of a receiver |
 | Y. Connecting an agent from the page | WP5 | all of it; the agent is scripted |
 | AA. Discussing what was read | WP11 | all of it; the model is scripted |
+| [AF. Installing with one script](../plans/INSTALL.md#af-installing-with-one-script) | [Install](../plans/INSTALL.md) | all of it, in `tests/install`; Docker, WSL and usbipd are scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
