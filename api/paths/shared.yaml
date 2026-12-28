@@ -40,6 +40,12 @@ IdempotencyKey:
   required: true
   schema: { type: string, minLength: 8, maxLength: 128 }
 
+OptionalIdempotencyKey:
+  name: Idempotency-Key
+  in: header
+  description: With it, a request that is sent again asks only once. A program should always send one
+  schema: { type: string, minLength: 8, maxLength: 128 }
+
 Problem:
   description: Error with a stable code
   content:

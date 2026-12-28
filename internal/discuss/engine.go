@@ -28,7 +28,8 @@ type Station interface {
 	Now() time.Time
 	// Keep is how long a discussion is kept after its last question.
 	Keep() time.Duration
-	PutDiscussion(ctx context.Context, d journal.Discussion) error
+	// PutDiscussion keeps a discussion, and with a key the request that it comes from.
+	PutDiscussion(ctx context.Context, q journal.Request, d journal.Discussion) error
 	RemoveDiscussion(ctx context.Context, id string) error
 	// StillValid is an error once the login of p has ended.
 	StillValid(ctx context.Context, p authority.Principal) error
@@ -51,6 +52,8 @@ type Engine struct {
 	stop    context.CancelFunc
 	running sync.WaitGroup
 
+	asking sync.Mutex // Held while a request with a key is looked up and begun.
+
 	mu  sync.Mutex
 	now *answer // Nil if nobody waits for an answer.
 }
@@ -62,6 +65,7 @@ type answer struct {
 	asker  authority.Principal
 	model  models.State
 	cancel context.CancelCauseFunc
+	ended  chan struct{} // Closed once the answer is kept.
 }
 
 var (
@@ -145,6 +149,8 @@ type Ask struct {
 	About                       About
 	// Operate lets the model start scans while it answers. The caller has checked that the asker may.
 	Operate bool
+	// Key is empty, or makes sure that a request that is sent again asks only once.
+	Key string
 }
 
 func (e *Engine) pick(name string) (models.State, error) {
@@ -154,30 +160,39 @@ func (e *Engine) pick(name string) (models.State, error) {
 		}
 	}
 	if name != "" {
-		return models.State{}, authority.WrongState("there is no connection " + name + " with a chosen model")
+		return models.State{}, wrongState(noModel, "there is no connection "+name+" with a chosen model")
 	}
-	return models.State{}, authority.WrongState("no model is chosen. Settings, Models says how to connect one")
+	return models.State{}, wrongState(noModel, "no model is chosen. Settings, Models says how to connect one")
 }
 
-// Start begins a discussion. The caller has checked that what it is about exists.
-func (e *Engine) Start(ctx context.Context, p authority.Principal, a Ask) (View, error) {
+// Start begins a discussion, or returns the one that the same request began before. The caller
+// has checked that what it is about exists.
+func (e *Engine) Start(ctx context.Context, p authority.Principal, a Ask) (v View, replayed bool, err error) {
+	return e.once(ctx, p, "", a, func(q journal.Request) (View, error) { return e.start(ctx, p, q, a) })
+}
+
+func (e *Engine) start(ctx context.Context, p authority.Principal, q journal.Request, a Ask) (View, error) {
 	model, err := e.pick(a.Connection)
 	if err != nil {
 		return View{}, err
 	}
 	now := e.station.Now()
 	row := journal.Discussion{ID: journal.NewDiscussionID(), ClientID: p.ClientID, Connection: model.Name, CreatedAt: now.UnixMilli()}
-	return e.begin(ctx, p, row, document{About: a.About}, model, a)
+	return e.begin(ctx, p, q, row, document{About: a.About}, model, a)
 }
 
-// Again asks another question in a discussion of p.
-func (e *Engine) Again(ctx context.Context, p authority.Principal, id string, a Ask) (View, error) {
+// Again asks another question in a discussion of p, unless the same request did before.
+func (e *Engine) Again(ctx context.Context, p authority.Principal, id string, a Ask) (v View, replayed bool, err error) {
+	return e.once(ctx, p, id, a, func(q journal.Request) (View, error) { return e.again(ctx, p, q, id, a) })
+}
+
+func (e *Engine) again(ctx context.Context, p authority.Principal, q journal.Request, id string, a Ask) (View, error) {
 	row, d, err := e.find(ctx, p, id)
 	if err != nil {
 		return View{}, err
 	}
 	if len(d.Turns) >= MostQuestions {
-		return View{}, authority.WrongState("a discussion ends after 20 questions. Start another one")
+		return View{}, wrongState(discussionFull, "a discussion ends after 20 questions. Start another one")
 	}
 	model, err := e.pick(row.Connection)
 	if err != nil {
@@ -186,10 +201,10 @@ func (e *Engine) Again(ctx context.Context, p authority.Principal, id string, a 
 		}
 		row.Connection = model.Name
 	}
-	return e.begin(ctx, p, row, d, model, a)
+	return e.begin(ctx, p, q, row, d, model, a)
 }
 
-func (e *Engine) begin(ctx context.Context, p authority.Principal, row journal.Discussion, d document, model models.State, a Ask) (View, error) {
+func (e *Engine) begin(ctx context.Context, p authority.Principal, q journal.Request, row journal.Discussion, d document, model models.State, a Ask) (View, error) {
 	now := e.station.Now()
 	d.Turns = append(d.Turns, Turn{
 		Question: a.Question, Depth: a.Depth, State: Answering, Model: model.Model, AskedAt: stamp(now),
@@ -201,17 +216,17 @@ func (e *Engine) begin(ctx context.Context, p authority.Principal, row journal.D
 		return View{}, err
 	}
 	live, cancel := context.WithCancelCause(e.ctx)
-	one := &answer{row: row, doc: d, asker: p, model: model, cancel: cancel}
+	one := &answer{row: row, doc: d, asker: p, model: model, cancel: cancel, ended: make(chan struct{})}
 	e.mu.Lock()
 	if e.now != nil || e.ctx.Err() != nil {
 		e.mu.Unlock()
 		cancel(nil)
-		return View{}, authority.WrongState("the model is answering another question. Try again when it is done")
+		return View{}, wrongState(modelBusy, "the model is answering another question. Try again when it is done")
 	}
 	e.now = one
 	e.running.Add(1)
 	e.mu.Unlock()
-	if err := e.station.PutDiscussion(ctx, row); err != nil {
+	if err := e.station.PutDiscussion(ctx, q, row); err != nil {
 		e.mu.Lock()
 		e.now = nil
 		e.mu.Unlock()
@@ -273,7 +288,7 @@ func (e *Engine) run(ctx context.Context, one *answer) {
 	row.UpdatedAt = at.UnixMilli()
 	if err == nil {
 		// When the station is stopping this fails, and the next start says what happened.
-		err = e.station.PutDiscussion(context.WithoutCancel(ctx), row)
+		err = e.station.PutDiscussion(context.WithoutCancel(ctx), journal.Request{}, row)
 	}
 	if err != nil && e.ctx.Err() == nil {
 		e.log.Error("could not keep an answer", "err", err)
@@ -281,6 +296,7 @@ func (e *Engine) run(ctx context.Context, one *answer) {
 	e.mu.Lock()
 	e.now = nil
 	e.mu.Unlock()
+	close(one.ended)
 }
 
 // allowed asks whether the one who asked still may.

@@ -26,9 +26,14 @@ const discussionColumns = `id, client_id, connection, observation_id, first_ques
 func NewDiscussionID() string { return newID("dis") }
 
 // PutDiscussion creates or replaces a discussion. There is no event about it, because every
-// observer sees events.
-func (j *Journal) PutDiscussion(ctx context.Context, now time.Time, d Discussion) error {
+// observer sees events. A request with a key is remembered with it.
+func (j *Journal) PutDiscussion(ctx context.Context, now time.Time, q Request, d Discussion) error {
 	return j.write(ctx, now, func(w writer) error {
+		if q.Key != "" {
+			if err := w.remember(q, d.ID); err != nil {
+				return err
+			}
+		}
 		return w.exec(`INSERT INTO discussions (`+discussionColumns+`, body_json) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 			ON CONFLICT DO UPDATE SET connection = excluded.connection, state = excluded.state, questions = excluded.questions, updated_at = excluded.updated_at,
 			body_json = excluded.body_json`,

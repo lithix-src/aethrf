@@ -3,7 +3,7 @@ import { h, region, swap } from '../lib/dom.js';
 import { onlyHere, programs, slug, system } from '../lib/agents.js';
 import { post, replace } from '../lib/api.js';
 import { can, isOwner, refresh, state } from '../lib/store.js';
-import { clients, lately, levelPicks, pick } from '../parts/access.js';
+import { asksToo, clients, lately, levelPicks, permissions, pick } from '../parts/access.js';
 import { alarm, badge, button, card, choice, confirm, copy, link, note, page } from '../parts/fields.js';
 
 const things = [
@@ -33,13 +33,13 @@ function setupCard(made, done) {
   const show = (id) => {
     const p = programs.find((one) => one.id === id);
     swap(where, p.where);
-    swap(text, p.text(at, made.secret));
+    swap(text, p.text(at, made.secret, made.scopes));
   };
   const single = made.kind === 'standalone';
   if (single) show(programs[0].id);
   else {
     swap(where, 'Give the first and third line to the system. How it asks for a permission for each agent is below.');
-    swap(text, system(at, made.secret, made.profiles.find((p) => p !== 'finder') || 'fm_baseline'));
+    swap(text, system(at, made.secret, made.profiles.find((p) => p !== 'finder') || 'fm_baseline', made.scopes));
   }
   const used = () => state.clients.find((c) => c.id === made.id)?.last_used_at;
   const status = region({ 'data-testid': 'agent-state', role: 'status' }, () => [Boolean(used()), access()], () => {
@@ -58,13 +58,14 @@ function setupCard(made, done) {
 function loginCard(kind, made, problem) {
   const want = { level: 'operate' };
   const finder = h('input', { type: 'checkbox' });
+  const asks = h('input', { type: 'checkbox' });
   const name = h('input', { type: 'text', required: true, maxlength: 63, autocomplete: 'off', placeholder: 'my-agent' });
   const picks = levelPicks(want.level, (level) => { want.level = level; });
   const everything = () => { want.level = 'full'; picks.querySelector('[value="full"]').checked = true; finder.checked = true; };
   const submit = async (event) => {
     event.preventDefault();
     try {
-      const login = await post('/v1/admin/clients', { name: slug(name.value), kind, ...want, ...(finder.checked && { profiles: [...state.profiles.map((p) => p.id), 'finder'] }) });
+      const login = await post('/v1/admin/clients', { name: slug(name.value), kind, ...permissions(want.level, finder.checked, asks.checked) });
       name.value = '';
       swap(problem);
       await refresh();
@@ -74,6 +75,7 @@ function loginCard(kind, made, problem) {
   return card({}, step(3, 'Give it a login', button('Allow everything', everything)), h('form', { class: 'stack', onsubmit: submit },
     h('label', { class: 'field' }, h('span', {}, 'Name'), name), h('p', { class: 'label' }, 'What it may do'), picks,
     h('label', { class: 'check' }, finder, 'It may also scan everything in the finder, such as aircraft and ships.'),
+    h('label', { class: 'check' }, asks, asksToo),
     h('p', { class: 'dim small' }, 'No agent can add logins, use the emergency stop or go live. You can revoke a login at any time.'),
     h('div', { class: 'actions' }, h('button', { class: 'button primary' }, 'Create login'))));
 }
