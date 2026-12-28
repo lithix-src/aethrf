@@ -1,6 +1,6 @@
-// What the live session of this page shows and does, in pieces: the bar with Stop, the sound,
-// the messages, and the levels as they come in. The Live screen has all of them, and the first
-// page has them above the chat. Showing them starts nothing.
+// What the live session of this page shows and does, in pieces: the bar with Stop,
+// television, the sound, the messages, and the levels as they come in. The Live screen has all
+// of them, and the first page has them above the chat. Showing them starts nothing.
 import { h, region, swap, ticking } from '../lib/dom.js';
 import { reads } from '../lib/bands.js';
 import { fault, isFault, why } from '../lib/faults.js';
@@ -11,6 +11,7 @@ import { activeDuties, now, profile, title } from '../lib/store.js';
 import { alarm, badge, button, card, link, note } from './fields.js';
 import { livePlayer } from './liveplayer.js';
 import { kinds, messages } from './messages.js';
+import { liveScreen } from './screen.js';
 import { scroller } from './scroll.js';
 import { spectrumChart } from './spectrum.js';
 import { legend } from './waterfall.js';
@@ -30,7 +31,7 @@ export function over() {
 }
 
 // onAir makes the pieces. picked(peak) is called when someone chose a frequency, and when its
-// level changed. The result has { bar, problem, held, sound, said, picture, picked(), update(), close() }.
+// level changed. The result has { bar, problem, held, screen, sound, said, picture, picked(), update(), close() }.
 export function onAir({ chosen = () => {}, changed = () => {} } = {}) {
   let picked = null;
   const pick = (p) => { picked = p; chart.redraw(); chosen(); };
@@ -60,6 +61,7 @@ export function onAir({ chosen = () => {}, changed = () => {} } = {}) {
   const due = () => activeDuties().filter((d) => Date.parse(d.next_due_at) < now()).map((d) => title(d.profile_id));
   const held = region({}, () => [going(), due()], () => going() && due().length > 0 && note('A scheduled scan is waiting', `${due().join(', ')} runs as soon as you stop. Scans that are skipped until then are recorded as missed.`, 'warn', 'warn'));
 
+  const screen = liveScreen();
   const sound = livePlayer();
 
   let explained = false; // The list is drawn anew every second, and must not fold up what someone reads.
@@ -71,7 +73,7 @@ export function onAir({ chosen = () => {}, changed = () => {} } = {}) {
   const picture = card({ 'data-testid': 'live-view' }, h('header', {}, h('h2', {}, 'Right now'), h('div', { class: 'keys' }, h('span', {}, h('i'), 'Now'), h('span', {}, h('i', { class: 'usual' }), 'Highest so far'))), chart,
     h('div', { class: 'under-chart dim small' }, h('span', {}, 'Relative power, dB'), h('span', {}, 'Frequency (MHz)')), h('hr'), h('header', {}, h('h2', {}, 'The last seconds'), legend()), map.el, h('hr'), h('p', { class: 'label' }, 'Strongest now'), signals);
 
-  const update = () => [bar, problem, held, sound, said].forEach((r) => r.update());
+  const update = () => [bar, problem, held, screen, sound, said].forEach((r) => r.update());
   const off = watch((what) => {
     if (what === 'state') { update(); changed(); return; }
     const { frame } = live;
@@ -81,5 +83,5 @@ export function onAir({ chosen = () => {}, changed = () => {} } = {}) {
     list();
     changed(frame);
   });
-  return { bar, problem, held, sound, said, picture, picked: () => picked, update, close: off };
+  return { bar, problem, held, screen, sound, said, picture, picked: () => picked, update, close: off };
 }

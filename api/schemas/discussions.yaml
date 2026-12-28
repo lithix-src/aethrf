@@ -222,8 +222,8 @@ PageAction:
     title: { type: string, description: "What it does, for a button" }
     starts: { type: boolean, description: "Whether to do it at once. If false, it waits for a click: without operate, whatever uses the receiver does" }
     uses_receiver: { type: boolean }
-    player: { type: string, enum: [audio], description: What plays it. Only for listen and play_recording }
-    frequency_hz: { type: integer, description: The station to listen to }
+    player: { type: string, enum: [audio, video], description: "What plays it: sound, or television with its sound. Only for listen and play_recording" }
+    frequency_hz: { type: integer, description: "The station to listen to, or the middle of the television channel to watch" }
     observation_id: { type: string, description: "The record to play, or to open" }
     profile_id: { description: "The recipe for the live session. Absent if this station has none for listening yet", $ref: "./common.yaml#/Slug" }
     kind: { type: string, enum: [aircraft, ships, devices], description: Whose messages are read live }

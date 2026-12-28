@@ -131,6 +131,7 @@ func (s *Server) retention(r *http.Request) (any, error) {
 	return object{
 		"spectra_seconds": int64(k.Spectra / time.Second), "observations_seconds": int64(k.Observations / time.Second),
 		"events_seconds": int64(k.Events / time.Second), "audio_seconds": int64(k.Audio / time.Second), "audio_max_bytes": k.AudioMaxBytes,
+		"video_seconds": int64(k.Video / time.Second), "video_max_bytes": k.VideoMaxBytes,
 		"discussions_seconds": int64(k.Discussions / time.Second),
 	}, nil
 }

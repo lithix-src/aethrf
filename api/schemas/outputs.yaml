@@ -20,7 +20,7 @@ SupportedOutput:
     form:
       type: string
       description: >-
-        How a person takes it in: text, picture, sound, or list. For an output that you do not know, or a form that you do not
+        How a person takes it in: text, picture, sound, video, or list. For an output that you do not know, or a form that you do not
         have, link to its `page`
     shows: { type: string, description: What is in it }
     how: { type: string, description: "How to show it, and what has to be said with it" }

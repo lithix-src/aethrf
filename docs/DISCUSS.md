@@ -85,7 +85,8 @@ it does not recognize, the model can still do with a tool of its own.
 | Say, for example | What happens |
 | --- | --- |
 | “play 90.3”, “let me hear that station”, “play the strongest FM station” | The player opens above the chat and plays the station live. **That station** is the last one in this discussion |
-| “play the last recording”, “play the recording of 90.3” | The player with the recorded sound. It uses no receiver |
+| “watch channel 25”, “record channel 25”, “put on the TV” | The [television](TELEVISION.md) player, or a recording in it. The number is the one on the air, 2 to 36. Without one, it takes the strongest channel of the last day |
+| “play the last recording”, “play the recording of 90.3” | The player with the recorded sound or video. It uses no receiver |
 | “record 90.3” | A timed recording, then the player. It counts as a scan |
 | “go live”, “show me 98 MHz live” | The levels as they come in |
 | “show me the planes live”, or ships, or sensors | Who is heard, and for aircraft and ships the map |
@@ -95,7 +96,7 @@ it does not recognize, the model can still do with a tool of its own.
 
 - What uses the receiver starts by itself only if **Let it start scans itself** is ticked. Otherwise the answer has a button for it.
 - It is your session, with your login. **Stop** ends it, and so does closing the page. The model gets no right to hold the receiver.
-- Only [FM radio and NOAA weather radio](BANDS.md) have sound. For anything else the agent gives the reason from the band table.
+- Only [FM radio and NOAA weather radio](BANDS.md) have sound, and only television channels have a picture. For anything else the agent gives the reason from the band table.
 - Browsers play sound only after a click. Pressing **Ask** is one. If yours wants another, the player says so and has **Turn sound on**.
 - Schedules, recipes, settings, logins, how long records are kept and the emergency stop stay with you. It can lead to their pages.
 

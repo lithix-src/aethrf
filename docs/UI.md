@@ -50,6 +50,7 @@ screen offers every recipe, and listening. One click starts, and **Stop** ends i
 - **Listen.** Press **Listen** next to a station anywhere on the page, or pick an FM station or a NOAA weather channel, or type its frequency.
   **Record** keeps the sound, up to 10 minutes in one session. FM stations often
   [say their name and the song](STATION_TEXT.md).
+- **Watch.** Press **Watch** next to a [television](TELEVISION.md) channel, or type its number. It takes a HackRF.
 - **Stop** keeps a record of the session, with everything you recorded. Changing the station
   without having recorded keeps nothing.
 

@@ -5,6 +5,7 @@ import { get, lines, newKey, NoAnswer, post, Refused, replace } from './api.js';
 import { why } from './faults.js';
 import { bounds, decode } from './spectra.js';
 import { speaker } from './sound.js';
+import { tube } from './tube.js';
 import { can, isOwner, profile, refresh, state } from './store.js';
 
 // phase: none, asking, waiting, on, lost, ending, over
@@ -20,6 +21,7 @@ export function watch(f) {
 const tell = (what) => { for (const f of listeners) f(what); };
 
 speaker.onchange(() => tell('state'));
+tube.watch(() => tell('state'));
 
 function set(values) {
   Object.assign(live, values);
@@ -27,7 +29,8 @@ function set(values) {
 }
 
 export const going = () => ['asking', 'waiting', 'on', 'lost', 'ending'].includes(live.phase);
-export const hearing = () => Boolean(live.status?.frequency_hz || live.job?.tune || profile(live.job?.profile_id)?.broadcast_audio);
+export const watching = () => Boolean(profile(live.job?.profile_id)?.broadcast_tv || live.status?.television);
+export const hearing = () => !watching() && Boolean(live.status?.frequency_hz || live.job?.tune || profile(live.job?.profile_id)?.broadcast_audio);
 export const mayFinish = (job) => isOwner() || can('live') && job.client_id === state.me.client_id;
 
 let turn = 0;
@@ -61,12 +64,13 @@ export async function start(body) {
 // leave ends the session before a new one. Moving on from a station keeps nothing, unless
 // sound was recorded.
 async function leave(job, status) {
-  const keep = !status?.frequency_hz || status.recorded_seconds > 0 || !(isOwner() || can('cancel'));
+  const keep = !(status?.frequency_hz || status?.television) || status.recorded_seconds > 0 || !(isOwner() || can('cancel'));
   try { await post(`/v1/jobs/${job.id}/${keep ? 'finish' : 'cancel'}`); } catch (err) { if (err instanceof NoAnswer) throw err; /* It had ended. */ }
 }
 
 function drop() {
   turn++;
+  tube.stop();
   connection?.abort();
 }
 
@@ -121,12 +125,16 @@ function take(message) {
     case 'audio':
       if (live.status?.sample_rate_hz) speaker.play(message.data, live.status.sample_rate_hz);
       break;
+    case 'video':
+      tube.take(message);
+      break;
     case 'aircraft':
     case 'ships':
     case 'devices':
       set({ read: { kind: message.type, messages: message.messages, list: message[message.type] } });
       break;
     case 'end':
+      tube.close();
       set({ phase: 'over', end: message });
       refresh().catch(() => {});
       break;

@@ -46,7 +46,20 @@ type observation struct {
 	Radio        string          `json:"receiver_id"`
 	Decoded      json.RawMessage `json:"decoded"`      // Nil unless it was made to read messages.
 	StationText  json.RawMessage `json:"station_text"` // Nil unless someone looked for it.
-	Recordings   []struct {
+	Television   *struct {
+		Channel  int             `json:"channel"`
+		Received bool            `json:"received"`
+		SNR      *float64        `json:"snr_db"`
+		Programs json.RawMessage `json:"programs"`
+	} `json:"television"` // Nil unless someone looked for it.
+	Videos []struct {
+		ID          string  `json:"id"`
+		FrequencyHz int64   `json:"frequency_hz"`
+		Program     int     `json:"program"`
+		Seconds     float64 `json:"seconds"`
+		State       string  `json:"state"`
+	} `json:"videos"`
+	Recordings []struct {
 		ID          string  `json:"id"`
 		FrequencyHz int64   `json:"frequency_hz"`
 		Seconds     float64 `json:"seconds"`
@@ -77,8 +90,24 @@ func (o observation) show(whole bool) object {
 	if o.StationText != nil {
 		out["station_text"] = o.StationText
 	}
+	if t := o.Television; t != nil {
+		tv := object{"channel": t.Channel, "received": t.Received, "programs": t.Programs}
+		if t.SNR != nil {
+			tv["snr_db"] = *t.SNR
+		}
+		out["television"] = tv
+	}
 	if !whole {
 		return out
+	}
+	videos := []object{}
+	for _, v := range o.Videos {
+		one := object{"video_id": v.ID, "frequency_hz": v.FrequencyHz, "seconds": v.Seconds, "state": v.State}
+		set(one, "program", v.Program)
+		videos = append(videos, one)
+	}
+	if len(videos) > 0 {
+		out["videos"] = videos
 	}
 	out["applied_gains"], out["hardware_serial"] = o.Gains, o.Serial
 	recordings := []object{}

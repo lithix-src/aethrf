@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -28,6 +29,8 @@ type Action struct {
 	Page          string `json:"page,omitempty"`
 }
 
+var verb = map[string]string{"audio": "Listen to ", "video": "Watch "}
+
 const (
 	doName = "do_on_page"
 
@@ -43,8 +46,8 @@ const (
 var doTool = models.Tool{
 	Name: doName,
 	Description: "Does something on the person's page for them, once for each question. Use it when they want to hear, watch, stop or open something. " +
-		"listen: plays a station live, with frequency_mhz. Only FM radio and NOAA weather radio have sound. " +
-		"play_recording: plays recorded sound, with observation_id of a record that holds audio, or the newest one. " +
+		"listen: plays a station live, with frequency_mhz. FM radio, NOAA weather radio, and television channels 2 to 36. " +
+		"play_recording: plays recorded sound or television, with observation_id of a record that holds audio or video, or the newest one. " +
 		"go_live: shows the receiver live, with kind for aircraft, ships or devices, or with frequency_mhz for a band. " +
 		"stop: ends what plays or runs live. open: leads to another page. " +
 		"The station answers with what happened, or why it is not possible.",
@@ -67,18 +70,22 @@ func (w *writer) act(ctx context.Context) error {
 	if want.do == "" {
 		return nil
 	}
+	if want.why != "" {
+		w.did, w.direct = w.put(nil, want.why), true
+		return nil
+	}
 	if want.last {
 		if want.hz = w.one.doc.named(); want.hz == 0 {
 			return nil // The model asks which one, or finds it.
 		}
 	}
-	if want.any != "" {
+	if want.any != "" && want.do == actListen {
 		hz, err := w.strongest(ctx, want.any)
 		if err != nil {
 			return err
 		}
 		if hz == 0 {
-			w.did = "The person wants to hear a station, and no " + want.any.Title() + " is on record in the last day. Nothing was opened. Say so, and ask for a frequency or propose a scan for one."
+			w.did = "The person wants a station, and no " + want.any.Title() + " is on record in the last day. Nothing was opened. Say so, and ask for a frequency or propose a scan for one."
 			return nil
 		}
 		want.hz = hz
@@ -148,17 +155,17 @@ func (w *writer) action(ctx context.Context, want wish, record string) (a *Actio
 		if want.hz == 0 {
 			return nil, "Say which station, with its frequency. aetherrf_read_signals has the strongest ones.", nil
 		}
-		hz := sounds(want.hz)
-		if player(want.hz) == "" {
+		hz, with := channel(want.hz), player(want.hz)
+		if with == "" {
 			kind := bands.At(max(want.hz, profile.MinHz))
 			return nil, fmt.Sprintf("%s cannot be played. That is %s. %s", mhz(want.hz), kind.Title, guide(kind.Type)), nil
 		}
-		if why := w.able.silent(); why != "" {
+		if why := w.able.silent(with); why != "" {
 			return nil, why, nil
 		}
-		return &Action{Action: want.do, Title: "Listen to " + mhz(hz), Starts: allowed, UsesReceiver: true, Player: player(hz), FrequencyHz: hz, ProfileID: w.able.listener()}, "", nil
+		return &Action{Action: want.do, Title: verb[with] + station(hz), Starts: allowed, UsesReceiver: true, Player: with, FrequencyHz: hz, ProfileID: w.able.recipe(with)}, "", nil
 	case actRecording:
-		return w.recording(ctx, want.hz, record)
+		return w.recording(ctx, want, record)
 	case actLive:
 		a, why = w.live(want)
 		if a != nil {
@@ -227,51 +234,62 @@ func (w *writer) live(want wish) (*Action, string) {
 	return a, ""
 }
 
-// recording finds recorded sound: that of a record, or the newest one, near a frequency if one was named.
-func (w *writer) recording(ctx context.Context, hz int64, record string) (*Action, string, error) {
-	const none = "There is no recorded sound of that."
-	near := map[string]any{"holds": "audio", "limit": 1}
-	if hz > 0 {
-		near["signal_from_hz"], near["signal_to_hz"] = hz-step, hz+step
+// recording finds recorded sound or television: that of a record, or the newest, near a frequency if one was named.
+func (w *writer) recording(ctx context.Context, want wish, record string) (*Action, string, error) {
+	type found struct {
+		ID      string    `json:"observation_id"`
+		Holds   []string  `json:"holds"`
+		Started time.Time `json:"started_at"`
 	}
-	if record != "" {
-		near = map[string]any{"observation_id": record}
+	var newest found
+	with := ""
+	for _, player := range []string{"audio", "video"} {
+		if want.any == bands.TVBroadcast && player == "audio" {
+			continue
+		}
+		near := map[string]any{"holds": player, "limit": 1}
+		if want.hz > 0 {
+			near["signal_from_hz"], near["signal_to_hz"] = want.hz-step, want.hz+step
+		}
+		if record != "" {
+			near = map[string]any{"observation_id": record}
+		}
+		raw, _ := json.Marshal(near)
+		text, ok, err := w.lookUp(ctx, "aetherrf_read_observations", raw)
+		if err != nil {
+			return nil, "", err
+		}
+		var got struct {
+			Observations []found `json:"observations"`
+		}
+		if ok && json.Unmarshal([]byte(text), &got) == nil && len(got.Observations) > 0 {
+			if o := got.Observations[0]; slices.Contains(o.Holds, player) && o.Started.After(newest.Started) {
+				newest, with = o, player
+			}
+		}
 	}
-	raw, _ := json.Marshal(near)
-	text, ok, err := w.lookUp(ctx, "aetherrf_read_observations", raw)
-	if err != nil {
-		return nil, "", err
+	if with == "" {
+		return nil, "There is no recording of that. Playing it live, and pressing Record there, makes one.", nil
 	}
-	var got struct {
-		Observations []struct {
-			ID      string    `json:"observation_id"`
-			Holds   []string  `json:"holds"`
-			Started time.Time `json:"started_at"`
-		} `json:"observations"`
-	}
-	if !ok || json.Unmarshal([]byte(text), &got) != nil || len(got.Observations) == 0 || !strings.Contains(strings.Join(got.Observations[0].Holds, " "), "audio") {
-		return nil, none + " Listening live, and pressing Record there, makes one.", nil
-	}
-	o := got.Observations[0]
-	title := "Play the recording from " + o.Started.In(w.one.zone).Format("15:04, 2 January")
-	return &Action{Action: actRecording, Title: title, Starts: true, Player: "audio", ObservationID: o.ID}, "", nil
+	title := "Play the recording from " + newest.Started.In(w.one.zone).Format("15:04, 2 January")
+	return &Action{Action: actRecording, Title: title, Starts: true, Player: with, ObservationID: newest.ID}, "", nil
 }
 
-// record keeps the sound of a station, if the person allowed scans. Otherwise it opens the live
-// player, which has a button for it.
+// record keeps the sound or the picture of a station, if the person allowed scans. Otherwise it opens
+// the live player, which has a button for it.
 func (w *writer) record(ctx context.Context, hz int64) (observationID string, done bool, err error) {
-	hz = sounds(hz)
-	if id := w.able.recorder(); id != "" && w.one.doc.last().Operate && !w.able.Held {
-		s, none, err := w.run(ctx, id, "The person asked to record "+mhz(hz)+".", hz, nil)
+	hz = channel(hz)
+	if id := w.able.recorder(player(hz)); id != "" && w.one.doc.last().Operate && !w.able.Held {
+		s, none, err := w.run(ctx, id, "The person asked to record "+station(hz)+".", hz, nil)
 		if err != nil || none == "" {
 			return s.ObservationID, err == nil, err
 		}
-		w.did = "The person asked to record " + mhz(hz) + ", and that did not work: " + none + " Tell them this reason."
+		w.did = "The person asked to record " + station(hz) + ", and that did not work: " + none + " Tell them this reason."
 		return "", false, nil
 	}
 	a, why, err := w.action(ctx, wish{do: actListen, hz: hz}, "")
 	if w.did = w.put(a, why); a != nil {
-		w.did += " There they press Record to keep the sound, because you may not record by yourself."
+		w.did += " There they press Record to keep it, because you may not record by yourself."
 	}
 	return "", false, err
 }
@@ -288,8 +306,8 @@ func (w *writer) strongest(ctx context.Context, kind bands.Type) (int64, error) 
 	}
 	_ = json.Unmarshal([]byte(text), &got)
 	for _, s := range got.Signals {
-		if s.Playable && s.Type == string(kind) {
-			return sounds(s.Hz), err
+		if s.Type == string(kind) && (s.Playable || kind == bands.TVBroadcast) {
+			return channel(s.Hz), err
 		}
 	}
 	return 0, err
@@ -314,7 +332,7 @@ func (w *writer) put(a *Action, why string) string {
 	case !a.Starts:
 		return like("A button for the person was put below your answer: "+what+". It waits for a click, because they have not allowed you to start things by yourself.", "Press "+a.Title+" below, and it starts above the chat.")
 	case a.Action == actListen:
-		return like("Done just now, because the person asked for it: "+what+". The player opened above the chat and plays it live.", mhz(a.FrequencyHz)+" is playing live above the chat. Press Stop there to end it.")
+		return like("Done just now, because the person asked for it: "+what+". The player opened above the chat and plays it live.", station(a.FrequencyHz)+" is playing live above the chat. Press Stop there to end it.")
 	case a.Action == actLive:
 		return like("Done just now, because the person asked for it: "+what+". The live view opened above the chat.", "The live view is open above the chat, and fills as signals come in. Press Stop there to end it.")
 	}

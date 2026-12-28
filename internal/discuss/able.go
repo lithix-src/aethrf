@@ -22,22 +22,25 @@ type able struct {
 	asker authority.Principal
 }
 
-// listener is the recipe for listening, or nothing.
-func (a able) listener() string {
+// playing are the classes that receive what each player plays.
+var playing = map[string]profile.Class{"audio": profile.BroadcastAudio, "video": profile.BroadcastTV}
+
+// recipe is the one for a player, or nothing.
+func (a able) recipe(player string) string {
 	for _, r := range a.Recipes {
-		if r.Class == profile.BroadcastAudio && a.asker.MayUse(r.ID) {
+		if r.Class == playing[player] && a.asker.MayUse(r.ID) {
 			return r.ID
 		}
 	}
 	return ""
 }
 
-// recorder is the recipe with which a scan can keep sound now, or nothing.
-func (a able) recorder() string {
-	if !a.Classes[profile.BroadcastAudio] || !a.asker.May(authority.SubmitJob) {
+// recorder is the recipe with which a scan can keep sound or video now, or nothing.
+func (a able) recorder(player string) string {
+	if !a.Classes[playing[player]] || !a.asker.May(authority.SubmitJob) {
 		return ""
 	}
-	return a.listener()
+	return a.recipe(player)
 }
 
 // closed says why the asker cannot use the receiver live now, or nothing.
@@ -51,16 +54,20 @@ func (a able) closed() string {
 	return ""
 }
 
-// silent says why the asker cannot listen live now, or nothing. Without a recipe for it, the page
-// adds one if the login may do that.
-func (a able) silent() string {
+// silent says why the asker cannot use a player live now, or nothing. Without a recipe for it, the
+// page adds one if the login may do that.
+func (a able) silent(player string) string {
+	without, recipe := "This station has no program for listening. The newest version of the container has it.", "listening"
+	if player == "video" {
+		without, recipe = "No radio of this station can receive television now. It takes a HackRF, because a channel is wider than other radios can take in, and the newest version of the container.", "television"
+	}
 	switch {
-	case !a.Classes[profile.BroadcastAudio]:
-		return "This station has no program for listening. The newest version of the container has it."
+	case !a.Classes[playing[player]]:
+		return without
 	case a.closed() != "":
 		return a.closed()
-	case a.listener() == "" && !a.asker.May(authority.ManageStation):
-		return "This login has no recipe for listening. The owner can allow one."
+	case a.recipe(player) == "" && !a.asker.May(authority.ManageStation):
+		return "This login has no recipe for " + recipe + ". The owner can allow one."
 	}
 	return ""
 }
@@ -90,8 +97,9 @@ func (a able) list(act bool) string {
 		}
 		return fine
 	}
-	line("Play sound: %s. Live and from recordings. %s", strings.Join(playable(), " and "), or(a.silent(), "It works now."))
-	line("No sound of anything else, and no pictures of television. Calls between people are private, and data has no sound.")
+	line("Play sound: %s. Live and from recordings. %s", strings.Join(playable(), " and "), or(a.silent("audio"), "It works now."))
+	line("Show television channels %s, with their sound, in a video player. Live and from recordings. %s", airChannels, or(a.silent("video"), "It works now."))
+	line("Nothing else becomes sound or video. Calls between people are private, and data has no sound.")
 	for _, r := range bands.Readings {
 		line("Read messages of %s on %s. %s", r.Many, frequencies(r.Hz), or(a.unread(readers[r.Kind]), "It works now."))
 	}
@@ -107,7 +115,7 @@ func (a able) list(act bool) string {
 	line("Show above the chat, from what was recorded: %s.", strings.Join(shown, ", "))
 	line("Tell from what was recorded: %s. Also how a result came about.", strings.Join(told, ", "))
 	if act {
-		line("You do these for the person with %s: play a station, play a recording, go live, stop, open another page.", doName)
+		line("You do these for the person with %s: play a station or a television channel, play a recording, go live, stop, open another page.", doName)
 	} else {
 		line("Playing and going live happen on the station's page. You cannot open it from here, so say where: Live, or Listen next to a station.")
 	}

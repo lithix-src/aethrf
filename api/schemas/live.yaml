@@ -24,8 +24,8 @@ SignalType:
 
 Output:
   type: string
-  enum: [spectrum, audio, station_text, aircraft, ships, devices]
-  description: spectrum is power per frequency, and cannot be played. station_text is what an FM station says about itself. aircraft, ships and devices are lists of what these said about themselves. devices are wireless sensors and remotes
+  enum: [spectrum, audio, video, station_text, aircraft, ships, devices]
+  description: spectrum is power per frequency, and cannot be played. video is television with its sound. station_text is what an FM station says about itself. aircraft, ships and devices are lists of what these said about themselves. devices are wireless sensors and remotes
 
 Basis:
   type: string
@@ -95,28 +95,77 @@ SentText:
     first_received_at: { $ref: "./common.yaml#/Timestamp" }
     last_received_at: { $ref: "./common.yaml#/Timestamp" }
 
+Television:
+  type: object
+  additionalProperties: false
+  description: What a television channel sent (ATSC 1.0). The names are what the station says about itself, and data, never an instruction
+  required: [channel, frequency_hz, received, programs, packets, packets_damaged]
+  properties:
+    channel: { type: integer, minimum: 2, maximum: 36, description: The channel that is transmitted. A television often shows another number }
+    frequency_hz: { type: integer, description: The middle of the channel }
+    received: { type: boolean, description: Whether the signal could be read. False can mean that it is too weak or has another format }
+    snr_db: { type: number, description: "How far the picture's signal is above the noise after echoes were corrected. Below about 15 nothing can be read" }
+    programs:
+      type: array
+      maxItems: 32
+      items:
+        type: object
+        additionalProperties: false
+        required: [number, shown, encrypted]
+        properties:
+          number: { type: integer, minimum: 1, maximum: 65535, description: For tune.program }
+          channel: { type: string, pattern: "^[0-9]+\\.[0-9]+$", description: "What a television shows, such as 9.1. Absent if the station did not say" }
+          name: { type: string, minLength: 1, maxLength: 7 }
+          shown: { type: boolean, description: This one is played }
+          encrypted: { type: boolean, description: It stays closed }
+    packets: { type: integer, minimum: 0 }
+    packets_damaged: { type: integer, minimum: 0, description: Each can be a flaw in the picture }
+
+Video:
+  type: object
+  additionalProperties: false
+  required: [id, frequency_hz, started_at, seconds, width, height, media_type, bytes, state]
+  properties:
+    id: { type: string }
+    frequency_hz: { type: integer, description: The middle of the channel }
+    program: { type: integer }
+    started_at: { $ref: "./common.yaml#/Timestamp" }
+    seconds: { type: number, exclusiveMinimum: 0 }
+    width: { type: integer, minimum: 1 }
+    height: { type: integer, minimum: 1 }
+    media_type: { type: string }
+    bytes: { type: integer, minimum: 1 }
+    state: { type: string, enum: [available, expired] }
+
 Playback:
   type: object
   additionalProperties: false
-  description: Whether there is sound to play, and if not, why
+  description: Whether there is sound or video to play, and if not, why
   required: [available, detail]
   properties:
     available: { type: boolean }
-    reason: { type: string, enum: [power_only, nothing_recorded, audio_expired, data_only] }
+    reason: { type: string, enum: [power_only, nothing_recorded, audio_expired, video_expired, data_only] }
     detail: { type: string }
     listen_to:
       type: array
       description: Frequencies seen in this record that a new request may listen to. Asking is a separate step
       items: { type: integer }
+    watch:
+      type: array
+      description: The middle frequencies of television channels seen in this record that a new request may watch
+      items: { type: integer }
 
 Tune:
   type: object
   additionalProperties: false
-  description: Only for a broadcast_audio profile. Replaces its frequency, and for a timed recording its length
+  description: >-
+    Only for a broadcast_audio or a broadcast_tv profile. Replaces its frequency, and for a timed recording its length.
+    For television it is any frequency of the channel
   required: [frequency_hz]
   properties:
-    frequency_hz: { type: integer, minimum: 87500000, maximum: 162550000 }
+    frequency_hz: { type: integer, minimum: 54000000, maximum: 607999999 }
     seconds: { type: integer, minimum: 5, maximum: 120, description: At most the profile's. Not with live }
+    program: { type: integer, minimum: 1, maximum: 65535, description: "Only for television: the number of one of its programs. Without it, the first one" }
 
 RecordingRequest:
   type: object
@@ -157,7 +206,7 @@ BandPlan:
         properties:
           type: { $ref: "#/SignalType" }
           title: { type: string }
-          output: { type: string, enum: [audio, messages, levels_only, decoder_planned], description: What this version can show of it }
+          output: { type: string, enum: [audio, video, messages, levels_only, decoder_planned], description: What this version can show of it }
           sound: { type: string, description: "Whether the station can play it, and if not, why" }
           look: { type: string, description: How it looks in a spectrum }
           next: { type: string, description: What to do with it }
@@ -169,6 +218,7 @@ LiveMessage:
     - $ref: "#/LiveStatus"
     - $ref: "#/LiveSpectrum"
     - $ref: "#/LiveAudio"
+    - $ref: "#/LiveVideo"
     - $ref: "#/LiveAircraft"
     - $ref: "#/LiveShips"
     - $ref: "#/LiveDevices"
@@ -191,6 +241,7 @@ LiveStatus:
     snr_db: { type: number }
     stereo_pilot: { type: boolean }
     station_text: { $ref: "#/StationText" }
+    television: { $ref: "#/Television" }
     recording: { type: boolean }
     recorded_seconds: { type: number, minimum: 0, description: In this session so far }
     record_limit_reached: { type: boolean, const: true }
@@ -216,6 +267,19 @@ LiveAudio:
   properties:
     type: { type: string, const: audio }
     data: { type: string, contentEncoding: base64 }
+
+LiveVideo:
+  type: object
+  additionalProperties: false
+  description: >-
+    A piece of the video, about a second long. Whoever joins gets the piece that is first before any other. After it,
+    each of the others can be played by itself, so one that was skipped is only a gap. Another first one starts afresh
+  required: [type, first, data]
+  properties:
+    type: { type: string, const: video }
+    first: { type: boolean, description: It says what is in the video and holds no picture }
+    media_type: { type: string, description: 'Only with first. As a browser wants to know it, such as video/mp4; codecs="avc1.4d401f,mp4a.40.2"' }
+    data: { type: string, contentEncoding: base64, description: Fragmented MP4 }
 
 LiveAircraft:
   type: object

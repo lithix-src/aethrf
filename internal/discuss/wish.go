@@ -23,6 +23,13 @@ var (
 	saved  = regexp.MustCompile(`(?i)\b(recordings?|recorded|play ?back)\b`)
 	toLive = regexp.MustCompile(`(?i)\bgo live\b|\b(show|watch|see|read|follow|start|open)\b.*\blive\b|\blive view\b`)
 
+	// On a boat, channel 16 is a call to others. So “play channel 16” alone is not taken for television.
+	television  = regexp.MustCompile(`(?i)\b(tv|television)\b`)
+	toWatch     = regexp.MustCompile(`(?i)\b(watch|see|show|put on|turn on|switch to)\b`)
+	aChannel    = regexp.MustCompile(`(?i)\bchannel\s+(\d+(?:\.\d+)?)\b`)
+	otherwise   = regexp.MustCompile(`(?i)\b(wi-?fi|bluetooth|marine|vhf|ais|ham|cb|weather)\b`)
+	aboutTheAir = regexp.MustCompile(`(?i)\b(bands?|signals?|stations|channels|spectrum|levels?)\b`)
+
 	thatOne  = regexp.MustCompile(`(?i)\b(that|this|it|same|again)\b`)
 	weather  = regexp.MustCompile(`(?i)\b(weather|noaa)\b`)
 	anyRadio = regexp.MustCompile(`(?i)\b(fm|radio|music|stations?|broadcast|strongest)\b`)
@@ -45,6 +52,7 @@ type wish struct {
 	page string
 	any  bands.Type // The strongest station of this kind.
 	last bool       // The one that was talked about.
+	why  string     // Why it is not possible, if the words already say so.
 }
 
 func wished(q string) wish {
@@ -61,11 +69,25 @@ func wished(q string) wish {
 			return wish{do: actOpen, page: page}
 		}
 	}
-	switch hz := tuned(q); {
-	case toKeep.MatchString(q) && (sounds(hz) > 0 || thatOne.MatchString(q)):
+	hz, why, screen := channelIn(q)
+	if !screen {
+		hz = tuned(q)
+	}
+	switch {
+	case why != "":
+		return wish{do: actListen, why: why}
+	case toKeep.MatchString(q) && (channel(hz) > 0 || thatOne.MatchString(q)):
 		return wish{do: keepSound, hz: hz, last: hz == 0}
-	case toPlay.MatchString(q) && saved.MatchString(q):
-		return wish{do: actRecording, hz: hz}
+	case (toPlay.MatchString(q) || toWatch.MatchString(q)) && saved.MatchString(q):
+		w := wish{do: actRecording, hz: hz}
+		if television.MatchString(q) {
+			w.any = bands.TVBroadcast
+		}
+		return w
+	case hz > 0 && player(hz) == "video" && (screen || toWatch.MatchString(q)):
+		return wish{do: actListen, hz: hz}
+	case television.MatchString(q) && (toWatch.MatchString(q) || toPlay.MatchString(q)) && !aboutTheAir.MatchString(q):
+		return wish{do: actListen, any: bands.TVBroadcast}
 	case toPlay.MatchString(q):
 		w := wish{do: actListen, hz: hz}
 		switch {
@@ -130,6 +152,26 @@ func hertz(digits, unit string) int64 {
 	return int64(n*map[string]float64{"khz": 1e3, "mhz": 1e6, "ghz": 1e9}[unit] + 0.5)
 }
 
+// channelIn finds the number of a television channel. Why says what is wrong with the number.
+func channelIn(q string) (hz int64, why string, ok bool) {
+	m := aChannel.FindStringSubmatch(q)
+	if m == nil || !television.MatchString(q) && (otherwise.MatchString(q) || !toWatch.MatchString(q) && !toKeep.MatchString(q)) {
+		return 0, "", false
+	}
+	if strings.Contains(m[1], ".") {
+		return 0, "Channel " + m[1] + " is the number that a television shows. The station needs the number on the air, " + airChannels + ", which is often another one. " +
+			"The page Find shows the channels that arrive here, and the player shows both numbers.", true
+	}
+	n, _ := strconv.Atoi(m[1])
+	c, ok := bands.TelevisionChannel(n)
+	if !ok {
+		return 0, "There is no television channel " + m[1] + " on the air. They go from " + airChannels + ".", true
+	}
+	return c.MiddleHz, "", true
+}
+
+const airChannels = "2 to 36"
+
 // sounds is the channel to play for a frequency, or 0. It decides together with player.
 func sounds(hz int64) int64 {
 	if bands.Playable(hz) {
@@ -139,12 +181,32 @@ func sounds(hz int64) int64 {
 	return channel
 }
 
+// channel is what to tune to for the sound or the picture at a frequency, or 0.
+func channel(hz int64) int64 {
+	if playing := sounds(hz); playing > 0 {
+		return playing
+	}
+	c, _ := bands.TelevisionAt(hz)
+	return c.MiddleHz
+}
+
 // player is what plays the content of a frequency, or nothing. The page has one for each name.
 func player(hz int64) string {
-	if sounds(hz) > 0 {
+	switch {
+	case sounds(hz) > 0:
 		return "audio"
+	case channel(hz) > 0:
+		return "video"
 	}
 	return ""
+}
+
+// station names what is played at a frequency.
+func station(hz int64) string {
+	if c, ok := bands.TelevisionAt(hz); ok && player(hz) == "video" {
+		return "television channel " + strconv.Itoa(c.Number)
+	}
+	return mhz(hz)
 }
 
 // named is the last station of this discussion that can be played, or 0.
@@ -161,5 +223,5 @@ func (d document) named() int64 {
 			}
 		}
 	}
-	return sounds(d.About.FrequencyHz)
+	return channel(d.About.FrequencyHz)
 }

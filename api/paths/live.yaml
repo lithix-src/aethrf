@@ -46,7 +46,7 @@ jobs_job_id_recording:
     - { $ref: "./shared.yaml#/JobID" }
   put:
     operationId: setRecording
-    summary: Start or stop keeping the sound of a live session
+    summary: Start or stop keeping the sound or the television of a live session
     description: Each start makes a new recording. They are stored when the session is finished
     tags: [live]
     x-aetherrf-tier: operate
@@ -84,6 +84,30 @@ recordings_recording_id_audio:
       "404": { $ref: "./shared.yaml#/Problem" }
       "410":
         description: Removed by retention (code audio_expired)
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+videos_video_id_file:
+  parameters:
+    - { name: video_id, in: path, required: true, schema: { type: string } }
+  get:
+    operationId: getVideo
+    summary: Recorded television, as an MP4 file
+    description: The recording belongs to the station's owner. The station sends it nowhere by itself
+    tags: [live]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP15
+    responses:
+      "200":
+        description: H.264 and AAC
+        content:
+          video/mp4:
+            schema: { type: string, format: binary }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "410":
+        description: Removed by retention (code video_expired)
         content:
           application/problem+json:
             schema: { $ref: "../schemas/common.yaml#/Problem" }

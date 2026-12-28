@@ -212,6 +212,10 @@ func profiles(c *call) (object, error) {
 				FrequencyHz int64 `json:"frequency_hz"`
 				Seconds     int   `json:"seconds"`
 			} `json:"broadcast_audio"`
+			TV *struct {
+				FrequencyHz int64 `json:"frequency_hz"`
+				Seconds     int   `json:"seconds"`
+			} `json:"broadcast_tv"`
 			ADSB *struct {
 				Seconds int `json:"seconds"`
 			} `json:"aviation_adsb"`
@@ -253,6 +257,9 @@ func profiles(c *call) (object, error) {
 		}
 		if a := p.Audio; a != nil {
 			o["frequency_hz"], o["seconds"] = a.FrequencyHz, a.Seconds
+		}
+		if t := p.TV; t != nil {
+			o["frequency_hz"], o["seconds"] = t.FrequencyHz, t.Seconds
 		}
 		if d := p.ADSB; d != nil {
 			o["frequency_hz"], o["seconds"] = bands.AircraftMessagesHz, d.Seconds

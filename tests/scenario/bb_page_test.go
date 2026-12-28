@@ -44,11 +44,14 @@ func askPage(w *testkit.World, c testkit.Caller, path string, body any) pageTalk
 }
 
 // onPage is a station that can listen and read messages.
-func onPage(t *testing.T, s *script, f func(w *testkit.World)) {
+func onPage(t *testing.T, s *script, f func(w *testkit.World), prepare ...func(w *testkit.World)) {
 	t.Helper()
 	world(t, func(w *testkit.World) {
 		w.Rx.Reads = true
 		w.Cfg.Profiles = append(w.Cfg.Profiles, testkit.Radio("listen"))
+		for _, more := range prepare {
+			more(w)
+		}
 		connected(w, &testkit.Model{Script: s.next}, func(w *testkit.World) { w.Sleep(150 * time.Second); f(w) })
 	})
 }

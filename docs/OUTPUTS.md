@@ -6,7 +6,7 @@ itself. Back to the [README](../README.md).
 | | State |
 | --- | --- |
 | The list of outputs over the API and as an agent's tool, with what changed | **Built.** Tested with a simulated radio |
-| Television, pictures and more sound | **Planned.** They will be in the list as soon as a station has them |
+| Pictures by radio, and more sound | **Planned.** They will be in the list as soon as a station has them |
 | Mycelis reading it | **Not built here, and not tried** |
 
 Building the client with an agent? Give it [the brief](workflows/SERVICE_BRIEF.md). For questions in words, there is
@@ -18,7 +18,7 @@ One login is enough for all samples here. A service that only shows needs `obser
 
 <!-- login, sets TOKEN -->
 ```sh
-task access:enroll -- --name shows-outputs --kind standalone --scopes observe,submit,live,discuss --profiles listen,finder
+task access:enroll -- --name shows-outputs --kind standalone --scopes observe,submit,live,discuss --profiles listen,watch,finder
 export AETHERRF=http://127.0.0.1:8437
 export TOKEN=...             # the secret it printed
 ```
@@ -79,6 +79,7 @@ An agent gets the same from `aetherrf_list_outputs`: without arguments a short l
 | [`activity`](#activity) | picture | stored | `GET /v1/spectra` | `aetherrf_show_visual` |
 | [`messages`](#messages) | list | live, stored | `GET /v1/jobs/{job_id}/live` lines `aircraft`<br>`GET /v1/jobs/{job_id}/live` lines `ships`<br>`GET /v1/jobs/{job_id}/live` lines `devices`<br>`GET /v1/observations/{observation_id}/aircraft`<br>`GET /v1/observations/{observation_id}/ships`<br>`GET /v1/observations/{observation_id}/devices` | `aetherrf_read_observations` |
 | [`sound`](#sound) | sound | live, stored | `GET /v1/jobs/{job_id}/live` lines `audio`<br>`GET /v1/recordings/{recording_id}/audio` | `aetherrf_show_visual` |
+| [`video`](#video) | video | live, stored | `GET /v1/jobs/{job_id}/live` lines `video`<br>`GET /v1/videos/{video_id}/file` | `aetherrf_show_visual` |
 | [`signals`](#signals) | list | stored | `GET /v1/signals` | `aetherrf_read_signals` |
 | [`coverage`](#coverage) | list | stored | `GET /v1/coverage` | `aetherrf_read_coverage` |
 | [`events`](#events) | list | stored | `GET /v1/events` | `aetherrf_read_events` |
@@ -217,7 +218,7 @@ get "/v1/spectra?profile_id=fm_baseline&limit=5" | jq -r '.spectra[] | "\(.start
 The sample leaves holes out, which is right only if there are none before your frequency. Show time that the
 [coverage](#coverage) does not call `observed` as not observed, and never as off.
 
-## Messages, positions and sound
+## Messages, positions, sound and video
 
 These need something to be received. A live session shows it as it comes, and keeps a record. It needs `submit` and `live`, and
 [holds the receiver](specs/CONTRACT.md#live-sessions) until you finish it:
@@ -302,6 +303,26 @@ get "/v1/observations?holds=station_text&limit=5" | jq -c '.observations[] | {id
 ```
 
 A stranger wrote it, so show it as plain text. Without `station_text` nobody listened for any.
+
+### video
+
+Television with its sound, only of channels 2 to 36, and only with [what it needs](TELEVISION.md#what-it-needs). Live, `video` lines
+of `/v1/jobs/{job_id}/live` have pieces of one MP4 file in base64, about one a second. Joined in order they are a file that plays:
+
+<!-- sample, prints "ftyp" -->
+```sh
+go_live outputs-video-1 '{"profile_id":"watch","start_within_seconds":60,"live":true,"tune":{"frequency_hz":539000000}}' video
+curl -s -X PUT -H "$AUTH" $AETHERRF/v1/jobs/$JOB/recording -d '{"on":true}' > /dev/null
+sleep 5
+finish
+grep '"type":"status"' live.jsonl | tail -n 1 | jq -c .television
+grep '"type":"video"' live.jsonl | jq -r .data | base64 -d > live.mp4
+VID=$(get "/v1/observations/$OBS" | jq -r '.videos[0].id')          # its path is /v1/videos/{video_id}/file
+curl -s -H "$AUTH" $AETHERRF/v1/videos/$VID/file > television.mp4
+head -c 8 television.mp4
+```
+
+In a browser, put the pieces into a `SourceBuffer` of the `media_type` that the one with `first` names. Any player takes the file.
 
 ## Lists
 

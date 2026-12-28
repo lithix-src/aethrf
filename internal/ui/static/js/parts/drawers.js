@@ -3,10 +3,10 @@
 // None of them uses the receiver, except the button to listen, which says so.
 import { h, swap } from '../lib/dom.js';
 import { get } from '../lib/api.js';
-import { channel, bandAt } from '../lib/bands.js';
+import { channel, bandAt, tvChannel } from '../lib/bands.js';
 import { outages } from '../lib/change.js';
 import { db, megahertz, plural, when, zone } from '../lib/format.js';
-import { going, hearing, live, watch } from '../lib/live.js';
+import { going, hearing, live, watch, watching } from '../lib/live.js';
 import { located, ofRecord, recent, withLive } from '../lib/positions.js';
 import { levelAt, sameRange, snap, spectraOf, spectrumOf, stopHz } from '../lib/spectra.js';
 import { now, title } from '../lib/store.js';
@@ -18,6 +18,7 @@ import { heardWhen } from './heardwhen.js';
 import { mapKey, markers, sender } from './markers.js';
 import { messages } from './messages.js';
 import { player } from './player.js';
+import { liveScreen, videoPlayer, watchButton, watchNote } from './screen.js';
 import { spectrumChart } from './spectrum.js';
 import { blind, parse } from './timeline.js';
 import { trend } from './trend.js';
@@ -61,7 +62,7 @@ async function spectrum(look, kept) {
     const { binHz } = own;
     swap(time, h('span', {}, 'Relative power · ', h('span', { class: 'exact' }, 'dB')), h('span', {}, onAir() ? 'Now' : `${when(o.started_at, true)} ${zone()}`));
     swap(line, p && [h('strong', { class: 'mono' }, `${MHZ(p.hz, binHz)} at ${db(p.db)}`), h('span', { class: 'soft' }, bandAt(p.hz).title), link(`#/look?frequency_hz=${Math.round(p.hz)}&visual=level`, 'Follow it over time', 'small', 'history'),
-      channel(p.hz) > 0 && listenButton(channel(p.hz), undefined, 'small')], toRecord(o.id));
+      channel(p.hz) > 0 && listenButton(channel(p.hz), undefined, 'small'), tvChannel(p.hz) && watchButton(p.hz, undefined, 'small')], toRecord(o.id));
     chart.redraw();
   }
   draw();
@@ -141,6 +142,18 @@ async function sound(look) {
   return { parts: [(o.recordings || []).filter((r) => r.state === 'available').map((r) => player(r, o)), h('div', { class: 'actions' }, look.frequency_hz && listenButton(look.frequency_hz, 'Listen live', ''), toRecord(o.id)), listenNote()], close: () => player.release() };
 }
 
+// onScreen says that this page is watching it now.
+export const onScreen = (look) => !look.fixed && going() && watching() && Boolean(look.frequency_hz) && live.status?.television?.frequency_hz === tvChannel(look.frequency_hz)?.middle;
+
+async function video(look) {
+  if (onScreen(look)) {
+    const el = liveScreen();
+    return { parts: [el], close: watch((what) => { if (what === 'state') el.update(); }) };
+  }
+  const o = await get(`/v1/observations/${look.observation_id}`);
+  return { parts: [o.videos.filter((v) => v.state === 'available').map((v) => videoPlayer(v, o)), h('div', { class: 'actions' }, look.frequency_hz && watchButton(look.frequency_hz, 'Watch live', ''), toRecord(o.id)), watchNote()], close: () => player.release() };
+}
+
 async function map(look, kept) {
   const kind = look.kind || '';
   const wanted = kind ? [kind] : located;
@@ -162,4 +175,4 @@ async function map(look, kept) {
   return { parts: [h('div', { class: 'map-frame' }, world.el), mapKey(wanted), line, small('What each one said about itself, at the last place it named. The map is part of the station and loads nothing from the internet.')], close() { off(); world.close(); } };
 }
 
-export const drawers = { map, spectrum, waterfall: falling, level, activity: onAndOff, messages: heard, sound };
+export const drawers = { map, spectrum, waterfall: falling, level, activity: onAndOff, messages: heard, sound, video };

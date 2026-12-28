@@ -34,7 +34,7 @@ All errors are `application/problem+json` with a stable `code`. Clients branch o
 | 409 | `invalid_state` | Resource is not in a state that allows it |
 | 410 | `cursor_expired` | Events after this cursor were removed by retention |
 | 410 | `cursor_unknown_journal` | Cursor came from a different journal |
-| 410 | `audio_expired` | The record is kept; retention removed its sound |
+| 410 | `audio_expired`, `video_expired` | The record is kept; retention removed its sound, or its video |
 | 410 | `spectrum_expired` | Observation is kept; retention removed its spectrum |
 | 422 | `declined` | Understood and refused, with `reason` |
 | 429 | `budget_exhausted` | Grant has no jobs left |
@@ -86,19 +86,18 @@ Encoding `q8_linear_v1`: one byte per bin, `power_db = offset_db + scale_db * co
 means no data for that bin. Power is relative dB as reported by the receiver, not calibrated dBm.
 
 `config_source` is `profile_default` or `manual_override`.
-
 `applied_gains` is what the station set. The HackRF tools do not read gains back, so a client may call these values
 applied, but not confirmed by the hardware. The bin width that was applied is the spectrum's own `bin_width_hz`,
 which differs a little from the one in the profile, because the tool rounds it.
 
-An observation of several sweeps stores the mean power of each bin.
-`GET /v1/spectra` returns many spectra of one profile in one call, for a waterfall.
+An observation of several sweeps stores the mean power of each bin. `GET /v1/spectra` returns many
+spectra of one profile in one call, for a waterfall.
 
 ### What a record is
 
-`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, [`station_text`](../STATION_TEXT.md), `aircraft`, `ships`,
-`devices`. `playback` says whether there is sound, and if not, why: `power_only`, `data_only`, `nothing_recorded` or
-`audio_expired`. Its `listen_to` names public broadcasts that the record shows. Listening to one is a new request.
+`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, `video`, [`station_text`](../STATION_TEXT.md), `aircraft`, `ships`,
+`devices`. `playback` says whether there is sound or video, and if not, why: `power_only`, `data_only`, `nothing_recorded`,
+`audio_expired` or `video_expired`. Its `listen_to` and `watch` name public broadcasts that the record shows. Asking for one is a new request.
 Reading a record never uses the receiver.
 
 `signals` are the peaks well above the noise. Each has a `type` from the [band table](../BANDS.md) and its `basis`:
@@ -129,7 +128,6 @@ was read. Its `kind` is also the last part of the path that lists the senders, l
   after one press, and a sensor after one message if it is `checked`.
 - The code of a remote is never in an answer, an event or the log. `withheld` says that one was left out, and why.
 - What was read is kept as long as its observation, longer than the spectrum.
-
 - `GET /v1/positions` has the last position of each aircraft and ship in a period, the last hour by default, with
   its record. Nothing is moved on. In `looked`, `records: 0` means that nobody looked, `senders: 0` that none was
   heard, and `with_position` how many said where they were.
@@ -236,7 +234,6 @@ antenna: `assumed` is true until someone names it. Without `from_hz` and `to_hz`
 `GET /v1/profiles/{id}/estimate` says what one scan would cost if it started now: time, storage, and by how much it
 would delay the next duty. It reads the profile, the schedule and past runs, and never the receiver. `duration_basis`
 is `measured` when the last finished run with the same settings supplied the time, and `modelled` when there was none.
-
 Lists are newest first. `next_page_token` is absent on the last page.
 
 ## Events and cursors
@@ -317,7 +314,6 @@ declined                                 (never queued; carries a reason)
 ```
 
 Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a running job silently.
-
 - A radio does one observation at a time. The next is whoever has waited longest for one that is free: a duty since its slot,
   a commissioned job since its request. A tie goes to the duty, in config order, and then to the job accepted first.
 - `start_within_seconds: 0` means now or not at all.
@@ -342,7 +338,7 @@ Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a 
 A job with `live: true` runs until someone ends it. Everything else about jobs applies.
 
 - `GET /v1/jobs/{id}/live` sends one JSON object per line: `status` first and then every second, `spectrum`,
-  `audio`, `aircraft`, `ships` or `devices`, and one `end`. Ignore types you do not know. It starts nothing.
+  `audio`, `video`, `aircraft`, `ships` or `devices`, and one `end`. Ignore types you do not know. It starts nothing.
 - A watcher who is too slow loses messages. `skipped` counts them. Nobody else is slowed.
 - `POST /v1/jobs/{id}/finish` ends it and keeps what was measured. `cancel`, a revocation and the emergency stop
   keep nothing. Finishing one that still waits cancels it.
@@ -363,10 +359,15 @@ Only a `broadcast_audio` profile makes sound, and only of FM radio and NOAA weat
 `400`, for the owner too. `tune` replaces its frequency for one job. A timed job records `seconds`. A live one
 records while `PUT /v1/jobs/{id}/recording` is on, up to 10 minutes. A failed session keeps no sound.
 
-`sound` of a type in `GET /v1/bands` says whether the station can play it, and if not, why.
+`sound` of a type in `GET /v1/bands` says whether the station can play it, and if not, why. `station_heard: false` means
+that it is probably only static. `dropouts` counts how often the receiver lost samples, and is absent if it cannot tell.
+The gaps are not filled.
 
-`station_heard: false` means that it is probably only static. `dropouts` counts how often the receiver lost samples,
-and is absent if it cannot tell. The gaps are not filled.
+### Television
+
+Only a `broadcast_tv` profile makes [video](../TELEVISION.md), and only of the channels 2 to 36. `tune` works as for sound, with any frequency of
+the channel, and `program` chooses one of its programs. A live one records at most 5 minutes. `television` in the record says
+what the channel sent; `received: false` is not “no television”. What is encrypted stays closed.
 
 ## Recipes
 
@@ -394,7 +395,6 @@ After an outage a duty runs once and reports how many slots it missed. It does n
 
 ## Retention
 
-Sound has a limit on its age and one on its total size. A request without these or `discussions_seconds` keeps them.
-
+Sound and video each have a limit on their age and one on their total size. A request without these or `discussions_seconds` keeps them.
 Only an owner may change it. `PUT /v1/admin/retention` applies from the next cleanup and survives a restart. It ends when someone changes
 `retention` in the config file: the latest change wins.

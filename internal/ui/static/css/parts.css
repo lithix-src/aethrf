@@ -235,3 +235,6 @@ summary h2 { display: inline; }
 .compose textarea { flex: 1; min-width: 0; field-sizing: content; min-height: 38px; max-height: 90px; resize: none; background: var(--ground); color: var(--ink); border: 1px solid var(--line-2); border-radius: 6px; padding: 8px 11px; font: inherit; }
 dialog.reading { max-width: 760px; }
 .given { max-height: 50vh; overflow: auto; margin: 0; padding: 12px; background: var(--ground); border-radius: 6px; font: 12px Mono, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.screen { display: block; width: 100%; max-height: 70vh; aspect-ratio: 16 / 9; background: #000; border-radius: 6px; }
+.screen-frame:empty { display: none; }
+td .player .screen { max-width: 340px; }

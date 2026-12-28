@@ -70,6 +70,7 @@ func (j *Journal) SetRetention(ctx context.Context, now time.Time, by authority.
 			"spectra_seconds": int64(policy.Spectra / time.Second), "observations_seconds": int64(policy.Observations / time.Second),
 			"events_seconds": int64(policy.Events / time.Second),
 			"audio_seconds":  int64(policy.Audio / time.Second), "audio_max_bytes": policy.AudioMaxBytes,
+			"video_seconds": int64(policy.Video / time.Second), "video_max_bytes": policy.VideoMaxBytes,
 			"discussions_seconds": int64(policy.Discussions / time.Second),
 		})
 	})
@@ -90,6 +91,12 @@ func (r *Reader) Retention(ctx context.Context, configured config.Retention) (co
 		// It was stored before there was sound. What it does say still holds.
 		for _, r := range []*config.Retention{&s.Configured, &s.Policy} {
 			r.Audio, r.AudioMaxBytes = configured.Audio, configured.AudioMaxBytes
+		}
+	}
+	if s.Configured.Video == 0 {
+		// The same for television.
+		for _, r := range []*config.Retention{&s.Configured, &s.Policy} {
+			r.Video, r.VideoMaxBytes = configured.Video, configured.VideoMaxBytes
 		}
 	}
 	if s.Configured.Discussions == 0 {

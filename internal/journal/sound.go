@@ -16,7 +16,7 @@ import (
 // ErrAudioExpired means retention removed the sound but kept the record of it.
 var ErrAudioExpired = errors.New("the sound was removed by retention")
 
-// partSize is how much sound one row holds.
+// partSize is how much sound or video one row holds.
 const partSize = 1 << 20
 
 // Recording is stored sound, without the sound itself.
@@ -35,11 +35,20 @@ func (w writer) recording(observationID string, r evidence.Recording) error {
 	err := w.exec(`INSERT INTO recordings (id, observation_id, frequency_hz, started_at, rate_hz, bytes, heard, snr_db, stereo_pilot, state)
 		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'available')`,
 		id, observationID, r.FrequencyHz, r.StartedAt.UnixMilli(), r.RateHz, len(r.PCM), r.Reception.Heard, r.Reception.SNRDB, r.Reception.StereoPilot)
-	for part := 0; err == nil && part*partSize < len(r.PCM); part++ {
-		err = w.exec(`INSERT INTO recording_audio (recording_id, part, data) VALUES (?, ?, ?)`,
-			id, part, r.PCM[part*partSize:min(len(r.PCM), (part+1)*partSize)])
+	if err != nil {
+		return err
 	}
-	return err
+	return w.store(soundTables, id, r.PCM)
+}
+
+func (w writer) store(of medium, id string, data []byte) error {
+	for part := 0; part*partSize < len(data); part++ {
+		err := w.exec(`INSERT INTO `+of.parts+` (`+of.key+`, part, data) VALUES (?, ?, ?)`, id, part, data[part*partSize:min(len(data), (part+1)*partSize)])
+		if err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 const recordingColumns = `id, frequency_hz, started_at, rate_hz, bytes, heard, snr_db, stereo_pilot, state = 'expired'`
@@ -58,26 +67,27 @@ func (r *Reader) Sound(ctx context.Context, id string) (Recording, io.ReadSeeker
 	if rec.Expired {
 		return rec, nil, ErrAudioExpired
 	}
-	return rec, io.NewSectionReader(&sound{r: r, ctx: ctx, id: id, part: -1}, 0, rec.Bytes), nil
+	return rec, io.NewSectionReader(&stored{r: r, ctx: ctx, id: id, of: soundTables, part: -1}, 0, rec.Bytes), nil
 }
 
-// sound reads parts as they are needed, and remembers the last one.
-type sound struct {
+// stored reads parts as they are needed, and remembers the last one.
+type stored struct {
 	r    *Reader
 	ctx  context.Context
 	id   string
+	of   medium
 	part int64
 	data []byte
 }
 
 // ReadAt implements io.ReaderAt, for one reader at a time.
-func (s *sound) ReadAt(p []byte, off int64) (int, error) {
+func (s *stored) ReadAt(p []byte, off int64) (int, error) {
 	n := 0
 	for n < len(p) {
 		at := off + int64(n)
 		if part := at / partSize; part != s.part {
 			var data []byte
-			err := s.r.db.QueryRowContext(s.ctx, `SELECT data FROM recording_audio WHERE recording_id = ? AND part = ?`, s.id, part).Scan(&data)
+			err := s.r.db.QueryRowContext(s.ctx, `SELECT data FROM `+s.of.parts+` WHERE `+s.of.key+` = ? AND part = ?`, s.id, part).Scan(&data)
 			if errors.Is(err, sql.ErrNoRows) {
 				return n, io.EOF // Or retention was faster than the listener.
 			} else if err != nil {
@@ -113,23 +123,47 @@ func (r *Reader) attachRecordings(ctx context.Context, byID map[string]*Observat
 	return rows.Err()
 }
 
-// PruneAudio removes sound that is too old, and then the oldest until the rest fits.
-func (j *Journal) PruneAudio(ctx context.Context, now time.Time, keep config.Retention) error {
-	n, err := j.pruneAudio(ctx, now, keep)
-	if err != nil || n == 0 {
+// PruneMedia removes sound and video that are too old, and then the oldest until the rest fits.
+func (j *Journal) PruneMedia(ctx context.Context, now time.Time, keep config.Retention) error {
+	removed := map[string]any{}
+	if err := j.pruneMedia(ctx, now, keep, removed); err != nil || len(removed) == 0 {
 		return err
 	}
-	return j.pruned(ctx, now, map[string]any{"recordings": n})
+	return j.pruned(ctx, now, removed)
 }
 
-func (j *Journal) pruneAudio(ctx context.Context, now time.Time, keep config.Retention) (int64, error) {
-	var total int64
-	err := j.write(ctx, now, func(w writer) error {
+// medium is a kind of recording, and the tables that hold it.
+type medium struct{ table, parts, key string }
+
+var (
+	soundTables = medium{"recordings", "recording_audio", "recording_id"}
+	videoTables = medium{"videos", "video_parts", "video_id"}
+)
+
+func (j *Journal) pruneMedia(ctx context.Context, now time.Time, keep config.Retention, removed map[string]any) error {
+	for _, one := range []struct {
+		medium
+		age   time.Duration
+		bytes int64
+	}{{soundTables, keep.Audio, keep.AudioMaxBytes}, {videoTables, keep.Video, keep.VideoMaxBytes}} {
+		n, err := j.pruneMedium(ctx, now, one.medium, one.age, one.bytes)
+		if err != nil {
+			return fmt.Errorf("remove %s: %w", one.table, err)
+		}
+		if n > 0 {
+			removed[one.table] = n
+		}
+	}
+	return nil
+}
+
+func (j *Journal) pruneMedium(ctx context.Context, now time.Time, of medium, age time.Duration, most int64) (total int64, err error) {
+	err = j.write(ctx, now, func(w writer) error {
 		// A running total from the newest one back says which ones still fit.
 		ids, _, err := list(ctx, w.tx, `SELECT id FROM (SELECT id, started_at, SUM(bytes) OVER (ORDER BY started_at DESC, seq DESC) AS upto
-				FROM recordings WHERE state = 'available')
+				FROM `+of.table+` WHERE state = 'available')
 			WHERE upto > ? OR started_at < ? LIMIT ?`,
-			[]any{keep.AudioMaxBytes, now.Add(-keep.Audio).UnixMilli()}, 1_000_000,
+			[]any{most, now.Add(-age).UnixMilli()}, 1_000_000,
 			func(rows *sql.Rows) (id string, err error) { return id, rows.Scan(&id) })
 		if err != nil || len(ids) == 0 {
 			return err
@@ -138,16 +172,13 @@ func (j *Journal) pruneAudio(ctx context.Context, now time.Time, keep config.Ret
 		if err != nil {
 			return err
 		}
-		if err := w.exec(`DELETE FROM recording_audio WHERE recording_id IN (SELECT value FROM json_each(?))`, string(raw)); err != nil {
+		if err := w.exec(`DELETE FROM `+of.parts+` WHERE `+of.key+` IN (SELECT value FROM json_each(?))`, string(raw)); err != nil {
 			return err
 		}
-		total, err = w.changed(`UPDATE recordings SET state = 'expired' WHERE id IN (SELECT value FROM json_each(?))`, string(raw))
+		total, err = w.changed(`UPDATE `+of.table+` SET state = 'expired' WHERE id IN (SELECT value FROM json_each(?))`, string(raw))
 		return err
 	})
-	if err != nil {
-		return 0, fmt.Errorf("remove sound: %w", err)
-	}
-	return total, nil
+	return total, err
 }
 
 // pruned records what retention removed and gives the space back.

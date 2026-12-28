@@ -13,12 +13,15 @@ import (
 // openSession lets others watch f. A scheduled or commissioned scan of a band is over
 // before anyone could, so it has no session.
 func (s *Station) openSession(f *flight) {
-	if !f.live && f.profile.Audio == nil && f.profile.Reading() == nil {
+	if !f.live && f.profile.Seconds() == 0 {
 		return
 	}
 	o := live.Options{JobID: f.jobID, EndsAt: f.started.Add(f.limit), Open: f.live, Unattended: s.opts.Config.Live.Unattended, Changed: s.attendance, Now: s.wall}
 	if f.profile.Audio != nil {
 		o.FrequencyHz = f.profile.Audio.FrequencyHz
+	}
+	if f.profile.TV != nil {
+		o.TelevisionHz = f.profile.TV.FrequencyHz
 	}
 	o.Reads = f.profile.Reads()
 	f.session = live.New(o)
@@ -141,7 +144,7 @@ func (s *Station) SetRecording(ctx context.Context, p authority.Principal, id st
 			return authority.WrongState("the session is not running")
 		}
 		if !f.session.Record(on) {
-			return authority.WrongState("there is no sound to record, or this session already holds all it can")
+			return authority.WrongState("there is no sound or television to record, or this session already holds all it can")
 		}
 		return nil
 	})

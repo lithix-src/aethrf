@@ -136,6 +136,9 @@ type Evidence struct {
 	// EndedBecause says why a live session ended.
 	EndedBecause string
 	Recordings   []Recording
+	Videos       []Video
+	// Television is nil if nobody looked for any.
+	Television *Television
 	// StationText is nil if nobody looked for any.
 	StationText *StationText
 	// Decoded is what was read, for a profile that reads messages. Nil for any other.

@@ -30,6 +30,7 @@ func (o operations) submit(r *http.Request, p authority.Principal) (any, error) 
 		Tune        *struct {
 			FrequencyHz *int64 `json:"frequency_hz"`
 			Seconds     *int64 `json:"seconds"`
+			Program     *int64 `json:"program"`
 		} `json:"tune"`
 		Range *struct {
 			FromHz *int64 `json:"from_hz"`
@@ -59,6 +60,9 @@ func (o operations) submit(r *http.Request, p authority.Principal) (any, error) 
 		if b.Tune != nil {
 			// Which frequencies can be heard is decided in one place, for profiles too.
 			req.Overrides.Tune = &profile.Tune{FrequencyHz: given(f, "tune.frequency_hz", b.Tune.FrequencyHz)}
+			if b.Tune.Program != nil {
+				req.Overrides.Tune.Program = int(f.integer("tune.program", b.Tune.Program, 1, 65535))
+			}
 			if b.Tune.Seconds != nil {
 				req.Overrides.Tune.Seconds = int(f.integer("tune.seconds", b.Tune.Seconds, 5, 120))
 			}

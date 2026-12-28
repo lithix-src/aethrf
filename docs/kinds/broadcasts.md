@@ -78,9 +78,9 @@ ID: `television`. Look with `find-television-uhf`. One scan. Stations are always
 - A phone tower: Phone blocks are 5, 10 or 20 MHz wide, have no pilot, and begin at 617 MHz.
 - A line of the receiver: The pilot sits 0.31 MHz above a channel edge. Look closer for the block to its right.
 
-**Next:** Look closer at the channel to see the block and the pilot.
+**Next:** Watch the channel. Its programs then have names, and there is a picture with sound.
 
-**Would need new processing:** Which station it is, and its picture, need a television decoder.
+**Would need new processing:** Stations that send in the newer format, ATSC 3.0, need another decoder.
 
 **Where the limits come from:**
 

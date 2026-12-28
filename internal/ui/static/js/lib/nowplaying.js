@@ -51,6 +51,9 @@ export function gone(one) {
 // titled names a sound: the name that the station sends, or else its frequency.
 export const titled = (hz, text) => text?.name || hertz(hz);
 
+// televised names a program as its station does.
+export const televised = (tv) => { const p = tv?.programs.find((one) => one.shown); return p && [p.channel, p.name].filter(Boolean).join(' '); };
+
 // songOf is what the station says is on now, if it says it.
 function songOf(text) {
   const one = text?.texts.toSorted((a, b) => Date.parse(b.last_received_at) - Date.parse(a.last_received_at))[0];

@@ -1,4 +1,4 @@
-/* Receives samples around one public broadcast station, or around the frequencies on which
+/* Receives samples around one public radio or television station, or around the frequencies on which
  * aircraft and ships broadcast their position or sensors and remotes send, and writes them to standard output until it gets
  * SIGTERM. The station runs it to listen and to read those messages, because
  * hackrf_transfer, which could do the same, can also transmit. This program calls no
@@ -38,6 +38,15 @@ static const struct { const char *name, *who; long long low, high; } uses[] = {
 	{"ism", "sensors and remotes", 433520000, 433720000},
 	{"ism", "sensors and remotes", 914600000, 914800000},
 };
+/* With -u tv it is 300 kHz below the middle of one of the television channels 2 to 36, which
+ * are 6 MHz wide. These are where the first channel of each block begins, and the last ends. */
+static const struct { long long low, high; } television[] = {
+	{54000000, 72000000},
+	{76000000, 88000000},
+	{174000000, 216000000},
+	{470000000, 608000000},
+};
+
 #define USES (sizeof uses / sizeof *uses)
 
 #define RING_BYTES (64u << 20) /* 4 seconds at 8 MS/s. */
@@ -169,10 +178,18 @@ static int number(const char *text, long long low, long long high, long long *ou
 	return errno || end == text || *end || *out < low || *out > high;
 }
 
+static int is_television(long long hz)
+{
+	for (size_t i = 0; i < sizeof television / sizeof *television; i++)
+		if (hz > television[i].low && hz < television[i].high)
+			return (hz + 300000 - television[i].low) % 6000000 == 3000000;
+	return 0;
+}
+
 static int usage(void)
 {
 	fprintf(stderr, "argument error\nusage: aetherrf-rx -d SERIAL -f CENTER_HZ -s RATE_HZ -b FILTER_HZ "
-		"-l LNA_DB -g VGA_DB -a 0|1 -p 0|1 [-u adsb|ais|ism]\n");
+		"-l LNA_DB -g VGA_DB -a 0|1 -p 0|1 [-u adsb|ais|ism|tv]\n");
 	return 2;
 }
 
@@ -208,6 +225,14 @@ int main(int argc, char **argv)
 			continue;
 		who = uses[i].who;
 		open |= hz >= uses[i].low && hz <= uses[i].high;
+	}
+	if (use && !strcmp(use, "tv")) {
+		if (!is_television(hz)) {
+			fprintf(stderr, "argument error: %lld Hz is not where a television channel is received\n", hz);
+			return 2;
+		}
+		who = "television";
+		open = 1;
 	}
 	if (use && !who)
 		return usage();

@@ -26,6 +26,7 @@ var History = []Change{
 		"messages", "sound", "signals", "coverage", "events",
 	}, "The first list. Stations without /v1/outputs have most of these too."},
 	{2, Added, []string{"station_text"}, "What FM stations say about themselves. It is in station_text of a record, and live in station_text of each status line."},
+	{3, Added, []string{"video"}, "Television with its sound, live and as an MP4 file. The names of the programs are in television of a record, and live in television of each status line."},
 }
 
 // Revision is the number of the newest change.

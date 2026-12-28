@@ -13,7 +13,7 @@ likely one, from the frequency alone. It is not proof of what was received.
 | --- | --- | --- | --- |
 | FM radio station | `fm_broadcast` | Sound, live and recorded | The station can play it, live and recorded. |
 | Weather radio | `weather_radio` | Sound, live and recorded | The station can play it, live and recorded. |
-| Television | `tv_broadcast` | When it is there and how strongly, and nothing of its content | Digital television. Its sound needs a TV decoder, which the station does not have. |
+| Television | `tv_broadcast` | Its picture with sound, live and recorded. See [Watch television](TELEVISION.md) | Its sound comes with its picture: watch it. The station shows television, live and recorded, with a HackRF. |
 | Aircraft voice | `aircraft_voice` | When it is there and how strongly, and nothing of its content | Calls between people, and not a broadcast to the public. The station never plays them. |
 | Aircraft navigation beacon | `aircraft_navigation` | When it is there and how strongly, and nothing of its content | A beacon for instruments. There is nothing to hear but tones, and the station does not play them. |
 | Aircraft position | `aircraft_position` | Its messages: who, where and how fast. See [Read messages](DECODERS.md). On 978 MHz only how strongly | Data, with no sound in it. |
@@ -134,7 +134,7 @@ The first two lines need no knowledge of radio. The third is for those who want 
 ### Television
 
 - **Looks like:** A flat block 6 MHz wide with steep sides, like a table. It does not change.
-- **What to do:** Look at its level over time in History. The station cannot show pictures or play sound.
+- **What to do:** Watch it. If nothing comes, the station may be too weak here, or send in the newer format ATSC 3.0, which the station cannot read. Its level over time in History shows whether reception is steady.
 - **Technical:** ATSC, 8VSB or OFDM. An 8VSB channel has a pilot 310 kHz above its lower edge.
 
 ### Aircraft voice

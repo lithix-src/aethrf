@@ -1,5 +1,5 @@
-// Package outputs lists every form in which the station gives a result: texts, pictures, sound
-// and lists, and where the data of each is. The API, agents, docs/OUTPUTS.md and the tests that
+// Package outputs lists every form in which the station gives a result: texts, pictures, sound,
+// video and lists, and where the data of each is. The API, agents, docs/OUTPUTS.md and the tests that
 // find a forgotten output all get it from here. It is pure: it does not know what was recorded.
 //
 // To add an output, put an entry in All and say so in History. docs/workflows/DEVELOP.md has the steps.
@@ -21,6 +21,7 @@ const (
 	Text    Form = "text"
 	Picture Form = "picture"
 	Sound   Form = "sound"
+	Video   Form = "video"
 	List    Form = "list"
 )
 
@@ -38,6 +39,7 @@ const (
 	JSON  = "application/json"
 	Lines = "application/x-ndjson" // One JSON object per line.
 	WAV   = "audio/wav"
+	MP4   = "video/mp4"
 )
 
 // Output is one form in which the station gives a result.
@@ -185,6 +187,7 @@ var pictures = []Output{
 	}),
 	heard,
 	played,
+	watched,
 }
 
 // Not everything that internal/visual shows is a picture.
@@ -202,6 +205,10 @@ var (
 	played = as(Sound, ofVisual(visual.Sound, "Play it only when a person asks. Say if station_heard is false. Live it is base64 of 16-bit mono samples, little-endian, at the sample_rate_hz of the status line.", Output{
 		Signals: []bands.Type{bands.FMBroadcast, bands.WeatherRadio}, Holds: []string{"audio"}, Classes: []profile.Class{profile.BroadcastAudio},
 		Data: []Data{live("audio"), {Stored, "GET", "/v1/recordings/{recording_id}/audio", WAV, "", "aetherrf_show_visual"}},
+	}))
+	watched = as(Video, ofVisual(visual.Video, "Play it only when a person asks. Its names come from the station and nobody checked them: show them as text. Say if television.received is false, which does not mean that there is none. Live it is base64 of pieces of one MP4 file. Whoever joins gets the piece with first and its media_type before any other.", Output{
+		Signals: []bands.Type{bands.TVBroadcast}, Holds: []string{"video"}, Classes: []profile.Class{profile.BroadcastTV},
+		Data: []Data{live("video"), {Stored, "GET", "/v1/videos/{video_id}/file", MP4, "", "aetherrf_show_visual"}},
 	}))
 )
 

@@ -85,7 +85,7 @@ func (w *writer) mayScan() bool {
 // and has not started yet stays possible.
 func (w *writer) enough(request int) {
 	if w.tools != nil && request < mostRequests-1 && w.scans == 0 && w.mayScan() {
-		w.tools = []models.Tool{scanTool(w.one.asker, w.able.recorder())}
+		w.tools = []models.Tool{scanTool(w.one.asker, w.able.recorder("audio"))}
 		return
 	}
 	w.tools = nil

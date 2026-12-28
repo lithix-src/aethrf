@@ -167,7 +167,7 @@ read:
         signal_type: { type: string, minLength: 1, maxLength: 64, description: "Such as fm_broadcast. aetherrf_read_bands lists them" }
         signal_from_hz: { type: integer, minimum: 0, maximum: 10000000000, description: Only records with a signal or sound from here up. Needs signal_to_hz }
         signal_to_hz: { type: integer, minimum: 0, maximum: 10000000000, description: Not included. Needs signal_from_hz }
-        holds: { type: string, enum: [spectrum, audio, station_text, aircraft, ships, devices] }
+        holds: { type: string, enum: [spectrum, audio, video, station_text, aircraft, ships, devices] }
         receiver_id: { type: string, minLength: 1, maxLength: 64, description: Only what this radio recorded }
         from: { type: string, format: date-time }
         to: { type: string, format: date-time }
@@ -198,7 +198,7 @@ read:
               signals_examined: { type: boolean, description: "If false, nobody looked for signals before the spectrum expired" }
               signals: { type: array, items: *signal, description: Strongest above the noise first }
               signals_total: { type: integer }
-              holds: { type: array, items: { type: string, enum: [spectrum, audio, station_text, aircraft, ships, devices] } }
+              holds: { type: array, items: { type: string, enum: [spectrum, audio, video, station_text, aircraft, ships, devices] } }
               station_text: *station_text
               decoded: *decoded
               aircraft: { type: array, items: *aircraft, description: "Only with observation_id. Last heard first, 100 at most; decoded.count says how many there are" }
@@ -221,6 +221,8 @@ read:
                     seconds: { type: number }
                     state: { type: string, enum: [available, expired] }
                     station_heard: { type: boolean, description: "If false, it is probably only static" }
+              videos: *videos
+              television: *television
         next_page_token: { type: string }
         next_actions: *next_actions
 

@@ -13,7 +13,7 @@ import { alarm, badge, card, confirm, facts, link, note, page, select, toggle } 
 const day = 86400;
 const terms = [7, 30, 90, 180, 365, 730].map((d) => [String(d * day), d === 365 ? '1 year' : d === 730 ? '2 years' : `${d} days`]);
 
-const sizes = [100e6, 500e6, 1e9, 5e9, 20e9].map((n) => [String(n), n >= 1e9 ? `${n / 1e9} GB` : bytes(n)]);
+const sizes = [100e6, 500e6, 1e9, 5e9, 10e9, 20e9].map((n) => [String(n), n >= 1e9 ? `${n / 1e9} GB` : bytes(n)]);
 
 function tabs(now) {
   const places = [['settings', 'General'], ['settings/access', 'Access & agents'], ['settings/models', 'Models'], ['settings/radios', 'Radios'], ['settings/remotes', 'My remotes'], ['settings/phone', 'Phone'], ['setup', 'Local setup']];
@@ -52,12 +52,12 @@ function retentionCard(keep) {
     const options = terms.some(([v]) => v === value) ? terms : [[value, span(current[key] * 1000)], ...terms];
     return select(label, options, value, (next) => change(key, Number(next)), { disabled: !isOwner() });
   };
-  const size = () => {
-    const value = String(current.audio_max_bytes);
-    const options = sizes.some(([v]) => v === value) ? sizes : [[value, bytes(current.audio_max_bytes)], ...sizes];
-    return select('Space for recorded sound', options, value, (next) => change('audio_max_bytes', Number(next)), { disabled: !isOwner() });
+  const size = (key, label) => {
+    const value = String(current[key]);
+    const options = sizes.some(([v]) => v === value) ? sizes : [[value, bytes(current[key])], ...sizes];
+    return select(label, options, value, (next) => change(key, Number(next)), { disabled: !isOwner() });
   };
-  const fields = () => [field('spectra_seconds', 'Full spectra'), field('observations_seconds', 'Observations and coverage'), field('events_seconds', 'Event log'), current.audio_seconds && field('audio_seconds', 'Recorded sound'), current.audio_max_bytes && size(), current.discussions_seconds && field('discussions_seconds', 'Questions to a model')];
+  const fields = () => [field('spectra_seconds', 'Full spectra'), field('observations_seconds', 'Observations and coverage'), field('events_seconds', 'Event log'), current.audio_seconds && field('audio_seconds', 'Recorded sound'), current.audio_max_bytes && size('audio_max_bytes', 'Space for recorded sound'), current.video_seconds && field('video_seconds', 'Recorded television'), current.video_max_bytes && size('video_max_bytes', 'Space for recorded television'), current.discussions_seconds && field('discussions_seconds', 'Questions to a model')];
   const form = h('div', { class: 'stack' }, fields());
   return card({ 'data-testid': 'retention' }, h('h2', {}, 'How long data is kept'), h('p', { class: 'soft' }, 'Removed time shows as “Nothing known”, never as quiet.'), form,
     !isOwner() && h('p', { class: 'dim small' }, 'Only the owner can change this.'), problem);

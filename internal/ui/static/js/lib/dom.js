@@ -66,6 +66,8 @@ const paths = {
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5',
   history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
   live: 'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14',
+  screen: 'M3 5h18v12H3zM8 21h8',
+  expand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   sound: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
   record: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10',
   queue: 'M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1',

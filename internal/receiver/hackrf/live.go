@@ -206,9 +206,13 @@ func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.R
 		return evidence.Evidence{}, err
 	}
 	defer closed()
+	filterHz := demod.FilterHz
+	if req.Profile.TV != nil {
+		filterHz = tvFilterHz
+	}
 	out, err := endless(ctx, finish, heard, path, read, append(append(gainArgs(serial, gains),
 		"-f", strconv.FormatInt(centerHz, 10),
-		"-s", strconv.Itoa(demod.RateHz), "-b", strconv.Itoa(demod.FilterHz)), use...)...)
+		"-s", strconv.Itoa(demod.RateHz), "-b", strconv.Itoa(filterHz)), use...)...)
 	if err != nil {
 		if !began.IsZero() {
 			err = &startedError{err}

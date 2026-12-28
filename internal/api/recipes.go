@@ -57,6 +57,11 @@ func (o operations) putProfile(r *http.Request, p authority.Principal) (any, err
 			Seconds     *int       `json:"seconds"`
 			Gains       *gainsBody `json:"gains"`
 		} `json:"broadcast_audio"`
+		TV *struct {
+			FrequencyHz *int64 `json:"frequency_hz"`
+			Program     *int64 `json:"program"`
+			readingBody
+		} `json:"broadcast_tv"`
 		ADSB *readingBody `json:"aviation_adsb"`
 		AIS  *readingBody `json:"maritime_ais"`
 		ISM  *struct {
@@ -77,13 +82,13 @@ func (o operations) putProfile(r *http.Request, p authority.Principal) (any, err
 	}
 	own := map[profile.Class]bool{ // Whether the settings of the class are there, and whole.
 		profile.SpectrumSweep: b.Sweep != nil && b.Sweep.Gains != nil, profile.BroadcastAudio: b.Audio != nil && b.Audio.Gains != nil,
-		profile.AviationADSB: b.ADSB != nil && b.ADSB.Gains != nil, profile.MaritimeAIS: b.AIS != nil && b.AIS.Gains != nil,
+		profile.BroadcastTV: b.TV != nil && b.TV.Gains != nil, profile.AviationADSB: b.ADSB != nil && b.ADSB.Gains != nil, profile.MaritimeAIS: b.AIS != nil && b.AIS.Gains != nil,
 		profile.ISMSensors: b.ISM != nil && b.ISM.Gains != nil,
 	}
 	whole, known := own[recipe.Class]
-	f.check(known, "class must be %s, %s, %s, %s or %s", profile.SpectrumSweep, profile.BroadcastAudio, profile.AviationADSB, profile.MaritimeAIS, profile.ISMSensors)
+	f.check(known, "class must be %s, %s, %s, %s, %s or %s", profile.SpectrumSweep, profile.BroadcastAudio, profile.BroadcastTV, profile.AviationADSB, profile.MaritimeAIS, profile.ISMSensors)
 	groups := 0
-	for _, there := range []bool{b.Sweep != nil, b.Audio != nil, b.ADSB != nil, b.AIS != nil, b.ISM != nil} {
+	for _, there := range []bool{b.Sweep != nil, b.Audio != nil, b.TV != nil, b.ADSB != nil, b.AIS != nil, b.ISM != nil} {
 		if there {
 			groups++
 		}
@@ -95,6 +100,14 @@ func (o operations) putProfile(r *http.Request, p authority.Principal) (any, err
 	if f.err == nil && b.ISM != nil {
 		recipe.ISM = b.ISM.settings(f)
 		recipe.ISM.FrequencyHz = given(f, "frequency_hz", b.ISM.FrequencyHz)
+	}
+	if f.err == nil && b.TV != nil {
+		d := b.TV.settings(f)
+		tv := profile.TV{FrequencyHz: given(f, "frequency_hz", b.TV.FrequencyHz), Seconds: d.Seconds, Gains: d.Gains}
+		if b.TV.Program != nil {
+			tv.Program = int(f.integer("program", b.TV.Program, 1, 65535))
+		}
+		recipe.TV = tv.Centered()
 	}
 	if f.err == nil && b.Audio != nil {
 		recipe.Audio = &profile.Audio{

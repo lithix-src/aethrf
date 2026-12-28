@@ -3,7 +3,7 @@ import { h, icon, region, swap, ticking } from '../lib/dom.js';
 import { fault } from '../lib/faults.js';
 import { change, db, every, extent, megahertz, span, tail, when, zone } from '../lib/format.js';
 import { get, Refused } from '../lib/api.js';
-import { channel } from '../lib/bands.js';
+import { channel, tvChannel } from '../lib/bands.js';
 import { comparable, ENOUGH, levelAt, notable, sameRange, spectraOf, spectrumOf, stopHz, strongest, usual, snap } from '../lib/spectra.js';
 import { several, shownRadio } from '../lib/radios.js';
 import { activeDuties, advanced, now, profile, simulated, state, title, waiting, working } from '../lib/store.js';
@@ -13,6 +13,7 @@ import { changesCard, changesOf } from '../parts/changes.js';
 import { about as bandAbout, place as kindAt } from '../parts/band.js';
 import { goLive, listenButton, listenNote } from '../parts/golive.js';
 import { carryOut } from '../parts/players.js';
+import { watchButton, watchNote } from '../parts/screen.js';
 import { spectrumChart } from '../parts/spectrum.js';
 import { blind, parse } from '../parts/timeline.js';
 import { radioField, radioList } from '../parts/radios.js';
@@ -68,7 +69,7 @@ export async function render({ query }) {
     const off = picked.db - typical;
     return card({}, h('p', { class: 'label' }, 'Selected frequency'), h('p', { class: 'big' }, megahertz(picked.hz, data.latest.binHz), h('small', {}, ' MHz')),
       facts([['Latest level', db(picked.db)], ['Typical level', data.typical ? db(typical) : 'Not known yet'], data.typical && ['Difference', change(off), Math.abs(off) >= 6 ? 'data' : '']]),
-      h('hr'), kindAt(picked.hz), channel(picked.hz) > 0 && [listenButton(channel(picked.hz)), listenNote()],
+      h('hr'), kindAt(picked.hz), channel(picked.hz) > 0 && [listenButton(channel(picked.hz)), listenNote()], tvChannel(picked.hz) && [watchButton(picked.hz), watchNote()],
       h('hr'), link(`#/history?recipe=${recipe.id}&hz=${picked.hz}&span=6h`, 'Inspect change', 'wide', 'arrow'),
       h('p', { class: 'dim small' }, 'Opens stored history. It does not use the receiver.'));
   }

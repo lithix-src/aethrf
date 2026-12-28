@@ -1,18 +1,19 @@
 # Schemas: visuals of signals. Entry point: ../openapi.yaml
 VisualName:
   type: string
-  enum: [map, spectrum, waterfall, level, activity, messages, sound]
+  enum: [map, spectrum, waterfall, level, activity, messages, sound, video]
   description: >-
     map: where senders said they were. spectrum: how strong each frequency was in one scan. waterfall: many scans, one row
     each. level: one frequency over time. activity: in which scans one frequency was on or off. messages: who was heard and
-    when. sound: a player for a public broadcast, with its newest recording, or live while the page listens
+    when. sound: a player for a public broadcast, with its newest recording, or live while the page listens.
+    video: the same for a television channel
 
 Visuals:
   type: object
   additionalProperties: false
   required: [visuals]
   properties:
-    visuals: { type: array, maxItems: 7, items: { $ref: "#/Visual" } }
+    visuals: { type: array, maxItems: 8, items: { $ref: "#/Visual" } }
 
 Visual:
   type: object

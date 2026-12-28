@@ -42,6 +42,7 @@ var known = []struct {
 	{journal.ErrKeyReused, http.StatusConflict, "idempotency_conflict"},
 	{journal.ErrSpectrumExpired, http.StatusGone, "spectrum_expired"},
 	{journal.ErrAudioExpired, http.StatusGone, "audio_expired"},
+	{journal.ErrVideoExpired, http.StatusGone, "video_expired"},
 	{journal.ErrBudget, http.StatusTooManyRequests, "budget_exhausted"},
 }
 

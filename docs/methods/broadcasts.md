@@ -54,7 +54,7 @@ Someone asks which radio stations can be received, or which one is strongest. ID
 | Less than 15 dB above the noise | Weak. It may only be static. | Use hear-a-broadcast to be sure. |
 | A weak peak right beside a very strong one | Often a part of the strong one. | Leave it out, or call it uncertain. |
 
-- **Cannot tell:** Names and programs of stations. The station does not read the text that they send along, so mark a name that you know as your own knowledge.
+- **Cannot tell:** Names and programs of stations. Only listening to one reads the text that it sends along, with hear-a-broadcast. Mark a name that you know as your own knowledge.
 - **Tried with a radio:** partly. Scans of the band were stored with a HackRF One. The list was not compared with an official one, and the limits of 15 and 20 dB are a judgement.
 - **See also:** `hear-a-broadcast`, `explain-a-drop`
 
@@ -86,3 +86,33 @@ Someone wants to listen to FM or NOAA weather radio, or to know whether a statio
 - **Cannot tell:** What was said or played, beyond what station_text says. You get no sound, so never describe it.
 - **Tried with a radio:** partly. Listening from the page worked with a HackRF One on 2026-12-26. A recording that an agent requested is untried.
 - **See also:** `list-fm-stations`, `check-reception`
+
+## Receive a television channel for a person to watch
+
+Someone wants to watch television, or to know which programs a channel has. ID: `watch-television`.
+
+- **Needs:** A radio that receives a whole channel at once, which a HackRF does. A window that faces the transmitters.
+- **Time:** A scan of a few seconds, and 10 seconds for each channel that you try.
+- **Recipes:** `find-television-uhf`, `find-television-vhf`
+
+1. Which channels arrive? Follow measure-wide-blocks, or scan the band here. The strongest blocks come first.<br>`aetherrf_submit_scan` with `{"profile_id":"find-television-uhf","start_within_seconds":300}`
+2. Wait for it. Repeat while the state is queued, running or stopping. If it ends without observation_id, reason says why, and nothing was measured.<br>`aetherrf_read_jobs` with `{"wait_seconds":20}`; `job_id`: job.job_id of the scan
+3. Read how many signals there are, and how far above the noise.<br>`aetherrf_read_observations`; `observation_id`: observation_id of the finished job
+4. Find a recipe of the class broadcast_tv that is usable. Without one you cannot record. A person can press Watch on the page.<br>`aetherrf_list_profiles`
+5. Record the channel. Any frequency of it is right.<br>`aetherrf_submit_scan` with `{"start_within_seconds":300}`; `profile_id`: The recipe of step 4; `tune`: A frequency inside of the block and the length, such as {"frequency_hz": 539000000, "seconds": 10}. program chooses one that an earlier record listed
+6. Wait for it. Repeat while the state is queued, running or stopping. If it ends without observation_id, reason says why, and nothing was measured.<br>`aetherrf_read_jobs` with `{"wait_seconds":20}`; `job_id`: job.job_id of the scan
+7. Read television in it. programs has what the channel carries, and shown says which one was recorded.<br>`aetherrf_read_observations`; `observation_id`: observation_id of the finished job
+8. Show it to the person.<br>`aetherrf_show_visual` with `{"visual":"video"}`; `observation_id`: The same
+
+**Complete when:** received is true for the channel and videos has one that is available, or each strong block was tried once.
+
+| You see | It means | Then |
+| --- | --- | --- |
+| received is true, and videos has an entry | The channel was read, and the person can watch it. | Name the programs with the numbers that a television shows, and say that the names are the station's own claim. |
+| received is false, and snr_db is below 15 or absent | Too weak, too many echoes, or another format such as ATSC 3.0. It does not mean that there is no television. | Try the next strongest channel, then a better place for the antenna. |
+| A program has encrypted | It stays closed, for everyone. | Choose another program. Do not look for a way around it. |
+| The error is adapter_unavailable | No radio of this station can do it, or the program for the picture is missing. | Say so. Nothing else that you can ask for helps. |
+
+- **Cannot tell:** What was shown or said. You get no picture and no sound, so never describe them.
+- **Tried with a radio:** no. Tested from the antenna's samples to the video with made-up channels only.
+- **See also:** `measure-wide-blocks`, `adjust-the-gain`, `check-reception`

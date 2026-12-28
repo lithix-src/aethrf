@@ -85,14 +85,21 @@ type Retention struct {
 	// AudioMaxBytes of it, oldest first.
 	Audio         time.Duration
 	AudioMaxBytes int64
+	// The same for recorded television.
+	Video         time.Duration
+	VideoMaxBytes int64
 	// Discussions with a model go this long after their last question.
 	Discussions time.Duration
 }
 
-// Defaults for recorded sound. An hour takes about 230 MB.
+// Defaults for recorded sound and television. An hour takes about 230 MB.
 const (
 	DefaultAudioAge   = 30 * 24 * time.Hour
 	DefaultAudioBytes = 1_000_000_000
+	// An hour of television takes about 1.5 GB.
+	DefaultVideoAge   = 30 * 24 * time.Hour
+	DefaultVideoBytes = 10_000_000_000
+	MinVideoBytes     = 10_000_000 // About 20 seconds.
 	// DefaultDiscussions is how long discussions are kept.
 	DefaultDiscussions = 30 * 24 * time.Hour
 	// MinAudioBytes is about 15 seconds.
@@ -145,13 +152,16 @@ func (c Config) validate() error {
 	for _, d := range []struct {
 		name  string
 		value time.Duration
-	}{{"spectra", r.Spectra}, {"observations", r.Observations}, {"events", r.Events}, {"interval", r.Interval}, {"audio", r.Audio}, {"discussions", r.Discussions}} {
+	}{{"spectra", r.Spectra}, {"observations", r.Observations}, {"events", r.Events}, {"interval", r.Interval}, {"audio", r.Audio}, {"video", r.Video}, {"discussions", r.Discussions}} {
 		if d.value < time.Second {
 			fail("retention.%s must be at least 1s", d.name)
 		}
 	}
 	if r.AudioMaxBytes < MinAudioBytes || r.AudioMaxBytes > MaxAudioBytes {
 		fail("retention.audio_max_bytes %d must be %d to %d", r.AudioMaxBytes, MinAudioBytes, int64(MaxAudioBytes))
+	}
+	if r.VideoMaxBytes < MinVideoBytes || r.VideoMaxBytes > MaxAudioBytes {
+		fail("retention.video_max_bytes %d must be %d to %d", r.VideoMaxBytes, MinVideoBytes, int64(MaxAudioBytes))
 	}
 	if l := c.Live; l.MaxSession < time.Minute || l.MaxSession > 24*time.Hour {
 		fail("live.max_session %v must be 1m to 24h", l.MaxSession)

@@ -45,12 +45,8 @@ func (j *Journal) Prune(ctx context.Context, now time.Time, keep config.Retentio
 		return err
 	}
 
-	n, err := j.pruneAudio(ctx, now, keep)
-	if err != nil {
+	if err := j.pruneMedia(ctx, now, keep, removed); err != nil {
 		return err
-	}
-	if n > 0 {
-		removed["recordings"] = n
 	}
 
 	cut = now.Add(-keep.Discussions).UnixMilli()

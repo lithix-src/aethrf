@@ -246,4 +246,4 @@
   cannot_tell: Which station or company it is, and how good a picture would be. Phone content is encrypted and never read.
   tried: { with_radio: "no", detail: Tested with made-up signals. }
   processing: spectrum_sweep
-  see_also: [name-a-signal, adjust-the-gain]
+  see_also: [name-a-signal, watch-television, adjust-the-gain]

@@ -22,6 +22,9 @@ export const mayGoLive = () => mayScan() && (isOwner() || can('live'));
 export const mayUse = (recipe) => isOwner() || Boolean(state.me?.profiles?.includes(recipe?.id) || (state.me?.profiles?.includes('finder') && /^(find-|reception-check$|look-closer$)/.test(recipe?.id)));
 export const listener = () => state.profiles.find((p) => p.broadcast_audio && mayUse(p));
 export const canListen = () => state.classes.some((c) => c.class === 'broadcast_audio' && c.available);
+// The same for television.
+export const viewer = () => state.profiles.find((p) => p.broadcast_tv && mayUse(p));
+export const canWatch = () => state.classes.some((c) => c.class === 'broadcast_tv' && c.available);
 export const advanced = () => Boolean(state.config?.ui.advanced_rf_controls);
 export const simulated = () => state.station?.mode === 'simulation';
 // working is about the first radio, main. mayWork is true while any radio may work.

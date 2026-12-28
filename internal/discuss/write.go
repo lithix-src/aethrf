@@ -66,7 +66,7 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 		}
 	}
 	if w.mayScan() {
-		w.tools = append(w.tools, scanTool(one.asker, w.able.recorder()))
+		w.tools = append(w.tools, scanTool(one.asker, w.able.recorder("audio")))
 	} else {
 		w.tools = append(w.tools, proposeTool)
 	}

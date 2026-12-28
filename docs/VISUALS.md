@@ -46,7 +46,7 @@ nobody measured it.
 | --- | --- | --- |
 | FM radio station | analog | `spectrum`, `sound`, `waterfall`, `level`, `activity` |
 | Weather radio | analog | `spectrum`, `sound`, `waterfall`, `level`, `activity` |
-| Television | digital | `spectrum`, `level`, `waterfall`, `activity` |
+| Television | digital | `video`, `spectrum`, `level`, `waterfall`, `activity` |
 | Aircraft voice | analog | `activity`, `waterfall`, `spectrum`, `level` |
 | Aircraft navigation beacon | mixed | `spectrum`, `level`, `waterfall`, `activity` |
 | Aircraft position | digital | `map`, `messages`, `activity`, `spectrum`, `waterfall`, `level` |

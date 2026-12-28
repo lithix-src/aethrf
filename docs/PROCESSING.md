@@ -111,6 +111,54 @@ Many FM stations send their name, their kind of program and the song as text. Th
 - **Can go wrong:** It needs a stronger signal than sound does. The text is what the station claims, and nobody checks it.
 - **Numbers:** Sample rate: 320000 samples/s
 
+## Watch television
+
+How a television channel becomes a picture with sound. In the API: `broadcast_tv`.
+
+### Watch television: 1. Receive around one frequency
+
+The radio stays on one television channel and does not look anywhere else meanwhile.
+
+- **Technical:** aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center.
+- **Lost:** Everything outside of this range. The samples are used at once, and never stored.
+- **Can go wrong:** If USB is too slow, samples are lost. The record says how often, if the board can count it. Too much gain near a strong transmitter distorts everything.
+- **Numbers:** Sample rate: 8 million samples/s. Filter: 6 MHz. Distance from the center: 300 kHz
+
+### Watch television: 2. Find the station
+
+A television station sends a weak steady tone and a known pattern 41 times a second. The station looks for both, and learns from them how the signal came here.
+
+- **Technical:** 8VSB as in ATSC 1.0: the pilot, the segment sync and the field sync. They give the frequency, the clock and the echoes.
+- **Lost:** Stations in the newer format, ATSC 3.0.
+- **Can go wrong:** A station that is too weak, or an antenna that moves, is not found, or is lost again.
+- **Numbers:** Width of a channel: 6 MHz
+
+### Watch television: 3. Take out echoes and repair mistakes
+
+The signal comes several times, from walls and hills. The station takes the echoes out, and then uses what the sender added to find and repair mistakes.
+
+- **Technical:** An adaptive equalizer, a trellis decoder and a Reed-Solomon code, which corrects up to 10 bytes in 207.
+- **Lost:** Packets that cannot be repaired. Each may be a flaw in the picture.
+- **Can go wrong:** Below about 15 dB above the noise nothing is right. The step from a perfect picture to none is small.
+- **Numbers:** Bytes that can be corrected in a packet: 10 bytes
+
+### Watch television: 4. Choose a program
+
+One channel sends several programs. The station takes the one that was asked for, or the first one.
+
+- **Technical:** From the lists that the station sends with it: its numbers and names are what the station says about itself.
+- **Lost:** The other programs. What is encrypted is never opened.
+- **Can go wrong:** Nobody checks the names.
+
+### Watch television: 5. Make a video that a browser plays
+
+The picture is made at most 720 lines high, and picture and sound are packed again so that every browser plays them.
+
+- **Technical:** The program FFmpeg turns MPEG-2 and AC-3 into H.264 and AAC. It gets packets on its standard input, and opens no radio, no file and no network.
+- **Lost:** Detail above 720 lines, surround sound, captions and other languages.
+- **Can go wrong:** It takes a good part of a processor. If the computer is too slow, samples are lost, and the record counts them.
+- **Numbers:** Most lines: 720 lines
+
 ## Read aircraft
 
 How pulses on 1090 MHz become a list of aircraft. In the API: `aviation_adsb`.

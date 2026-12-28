@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -103,7 +104,7 @@ func (r *Reader) attach(ctx context.Context, page []Observation) error {
 		byID[o.ID], bySeq[o.Position.Seq] = o, o
 		ids, seqs = append(ids, o.ID), append(seqs, o.Position.Seq)
 	}
-	if err := r.attachRecordings(ctx, byID, ids); err != nil {
+	if err := errors.Join(r.attachRecordings(ctx, byID, ids), r.attachVideos(ctx, byID, ids)); err != nil {
 		return err
 	}
 	return r.attachSignals(ctx, bySeq, seqs)

@@ -6,14 +6,14 @@ visuals:
     needs: observe
     description: >-
       Shows the person a picture that they can use: a map of aircraft or ships, a spectrum, a waterfall, a level over time, when
-      a signal was on, who sent messages, or a player for sound. Give frequency_hz or observation_id, and the station picks what fits the
+      a signal was on, who sent messages, or a player for sound or television. Give frequency_hz or observation_id, and the station picks what fits the
       signal. For a map of all, give visual map alone. The station draws its own data, so you add no values, and you do not see
       the picture. Use it once, when seeing helps more than words.
     inputSchema:
       type: object
       additionalProperties: false
       properties:
-        visual: { type: string, enum: [map, spectrum, waterfall, level, activity, messages, sound], description: Leave it out to get what fits best }
+        visual: { type: string, enum: [map, spectrum, waterfall, level, activity, messages, sound, video], description: Leave it out to get what fits best }
         observation_id: { type: string, minLength: 1, maxLength: 80 }
         frequency_hz: { type: integer, minimum: 1000000, maximum: 6000000000, description: "In Hz, so 98.5 MHz is 98500000" }
         kind: { type: string, enum: [aircraft, ships, devices], description: "Only for map or messages. A map has aircraft and ships" }

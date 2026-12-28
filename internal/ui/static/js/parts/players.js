@@ -4,21 +4,23 @@
 import { h, region } from '../lib/dom.js';
 import { get } from '../lib/api.js';
 import { when } from '../lib/format.js';
-import { finish, forget, going, hearing, live, start, watch } from '../lib/live.js';
+import { finish, forget, going, hearing, live, start, watch, watching } from '../lib/live.js';
 import { onRadio } from '../lib/radios.js';
 import { speaker } from '../lib/sound.js';
+import { tube } from '../lib/tube.js';
 import { link } from './fields.js';
 import { blockedListening, blockedLive, listenTo } from './golive.js';
 import { onAir, over, reading } from './onair.js';
 import { player } from './player.js';
+import { blockedWatching, videoPlayer, watchTelevision } from './screen.js';
 import { visual, visualsFor } from './visual.js';
 
-// session shows the live session of this page: the sound, or the levels, or who is heard.
+// session shows the live session of this page: the sound, the television, the levels, or who is heard.
 // With a map, that is on top.
 async function session(map) {
   const air = onAir({ changed: () => { body.update(); } });
   const ended = region({}, () => [live.phase === 'over' && live.end], () => live.phase === 'over' && over());
-  const body = region({ class: 'stack' }, () => [going(), hearing(), reading()], () => going() && [map?.el, air.sound, air.said, !reading() && (hearing()
+  const body = region({ class: 'stack' }, () => [going(), hearing(), watching(), reading()], () => going() && [map?.el, air.screen, air.sound, air.said, !reading() && !watching() && (hearing()
     ? h('details', { 'data-testid': 'its-spectrum' }, h('summary', {}, 'Its spectrum'), air.picture) : air.picture)]);
   const off = watch((what) => what === 'state' && ended.update());
   return {
@@ -28,12 +30,13 @@ async function session(map) {
   };
 }
 
-async function recorded(id) {
+// recorded shows what a record kept, in the player that `show` makes for each.
+async function recorded(id, kept, what, show) {
   const o = await get(`/v1/observations/${id}`);
-  const all = (o.recordings || []).filter((r) => r.state === 'available');
-  if (!all.length) throw new Error('The station no longer keeps the sound of that record.');
+  const all = (o[kept] || []).filter((r) => r.state === 'available');
+  if (!all.length) throw new Error(`The station no longer keeps the ${what} of that record.`);
   return {
-    el: h('div', { class: 'stack card', 'data-testid': 'recorded-sound' }, h('h2', {}, `Recorded ${when(o.started_at, true)}`), all.map((r, i) => player(r, o, { now: i === 0 })), h('div', { class: 'actions' }, link(`#/record/${id}`, 'Open the record', 'small', 'records'))),
+    el: h('div', { class: 'stack card', 'data-testid': `recorded-${what}` }, h('h2', {}, `Recorded ${when(o.started_at, true)}`), all.map((r, i) => show(r, o, { now: i === 0 })), h('div', { class: 'actions' }, link(`#/record/${id}`, 'Open the record', 'small', 'records'))),
     update() {}, close: () => player.release(),
   };
 }
@@ -41,9 +44,15 @@ async function recorded(id) {
 // players has what plays each kind of content. Each gets the action and whether it is live.
 const players = {
   async audio(action) {
-    if (action.observation_id) return recorded(action.observation_id);
+    if (action.observation_id) return recorded(action.observation_id, 'recordings', 'sound', player);
     if (blockedListening()) throw new Error(blockedListening());
     await listenTo(action.frequency_hz, { stay: true });
+    return session();
+  },
+  async video(action) {
+    if (action.observation_id) return recorded(action.observation_id, 'videos', 'video', videoPlayer);
+    if (blockedWatching()) throw new Error(blockedWatching());
+    await watchTelevision(action.frequency_hz, 0, { stay: true });
     return session();
   },
 };
@@ -60,7 +69,7 @@ const does = {
     return session(await visual(found));
   },
   async stop() {
-    document.querySelectorAll('audio').forEach((one) => one.pause());
+    document.querySelectorAll('audio, video').forEach((one) => one.pause());
     if (going() && live.job) await finish();
     return null;
   },
@@ -74,4 +83,7 @@ export async function carryOut(action) {
 
 // ready is called from a click on Ask. A browser allows sound only after one, and the answer
 // comes later.
-export const ready = (question) => { if (/\b(play|listen|hear|tune|put on)\b/i.test(question)) speaker.unlock(); };
+export function ready(question) {
+  if (/\b(play|listen|hear|tune|put on)\b/i.test(question)) speaker.unlock();
+  if (/\b(watch|channel|tv|television)\b/i.test(question)) tube.unlock();
+}
