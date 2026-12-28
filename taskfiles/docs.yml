@@ -4,7 +4,7 @@ version: "3"
 tasks:
   bands:
     desc: Write docs/BANDS.md, docs/SIGNALS.md, docs/PROCESSING.md and docs/METHODS.md with its pages from their tables
-    cmd: go test ./internal/bands ./internal/finder ./internal/processing ./internal/library -run TestTheDocumentShowsTheTable -count=1 -update
+    cmd: go test ./internal/bands ./internal/finder ./internal/processing ./internal/library ./internal/library/kinds -run TestTheDocumentShowsTheTable -count=1 -update
 
   samples:
     desc: Run the samples in the documents against a simulated station. Needs bash, curl and jq

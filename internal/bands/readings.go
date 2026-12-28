@@ -54,3 +54,7 @@ func ReadingOf(kind string) (Reading, bool) {
 func (r Reading) Near(hz int64) bool {
 	return slices.ContainsFunc(r.Hz, func(at int64) bool { return hz > at-r.Width && hz < at+r.Width })
 }
+
+// OwnLine reports whether a line beside a reading of messages is probably made by the
+// receiver itself: at a multiple of its sample rate.
+func OwnLine(hz int64) bool { return (hz+OwnLineHz)%ReadingsClockHz <= 2*OwnLineHz }

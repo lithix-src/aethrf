@@ -9,6 +9,8 @@ models, and people can read it too. Reading it never uses the receiver. Back to 
 | All built-in methods | [Methods](METHODS.md) |
 | Have an agent use them | [As an agent](#as-an-agent) |
 | Use them from a program | [Over the API](#over-the-api) |
+| Know what to check in one kind of signal | [Kinds of signals](KINDS.md), and `kind_id` in the same tool |
+| Have a record judged | [The snapshot](SNAPSHOT.md) |
 | Add what you know about your place | [Add a method of your own](#add-a-method-of-your-own) |
 
 Built, and every step of every built-in method is run in the tests with a scripted radio. What was tried with a real one is

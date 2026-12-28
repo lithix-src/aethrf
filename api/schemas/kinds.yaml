@@ -1,0 +1,213 @@
+# Schemas: kinds of signals, and a record judged by them. Entry point: ../openapi.yaml
+KindList:
+  type: object
+  additionalProperties: false
+  required: [kinds]
+  properties:
+    kinds:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [id, title]
+        properties:
+          id: { $ref: "./common.yaml#/Slug" }
+          title: { type: string, minLength: 1 }
+
+Shape:
+  type: string
+  enum: [thin, hill, block]
+  description: "thin: at most 3 bins. block: flat and at least 1 MHz wide. hill: anything between"
+
+Pattern:
+  type: string
+  enum: [steady, on_and_off, once, unknown]
+  description: "From look to look. steady: in 9 of 10 looks or more. unknown: too few looks to tell, as in every single scan"
+
+Kind:
+  type: object
+  additionalProperties: false
+  required: [id, title, types, signals, look_for, expect, how, good, weak, false, empty, confused_with, next, limits]
+  properties:
+    id: { $ref: "./common.yaml#/Slug" }
+    title: { type: string }
+    types: { type: array, minItems: 1, items: { $ref: "./live.yaml#/SignalType" } }
+    from_hz: { type: integer, description: Only signals from here on. Absent if there is no limit }
+    to_hz: { type: integer, description: Not included }
+    signals: { type: array, items: { type: string }, description: IDs of finder entries }
+    look_for: { type: array, minItems: 1, items: { type: string }, description: What to check, the most telling first }
+    expect:
+      type: object
+      description: What the station checks by itself. What is absent is not checked
+      additionalProperties: false
+      properties:
+        width_hz: { type: array, minItems: 2, maxItems: 2, items: { type: integer }, description: From and to, as this station measures it }
+        shapes: { type: array, items: { $ref: "#/Shape" } }
+        patterns: { type: array, items: { $ref: "#/Pattern" } }
+        at_hz: { type: array, items: { type: integer } }
+        step_hz: { type: integer, description: How far apart channels are }
+        offset_hz: { type: integer, description: How far a channel is above a multiple of step_hz }
+    messages:
+      type: object
+      description: Only if the station can read what it says
+      additionalProperties: false
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [aircraft, ships, devices] }
+        good_rate: { type: number, description: Messages for each sender and second from which on the reading is good }
+        most_rate: { type: number, description: As many as one sender sends }
+    how:
+      type: object
+      additionalProperties: false
+      required: [profile_id, time, live]
+      properties:
+        profile_id: { type: string }
+        time: { type: string }
+        live: { type: boolean, description: One scan is not enough }
+    good: { type: string }
+    weak: { type: string }
+    false: { type: string, description: What a false signal looks like here }
+    empty: { type: string, description: What it means that nothing was found }
+    confused_with:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [what, tell]
+        properties:
+          what: { type: string }
+          tell: { type: string, description: How to tell them apart }
+    next: { type: string }
+    needs_processing: { type: string, description: What this version cannot measure or read }
+    limits:
+      type: array
+      description: Where the values come from
+      items:
+        type: object
+        additionalProperties: false
+        required: [says, basis]
+        properties:
+          says: { type: string }
+          basis: { type: string, enum: [source, judgement], description: "judgement: chosen by the developers, and not measured" }
+          source: { type: string }
+
+Snapshot:
+  type: object
+  additionalProperties: false
+  description: The first fields are those that nobody may overlook
+  required: [summary, empty_means, looked, found, by_receiver, kinds, signals, look_closer, check, cannot_tell]
+  properties:
+    summary: { type: string }
+    empty_means: { type: string, description: What a missing signal means in this range, and that it means nothing for others }
+    warnings: { type: array, items: { type: string } }
+    looked:
+      type: object
+      additionalProperties: false
+      required: [from_hz, to_hz, title, from, to, seconds, looks, simulated]
+      properties:
+        from_hz: { type: integer }
+        to_hz: { type: integer }
+        title: { type: string, description: The band in words }
+        from: { $ref: "./common.yaml#/Timestamp" }
+        to: { $ref: "./common.yaml#/Timestamp" }
+        seconds: { type: number }
+        looks: { type: integer, description: Spectra that were compared with each other. A scan is one, whatever its number of sweeps }
+        bin_width_hz: { type: number }
+        simulated: { type: boolean }
+    found: { type: integer, description: Signals in all, without lines of the receiver }
+    by_receiver: { type: integer, description: Lines that the receiver probably made itself. They are left out everywhere here }
+    noise_db: { type: number }
+    messages:
+      type: object
+      description: Only of a record that read messages
+      additionalProperties: false
+      required: [kind, senders, messages, heard_once, reading, because]
+      properties:
+        kind: { type: string, enum: [aircraft, ships, devices] }
+        senders: { type: integer }
+        messages: { type: integer }
+        heard_once: { type: integer }
+        per_sender_and_second: { type: number }
+        reading: { $ref: "#/Reading" }
+        because: { type: string }
+    kinds:
+      type: array
+      description: How many of each kind, the strongest kind first. All that were found, also those that signals leaves out
+      items:
+        type: object
+        additionalProperties: false
+        required: [kind_id, title, count, strongest_hz, strongest_above_noise_db]
+        properties:
+          kind_id: { type: string }
+          title: { type: string }
+          count: { type: integer }
+          strongest_hz: { type: integer }
+          strongest_above_noise_db: { type: number }
+    signals:
+      type: array
+      maxItems: 10
+      description: The strongest above the noise first
+      items: { $ref: "#/Measured" }
+    look_closer:
+      type: array
+      maxItems: 5
+      description: What is worth another look, the most interesting first
+      items:
+        type: object
+        additionalProperties: false
+        required: [frequency_hz, action, why]
+        properties:
+          frequency_hz: { type: integer }
+          action: { type: string, enum: [look_closer, read_messages, watch_live] }
+          why: { type: string }
+          profile_id: { type: string }
+          range: { type: object, additionalProperties: false, required: [from_hz, to_hz], properties: { from_hz: { type: integer }, to_hz: { type: integer } } }
+    check:
+      type: array
+      maxItems: 3
+      description: For the kinds of the strongest signals. GET /v1/kinds/{id} has all of it
+      items:
+        type: object
+        additionalProperties: false
+        required: [kind_id, look_for, confused_with]
+        properties:
+          kind_id: { type: string }
+          look_for: { type: array, items: { type: string } }
+          confused_with: { type: string }
+          next: { type: string }
+    cannot_tell: { type: string }
+
+Reading:
+  type: string
+  enum: [good, weak, doubtful, nothing]
+  description: "doubtful: something speaks against it being a true signal of this kind"
+
+Measured:
+  type: object
+  additionalProperties: false
+  required: [frequency_hz, type, title, kind_id, above_noise_db, level_db, width_hz, width_is, shape, pattern, fits, reading, because]
+  properties:
+    frequency_hz: { type: integer }
+    type: { $ref: "./live.yaml#/SignalType" }
+    title: { type: string, description: "The type in plain words. From the frequency alone, as everywhere" }
+    kind_id: { type: string }
+    above_noise_db: { type: number, description: "If it comes and goes, while it was there" }
+    level_db: { type: number }
+    width_hz: { type: integer }
+    width_is: { type: string, enum: [measured, at_most, cut], description: "at_most: narrower than the bins can show. cut: it touches a neighbor or the end of the range" }
+    shape: { $ref: "#/Shape" }
+    pattern: { $ref: "#/Pattern" }
+    seen_in: { type: integer, description: Looks that show it. Absent for a single one }
+    longest_seconds: { type: number, description: How long it was there without a pause }
+    repeats_every_seconds: { type: number, description: Only if it came at least 4 times at equal distances }
+    earlier:
+      type: object
+      description: In earlier scans that were made alike
+      additionalProperties: false
+      required: [scans, seen_in]
+      properties:
+        scans: { type: integer }
+        seen_in: { type: integer }
+    fits: { type: string, enum: ["yes", partly, "no", unknown], description: "Whether width, shape, pattern and place are those of the kind. unknown: nothing could be checked" }
+    reading: { $ref: "#/Reading" }
+    because: { type: array, items: { type: string } }
