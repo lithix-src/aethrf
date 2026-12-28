@@ -180,7 +180,7 @@ station recorded, and never uses the receiver.
 
 | `state` | Means |
 | --- | --- |
-| `ready` | All five checks passed. How good its answers are, only you can judge |
+| `ready` | All five checks passed. They do not show how good its answers are. [Try it](MODEL_TRIAL.md) with questions that have a known answer |
 | `limited` | It answers, but cannot look things up, or reads too little at once |
 | `failed` | It cannot be used. The first check that failed says why |
 

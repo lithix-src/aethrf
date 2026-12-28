@@ -49,7 +49,7 @@ by itself.
 | `station:` | Start, stop, hold, watch and back up the station | Docker |
 | `access:` | List, enroll and revoke network clients | Docker, and a running station |
 | `ui:` | Sign in to the web page, and test it in a browser | Docker for `sign-in`; Go and Node.js for the rest |
-| `demo:` | Run a second, simulated station that needs no radio | Docker |
+| `demo:` | Run a second, simulated station that needs no radio | Docker, and Python 3 and Ollama for `try-model` |
 | `usb:` | Connect the HackRF, and check the connection | Docker for `check`, usbipd for the rest |
 
 Tasks name what they depend on, and Task runs independent ones at the same time:
@@ -60,6 +60,7 @@ up ──> station:up ──┬──> config:init      (skipped if the files ex
                     └──> usb:bus          (makes sure the USB directory exists)
 
 demo ──> demo:up ───> image:build
+demo:try-model ─────> image:build
 
 check ──┬──> code:check ──┬──> code:lint
         │                 └──> code:race
@@ -81,6 +82,7 @@ image:rx         (builds only the test of aetherrf-rx)
 | `task up`, `task down`, `task status` | Run the station |
 | `task ui` | Print the link that opens the [web page](UI.md) |
 | `task demo`, `task demo:down` | Try the app, with its web page, on simulated data |
+| `task demo:try-model -- --model qwen3.5:9b` | [Try a model](MODEL_TRIAL.md) of yours with the station's questions, on simulated data |
 | `task check` | Everything that must pass before a change is done |
 | `task ui:test` | The browser tests. Also run them after a change to the page or the API |
 | `task ui:basemap` | Make the [map](MAP.md) of the page anew, from the internet. Only after a change to `tools/basemap` |
