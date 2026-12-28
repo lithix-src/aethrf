@@ -37,7 +37,11 @@ func (s *Server) me(r *http.Request, p authority.Principal) (any, error) {
 			}
 		}
 		if all != nil {
-			out["discuss"] = object{"connections": all, "looks_live": !s.source.Live().UI.AgentStaysOff}
+			ask := object{"connections": all, "looks_live": !s.source.Live().UI.AgentStaysOff}
+			if names := s.searchNames(); len(names) > 0 {
+				ask["research"] = names
+			}
+			out["discuss"] = ask
 		}
 	}
 	if p.Kind == authority.Agent {

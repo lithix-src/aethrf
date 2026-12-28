@@ -21,6 +21,7 @@ import (
 
 // Station is what a discussion needs.
 type Station interface {
+	Internet
 	Connections() []models.State
 	Now() time.Time
 	// Keep is how long a discussion is kept after its last question.
@@ -301,6 +302,7 @@ func (e *Engine) run(ctx context.Context, one *answer) {
 			t.end(Answered, "", "", stamp(at))
 		}
 	})
+	e.change(one, func(d *document, _ *Turn) { d.forget() })
 	row, err := one.doc.row(one.row)
 	row.UpdatedAt = at.UnixMilli()
 	if err == nil {

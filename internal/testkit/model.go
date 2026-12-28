@@ -2,6 +2,7 @@ package testkit
 
 import (
 	"context"
+	"crypto/x509"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -76,6 +77,8 @@ type Model struct {
 	Status       int    // It answers everything with this.
 	// Script answers in place of the behavior above, except to what is not a question.
 	Script func(ModelAsk) ModelSay
+	// Web is what else can be reached, if anything.
+	Web *Web
 
 	mu     sync.Mutex
 	calls  []ModelCall
@@ -102,6 +105,9 @@ func (m *Model) Lookup(_ context.Context, host string) ([]netip.Addr, error) {
 	if host == "nowhere.lan" {
 		return nil, &net.DNSError{Err: "no such host", Name: host, IsNotFound: true}
 	}
+	if m.Web.knows(host) {
+		return []netip.Addr{netip.MustParseAddr(webAddress)}, nil
+	}
 	address := m.Address
 	if m.Hosts != nil {
 		if address = m.Hosts[host]; address == "" {
@@ -117,12 +123,23 @@ func (m *Model) Lookup(_ context.Context, host string) ([]netip.Addr, error) {
 // Gateway implements models.Network.
 func (m *Model) Gateway() netip.Addr { return netip.MustParseAddr("172.17.0.1") }
 
+// Roots implements models.Network.
+func (m *Model) Roots() *x509.CertPool {
+	if m.Web == nil {
+		return nil
+	}
+	return m.Web.roots
+}
+
 // Dial connects to the server.
 func (m *Model) Dial(ctx context.Context, address string) (net.Conn, error) {
 	m.mu.Lock()
 	m.dialed = append(m.dialed, address)
 	ln := m.ln
 	m.mu.Unlock()
+	if m.Web != nil && address == webAddress+":443" {
+		return m.Web.ln.dial(ctx)
+	}
 	if m.Down || ln == nil || m.Listens != "" && m.Listens != address {
 		return nil, errors.New("connection refused")
 	}

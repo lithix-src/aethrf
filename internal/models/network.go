@@ -1,10 +1,11 @@
 // Package models talks to a model of the owner. It is the only package that connects
-// to anything outside of the station, and it connects only to an address of the configuration or
-// one that an owner set or searches.
+// to anything outside of the station: to an address of the configuration, one that an owner set or
+// searches, and to the few services of package research that an owner turned on.
 package models
 
 import (
 	"context"
+	"crypto/x509"
 	"encoding/hex"
 	"errors"
 	"net"
@@ -23,6 +24,8 @@ type Network interface {
 	Dial(ctx context.Context, address string) (net.Conn, error)
 	// Gateway is the way out of this computer or container, or invalid if it is not known.
 	Gateway() netip.Addr
+	// Roots are the certificates to trust, or nil for those of the computer.
+	Roots() *x509.CertPool
 }
 
 // Real is the computer's own network.
@@ -37,6 +40,9 @@ func (Real) Lookup(ctx context.Context, host string) ([]netip.Addr, error) {
 func (Real) Dial(ctx context.Context, address string) (net.Conn, error) {
 	return (&net.Dialer{Timeout: connectTime}).DialContext(ctx, "tcp", address)
 }
+
+// Roots implements Network.
+func (Real) Roots() *x509.CertPool { return nil }
 
 // Gateway implements Network. It is known on Linux only.
 func (Real) Gateway() netip.Addr {
