@@ -21,16 +21,18 @@ visuals:
     outputSchema:
       type: object
       additionalProperties: false
-      required: [visual, title, ready, shows, read, use, simulated, page, also_fits, next_actions]
+      required: [visual, title, signal, nature, ready, shows, read, use, simulated, page, also_fits, next_actions]
       properties:
         visual: { type: string }
         title: { type: string }
+        signal: { type: string, description: "What is normally there. Likely, from the frequency alone" }
+        nature: { type: string, enum: [analog, digital, mixed, unknown], description: How this kind normally sends }
         ready: { type: boolean, description: False means that there is nothing to see. missing says why }
         missing: { type: string }
         shows: { type: string }
         read: { type: string, description: How to read it. Tell the person if they may not know }
         use: { type: string, description: What the person can do with it }
-        simulated: { type: boolean, description: If true, tell the person that it is made up }
+        simulated: { type: boolean, description: "If true, tell the person that it is made up" }
         observation_id: { type: string }
         profile_id: { type: string }
         frequency_hz: { type: integer }

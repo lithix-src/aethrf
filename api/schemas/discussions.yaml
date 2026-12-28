@@ -196,7 +196,7 @@ DiscussionSource:
       type: object
       additionalProperties: false
       minProperties: 1
-      description: Parameters for GET /v1/visuals that show what this source is about. Absent if it is about nothing that can be shown
+      description: What this source is about, so that the page can show it. Absent if it is about nothing that can be shown
       properties:
         visual: { $ref: "./visuals.yaml#/VisualName" }
         observation_id: { type: string }

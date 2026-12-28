@@ -21,18 +21,18 @@ test('the link of an agent shows one visual alone, and the others that fit are o
   const chart = await look(page).getByTestId('spectrum').boundingBox();
   await page.mouse.click(chart.x + chart.width * 0.8, chart.y + 100);
   await expect(look(page).getByTestId('picked')).toContainText('dB');
-  await look(page).getByText('Waterfall', { exact: true }).click();
+  await look(page).getByRole('radio', { name: 'Waterfall' }).check();
   const fall = look(page).getByTestId('waterfall');
   await expect(fall).toBeVisible();
   const box = await fall.boundingBox();
   await page.mouse.click(box.x + box.width / 2, box.y + box.height - 20);
   await expect(look(page).getByTestId('picked').getByRole('link', { name: 'Open the record' })).toBeVisible();
-  await look(page).getByText('Level over time', { exact: true }).click();
+  await look(page).getByRole('radio', { name: 'Level over time' }).check();
   await expect(look(page).getByTestId('over-time')).toBeVisible();
-  await look(page).getByText('On and off', { exact: true }).click();
+  await look(page).getByRole('radio', { name: 'On and off' }).check();
   await expect(look(page).getByTestId('activity')).toBeVisible();
   await expect(look(page)).toContainText(/On in \d+ of \d+ scans/);
-  await look(page).getByText('Sound', { exact: true }).click();
+  await look(page).getByRole('radio', { name: 'Sound' }).check();
   await expect(look(page).getByTestId('missing')).toContainText('94.9 MHz');
   await expect(page).toHaveURL(/visual=sound/);
   expect(writes(traffic)).toEqual([]);
@@ -79,7 +79,7 @@ test.describe('with senders', () => {
     await expect(page.getByTestId('visuals')).toBeVisible();
     await expect(page.getByTestId('stage').getByTestId('map')).toHaveCount(0);
     // The answer keeps a button for it.
-    await page.getByTestId('turn').last().getByRole('button', { name: /Show it again/ }).click();
+    await page.getByTestId('turn').last().getByRole('button', { name: 'Show in the visuals' }).click();
     await expect(page.getByTestId('stage').getByTestId('map')).toBeVisible();
     expect(writes(traffic)).toEqual([]);
   });
@@ -90,7 +90,7 @@ test.describe('with senders', () => {
     await open(page, station);
     await see(page, station, 'visual=messages&frequency_hz=433920000');
     await expect(look(page).getByTestId('heard-when')).toBeVisible();
-    await expect(look(page).getByTestId('devices').first()).toBeVisible();
+    await expect(look(page).getByTestId('sensor')).toBeVisible();
     await expect(look(page)).toContainText('Digital');
     await see(page, station, 'visual=map');
     await expect(look(page)).toContainText('Nobody has looked');

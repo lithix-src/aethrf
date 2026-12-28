@@ -54,6 +54,9 @@ Rules:
 	default:
 		out.WriteString("- You cannot look anything up or scan now. Answer from the sources you have, and say what is missing.\n")
 	}
+	if lookUp {
+		out.WriteString(showRule)
+	}
 	fmt.Fprintf(&out, "\n%s\nIt is %s.", depths[depth], stamp(now))
 	return out.String()
 }

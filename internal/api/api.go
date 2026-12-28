@@ -105,6 +105,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/frequencies/{frequency_hz}":                                           {"GET": {authority.Read, anyone(s.explain)}},
 		"/v1/frequencies/{frequency_hz}/levels":                                    {"GET": {authority.Read, anyone(s.levels)}},
 		"/v1/processing":                                                           {"GET": {authority.Read, anyone(s.processing)}},
+		"/v1/visuals":                                                              {"GET": {authority.Read, anyone(s.visuals)}},
 		"/v1/library":                                                              {"GET": {authority.Read, anyone(s.methods)}},
 		"/v1/library/{method_id}":                                                  {"GET": {authority.Read, anyone(s.method)}},
 		"/v1/highlights":                                                           {"GET": {authority.Read, anyone(s.toReview)}},
