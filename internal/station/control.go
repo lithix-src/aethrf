@@ -132,9 +132,9 @@ func (s *Station) declines(p authority.Principal, r api.JobRequest, now time.Tim
 	if s.held {
 		return "emergency_stop"
 	}
-	class := s.profiles[r.ProfileID].Class
-	able := s.candidates(r.ReceiverID, class)
-	if !slices.ContainsFunc(able, func(r *radio) bool { return r.can(class) }) {
+	recipe := s.asked(r.ProfileID, r.Overrides)
+	able := s.candidates(r.ReceiverID, recipe)
+	if !slices.ContainsFunc(able, func(r *radio) bool { return r.can(recipe) }) {
 		return "adapter_unavailable"
 	}
 	mine := 0
@@ -146,7 +146,7 @@ func (s *Station) declines(p authority.Principal, r api.JobRequest, now time.Tim
 	if most := s.Limits(); mine >= most.Count(limits.WaitingEach) || len(s.queue) >= most.Count(limits.Waiting) {
 		return "queue_full"
 	}
-	if r.StartWithin == 0 && s.wouldWait(waiting{class: class, radios: able}, now) {
+	if r.StartWithin == 0 && s.wouldWait(waiting{class: recipe.Class, radios: able}, now) {
 		return "receiver_busy"
 	}
 	return ""

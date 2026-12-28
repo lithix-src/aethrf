@@ -31,7 +31,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | Logins, grants, requested scans, queue, emergency stop | Works |
 | Simulation mode, diffs, scan estimates, spectra for a waterfall | Works |
 | Sweeps with a HackRF, recognizing the board | Works: a HackRF One recorded its first sweep on 2026-12-24. Its measurements have not been compared with a known signal yet |
-| [Several HackRFs](docs/RECEIVERS.md) at the same time, each with its antenna, faults and records | Built, and tested with made-up radios. **Two real ones have not been tried.** Other kinds, RTL-SDR first, are [planned](docs/plans/WP14.md) |
+| [Several radios](docs/RECEIVERS.md) at the same time, HackRFs and RTL-SDRs, each with its antenna, faults and records | Built, and tested with made-up radios. **Neither two real HackRFs nor a real RTL-SDR has been tried.** Other kinds and receivers in the home network are [planned](docs/plans/WP14.md) |
 | Fault messages, such as for an unplugged or busy board | Built, and tested with the real HackRF programs but **not yet with a radio** |
 | [Live view](docs/UI.md#go-live), listening to FM and NOAA weather radio, recordings | Listening **works with a HackRF One**, as the owner reported on 2026-12-26. A live view of the spectrum alone and recordings are tested with simulated and made-up signals |
 | [What FM stations say about themselves](docs/STATION_TEXT.md): name, kind of program, song | Built, and tested with made-up signals but **not yet with a radio** |

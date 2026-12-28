@@ -30,7 +30,7 @@ export async function render(params) {
 function list(found, again) {
   let entries = found.entries;
   const results = h('div', { class: 'stack results' });
-  const check = checkCard(found, { id: found.check.profile_id }, again);
+  const check = checkCard(found, { id: found.check.profile_id, spectrum_sweep: { start_hz: 1e6, stop_hz: 6e9 } }, again);
   const anywhere = anywhereCard(found.check);
 
   function draw() {
@@ -115,7 +115,7 @@ function one(entry, found, again) {
           e.view !== 'player' && h('p', { 'data-testid': 'silent' }, h('strong', {}, 'Can I hear it? '), soundOf(e.signal_type))),
         technical && h('details', { class: 'small' }, h('summary', {}, 'Technical details'), h('p', { class: 'soft' }, technical))),
         e.view === 'messages' && !decoder && note('Reading these messages is not available yet', 'You can see when something is sent, and how strongly.', '', 'info'),
-        e.view === 'pictures' && !decoder && note('No radio here can receive the pictures now', 'It takes a HackRF, and the newest container of the station. You can still see when something is sent.', '', 'info'),
+        e.view === 'pictures' && !decoder && note('No radio here can receive the pictures now', 'It takes a HackRF or an RTL-SDR, and the newest container of the station. You can still see when something is sent.', '', 'info'),
         space && card({ 'data-testid': 'space' }, h('h2', {}, 'Look for the pictures'), passes(), h('div', { class: 'actions starts' }, readLive, read)),
         read && !space && card({}, h('h2', {}, 'Read the messages'), h('p', { class: 'soft' }, `${kinds[reads(decoder)].shows} These buttons use the receiver. Live runs until you stop it.`),
           h('div', { class: 'actions starts' }, read, readLive)),

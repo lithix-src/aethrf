@@ -24,7 +24,7 @@ func (s *Station) line(by time.Time) []waiting {
 	var out []waiting
 	for _, d := range s.duties {
 		if !d.next.After(by) {
-			radios := s.candidates(d.ReceiverID, d.profile.Class)
+			radios := s.candidates(d.ReceiverID, d.profile)
 			if d.ReceiverID == "" {
 				radios = radios[:1] // Its records must be comparable, so it never moves to another one.
 			}
@@ -32,11 +32,11 @@ func (s *Station) line(by time.Time) []waiting {
 		}
 	}
 	for _, q := range s.queue {
-		class := s.profiles[q.ProfileID].Class
-		if class == "" {
-			class = profile.SpectrumSweep // The recipe is gone. The job only ends, and waits for nothing.
+		p := s.asked(q.ProfileID, q.Overrides)
+		if p.Class == "" {
+			p.Class = profile.SpectrumSweep // The recipe is gone. The job only ends, and waits for nothing.
 		}
-		out = append(out, waiting{since: q.Since, job: q, class: class, radios: s.candidates(q.ReceiverID, class)})
+		out = append(out, waiting{since: q.Since, job: q, class: p.Class, radios: s.candidates(q.ReceiverID, p)})
 	}
 	slices.SortStableFunc(out, func(a, b waiting) int { return a.since.Compare(b.since) })
 	return out
@@ -104,4 +104,15 @@ func (s *Station) untilStart(now time.Time) time.Duration {
 		}
 	}
 	return wait
+}
+
+// asked is a recipe with the settings of one job. If they do not fit any more, starting it says so.
+func (s *Station) asked(profileID string, o *profile.Overrides) profile.Profile {
+	p := s.profiles[profileID]
+	if o != nil {
+		if own, err := p.With(*o); err == nil {
+			return own
+		}
+	}
+	return p
 }

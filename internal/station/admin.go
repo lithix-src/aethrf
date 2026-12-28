@@ -84,7 +84,7 @@ func (s *Station) PutDuty(ctx context.Context, p authority.Principal, d config.D
 		if err := s.checkDuty(d); err != nil {
 			return err
 		}
-		if r := s.radio(d.ReceiverID); r != nil && !r.can(s.profiles[d.ProfileID].Class) {
+		if r := s.radio(d.ReceiverID); r != nil && !r.can(s.profiles[d.ProfileID]) {
 			return authority.Invalid("the radio " + r.id + " cannot do what " + d.ProfileID + " asks for")
 		}
 		if old, err := s.storedDuty(disk, d.ID); err == nil && old.Source == "config" && old.State == "active" {

@@ -11,6 +11,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/library/kinds"
+	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/snapshot"
 )
 
@@ -72,7 +73,7 @@ func (s *Server) snapshot(r *http.Request) (any, error) {
 	started, ended := time.UnixMilli(o.StartedAt), time.UnixMilli(o.EndedAt)
 	opts := snapshot.Options{To: ended, Simulated: o.Mode == evidence.ModeSimulation}
 	if o.Decoded != nil {
-		opts.ReadsMessages = true
+		opts.ReadsMessages = o.ReceiverKind == radios.HackRF
 		opts.Messages = &snapshot.Messages{
 			Kind: o.Decoded.Kind, Senders: o.Decoded.Count, Messages: o.Decoded.Messages, HeardOnce: o.Decoded.HeardOnce, Seconds: ended.Sub(started).Seconds(),
 		}

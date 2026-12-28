@@ -12,6 +12,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/finder"
+	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/radios"
 )
 
@@ -157,4 +158,21 @@ func counts(all []Since) (cond string, args []any) {
 		args = append(args, s.ReceiverID, s.MS)
 	}
 	return "(" + strings.Join(append(parts, "FALSE"), " OR ") + ")", args
+}
+
+// tunerGain is nil for a radio with the gains of a HackRF.
+func tunerGain(g profile.Gains) any {
+	if g.Tuner {
+		return g.TunerTenthsDB
+	}
+	return nil
+}
+
+// scanTuner reads what tunerGain wrote.
+type scanTuner struct{ g *profile.Gains }
+
+func (s scanTuner) Scan(v any) error {
+	n, ok := v.(int64)
+	s.g.Tuner, s.g.TunerTenthsDB = ok, int(n)
+	return nil
 }

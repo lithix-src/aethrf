@@ -16,6 +16,8 @@ type radio struct {
 	ActiveJobID   string   `json:"active_job_id"`
 	StopRequested bool     `json:"stop_requested"`
 	Classes       []string `json:"classes"`
+	FromHz        int64    `json:"from_hz"`
+	ToHz          int64    `json:"to_hz"`
 	Antenna       struct {
 		Name string `json:"name"`
 	} `json:"antenna"`
@@ -35,6 +37,7 @@ func showRadios(all []radio, held bool) []object {
 	for _, r := range all {
 		o := object{
 			"id": r.ID, "name": r.Name, "model": r.Model, "state": r.State, "classes": r.Classes, "antenna": r.Antenna.Name,
+			"from_hz": r.FromHz, "to_hz": r.ToHz,
 			"free": !held && r.ActiveJobID == "" && !r.StopRequested,
 		}
 		set(o, "reason", r.Reason)

@@ -18,9 +18,22 @@ const reasons = {
   device_ambiguous: ['More than one receiver', 'Several HackRFs are connected', 'Leave only the station\'s first one connected until it has made a reading. Then add the others under Settings, Radios.'],
 };
 
+// What differs with an RTL-SDR.
+const attached = 'Check the USB cable. On Windows, the radio must be attached to WSL again after each replug.';
+const stick = {
+  usb_disconnected: ['Receiver disconnected', 'USB connection lost', attached],
+  device_not_found: ['Receiver disconnected', 'The RTL-SDR was not found', attached],
+  tool_missing: ['Receiver software missing', 'The program for an RTL-SDR is not installed', 'Use the container, which has it, or build aetherrf-rtl.'],
+  device_busy: ['Receiver in use elsewhere', 'Another program or a TV driver is using the RTL-SDR', 'Close the other program. On Linux, block the TV driver: see “Use several radios” in the documentation.'],
+};
+
 export const isFault = (reason) => reason in reasons;
 
-export function fault(reason) {
+export function fault(reason, kind) {
+  if (kind === 'rtlsdr' && reasons[reason]) {
+    const [title, short, fix] = stick[reason] || reasons[reason].map((words) => words.replaceAll('HackRF', 'RTL-SDR'));
+    return { title, short, fix };
+  }
   const [title, short, fix] = reasons[reason] || ['Receiver not available', reason ? reason.replaceAll('_', ' ') : 'Unknown cause', 'Read the station log for the cause.'];
   return { title, short, fix };
 }
@@ -30,10 +43,10 @@ const gaps = {
   time_discontinuity: 'The computer slept or its clock was set', before_first_start: 'Before this station first ran',
   retention_expired: 'Older than the station keeps', future: 'Not yet', receiver_not_registered: 'Before this radio was added',
 };
-export const gap = (segment) => gaps[segment.reason] || fault(segment.reason).short;
+export const gap = (segment, kind) => gaps[segment.reason] || fault(segment.reason, kind).short;
 
 const refusals = {
-  emergency_stop: 'The emergency stop is in force.', adapter_unavailable: 'This station has no receiver software yet, so it cannot scan.',
+  emergency_stop: 'The emergency stop is in force.', adapter_unavailable: 'No radio of this station, or not the one that was chosen, can do this.',
   queue_full: 'Too many scans are already waiting. An owner can allow more under Settings, Limits.', receiver_busy: 'The receiver is busy right now.',
   start_deadline_passed: 'It could not start in time.', cancel_requested: 'It was stopped on request.', grant_expired: 'Its permission ran out.',
   grant_revoked: 'Its permission was revoked.', client_revoked: 'Its login was revoked.', invalid_evidence: 'The receiver returned readings that cannot be true, so none were kept.',

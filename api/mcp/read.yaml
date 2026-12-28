@@ -37,7 +37,7 @@ read:
           items:
             type: object
             additionalProperties: false
-            required: [id, name, model, state, free, classes, antenna]
+            required: [id, name, model, state, free, classes, from_hz, to_hz, antenna]
             properties:
               id: { type: string, description: Is the receiver_id in other tools }
               name: { type: string }
@@ -46,6 +46,8 @@ read:
               reason: { type: string }
               free: { type: boolean }
               classes: { type: array, items: { type: string }, description: The classes of profiles that it can do }
+              from_hz: { type: integer }
+              to_hz: { type: integer, description: It receives nothing outside of this range }
               antenna: { type: string, description: Decides what it can receive }
         next_duty:
           type: object
