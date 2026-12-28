@@ -212,6 +212,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Sample questions](docs/ASK_SAMPLES.md) | Ask what works, know what a good answer has in it, and send the same from a program. With samples | Everyone, client authors |
 | [Ask from a service](docs/ASK_FROM_A_SERVICE.md) | Let Mycelis or another program use the local agent over the API. With samples | Client authors |
 | [Outputs for services](docs/OUTPUTS.md) | Show the station's texts, pictures, sound and lists in your own program, and notice new kinds by itself. With samples | Client authors, agents |
+| [Start from a service](docs/START_FROM_A_SERVICE.md) | Have the station make sound, television, pictures, messages and scans from your own system, live or not, and find out why not. With samples | Client authors, agents |
 | [Brief for a service](docs/workflows/SERVICE_BRIEF.md) | Paste it to the agent that builds the connection in Mycelis or another system | Client authors, agents |
 | [What you can look for](docs/SIGNALS.md) | See every kind of signal the finder knows, and how easy it is to receive | Everyone |
 | [Bands](docs/BANDS.md) | See what is on each frequency, how to read it, and what the station can do with it | Everyone |

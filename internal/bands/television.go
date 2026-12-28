@@ -38,3 +38,12 @@ func TelevisionChannel(number int) (Television, bool) {
 	}
 	return Television{}, false
 }
+
+// TelevisionRanges are the first and the last frequency of each piece.
+func TelevisionRanges() [][2]int64 {
+	out := make([][2]int64, len(television))
+	for i, b := range television {
+		out[i] = [2]int64{b.fromHz, b.toHz - 1}
+	}
+	return out
+}

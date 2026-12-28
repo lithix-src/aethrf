@@ -240,9 +240,26 @@ func TestTheBriefNamesWhatIsThere(t *testing.T) {
 			t.Errorf("the brief names the tool %s, which is not there", name)
 		}
 	}
+	_, today, _ := strings.Cut(brief, "Today: ")
+	today, _, _ = strings.Cut(today, ".")
+	if named := strings.Fields(strings.ReplaceAll(today, ",", " ")); !slices.Equal(slices.Sorted(slices.Values(named)), slices.Sorted(slices.Values(outputs.Names()))) {
+		t.Errorf("the brief lists %v, and there are %v", named, outputs.Names())
+	}
 	for _, must := range []string{"GET /v1/outputs", "outputs_revision", "aetherrf_list_outputs"} {
 		if !strings.Contains(brief, must) {
 			t.Errorf("the brief does not say %s", must)
+		}
+	}
+}
+
+// Whoever adds a class says what a job for it needs.
+func TestTheGuideSaysHowToStartEachOutput(t *testing.T) {
+	guide := text(t, "docs/START_FROM_A_SERVICE.md")
+	_, table, _ := strings.Cut(guide, "| Output | Job")
+	table, _, _ = strings.Cut(table, "\n\n")
+	for _, o := range outputs.All {
+		if o.Classes != nil && !strings.Contains(table, "`"+o.Name+"`") {
+			t.Errorf("docs/START_FROM_A_SERVICE.md does not say how to start %s", o.Name)
 		}
 	}
 }

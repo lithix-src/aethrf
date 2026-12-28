@@ -142,6 +142,19 @@ func Ranges(t Type) []Band {
 	return slices.DeleteFunc(slices.Clone(Plan), func(b Band) bool { return b.Type != t })
 }
 
+// PlayableEnds are the lowest and the highest frequency that can be played in a band.
+func (b Band) PlayableEnds() (from, to int64) {
+	const step = 25 * kHz // Every channel is on a multiple of it.
+	from, to = (b.FromHz+step-1)/step*step, b.ToHz/step*step
+	for from < b.ToHz && !Playable(from) {
+		from += step
+	}
+	for to > from && !Playable(to) {
+		to -= step
+	}
+	return from, to
+}
+
 // Within returns the bands that a range touches, in order.
 func Within(startHz, stopHz int64) []Band {
 	return slices.DeleteFunc(slices.Clone(Plan), func(b Band) bool { return b.ToHz <= startHz || b.FromHz >= stopHz })

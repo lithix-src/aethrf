@@ -16,6 +16,7 @@ what a person gets on the first page: answers with sources, proposed scans, and 
 | --- | --- |
 | A service that wants an answer in words, from the model that the owner connected | This page |
 | Agents with a model of their own, which read and scan by themselves | [MCP](workflows/AGENTS.md), or the [API](CLIENTS.md) |
+| A service that wants to start sound, television, pictures or a scan | [Start from a service](START_FROM_A_SERVICE.md) |
 
 To show records, pictures and sound, and to notice new kinds of them: [Outputs for services](OUTPUTS.md). A system can do all of it
 with one login. What the local agent says is no evidence: read the records that its sources name
@@ -101,8 +102,9 @@ jq -r '"\(.turns | length) questions"' <<<"$ANSWER"
 
 Without `operate` the agent only reads. `proposals` then lists scans that it suggests, and none of them starts. With
 `"operate": true` it may start up to 3 scans for this one question, wait for them and read them. That needs `submit`.
-With `"look": true` the station itself [looks first](DISCUSS.md#what-is-on-the-air-now) if the question is about now. Without it, it does not. `act` is for programs with a page that can [play and go live](DISCUSS.md#play-watch-stop-open).
-It is off whenever a request does not have it, also if the page has its box ticked.
+With `"look": true` the station itself [looks first](DISCUSS.md#what-is-on-the-air-now) if the question is about now. Without it, it does not. With `"act": true` the answer to “play 98.5” has an `action`, which [your
+system carries out](START_FROM_A_SERVICE.md#5-let-the-local-agent-find-out-what-to-start), also as a broker.
+All three are off whenever a request does not have them, also if the page has its box ticked.
 
 <!-- sample, prints "scans" -->
 ```sh

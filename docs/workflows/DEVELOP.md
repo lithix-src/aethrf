@@ -103,6 +103,9 @@ An output is a form in which people take in what the station has: a text, a pict
 2. Add a line to `History` in `history.go`, with the next number and what a service has to know.
 3. Run `task docs:bands`, and write a section with a sample in [the guide](../OUTPUTS.md).
 
+4. Name it in [the brief](SERVICE_BRIEF.md), and if it has a class of its own, say in [Start from a service](../START_FROM_A_SERVICE.md#3-start-one-and-read-it)
+   what its job needs.
+
 `internal/outputs` and `tests/docs/outputs_test.go` fail if one is missing. An operation, a tool, a value of `holds` or a line of
 the live stream that is no output goes on the list in that test, with the reason.
 

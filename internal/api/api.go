@@ -86,7 +86,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/health":                         {"GET": {authority.Public, anyone(s.health)}},
 		"/v1/station":                        {"GET": {authority.Read, anyone(s.station)}},
 		"/v1/capabilities":                   {"GET": {authority.Read, anyone(s.capabilities)}},
-		"/v1/outputs":                        {"GET": {authority.Read, anyone(s.outputs)}},
+		"/v1/outputs":                        {"GET": {authority.Read, s.outputs}},
 		"/v1/profiles":                       {"GET": {authority.Read, anyone(s.profiles)}},
 		"/v1/profiles/{profile_id}/estimate": {"GET": {authority.Read, anyone(s.estimate)}},
 		"/v1/spectra":                        {"GET": {authority.Read, anyone(s.spectra)}},

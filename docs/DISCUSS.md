@@ -229,7 +229,7 @@ jq '.turns[-1] | {looked, proposals}' <<<"$ANSWER"
 
 A program with a page of its own can send `"act": true`. The turn may then have an `action`, such as `listen` with `player` `audio` and
 `frequency_hz`, or `go_live`. The station has not started anything: the program requests the live job with its own login, at once if
-`starts` is true and after a click if not. Without `act` there is none, and the model says where on the page it is done. The login of these samples has no `live`, so it gets none either:
+`starts` is true and after a click if not. Without `act` there is none, and the model says where on the page it is done. A system of agents has [an agent with a grant](START_FROM_A_SERVICE.md#5-let-the-local-agent-find-out-what-to-start) do it. The login of these samples has no `live`, so it gets none either:
 
 <!-- sample, prints "null" -->
 ```sh

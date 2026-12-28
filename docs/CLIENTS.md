@@ -157,6 +157,9 @@ the same way, without `tune`. Leave out `live` for a recording of a fixed length
 The observation then lists its `recordings`, and `GET /v1/recordings/{id}/audio` returns a
 WAV file.
 
+Television, pictures from space and messages work the same way, and a broker does it through a grant: [Start from a
+service](START_FROM_A_SERVICE.md).
+
 Every observation says what it is in `description`, `signals`, `holds` and `playback`. To
 find some, use `GET /v1/observations?signal_type=fm_broadcast&holds=audio`.
 [The contract](specs/CONTRACT.md#live-sessions) has the details, and `GET /v1/bands` the
