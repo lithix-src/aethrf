@@ -4,10 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -27,10 +29,56 @@ const (
 	scanName = "start_scan"
 )
 
-var scanTool = models.Tool{
+// starts are the scans that most requests need. Without their names in front of it, qwen3.5:9b
+// searched for one until it had no lookups left, and then said that it could not scan.
+var starts = []struct{ id, use string }{
+	{finder.Check, "everything on the air, 1 MHz to 6 GHz. Use this if no band was named"},
+	{profile.LookCloser, "any range you choose, with range"},
+	{"find-aircraft-messages", "reads aircraft"},
+	{"find-ship-messages", "reads ships"},
+}
+
+// scanTool describes start_scan to a model that works for p.
+func scanTool(p authority.Principal) models.Tool {
+	tool := scanBase
+	for _, s := range starts {
+		if p.MayUse(s.id) {
+			tool.Description += " " + s.id + ": " + s.use + "."
+		}
+	}
+	tool.Description += " Others are in aetherrf_list_profiles and aetherrf_find_signals."
+	return tool
+}
+
+// asksToScan finds questions that want something new. A wrong guess costs one more request.
+var asksToScan = regexp.MustCompile(`(?i)\b(re-?)?scan(ning)?\b|\bsweep\b|\b(read|look|listen|check|measure)\b.*\bnow\b|\b(look|try|check|listen) again\b`)
+
+// remind asks once for the scan that the person asked for and allowed, if there was none.
+func (w *writer) remind(got models.Reply) bool {
+	t := w.one.doc.Turns[len(w.one.doc.Turns)-1]
+	if !t.Operate || w.reminded || w.scans > 0 || w.tools == nil || !asksToScan.MatchString(t.Question) {
+		return false
+	}
+	w.reminded = true
+	w.talk = append(w.talk, models.Message{Role: "assistant", Content: got.Text, Thought: got.Thought},
+		models.Message{Role: "user", Content: "You started no scan. You are allowed to, and nothing restricts you. If I asked for a new scan, call " + scanName + " now. If I did not, give your answer again."})
+	return true
+}
+
+// enough ends the lookups, so that it has to answer with what it has. A scan that it was allowed
+// and has not started yet stays possible.
+func (w *writer) enough(request int) {
+	if w.tools != nil && request < mostRequests-1 && w.scans == 0 && w.one.doc.Turns[len(w.one.doc.Turns)-1].Operate {
+		w.tools = []models.Tool{scanTool(w.one.asker)}
+		return
+	}
+	w.tools = nil
+}
+
+var scanBase = models.Tool{
 	Name: scanName,
 	Description: "Starts one scan with the radio now, waits for it, and returns what it measured. The person allowed this for the present question, up to 3 times. " +
-		"Read what is recorded first: it may already answer the question. profile_id is one of aetherrf_list_profiles or aetherrf_find_signals, or look-closer with a range to look anywhere.",
+		"If they ask you to scan or to look now, call this first. Otherwise read what is recorded first. profile_id is one of these.",
 	Parameters: json.RawMessage(`{"type":"object","properties":{"profile_id":{"type":"string","minLength":1,"maxLength":64},` +
 		`"why":{"type":"string","minLength":1,"maxLength":300,"description":"One sentence for the person"},` +
 		`"frequency_hz":{"type":"integer","description":"Only for a recipe that listens to a broadcast: which FM or NOAA weather station"},` +

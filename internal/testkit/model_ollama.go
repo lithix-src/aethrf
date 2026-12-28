@@ -10,6 +10,7 @@ import (
 type ollamaAsk struct {
 	Messages []ModelMessage
 	Tools    []struct{ Function struct{ Name string } }
+	Think    *bool
 	Options  struct {
 		Context int `json:"num_ctx"`
 	}
@@ -36,7 +37,7 @@ func (m *Model) chatOllama(w http.ResponseWriter, r *http.Request, body []byte) 
 		_, _ = w.Write([]byte(`{"error":"not a request"}`))
 		return
 	}
-	in, read := ModelAsk{Messages: ask.Messages}, 0
+	in, read := ModelAsk{Messages: ask.Messages, Direct: ask.Think != nil && !*ask.Think}, 0
 	for _, one := range ask.Messages {
 		read += len(strings.Fields(one.Content))
 	}
@@ -66,8 +67,12 @@ func (m *Model) chatOllama(w http.ResponseWriter, r *http.Request, body []byte) 
 	for _, u := range say.Uses {
 		calls = append(calls, map[string]any{"function": map[string]any{"name": u.Tool, "arguments": json.RawMessage(u.Arguments)}})
 	}
+	if say.Breaks != "" {
+		send(map[string]any{"error": say.Breaks})
+		return
+	}
 	half := len(say.Text) / 2
-	send(map[string]any{"message": map[string]any{"role": "assistant", "content": say.Text[:half]}, "done": false})
+	send(map[string]any{"message": map[string]any{"role": "assistant", "content": say.Text[:half], "thinking": say.Thought}, "done": false})
 	if say.Wait > 0 {
 		select {
 		case <-time.After(say.Wait):

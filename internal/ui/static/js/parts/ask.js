@@ -12,6 +12,8 @@ const root = '/v1/discussions';
 const MOST = 20;
 const ideas = ['What stands out in the newest scan?', 'What could I receive here, and what have we not tried?', 'How does a signal become a record?'];
 const OPERATE = 'aetherrf.operate';
+// The model gets times as this browser shows them. Absent, it gets UTC.
+const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const mayAsk = () => isOwner() || can('discuss');
 
 let shown = null; // The discussion on the page. It stays while someone looks at other screens.
@@ -55,7 +57,7 @@ export function askPanel({ show }) {
     draw();
     await attempt(async () => {
       const more = shown && shown.turns.length < MOST;
-      shown = await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), ...(operates() && { operate: true }) }).finally(() => { sending = false; });
+      shown = await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), ...(operates() && { operate: true }) }).finally(() => { sending = false; });
       field.value = '';
     });
     follow();
