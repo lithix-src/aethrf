@@ -102,7 +102,7 @@ An observation of several sweeps stores the mean power of each bin.
 Reading a record never uses the receiver.
 
 `signals` are the peaks well above the noise. Each has a `type` from the [band table](../BANDS.md) and its `basis`:
-`band_plan` is likely, from the frequency alone, and `received` means that the station recognized the signal while
+`band_plan` is likely, from the frequency alone, `received` means that the station recognized the signal while
 listening, and `decoded` that it read whole messages there. `receiver` is probably no signal, but a line that the
 receiver makes at multiples of its own clock. No filter and no reception finds it. An empty list means that nothing
 stood out. No list means that the spectrum expired before it was examined.
@@ -258,7 +258,7 @@ event.
 | `station.started`, `station.stopped` | Session begins, ends cleanly | `version`, `mode` |
 | `coverage.gap` | Offline time was found | `reason`, `from`, `to` |
 | `clock.regressed` | Wall clock went back; the outage length is unknown | `before`, `after` |
-| `duty.registered`, `duty.updated`, `duty.retired` | Config changed a duty | `profile_id`, `cadence_seconds` |
+| `duty.registered`, `duty.updated`, `duty.retired` | The config or a caller changed a duty | `profile_id`, `cadence_seconds` |
 | `duty.slots_missed` | A duty skipped slots | `count`, `first_slot`, `reason`: `station_offline`, `receiver_busy` or `emergency_stop` |
 | `observation.recorded` | Evidence was stored | `profile_id` |
 | `observation.rejected` | Evidence was refused as inconsistent | `detail` |

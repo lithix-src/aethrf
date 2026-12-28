@@ -24,4 +24,5 @@ Ollama's default context, and `ready` with `OLLAMA_CONTEXT_LENGTH=16384`, in 57 
 ### Not verified
 
 - LM Studio, vLLM, and any larger model.
-- Whether a container on Rancher Desktop reaches a model on the same Windows computer, and by which name.
+- By which name a container on Rancher Desktop reaches a model on the same Windows computer. The owner's station found it
+  there on 2026-12-28.

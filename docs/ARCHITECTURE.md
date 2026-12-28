@@ -12,7 +12,8 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | `internal/station` | Schedule, queue, admission, stopping, clock checks, judging evidence | Speak SQL or HTTP |
 | `internal/receiver` | The only path to hardware, and the only package that may start a process | Invent data |
 | `internal/receiver/hackrf` | Runs `hackrf_info`, `hackrf_sweep`, `aetherrf-rx` and `rtl_433`, reads their output and explains faults | Fall back to simulation |
-| `tools/aetherrf-rx` | A small C program that receives around one public broadcast, or around 1090 MHz with `-u adsb` the AIS channels with `-u ais`, and six frequencies of sensors with `-u ism` | Transmit, or tune anywhere else |
+| `tools/basemap`, `tools/notes` | Make the page's map, and check and join the [notes](../changes/README.md) of changes | Be part of the station |
+| `tools/aetherrf-rx` | A small C program that receives around one public broadcast. With `-u adsb` it receives around 1090 MHz instead, with `-u ais` around the AIS channels, and with `-u ism` around six frequencies of sensors | Transmit, or tune anywhere else |
 | `internal/demod` | Radio samples to sound and a live spectrum; pure | Keep samples |
 | `internal/adsb` | Radio samples to what aircraft say: finds messages, checks them, puts positions together; pure | Repair or estimate, or keep samples |
 | `internal/ais` | The same for ships: two channels, position, identity and voyage; pure | Read messages to one receiver, or free text |
@@ -31,7 +32,7 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | `internal/api` | The HTTP contract. Reads use `Reader` and a status snapshot; changes go through `Control` | Import the receiver or station |
 | `internal/mcp` | Tools for agents. Turns each call into requests to `internal/api` with the caller's own credential | Reach the station, the journal or the receiver, or decide who may do what |
 | `internal/discuss` | [Answers questions](DISCUSS.md) with the owner's model, from the tools of `internal/mcp` and the rights of the person who asks | Use the receiver, act on what the model says, or change evidence |
-| `internal/models` | Connects to a model that the owner configured, and tests it. The only package that connects to anything outside | Read records, use the receiver, or go to an address that is not configured |
+| `internal/models` | Looks for a model when an owner asks, connects to the one that was set up, and tests it. The only package that connects to anything outside | Read records, use the receiver, or go to any other address |
 | `internal/ui` | The web page's files, embedded, with a strict content policy | Know anything about the station |
 | `internal/coverage` | Turn overlapping facts into one timeline; pure | Do I/O |
 | `internal/profile` | Typed profiles and HackRF limits | |
@@ -84,7 +85,7 @@ nothing that the [authority matrix](specs/AUTH_MATRIX.md) does not allow. In `st
 | Folder | Holds |
 | --- | --- |
 | `lib` | API calls, the shared state, and working out what is typical. No page elements |
-| `parts` | Charts, the bar that shows who has the receiver, the Listen buttons and why they cannot play, the finder's rows, the tuning drawer |
+| `parts` | What several screens use: charts, the map, tables of messages, highlights and changes, the player and the Listen buttons, the bar that shows who has the receiver, the tuning drawer |
 | `views` | One file per screen, loaded when it is opened |
 
 `lib/store.js` polls once a second, with reads. Only `lib/scan.js` starts a scan and only
@@ -138,8 +139,8 @@ aetherrf-rx ──> internal/demod ──> spectra, sound ─┴─> internal/li
                                                                     └──> recordings ──> journal
 ```
 
-Radio samples exist only between `aetherrf-rx` and `internal/demod`, in memory. Nothing
-stores or sends them. When the session ends, its mean spectrum and its recordings are
+Radio samples exist only in memory, on the way from `aetherrf-rx` to what reads them: `internal/demod`,
+[the decoders](#messages) and `rtl_433`. Nothing stores or sends them. When the session ends, its mean spectrum and its recordings are
 written in the same transaction as the observation.
 
 Signals are found when an observation is written, and once at startup in what an older
@@ -168,7 +169,7 @@ aetherrf-rx ──> internal/demod ──> rtl_433 ──> internal/devices ─�
                                                       └──> the search of an owner, in memory
 ```
 
-The next decoder brings its own package, profile class, kind and API path. The table, the live
+Another decoder would bring its own package, profile class, kind and API path. The table, the live
 session and `tuned` in the HackRF adapter are shared. `internal/bands/readings.go` lists the kinds
 with their frequencies. On the page, `parts/messages.js` draws the frame, and each kind adds only a
 file with its columns and what they mean.

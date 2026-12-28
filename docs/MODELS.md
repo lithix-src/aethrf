@@ -6,15 +6,15 @@ slow, wrong or gone delays no observation. Back to the [README](../README.md).
 
 | | State |
 | --- | --- |
-| Find a server on the page, choose one of its models, and test it | **Built.** Tried with Ollama 0.40.26 and its default settings on Linux. LM Studio, vLLM, and a container on Windows are **not tried yet** |
+| Find a server on the page, choose one of its models, and test it | **Built.** Tried with Ollama 0.40.26 and its default settings on Linux. On Windows with Rancher Desktop, a station in a container found the owner's Ollama and listed its models on 2026-12-28. LM Studio and vLLM are **not tried yet** |
 | [Ask the model](DISCUSS.md) about a record or a frequency, on the first page | **Built**. It only reads and proposes. More is [planned](plans/WP11.md#part-4-the-local-agent) |
-| Keep an answer with a record, approve a scan that it proposes | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
+| Keep an answer with a record, and note which answer a scan came from | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
 
 An agent works the other way round: it brings its own model and connects *to* the station. That is
 [Connect and run an agent](workflows/AGENTS.md), and needs nothing from this page.
 
 **In short:** open **Settings**, **Models**, press **Find my models** and pick one. Then [ask it](DISCUSS.md) on the first
-page. There is no file to edit and nothing to restart.
+page. There is no file to edit and nothing to restart. To change or disconnect it later: [manage your model](workflows/MANAGE.md#your-own-model).
 
 ## 1. Prepare the server
 
@@ -56,7 +56,7 @@ the container has no network without it.
 | `127.0.0.1` | The station's own computer, if it runs without a container |
 | The way out of the container's or computer's network | The computer that runs the container with Docker on Linux, or Windows from WSL |
 
-The port is 11434 for Ollama, 1234 for LM Studio and 8000 for vLLM. **Not tried yet** with a container on Windows.
+The port is 11434 for Ollama, 1234 for LM Studio and 8000 for vLLM.
 
 - **Use this model** keeps the address and the model, at once and also after a restart. **Use another address** and
   **Disconnect** change that later.

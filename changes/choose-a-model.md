@@ -32,6 +32,5 @@ graphics card, and Ollama still reported part of the memory as being on one. The
 
 ### Not verified
 
-- Ollama on Windows from a container under Rancher Desktop. Rancher Desktop's own documents name the address used here.
 - LM Studio, vLLM and Ollama's cloud models. Those were scripted: LM Studio and Ollama from their documents, and vLLM's
   `max_model_len` without a document that confirms it.

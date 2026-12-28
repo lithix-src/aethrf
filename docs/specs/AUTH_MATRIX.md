@@ -47,9 +47,9 @@ is revoked, and work for any client.
 The finder's recipes, `find-…`, `reception-check` and `look-closer`, are not part of any list until an owner
 puts them there. `finder` among a client's or a grant's profiles stands for all of them. A
 broker can pass on `finder`, or a single one of them. Owners may always use them.
-That includes `find-aircraft-messages`, `find-ship-messages` and `find-devices-…`, which [read messages](../DECODERS.md): whoever may use
-`finder` may use it, and whoever has `observe` may read what was found. `look-closer` measures how strong any
-range is, and nothing else. No other recipe takes a range from a caller.
+That includes `find-aircraft-messages`, `find-ship-messages` and `find-devices-…`, which [read
+messages](../DECODERS.md): whoever may use `finder` may use them, and whoever has `observe` may read what was found.
+`look-closer` measures how strong any range is, and nothing else. No other recipe takes a range from a caller.
 
 ## Permission levels
 

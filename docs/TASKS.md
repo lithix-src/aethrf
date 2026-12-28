@@ -89,9 +89,13 @@ image:rx         (builds only the test of aetherrf-rx)
 | `task docs:samples` | Run the samples in [the documents](workflows/DEVELOP.md#documents-and-samples) |
 | `task release:notes` | Print what is on `main` and in no version yet |
 | `task release:version` | Print the version of this copy |
-| `task image:rx` | Test the program that receives for listening, without a radio |
+| `task image:rx` | Test the program that receives for listening and for reading messages, without a radio |
+| `task image:check` | Check that the image runs and holds no program that can transmit |
 | `task usb:check` | Ask the HackRF who it is |
 | `task access:enroll -- --name x --kind standalone --level read` | Create a [login](CLIENTS.md) |
+| `task access:list`, `task access:revoke -- cli_…` | See the logins, and end one |
+| `task station:backup` | [Copy the journal](DEPLOYMENT.md#data) to `backups/` |
+| `task station:logs` | Follow the station's log |
 | `task station:hold`, `task station:release` | Emergency stop, and its end |
 
 To add a task, put it in the file for the thing it manages. If it manages something new,

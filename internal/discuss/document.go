@@ -115,6 +115,12 @@ func (d document) state() string { return d.Turns[len(d.Turns)-1].State }
 
 func (d document) copied() document {
 	d.Turns = append([]Turn(nil), d.Turns...)
+	for i, t := range d.Turns {
+		if t.Tokens != nil { // An answer counts on while a copy is being read.
+			tokens := *t.Tokens
+			d.Turns[i].Tokens = &tokens
+		}
+	}
 	d.Sources = append([]Source{}, d.Sources...)
 	d.Texts = append([]string(nil), d.Texts...)
 	return d

@@ -19,7 +19,7 @@ against a simulated station.
 
 Open **Agents** in the [web page](../UI.md#agents). It asks what you have, turns agent access on, makes the
 login, gives you the setup to paste, and says when the agent has connected. The steps below are the
-same without the page, and explain each part.
+same without the page, and explain each part. Once it is connected: [manage it](MANAGE.md#agents-from-outside).
 
 **You have a model, for example in Ollama?** A model answers and calls nobody. The station connects to
 it: [Connect a model](../MODELS.md). It needs no login and none of this. Only a program that runs the
@@ -257,7 +257,8 @@ tool aetherrf_find_signals '{"entry_id":"aircraft-positions"}' | jq '.entries[0]
 ```
 
 If an entry has a `decoder_profile_id`, a scan with it reads the messages: not only that something
-is there, but which aircraft. [Read messages](../DECODERS.md#as-an-agent) shows it to the end, and [Read ship messages](../SHIPS.md#as-an-agent) the same for ships, and [Read sensors and remotes](../SENSORS.md#as-an-agent) for those.
+is there, but which aircraft. [Read messages](../DECODERS.md#as-an-agent) shows it to the end. The same exists for [ships](../SHIPS.md#as-an-agent) and for [sensors and
+remotes](../SENSORS.md#as-an-agent).
 
 And for “what is on the air here?”. The first call lists what was received in the last hour. If
 nobody has checked lately, `next_actions` offers a check, which looks once at everything:
@@ -392,5 +393,6 @@ with you. To end everything a client holds: `task access:revoke -- cli_…`.
 
 ## What is not built
 
-Connections *from* the station to an agent system or a model such as vLLM or Ollama are
-[planned](../specs/CONNECTIONS.md). So are stored agent comments, and changes on Mycelis's side.
+Connections *from* the station to an agent system are [planned](../specs/CONNECTIONS.md). So are stored
+agent comments, and changes on Mycelis's side. A model such as one in Ollama is not an agent and needs no
+login: [set it up](../MODELS.md) on the page, and [ask it](../DISCUSS.md) there.

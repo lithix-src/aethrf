@@ -34,6 +34,7 @@ With a real Ollama 0.40.26 at its default settings on Linux and a small Qwen3 mo
 
 ### Not verified
 
-- **Windows, and Rancher Desktop.** Which of the addresses finds Ollama there, and whether Ollama's switch is needed.
+- **Windows, and Rancher Desktop.** The owner's station found Ollama and its models there on 2026-12-28. Which of the
+  addresses did, and whether Ollama's switch was needed, is not known.
 - LM Studio and vLLM.
 - A model for which 16,384 tokens do not fit into memory. Ollama then uses the processor for a part, which is slower.
