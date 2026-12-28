@@ -51,6 +51,7 @@ screen offers every recipe, and listening. One click starts, and **Stop** ends i
   **Record** keeps the sound, up to 10 minutes in one session. FM stations often
   [say their name and the song](STATION_TEXT.md).
 - **Watch.** Press **Watch** next to a [television](TELEVISION.md) channel, or type its number. It takes a HackRF.
+- **Pictures.** On a few days a year the [space station](PICTURES.md) sends some, which appear line by line.
 - **Stop** keeps a record of the session, with everything you recorded. Changing the station
   without having recorded keeps nothing.
 
@@ -236,7 +237,7 @@ screen of its own.
 | Connections from the station to agent systems | [Work package 5](specs/CONNECTIONS.md) |
 | Agent comments beside the evidence, and approving an agent's scan | Work package 5 |
 | Streets on the map, and paths over time | [Not built](MAP.md#not-there-yet) |
-| Television, AM and shortwave | [Planned](plans/WP15.md) |
+| AM and shortwave, pictures of weather satellites | [Planned](plans/WP15.md) |
 | Stereo sound | Not built |
 | Choosing the number of sweeps for one scan | The API has no such setting. Each recipe fixes it |
 | Keeping the first sweeps of a stopped scan | A stopped job stores nothing ([contract](specs/CONTRACT.md#jobs)) |

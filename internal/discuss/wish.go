@@ -30,6 +30,9 @@ var (
 	otherwise   = regexp.MustCompile(`(?i)\b(wi-?fi|bluetooth|marine|vhf|ais|ham|cb|weather)\b`)
 	aboutTheAir = regexp.MustCompile(`(?i)\b(bands?|signals?|stations|channels|spectrum|levels?)\b`)
 
+	fromSpace = regexp.MustCompile(`(?i)\b(iss|space station|sstv)\b`)
+	toLook    = regexp.MustCompile(`(?i)\b(look for|receive|get)\b`)
+
 	thatOne  = regexp.MustCompile(`(?i)\b(that|this|it|same|again)\b`)
 	weather  = regexp.MustCompile(`(?i)\b(weather|noaa)\b`)
 	anyRadio = regexp.MustCompile(`(?i)\b(fm|radio|music|stations?|broadcast|strongest)\b`)
@@ -74,6 +77,8 @@ func wished(q string) wish {
 		hz = tuned(q)
 	}
 	switch {
+	case fromSpace.MatchString(q) && (toLook.MatchString(q) || toLive.MatchString(q)):
+		return wish{do: actLive, hz: hz, kind: picturesKind}
 	case why != "":
 		return wish{do: actListen, why: why}
 	case toKeep.MatchString(q) && (channel(hz) > 0 || thatOne.MatchString(q)):

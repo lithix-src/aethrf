@@ -27,6 +27,7 @@ var History = []Change{
 	}, "The first list. Stations without /v1/outputs have most of these too."},
 	{2, Added, []string{"station_text"}, "What FM stations say about themselves. It is in station_text of a record, and live in station_text of each status line."},
 	{3, Added, []string{"video"}, "Television with its sound, live and as an MP4 file. The names of the programs are in television of a record, and live in television of each status line."},
+	{4, Added, []string{"pictures"}, "Pictures that the space station sends on a few announced days, live as they grow and as PNG files. Signals names the band, and only two frequencies in it have pictures."},
 }
 
 // Revision is the number of the newest change.

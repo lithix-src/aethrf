@@ -39,6 +39,9 @@ func write() string {
 		if k.Type == AircraftPosition {
 			shows += ". On 978 MHz only how strongly"
 		}
+		if k.Type == Amateur {
+			shows += ". Except the [pictures of the space station](PICTURES.md)"
+		}
 		line("| %s | `%s` | %s | %s |", k.Title, k.Type, shows, k.Sound)
 	}
 	line("\n## Bands\n")

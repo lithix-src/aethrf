@@ -40,6 +40,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [AK. What is on the air now](SCENARIOS_MORE.md#ak-what-is-on-the-air-now) | WP5 | all of it; the model and the radio are scripted |
 | [AS. What an FM station says about itself](SCENARIOS_MORE.md#as-what-an-fm-station-says-about-itself) | WP15 | all of it; the signal is made up |
 | [AT. Watching television](SCENARIOS_MORE.md#at-watching-television) | WP15 | all of it; the video is a made-up test card |
+| [AU. Pictures from the space station](SCENARIOS_MORE.md#au-pictures-from-the-space-station) | WP15 | all of it; the pictures are made up |
 | [BA. A service keeps up with the outputs](SCENARIOS_MORE.md#ba-a-service-keeps-up-with-the-outputs) | WP5 | all of it; the radio and the service are scripted |
 | [BB. The local agent uses the page](SCENARIOS_MORE.md#bb-the-local-agent-uses-the-page) | WP16 | all of it; the model and the radio are scripted |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |

@@ -24,8 +24,8 @@ SignalType:
 
 Output:
   type: string
-  enum: [spectrum, audio, video, station_text, aircraft, ships, devices]
-  description: spectrum is power per frequency, and cannot be played. video is television with its sound. station_text is what an FM station says about itself. aircraft, ships and devices are lists of what these said about themselves. devices are wireless sensors and remotes
+  enum: [spectrum, audio, video, pictures, station_text, aircraft, ships, devices]
+  description: spectrum is power per frequency, and cannot be played. video is television with its sound. pictures are those of the space station. station_text is what an FM station says about itself. aircraft, ships and devices are lists of what these said about themselves. devices are wireless sensors and remotes
 
 Basis:
   type: string
@@ -47,6 +47,31 @@ Signal:
     title: { type: string, description: The type in plain words }
     basis: { $ref: "#/Basis" }
     playable: { type: boolean, description: This station may turn it into sound. Not that it has }
+
+Picture:
+  type: object
+  additionalProperties: false
+  description: >-
+    One picture that the space station sent by slow-scan television. It is kept as long as its record. What did not
+    arrive is transparent, and nothing is filled in
+  required: [id, number, frequency_hz, mode, width, height, started_at, seconds, lines_received, start_missed, bytes]
+  properties:
+    id: { type: string }
+    number: { type: integer, minimum: 1, description: In its record }
+    frequency_hz: { type: integer, enum: [145800000, 437550000] }
+    mode: { $ref: "#/PictureMode" }
+    width: { type: integer, minimum: 1 }
+    height: { type: integer, minimum: 1, description: "Less than its mode has, if the start was missed" }
+    started_at: { $ref: "./common.yaml#/Timestamp" }
+    seconds: { type: number, exclusiveMinimum: 0 }
+    lines_received: { type: integer, minimum: 0, description: "Of height. The others are empty" }
+    start_missed: { type: boolean, description: It was being sent already when the station began to receive it }
+    bytes: { type: integer, minimum: 1 }
+
+PictureMode:
+  type: string
+  enum: [Robot 36, PD 120, PD 180]
+  description: How it was sent. The number is about how many seconds one takes
 
 Recording:
   type: object
@@ -219,6 +244,7 @@ LiveMessage:
     - $ref: "#/LiveSpectrum"
     - $ref: "#/LiveAudio"
     - $ref: "#/LiveVideo"
+    - $ref: "#/LivePicture"
     - $ref: "#/LiveAircraft"
     - $ref: "#/LiveShips"
     - $ref: "#/LiveDevices"
@@ -237,11 +263,12 @@ LiveStatus:
     ends_at: { $ref: "./common.yaml#/Timestamp" }
     frequency_hz: { type: integer }
     sample_rate_hz: { type: integer, description: Of the sound, 16-bit mono, little-endian. Absent if there is none }
-    station_heard: { type: boolean }
+    station_heard: { type: boolean, description: "Where pictures are looked for: whether anything is sent there now" }
     snr_db: { type: number }
     stereo_pilot: { type: boolean }
     station_text: { $ref: "#/StationText" }
     television: { $ref: "#/Television" }
+    pictures: { type: integer, minimum: 0, description: How many came in this session so far. Only where pictures are looked for }
     recording: { type: boolean }
     recorded_seconds: { type: number, minimum: 0, description: In this session so far }
     record_limit_reached: { type: boolean, const: true }
@@ -280,6 +307,27 @@ LiveVideo:
     first: { type: boolean, description: It says what is in the video and holds no picture }
     media_type: { type: string, description: 'Only with first. As a browser wants to know it, such as video/mp4; codecs="avc1.4d401f,mp4a.40.2"' }
     data: { type: string, contentEncoding: base64, description: Fragmented MP4 }
+
+LivePicture:
+  type: object
+  additionalProperties: false
+  description: >-
+    New lines of the picture that is being received, about once a second. Whoever joins gets what there is of it, or the last
+    one, before anything else. The last message about a picture is done and has all of it, drawn again with what was learned
+    meanwhile
+  required: [type, number, mode, width, height, started_at, from_line, lines_received, start_missed, done, data]
+  properties:
+    type: { type: string, const: picture }
+    number: { type: integer, minimum: 1, description: In this session. Another one is another picture }
+    mode: { $ref: "#/PictureMode" }
+    width: { type: integer, minimum: 1 }
+    height: { type: integer, minimum: 1, description: Of the whole picture }
+    started_at: { $ref: "./common.yaml#/Timestamp" }
+    from_line: { type: integer, minimum: 0, description: "Where data goes, from the top" }
+    lines_received: { type: integer, minimum: 0 }
+    start_missed: { type: boolean }
+    done: { type: boolean }
+    data: { type: string, contentEncoding: base64, description: "A PNG as wide as the picture, with only the new lines" }
 
 LiveAircraft:
   type: object

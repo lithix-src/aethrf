@@ -12,7 +12,12 @@ const (
 	thinLines = "Thin lines that come and go within seconds."
 	simple    = "A simple antenna. Outside or at a window is better."
 	allDay    = "All the time."
-	blocks    = "Flat, wide blocks that do not move."
+	// About the pictures of the space station, which have two frequencies.
+	spaceLook  = "A line about 5 to 10 kHz wide that slowly moves down, for 36 seconds to 3 minutes at a time, with a pause between pictures."
+	spaceWhen  = "Only on a few days, announced on ariss.org, and only while the space station passes: up to six times a day, for up to 10 minutes."
+	spaceNeeds = "A simple antenna outside, with a free view of the sky. Look up when it passes over you: the station does not know."
+	spaceWords = "iss sstv ariss slow scan television image images photo photos astronauts satellite amateur"
+	blocks     = "Flat, wide blocks that do not move."
 )
 
 // Entries lists everything built in, lowest frequency first.
@@ -62,6 +67,8 @@ var vhf = []Entry{
 		"Russian Meteor-M satellites send pictures at 137.1 and 137.9 MHz. The American NOAA satellites were switched off in 2025.", "A block 120 kHz wide that grows and fades within 10 to 15 minutes.", "A few passes a day.", "An antenna with a free view of the sky, such as a V-dipole.", "meteor lrpt noaa apt orbcomm images space"},
 	{"amateur-2m", "Amateur radio, 2 m", "amateur", bands.Amateur, 144 * mhz, 148 * mhz, 10 * kHz, 20, Possible,
 		"Radio amateurs and their repeaters. Position reports (APRS) at 144.390 MHz, and at times the space station at 145.800 MHz.", thinLines, "Several times an hour near a city.", simple, "ham repeater aprs iss space station"},
+	{"space-pictures-145", "Pictures from the space station, 145.8 MHz", "space", bands.Amateur, 145_785 * kHz, 145_815 * kHz, 10 * kHz, 100, Hard,
+		"The International Space Station sent pictures here until 2025, on a few days a year. The events of 2026 used 437.55 MHz.", spaceLook, spaceWhen, spaceNeeds, spaceWords},
 	{"two-way-vhf", "Two-way radio, VHF", "voice", bands.TwoWayRadio, 150 * mhz, 156 * mhz, 10 * kHz, 20, Possible,
 		"Businesses, public services and some pagers.", thinLines, "Now and then.", simple, "police fire business murs pager"},
 	{"marine-voice", "Marine voice", "sea", bands.MarineVoice, 156 * mhz, 161_950 * kHz, 10 * kHz, 20, Possible,

@@ -90,6 +90,7 @@ it does not recognize, the model can still do with a tool of its own.
 | “record 90.3” | A timed recording, then the player. It counts as a scan |
 | “go live”, “show me 98 MHz live” | The levels as they come in |
 | “show me the planes live”, or ships, or sensors | Who is heard, and for aircraft and ships the map |
+| “look for pictures from the space station” | The [pictures](PICTURES.md) as they arrive, on 437.55 MHz unless you name 145.8 MHz. The station does not know when it passes |
 | “stop” | Ends what plays or runs live on this page. A live session is kept as a record, as with **Stop** |
 | “open the settings”, or records, history, the queue and others | A button to that page |
 | “what can you do?” | What this station can do now, and what it cannot, with the reason |

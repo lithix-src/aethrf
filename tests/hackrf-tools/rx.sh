@@ -62,6 +62,14 @@ for hz in 53700000 57000000 73700000 74700000 90700000 162250000 218700000 46670
 	try ok 5 2 "not where a television channel is received" $args -u tv -f $hz
 done
 try ok 5 2 "not in a public broadcast band" $args -f 538700000
+# The space station's pictures are two positions, and the rest of amateur radio stays closed.
+for hz in 145500000 437250000; do
+	try ok 1 0 "Lost samples: 3 times" $args -u iss -f $hz
+	try ok 5 2 "not in a public broadcast band" $args -f $hz
+done
+for hz in 98200000 144390000 145400000 145800000 146520000 433620000 437550000 446000000 1089700000; do
+	try ok 5 2 "not where the space station sends its pictures" $args -u iss -f $hz
+done
 try ok 5 2 "argument error" $args -u anything -f 1089700000
 try ok 5 2 "argument error" $args
 try ok 5 2 "argument error" -d $serial -f 98200000 -s 8000000 -b 6000000 -l 16 -g 20

@@ -64,6 +64,7 @@ func table() string {
 		}
 		row(k.Title, NatureOf(k.Type), names)
 	}
+	row("[Pictures from the space station](PICTURES.md)", Analog, Fitting(bands.PicturesHz[0]))
 	return b.String()
 }
 

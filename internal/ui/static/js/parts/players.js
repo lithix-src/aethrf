@@ -4,7 +4,7 @@
 import { h, region } from '../lib/dom.js';
 import { get } from '../lib/api.js';
 import { when } from '../lib/format.js';
-import { finish, forget, going, hearing, live, start, watch, watching } from '../lib/live.js';
+import { finish, forget, going, hearing, live, picturing, start, watch, watching } from '../lib/live.js';
 import { onRadio } from '../lib/radios.js';
 import { speaker } from '../lib/sound.js';
 import { tube } from '../lib/tube.js';
@@ -15,12 +15,13 @@ import { player } from './player.js';
 import { blockedWatching, videoPlayer, watchTelevision } from './screen.js';
 import { visual, visualsFor } from './visual.js';
 
-// session shows the live session of this page: the sound, the television, the levels, or who is heard.
+// session shows the live session of this page: the sound, the television, the pictures, the
+// levels, or who is heard.
 // With a map, that is on top.
 async function session(map) {
   const air = onAir({ changed: () => { body.update(); } });
   const ended = region({}, () => [live.phase === 'over' && live.end], () => live.phase === 'over' && over());
-  const body = region({ class: 'stack' }, () => [going(), hearing(), watching(), reading()], () => going() && [map?.el, air.screen, air.sound, air.said, !reading() && !watching() && (hearing()
+  const body = region({ class: 'stack' }, () => [going(), hearing(), watching(), picturing(), reading()], () => going() && [map?.el, air.screen, air.shots, air.sound, air.said, !reading() && !watching() && !picturing() && (hearing()
     ? h('details', { 'data-testid': 'its-spectrum' }, h('summary', {}, 'Its spectrum'), air.picture) : air.picture)]);
   const off = watch((what) => what === 'state' && ended.update());
   return {

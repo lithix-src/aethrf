@@ -72,8 +72,11 @@ func (a able) silent(player string) string {
 	return ""
 }
 
-// unread says why messages of this class cannot be read live now, or nothing.
+// unread says why messages or pictures of this class cannot be received live now, or nothing.
 func (a able) unread(class profile.Class) string {
+	if !a.Classes[class] && class == profile.ISSPictures {
+		return "No radio of this station can receive these pictures now. It takes a HackRF, and the newest version of the container."
+	}
 	if !a.Classes[class] {
 		return "This station has no program for reading these messages. The newest version of the container has it."
 	}
@@ -83,27 +86,34 @@ func (a able) unread(class profile.Class) string {
 // readers are the classes that read each kind of message.
 var readers = map[string]profile.Class{
 	bands.ReadAircraft: profile.AviationADSB, bands.ReadShips: profile.MaritimeAIS, bands.ReadDevices: profile.ISMSensors,
+	picturesKind: profile.ISSPictures,
 }
 
+// picturesKind is not a kind of message, and is looked for in the same way.
+const picturesKind = "pictures"
+
 const neverSends = "It never transmits. That is about sending radio waves. Playing what it receives on the person's computer or phone is not transmitting, so it is no reason to refuse that."
+
+const works = "It works now."
 
 // list describes it to the model. act is whether the caller has a page that does things.
 func (a able) list(act bool) string {
 	var out strings.Builder
 	line := func(format string, values ...any) { fmt.Fprintf(&out, "- "+format+"\n", values...) }
-	or := func(why, fine string) string {
+	or := func(why string) string {
 		if why != "" {
 			return "Not now: " + why
 		}
-		return fine
+		return works
 	}
-	line("Play sound: %s. Live and from recordings. %s", strings.Join(playable(), " and "), or(a.silent("audio"), "It works now."))
-	line("Show television channels %s, with their sound, in a video player. Live and from recordings. %s", airChannels, or(a.silent("video"), "It works now."))
+	line("Play sound: %s. Live and from recordings. %s", strings.Join(playable(), " and "), or(a.silent("audio")))
+	line("Show television channels %s, with their sound, in a video player. Live and from recordings. %s", airChannels, or(a.silent("video")))
 	line("Nothing else becomes sound or video. Calls between people are private, and data has no sound.")
 	for _, r := range bands.Readings {
-		line("Read messages of %s on %s. %s", r.Many, frequencies(r.Hz), or(a.unread(readers[r.Kind]), "It works now."))
+		line("Read messages of %s on %s. %s", r.Many, frequencies(r.Hz), or(a.unread(readers[r.Kind])))
 	}
-	scan := "It works now."
+	line("Receive pictures of the International Space Station on %s. It sends them only on a few announced days, and arrives only while it passes, which you cannot know. %s", frequencies(bands.PicturesHz), or(a.unread(profile.ISSPictures)))
+	scan := works
 	switch {
 	case !a.asker.May(authority.SubmitJob):
 		scan = "Not now: this person's login may not scan."

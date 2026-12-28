@@ -9,6 +9,7 @@ station reads it whenever someone listens to FM radio, shows it live, and keeps 
 | Sound of FM and NOAA weather radio | **Works with a HackRF One**, as the owner reported on 2026-12-26 |
 | Text of FM stations, on the page, over the API and for agents | **Built.** Tested with made-up signals, **not yet with a radio** |
 | [Television](TELEVISION.md) with picture and sound | **Built**, and **not yet tried with a radio** |
+| [Pictures from the space station](PICTURES.md) | **Built**, and **not yet tried with a radio** |
 | AM and shortwave radio, time signals, text of weather warnings | **Not built.** [Planned](plans/WP15.md#parts), with what each kind of signal can become |
 
 ## On the page

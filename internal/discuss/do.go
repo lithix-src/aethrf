@@ -48,12 +48,12 @@ var doTool = models.Tool{
 	Description: "Does something on the person's page for them, once for each question. Use it when they want to hear, watch, stop or open something. " +
 		"listen: plays a station live, with frequency_mhz. FM radio, NOAA weather radio, and television channels 2 to 36. " +
 		"play_recording: plays recorded sound or television, with observation_id of a record that holds audio or video, or the newest one. " +
-		"go_live: shows the receiver live, with kind for aircraft, ships or devices, or with frequency_mhz for a band. " +
+		"go_live: shows the receiver live, with kind for aircraft, ships, devices or pictures (those of the space station), or with frequency_mhz for a band. " +
 		"stop: ends what plays or runs live. open: leads to another page. " +
 		"The station answers with what happened, or why it is not possible.",
 	Parameters: json.RawMessage(`{"type":"object","properties":{"action":{"type":"string","enum":["listen","play_recording","go_live","stop","open"]},` +
 		`"frequency_mhz":{"type":"number","description":"Such as 98.5"},` +
-		`"kind":{"type":"string","enum":["aircraft","ships","devices"]},` +
+		`"kind":{"type":"string","enum":["aircraft","ships","devices","pictures"]},` +
 		`"observation_id":{"type":"string","maxLength":100},` +
 		`"page":{"type":"string","enum":["live","find","map","history","queue","records","recipes","agents","settings","models","health"]}},` +
 		`"required":["action"],"additionalProperties":false}`),
@@ -217,12 +217,17 @@ func (w *writer) live(want wish) (*Action, string) {
 		r, _ = finder.DeviceRecipe(433_920_000) // Where most of them are.
 	}
 	for _, e := range finder.Entries {
-		if p, reads := e.Decoder(); reads && p.Class == readers[want.kind] && want.kind != bands.ReadDevices {
-			r = p
+		p, reads := e.Decoder()
+		if !reads || p.Class != readers[want.kind] || want.kind == bands.ReadDevices {
+			continue
 		}
+		if at, named := bands.PicturesAt(want.hz); want.kind == picturesKind && named != (at == p.SSTV.FrequencyHz) {
+			continue
+		}
+		r = p
 	}
 	if class, known := readers[want.kind]; !known || r.Class != class {
-		return nil, "Live messages are of aircraft, ships or devices."
+		return nil, "A live view of a kind is of aircraft, ships, devices or pictures."
 	}
 	if why := w.able.unread(r.Class); why != "" {
 		return nil, why

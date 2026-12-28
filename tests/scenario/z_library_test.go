@@ -104,7 +104,7 @@ func TestZ_AMethodShowsTheStationsOwnRecipes(t *testing.T) {
 // A method that a small model reads has to be short, too.
 func TestZ_AnAgentFollowsEveryMethod(t *testing.T) {
 	world(t, func(w *testkit.World) {
-		w.Cfg.Policy.AllowManualOverrides, w.Rx.Reads, w.Rx.Shows = true, true, true
+		w.Cfg.Policy.AllowManualOverrides, w.Rx.Reads, w.Rx.Shows, w.Rx.Space = true, true, true, true
 		w.Cfg.Profiles = append(w.Cfg.Profiles, testkit.Radio("listen"), testkit.Watch("watch"))
 		w.Start()
 		defer w.Stop()
@@ -158,6 +158,9 @@ func TestZ_AnAgentFollowsEveryMethod(t *testing.T) {
 				case "aetherrf_submit_scan":
 					j := testkit.Use[mcpSubmitted](agent, s.Tool, given).Job
 					w.Sleep(6 * time.Minute)
+					if short.MethodID == "receive-space-pictures" {
+						w.Sleep(5 * time.Minute) // A whole pass.
+					}
 					done := testkit.Use[mcpJobs](agent, "aetherrf_read_jobs", args{"job_id": j.ID}).Jobs[0]
 					if done.State != "succeeded" {
 						t.Fatalf("%s, step %d: %+v", short.MethodID, i+1, done)

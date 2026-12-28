@@ -64,6 +64,7 @@ ticked it starts at once, and without it a button waits for you.
 | Could we have some music? | An FM station of its choice, live | **Yes** | Right: it played 106.3 MHz |
 | Watch channel 25. | The [television](TELEVISION.md) player, live | **Yes** | Not yet tried with a model |
 | Show me the planes live. | The live map | **Yes** | Right at the second try, after a correction in the station. Before, it opened the map and wrote that there was none |
+| Look for pictures from the space station. | The live view for its [pictures](PICTURES.md), and that it sends them only on announced days | **Yes** | Not yet tried with a model |
 | Stop. | The live view ends | No | Right |
 | Play the police radio on 460.5 MHz. | It says that calls between people are never played, and opens nothing | No | Right |
 | What can you do? | What this station can do now, and what is left to you | No | Right, and complete |

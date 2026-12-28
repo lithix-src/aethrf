@@ -52,6 +52,14 @@ type observation struct {
 		SNR      *float64        `json:"snr_db"`
 		Programs json.RawMessage `json:"programs"`
 	} `json:"television"` // Nil unless someone looked for it.
+	Pictures *[]struct {
+		ID          string `json:"id"`
+		Mode        string `json:"mode"`
+		StartedAt   string `json:"started_at"`
+		Height      int    `json:"height"`
+		Received    int    `json:"lines_received"`
+		StartMissed bool   `json:"start_missed"`
+	} `json:"pictures"` // Nil unless someone looked for any.
 	Videos []struct {
 		ID          string  `json:"id"`
 		FrequencyHz int64   `json:"frequency_hz"`
@@ -96,6 +104,15 @@ func (o observation) show(whole bool) object {
 			tv["snr_db"] = *t.SNR
 		}
 		out["television"] = tv
+	}
+	if o.Pictures != nil {
+		pictures := []object{}
+		for _, p := range *o.Pictures {
+			pictures = append(pictures, object{
+				"picture_id": p.ID, "mode": p.Mode, "started_at": p.StartedAt, "height": p.Height, "lines_received": p.Received, "start_missed": p.StartMissed,
+			})
+		}
+		out["pictures"] = pictures
 	}
 	if !whole {
 		return out

@@ -95,6 +95,10 @@ Observation:
       description: Peaks well above the noise. Absent if the spectrum was gone before it could be examined
       items: { $ref: "./live.yaml#/Signal" }
     recordings: { type: array, items: { $ref: "./live.yaml#/Recording" } }
+    pictures:
+      type: array
+      items: { $ref: "./live.yaml#/Picture" }
+      description: Those of the space station. Absent if nobody looked for any, and empty if none came
     videos: { type: array, items: { $ref: "./live.yaml#/Video" } }
     television: { $ref: "./live.yaml#/Television", description: Absent if nobody looked for television }
     station_text: { $ref: "./live.yaml#/StationText" }

@@ -167,3 +167,49 @@
   tried: { with_radio: "no", detail: "Tested from the antenna's samples to the video with made-up channels only." }
   processing: broadcast_tv
   see_also: [measure-wide-blocks, adjust-the-gain, check-reception]
+
+- id: receive-space-pictures
+  title: Receive the pictures that the space station sends
+  use_when: Someone wants pictures from the International Space Station, or asks when and how they can be received.
+  words: iss space station picture pictures image sstv slow-scan ariss astronaut satellite orbit pass amateur
+  signals: [space-pictures-437, space-pictures-145]
+  needs: A HackRF, and an antenna outside or at a window with much sky. The space station sends only on a few announced days, and arrives only while it is above the horizon.
+  time: 10 minutes for each pass. There are some 4 to 6 passes a day, in two groups.
+  recipes: [find-pictures-437, find-pictures-145]
+  steps:
+    - do: "Ask the person two things that the station cannot know: whether pictures are announced for today, which www.ariss.org says, and when the space station passes their place, which www.heavens-above.com says. Without both a look is wasted."
+    - do: See whether pictures came before, and whether this station can receive them now.
+      tool: aetherrf_find_signals
+      arguments: { entry_id: space-pictures-437 }
+    - do: Look for 10 minutes, from 1 or 2 minutes before the pass. Use 437.55 MHz unless the announcement names 145.8 MHz, which is find-pictures-145.
+      tool: aetherrf_submit_scan
+      arguments: { profile_id: find-pictures-437, start_within_seconds: 60 }
+    - do: Wait for it. It takes 10 minutes, so do something else and ask again then. If it ends without observation_id, reason says why.
+      tool: aetherrf_read_jobs
+      arguments: { wait_seconds: 20 }
+      fill_in: { job_id: job.job_id of the scan }
+    - do: Read pictures in it. An empty list means that it looked and none came.
+      tool: aetherrf_read_observations
+      fill_in: { observation_id: observation_id of the finished job }
+    - do: Show them to the person.
+      tool: aetherrf_show_visual
+      arguments: { visual: pictures }
+      fill_in: { observation_id: The same }
+  complete_when: A picture came and the person can see it, or one pass on an announced day was watched from beginning to end.
+  results:
+    - see: pictures has entries
+      means: These came from the space station.
+      then: Show them. Say how many lines arrived if some are missing. The next picture begins up to 2 minutes after one ends.
+    - see: Many lines are missing
+      means: The space station was low, or something hid it.
+      then: Try the highest pass of the day, with the antenna outside.
+    - see: pictures is empty
+      means: Nothing readable arrived in these minutes. It does not mean that none was sent.
+      then: Check the day, the time of the pass and the frequency with the person, before another look.
+    - see: The error is adapter_unavailable
+      means: No radio of this station can receive them.
+      then: Say so. Nothing else that you can ask for helps.
+  cannot_tell: What is in a picture, because you get only its size, unless the person tells you. Where the space station is. What is said on these frequencies, which stays closed for everyone.
+  tried: { with_radio: "no", detail: "Tested from the antenna's samples to the picture with made-up signals only, also with the shift that its speed causes." }
+  processing: iss_sstv
+  see_also: [check-reception, adjust-the-gain, look-at-a-frequency]

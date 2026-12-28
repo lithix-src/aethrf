@@ -6,6 +6,7 @@ import { db, megahertz } from '../lib/format.js';
 import { badge, button, card, link, note } from './fields.js';
 import { listenButton, listenNote, listenNow } from './golive.js';
 import { messages, tag } from './messages.js';
+import { gallery } from './pictures.js';
 import { player } from './player.js';
 import { programs, videoPlayer, watchButton, watchNote } from './screen.js';
 import { stationText } from './stationtext.js';
@@ -41,13 +42,14 @@ function signals(o) {
 
 export function contents(o, read) {
   const types = [...new Set((o.signals || []).map((s) => s.type))];
-  return card({ 'data-testid': 'contents' }, h('header', {}, h('h2', {}, 'What this is'), h('div', { class: 'actions tags' }, read && tag(o.decoded.kind, o.decoded.groups), o.holds.includes('video') && badge('good', 'Video'), o.holds.includes('audio') && badge('good', 'Sound'), o.holds.includes('station_text') && badge('data', 'Station text'), o.holds.includes('spectrum') && badge('data', 'Signal strength'), types.slice(0, 3).map((t) => badge('', typeTitle(t))))),
+  return card({ 'data-testid': 'contents' }, h('header', {}, h('h2', {}, 'What this is'), h('div', { class: 'actions tags' }, read && tag(o.decoded.kind, o.decoded.groups), o.holds.includes('video') && badge('good', 'Video'), o.holds.includes('audio') && badge('good', 'Sound'), o.holds.includes('pictures') && badge('good', 'Pictures'), o.holds.includes('station_text') && badge('data', 'Station text'), o.holds.includes('spectrum') && badge('data', 'Signal strength'), types.slice(0, 3).map((t) => badge('', typeTitle(t))))),
     h('p', { 'data-testid': 'description' }, o.description),
     read?.some((one) => one.latitude !== undefined) && h('div', {}, link(`#/map?record=${o.id}`, 'Show on the map', '', 'map')),
     read && messages(o.decoded.kind, read),
     (o.videos || []).map((v) => videoPlayer(v, o)),
     programs(o.television),
+    gallery(o.pictures),
     stationText(o.station_text),
     (o.recordings || []).map((r) => player(r, o)),
-    !o.playback.available && note(o.television ? 'No video in this record' : 'No sound in this record', o.playback.detail), offer(o), watch(o), signals(o));
+    !o.playback.available && !o.pictures && note(o.television ? 'No video in this record' : 'No sound in this record', o.playback.detail), offer(o), watch(o), signals(o));
 }

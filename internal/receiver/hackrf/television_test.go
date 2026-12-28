@@ -21,7 +21,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/receiver/simulated/testcard"
 )
 
-// onAir is the file with the samples that the pretend aetherrf-rx repeats for television.
+// onAir is the file with the samples that the pretend aetherrf-rx repeats for television and for pictures.
 const onAir = "tv.iq"
 
 // video behaves like ffmpeg: it makes a piece for every 2000 packets, and writes down whose

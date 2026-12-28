@@ -44,7 +44,7 @@ export async function render({ query }) {
 
   const picks = h('div', { class: 'picks', role: 'radiogroup', 'aria-label': 'Recipe' }, recipes.map((p) => h('label', { class: 'pick' }, h('strong', {}, p.title || p.id),
     h('input', { type: 'radio', name: 'recipe', checked: p === chosen, onchange: () => choose(p) }), h('span', {}, describe(p)),
-    h('span', { class: 'mono' }, p.spectrum_sweep ? `${extent(p)} · ${hertz(p.spectrum_sweep.bin_width_hz)} bins` : `${reads(p) ? 'Messages' : p.broadcast_tv ? 'Television' : 'Sound'} · ${shown(p)}`),
+    h('span', { class: 'mono' }, p.spectrum_sweep ? `${extent(p)} · ${hertz(p.spectrum_sweep.bin_width_hz)} bins` : `${reads(p) ? 'Messages' : p.iss_sstv ? 'Pictures' : p.broadcast_tv ? 'Television' : 'Sound'} · ${shown(p)}`),
     hz > 0 && holds(p, hz) && h('span', { class: 'small' }, `Covers ${megahertz(hz)} MHz`))));
 
   const review = region({}, () => [chosen?.id, estimate, wait, why(), nextDuty(), allBusy()?.id, chosenRadio(), waiting().length, Boolean(busy()), step?.phase === 'unsure'], () => {
@@ -53,8 +53,8 @@ export async function render({ query }) {
     const conflict = allBusy() ? ['The receiver is busy now', wait === '0' ? 'This scan would be declined. Allow it to wait.' : `It is running ${title(allBusy().profile_id)}. This scan waits its turn.`, 'warn']
       : late ? ['A standing duty would wait', `Duty ${estimate.next_duty.duty_id} would start about ${span(late)} late. It is not skipped.`, 'warn'] : ['No schedule conflict expected', 'The station checks again when you start.', 'good'];
     return [h('header', {}, h('h2', {}, 'Review before starting')), chosen && facts([
-      ['Requested by', state.me.kind === 'owner' ? 'Owner' : state.me.name || state.me.agent_id], ['Recipe', chosen.title || chosen.id], [chosen.broadcast_audio ? 'Station' : chosen.broadcast_tv ? 'Channel' : reads(chosen) ? 'Frequency' : 'Range', shown(chosen)],
-      ['Work limit', `${chosen.broadcast_audio ? `${plural(chosen.broadcast_audio.seconds, 'second')} of sound` : chosen.broadcast_tv ? `${plural(chosen.broadcast_tv.seconds, 'second')} of television` : reads(chosen) ? plural(reading(chosen).seconds, 'second') : plural(chosen.spectrum_sweep.sweeps, 'sweep')} · ${span(chosen.max_duration_seconds * 1000)} at most`],
+      ['Requested by', state.me.kind === 'owner' ? 'Owner' : state.me.name || state.me.agent_id], ['Recipe', chosen.title || chosen.id], [chosen.broadcast_audio ? 'Station' : chosen.broadcast_tv ? 'Channel' : reading(chosen) ? 'Frequency' : 'Range', shown(chosen)],
+      ['Work limit', `${chosen.broadcast_audio ? `${plural(chosen.broadcast_audio.seconds, 'second')} of sound` : chosen.broadcast_tv ? `${plural(chosen.broadcast_tv.seconds, 'second')} of television` : reading(chosen) ? plural(reading(chosen).seconds, 'second') : plural(chosen.spectrum_sweep.sweeps, 'sweep')} · ${span(chosen.max_duration_seconds * 1000)} at most`],
       chosenRadio() && ['Radio', radioName(chosenRadio())], estimate && ['Expected time', `about ${span(estimate.duration_ms)}`], estimate && ['Storage', `about ${bytes(stored(estimate.spectrum_bytes || 0) + (estimate.audio_bytes || 0) + (estimate.video_bytes || 0))}`],
       duty && ['Next scheduled sweep', h('span', {}, when(duty.next_due_at, true), ' · in ', ticking(() => countdown(Date.parse(duty.next_due_at) - now())))],
     ]), h('hr'), why() ? note('Cannot start now', why(), 'warn', 'lock') : note(conflict[0], conflict[1], conflict[2], conflict[2] === 'good' ? 'check' : 'warn'), h('hr'),

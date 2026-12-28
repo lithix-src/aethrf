@@ -34,6 +34,8 @@ type Options struct {
 	FrequencyHz int64
 	// TelevisionHz is the middle of the channel that is watched, or zero if there is no video.
 	TelevisionHz int64
+	// PicturesHz is where pictures are looked for, or zero if none are.
+	PicturesHz int64
 	// Reads is the kind of message that is read, or empty if none is.
 	Reads string
 	// Open means that it runs until someone ends it, and that recording is a choice. A
@@ -60,6 +62,7 @@ type Session struct {
 	clips     []clip
 	recorded  int // Bytes of PCM.
 	tv        tube
+	album     album
 	end       *End
 }
 
@@ -119,6 +122,9 @@ func (s *Session) Watch(owner bool) *Watcher {
 	}
 	s.watchers[w] = owner
 	if opening := s.tv.opening(); opening != nil {
+		w.c <- opening
+	}
+	if opening := s.album.opening(); opening != nil {
 		w.c <- opening
 	}
 	s.notify()
@@ -349,19 +355,25 @@ func (w *Watcher) Status() []byte {
 		StereoPilot  *bool                 `json:"stereo_pilot,omitempty"`
 		StationText  *evidence.StationText `json:"station_text,omitempty"`
 		Television   *evidence.Television  `json:"television,omitempty"`
+		Pictures     *int                  `json:"pictures,omitempty"`
 		Recording    bool                  `json:"recording"`
 		Recorded     float64               `json:"recorded_seconds"`
 		LimitReached bool                  `json:"record_limit_reached,omitempty"`
 		Skipped      int                   `json:"skipped"`
 	}{
 		Type: "status", JobID: s.o.JobID, Now: stamp(s.o.Now()), StartedAt: stamp(s.started), EndsAt: stamp(s.o.EndsAt),
-		FrequencyHz: max(s.o.FrequencyHz, s.o.TelevisionHz), StationText: s.said, Television: s.tv.now, Recording: s.recording, Skipped: w.skipped,
+		FrequencyHz: max(s.o.FrequencyHz, s.o.TelevisionHz, s.o.PicturesHz), StationText: s.said, Television: s.tv.now, Recording: s.recording, Skipped: w.skipped,
 		Recorded: math.Round((float64(s.recorded)/2/evidence.AudioRateHz+s.tv.kept)*10) / 10, LimitReached: s.full(),
 	}
 	if s.o.FrequencyHz != 0 {
 		m.SampleRateHz = evidence.AudioRateHz
 	}
-	if r := s.reception; r != nil {
+	if s.o.PicturesHz != 0 {
+		m.Pictures = &s.album.came
+		if s.reception != nil {
+			m.StationHeard = &s.reception.Heard
+		}
+	} else if r := s.reception; r != nil {
 		m.StationHeard, m.SNRDB, m.StereoPilot = &r.Heard, &r.SNRDB, &r.StereoPilot
 	}
 	return encode(m)

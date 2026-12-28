@@ -223,6 +223,11 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 				return err
 			}
 		}
+		for _, p := range e.Pictures {
+			if err := w.picture(id, p); err != nil {
+				return err
+			}
+		}
 		err = w.exec(`INSERT INTO coverage_intervals (state, duty_id, observation_id, started_at, ended_at, receiver_id) VALUES (?, ?, ?, ?, ?, ?)`,
 			state, null(dutyID), id, start, end, about.radio)
 		if err != nil {

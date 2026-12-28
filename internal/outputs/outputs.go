@@ -40,6 +40,7 @@ const (
 	Lines = "application/x-ndjson" // One JSON object per line.
 	WAV   = "audio/wav"
 	MP4   = "video/mp4"
+	PNG   = "image/png"
 )
 
 // Output is one form in which the station gives a result.
@@ -184,6 +185,14 @@ var pictures = []Output{
 	}),
 	ofVisual(visual.Activity, "On is a level of 8 dB or more above the middle of that scan. Show gaps from the coverage as not observed.", Output{
 		Classes: measures, Data: []Data{stored("/v1/spectra", "spectra", "aetherrf_show_visual")},
+	}),
+	ofVisual(visual.Pictures, "Leave the lines empty that did not arrive, and say how many did. An empty list does not mean that none was sent. Live, each line has a PNG with only the new rows, which go at from_line. The one that is done has the whole picture and replaces the rest.", Output{
+		Signals: []bands.Type{bands.Amateur}, Holds: []string{"pictures"}, Classes: []profile.Class{profile.ISSPictures},
+		Data: []Data{
+			live("picture"),
+			stored("/v1/observations/{observation_id}", "pictures", "aetherrf_read_observations"),
+			{Stored, "GET", "/v1/pictures/{picture_id}/file", PNG, "", "aetherrf_show_visual"},
+		},
 	}),
 	heard,
 	played,

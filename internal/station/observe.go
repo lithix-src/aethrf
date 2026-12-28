@@ -77,6 +77,7 @@ func (s *Station) land(ctx context.Context, r result) {
 	if f.session != nil {
 		r.evidence.Recordings, r.evidence.StationText = f.session.Recordings(), f.session.StationText()
 		r.evidence.Videos, r.evidence.Television = f.session.Videos(), f.session.Watched()
+		r.evidence.Pictures = f.session.Pictures()
 	}
 	if err := s.checkEvidence(f, r.evidence, now); err != nil {
 		s.log.Error("evidence rejected", "job", f.jobID, "err", err)
@@ -205,6 +206,8 @@ func (s *Station) checkEvidence(f *flight, e evidence.Evidence, now time.Time) e
 		return errors.New("there is no sound")
 	case (f.profile.TV != nil) != (e.Television != nil):
 		return errors.New("it does not say what a television channel sent, or says so without being asked")
+	case f.profile.SSTV == nil && len(e.Pictures) > 0:
+		return errors.New("it has pictures that nobody asked for")
 	case (f.profile.Reading() != nil) != (e.Decoded != nil):
 		return errors.New("it does not say which messages were read, or says so without being asked")
 	case len(e.AppliedGains.Validate()) > 0:

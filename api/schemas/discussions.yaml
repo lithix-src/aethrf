@@ -226,7 +226,7 @@ PageAction:
     frequency_hz: { type: integer, description: "The station to listen to, or the middle of the television channel to watch" }
     observation_id: { type: string, description: "The record to play, or to open" }
     profile_id: { description: "The recipe for the live session. Absent if this station has none for listening yet", $ref: "./common.yaml#/Slug" }
-    kind: { type: string, enum: [aircraft, ships, devices], description: Whose messages are read live }
+    kind: { type: string, enum: [aircraft, ships, devices, pictures], description: "Whose messages are read live. pictures: those that the space station sends" }
     page: { type: string, pattern: "^#/", description: Goes after the address of the page. Only for open }
 
 AnswerPart:

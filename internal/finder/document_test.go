@@ -29,7 +29,7 @@ func write() string {
 	line("shows what is really received where you are. To scan one, use `find-` and its ID as the")
 	line("recipe, for example `find-fm-radio`. Sources are in the [plan](plans/WP7.md#sources).")
 	eases := map[Ease]string{Easy: "Easy", Possible: "Takes some luck", Hard: "Needs special equipment"}
-	views := map[string]string{"player": "Sound", "messages": "Spectrum. No decoder yet", "spectrum": "Spectrum"}
+	views := map[string]string{"player": "Sound", "messages": "Spectrum. No decoder yet", "spectrum": "Spectrum", "pictures": "Pictures"}
 	for _, g := range Groups {
 		if g.ID == Own {
 			continue
@@ -42,6 +42,9 @@ func write() string {
 				view := views[e.View()]
 				if p, ok := e.Decoder(); ok {
 					view = "Messages, with `" + p.ID + "`. Or the spectrum"
+					if p.SSTV != nil {
+						view = "[Pictures](PICTURES.md), with `" + p.ID + "`. Or the spectrum"
+					}
 				}
 				line("| %s | `%s` | %s to %s | %s | %s |", e.Title, e.ID, megahertz(e.FromHz), megahertz(e.ToHz), view, eases[e.Ease])
 			}

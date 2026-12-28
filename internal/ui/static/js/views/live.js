@@ -4,13 +4,14 @@ import { h, region, swap } from '../lib/dom.js';
 import { get } from '../lib/api.js';
 import { bandAt, channel, describe, tvChannel } from '../lib/bands.js';
 import { db, extent, megahertz } from '../lib/format.js';
-import { forget, going, hearing, join, live, mayFinish, watching } from '../lib/live.js';
+import { forget, going, hearing, join, live, mayFinish, picturing, watching } from '../lib/live.js';
 import { stopHz } from '../lib/spectra.js';
 import { allRunning, canListen, profile, state, title } from '../lib/store.js';
 import { about, place } from '../parts/band.js';
 import { card, link, note, page } from '../parts/fields.js';
 import { blockedLive, goLive, listenButton, listenNote, listenTo, soundNote, trouble } from '../parts/golive.js';
 import { onAir, over } from '../parts/onair.js';
+import { pictureChooser } from '../parts/pictures.js';
 import { radioField } from '../parts/radios.js';
 import { screenTuner, watchButton, watchNote } from '../parts/screen.js';
 
@@ -68,16 +69,17 @@ export async function render({ again, query }) {
     card({}, h('header', {}, h('div', {}, h('h2', {}, 'Watch a band'), h('p', { class: 'soft' }, 'Runs until you press Stop. Nothing else can use the receiver meanwhile.')), link('#/find', 'Find more kinds', '', 'search')),
       radioField(), h('ul', { class: 'list' }, recipes.map((p) => h('li', {}, h('div', {}, h('strong', {}, p.title || p.id), h('span', { class: 'soft small' }, describe(p))), h('span', { class: 'mono dim small' }, extent(p)), goLive(p))))),
     card({}, h('h2', {}, 'Listen to a broadcast'), h('p', { class: 'soft' }, 'FM radio and NOAA weather radio. Nothing else can be turned into sound: calls between people are private, and the rest has no sound or needs a decoder that the station lacks.'), soundNote(0, again) || tuner()),
-    card({}, h('h2', {}, 'Watch television'), h('p', { class: 'soft' }, 'One channel, with picture and sound. It keeps the computer busy, and nothing else can use the receiver.'), screenTuner(channels)));
+    card({}, h('h2', {}, 'Watch television'), h('p', { class: 'soft' }, 'One channel, with picture and sound. It keeps the computer busy, and nothing else can use the receiver.'), screenTuner(channels)),
+    card({}, h('h2', {}, 'Pictures from space'), pictureChooser()));
 
   const body = region({}, () => [going(), live.job?.id, live.phase === 'over' && live.end, blockedLive(), trouble(), state.profiles.length], () => {
     if (!going()) return h('div', { class: 'stack' }, over(), choose());
-    return h('div', { class: 'split' }, h('div', { class: 'stack' }, air.held, air.screen, air.sound, air.said, air.picture, range),
+    return h('div', { class: 'split' }, h('div', { class: 'stack' }, air.held, air.screen, air.shots, air.sound, air.said, air.picture, range),
       h('div', { class: 'stack' }, selected, card({}, h('h2', {}, hearing() ? 'Change the station' : 'Listen instead'), soundNote(0, again) || tuner()),
         watching() && card({}, h('h2', {}, 'Change the channel'), screenTuner(channels)),
-        (hearing() || watching()) && card({}, h('h2', {}, 'Back to a whole band'), h('div', { class: 'actions' }, recipes.slice(0, 4).map((p) => goLive(p, p.title || p.id, ''))))));
+        (hearing() || watching() || picturing()) && card({}, h('h2', {}, 'Back to a whole band'), h('div', { class: 'actions' }, recipes.slice(0, 4).map((p) => goLive(p, p.title || p.id, ''))))));
   });
-  const head = region({}, () => [going(), live.job?.profile_id, live.job?.tune], () => page('Live / the receiver works until you stop it', !going() || !live.job ? 'Live view' : watching() ? 'Watching live' : hearing() ? 'Listening live' : `Live: ${title(live.job.profile_id)}`));
+  const head = region({}, () => [going(), live.job?.profile_id, live.job?.tune], () => page('Live / the receiver works until you stop it', !going() || !live.job ? 'Live view' : picturing() ? 'Looking for pictures from space' : watching() ? 'Watching live' : hearing() ? 'Listening live' : `Live: ${title(live.job.profile_id)}`));
 
   const mine = [head, selected, range, body];
   return {

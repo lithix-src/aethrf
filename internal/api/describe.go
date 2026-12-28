@@ -69,6 +69,9 @@ func signalsJSON(o journal.Observation) []object {
 		if c, ok := bands.TelevisionAt(f.Hz); ok && o.Television != nil && o.Television.Received && c.MiddleHz == o.Television.FrequencyHz {
 			basis = basisReceived
 		}
+		if at, ok := bands.PicturesAt(f.Hz); ok && slices.ContainsFunc(o.Pictures, func(p journal.Picture) bool { return p.FrequencyHz == at }) {
+			basis = basisReceived
+		}
 		if messages.Near(f.Hz) {
 			basis = basisDecoded
 		}
@@ -95,6 +98,9 @@ func holds(o journal.Observation) []string {
 	if slices.ContainsFunc(o.Videos, func(v journal.Video) bool { return !v.Expired }) {
 		out = append(out, "video")
 	}
+	if len(o.Pictures) > 0 {
+		out = append(out, "pictures")
+	}
 	if o.StationText.Any() {
 		out = append(out, "station_text")
 	}
@@ -118,6 +124,8 @@ func playback(o journal.Observation, p profile.Profile) object {
 		out["reason"], out["detail"] = "audio_expired", "The sound was removed by retention. The rest of the record is kept."
 	case p.Audio != nil:
 		out["reason"], out["detail"] = "nothing_recorded", "Someone listened live, and recorded nothing."
+	case p.SSTV != nil:
+		out["reason"], out["detail"] = "data_only", "This record was made to look for pictures. There is no sound in it, and what is spoken on this frequency stays closed."
 	case p.Reading() != nil:
 		out["reason"], out["detail"] = "data_only", "This record was made to read messages. They are data, with no sound in them."
 	default:
@@ -163,6 +171,9 @@ func describe(o journal.Observation, p profile.Profile) string {
 		return strings.Join(out, " ")
 	case p.TV != nil:
 		describeTelevision(o, p, took, say)
+		return strings.Join(out, " ")
+	case p.SSTV != nil:
+		describePictures(o, p, took, say)
 		return strings.Join(out, " ")
 	case o.Decoded != nil:
 		describeMessages(o, p, took, say)

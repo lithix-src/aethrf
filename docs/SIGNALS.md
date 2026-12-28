@@ -157,12 +157,18 @@ recipe, for example `find-fm-radio`. Sources are in the [plan](plans/WP7.md#sour
 
 | Kind | ID | MHz | You get | How easy |
 | --- | --- | --- | --- | --- |
+| Pictures from the space station, 145.8 MHz | `space-pictures-145` | 145.785 to 145.815 | [Pictures](PICTURES.md), with `find-pictures-145`. Or the spectrum | Needs special equipment |
+| Pictures from the space station, 437.55 MHz | `space-pictures-437` | 437.535 to 437.565 | [Pictures](PICTURES.md), with `find-pictures-437`. Or the spectrum | Takes some luck |
 | Hydrogen in the Milky Way | `hydrogen-line` | 1419 to 1422 | Spectrum | Needs special equipment |
 | Satellite phones and messages (Inmarsat) | `satellite-phones` | 1525 to 1559 | Spectrum | Needs special equipment |
 | GPS | `gps` | 1565 to 1586 | Spectrum | Needs special equipment |
 | Iridium satellites | `iridium` | 1616 to 1627 | Spectrum | Needs special equipment |
 | Satellite radio | `satellite-radio` | 2320 to 2345 | Spectrum | Takes some luck |
 | Satellite downlinks, 4 GHz | `satellite-tv` | 4000 to 4200 | Spectrum | Needs special equipment |
+
+**Pictures from the space station, 145.8 MHz.** The International Space Station sent pictures here until 2025, on a few days a year. The events of 2026 used 437.55 MHz. Looks like: A line about 5 to 10 kHz wide that slowly moves down, for 36 seconds to 3 minutes at a time, with a pause between pictures. When: Only on a few days, announced on ariss.org, and only while the space station passes: up to six times a day, for up to 10 minutes. Needs: A simple antenna outside, with a free view of the sky. Look up when it passes over you: the station does not know.
+
+**Pictures from the space station, 437.55 MHz.** The International Space Station sends pictures here on a few days a year. All events of 2026 used this frequency. Looks like: A line about 5 to 10 kHz wide that slowly moves down, for 36 seconds to 3 minutes at a time, with a pause between pictures. When: Only on a few days, announced on ariss.org, and only while the space station passes: up to six times a day, for up to 10 minutes. Needs: A simple antenna outside, with a free view of the sky. Look up when it passes over you: the station does not know.
 
 **Hydrogen in the Milky Way.** Cold gas in our galaxy glows at 1420.4 MHz. Nobody may transmit here. Looks like: A very low, broad bump that only shows after long averaging. When: Always, when the Milky Way is in view. Needs: A dish or horn, and a low-noise amplifier.
 

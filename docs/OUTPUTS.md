@@ -6,7 +6,7 @@ itself. Back to the [README](../README.md).
 | | State |
 | --- | --- |
 | The list of outputs over the API and as an agent's tool, with what changed | **Built.** Tested with a simulated radio |
-| Pictures by radio, and more sound | **Planned.** They will be in the list as soon as a station has them |
+| Pictures from weather satellites, and more sound | **Planned.** They will be in the list as soon as a station has them |
 | Mycelis reading it | **Not built here, and not tried** |
 
 Building the client with an agent? Give it [the brief](workflows/SERVICE_BRIEF.md). For questions in words, there is
@@ -77,6 +77,7 @@ An agent gets the same from `aetherrf_list_outputs`: without arguments a short l
 | [`waterfall`](#waterfall) | picture | live, stored | `GET /v1/jobs/{job_id}/live` lines `spectrum`<br>`GET /v1/spectra` | `aetherrf_show_visual` |
 | [`level`](#level) | picture | stored | `GET /v1/frequencies/{frequency_hz}/levels` | `aetherrf_read_history` |
 | [`activity`](#activity) | picture | stored | `GET /v1/spectra` | `aetherrf_show_visual` |
+| [`pictures`](#pictures) | picture | live, stored | `GET /v1/jobs/{job_id}/live` lines `picture`<br>`GET /v1/observations/{observation_id}`<br>`GET /v1/pictures/{picture_id}/file` | `aetherrf_read_observations`, `aetherrf_show_visual` |
 | [`messages`](#messages) | list | live, stored | `GET /v1/jobs/{job_id}/live` lines `aircraft`<br>`GET /v1/jobs/{job_id}/live` lines `ships`<br>`GET /v1/jobs/{job_id}/live` lines `devices`<br>`GET /v1/observations/{observation_id}/aircraft`<br>`GET /v1/observations/{observation_id}/ships`<br>`GET /v1/observations/{observation_id}/devices` | `aetherrf_read_observations` |
 | [`sound`](#sound) | sound | live, stored | `GET /v1/jobs/{job_id}/live` lines `audio`<br>`GET /v1/recordings/{recording_id}/audio` | `aetherrf_show_visual` |
 | [`video`](#video) | video | live, stored | `GET /v1/jobs/{job_id}/live` lines `video`<br>`GET /v1/videos/{video_id}/file` | `aetherrf_show_visual` |
@@ -218,7 +219,7 @@ get "/v1/spectra?profile_id=fm_baseline&limit=5" | jq -r '.spectra[] | "\(.start
 The sample leaves holes out, which is right only if there are none before your frequency. Show time that the
 [coverage](#coverage) does not call `observed` as not observed, and never as off.
 
-## Messages, positions, sound and video
+## Messages, positions, sound, video and pictures from space
 
 These need something to be received. A live session shows it as it comes, and keeps a record. It needs `submit` and `live`, and
 [holds the receiver](specs/CONTRACT.md#live-sessions) until you finish it:
@@ -323,6 +324,25 @@ head -c 8 television.mp4
 ```
 
 In a browser, put the pieces into a `SourceBuffer` of the `media_type` that the one with `first` names. Any player takes the file.
+
+### pictures
+
+Only those that the [space station sends](PICTURES.md) on a few days. Live, `picture` lines of `/v1/jobs/{job_id}/live` have the new
+rows of the one that is arriving. The record lists all, and each is a PNG file:
+
+<!-- sample, prints "PNG" -->
+```sh
+go_live outputs-space-1 '{"profile_id":"find-pictures-437","start_within_seconds":60,"live":true}' picture
+sleep 3
+finish
+grep '"type":"picture"' live.jsonl | head -n 1 | jq -c 'del(.data)'
+get "/v1/observations/$OBS" | jq -c '.pictures[]'
+PIC=$(get "/v1/observations/$OBS" | jq -r '.pictures[0].id')       # its path is /v1/pictures/{picture_id}/file
+curl -s -H "$AUTH" $AETHERRF/v1/pictures/$PIC/file > space.png
+head -c 4 space.png | tail -c 3
+```
+
+An empty list says that none came, and not that none was sent. Without `pictures` nobody looked for any.
 
 ## Lists
 

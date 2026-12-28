@@ -32,6 +32,7 @@ agents' tool `aetherrf_read_library` use. Do not edit it here.
 | [List the FM stations that arrive](methods/broadcasts.md#list-the-fm-stations-that-arrive) | `list-fm-stations` | partly |
 | [Check whether a broadcast can be heard](methods/broadcasts.md#check-whether-a-broadcast-can-be-heard) | `hear-a-broadcast` | partly |
 | [Receive a television channel for a person to watch](methods/broadcasts.md#receive-a-television-channel-for-a-person-to-watch) | `watch-television` | no |
+| [Receive the pictures that the space station sends](methods/broadcasts.md#receive-the-pictures-that-the-space-station-sends) | `receive-space-pictures` | no |
 
 ## Answer questions, and work well
 

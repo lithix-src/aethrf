@@ -3,10 +3,10 @@
 // None of them uses the receiver, except the button to listen, which says so.
 import { h, swap } from '../lib/dom.js';
 import { get } from '../lib/api.js';
-import { channel, bandAt, tvChannel } from '../lib/bands.js';
+import { channel, bandAt, picturesAt, tvChannel } from '../lib/bands.js';
 import { outages } from '../lib/change.js';
 import { db, megahertz, plural, when, zone } from '../lib/format.js';
-import { going, hearing, live, watch, watching } from '../lib/live.js';
+import { going, hearing, live, picturing, watch, watching } from '../lib/live.js';
 import { located, ofRecord, recent, withLive } from '../lib/positions.js';
 import { levelAt, sameRange, snap, spectraOf, spectrumOf, stopHz } from '../lib/spectra.js';
 import { now, title } from '../lib/store.js';
@@ -17,6 +17,7 @@ import { livePlayer } from './liveplayer.js';
 import { heardWhen } from './heardwhen.js';
 import { mapKey, markers, sender } from './markers.js';
 import { messages } from './messages.js';
+import { gallery, livePictures, lookButton } from './pictures.js';
 import { player } from './player.js';
 import { liveScreen, videoPlayer, watchButton, watchNote } from './screen.js';
 import { spectrumChart } from './spectrum.js';
@@ -154,6 +155,18 @@ async function video(look) {
   return { parts: [o.videos.filter((v) => v.state === 'available').map((v) => videoPlayer(v, o)), h('div', { class: 'actions' }, look.frequency_hz && watchButton(look.frequency_hz, 'Watch live', ''), toRecord(o.id)), watchNote()], close: () => player.release() };
 }
 
+// onPictures says that this page is looking for them now.
+export const onPictures = (look) => !look.fixed && going() && picturing() && (!look.frequency_hz || live.status?.frequency_hz === picturesAt(look.frequency_hz));
+
+async function pictures(look) {
+  if (onPictures(look)) {
+    const el = livePictures();
+    return { parts: [el], close: watch((what) => { if (what === 'state') el.update(); }) };
+  }
+  const o = await get(`/v1/observations/${look.observation_id}`);
+  return { parts: [gallery(o.pictures), h('div', { class: 'actions' }, look.frequency_hz && lookButton(look.frequency_hz, 'Look for new ones', ''), toRecord(o.id))] };
+}
+
 async function map(look, kept) {
   const kind = look.kind || '';
   const wanted = kind ? [kind] : located;
@@ -175,4 +188,4 @@ async function map(look, kept) {
   return { parts: [h('div', { class: 'map-frame' }, world.el), mapKey(wanted), line, small('What each one said about itself, at the last place it named. The map is part of the station and loads nothing from the internet.')], close() { off(); world.close(); } };
 }
 
-export const drawers = { map, spectrum, waterfall: falling, level, activity: onAndOff, messages: heard, sound, video };
+export const drawers = { map, spectrum, waterfall: falling, level, activity: onAndOff, messages: heard, sound, video, pictures };

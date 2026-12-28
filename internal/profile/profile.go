@@ -19,7 +19,9 @@ const (
 	// BroadcastAudio listens to one public broadcast. Package bands says which are.
 	BroadcastAudio Class = "broadcast_audio"
 	// BroadcastTV receives one television channel.
-	BroadcastTV  Class = "broadcast_tv"
+	BroadcastTV Class = "broadcast_tv"
+	// ISSPictures receives the pictures of the International Space Station.
+	ISSPictures  Class = "iss_sstv"
 	NarrowbandIQ Class = "narrowband_iq"
 	// ISMSensors reads wireless sensors, car keys and other remotes.
 	ISMSensors Class = "ism_sensors"
@@ -30,7 +32,7 @@ const (
 )
 
 // Classes lists every class in the contract, in a stable order.
-var Classes = []Class{SpectrumSweep, BroadcastAudio, BroadcastTV, NarrowbandIQ, MaritimeAIS, ISMSensors, AviationADSB}
+var Classes = []Class{SpectrumSweep, BroadcastAudio, BroadcastTV, ISSPictures, NarrowbandIQ, MaritimeAIS, ISMSensors, AviationADSB}
 
 // Default gains. The amp and bias-tee default to off.
 const (
@@ -70,10 +72,11 @@ type TV struct {
 	Gains       Gains `json:"gains"`
 }
 
-// Decode holds the parameters of a profile that reads messages. Its class says which, and
+// Decode holds the parameters of a profile that reads messages or pictures. Its class says which, and
 // with that the frequency.
 type Decode struct {
-	// FrequencyHz is only for ISMSensors, and one of bands.DevicesHz.
+	// FrequencyHz is only for ISMSensors, and one of bands.DevicesHz, and for ISSPictures, and one
+	// of bands.PicturesHz.
 	FrequencyHz int64 `json:"frequency_hz,omitempty"`
 	Seconds     int   `json:"seconds"` // Of a timed observation. A live one has no set length.
 	Gains       Gains `json:"gains"`
@@ -89,6 +92,7 @@ type Profile struct {
 	Sweep *Sweep
 	Audio *Audio
 	TV    *TV
+	SSTV  *Decode
 	ADSB  *Decode
 	AIS   *Decode
 	ISM   *Decode
@@ -121,6 +125,8 @@ func (p Profile) Gains() Gains {
 		return p.Audio.Gains
 	case p.TV != nil:
 		return p.TV.Gains
+	case p.SSTV != nil:
+		return p.SSTV.Gains
 	case p.Reading() != nil:
 		return p.Reading().Gains
 	}
@@ -134,6 +140,8 @@ func (p Profile) Seconds() int {
 		return p.Audio.Seconds
 	case p.TV != nil:
 		return p.TV.Seconds
+	case p.SSTV != nil:
+		return p.SSTV.Seconds
 	case p.Reading() != nil:
 		return p.Reading().Seconds
 	}

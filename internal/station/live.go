@@ -23,6 +23,9 @@ func (s *Station) openSession(f *flight) {
 	if f.profile.TV != nil {
 		o.TelevisionHz = f.profile.TV.FrequencyHz
 	}
+	if f.profile.SSTV != nil {
+		o.PicturesHz = f.profile.SSTV.FrequencyHz
+	}
 	o.Reads = f.profile.Reads()
 	f.session = live.New(o)
 	s.update(func(l *liveState) { l.sessions[f.jobID] = f.session })

@@ -32,6 +32,7 @@ const (
 	maxAircraftSeconds = 300
 	maxShipSeconds     = 600
 	maxDeviceSeconds   = 600
+	maxPictureSeconds  = 900 // The space station passes for about 10 minutes.
 )
 
 // Limits for broadcast_audio and broadcast_tv.
@@ -75,6 +76,15 @@ func (p Profile) Validate() error {
 		} else {
 			errs = append(errs, p.TV.validate(p.MaxDuration)...)
 		}
+	case ISSPictures:
+		if p.SSTV == nil {
+			errs = append(errs, errors.New("iss_sstv parameters are missing"))
+		} else {
+			errs = append(errs, p.SSTV.validate(maxPictureSeconds, p.MaxDuration)...)
+			if !slices.Contains(bands.PicturesHz, p.SSTV.FrequencyHz) {
+				errs = append(errs, fmt.Errorf("frequency_hz %d is not one of %v, where the space station sends pictures. The station opens no other amateur radio", p.SSTV.FrequencyHz, bands.PicturesHz))
+			}
+		}
 	case AviationADSB:
 		if p.ADSB == nil {
 			errs = append(errs, errors.New("aviation_adsb parameters are missing"))
@@ -101,7 +111,7 @@ func (p Profile) Validate() error {
 	default:
 		errs = append(errs, fmt.Errorf("unknown class %q", p.Class))
 	}
-	if p.Sweep != nil && p.Class != SpectrumSweep || p.Audio != nil && p.Class != BroadcastAudio || p.TV != nil && p.Class != BroadcastTV || p.ADSB != nil && p.Class != AviationADSB || p.AIS != nil && p.Class != MaritimeAIS || p.ISM != nil && p.Class != ISMSensors {
+	if p.Sweep != nil && p.Class != SpectrumSweep || p.Audio != nil && p.Class != BroadcastAudio || p.TV != nil && p.Class != BroadcastTV || p.SSTV != nil && p.Class != ISSPictures || p.ADSB != nil && p.Class != AviationADSB || p.AIS != nil && p.Class != MaritimeAIS || p.ISM != nil && p.Class != ISMSensors {
 		errs = append(errs, fmt.Errorf("class %s has parameters of another class", p.Class))
 	}
 	return errors.Join(errs...)
@@ -194,6 +204,7 @@ type Listed struct {
 	Sweep       *Sweep  `json:"spectrum_sweep,omitempty"`
 	Audio       *Audio  `json:"broadcast_audio,omitempty"`
 	TV          *TV     `json:"broadcast_tv,omitempty"`
+	SSTV        *Decode `json:"iss_sstv,omitempty"`
 	ADSB        *Decode `json:"aviation_adsb,omitempty"`
 	AIS         *Decode `json:"maritime_ais,omitempty"`
 	ISM         *Decode `json:"ism_sensors,omitempty"`
@@ -201,7 +212,7 @@ type Listed struct {
 
 // Listed returns the profile as the contract shows it.
 func (p Profile) Listed() Listed {
-	return Listed{p.ID, p.Title, p.Class, p.MaxDuration.Seconds(), p.Sweep, p.Audio, p.TV, p.ADSB, p.AIS, p.ISM}
+	return Listed{p.ID, p.Title, p.Class, p.MaxDuration.Seconds(), p.Sweep, p.Audio, p.TV, p.SSTV, p.ADSB, p.AIS, p.ISM}
 }
 
 // MarshalJSON writes the contract's Profile schema.
@@ -213,6 +224,6 @@ func (p *Profile) UnmarshalJSON(raw []byte) error {
 	if err := json.Unmarshal(raw, &l); err != nil {
 		return err
 	}
-	*p = Profile{l.ID, l.Title, l.Class, time.Duration(math.Round(l.MaxDuration*1000)) * time.Millisecond, l.Sweep, l.Audio, l.TV, l.ADSB, l.AIS, l.ISM}
+	*p = Profile{l.ID, l.Title, l.Class, time.Duration(math.Round(l.MaxDuration*1000)) * time.Millisecond, l.Sweep, l.Audio, l.TV, l.SSTV, l.ADSB, l.AIS, l.ISM}
 	return nil
 }

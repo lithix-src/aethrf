@@ -135,6 +135,18 @@ BroadcastAudio:
     seconds: { type: integer, minimum: 5, maximum: 120, description: Length of a timed recording, and the most a request may ask for }
     gains: { $ref: "#/Gains" }
 
+SpacePictures:
+  type: object
+  additionalProperties: false
+  description: >-
+    Receives the pictures of the space station, on the two frequencies that it uses for them. Never the sound there, and no
+    other frequency
+  required: [frequency_hz, seconds, gains]
+  properties:
+    frequency_hz: { type: integer, enum: [145800000, 437550000] }
+    seconds: { type: integer, minimum: 5, maximum: 900, description: Of a timed observation. A pass takes about 10 minutes }
+    gains: { $ref: "#/Gains" }
+
 BroadcastTV:
   type: object
   additionalProperties: false
@@ -186,6 +198,7 @@ Profile:
     spectrum_sweep: { $ref: "#/SpectrumSweep" }
     broadcast_audio: { $ref: "#/BroadcastAudio" }
     broadcast_tv: { $ref: "#/BroadcastTV" }
+    iss_sstv: { $ref: "#/SpacePictures" }
     aviation_adsb: { $ref: "#/AviationADSB" }
     maritime_ais: { $ref: "#/MaritimeAIS" }
     ism_sensors: { $ref: "#/ISMSensors" }
@@ -201,11 +214,12 @@ ProfileRequest:
   required: [title, class, max_duration_seconds]
   properties:
     title: { type: string, minLength: 1, maxLength: 200 }
-    class: { type: string, enum: [spectrum_sweep, broadcast_audio, broadcast_tv, aviation_adsb, maritime_ais, ism_sensors] }
+    class: { type: string, enum: [spectrum_sweep, broadcast_audio, broadcast_tv, iss_sstv, aviation_adsb, maritime_ais, ism_sensors] }
     max_duration_seconds: { type: number, minimum: 1, maximum: 3600 }
     spectrum_sweep: { $ref: "#/SpectrumSweep" }
     broadcast_audio: { $ref: "#/BroadcastAudio" }
     broadcast_tv: { $ref: "#/BroadcastTV" }
+    iss_sstv: { $ref: "#/SpacePictures" }
     aviation_adsb: { $ref: "#/AviationADSB" }
     maritime_ais: { $ref: "#/MaritimeAIS" }
     ism_sensors: { $ref: "#/ISMSensors" }

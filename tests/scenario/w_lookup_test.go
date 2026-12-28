@@ -219,14 +219,14 @@ func TestW_EveryFrequencyHasAnAnswer(t *testing.T) {
 			e := explain(w, hz)
 			reach := hz >= 1_000_000 && hz < 6_000_000_000
 			known := reach && bands.At(hz).Type != bands.Unknown
-			abilities := 3 // Television has a fourth. Nothing in this station can receive it.
-			if known && bands.At(hz).Type == bands.TVBroadcast {
+			abilities := 3 // Television and the space station's pictures have a fourth. Nothing in this station can receive it.
+			if _, pictures := bands.PicturesAt(hz); pictures || known && bands.At(hz).Type == bands.TVBroadcast {
 				abilities++
 			}
 			if (e.Case == "out_of_range") == reach || (e.Band != nil) != known || (e.Guide != nil) != reach || e.can("measure") != reach || len(e.Abilities) != abilities {
 				t.Errorf("%d: %+v", hz, e)
 			}
-			if e.can("watch") || e.can("listen") != (e.Case == "sound") || e.can("read_messages") != (e.Case == "messages") || reach == (len(e.Processing) == 0) {
+			if e.can("watch") || e.can("receive_pictures") || e.can("listen") != (e.Case == "sound") || e.can("read_messages") != (e.Case == "messages") || reach == (len(e.Processing) == 0) {
 				t.Errorf("%d: %+v", hz, e)
 			}
 			for _, a := range e.Abilities {
@@ -275,7 +275,7 @@ func TestW_TheProcessingIsDescribed(t *testing.T) {
 	quiet(t, func(t *testing.T, w *testkit.World) {
 		type list struct{ Processes []processing }
 		all := testkit.Get[list](w, "/v1/processing", nil).Processes
-		if len(all) != 7 {
+		if len(all) != 8 {
 			t.Fatalf("%d processes", len(all))
 		}
 		for _, p := range all {

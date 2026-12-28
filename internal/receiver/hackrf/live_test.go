@@ -27,6 +27,7 @@ type viewer struct {
 	tv        []evidence.Television
 	video     [][]byte
 	firsts    int
+	pictures  []evidence.Picture
 	after     func(spectra int)
 }
 

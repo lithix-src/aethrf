@@ -63,6 +63,7 @@ nobody measured it.
 | Time signal | analog | `spectrum`, `level`, `waterfall`, `activity` |
 | Radar | analog | `activity`, `waterfall`, `spectrum`, `level` |
 | Unknown signal | unknown | `spectrum`, `waterfall`, `activity`, `level` |
+| [Pictures from the space station](PICTURES.md) | analog | `pictures`, `activity`, `waterfall`, `spectrum`, `level` |
 <!-- end of the table -->
 
 `map`, `messages` and `sound` fit only the frequencies where the station can [read messages](DECODERS.md) or
