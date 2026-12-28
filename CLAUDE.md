@@ -72,4 +72,8 @@ task code:test -- -run TestG ./tests/scenario
 task up              # build the image and run the station in Docker
 ```
 
+Pull requests and everything else on GitHub: `task gh:pr-create -- ...` or `task gh:run -- ...`, never bare `gh` or `gh auth switch`,
+because agents with other accounts share the computer. Only a cloud session, which has its own GitHub access and no profile, uses that
+access instead ([docs](docs/workflows/GITHUB.md)).
+
 New chores go in `taskfiles/`, in the file for the thing they manage.
