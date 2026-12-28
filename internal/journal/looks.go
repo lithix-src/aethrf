@@ -14,15 +14,15 @@ type LastLook struct {
 // mostLastLooks bounds how many ranges are read. A station has a few recipes.
 const mostLastLooks = 200
 
-// LastLooks returns the newest examined observation of each recipe and range in a window, newest
-// first.
+// LastLooks returns the newest examined observation of each radio, recipe and range in a
+// window, newest first.
 func (r *Reader) LastLooks(ctx context.Context, from, to int64) ([]LastLook, error) {
 	type span struct{ start, stop int64 }
 	spans := map[int64]span{}
 	var seqs []int64
 	_, _, err := list(ctx, r.db, `SELECT seq, start_hz, stop_hz FROM (
 			SELECT seq, started_at, start_hz, CAST(start_hz + bin_width_hz * length(data) AS INTEGER) AS stop_hz,
-				ROW_NUMBER() OVER (PARTITION BY profile_id, start_hz, length(data) ORDER BY started_at DESC, seq DESC) AS nth
+				ROW_NUMBER() OVER (PARTITION BY receiver_id, profile_id, start_hz, length(data) ORDER BY started_at DESC, seq DESC) AS nth
 			FROM observations JOIN observation_spectra ON observation_id = id
 			WHERE examined = 1 AND ended_at > ? AND started_at < ?)
 		WHERE nth = 1 ORDER BY started_at DESC, seq DESC LIMIT ?`, []any{from, to}, mostLastLooks, func(rows *sql.Rows) (seq int64, err error) {

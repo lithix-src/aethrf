@@ -202,6 +202,7 @@ lookup:
               playable: { type: boolean }
               measured_at: { type: string, format: date-time }
               observation_id: { type: string }
+              receiver_id: { type: string, description: The radio that received it. Absent if it was main }
               profile_id: { type: string }
         signals_total: { type: integer }
         looked:
@@ -218,6 +219,7 @@ lookup:
               at: { type: string, format: date-time }
               signals: { type: integer, description: That stood out in it }
               observation_id: { type: string }
+              receiver_id: { type: string, description: The radio that received it. Absent if it was main }
               profile_id: { type: string }
         looked_total: { type: integer }
         next_actions: *next_actions

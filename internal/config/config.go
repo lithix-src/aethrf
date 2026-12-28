@@ -102,9 +102,10 @@ const (
 
 // Duty is a standing observation that repeats at a cadence.
 type Duty struct {
-	ID        string
-	ProfileID string
-	Cadence   time.Duration
+	ReceiverID string // The radio that someone chose over the API. Empty means that nobody did.
+	ID         string
+	ProfileID  string
+	Cadence    time.Duration
 }
 
 // Limits on the heartbeat. A longer one makes the start of an outage too vague, and a

@@ -74,7 +74,7 @@ func (q *seeing) messages(hz int64, out object) (string, error) {
 	if q.kind != "" {
 		kinds, out["kind"] = []string{q.kind}, q.kind
 	}
-	since := q.now - recordsFor.Milliseconds()
+	since := []journal.Since{{MS: q.now - recordsFor.Milliseconds()}}
 	var best, empty journal.Reading
 	for _, kind := range kinds {
 		about, _ := bands.ReadingOf(kind)

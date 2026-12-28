@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"net/http"
@@ -12,6 +13,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/signals"
 )
 
@@ -30,7 +32,7 @@ type entry struct {
 }
 
 func (s *Server) entries() []entry {
-	out, can := []entry{}, s.source.Live().Classes
+	out, can := []entry{}, s.source.Live().Classes()
 	for _, e := range finder.Entries {
 		one := entry{e, "built_in", listed(e.Recipe(), "built_in"), nil}
 		if p, ok := e.Decoder(); ok && slices.Contains(can, p.Class) {
@@ -49,7 +51,8 @@ func (s *Server) entries() []entry {
 }
 
 func (s *Server) finder(r *http.Request) (any, error) {
-	p := query(r, "q")
+	p, live := query(r, "q", "receiver_id"), s.source.Live()
+	only := p.radio(live)
 	q := strings.TrimSpace(p.values.Get("q"))
 	if p.values.Has("q") && (q == "" || len(q) > 100) {
 		p.fail("q must have 1 to 100 characters")
@@ -57,12 +60,17 @@ func (s *Server) finder(r *http.Request) (any, error) {
 	if p.err != nil {
 		return nil, p.err
 	}
-	antenna, err := s.journal.Antenna(r.Context())
+	antennas, err := s.antennas(r.Context())
 	if err != nil {
 		return nil, err
 	}
-	now := s.source.Live().NowMS
-	since := max(antenna.SinceMS, now-receptionDays*24*time.Hour.Milliseconds())
+	antenna, now := antennas[cmp.Or(only, radios.Main)], live.NowMS
+	since := []journal.Since{}
+	for _, one := range live.Radios {
+		if only == "" || one.ID == only {
+			since = append(since, journal.Since{ReceiverID: one.ID, MS: max(antennas[one.ID].SinceMS, now-receptionDays*24*time.Hour.Milliseconds())})
+		}
+	}
 	looks, err := s.journal.Looks(r.Context(), since)
 	if err != nil {
 		return nil, err
@@ -103,7 +111,7 @@ func (s *Server) finder(r *http.Request) (any, error) {
 }
 
 // reception says what was received of an entry, from records alone.
-func (s *Server) reception(ctx context.Context, e finder.Entry, a journal.Antenna, looks []journal.Look, since, now int64) (out object, active bool, err error) {
+func (s *Server) reception(ctx context.Context, e finder.Entry, a journal.Antenna, looks []journal.Look, since []journal.Since, now int64) (out object, active bool, err error) {
 	var looked int64
 	for _, l := range looks {
 		if l.FromHz <= e.FromHz && l.ToHz >= e.ToHz {
@@ -190,17 +198,37 @@ func antennaJSON(a journal.Antenna) object {
 }
 
 func (o operations) putAntenna(r *http.Request, p authority.Principal) (any, error) {
-	var b struct {
-		Name *string             `json:"name"`
-		Kind *finder.AntennaKind `json:"kind"`
-		From *int64              `json:"from_hz"`
-		To   *int64              `json:"to_hz"`
-	}
+	var b antennaBody
 	if err := decode(r, &b); err != nil {
 		return nil, err
 	}
-	const low, high = 100_000, 10_000_000_000
 	f := &fields{}
+	a := f.antenna(&b)
+	if f.err != nil {
+		return nil, f.err
+	}
+	if err := o.control.SetAntenna(r.Context(), p, *a); err != nil {
+		return nil, err
+	}
+	now, err := o.journal.Antenna(r.Context())
+	if err != nil {
+		return nil, err
+	}
+	return antennaJSON(now), nil
+}
+
+type antennaBody struct {
+	Name *string             `json:"name"`
+	Kind *finder.AntennaKind `json:"kind"`
+	From *int64              `json:"from_hz"`
+	To   *int64              `json:"to_hz"`
+}
+
+func (f *fields) antenna(b *antennaBody) *finder.Antenna {
+	if b == nil {
+		return nil
+	}
+	const low, high = 100_000, 10_000_000_000
 	a := finder.Antenna{Name: f.label("name", b.Name)}
 	if b.Kind != nil {
 		a.Kind = *b.Kind
@@ -210,15 +238,5 @@ func (o operations) putAntenna(r *http.Request, p authority.Principal) (any, err
 		a.FromHz, a.ToHz = f.integer("from_hz", b.From, low, high), f.integer("to_hz", b.To, low, high)
 		f.check(a.FromHz < a.ToHz, "from_hz must be below to_hz")
 	}
-	if f.err != nil {
-		return nil, f.err
-	}
-	if err := o.control.SetAntenna(r.Context(), p, a); err != nil {
-		return nil, err
-	}
-	now, err := o.journal.Antenna(r.Context())
-	if err != nil {
-		return nil, err
-	}
-	return antennaJSON(now), nil
+	return &a
 }

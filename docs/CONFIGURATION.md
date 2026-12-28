@@ -306,7 +306,7 @@ duties:
   - { id: fm, profile: fm_baseline, cadence: 5m }
 ```
 
-`cadence` must be at least the profile's `max_duration`. Duties share one receiver: when
+`cadence` must be at least the profile's `max_duration`. Duties in this file share the main radio, also if there are [several](RECEIVERS.md): when
 two are due together, the one listed first goes first. After an outage a duty runs once
 and reports how many slots it missed.
 

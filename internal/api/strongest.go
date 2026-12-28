@@ -38,7 +38,11 @@ func (s *Server) lately(p *params) (from, to int64, err error) {
 	return from, to, nil
 }
 
-// strongest ranks the signals of the newest look at each frequency.
+// alike is how far apart two radios may show the same signal.
+const alike = 50_000
+
+// strongest ranks the signals of the newest look at each frequency. One radio may hear what another
+// one misses, so only a newer look of the same radio replaces what it heard.
 func (s *Server) strongest(r *http.Request) (any, error) {
 	p := query(r, "from", "to", "limit")
 	limit := p.integer("limit", defaultStrongest, 1, mostStrongest)
@@ -52,6 +56,7 @@ func (s *Server) strongest(r *http.Request) (any, error) {
 	}
 	type found struct {
 		hz    int64
+		radio string
 		above float64
 		show  object
 	}
@@ -65,19 +70,27 @@ func (s *Server) strongest(r *http.Request) (any, error) {
 				continue
 			}
 			n++
-			// A newer look has the last word, also if it found nothing here.
-			if slices.ContainsFunc(looks[:i], func(newer journal.LastLook) bool { return newer.StartHz <= f.Hz && f.Hz < newer.StopHz }) {
+			if slices.ContainsFunc(looks[:i], func(newer journal.LastLook) bool {
+				return newer.ReceiverID == l.ReceiverID && newer.StartHz <= f.Hz && f.Hz < newer.StopHz
+			}) {
 				continue
 			}
-			one["measured_at"], one["observation_id"], one["profile_id"] = journal.Stamp(l.EndedAt), l.ID, recipe.ID
-			all = append(all, found{f.Hz, f.AboveDB, one})
+			one["measured_at"], one["observation_id"], one["receiver_id"], one["profile_id"] = journal.Stamp(l.EndedAt), l.ID, l.ReceiverID, recipe.ID
+			all = append(all, found{f.Hz, l.ReceiverID, f.AboveDB, one})
 		}
 		looked = append(looked, object{
 			"from_hz": l.StartHz, "to_hz": l.StopHz, "band": cmp.Or(bands.Plain(l.StartHz, l.StopHz), "many bands"), "at": journal.Stamp(l.EndedAt),
-			"signals": n, "observation_id": l.ID, "profile_id": recipe.ID,
+			"signals": n, "observation_id": l.ID, "receiver_id": l.ReceiverID, "profile_id": recipe.ID,
 		})
 	}
 	slices.SortStableFunc(all, func(a, b found) int { return cmp.Compare(b.above, a.above) })
+	kept := all[:0:0]
+	for _, f := range all {
+		if !slices.ContainsFunc(kept, func(k found) bool { return k.radio != f.radio && max(k.hz-f.hz, f.hz-k.hz) <= alike }) {
+			kept = append(kept, f)
+		}
+	}
+	all = kept
 	list := []object{}
 	for _, f := range all[:min(len(all), limit)] {
 		list = append(list, f.show)

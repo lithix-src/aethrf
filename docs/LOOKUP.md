@@ -61,6 +61,8 @@ frequency** in the last 24 hours, or in a window `from` … `to` of at most 7 da
 - The order is by `above_noise_db`, the distance from the noise in the same record. `level_db` depends on the gain, so
   compare it only within one recipe.
 - A signal that a newer scan of the same frequency did not find is left out. It can be back: short bursts are often missed.
+  With [several radios](RECEIVERS.md), only a newer scan of the same radio does that, because one may hear what another one
+  misses. What several hear is there once, and `receiver_id` names the one where it stood out most.
 - `looked` names every range that was looked at. `signals: 0` means that nothing stood out **in that range**. A range that is
   not in the list is unknown and not empty.
 - Lines that the receiver makes itself are left out, and so are scans whose spectrum has expired.

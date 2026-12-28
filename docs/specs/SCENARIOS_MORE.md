@@ -27,7 +27,23 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - no code of a remote is in it;
 - the page shows it above the chat, once, and the person can go back; a connected agent gets a link to it.
 
-## AI. What is on the air now
+## AI. Several radios
+
+**Given** a station whose first radio works, and an owner who plugs in another one.
+**When** they register it, and people, agents and duties ask for observations.
+**Then**
+- both radios work at the same time, and each does one thing at a time;
+- a scan goes to the radio that was named, or to the first free one that can do it, and a duty stays with one radio;
+- whoever waits for a busy radio holds up nobody who can use another one;
+- each record, job, fault and stretch of the timeline says which radio it is about;
+- a radio that fails or is unplugged changes nothing for the others, and its fault is not hidden behind them;
+- each radio has an antenna of its own, and a change of one casts no doubt on what the others received;
+- the emergency stop stops all of them, and ending a permission stops only its own work;
+- an ID never passes to another radio, and records stay when a radio is removed;
+- looking for radios opens none of them, and nothing registers itself;
+- a station with one radio, its records and its clients go on as before.
+
+## AK. What is on the air now
 
 **Given** a person who asks the local agent about the present, with the receiver free, in use or gone.
 **When** the page asks the station to look first, which it does unless the owner or the person turned that off.

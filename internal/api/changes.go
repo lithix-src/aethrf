@@ -148,7 +148,7 @@ func (s *Server) changeJSON(ctx context.Context, c changes.Change, o journal.Obs
 	if c.Since == 0 {
 		return out, nil
 	}
-	spans, err := s.journal.Coverage(ctx, started(c.Since-1).EndedAt, first.StartedAt, s.source.Live().NowMS, "")
+	spans, err := s.journal.Coverage(ctx, started(c.Since-1).EndedAt, first.StartedAt, s.source.Live().NowMS, "", o.ReceiverID)
 	if err != nil {
 		return nil, err
 	}

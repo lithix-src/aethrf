@@ -15,8 +15,9 @@ import (
 )
 
 // Coverage explains every moment of [from, to). If dutyID is set, only that duty's
-// evidence counts as observed. Now bounds whatever is still going on.
-func (r *Reader) Coverage(ctx context.Context, from, to, now int64, dutyID string) ([]coverage.Span, error) {
+// evidence counts as observed. If receiverID is set, it is the timeline of that radio. Now
+// bounds whatever is still going on.
+func (r *Reader) Coverage(ctx context.Context, from, to, now int64, dutyID, receiverID string) ([]coverage.Span, error) {
 	tx, err := r.db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
 		return nil, err
@@ -41,7 +42,7 @@ func (r *Reader) Coverage(ctx context.Context, from, to, now int64, dutyID strin
 		defer func() { _ = rows.Close() }()
 		for rows.Next() {
 			var s coverage.Span
-			if err := rows.Scan(&s.State, &s.Reason, &s.Detail, &s.ObservationID, &s.From, &s.To); err != nil {
+			if err := rows.Scan(&s.State, &s.Reason, &s.Detail, &s.ObservationID, &s.ReceiverID, &s.From, &s.To); err != nil {
 				return err
 			}
 			// Some rows outlive the cut, but the picture before it is no longer complete.
@@ -50,18 +51,28 @@ func (r *Reader) Coverage(ctx context.Context, from, to, now int64, dutyID strin
 		}
 		return rows.Err()
 	}
-	err = collect(`SELECT state, COALESCE(reason, ''), COALESCE(detail, ''), COALESCE(observation_id, ''), started_at, COALESCE(ended_at, ?1)
+	err = collect(`SELECT state, COALESCE(reason, ''), COALESCE(detail, ''), COALESCE(observation_id, ''), COALESCE(receiver_id, ''), started_at, COALESCE(ended_at, ?1)
 		FROM coverage_intervals
 		WHERE started_at < ?3 AND (ended_at > ?2 OR ended_at IS NULL)
 		  AND (?4 = '' OR observation_id IS NULL OR duty_id = ?4)
-		ORDER BY started_at, id`, now, from, to, dutyID)
+		  AND (?5 = '' OR receiver_id IS NULL OR receiver_id = ?5)
+		ORDER BY started_at, id`, now, from, to, dutyID, receiverID)
 	if err != nil {
 		return nil, err
 	}
-	err = collect(`SELECT 'idle', '', '', '', started_at, COALESCE(ended_at, ?1) FROM station_sessions
+	facts := len(spans)
+	err = collect(`SELECT 'idle', '', '', '', '', started_at, COALESCE(ended_at, ?1) FROM station_sessions
 		WHERE started_at < ?3 AND (ended_at > ?2 OR ended_at IS NULL) ORDER BY started_at, id`, now, from, to)
 	if err != nil {
 		return nil, err
+	}
+	if receiverID != "" {
+		mine, err := periods(ctx, tx, receiverID)
+		if err != nil {
+			return nil, err
+		}
+		spans = append(spans[:facts:facts], during(spans[facts:], mine)...)
+		spans = append(spans, coverage.Span{State: coverage.NoRecord, Reason: "receiver_not_registered", From: max(first, pruned), To: now})
 	}
 	known := max(first, pruned)
 	spans = append(spans,
@@ -72,6 +83,21 @@ func (r *Reader) Coverage(ctx context.Context, from, to, now int64, dutyID strin
 		spans = append(spans, coverage.Span{State: coverage.NoRecord, Reason: "retention_expired", From: first, To: known})
 	}
 	return coverage.Tile(from, to, spans), nil
+}
+
+// during cuts spans down to the time in which a radio was part of the station.
+func during(spans []coverage.Span, mine []period) []coverage.Span {
+	var out []coverage.Span
+	for _, s := range spans {
+		for _, p := range mine {
+			part := s
+			part.From, part.To = max(s.From, p.from), min(s.To, p.to)
+			if part.From < part.To {
+				out = append(out, part)
+			}
+		}
+	}
+	return out
 }
 
 type rowQuerier interface {

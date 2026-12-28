@@ -8,7 +8,8 @@ import { clock, db, extent, megahertz, plural, span } from '../lib/format.js';
 import { finish, forget, going, join, live, mayFinish, record, watch } from '../lib/live.js';
 import { levelAt, stopHz, strongest } from '../lib/spectra.js';
 import { speaker } from '../lib/sound.js';
-import { activeDuties, canListen, now, profile, running, state, title } from '../lib/store.js';
+import { radioField } from '../parts/radios.js';
+import { activeDuties, canListen, allRunning, now, profile, state, title } from '../lib/store.js';
 import { about, place } from '../parts/band.js';
 import { alarm, badge, button, card, link, note, page } from '../parts/fields.js';
 import { blockedLive, goLive, listenButton, listenNote, listenTo, soundNote, trouble } from '../parts/golive.js';
@@ -24,13 +25,14 @@ const hearing = () => Boolean(live.status?.frequency_hz || live.job?.tune || pro
 
 const reading = () => reads(profile(live.job?.profile_id));
 
-export async function render({ again }) {
+export async function render({ again, query }) {
   // The stations that the last scan of the FM band saw.
   const known = await get('/v1/observations', { signal_type: 'fm_broadcast', holds: 'spectrum', limit: 1 });
   const stations = (known.observations[0]?.signals || []).filter((s) => s.playable).sort((a, b) => b.level_db - a.level_db)
     .map((s) => channel(s.frequency_hz)).filter((hz, i, all) => hz && all.indexOf(hz) === i).slice(0, 14).sort((a, b) => a - b);
-  const theirs = running();
-  if (!going() && theirs?.live && mayFinish(theirs)) join(theirs);
+  const mine = allRunning().filter((j) => j.live && mayFinish(j));
+  const theirs = mine.find((j) => j.id === query.get('job')) || mine[0];
+  if (!going() && theirs) join(theirs);
 
   let picked = null;
   const chart = spectrumChart(() => ({
@@ -111,7 +113,7 @@ export async function render({ again }) {
   const recipes = state.profiles.filter((p) => p.spectrum_sweep);
   const choose = () => h('div', { class: 'stack' }, blockedLive() && note('Cannot go live now', blockedLive(), 'warn', 'lock'), !blockedLive() && trouble() && note('The receiver had a problem', trouble(), 'warn', 'warn'),
     card({}, h('header', {}, h('div', {}, h('h2', {}, 'Watch a band'), h('p', { class: 'soft' }, 'Runs until you press Stop. Nothing else can use the receiver meanwhile.')), link('#/find', 'Find more kinds', '', 'search')),
-      h('ul', { class: 'list' }, recipes.map((p) => h('li', {}, h('div', {}, h('strong', {}, p.title || p.id), h('span', { class: 'soft small' }, describe(p))), h('span', { class: 'mono dim small' }, extent(p)), goLive(p))))),
+      radioField(), h('ul', { class: 'list' }, recipes.map((p) => h('li', {}, h('div', {}, h('strong', {}, p.title || p.id), h('span', { class: 'soft small' }, describe(p))), h('span', { class: 'mono dim small' }, extent(p)), goLive(p))))),
     card({}, h('h2', {}, 'Listen to a broadcast'), h('p', { class: 'soft' }, 'FM radio and NOAA weather radio. Nothing else can be turned into sound: calls between people are private, and the rest has no sound or needs a decoder that the station lacks.'), soundNote(0, again) || tuner()));
 
   function over() {

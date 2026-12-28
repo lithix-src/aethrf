@@ -8,8 +8,8 @@ import (
 	"github.com/lithix-src/aetherrf/internal/testkit"
 )
 
-// AI. After the look of the station, the model can still start what it misses.
-func TestAI_TheModelCanScanAfterTheLook(t *testing.T) {
+// AK. After the look of the station, the model can still start what it misses.
+func TestAK_TheModelCanScanAfterTheLook(t *testing.T) {
 	s := says(uses("start_scan", lookAgain), testkit.ModelSay{Text: "Done."})
 	discussing(t, s, func(w *testkit.World) {
 		d := askNow(w, w.Owner(), discussPath, looking("Look again", true))
@@ -19,8 +19,8 @@ func TestAI_TheModelCanScanAfterTheLook(t *testing.T) {
 	})
 }
 
-// AI. A question about a record starts with what stands out in it, and where to look closer.
-func TestAI_ARecordStartsWithItsSnapshot(t *testing.T) {
+// AK. A question about a record starts with what stands out in it, and where to look closer.
+func TestAK_ARecordStartsWithItsSnapshot(t *testing.T) {
 	discussing(t, says(testkit.ModelSay{Text: "Done [2]."}), func(w *testkit.World) {
 		id := w.Observations()[0].ID
 		d := askNow(w, w.Owner(), discussPath, map[string]any{"question": "What is in it?", "look": true, "about": map[string]any{"observation_id": id}})
@@ -33,8 +33,8 @@ func TestAI_ARecordStartsWithItsSnapshot(t *testing.T) {
 	})
 }
 
-// AI. The person sees the new look at once, also if the model never asks for a visual.
-func TestAI_TheLookIsShown(t *testing.T) {
+// AK. The person sees the new look at once, also if the model never asks for a visual.
+func TestAK_TheLookIsShown(t *testing.T) {
 	discussing(t, says(testkit.ModelSay{Text: "Done [1]."}), func(w *testkit.World) {
 		everything(w)
 		d := askNow(w, w.Owner(), discussPath, looking("What is on the air right now?", true))
@@ -45,8 +45,8 @@ func TestAI_TheLookIsShown(t *testing.T) {
 	})
 }
 
-// AI. A question about what is around also listens for messages, which no scan of everything shows.
-func TestAI_WhatIsAroundIncludesMessages(t *testing.T) {
+// AK. A question about what is around also listens for messages, which no scan of everything shows.
+func TestAK_WhatIsAroundIncludesMessages(t *testing.T) {
 	around := []string{"reception-check", "find-aircraft-short", "find-ship-short", "find-devices-433-short"}
 	for _, text := range []string{
 		"which local signals can you find?", "broader bands, including radio from various sources", "What is around me?",
@@ -73,8 +73,8 @@ func TestAI_WhatIsAroundIncludesMessages(t *testing.T) {
 	}
 }
 
-// AI. What it could not listen for is said, and never becomes “none heard”.
-func TestAI_WhatItCouldNotListenFor(t *testing.T) {
+// AK. What it could not listen for is said, and never becomes “none heard”.
+func TestAK_WhatItCouldNotListenFor(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "Done [1]."})
 	discussing(t, s, func(w *testkit.World) {
 		d := askNow(w, w.Owner(), discussPath, looking("What is around me?", true))

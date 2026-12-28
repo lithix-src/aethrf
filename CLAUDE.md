@@ -1,6 +1,6 @@
 # AetherRF
 
-Receive-only HackRF One observation station: environmental memory and governed
+Receive-only observation station for one or several HackRF Ones: environmental memory and governed
 actuation with its own UI and API. Agent systems (Mycelis is one) and models are optional. Go, single static binary.
 
 ## Invariants (never trade these away)
@@ -41,10 +41,11 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   finder and the reception check. WP8 is hearing a signal from where it is shown. WP9 reads messages: aircraft first, then ships
   and sensors, before the rest of WP5. WP10 is the map of aircraft and ships. WP11 is highlights
   and lookups, the connection to a model, asking it and letting it scan, which are built. Research is planned. WP12 is every screen size and the station from a phone. WP13 is visuals that an agent shows.
+  WP14 is several radios: HackRFs are built, RTL-SDR is next, then sources in the home network.
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.
-- Samples in `docs/CLIENTS.md`, `docs/DECODERS.md`, `docs/SHIPS.md`, `docs/SENSORS.md`, `docs/MAP.md`, `docs/HIGHLIGHTS.md`, `docs/LOOKUP.md`, `docs/LIBRARY.md`, `docs/SNAPSHOT.md`, `docs/MODELS.md`, `docs/DISCUSS.md`, `docs/ASK_FROM_A_SERVICE.md`, `docs/VISUALS.md`, `docs/FINDER.md` and `docs/workflows/` run in `tests/docs`. How to add an operation or a tool:
+- Samples in `docs/CLIENTS.md`, `docs/DECODERS.md`, `docs/SHIPS.md`, `docs/SENSORS.md`, `docs/MAP.md`, `docs/HIGHLIGHTS.md`, `docs/LOOKUP.md`, `docs/LIBRARY.md`, `docs/SNAPSHOT.md`, `docs/MODELS.md`, `docs/DISCUSS.md`, `docs/ASK_FROM_A_SERVICE.md`, `docs/VISUALS.md`, `docs/RECEIVERS.md`, `docs/FINDER.md` and `docs/workflows/` run in `tests/docs`. How to add an operation or a tool:
   `docs/workflows/DEVELOP.md`.
 - No file over 400 lines, code or docs. Split by responsibility.
 - `README.md` is the entry point for people and agents. Every document is reachable

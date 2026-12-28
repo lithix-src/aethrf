@@ -4,7 +4,8 @@ import { h, region, swap } from '../lib/dom.js';
 import { hertz, plural, when } from '../lib/format.js';
 import { replace } from '../lib/api.js';
 import { intention } from '../lib/scan.js';
-import { can, isOwner, mayUse, running, title } from '../lib/store.js';
+import { allBusy, onRadio } from '../lib/radios.js';
+import { can, isOwner, mayUse, title } from '../lib/store.js';
 import { channel } from '../lib/bands.js';
 import { alarm, badge, button, card, facts } from './fields.js';
 import { listenButton } from './golive.js';
@@ -42,16 +43,16 @@ export function scanning(recipe, text, done, { tone = '', mark = 'play', before,
   function start() {
     before?.();
     const added = more();
-    if (added) scan.run({ profile_id: recipe.id, start_within_seconds: 600, ...added }, (next) => {
+    if (added) scan.run({ profile_id: recipe.id, start_within_seconds: 600, ...onRadio(), ...added }, (next) => {
       step = next;
       el.update();
       if (next.phase === 'succeeded') done?.(next.job);
     });
   }
-  const el = region({ class: 'stack' }, () => [step, blockedScan(recipe), running()?.id], () => {
+  const el = region({ class: 'stack' }, () => [step, blockedScan(recipe), allBusy()?.id], () => {
     const why = blockedScan(recipe);
     return [h('div', { class: 'actions' }, button(text, start, { tone, mark, disabled: Boolean(why) || busy() })),
-    why ? h('p', { class: 'soft small' }, why) : !busy() && running() && h('p', { class: 'soft small' }, `The receiver is busy with ${title(running().profile_id)}. This would wait its turn.`),
+    why ? h('p', { class: 'soft small' }, why) : !busy() && allBusy() && h('p', { class: 'soft small' }, `The receiver is busy with ${title(allBusy().profile_id)}. This would wait its turn.`),
     step && h('div', { 'data-testid': 'outcome', role: 'status' }, h('p', { class: step.phase === 'refused' || step.phase === 'failed' ? 'alarm' : '' }, step.text),
       step.job?.observation_id && h('a', { href: `#/record/${step.job.observation_id}` }, 'Open the record'))];
   });

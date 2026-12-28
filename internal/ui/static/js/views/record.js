@@ -3,6 +3,7 @@ import { h, swap } from '../lib/dom.js';
 import { change, clock, db, extent, hertz, megahertz, plural, span, when, zone } from '../lib/format.js';
 import { get, Refused } from '../lib/api.js';
 import { hzOf, notable, snap, spectrumOf, strongest } from '../lib/spectra.js';
+import { radioName, several } from '../lib/radios.js';
 import { nextDuty, simulated, state } from '../lib/store.js';
 import { alarm, badge, button, card, facts, link, note, page, select, table } from '../parts/fields.js';
 import { changesCard, changesOf, list } from '../parts/changes.js';
@@ -84,7 +85,7 @@ export async function render({ rest: [id] }) {
       h('div', { class: 'split' }, h('div', { class: 'stack' }, highlightsCard(found, o, show), what, changesCard(changed, o.profile), evidence, said), h('div', { class: 'stack' },
         card({ 'data-testid': 'provenance' }, h('header', {}, h('h2', {}, 'Record details')), facts([
           ['Requested by', by?.name || 'Another caller', by?.kind === 'agent' ? 'data' : ''], by?.detail && [{ duty: 'Duty', agent: 'Run' }[by.kind] || 'Login', by.detail],
-          ['Station', o.station_id], ['Receiver', h('span', { class: 'mono' }, o.hardware_serial)], ['Recipe', o.profile.id], ['Settings', manual ? 'Manual override' : 'As in the recipe', manual ? 'warn' : ''],
+          ['Station', o.station_id], (several() || o.receiver_id !== 'main') && ['Radio', radioName(o.receiver_id)], ['Receiver', h('span', { class: 'mono' }, o.hardware_serial)], ['Recipe', o.profile.id], ['Settings', manual ? 'Manual override' : 'As in the recipe', manual ? 'warn' : ''],
           ['Kind', o.capture === 'live' ? 'Live view, until it was stopped' : o.profile.broadcast_audio ? 'Timed recording' : o.decoded ? 'Timed reading of messages' : 'Scan'], o.averaged_sweeps && ['Average of', plural(o.averaged_sweeps, 'sweep')], o.dropouts !== undefined && ['Lost samples', o.dropouts ? `${o.dropouts} times` : 'Never', o.dropouts ? 'warn' : ''],
           spectrum && ['Bins', `${plural(spectrum.levels.length, 'bin')} of ${hertz(spectrum.binHz)}`], ['Applied gain', `LNA ${g.lna_gain_db} dB, VGA ${g.vga_gain_db} dB`], ['Front-end amp', onOff(g.amp_enabled)], ['Antenna power', onOff(g.bias_tee_enabled)],
         ]), h('p', { class: 'dim small' }, 'Applied means what the station set. A HackRF cannot report gains back. Levels are relative, not calibrated.')),

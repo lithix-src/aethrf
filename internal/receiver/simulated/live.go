@@ -1,6 +1,7 @@
 package simulated
 
 import (
+	"cmp"
 	"context"
 	"math"
 	"math/rand/v2"
@@ -110,7 +111,7 @@ func (r *Receiver) stream(ctx context.Context, req receiver.Request, startHz int
 	}
 	summary, packed := all.Pack()
 	return evidence.Evidence{
-		Mode: evidence.ModeSimulation, HardwareSerial: Serial, AppliedGains: gains, Sweeps: n,
+		Mode: evidence.ModeSimulation, HardwareSerial: cmp.Or(req.Serial, Serial), AppliedGains: gains, Sweeps: n,
 		StartedAt: start, EndedAt: r.now(), Summary: summary, Spectrum: packed,
 	}, nil
 }
