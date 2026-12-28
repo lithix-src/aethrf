@@ -1,14 +1,17 @@
-// Package models talks to a model that the owner configured. It is the only package that
-// connects to anything outside of the station, and it connects only to the address in the
-// configuration.
+// Package models talks to a model of the owner. It is the only package that connects
+// to anything outside of the station, and it connects only to an address of the configuration or
+// one that an owner set or searches.
 package models
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"net"
 	"net/http"
 	"net/netip"
+	"os"
+	"strings"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/config"
@@ -18,6 +21,8 @@ import (
 type Network interface {
 	Lookup(ctx context.Context, host string) ([]netip.Addr, error)
 	Dial(ctx context.Context, address string) (net.Conn, error)
+	// Gateway is the way out of this computer or container, or invalid if it is not known.
+	Gateway() netip.Addr
 }
 
 // Real is the computer's own network.
@@ -31,6 +36,31 @@ func (Real) Lookup(ctx context.Context, host string) ([]netip.Addr, error) {
 // Dial implements Network.
 func (Real) Dial(ctx context.Context, address string) (net.Conn, error) {
 	return (&net.Dialer{Timeout: connectTime}).DialContext(ctx, "tcp", address)
+}
+
+// Gateway implements Network. It is known on Linux only.
+func (Real) Gateway() netip.Addr {
+	raw, err := os.ReadFile("/proc/net/route")
+	if err != nil {
+		return netip.Addr{}
+	}
+	return gateway(string(raw))
+}
+
+// gateway finds the default route in the kernel's table, which has addresses in reverse.
+func gateway(table string) netip.Addr {
+	for line := range strings.Lines(table) {
+		f := strings.Fields(line)
+		if len(f) < 3 || f[1] != "00000000" {
+			continue
+		}
+		b, err := hex.DecodeString(f[2])
+		if err != nil || len(b) != 4 || f[2] == "00000000" {
+			continue
+		}
+		return netip.AddrFrom4([4]byte{b[3], b[2], b[1], b[0]})
+	}
+	return netip.Addr{}
 }
 
 const connectTime = 5 * time.Second

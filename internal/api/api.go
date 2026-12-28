@@ -134,6 +134,8 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/admin/retention":                                                      {"GET": {authority.Inspect, anyone(s.retention)}, "PUT": {authority.Administer, o.putRetention}},
 		"/v1/admin/configuration":                                                  {"GET": {authority.Inspect, anyone(s.configuration)}},
 		"/v1/admin/connections":                                                    {"GET": {authority.Inspect, anyone(s.connections)}},
+		"/v1/admin/connections/search":                                             {"POST": {authority.Administer, o.searchForModels}},
+		"/v1/admin/connections/{connection_name}":                                  {"PUT": {authority.Administer, o.setConnection}, "DELETE": {authority.Administer, o.forgetConnection}},
 		"/v1/admin/connections/{connection_name}/model":                            {"PUT": {authority.ManageStation, o.chooseModel}},
 		"/v1/admin/connections/{connection_name}/models":                           {"POST": {authority.ManageStation, o.askForModels}},
 		"/v1/admin/connections/{connection_name}/test":                             {"POST": {authority.ManageStation, o.testConnection}},

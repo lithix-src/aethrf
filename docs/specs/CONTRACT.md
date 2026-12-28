@@ -209,8 +209,8 @@ running program. [Samples](../LOOKUP.md).
 
 ## Connections and discussions
 
-`GET /v1/admin/connections` lists the [models](../MODELS.md) that the owner configured; none is normal. A test answers
-`202` at once and is read there. `POST …/{name}/models` asks for the list, `PUT …/{name}/model` chooses. A `GET` never connects.
+`GET /v1/admin/connections` lists the owner's [models](../MODELS.md); none is normal. `POST …/search` tries addresses, and `PUT …/{name}`
+keeps one. A test answers `202` at once. `POST …/{name}/models` asks for the list, `PUT …/{name}/model` chooses. No `GET` connects.
 `POST /v1/discussions` asks one, and `GET` follows it. [What it says is no evidence](../DISCUSS.md), and has no event.
 
 ## Finder
@@ -277,7 +277,7 @@ event.
 | `receiver.expected_changed` | A HackRF was accepted as the station's own | `expected_serial`, `previous_serial` if there was one |
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
 | `device.registered`, `device.removed` | An owner registered or removed a remote | `device_id`, and `name` when registered |
-| `connection.changed` | Someone chose a model | `connection`, its name. Not the model |
+| `connection.changed` | Someone chose a model or its address | `connection`, its name, and nothing else |
 | `antenna.changed` | Someone named or described the antenna | `name`, and `kind`, `from_hz`, `to_hz` if known |
 | `highlight.reviewed`, `highlight.review_removed` | Someone marked a [highlight](#highlights), or took it back | `highlight_id`, and `kind` when reviewed. Not the note |
 | `retention.pruned` | Retention removed records | counts per kind |

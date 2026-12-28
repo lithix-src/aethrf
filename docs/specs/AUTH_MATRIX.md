@@ -38,7 +38,7 @@ is revoked, and work for any client.
   says.
 - Only an owner changes how long records are kept, in either direction: a shorter limit deletes
   evidence for good, and a longer one can fill the disk. `audit` can read the limits.
-- Enrolling and revoking clients, agent access, registered remotes and their codes, and the
+- Enrolling and revoking clients, agent access, the address of a model, registered remotes and their codes, and the
   emergency stop, stay with owners. So no client can raise its own permissions or anyone else's.
 - Each change is an event that names the client.
 
@@ -91,6 +91,7 @@ owner names these scopes separately.
 | Change retention | admin | yes | no | no | no |
 | Search for, register, list or remove a [remote of the owner](../SENSORS.md#register-a-remote-of-your-own), and see its code | admin | yes | no | no | no |
 | See [connections](../MODELS.md) to models | admin | yes | `audit` | no | `audit` |
+| [Search for a model server](../MODELS.md#2-tell-the-station), set or forget its address | admin | yes | no | no | no |
 | Ask a server for its models, choose one, test a connection | admin | yes | `manage` | no | `manage` |
 | Enroll or revoke a client | admin | yes | no | no | no |
 | Enroll an owner credential | admin | socket only | no | no | no |

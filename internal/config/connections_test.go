@@ -58,3 +58,16 @@ func TestAConnectionWithoutAModel(t *testing.T) {
 		t.Errorf("%+v, %v", c.Connections, err)
 	}
 }
+
+func TestAddress(t *testing.T) {
+	for typed, want := range map[string]string{
+		"desk.lan": "http://desk.lan:11434/v1", "desk.lan:80": "http://desk.lan:80/v1", "https://desk.lan": "https://desk.lan/v1",
+		"http://desk.lan/api/v1/": "http://desk.lan:11434/api/v1", "[fd00::1]": "http://[fd00::1]:11434/v1",
+		"": "", "http://": "", "ftp://desk.lan": "", "http://me:secret@desk.lan": "", "desk.lan/v1?key=1": "",
+	} {
+		got, err := Address(typed, "11434")
+		if got != want || (err == nil) != (want != "") || err != nil && strings.Contains(err.Error(), "secret") {
+			t.Errorf("%q: %q, %v", typed, got, err)
+		}
+	}
+}

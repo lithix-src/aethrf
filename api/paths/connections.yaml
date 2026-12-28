@@ -5,7 +5,7 @@ admin_connections:
     operationId: listConnections
     summary: Connections from the station to other programs
     description: >-
-      Those of the configuration file and the environment. None is the normal state. A key is never shown, only whether
+      Those of the configuration, and those that an owner added. None is the normal state. A key is never shown, only whether
       there is one.
     tags: [admin]
     x-aetherrf-tier: admin
@@ -22,6 +22,100 @@ admin_connections:
               required: [connections]
               properties:
                 connections: { type: array, items: { $ref: "../schemas/connections.yaml#/Connection" } }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_connections_search:
+  post:
+    operationId: searchForModels
+    summary: Look for a model server at the usual addresses, or at one that you name
+    description: >-
+      For owners only. Tries every address once, at the same time, and answers within 10 seconds with what each one said.
+      It connects only to this computer and private networks, sends nothing that the station recorded, keeps nothing,
+      loads no model and never uses the receiver. Finding nothing is an answer too.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP11
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [program]
+            properties:
+              program:
+                type: string
+                enum: [ollama, lm_studio, vllm, other]
+                description: Decides the port. For other, url is required
+              url: { $ref: "../schemas/connections.yaml#/Address" }
+    responses:
+      "200":
+        description: What was tried, the likeliest first
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [tried]
+              properties:
+                tried:
+                  type: array
+                  minItems: 1
+                  maxItems: 8
+                  items:
+                    type: object
+                    additionalProperties: false
+                    required: [url, answer]
+                    properties:
+                      url: { type: string, description: The whole address that was tried. It can be used for setConnection }
+                      answer: { $ref: "../schemas/models.yaml#/ModelList" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_connections_connection_name:
+  parameters:
+    - { name: connection_name, in: path, required: true, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+  put:
+    operationId: setConnection
+    summary: Say where a model server is, and optionally which model to use
+    description: >-
+      For owners only, because it decides where evidence can go. Works at once and survives a restart. It connects to
+      nothing. Such a connection has no key and never leaves private networks. It takes the place of the one that
+      AETHERRF_MODEL_URL sets under the same name, until that variable changes. 409 if the name belongs to the
+      configuration file, or if there are 5 already.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP11
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [url]
+            properties:
+              url: { $ref: "../schemas/connections.yaml#/Address" }
+              model: { type: string, minLength: 1, maxLength: 200, description: As the server spells it. Without it none is chosen }
+    responses:
+      "200":
+        description: The connection
+        content:
+          application/json:
+            schema: { $ref: "../schemas/connections.yaml#/Connection" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: forgetConnection
+    summary: Forget an address that an owner set
+    description: The one of AETHERRF_MODEL_URL comes back, if there is one. 409 for a connection of the configuration
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP11
+    responses:
+      "204": { description: Forgotten }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }
 
 admin_connections_connection_name_test:

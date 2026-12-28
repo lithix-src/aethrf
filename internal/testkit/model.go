@@ -52,6 +52,10 @@ type Model struct {
 	Kind string
 	// Address is where its host name leads. Empty means an address of a private network.
 	Address string
+	// Hosts are the only names that lead anywhere, if there are any. Listens is the only address
+	// that accepts connections, or empty for all of them.
+	Hosts   map[string]string
+	Listens string
 	Key     string
 	Context int // In words. Zero is plenty.
 
@@ -93,11 +97,19 @@ func (m *Model) Lookup(_ context.Context, host string) ([]netip.Addr, error) {
 		return nil, &net.DNSError{Err: "no such host", Name: host, IsNotFound: true}
 	}
 	address := m.Address
+	if m.Hosts != nil {
+		if address = m.Hosts[host]; address == "" {
+			return nil, &net.DNSError{Err: "no such host", Name: host, IsNotFound: true}
+		}
+	}
 	if address == "" {
 		address = "192.168.1.20"
 	}
 	return []netip.Addr{netip.MustParseAddr(address)}, nil
 }
+
+// Gateway implements models.Network.
+func (m *Model) Gateway() netip.Addr { return netip.MustParseAddr("172.17.0.1") }
 
 // Dial connects to the server.
 func (m *Model) Dial(ctx context.Context, address string) (net.Conn, error) {
@@ -105,7 +117,7 @@ func (m *Model) Dial(ctx context.Context, address string) (net.Conn, error) {
 	m.dialed = append(m.dialed, address)
 	ln := m.ln
 	m.mu.Unlock()
-	if m.Down || ln == nil {
+	if m.Down || ln == nil || m.Listens != "" && m.Listens != address {
 		return nil, errors.New("connection refused")
 	}
 	return ln.dial(ctx)
