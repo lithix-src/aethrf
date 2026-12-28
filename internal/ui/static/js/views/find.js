@@ -28,7 +28,7 @@ export async function render(params) {
 function list(found, again) {
   let entries = found.entries;
   const results = h('div', { class: 'stack results' });
-  const check = checkCard(found, { id: found.check.profile_id }, again);
+  const check = checkCard(found, { id: found.check.profile_id, spectrum_sweep: { start_hz: 1e6, stop_hz: 6e9 } }, again);
   const anywhere = anywhereCard(found.check);
 
   function draw() {

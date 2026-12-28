@@ -29,8 +29,8 @@ tasks:
     deps: [build]
     cmds:
       - docker run --rm --network none --read-only --cap-drop ALL aetherrf:local version
-      - docker run --rm --network none --entrypoint sh aetherrf:local -c '! command -v hackrf_transfer && ! command -v hackrf_spiflash'
-      - docker run --rm --network none --entrypoint sh aetherrf:local -c 'for t in hackrf_info hackrf_sweep aetherrf-rx rtl_433; do command -v $t || exit 1; done'
+      - docker run --rm --network none --entrypoint sh aetherrf:local -c '! command -v hackrf_transfer && ! command -v hackrf_spiflash && ! command -v rtl_eeprom'
+      - docker run --rm --network none --entrypoint sh aetherrf:local -c 'for t in hackrf_info hackrf_sweep aetherrf-rx aetherrf-rtl rtl_433; do command -v $t || exit 1; done'
 
   rx:
     desc: Test the program that receives for listening and for reading messages, without a radio
@@ -38,3 +38,10 @@ tasks:
     cmds:
       - docker build --target rx-test -t aetherrf:rx-test .
       - docker run --rm --network none aetherrf:rx-test
+
+  rtl:
+    desc: Test the program that receives with an RTL-SDR, without a radio
+    deps: [engine]
+    cmds:
+      - docker build --target rtl-test -t aetherrf:rtl-test .
+      - docker run --rm --network none aetherrf:rtl-test

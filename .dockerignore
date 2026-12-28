@@ -8,3 +8,5 @@
 !tests/hackrf-tools
 !deploy/aetherrf.example.yaml
 !config/station.yaml
+!tools/aetherrf-rtl
+!tests/rtl-tool

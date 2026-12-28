@@ -122,6 +122,20 @@ of a sweep.
 - Without `rtl_433` the class is not available, and the others are. If it stops by itself, the fault
   is `receiver_unavailable` / `adapter_error`.
 
+## RTL-SDR
+
+`aetherrf-rtl` serves the same classes with an RTL-SDR, from 24 to 1766 MHz. [Why it is like this](../plans/WP14_RTLSDR.md).
+
+- It opens only the radio whose whole serial is the one that was named, and none if two have it.
+- `-r LOW:HIGH -n BINS` scans and prints rows like those of `hackrf_sweep`. Only power leaves the program. It samples at 2.4 MS/s, keeps
+  2 MHz of each step and stays 8 ms. One pass stands for up to 20 sweeps of the recipe, and `averaged_sweeps` has the passes.
+- `-f CENTER` writes samples, only around public broadcasts or, with `-u`, the places above. `internal/receiver/hackrf` brings them to
+  8 MS/s, so everything after that is the same. 1.8 MHz of the live spectrum is filled, and the rest is without data.
+- The gain is the tuner's step closest to LNA plus VGA. It is read back from the library. There is no amplifier: a recipe or
+  override with `amp_enabled` still runs, without one.
+- Two of these programs never look for their radio at the same moment, because looking opens each one briefly.
+- Faults have the same reasons, except `firmware_too_old` and `device_ambiguous`.
+
 ## Live sweeps
 
 A live sweep is `hackrf_sweep` without `-N`. It then sweeps until `SIGTERM`.

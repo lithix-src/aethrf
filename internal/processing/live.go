@@ -17,7 +17,7 @@ func receive(what string) Step {
 	return Step{
 		"receive", "Receive around one frequency",
 		"The radio stays on " + what + " and does not look anywhere else meanwhile.",
-		"aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center.",
+		"aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center. An RTL-SDR samples slower, with aetherrf-rtl, and its samples are then brought to the same rate, with 1.8 MHz of it filled.",
 		"Everything outside of this range. The samples are used at once, and never stored.",
 		"If USB is too slow, samples are lost. The record says how often, if the board can count it. Too much gain near a strong transmitter distorts everything.",
 		[]Number{{"Sample rate", demod.RateHz, "samples/s"}, {"Filter", demod.FilterHz, "Hz"}, beside},

@@ -39,8 +39,8 @@ type Options struct {
 	// To is when it ended. Without it, the last frame counts.
 	To        time.Time
 	Simulated bool
-	// ReadsMessages is true for the spectrum beside a reading of messages. Its receiver makes
-	// lines of its own at places that are known.
+	// ReadsMessages is true for the spectrum beside a reading of messages by a HackRF, which then
+	// makes lines of its own at places that are known.
 	ReadsMessages bool
 	Messages      *Messages
 	// EarlierScans is how many scans were made alike before, and SeenEarlier in how many of them

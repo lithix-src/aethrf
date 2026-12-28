@@ -4,7 +4,7 @@ import { h, icon, region, swap } from '../lib/dom.js';
 import { bytes, hertz, span, when } from '../lib/format.js';
 import { get, replace } from '../lib/api.js';
 import { can, isOwner, mayScan, mayWork, refresh, state } from '../lib/store.js';
-import { onRadio } from '../lib/radios.js';
+import { gainWords, onRadio, outOfReach } from '../lib/radios.js';
 import { intention } from '../lib/scan.js';
 import { alarm, ask, badge, button, choice, facts, note, toggle } from './fields.js';
 import { radioField } from './radios.js';
@@ -80,7 +80,7 @@ export function tuning(recipe, { close, dirty: onDirty }) {
       h('label', { class: 'check small' }, sure, 'I checked that my antenna accepts 3.3 V. It can damage one that does not.'),
       h('p', { class: 'label' }, 'Sampling'), h('span', {}, 'Sample rate and filter'),
       choice('Sample rate', rates.map((r) => ({ value: r, label: `${r} MS/s`, disabled: r !== 20 })), 20, () => {}, { 'data-control': 'sample_rate' }),
-      h('p', { class: 'dim small' }, 'A sweep always samples at 20 MS/s behind a 15 MHz filter: the HackRF sweep mode has no other setting.'),
+      h('p', { class: 'dim small' }, 'A HackRF always sweeps at 20 MS/s behind a 15 MHz filter, and an RTL-SDR at 2.4 MS/s. There is no other setting. An RTL-SDR has one gain: the closest step to LNA plus VGA.'),
       h('span', {}, 'FFT bin width'),
       choice('FFT bin width', [...new Set([...widths, base.bin_width_hz])].sort((a, b) => a - b).map((w) => ({ value: w, label: hertz(w) })), set.bin, (w) => { set.bin = w; changed(); estimate(); }, { 'data-control': 'bin_width' }),
       impact);
@@ -96,7 +96,7 @@ export function tuning(recipe, { close, dirty: onDirty }) {
       if (step.phase !== 'succeeded') return;
       const o = await get(`/v1/observations/${step.job.observation_id}`);
       const g = o.applied_gains;
-      swap(applied, note('Observation saved. Applied:', `LNA ${g.lna_gain_db} dB, VGA ${g.vga_gain_db} dB, amp ${g.amp_enabled ? 'on' : 'off'}, antenna power ${g.bias_tee_enabled ? 'on' : 'off'}. The HackRF cannot report gains back, so this is what the station set.`, 'good', 'check'),
+      swap(applied, note('Observation saved. Applied:', `${gainWords(g)}, amp ${g.amp_enabled ? 'on' : 'off'}, antenna power ${g.bias_tee_enabled ? 'on' : 'off'}. ${g.tuner_gain_db === undefined ? 'The HackRF cannot report gains back, so this is what the station set.' : 'The tuner took its closest step to LNA plus VGA.'}`, 'good', 'check'),
         h('a', { href: `#/record/${o.id}` }, 'Open the record'));
     });
   }
@@ -113,14 +113,14 @@ export function tuning(recipe, { close, dirty: onDirty }) {
     swap(applied, note('Recipe saved', `“${name}” is now under Recipes. No standing duty uses it until you schedule it.`, 'good', 'check'));
   });
 
-  const foot = region({ class: 'group' }, () => [refused(), can('manage'), same()], () => [
-    refused() && note('', refused(), 'warn', 'lock'),
-    h('div', { class: 'actions' }, button('Run one-off scan', run, { tone: 'primary', mark: 'play', disabled: Boolean(refused()) }),
+  const foot = region({ class: 'group' }, () => [refused() || outOfReach(recipe), can('manage'), same()], () => [
+    (refused() || outOfReach(recipe)) && note('', refused() || outOfReach(recipe), 'warn', 'lock'),
+    h('div', { class: 'actions' }, button('Run one-off scan', run, { tone: 'primary', mark: 'play', disabled: Boolean(refused() || outOfReach(recipe)) }),
       can('manage') && button('Save as custom recipe', save), button('Reset', () => { set = start(); draw(); changed(); }, { disabled: same() })),
   ]);
   draw();
   const el = h('section', { class: 'card drawer stack', 'data-testid': 'tuning', 'aria-label': 'Advanced hardware tuning' },
     h('header', {}, h('div', {}, h('h2', {}, 'Advanced Hardware Tuning'), h('p', { class: 'dim small' }, `One scan of ${recipe.title || recipe.id}. Its recipe stays as it is.`)), button('Close', close, { tone: 'quiet' })),
-    facts([['Manual settings', refused() ? badge('warn', 'Not allowed now') : badge('good', 'Allowed')]]), radioField(() => estimate()), body, foot, applied);
+    facts([['Manual settings', refused() ? badge('warn', 'Not allowed now') : badge('good', 'Allowed')]]), radioField(() => { estimate(); foot.update(); }), body, foot, applied);
   return { el, dirty: () => !same(), update: () => foot.update(), close: () => { asked++; } };
 }

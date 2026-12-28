@@ -88,7 +88,7 @@ means no data for that bin. Power is relative dB as reported by the receiver, no
 `config_source` is `profile_default` or `manual_override`.
 
 `applied_gains` is what the station set. The HackRF tools do not read gains back, so a client may call these values
-applied, but not confirmed by the hardware. The bin width that was applied is the spectrum's own `bin_width_hz`,
+applied, but not confirmed by the hardware. Of an RTL-SDR it is only `tuner_gain_db`, the step that its tuner took, and its bias-tee. The bin width that was applied is the spectrum's own `bin_width_hz`,
 which differs a little from the one in the profile, because the tool rounds it.
 
 An observation of several sweeps stores the mean power of each bin.

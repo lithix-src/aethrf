@@ -1,7 +1,6 @@
 # Acceptance scenarios
 
-Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP parts of WP5, WP9, WP10, WP12, WP13, parts 1 to 4 of WP11 and part 1 of WP14 are done: the last column says
+Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP parts of WP5, WP9, WP10, WP12, WP13, parts 1 to 4 of WP11 and part 1 of WP14 are done: the last column says
 what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
@@ -39,7 +38,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | [AG. A service asks the local agent](SCENARIOS_MORE.md#ag-a-service-asks-the-local-agent) | WP5 | all of it; the model, the radio and the service are scripted |
 | [AH. Visuals that an agent shows](SCENARIOS_MORE.md#ah-visuals-that-an-agent-shows) | WP13 | all of it; the radio and the model are scripted |
 | [AI. Several radios](SCENARIOS_MORE.md#ai-several-radios) | WP14 | all of it; the radios are scripted, and two real ones were never connected |
-| [AJ. An RTL-SDR beside a HackRF](SCENARIOS_MORE.md#aj-an-rtl-sdr-beside-a-hackrf) | WP14 | nothing yet |
+| [AJ. An RTL-SDR beside a HackRF](SCENARIOS_MORE.md#aj-an-rtl-sdr-beside-a-hackrf) | WP14 | all of it; the radio is scripted, its program ran with a stand-in for the library, and a real one was never connected |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online

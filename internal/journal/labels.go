@@ -11,6 +11,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/signals"
 )
 
@@ -72,9 +73,9 @@ func (j *Journal) Examine(ctx context.Context, now time.Time) (more bool, err er
 
 // ownLine is the condition for a row of signals that the receiver probably made itself: in a
 // reading of messages, at a multiple of its sample rate. It is decided when someone asks, so
-// that older records profit too.
+// that older records profit too. Those of an RTL-SDR, which samples at another rate, are not known.
 var ownLine = fmt.Sprintf(`((hz + %[1]d) %% %[2]d <= 2 * %[1]d
-	AND EXISTS (SELECT 1 FROM observations AS made WHERE made.seq = observation_seq AND made.decoded_kind IS NOT NULL))`, bands.OwnLineHz, bands.ReadingsClockHz)
+	AND EXISTS (SELECT 1 FROM observations AS made WHERE made.seq = observation_seq AND made.decoded_kind IS NOT NULL AND made.receiver_kind = '%[3]s'))`, bands.OwnLineHz, bands.ReadingsClockHz, radios.HackRF)
 
 // attachSignals adds the signals to a page of observations.
 func (r *Reader) attachSignals(ctx context.Context, bySeq map[int64]*Observation, seqs []int64) error {

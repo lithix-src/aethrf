@@ -2,8 +2,8 @@
 
 One station can use up to 8 radios at the same time, each with its own antenna. Back to the [README](../README.md).
 
-**Today every one of them has to be a HackRF.** RTL-SDR is next and Airspy is planned: see [other kinds](#other-kinds-of-radio). Two real
-HackRFs have **not been tried** yet. All of this is tested with made-up radios.
+The first one is a HackRF. The others can be HackRFs or [RTL-SDRs](#rtl-sdr). [Other kinds](#other-kinds-of-radio) are planned. Two real
+HackRFs and a real RTL-SDR have **not been tried** yet. All of this is tested with made-up radios.
 
 ## Add a radio
 
@@ -50,6 +50,40 @@ emergency stop stops all radios.
 
 To replace the main radio by another board, [accept the new one](specs/HARDWARE_ADAPTER.md#device-identity) instead.
 
+## RTL-SDR
+
+An RTL-SDR is a small receiver on a USB stick, made for television, that costs much less than a HackRF. Beside the HackRF it can take over
+what has to go on for long, such as listening or reading aircraft. [Add it](#add-a-radio) like any other radio.
+
+| | HackRF One | RTL-SDR |
+| --- | --- | --- |
+| Receives | 1 MHz to 6 GHz | About 24 to 1766 MHz, less with some tuners |
+| Sees at once | 20 MHz in a scan | 2 MHz, so it scans 100 MHz in about a second |
+| Scans, FM and weather radio, aircraft, ships, sensors | Yes | Yes |
+| The whole spectrum, the reception check, television | The first two | None of them: they need more than it receives |
+| Gain | LNA, VGA and an amplifier | One. It takes its step closest to LNA plus VGA of the recipe. The record says which |
+| Lost samples | Counted | Unknown when USB lost them |
+
+- **What it cannot receive, it is never given.** A scan without a named radio goes to one that reaches the whole range. Naming the RTL-SDR
+  for something outside of its range is refused at once.
+- **Its levels are not those of a HackRF.** Changes and usual levels compare only scans of the same board.
+- **Give it a serial number of its own.** Many are sold with `00000001`. If two radios have the same one, the station uses neither. With
+  only one of them plugged in, `rtl_eeprom -s 00000002` from the package `rtl-sdr` changes it. Plug it in again afterwards.
+- **Its clock is less exact.** A cheap one can show a signal at 1 GHz some 100 kHz beside its place. Messages can then be missed.
+- The supply for an antenna amplifier stays off, unless a recipe turns it on. Not every RTL-SDR has one.
+- If Linux has given it to its television driver, the station takes it over for as long as it works. If the station says that another
+  program uses it, block that driver: put `blacklist dvb_usb_rtl28xxu` into `/etc/modprobe.d/rtl-sdr.conf` and plug the radio in again.
+
+The container has everything it needs. Without Docker, build its program once:
+
+```sh
+sudo apt install gcc libc6-dev libfftw3-dev librtlsdr-dev      # the last one also lets the group plugdev use the radio
+gcc -std=c17 -D_DEFAULT_SOURCE -O2 -o aetherrf-rtl tools/aetherrf-rtl/aetherrf-rtl.c -lrtlsdr -lfftw3f -lpthread -lm
+sudo install -m 755 aetherrf-rtl /usr/local/bin/
+```
+
+`task image:rtl` tests that program without a radio. [How it works](specs/HARDWARE_ADAPTER.md#rtl-sdr).
+
 ## USB, computer and power
 
 - **Give each HackRF a USB controller of its own.** One that scans sends about 40 MB a second, which is nearly all that one USB 2.0
@@ -64,7 +98,7 @@ To replace the main radio by another board, [accept the new one](specs/HARDWARE_
 `MANAGER_SECRET` that of one with the level `manage`. A station in simulation has one made-up radio more, so you can try this without
 hardware.
 
-Everyone who may `observe` sees the radios:
+For an RTL-SDR, `kind` is `rtlsdr`. Everyone who may `observe` sees the radios, each with `from_hz` and `to_hz`, its range:
 
 <!-- sample, prints "main" -->
 ```sh
@@ -130,7 +164,7 @@ Duties in the configuration file cannot name a radio. They use the main one.
 | --- | --- |
 | HackRF One | Works |
 | HackRF Pro | Not tried. It has the USB number of a HackRF One, so the station treats it as one |
-| RTL-SDR | **Planned next** |
+| RTL-SDR | Works beside a HackRF, with made-up samples. As the only radio of a station: planned |
 | Airspy One, Airspy HF+ | Planned |
 | SDRplay | Not planned: its driver is closed and we found no permission to pass it on |
 

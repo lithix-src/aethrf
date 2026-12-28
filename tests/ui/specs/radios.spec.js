@@ -1,6 +1,7 @@
 const { test, expect, open, ready } = require('../fixture');
 
 // Scenario AI: several radios on one station.
+const shelf = { kind: 'rtlsdr', serial: '00000001', name: 'On the shelf' };
 const attic = { kind: 'hackrf', serial: '00000000000000000000000000000a11', name: 'In the attic', antenna: { name: 'Discone' } };
 
 async function visit(page, station, where) {
@@ -84,5 +85,37 @@ test.describe('with a second radio', () => {
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: `${where} at ${width}` }).toBeLessThanOrEqual(width);
       }
     }
+  });
+});
+
+// Scenario AJ: an RTL-SDR beside the HackRF.
+test.describe('with an RTL-SDR', () => {
+  test.use({ flags: ['-stick'] });
+
+  test('adding it, and scanning only what it receives', async ({ page, station, traffic }) => {
+    await station.idle();
+    await open(page, station);
+    await visit(page, station, 'settings/radios');
+    const found = page.getByTestId('found-radio');
+    await expect(found).toContainText('RTL-SDR');
+    await found.getByLabel('Name').fill('On the shelf');
+    await found.getByRole('button', { name: 'Add this radio' }).click();
+    await expect(page.locator('[data-testid="one-radio"][data-id="on-the-shelf"]')).toContainText('24 to 1766 MHz');
+
+    await visit(page, station, 'plan?recipe=focused_check');
+    await page.getByTestId('radio').selectOption({ label: 'On the shelf' });
+    await page.getByRole('button', { name: 'Start scan' }).click();
+    await page.getByRole('link', { name: 'Open the record' }).click();
+    await ready(page, 'record');
+    await expect(page.getByTestId('provenance')).toContainText('On the shelf');
+    await expect(page.getByTestId('provenance')).toContainText('Tuner 36.4 dB');
+
+    // The reception check looks at more than this radio receives, and another one can do it.
+    await visit(page, station, 'find');
+    const check = page.getByTestId('check');
+    await expect(check).toContainText('receives only 24 to 1766 MHz');
+    await expect(check.getByRole('button', { name: 'Check what I can receive' })).toBeDisabled();
+    await check.getByTestId('radio').selectOption({ label: 'Any that is free' });
+    await expect(check.getByRole('button', { name: 'Check what I can receive' })).toBeEnabled();
   });
 });

@@ -161,3 +161,19 @@ func TestAJ_AnAgentSeesTheRange(t *testing.T) {
 		}
 	})
 }
+
+// The lines that a HackRF makes at multiples of its clock are not those of another radio.
+func TestAJ_TheLinesOfAHackRFAreNotItsOwn(t *testing.T) {
+	withStick(t, func(w *testkit.World, rtl *testkit.Receiver) {
+		w.Rx.Reads, rtl.Reads = true, true
+		w.Rx.Line, rtl.Line = 1_088_000_000, 1_088_000_000
+		for id, want := range map[string]string{"main": "receiver", "stick": "band_plan"} {
+			w.Owner().Submit("planes-"+id, testkit.Scan{ProfileID: readAircraft, ReceiverID: id, StartWithin: 60})
+			w.Sleep(2 * time.Minute)
+			r := w.Records()[0]
+			if r.ReceiverID != id || len(r.Signals) == 0 || r.Signals[0].Basis != want {
+				t.Errorf("%s: %+v", id, r.Signals)
+			}
+		}
+	})
+}

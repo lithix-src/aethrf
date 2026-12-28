@@ -3,7 +3,7 @@ import { h, icon, region, ticking } from '../lib/dom.js';
 import { channel, describe, known, reading, reads } from '../lib/bands.js';
 import { bytes, countdown, extent, hertz, megahertz, plural, span, stored, when } from '../lib/format.js';
 import { get } from '../lib/api.js';
-import { allBusy, chosenRadio, onRadio, radioName } from '../lib/radios.js';
+import { allBusy, chosenRadio, onRadio, outOfReach, radioName } from '../lib/radios.js';
 import { intention } from '../lib/scan.js';
 import { mayUse, nextDuty, now, profile, state, title, waiting } from '../lib/store.js';
 import { button, card, facts, link, note, page, select } from '../parts/fields.js';
@@ -30,7 +30,7 @@ export async function render({ query }) {
   const scan = intention();
 
   const allowed = () => mayUse(chosen);
-  const why = () => blocked() || (!chosen ? 'This station has no recipe.' : !allowed() ? 'This login may not use this recipe.' : '');
+  const why = () => blocked() || (!chosen ? 'This station has no recipe.' : !allowed() ? 'This login may not use this recipe.' : outOfReach(chosen));
   const busy = () => step && !step.over && step.phase !== 'unsure' && step.phase !== 'refused';
 
   async function choose(p) {
@@ -47,10 +47,10 @@ export async function render({ query }) {
     h('span', { class: 'mono' }, p.spectrum_sweep ? `${extent(p)} · ${hertz(p.spectrum_sweep.bin_width_hz)} bins` : `${reads(p) ? 'Messages' : 'Sound'} · ${shown(p)}`),
     hz > 0 && holds(p, hz) && h('span', { class: 'small' }, `Covers ${megahertz(hz)} MHz`))));
 
-  const review = region({}, () => [chosen?.id, estimate, wait, why(), nextDuty(), allBusy()?.id, chosenRadio(), waiting().length, Boolean(busy()), step?.phase === 'unsure'], () => {
+  const review = region({}, () => [chosen?.id, estimate, wait, why(), nextDuty(), allBusy(chosen)?.id, chosenRadio(), waiting().length, Boolean(busy()), step?.phase === 'unsure'], () => {
     const duty = nextDuty();
     const late = estimate?.next_duty?.delayed_by_ms;
-    const conflict = allBusy() ? ['The receiver is busy now', wait === '0' ? 'This scan would be declined. Allow it to wait.' : `It is running ${title(allBusy().profile_id)}. This scan waits its turn.`, 'warn']
+    const conflict = allBusy(chosen) ? ['The receiver is busy now', wait === '0' ? 'This scan would be declined. Allow it to wait.' : `It is running ${title(allBusy(chosen).profile_id)}. This scan waits its turn.`, 'warn']
       : late ? ['A standing duty would wait', `Duty ${estimate.next_duty.duty_id} would start about ${span(late)} late. It is not skipped.`, 'warn'] : ['No schedule conflict expected', 'The station checks again when you start.', 'good'];
     return [h('header', {}, h('h2', {}, 'Review before starting')), chosen && facts([
       ['Requested by', state.me.kind === 'owner' ? 'Owner' : state.me.name || state.me.agent_id], ['Recipe', chosen.title || chosen.id], [chosen.broadcast_audio ? 'Station' : reads(chosen) ? 'Frequency' : 'Range', shown(chosen)],

@@ -40,7 +40,7 @@ export async function spectrumOf(observation) {
   return single.get(observation.id);
 }
 
-const gainKey = (g) => [g.lna_gain_db, g.vga_gain_db, g.amp_enabled, g.bias_tee_enabled].join();
+const gainKey = (g) => [g.lna_gain_db, g.vga_gain_db, g.tuner_gain_db, g.amp_enabled, g.bias_tee_enabled].join();
 
 // comparable says whether two spectra were measured alike.
 export const comparable = (a, b) => a.startHz === b.startHz && a.binHz === b.binHz && a.levels.length === b.levels.length && gainKey(a.gains) === gainKey(b.gains);
