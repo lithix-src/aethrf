@@ -35,6 +35,7 @@ type Observation struct {
 	HardwareSerial string `json:"hardware_serial"`
 	ReceiverID     string `json:"receiver_id"`
 	ReceiverKind   string `json:"receiver_kind"`
+	ReceptionID    string `json:"reception_id"`
 	Mode           string
 	Profile        struct{ ID string }
 	AppliedGains   struct {
@@ -199,6 +200,7 @@ type Job struct {
 	EndedAt       time.Time `json:"ended_at"`
 	ObservationID string    `json:"observation_id"`
 	ReceiverID    string    `json:"receiver_id"`
+	ReceptionID   string    `json:"reception_id"`
 	Live          bool
 	Range         *struct {
 		FromHz int64 `json:"from_hz"`

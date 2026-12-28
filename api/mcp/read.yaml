@@ -31,6 +31,7 @@ read:
               enum: [nobody, you, your_run, standing_duty, other, owner_stop]
               description: "other is someone else's work; job_id is there only if you may see it. owner_stop ends only when the owner releases it"
             job_id: { type: string, description: Present if you may see the job }
+            receiving: *receiving
         receivers:
           type: array
           description: Every radio, if the station has more than one. receiver above is the first of them, main. They work at the same time
@@ -49,6 +50,7 @@ read:
               from_hz: { type: integer }
               to_hz: { type: integer, description: It receives nothing outside of this range }
               antenna: { type: string, description: Decides what it can receive }
+              receiving: *receiving
         next_duty:
           type: object
           additionalProperties: false

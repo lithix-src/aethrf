@@ -19,6 +19,10 @@ type Request struct {
 	Serial string
 	// Others are the serials of the station's other radios, which this one must not touch.
 	Others []string
+	// CenterHz is where to tune for a public broadcast. The station gives the same one to all that
+	// it wants received at once, and calls Observe for each of them, also while others run. Zero
+	// means that the receiver chooses, for one broadcast alone.
+	CenterHz int64
 	// Progress, if set, is told how many sweeps are done. It must return at once.
 	Progress func(done int)
 	// Live means that the observation has no length of its own. It runs until Finish is

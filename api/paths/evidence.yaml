@@ -52,6 +52,10 @@ observations:
         description: Only observations that still hold this kind of output
         schema: { $ref: "../schemas/live.yaml#/Output" }
       - { $ref: "./receivers.yaml#/ReceiverFilter" }
+      - name: reception_id
+        in: query
+        description: Only what one radio received together
+        schema: { $ref: "../schemas/together.yaml#/ReceptionID" }
       - { $ref: "./shared.yaml#/Limit" }
       - { $ref: "./shared.yaml#/PageToken" }
     responses:

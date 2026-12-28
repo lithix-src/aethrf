@@ -182,3 +182,18 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - “never transmits” is never given as a reason for not playing;
 - schedules, settings, logins, data retention and the emergency stop stay with the person: the agent can only lead there;
 - a program that does not ask for actions gets none.
+
+## BE. Several broadcasts at once
+
+**Given** a station with one radio, and someone who watches or hears a broadcast.
+**When** they add another one, stop one, or a service does the same over the API.
+**Then**
+- if both lie in what the radio takes in, both play, and the radio was started once;
+- each has its own stream, recording, record and end, and stopping one leaves the other;
+- if it does not fit it waits, the station says why and what would help, and the first one is not disturbed;
+- nobody sees or stops the broadcasts of someone else, and a revoked login ends only its own;
+- a duty that waits already starts no later than without the added one;
+- the emergency stop ends all of them, and a fault is reported once for the radio;
+- one that fails alone, such as its video, ends alone, and the radio is not blamed;
+- only what was asked for is read, and only public broadcasts;
+- asking what fits never uses the radio, and following the answer works.
