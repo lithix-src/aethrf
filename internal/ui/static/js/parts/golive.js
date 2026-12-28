@@ -4,6 +4,7 @@ import { channel } from '../lib/bands.js';
 import { replace } from '../lib/api.js';
 import { megahertz } from '../lib/format.js';
 import { fault, why } from '../lib/faults.js';
+import { onRadio } from '../lib/radios.js';
 import { start } from '../lib/live.js';
 import { speaker } from '../lib/sound.js';
 import { can, canListen, listener, mayGoLive, mayUse, refresh, state, working } from '../lib/store.js';
@@ -32,39 +33,42 @@ const show = () => { location.hash = '#/live'; };
 
 // With stay, the screen that has the button shows the session itself.
 export function goLive(recipe, text = 'Go live', tone = 'primary', { stay = false } = {}) {
-  return button(text, () => { start({ profile_id: recipe.id }); if (!stay) show(); }, { tone, mark: 'live', disabled: Boolean(blockedLive(recipe)), title: blockedLive(recipe) || undefined });
+  return button(text, () => { start({ profile_id: recipe.id, ...onRadio() }); if (!stay) show(); }, { tone, mark: 'live', disabled: Boolean(blockedLive(recipe)), title: blockedLive(recipe) || undefined });
 }
 
 // Without a recipe for listening, the first click adds one, if this login may.
 const mayAdd = () => canListen() && !listener() && can('manage');
 export const blockedListening = () => (mayAdd() ? blockedLive() : blockedSound());
 
-export async function listenTo(hz) {
+// With stay, the page that asked shows the player itself.
+export async function listenTo(hz, { stay = false } = {}) {
   const at = channel(hz);
   if (!at) return;
   speaker.on(); // This runs in a click, which is when a browser allows it.
   if (mayAdd()) await saveListener(at);
   const recipe = listener();
   if (!recipe) return;
-  start({ profile_id: recipe.id, tune: { frequency_hz: at } });
-  show();
+  start({ profile_id: recipe.id, ...onRadio(), tune: { frequency_hz: at } });
+  if (!stay) show();
 }
 
 const named = (hz) => `Listen to ${megahertz(channel(hz), 2.5e4).replace(/0$/, '')} MHz`;
 
-export function listenButton(hz, text = named(hz), tone = 'primary') {
+// starting makes a button that is never grey: a click on it says why it cannot, and what to do.
+export function starting(text, blocked, act, props) {
   let said = null;
   const say = (words) => { said?.remove(); said = words && h('p', { class: 'alarm small', role: 'alert', 'data-testid': 'cannot-listen' }, words); if (said) el.after(said); };
-  // It is never grey: a click on it says why it cannot listen, and what to do.
   const el = button(text, async () => {
-    say(blockedListening());
+    say(blocked());
     if (said) return;
     el.disabled = true;
-    try { await listenTo(hz); } catch (err) { say(err.message); }
+    try { await act(); } catch (err) { say(err.message); }
     el.disabled = false;
-  }, { tone, mark: 'sound' });
+  }, props);
   return el;
 }
+
+export const listenButton = (hz, text = named(hz), tone = 'primary') => starting(text, blockedListening, () => listenTo(hz), { tone, mark: 'sound' });
 
 // listenNow is the small one for lists and tables.
 export function listenNow(hz) {

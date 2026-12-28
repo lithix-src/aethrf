@@ -50,6 +50,8 @@ type file struct {
 		Interval     *duration `yaml:"interval"`
 		Audio        *duration `yaml:"audio"`
 		AudioBytes   *int64    `yaml:"audio_max_bytes"`
+		Video        *duration `yaml:"video"`
+		VideoBytes   *int64    `yaml:"video_max_bytes"`
 		Discussions  *duration `yaml:"discussions"`
 	} `yaml:"retention"`
 	Live struct {
@@ -61,6 +63,10 @@ type file struct {
 		TLSCert        string `yaml:"tls_cert"`
 		TLSKey         string `yaml:"tls_key"`
 		AllowPlaintext bool   `yaml:"allow_plaintext"`
+
+		Addresses    []string `yaml:"addresses"`
+		DirectListen string   `yaml:"direct_listen"`
+		DirectNames  []string `yaml:"direct_names"`
 	} `yaml:"network"`
 	MCP struct {
 		Enabled bool `yaml:"enabled"`
@@ -96,6 +102,15 @@ type file struct {
 			Amp         bool  `yaml:"amp_enabled"`
 			BiasTee     bool  `yaml:"bias_tee_enabled"`
 		} `yaml:"broadcast_audio"`
+		TV *struct {
+			FrequencyHz int64 `yaml:"frequency_hz"`
+			Program     int   `yaml:"program"`
+			reading     `yaml:",inline"`
+		} `yaml:"broadcast_tv"`
+		SSTV *struct {
+			FrequencyHz int64 `yaml:"frequency_hz"`
+			reading     `yaml:",inline"`
+		} `yaml:"iss_sstv"`
 		ADSB *reading `yaml:"aviation_adsb"`
 		AIS  *reading `yaml:"maritime_ais"`
 		ISM  *struct {
@@ -158,9 +173,19 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		"AETHERRF_SOCKET":     &f.Socket,
 		"AETHERRF_LOG_LEVEL":  &f.LogLevel,
 		"AETHERRF_LISTEN":     &f.Network.Listen,
+
+		"AETHERRF_DIRECT_LISTEN": &f.Network.DirectListen,
 	} {
 		if v := getenv(name); v != "" {
 			*field = v
+		}
+	}
+	for name, field := range map[string]*[]string{
+		"AETHERRF_ADDRESSES":    &f.Network.Addresses,
+		"AETHERRF_DIRECT_NAMES": &f.Network.DirectNames,
+	} {
+		if v := getenv(name); v != "" {
+			*field = strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' })
 		}
 	}
 
@@ -188,6 +213,7 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 			Events:       time.Duration(or(r.Events, duration(90*day))),
 			Interval:     time.Duration(or(r.Interval, hour)),
 			Audio:        time.Duration(or(r.Audio, duration(DefaultAudioAge))), AudioMaxBytes: or(r.AudioBytes, DefaultAudioBytes),
+			Video: time.Duration(or(r.Video, duration(DefaultVideoAge))), VideoMaxBytes: or(r.VideoBytes, DefaultVideoBytes),
 			Discussions: time.Duration(or(r.Discussions, duration(DefaultDiscussions))),
 		},
 		Live: Live{
@@ -197,7 +223,7 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		Network: Network(f.Network),
 		MCP:     MCP(f.MCP),
 		Policy:  Policy(f.Policy),
-		UI:      UI(f.UI),
+		UI:      UI{AdvancedRFControls: f.UI.AdvancedRFControls},
 	}
 	if c.Socket == "" {
 		c.Socket = filepath.Join(c.DataDir, "aetherrf.sock")
@@ -218,17 +244,22 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		}
 		if a := p.Audio; a != nil {
 			out.Audio = &profile.Audio{FrequencyHz: a.FrequencyHz, Seconds: or(a.Seconds, 30), Gains: gains(a.LNAGainDB, a.VGAGainDB, a.Amp, a.BiasTee)}
-			if p.MaxDuration == nil {
-				out.MaxDuration = time.Duration(out.Audio.Seconds)*time.Second + 30*time.Second
-			}
+		}
+		if t := p.TV; t != nil {
+			d := t.settings(30)
+			out.TV = profile.TV{FrequencyHz: t.FrequencyHz, Program: t.Program, Seconds: d.Seconds, Gains: d.Gains}.Centered()
 		}
 		out.ADSB, out.AIS = p.ADSB.settings(30), p.AIS.settings(120)
+		if p.SSTV != nil {
+			out.SSTV = p.SSTV.settings(600)
+			out.SSTV.FrequencyHz = p.SSTV.FrequencyHz
+		}
 		if p.ISM != nil {
 			out.ISM = p.ISM.settings(120)
 			out.ISM.FrequencyHz = p.ISM.FrequencyHz
 		}
-		if d := out.Reading(); d != nil && p.MaxDuration == nil {
-			out.MaxDuration = time.Duration(d.Seconds)*time.Second + 30*time.Second
+		if d := out.Seconds(); d > 0 && p.MaxDuration == nil {
+			out.MaxDuration = time.Duration(d)*time.Second + 30*time.Second
 		}
 		c.Profiles = append(c.Profiles, out)
 	}

@@ -11,6 +11,7 @@ tasks:
     cmds:
       - task: :image:build
       - "{{.DEMO}} up -d --no-build --wait"
+      - task: :image:clean
       - task: sign-in
 
   sign-in:
@@ -24,6 +25,11 @@ tasks:
   logs:
     desc: Follow its log
     cmd: "{{.DEMO}} logs --follow --tail 100 station"
+
+  try-model:
+    desc: Ask a model of yours the station's questions on simulated data, and score it, for example -- --model qwen3.5:9b
+    deps: [":image:build"]
+    cmd: python3 tools/model-trial/trial.py {{.CLI_ARGS}}
 
   down:
     desc: Stop it and delete its simulated journal

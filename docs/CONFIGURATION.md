@@ -29,7 +29,7 @@ Durations are written like `30s`, `5m`, `36h` or `90d`.
 
 These environment variables override the file: `AETHERRF_STATION_ID`, `AETHERRF_MODE`,
 `AETHERRF_DATA_DIR`, `AETHERRF_SOCKET`, `AETHERRF_LOG_LEVEL`, `AETHERRF_LISTEN`,
-`AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`. Three more
+`AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`. Three more are for [other devices](#other-devices), and three
 [connect a model](#models-of-your-own). `AETHERRF_PAGE_URL` changes only the address in the link that
 `aetherrf sign-in` prints. Two in `.env` or the shell are for Docker Compose, and not for the station:
 `AETHERRF_CONFIG_FILE` names the file that goes into the image, and `AETHERRF_VERSION` the version that
@@ -61,6 +61,19 @@ network:
 ```
 
 If the port cannot open, the station logs why, keeps trying and keeps observing.
+
+### Other devices
+
+For your phone. `task phone:tailscale` and `task phone:direct` set these for you: [Use the station from a phone](PHONE.md).
+
+| Setting | Variable | Meaning |
+| --- | --- | --- |
+| `network.addresses` | `AETHERRF_ADDRESSES` | What leads to `listen` from other devices, such as `https://my-pc.example.ts.net`. Only for links and for the page, and opens nothing. `https` only |
+| `network.direct_listen` | `AETHERRF_DIRECT_LISTEN` | Address and port of a second port, such as `0.0.0.0:8443`. Always encrypted, and refuses senders on the internet. None by default |
+| `network.direct_names` | `AETHERRF_DIRECT_NAMES` | What other devices call this computer, such as `192.168.1.20`. Required with `direct_listen`. The certificate is made for them, and made anew when they change |
+
+In a variable, commas separate several values. An address on the internet is refused in both lists. The certificate and its key are in
+`direct-port.pem` in the data directory.
 
 ## Agents (MCP)
 
@@ -153,6 +166,8 @@ What was measured until then is kept.
 | `retention.events` | `90d` | Events. A client that was away longer is told how many it missed |
 | `retention.audio` | `30d` | Recorded sound. The rest of its record stays |
 | `retention.audio_max_bytes` | `1_000_000_000` | The oldest sound, as soon as all of it together takes more bytes than this |
+| `retention.video` | `30d` | Recorded [television](TELEVISION.md). The rest of its record stays |
+| `retention.video_max_bytes` | `10_000_000_000` | The oldest television, as soon as all of it together takes more bytes than this. At least `10_000_000` |
 | `retention.discussions` | `30d` | [Questions to a model](DISCUSS.md) and its answers, counted from the last question |
 | `retention.interval` | `1h` | How often this runs |
 
@@ -166,13 +181,13 @@ The owner, and no other login, can also change all but the interval, in the page
 A spectrum takes one byte per bin. The four duties of the example, 200 and 1,000 bins every 5 minutes
 and 200 and 80 bins every 15, produce about 380 KB of spectra a day, plus some overhead per record.
 
-Sound takes 64 KB a second, so 1 GB holds about 4 hours. The file on disk does not shrink
+Sound takes 64 KB a second, so 1 GB holds about 4 hours. Television takes 400 to 500 KB a second, so 10 GB hold about 6 hours. The file on disk does not shrink
 when something is removed. Its space is used again.
 
 ## Profiles
 
 A profile is a recipe for one observation. The web page calls it a recipe. This version has
-five classes: `spectrum_sweep`, `broadcast_audio`, `aviation_adsb`, `maritime_ais` and `ism_sensors`.
+seven classes: `spectrum_sweep`, `broadcast_audio`, `broadcast_tv`, `iss_sstv`, `aviation_adsb`, `maritime_ais` and `ism_sensors`.
 The names `finder`, `reception-check`, `look-closer` and `find-…` belong to the built-in recipes of the
 [finder](FINDER.md), which need no configuration.
 
@@ -221,6 +236,49 @@ profiles:
 
 One such profile is enough: whoever may use it can tune it to any station in these bands.
 Without one, the page offers to add it.
+
+### Television
+
+```yaml
+  - id: watch
+    title: Watch television
+    class: broadcast_tv
+    broadcast_tv:
+      frequency_hz: 539_000_000
+      seconds: 30
+```
+
+| Setting | Default | Limits |
+| --- | --- | --- |
+| `frequency_hz` | required | Any frequency of a television channel from 2 to 36. The station uses the middle of the channel. Anything else is refused |
+| `program` | the first one | 1 to 65535: the `number` of one of the programs in the channel |
+| `seconds` | `30` | 5 to 120, as for listening |
+| `max_duration` | `seconds` plus 30 s | At least `seconds` plus 10 s |
+| gains, `amp_enabled`, `bias_tee_enabled` | as for a sweep | As for a sweep |
+
+One is enough for all channels, and the page can add it. [What it needs](TELEVISION.md#what-it-needs).
+
+### Pictures from the space station
+
+Not needed to [look for pictures](PICTURES.md): the finder has a recipe for each frequency. Add one for another length or other gains.
+
+```yaml
+  - id: space
+    title: Pictures from the space station
+    class: iss_sstv
+    iss_sstv:
+      frequency_hz: 437_550_000
+      seconds: 600
+      lna_gain_db: 40
+      vga_gain_db: 24
+```
+
+| Setting | Default | Limits |
+| --- | --- | --- |
+| `frequency_hz` | required | `437_550_000` or `145_800_000`. Anything else is refused |
+| `seconds` | `600` | 5 to 900. A live session does not use it |
+| `max_duration` | `seconds` plus 30 s | At least `seconds` plus 10 s |
+| gains, `amp_enabled`, `bias_tee_enabled` | as for a sweep | As for a sweep |
 
 ### Aircraft messages
 
@@ -293,7 +351,7 @@ duties:
   - { id: fm, profile: fm_baseline, cadence: 5m }
 ```
 
-`cadence` must be at least the profile's `max_duration`. Duties share one receiver: when
+`cadence` must be at least the profile's `max_duration`. Duties in this file share the main radio, also if there are [several](RECEIVERS.md): when
 two are due together, the one listed first goes first. After an outage a duty runs once
 and reports how many slots it missed.
 

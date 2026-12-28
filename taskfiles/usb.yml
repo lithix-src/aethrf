@@ -3,7 +3,8 @@
 version: "3"
 
 vars:
-  HACKRF: 1d50:6089
+  # One of several HackRFs is told apart by its port, such as "task usb:attach -- 1-6".
+  WHICH: '{{if .CLI_ARGS}}--busid {{.CLI_ARGS}}{{else}}--hardware-id 1d50:6089{{end}}'
   USBIPD: '{{if eq OS "windows"}}usbipd{{else}}usbipd.exe{{end}}'
 
 tasks:
@@ -29,20 +30,20 @@ tasks:
     cmd: "{{.USBIPD}} list"
 
   share:
-    desc: "Windows: share the HackRF with WSL; once per PC, as administrator"
+    desc: "Windows: share the HackRF with WSL; once per PC, as administrator. With several: -- BUSID"
     deps: [usbipd]
-    cmd: "{{.USBIPD}} bind --hardware-id {{.HACKRF}}"
+    cmd: "{{.USBIPD}} bind {{.WHICH}}"
 
   attach:
-    desc: "Windows: attach the HackRF to WSL and again after every replug; keep it open"
+    desc: "Windows: attach the HackRF to WSL and again after every replug; keep it open. With several: -- BUSID"
     deps: [usbipd]
     interactive: true
-    cmd: "{{.USBIPD}} attach --wsl --hardware-id {{.HACKRF}} --auto-attach"
+    cmd: "{{.USBIPD}} attach --wsl {{.WHICH}} --auto-attach"
 
   detach:
     desc: "Windows: give the HackRF back to Windows"
     deps: [usbipd]
-    cmd: "{{.USBIPD}} detach --hardware-id {{.HACKRF}}"
+    cmd: "{{.USBIPD}} detach {{.WHICH}}"
 
   usbipd:
     internal: true

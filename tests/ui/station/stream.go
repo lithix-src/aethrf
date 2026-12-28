@@ -8,6 +8,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/receiver"
+	"github.com/lithix-src/aetherrf/internal/receiver/simulated"
 )
 
 const (
@@ -42,6 +43,12 @@ func stream(ctx context.Context, mode evidence.Mode, req receiver.Request) (evid
 			req.Stream.Audio(pcm)
 			if n%3 == 0 {
 				req.Stream.Reception(evidence.Reception{Heard: true, SNRDB: 31, StereoPilot: true})
+				if audio.FrequencyHz < 108_000_000 {
+					req.Stream.Said(evidence.Said{
+						Groups: 7 * n, ProgramID: "1CF5", CallSign: "KEXP", Name: "KEXP-FM", ProgramType: "Public",
+						Text: "Blue Train - John Coltrane", Title: "Blue Train", Artist: "John Coltrane",
+					})
+				}
 			}
 			out.Dropouts = new(int)
 		} else {
@@ -58,4 +65,19 @@ func stream(ctx context.Context, mode evidence.Mode, req receiver.Request) (evid
 			return out, nil
 		}
 	}
+}
+
+// minutes looks for pictures of the space station for the whole time that was asked for, in
+// `took`.
+func minutes(mode evidence.Mode, req receiver.Request, took time.Duration) evidence.Evidence {
+	start, look := time.Now(), req.Profile.SSTV
+	space := simulated.NewSpace(time.Now)
+	for range look.Seconds {
+		space.Second(req.Stream, look.FrequencyHz)
+	}
+	space.End(req.Stream)
+	time.Sleep(took)
+	out := measure(mode, profile.Sweep{StartHz: look.FrequencyHz - aroundHz/2, StopHz: look.FrequencyHz + aroundHz/2, BinWidthHz: 20_000, Gains: look.Gains}, start, 0, time.Since(start))
+	out.Sweeps, out.Dropouts = 0, new(int)
+	return out
 }

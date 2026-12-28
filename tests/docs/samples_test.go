@@ -46,9 +46,18 @@ var documents = []string{
 	"docs/LOOKUP.md",
 	"docs/LIBRARY.md",
 	"docs/LOGS.md",
+	"docs/SNAPSHOT.md",
 	"docs/MODELS.md",
 	"docs/DISCUSS.md",
+	"docs/ASK_SAMPLES.md",
+	"docs/ASK_FROM_A_SERVICE.md",
+	"docs/VISUALS.md",
+	"docs/STATION_TEXT.md",
+	"docs/TELEVISION.md",
+	"docs/PICTURES.md",
+	"docs/OUTPUTS.md",
 	"docs/FINDER.md",
+	"docs/RECEIVERS.md",
 	"docs/workflows/AGENTS.md",
 	"docs/workflows/MANAGE.md",
 	"docs/workflows/OPERATE.md",
@@ -188,7 +197,7 @@ func startStation(t *testing.T, program string, logins map[string]string) []stri
 	done := make(chan error, 1)
 	go func() {
 		done <- daemon.Run(ctx, station.Options{
-			Config: cfg, Receiver: simulated.New(time.Now), Version: "test", Outside: model, Logger: slog.New(slog.DiscardHandler),
+			Config: cfg, Receiver: simulated.New(time.Now), Host: simulated.Host{Now: time.Now}, Version: "test", Outside: model, Logger: slog.New(slog.DiscardHandler),
 		})
 	}()
 	t.Cleanup(func() {

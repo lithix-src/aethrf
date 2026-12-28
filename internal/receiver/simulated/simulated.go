@@ -4,6 +4,7 @@
 package simulated
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"math"
@@ -16,7 +17,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/spectrum"
 )
 
-// Serial takes the place of a hardware serial.
+// Serial takes the place of the hardware serial of the first radio.
 const Serial = "simulated"
 
 // Receiver implements receiver.Receiver.
@@ -30,7 +31,7 @@ func (r *Receiver) Mode() evidence.Mode { return evidence.ModeSimulation }
 
 // Classes implements receiver.Receiver.
 func (r *Receiver) Classes() []profile.Class {
-	return []profile.Class{profile.SpectrumSweep, profile.BroadcastAudio, profile.AviationADSB, profile.MaritimeAIS, profile.ISMSensors}
+	return []profile.Class{profile.SpectrumSweep, profile.BroadcastAudio, profile.BroadcastTV, profile.ISSPictures, profile.AviationADSB, profile.MaritimeAIS, profile.ISMSensors}
 }
 
 // Observe implements receiver.Receiver. It takes about as long as a HackRF would.
@@ -39,6 +40,10 @@ func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.
 	switch {
 	case req.Profile.Audio != nil:
 		return r.listen(ctx, req)
+	case req.Profile.TV != nil:
+		return r.watch(ctx, req)
+	case req.Profile.SSTV != nil:
+		return r.lookForPictures(ctx, req)
 	case req.Profile.ISM != nil:
 		return r.readDevices(ctx, req)
 	case req.Profile.Reading() != nil:
@@ -67,7 +72,7 @@ func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.
 	}
 	summary, packed := bins.Pack()
 	return evidence.Evidence{
-		Mode: evidence.ModeSimulation, HardwareSerial: Serial, AppliedGains: s.Gains,
+		Mode: evidence.ModeSimulation, HardwareSerial: cmp.Or(req.Serial, Serial), AppliedGains: s.Gains,
 		StartedAt: start, EndedAt: r.now(), Summary: summary, Spectrum: packed,
 	}, nil
 }

@@ -3,7 +3,7 @@
 import { get, NoAnswer, Refused } from './api.js';
 
 export const state = {
-  me: null, station: null, duties: [], profiles: [], jobs: [], latest: null, classes: [], levels: [],
+  me: null, station: null, radios: [], duties: [], profiles: [], jobs: [], latest: null, classes: [], levels: [],
   plan: { bands: [], types: [] }, finds: [], config: null, clients: [], grants: [], silentSince: 0,
 };
 
@@ -22,13 +22,20 @@ export const mayGoLive = () => mayScan() && (isOwner() || can('live'));
 export const mayUse = (recipe) => isOwner() || Boolean(state.me?.profiles?.includes(recipe?.id) || (state.me?.profiles?.includes('finder') && /^(find-|reception-check$|look-closer$)/.test(recipe?.id)));
 export const listener = () => state.profiles.find((p) => p.broadcast_audio && mayUse(p));
 export const canListen = () => state.classes.some((c) => c.class === 'broadcast_audio' && c.available);
+// The same for television.
+export const viewer = () => state.profiles.find((p) => p.broadcast_tv && mayUse(p));
+export const canWatch = () => state.classes.some((c) => c.class === 'broadcast_tv' && c.available);
 export const advanced = () => Boolean(state.config?.ui.advanced_rf_controls);
 export const simulated = () => state.station?.mode === 'simulation';
+// working is about the first radio, main. mayWork is true while any radio may work.
 export const working = () => !['error', 'unavailable'].includes(state.station?.receiver.state);
+export const mayWork = () => state.radios.some((r) => !['error', 'unavailable'].includes(r.state));
 export const activeDuties = () => state.duties.filter((d) => d.state === 'active');
 export const profile = (id) => state.profiles.find((p) => p.id === id) || state.finds.flatMap((e) => [e.recipe, e.decoder]).find((p) => p?.id === id);
 export const title = (id) => profile(id)?.title || ({ 'reception-check': 'Reception check', 'look-closer': 'Closer look' }[id] || id);
-export const running = () => state.jobs.find((j) => j.state === 'running' || j.state === 'stopping');
+// Each radio does one thing at a time. The first of these started first.
+export const allRunning = () => state.jobs.filter((j) => j.state === 'running' || j.state === 'stopping').sort((a, b) => (a.started_at || '').localeCompare(b.started_at || ''));
+export const running = () => allRunning()[0];
 export const waiting = () => state.jobs.filter((j) => j.state === 'queued').reverse();
 export const nextDuty = () => activeDuties().sort((a, b) => a.next_due_at.localeCompare(b.next_due_at))[0];
 
@@ -51,12 +58,12 @@ async function slow() {
 }
 
 async function fast() {
-  const [station, ...lists] = await Promise.all([
-    get('/v1/station'),
+  const [station, { receivers }, ...lists] = await Promise.all([
+    get('/v1/station'), get('/v1/receivers'),
     ...['queued', 'running', 'stopping'].map((job) => quietly(get('/v1/jobs', { state: job }), { jobs: [] })),
   ]);
   skew = Date.parse(station.now) - Date.now();
-  Object.assign(state, { station, jobs: lists.flatMap((l) => l.jobs) });
+  Object.assign(state, { station, radios: receivers, jobs: lists.flatMap((l) => l.jobs) });
 }
 
 // refresh asks for everything now, for example after something was changed.
@@ -69,10 +76,11 @@ export async function refresh() {
 function notify() { for (const f of listeners) f(); }
 
 async function poll(mine) {
-  const active = state.station?.receiver.active_job_id;
+  const working = () => state.radios.map((r) => r.active_job_id).join();
+  const active = working();
   try {
     await fast();
-    if (round++ % 4 === 0 || active !== state.station.receiver.active_job_id) await slow();
+    if (round++ % 4 === 0 || active !== working()) await slow();
     state.silentSince = 0;
   } catch (err) {
     if (err instanceof NoAnswer) state.silentSince ||= Date.now();

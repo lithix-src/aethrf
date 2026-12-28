@@ -25,7 +25,9 @@ Without Task, run the command that the task in `taskfiles/` names.
 4. **Tests**: write and commit them before the code. Never weaken an existing one.
 5. **Code**, with its documents and samples in the same commit.
 6. **`task check`**, plus `task ui:test` after a change to the page or the API, and
-   `task image:check` after one to the container.
+   `task image:check` after one to the container. A new step in the `Dockerfile` should name a path of ours,
+   so that `tools/image-clean` can tell its old cache from that of other projects.
+   What `task up` and `task update` do, `install.sh` does too: change both, and run `task install:check`.
 7. **[Note](../../changes/README.md#write-one)**: one new file in `changes/`, with what a user or client can
    notice, what was verified and how, and what was not. Leave the changelog and the handoff alone:
    they get it when a [version](../RELEASES.md#publish-one) is made.
@@ -62,7 +64,7 @@ bin/aetherrf sign-in
 3. Write its scenario in `tests/scenario`. Answers are checked against the contract for you.
 4. Add the route in `internal/api`. Reads use the `Reader`. Changes go through `Control` to
    the station's loop, which checks the permission again.
-5. Decide whether agents need a tool for it.
+5. Decide whether agents need a tool for it, and whether it gives [an output](#an-output).
 
 ### An MCP tool
 
@@ -83,6 +85,35 @@ Keep answers short.
 A band or a type goes into `internal/bands`, with its guide and why it can or cannot be played. What
 people look for goes into `internal/finder`. Then run `task docs:bands`. What may be played is a
 limit of its own: widening it is the owner's decision.
+
+### A visual
+
+Which visual fits a type, in which order, and how to read it is in `internal/visual`. Then run `task docs:bands`. What draws it is in
+`js/parts/drawers.js`. A new name also goes into the enums of `api/schemas/visuals.yaml` and `api/mcp/visuals.yaml`.
+
+It is an output, too.
+
+### An output
+
+An output is a form in which people take in what the station has: a text, a picture, sound or a list. Services such as Mycelis read
+[the list](../OUTPUTS.md) and show new ones by themselves, so every new one goes into it, in the same change:
+
+1. Put an entry in `internal/outputs/outputs.go`: its name, form, how to show it, which classes make it, and where its data is. A new way
+   to get an old one is a new line in its `Data`.
+2. Add a line to `History` in `history.go`, with the next number and what a service has to know.
+3. Run `task docs:bands`, and write a section with a sample in [the guide](../OUTPUTS.md).
+
+`internal/outputs` and `tests/docs/outputs_test.go` fail if one is missing. An operation, a tool, a value of `holds` or a line of
+the live stream that is no output goes on the list in that test, with the reason.
+
+The local agent tells people of a new output by itself, because its list of what the station can do comes from there, too.
+
+### What to check in a kind
+
+What someone should look for goes into `internal/library/kinds/table`: width, shape, pattern, good, weak and false ones. Give
+each limit a `source`. One without it is shown as our judgement. What the station cannot measure goes under
+`needs_processing`, never under `look_for`. Then run `task docs:bands`. How a signal is judged is in
+`internal/snapshot`, and [explained](../SNAPSHOT.md#how-it-judges).
 
 ### A method
 

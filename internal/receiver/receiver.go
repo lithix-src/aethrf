@@ -17,6 +17,8 @@ type Request struct {
 	Profile profile.Profile
 	// Serial is the only device that may be used. Empty means none is expected yet.
 	Serial string
+	// Others are the serials of the station's other radios, which this one must not touch.
+	Others []string
 	// Progress, if set, is told how many sweeps are done. It must return at once.
 	Progress func(done int)
 	// Live means that the observation has no length of its own. It runs until Finish is
@@ -42,6 +44,16 @@ type Stream interface {
 	Audio(pcm []int16)
 	// Reception is reported about once a second while listening.
 	Reception(r evidence.Reception)
+	// Said is reported with it on FM radio: what the station says about itself, if anything.
+	Said(s evidence.Said)
+	// Television is reported about once a second while a television channel is received.
+	Television(t evidence.Television)
+	// Video takes a piece of an MP4 file. The first one says what is in the video, and each of
+	// the others is about a second of it.
+	Video(piece []byte, first bool)
+	// Picture is told whenever new lines of a picture came, with the first of them, and once more
+	// with all of it when it is done.
+	Picture(p evidence.Picture, from int)
 }
 
 // AudioRateHz is the sample rate of all sound.

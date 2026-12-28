@@ -1,6 +1,6 @@
 # AetherRF
 
-Receive-only HackRF One observation station: environmental memory and governed
+Receive-only observation station for one or several HackRF Ones: environmental memory and governed
 actuation with its own UI and API. Agent systems (Mycelis is one) and models are optional. Go, single static binary.
 
 ## Invariants (never trade these away)
@@ -32,7 +32,7 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
 - @docs/specs/CONTRACT.md
 - @docs/specs/AUTH_MATRIX.md
 - @docs/specs/HARDWARE_ADAPTER.md
-- @docs/specs/SCENARIOS.md
+- @docs/specs/SCENARIOS.md, continued in `docs/specs/SCENARIOS_MORE.md`
 
 ## Working rules
 
@@ -42,12 +42,17 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   owner put WP6 before WP5: live view, listening, labels, and then explained changes. WP7 is the
   finder and the reception check. WP8 is hearing a signal from where it is shown. WP9 reads messages: aircraft first, then ships
   and sensors, before the rest of WP5. WP10 is the map of aircraft and ships. WP11 is highlights
-  and lookups, the connection to a model and asking it, which are built. Letting it scan and do research is planned.
+  and lookups, the connection to a model, asking it and letting it scan, which are built. Research is planned. WP12 is every screen size and the station from a phone. WP13 is visuals that an agent shows.
+  WP14 is several radios: HackRFs are built, RTL-SDR is next, then sources in the home network. WP15 is what else a signal can become: text of FM
+  stations, then television, then AM.
+  WP16 is what the page does when the local agent is asked.
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.
-- Samples in `docs/CLIENTS.md`, `docs/DECODERS.md`, `docs/SHIPS.md`, `docs/SENSORS.md`, `docs/MAP.md`, `docs/HIGHLIGHTS.md`, `docs/LOOKUP.md`, `docs/LIBRARY.md`, `docs/LOGS.md`, `docs/MODELS.md`, `docs/DISCUSS.md`, `docs/FINDER.md` and `docs/workflows/` run in `tests/docs`. How to add an operation or a tool:
+- Samples in the documents that `tests/docs/samples_test.go` lists run in `tests/docs`. A new document with samples is added to
+  that list, on a line of its own. How to add an operation or a tool:
   `docs/workflows/DEVELOP.md`.
+- A new form of output, such as video, goes into `internal/outputs` in the same change, so that services find it ([steps](docs/workflows/DEVELOP.md#an-output)).
 - No file over 400 lines, code or docs. Split by responsibility.
 - `README.md` is the entry point for people and agents. Every document is reachable
   from it, and a change in behavior changes its document in the same commit.

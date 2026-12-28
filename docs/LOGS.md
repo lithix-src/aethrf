@@ -25,7 +25,7 @@ export AETHERRF=http://127.0.0.1:8437
 export TOKEN=...            # the secret it printed
 ```
 
-Each kind of problem once, the newest first. An empty list means that none was logged:
+Each kind of problem once for each radio, port and model, the newest first. An empty list means that none was logged:
 
 <!-- sample, prints "problems" -->
 ```sh
@@ -64,7 +64,7 @@ tool aetherrf_read_logs '{"job_id":"job_..."}' | jq '.entries[] | {at, code, fie
 | `level` | `error`: something did not work. `warn`: it needs a look. `info`: good to know. `debug`: only with `log_level: debug` |
 | `part` | `station`, `receiver` with its decoders, `journal`, `api`, `network`, `agents` or `models` |
 | `code` | What happened, from [the list](#every-code). Branch on this and not on `message` |
-| `fields` | Only known ones, such as `job_id`, `reason`, `detail` and `doing`. The [contract](../api/schemas/logs.yaml) has them all |
+| `fields` | Only known ones, such as `receiver_id`, `job_id`, `reason`, `detail` and `doing`. The [contract](../api/schemas/logs.yaml) has them all |
 | `repeated`, `last_at` | How often the same came again within a minute. It is counted then, and not written again |
 
 As text, on the screen and in Docker's log, the same entry is one line:
@@ -116,7 +116,7 @@ agent of the station can see it.
 | `log_not_kept` | warn | The log cannot be written to the disk |
 | `clock_went_back`, `time_skipped` | warn | The computer's clock jumped, or it slept |
 | `duty_retired`, `recipe_left_out` | warn | A duty or a custom recipe does not fit the configuration any more |
-| `receiver_fault` | error | The receiver does not work. Once, and not for each attempt. [Reasons](workflows/OPERATE.md#when-something-is-wrong) |
+| `receiver_fault` | error | The receiver does not work, and `receiver_id` says which. Once, and not for each attempt. [Reasons](workflows/OPERATE.md#when-something-is-wrong) |
 | `receiver_recovered` | info | It works again |
 | `receiver_late`, `receiver_not_stopped` | warn, error | Its program did not end in time |
 | `evidence_rejected` | error | What it brought cannot be true |
@@ -126,11 +126,12 @@ agent of the station can see it.
 | `request_failed` | error | The API answered `500` |
 | `client_gone`, `connection_trouble` | debug | A caller went away early |
 | `login_refused` | warn | Someone came without a valid login: `no_login` or `not_valid` |
-| `port_open`, `port_failed` | info, error | The network port opened, or could not |
+| `port_open`, `port_failed` | info, error | A port opened, or could not. `port` is `network`, or `direct` for your [other devices](PHONE.md) |
 | `agent_access` | info | Whether agents may connect, at the start and after a change |
 | `agents_cut_off` | warn | They may, but no port is open |
 | `tool_refused`, `tool_failed` | info, error | A tool refused a call, with the code as `reason`, or failed in the station |
 | `model_ready`, `model_test_failed` | info, warn | How the test of a [model](MODELS.md#what-the-reasons-mean) ended |
+| `model_asked_again` | info | The model wrote nothing, or something that its server could not read |
 | `answer_failed`, `answer_lost` | warn, error | The local agent gave no answer, or it could not be kept |
 
 `means` and `advice` of each are in the answer of `/v1/logs/problems`.

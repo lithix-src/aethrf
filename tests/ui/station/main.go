@@ -26,6 +26,8 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
+	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/station"
 	"github.com/lithix-src/aetherrf/internal/testkit"
 )
@@ -53,8 +55,12 @@ func run() error {
 	unattended := flag.Duration("unattended", 20*time.Second, "how long a live session goes on when nobody watches")
 	mute := flag.Bool("mute", false, "start without a recipe for listening")
 	aircraft := flag.Bool("aircraft", false, "read the messages of made-up aircraft, ships, sensors and remotes")
+	television := flag.Bool("television", false, "receive a made-up television channel on every odd number")
+	space := flag.Bool("space", false, "receive made-up pictures of the space station on 437.55 MHz")
 	flag.BoolVar(&jumping, "jumps", false, "let the level of 94.9 MHz fall by 25 dB three times a day")
 	model := flag.String("model", "", "connect a scripted model: works, limited, missing, choose, find or away, which nobody set up, or agent, which answers questions")
+	attic := flag.Bool("attic", false, "plug in a second made-up HackRF, and a radio that cannot be used")
+	direct := flag.Bool("direct", false, "also open the encrypted port for other devices")
 	flag.Parse()
 	dir, err := os.MkdirTemp("", "aetherrf-ui-")
 	if err != nil {
@@ -69,7 +75,7 @@ func run() error {
 	cfg := config.Config{
 		StationID: "test-station", Mode: evidence.Mode(*mode), DataDir: dir, Socket: filepath.Join(dir, "s.sock"),
 		LogLevel: "error", Heartbeat: 5 * time.Second, Network: config.Network{Listen: addr},
-		Retention: config.Retention{Spectra: 90 * day, Observations: 365 * day, Events: 90 * day, Interval: time.Hour, Audio: 30 * day, AudioMaxBytes: 1_000_000_000, Discussions: 30 * day},
+		Retention: config.Retention{Spectra: 90 * day, Observations: 365 * day, Events: 90 * day, Interval: time.Hour, Audio: 30 * day, AudioMaxBytes: 1_000_000_000, Video: 30 * day, VideoMaxBytes: config.DefaultVideoBytes, Discussions: 30 * day},
 		Live:      config.Live{MaxSession: time.Hour, Unattended: *unattended},
 		Profiles: []profile.Profile{
 			sweep("fm_baseline", "FM baseline", 88, 108, 100_000, 1),
@@ -80,6 +86,15 @@ func run() error {
 			{ID: "fm", ProfileID: "fm_baseline", Cadence: 5 * time.Minute},
 			{ID: "sensors", ProfileID: "local_sensors_433", Cadence: 15 * time.Minute},
 		},
+	}
+	phone := ""
+	if *direct {
+		at, err := freeAddress()
+		if err != nil {
+			return err
+		}
+		cfg.Network.DirectListen, cfg.Network.DirectNames, phone = at, []string{"127.0.0.1"}, "https://"+at
+		cfg.Network.Addresses = []string{"https://my-pc.example.net"}
 	}
 	if !*mute {
 		cfg.Profiles = append(cfg.Profiles, profile.Profile{
@@ -92,15 +107,29 @@ func run() error {
 			return fmt.Errorf("seed: %w", err)
 		}
 	}
-	rx := &testkit.Receiver{AsMode: cfg.Mode, Now: time.Now, Took: 300 * time.Millisecond, Reads: *aircraft}
+	rx := &testkit.Receiver{AsMode: cfg.Mode, Now: time.Now, Took: 300 * time.Millisecond, Reads: *aircraft, Shows: *television, Space: *space}
 	heal(rx, 300*time.Millisecond)
 
+	host := testkit.NewHost(rx)
+	if *attic {
+		const serial = "00000000000000000000000000000a11"
+		second := host.Plug(serial)
+		second.Script(func(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
+			if req.Live || req.Profile.Sweep == nil {
+				return second.Healthy(ctx, req)
+			}
+			e := measure(cfg.Mode, *req.Profile.Sweep, time.Now(), 0, 300*time.Millisecond)
+			e.HardwareSerial = serial
+			return e, nil
+		})
+		host.PlugOther(radios.Found{Model: "SDRplay", Serial: "1234", USBID: "1df7:3000", Detail: "The station cannot use this radio."})
+	}
 	outside := scripted(*model, &cfg)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	done := make(chan error, 1)
 	go func() {
-		done <- daemon.Run(ctx, station.Options{Config: cfg, Outside: outside, Receiver: rx, Version: "test", Logger: slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError}))})
+		done <- daemon.Run(ctx, station.Options{Config: cfg, Outside: outside, Receiver: rx, Host: host, Version: "test", Logger: slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError}))})
 	}()
 	token, err := enroll(cfg.Socket)
 	if err != nil {
@@ -112,7 +141,7 @@ func run() error {
 	}
 	go func() { _ = http.Serve(control, controls(rx)) }() //nolint:gosec // Local and short-lived.
 	if err := json.NewEncoder(os.Stdout).Encode(map[string]string{
-		"url": "http://" + addr, "control": "http://" + control.Addr().String(), "token": token,
+		"url": "http://" + addr, "control": "http://" + control.Addr().String(), "token": token, "phone": phone,
 	}); err != nil {
 		return err
 	}
@@ -152,16 +181,34 @@ func scripted(kind string, cfg *config.Config) models.Network {
 }
 
 // agent looks at the newest record, proposes a scan and answers, with one figure and one
-// source that it made up. It thinks long about a question with the word slowly.
+// source that it made up. It thinks long about a question with the word slowly, and after
+// “Show me” it uses the tool for visuals with what follows.
 func agent(a testkit.ModelAsk) testkit.ModelSay {
 	switch last := a.Last(); {
 	case len(a.Tools) == 0:
 		return testkit.ModelSay{Text: "ready"}
+	case strings.Contains(last, "Show me "):
+		_, what, _ := strings.Cut(last, "Show me ")
+		return testkit.ModelSay{Uses: []testkit.ModelUse{{Tool: "aetherrf_show_visual", Arguments: what}}}
+	case strings.HasPrefix(last, "The person sees a visual"), strings.Contains(last, "does not fit"):
+		return testkit.ModelSay{Text: "Look above."}
+	case strings.Contains(last, "Done just now"):
+		return testkit.ModelSay{Text: "It is open above."}
+	case strings.Contains(last, "A button for the person"):
+		return testkit.ModelSay{Text: "Press the button."}
+	case strings.Contains(last, "The page stopped"):
+		return testkit.ModelSay{Text: "It is quiet now."}
+	case strings.Contains(last, "Nothing was opened"):
+		return testkit.ModelSay{Text: "That is not possible."}
 	case strings.Contains(last, "slowly"):
 		return testkit.ModelSay{Text: "At last.", Wait: time.Minute}
 	case a.Messages[len(a.Messages)-1].Role == "tool" && strings.HasPrefix(last, "Source [") &&
 		slices.ContainsFunc(a.Messages, func(m testkit.ModelMessage) bool { return strings.Contains(m.Content, "decide yourself") }):
 		return testkit.ModelSay{Uses: []testkit.ModelUse{{Tool: "propose_scan", Arguments: `{"profile_id":"look-closer","why":"Nobody has a name for it.","range":{"from_hz":380000000,"to_hz":390000000}}`}}}
+	case slices.Contains(a.Tools, "start_scan") && a.Messages[len(a.Messages)-1].Role != "tool" && strings.Contains(a.Last(), "Look again"):
+		return testkit.ModelSay{Uses: []testkit.ModelUse{{Tool: "start_scan", Arguments: `{"profile_id":"focused_check","why":"The newest one is old."}`}}}
+	case slices.Contains(a.Tools, "start_scan"):
+		return testkit.ModelSay{Text: "I looked again [3]."}
 	case a.Messages[len(a.Messages)-1].Role == "tool" && strings.HasPrefix(last, "Source ["):
 		return testkit.ModelSay{Uses: []testkit.ModelUse{{Tool: "propose_scan", Arguments: `{"profile_id":"focused_check","why":"A closer look shows whether 98.5 MHz stays."}`}}}
 	case strings.HasPrefix(last, "The person sees the proposal"):

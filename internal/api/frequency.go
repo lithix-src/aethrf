@@ -41,6 +41,8 @@ func (s *Server) explain(r *http.Request) (any, error) {
 	kind := bands.Kinds[slices.IndexFunc(bands.Kinds, func(k bands.Kind) bool { return k.Type == b.Type })]
 	reads, readsClass := s.readingAt(hz)
 	plays := s.listeningAt(hz, kind)
+	shows, television := s.watchingAt(hz)
+	pictures, sent := s.picturesAt(hz)
 	applies := []string{string(profile.SpectrumSweep), processing.Changes}
 	what := "At " + mhz(hz) + " MHz is normally: " + b.Title + "."
 	switch {
@@ -50,6 +52,12 @@ func (s *Server) explain(r *http.Request) (any, error) {
 	case plays["possible"] == true:
 		out["case"], out["summary"] = "sound", what+" The station can play it."
 		applies = append(applies, string(profile.BroadcastAudio))
+	case shows["possible"] == true:
+		out["case"], out["summary"] = "video", what+" The station can show it."
+		applies = append(applies, string(profile.BroadcastTV))
+	case pictures["possible"] == true:
+		out["case"], out["summary"] = "pictures", what+" On some days the space station sends pictures here, which the station can receive."
+		applies = append(applies, string(profile.ISSPictures))
 	case b.Type == bands.Unknown:
 		out["case"], out["summary"] = "unknown", "The band table has no entry for "+mhz(hz)+" MHz, so the station does not know what is normally here. It can measure how strong it is."
 	default:
@@ -59,7 +67,14 @@ func (s *Server) explain(r *http.Request) (any, error) {
 		out["band"] = b
 	}
 	out["guide"], out["processing"] = kind.Guide, applies
-	out["abilities"] = []object{s.measuringAt(hz), reads, plays}
+	abilities := []object{s.measuringAt(hz), reads, plays}
+	if television {
+		abilities = append(abilities, shows)
+	}
+	if sent {
+		abilities = append(abilities, pictures)
+	}
+	out["abilities"] = abilities
 	out["entries"] = entriesAt(hz)
 	records, err := s.recordsAt(r.Context(), hz, b)
 	out["records"] = records
@@ -72,7 +87,7 @@ func ability(what, detail string) object {
 
 // able marks something as possible, and says if this station lacks the program for it.
 func (s *Server) able(what, detail string, hz int64, class profile.Class) object {
-	if !slices.Contains(s.source.Live().Classes, class) {
+	if !slices.Contains(s.source.Live().Classes(), class) {
 		detail += " This station does not have the program for it now."
 	}
 	return object{"what": what, "possible": true, "detail": detail, "frequency_hz": hz}
@@ -139,6 +154,27 @@ func (s *Server) listeningAt(hz int64, kind bands.Kind) object {
 		}
 	}
 	return out
+}
+
+// watchingAt says whether a frequency can be watched. ok is false where nothing is television.
+func (s *Server) watchingAt(hz int64) (o object, ok bool) {
+	c, ok := bands.TelevisionAt(hz)
+	if !ok || bands.At(hz).Type != bands.TVBroadcast { // The end of channel 6 is FM radio, too.
+		return ability("watch", "Only television channels can be watched."), false
+	}
+	detail := fmt.Sprintf("Television channel %d. Tune to %s MHz. A station that sends in ATSC 3.0 or encrypted cannot be shown.", c.Number, mhz(c.MiddleHz))
+	if !slices.Contains(s.source.Live().Classes(), profile.BroadcastTV) {
+		// A radio that is too slow for a whole channel cannot get faster, so this is not possible here.
+		return ability("watch", detail+" No radio of this station can do that now: it takes a HackRF, aetherrf-rx and FFmpeg."), true
+	}
+	o = s.able("watch", detail, c.MiddleHz, profile.BroadcastTV)
+	for _, p := range s.recipes() {
+		if p.TV != nil {
+			o["profile_id"] = p.ID
+			break
+		}
+	}
+	return o, true
 }
 
 func entriesAt(hz int64) []object {

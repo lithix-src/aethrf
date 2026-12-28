@@ -1,0 +1,12 @@
+# Opt-in: opens the station to a phone in your home network, or in the VPN of your router, on
+# port 8443. It is always encrypted, and every call needs a login. `task phone:direct` turns
+# it on, and `task phone:direct-off` turns it off. See docs/PHONE.md.
+services:
+  station:
+    network_mode: bridge
+    ports:
+      - "8443:8443"
+    environment:
+      AETHERRF_DIRECT_LISTEN: 0.0.0.0:8443
+      # The names and addresses of this computer, for the certificate and the links.
+      AETHERRF_DIRECT_NAMES: ${AETHERRF_DIRECT_NAMES:?run task phone:direct}

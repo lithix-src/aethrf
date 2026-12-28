@@ -59,3 +59,17 @@
 .signals button[aria-pressed="true"] { border-color: var(--lime); color: var(--lime); }
 .scroll-map { display: block; width: calc(100% - 66px); height: 220px; margin-left: 52px; image-rendering: pixelated; background: var(--ground); }
 .scroll-time { margin-left: 52px; }
+.lock-row { fill: none; stroke: var(--lime); stroke-width: 1.5; }
+.activity { cursor: pointer; }
+.activity .strip { fill: var(--slate); }
+.activity .strip[data-state="on"] { fill: var(--teal); }
+.activity .strip.chosen { fill: var(--lime); }
+.heard-when .who { fill: var(--ink); }
+.heard-when .heard { fill: var(--teal); }
+.heard-when [data-group="ships"] .heard, .heard-when [data-group="remote"] .heard { fill: var(--amber-ink); }
+.picked { min-height: 34px; align-items: center; }
+.picked > * { margin: 0; }
+.visual .waterfall svg { cursor: crosshair; }
+.visual .choice { flex-wrap: wrap; }
+.visual .worldmap { height: min(48vh, 440px); min-height: 300px; }
+.looks { align-items: flex-end; justify-content: space-between; }

@@ -20,8 +20,8 @@ func spectrumJSON(id string, s evidence.Spectrum) object {
 }
 
 func (s *Server) spectra(r *http.Request) (any, error) {
-	p := query(r, "profile_id", "from", "to", "limit", "page_token")
-	f := journal.ObservationFilter{From: p.time("from", false), To: p.time("to", false), ProfileID: p.slug("profile_id")}
+	p := query(r, "profile_id", "from", "to", "receiver_id", "limit", "page_token")
+	f := journal.ObservationFilter{ReceiverID: p.slug("receiver_id"), From: p.time("from", false), To: p.time("to", false), ProfileID: p.slug("profile_id")}
 	page := p.pageOf(p.integer("limit", 50, 1, 200))
 	if f.ProfileID == "" {
 		p.fail("profile_id is required")
@@ -92,8 +92,12 @@ func (s *Server) diff(r *http.Request) (any, error) {
 	}, nil
 }
 
+// usualVideo is about how many bytes a second of recorded television takes.
+const usualVideo = 400_000
+
 func (s *Server) estimate(r *http.Request) (any, error) {
-	p := query(r, "bin_width_hz", "from_hz", "to_hz")
+	p, live := query(r, "bin_width_hz", "from_hz", "to_hz", "receiver_id"), s.source.Live()
+	named := p.radio(live)
 	settings := profile.Overrides{BinWidthHz: int64(p.integer("bin_width_hz", 0, 10_000, 1_000_000))}
 	from, to := p.integer("from_hz", 0, profile.MinHz, profile.MaxHz), p.integer("to_hz", 0, profile.MinHz, profile.MaxHz)
 	if (from == 0) != (to == 0) {
@@ -116,13 +120,15 @@ func (s *Server) estimate(r *http.Request) (any, error) {
 	}
 	var takes time.Duration
 	out := object{}
-	switch a := recipe.Audio; {
-	case a != nil:
-		takes = time.Duration(a.Seconds)*time.Second + spectrum.Overhead
-		out["audio_bytes"] = a.Seconds * evidence.AudioRateHz * 2
-	case recipe.Reading() != nil:
-		takes = time.Duration(recipe.Reading().Seconds)*time.Second + spectrum.Overhead
-	default:
+	if seconds := recipe.Seconds(); seconds > 0 {
+		takes = time.Duration(seconds)*time.Second + spectrum.Overhead
+		switch {
+		case recipe.Audio != nil:
+			out["audio_bytes"] = seconds * evidence.AudioRateHz * 2
+		case recipe.TV != nil:
+			out["video_bytes"] = seconds * usualVideo
+		}
+	} else {
 		plan := spectrum.PlanSweep(*recipe.Sweep)
 		takes = plan.Duration
 		out["sweeps"], out["bin_width_hz"], out["bin_count"], out["spectrum_bytes"] = recipe.Sweep.Sweeps, plan.BinWidthHz, plan.Bins, plan.Bins
@@ -135,15 +141,18 @@ func (s *Server) estimate(r *http.Request) (any, error) {
 	if last > 0 {
 		takes, basis = last, "measured"
 	}
-	live := s.source.Live()
-	out["profile_id"], out["duration_ms"], out["duration_basis"] = id, takes.Milliseconds(), basis
+	radio, _ := live.Radio(named)
+	if named == "" {
+		radio = live.next(recipe.Class)
+	}
+	out["receiver_id"], out["profile_id"], out["duration_ms"], out["duration_basis"] = radio.ID, id, takes.Milliseconds(), basis
 	out["max_duration_ms"] = recipe.MaxDuration.Milliseconds()
-	out["receiver_busy"] = live.Receiver.ActiveJobID != "" || live.HeldSinceMS != 0
+	out["receiver_busy"] = radio.busy() || live.HeldSinceMS != 0
 	duties, err := s.journal.Duties(r.Context())
 	if err != nil {
 		return nil, err
 	}
-	if next := firstDue(duties); next != nil {
+	if next := s.firstDue(live, duties, radio.ID); next != nil {
 		// A duty that is already waiting starts when the receiver is free.
 		due := max(next.NextDueAt, live.NowMS)
 		out["next_duty"] = object{
@@ -164,10 +173,16 @@ func (s *Server) profile(id string) (profile.Profile, bool) {
 	return finder.Recipe(id)
 }
 
-func firstDue(duties []journal.Duty) *journal.Duty {
+// firstDue finds the next duty that uses this radio.
+func (s *Server) firstDue(l Live, duties []journal.Duty, radioID string) *journal.Duty {
 	var first *journal.Duty
 	for i, d := range duties {
-		if d.State == "active" && (first == nil || d.NextDueAt < first.NextDueAt) {
+		uses := d.ReceiverID
+		if uses == "" {
+			p, _ := s.profile(d.ProfileID)
+			uses = l.stays(p.Class).ID
+		}
+		if uses == radioID && d.State == "active" && (first == nil || d.NextDueAt < first.NextDueAt) {
 			first = &duties[i]
 		}
 	}

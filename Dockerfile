@@ -1,4 +1,6 @@
 # syntax=docker/dockerfile:1
+# tools/image-clean recognizes the build cache of these steps by our own paths in them. The label at the
+# end does the same for images.
 
 FROM --platform=$BUILDPLATFORM golang:1.27.5-trixie AS build
 ARG TARGETOS TARGETARCH VERSION=dev
@@ -12,7 +14,8 @@ RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -ldflags "-s -w -X main.version=$VERSION" -o /out/aetherrf ./cmd/aetherrf
 
 FROM ubuntu:26.04 AS hackrf
-RUN apt-get update && apt-get install -y --no-install-recommends hackrf
+RUN apt-get update && apt-get install -y --no-install-recommends hackrf \
+    && mkdir /aetherrf-tools && cp /usr/bin/hackrf_info /usr/bin/hackrf_sweep /aetherrf-tools/
 
 # Ubuntu has no program that receives and cannot transmit, so this one is ours.
 FROM ubuntu:26.04 AS rx
@@ -21,17 +24,26 @@ COPY tools/aetherrf-rx /src
 RUN gcc -std=c17 -D_DEFAULT_SOURCE -O2 -Wall -Wextra -Werror -o /usr/bin/aetherrf-rx /src/aetherrf-rx.c -lhackrf -lpthread
 
 FROM rx AS rx-test
-COPY tests/hackrf-tools /tests
-CMD ["/tests/rx.sh", "/usr/bin/aetherrf-rx"]
+COPY tests/hackrf-tools /aetherrf-tests
+LABEL org.opencontainers.image.title=aetherrf
+CMD ["/aetherrf-tests/rx.sh", "/usr/bin/aetherrf-rx"]
+
+# Turns television into what browsers play. tools/ffmpeg/build.sh says why it is built here.
+FROM ubuntu:26.04 AS ffmpeg
+RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources \
+    && apt-get update && apt-get install -y --no-install-recommends dpkg-dev gcc make nasm pkg-config libc6-dev libx264-dev
+COPY tools/ffmpeg /aetherrf-tools
+RUN mkdir /src && cd /src && apt-get source ffmpeg && cd ffmpeg-*/ && sh /aetherrf-tools/build.sh /usr/bin/ffmpeg
 
 # Only the receive-side tools are copied. The package's hackrf_transfer can transmit and
 # hackrf_spiflash can rewrite firmware, so neither is in the image.
 FROM ubuntu:26.04
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libhackrf0 libfftw3-single3 rtl-433 \
+    && apt-get install -y --no-install-recommends libhackrf0 libfftw3-single3 libx264-165 rtl-433 \
     && rm -rf /var/lib/apt/lists/*
-COPY --from=hackrf /usr/bin/hackrf_info /usr/bin/hackrf_sweep /usr/bin/
+COPY --from=hackrf /aetherrf-tools/ /usr/bin/
 COPY --from=rx /usr/bin/aetherrf-rx /usr/bin/
+COPY --from=ffmpeg /usr/bin/ffmpeg /usr/bin/
 COPY --from=build /out/aetherrf /usr/bin/aetherrf
 # Copied, not mounted: see docs/DEPLOYMENT.md. The file is checked before it is used.
 ARG CONFIG=deploy/aetherrf.example.yaml

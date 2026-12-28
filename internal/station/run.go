@@ -2,6 +2,7 @@ package station
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/logs"
@@ -40,16 +41,9 @@ func (s *Station) Run(ctx context.Context) error {
 		s.checkClock(disk)
 		s.expire(disk)
 		s.endLive()
+		s.giveUp(disk)
 		s.startDue(ctx, disk)
 		due.Reset(s.untilDue())
-		var overdue <-chan time.Time
-		var attendance <-chan struct{}
-		if s.flight != nil {
-			overdue = s.flight.overdue.C
-			if s.flight.session != nil {
-				attendance = s.flight.session.Changed()
-			}
-		}
 		select {
 		case <-ctx.Done():
 			return s.shutdown(disk)
@@ -64,9 +58,7 @@ func (s *Station) Run(ctx context.Context) error {
 		case do := <-s.commands:
 			s.checkClock(disk)
 			do(disk)
-		case <-overdue:
-			s.giveUp(disk)
-		case <-attendance:
+		case <-s.attendance:
 		case <-s.found:
 			s.endSearch()
 		case <-due.C:
@@ -133,23 +125,34 @@ func (s *Station) checkClock(ctx context.Context) {
 	}
 }
 
-// shutdown lets an observation in flight stop, then ends the session. Whatever did not
+// shutdown lets the observations in flight stop, then ends the session. Whatever did not
 // finish is recorded as interrupted.
 func (s *Station) shutdown(ctx context.Context) error {
-	if f := s.flight; f != nil {
-		s.finishFlight("station_stopping")
+	open := s.flights()
+	for _, f := range open {
+		s.finishFlight(f, "station_stopping")
+	}
+	grace := time.NewTimer(receiverGrace)
+	defer grace.Stop()
+	for late, left := false, slices.Clone(open); !late && len(left) > 0; {
 		select {
 		case r := <-s.results:
-			if r.err == nil || f.stopping != "" {
+			left = slices.DeleteFunc(left, func(f *flight) bool { return f == r.flight })
+			if r.err == nil || r.flight.stopping != "" {
 				s.land(ctx, r)
 			}
-		case <-time.After(receiverGrace):
-			s.log.Write(logs.ReceiverNotStopped, logs.Fields{})
-			f.cancel()
+		case <-grace.C:
+			for _, f := range left {
+				s.log.Write(logs.ReceiverNotStopped, logs.Fields{ReceiverID: f.radio.id, JobID: f.jobID, ProfileID: f.profile.ID})
+			}
+			late = true
 		}
-		defer s.closeSession(ctx, f) // If it has not landed, the journal now says so.
 	}
 	err := s.journal.End(ctx, s.wall())
+	for _, f := range open {
+		f.cancel()
+		s.closeSession(ctx, f) // If it has not landed, the journal now says so.
+	}
 	if err != nil {
 		s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "record that the station stopped", Err: err})
 	}

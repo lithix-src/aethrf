@@ -10,11 +10,12 @@ Health:
 Station:
   type: object
   additionalProperties: false
-  required: [station_id, mode, version, now, session, receiver, journal]
+  required: [station_id, mode, version, outputs_revision, now, session, receiver, journal]
   properties:
     station_id: { $ref: "./common.yaml#/Slug" }
     mode: { $ref: "./common.yaml#/Mode" }
     version: { type: string }
+    outputs_revision: { type: integer, minimum: 1, description: "The `revision` of `/v1/outputs`. If it is not the one that you know, read that list again" }
     now: { $ref: "./common.yaml#/Timestamp" }
     session:
       type: object
@@ -26,6 +27,7 @@ Station:
         last_heartbeat_at: { $ref: "./common.yaml#/Timestamp" }
     receiver:
       type: object
+      description: The first radio, main. GET /v1/receivers has all of them
       additionalProperties: false
       required: [state]
       properties:
@@ -133,6 +135,29 @@ BroadcastAudio:
     seconds: { type: integer, minimum: 5, maximum: 120, description: Length of a timed recording, and the most a request may ask for }
     gains: { $ref: "#/Gains" }
 
+SpacePictures:
+  type: object
+  additionalProperties: false
+  description: >-
+    Receives the pictures of the space station, on the two frequencies that it uses for them. Never the sound there, and no
+    other frequency
+  required: [frequency_hz, seconds, gains]
+  properties:
+    frequency_hz: { type: integer, enum: [145800000, 437550000] }
+    seconds: { type: integer, minimum: 5, maximum: 900, description: Of a timed observation. A pass takes about 10 minutes }
+    gains: { $ref: "#/Gains" }
+
+BroadcastTV:
+  type: object
+  additionalProperties: false
+  description: Receives one television channel (ATSC 1.0) and shows one of its programs. Any other frequency is refused, and so is what is encrypted
+  required: [frequency_hz, seconds, gains]
+  properties:
+    frequency_hz: { type: integer, minimum: 54000000, maximum: 607999999, description: Any frequency of the channel. It is answered with the middle }
+    program: { type: integer, minimum: 1, maximum: 65535, description: "Without it, the first one" }
+    seconds: { type: integer, minimum: 5, maximum: 120, description: Length of a timed recording, and the most a request may ask for }
+    gains: { $ref: "#/Gains" }
+
 AviationADSB:
   type: object
   additionalProperties: false
@@ -172,6 +197,8 @@ Profile:
     max_duration_seconds: { type: number, exclusiveMinimum: 0 }
     spectrum_sweep: { $ref: "#/SpectrumSweep" }
     broadcast_audio: { $ref: "#/BroadcastAudio" }
+    broadcast_tv: { $ref: "#/BroadcastTV" }
+    iss_sstv: { $ref: "#/SpacePictures" }
     aviation_adsb: { $ref: "#/AviationADSB" }
     maritime_ais: { $ref: "#/MaritimeAIS" }
     ism_sensors: { $ref: "#/ISMSensors" }
@@ -187,10 +214,12 @@ ProfileRequest:
   required: [title, class, max_duration_seconds]
   properties:
     title: { type: string, minLength: 1, maxLength: 200 }
-    class: { type: string, enum: [spectrum_sweep, broadcast_audio, aviation_adsb, maritime_ais, ism_sensors] }
+    class: { type: string, enum: [spectrum_sweep, broadcast_audio, broadcast_tv, iss_sstv, aviation_adsb, maritime_ais, ism_sensors] }
     max_duration_seconds: { type: number, minimum: 1, maximum: 3600 }
     spectrum_sweep: { $ref: "#/SpectrumSweep" }
     broadcast_audio: { $ref: "#/BroadcastAudio" }
+    broadcast_tv: { $ref: "#/BroadcastTV" }
+    iss_sstv: { $ref: "#/SpacePictures" }
     aviation_adsb: { $ref: "#/AviationADSB" }
     maritime_ais: { $ref: "#/MaritimeAIS" }
     ism_sensors: { $ref: "#/ISMSensors" }
@@ -208,6 +237,11 @@ UISettings:
   required: [advanced_rf_controls]
   properties:
     advanced_rf_controls: { type: boolean }
+    agent_looks_live:
+      type: boolean
+      description: >-
+        Whether “Let it start scans itself” starts ticked on the page, until a person changes it there. It allows nothing:
+        each question says what is allowed for it. If it is absent in a request, it stays as it is
 
 ExpectedReceiver:
   type: object
@@ -238,7 +272,9 @@ Estimate:
     bin_count: { type: integer, minimum: 1 }
     spectrum_bytes: { type: integer, minimum: 1, description: Stored per observation }
     audio_bytes: { type: integer, minimum: 1, description: Only for broadcast_audio }
+    video_bytes: { type: integer, minimum: 1, description: "Only for broadcast_tv, and about: it depends on the picture" }
     receiver_busy: { type: boolean, description: True if a scan would have to wait now }
+    receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: "The radio that this is about: the one asked for, or the one that would do it now" }
     next_duty:
       type: object
       additionalProperties: false
@@ -256,6 +292,7 @@ DutyRequest:
   properties:
     profile_id: { $ref: "./common.yaml#/Slug" }
     cadence_seconds: { type: number, minimum: 1, maximum: 31536000 }
+    receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: "Always use this radio. Without it, main if it can do it" }
 
 Duty:
   type: object
@@ -265,6 +302,7 @@ Duty:
     id: { $ref: "./common.yaml#/Slug" }
     profile_id: { $ref: "./common.yaml#/Slug" }
     cadence_seconds: { type: number, exclusiveMinimum: 0 }
+    receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: Present if the duty names a radio }
     source: { type: string, enum: [config, api] }
     state: { type: string, enum: [active, retired] }
     freshness: { type: string, enum: [never, fresh, stale] }
@@ -289,6 +327,16 @@ Retention:
       minimum: 1000000
       maximum: 1000000000000
       description: The oldest sound is removed above this. A request without it leaves it as it is
+    video_seconds:
+      type: integer
+      minimum: 1
+      maximum: 3153600000
+      description: Recorded television. A request without it leaves it as it is
+    video_max_bytes:
+      type: integer
+      minimum: 10000000
+      maximum: 1000000000000
+      description: The oldest television is removed above this. A request without it leaves it as it is
     discussions_seconds:
       type: integer
       minimum: 1
@@ -315,6 +363,19 @@ Configuration:
         listen: { type: string }
         tls: { type: boolean }
         mcp: { type: boolean, description: Whether agents can use the MCP endpoint at /mcp on this port }
+        addresses:
+          type: array
+          description: Where something in front of the port, such as Tailscale Serve, passes on requests. As the owner said. The station did not check it
+          items: { type: string, format: uri }
+        direct:
+          type: object
+          additionalProperties: false
+          description: The encrypted port for other devices of the owner. Absent if it is off
+          required: [listen, addresses]
+          properties:
+            listen: { type: string }
+            addresses: { type: array, minItems: 1, items: { type: string, format: uri } }
+            certificate_sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: The fingerprint of the certificate that the station made. Absent until it is made }
     policy:
       type: object
       additionalProperties: false

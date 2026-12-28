@@ -15,6 +15,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/coverage"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
 )
 
 func itoa(n int64) string { return strconv.FormatInt(n, 10) }
@@ -69,13 +70,13 @@ func (w writer) dutyEvent(kind string, d config.Duty, by authority.Attribution) 
 
 // syncDuty makes a duty active as d describes it, owned by the config or by the API.
 func (w writer) syncDuty(d config.Duty, owner string, by authority.Attribution) (int64, error) {
-	var profileID, state, source string
+	var profileID, state, source, radio string
 	var cadence, next int64
-	err := w.tx.QueryRowContext(w.ctx, `SELECT profile_id, cadence_ms, state, source, next_due_at FROM duties WHERE id = ?`, d.ID).
-		Scan(&profileID, &cadence, &state, &source, &next)
+	err := w.tx.QueryRowContext(w.ctx, `SELECT profile_id, cadence_ms, state, source, next_due_at, COALESCE(receiver_id, '') FROM duties WHERE id = ?`, d.ID).
+		Scan(&profileID, &cadence, &state, &source, &next, &radio)
 	if errors.Is(err, sql.ErrNoRows) {
-		err := w.exec(`INSERT INTO duties (id, profile_id, cadence_ms, source, state, next_due_at) VALUES (?, ?, ?, ?, 'active', ?)`,
-			d.ID, d.ProfileID, d.Cadence.Milliseconds(), owner, w.now)
+		err := w.exec(`INSERT INTO duties (id, profile_id, cadence_ms, source, state, next_due_at, receiver_id) VALUES (?, ?, ?, ?, 'active', ?, ?)`,
+			d.ID, d.ProfileID, d.Cadence.Milliseconds(), owner, w.now, null(d.ReceiverID))
 		if err != nil {
 			return 0, err
 		}
@@ -87,11 +88,11 @@ func (w writer) syncDuty(d config.Duty, owner string, by authority.Attribution) 
 	if state == "retired" {
 		next = w.now // Coming back is a fresh start, not a run of missed slots.
 	}
-	if profileID == d.ProfileID && cadence == d.Cadence.Milliseconds() && state == "active" && source == owner {
+	if profileID == d.ProfileID && cadence == d.Cadence.Milliseconds() && state == "active" && source == owner && radio == d.ReceiverID {
 		return next, nil
 	}
-	err = w.exec(`UPDATE duties SET profile_id = ?, cadence_ms = ?, source = ?, state = 'active', next_due_at = ? WHERE id = ?`,
-		d.ProfileID, d.Cadence.Milliseconds(), owner, next, d.ID)
+	err = w.exec(`UPDATE duties SET profile_id = ?, cadence_ms = ?, source = ?, state = 'active', next_due_at = ?, receiver_id = ? WHERE id = ?`,
+		d.ProfileID, d.Cadence.Milliseconds(), owner, next, null(d.ReceiverID), d.ID)
 	if err != nil {
 		return 0, err
 	}
@@ -101,24 +102,25 @@ func (w writer) syncDuty(d config.Duty, owner string, by authority.Attribution) 
 // Slot is one run of a standing duty.
 type Slot struct {
 	Duty         config.Duty
+	ReceiverID   string // The radio that does it. Empty means main.
 	ScheduledFor time.Time
 	Next         time.Time
 	Missed       int64
 	MissedReason string
 }
 
-// closeLeftovers ends a job that a failed write left open. Only one can be running, so
-// whatever still says so when the next one starts is not.
-func (w writer) closeLeftovers() error {
+// closeLeftovers ends a job that a failed write left open. A radio does one thing at a time, so
+// whatever it still seems to do when the next one starts is over.
+func (w writer) closeLeftovers(receiverID string) error {
 	return w.exec(`UPDATE jobs SET state = CASE state WHEN 'stopping' THEN 'cancelled' ELSE 'failed' END,
-		reason = COALESCE(reason, 'journal_write_failed'), ended_at = MAX(started_at, ?) WHERE state IN ('running', 'stopping')`, w.now)
+		reason = COALESCE(reason, 'journal_write_failed'), ended_at = MAX(started_at, ?) WHERE state IN ('running', 'stopping') AND receiver_id = ?`, w.now, receiverID)
 }
 
 // StartJob records that the receiver is about to be used for a duty, before it is.
 func (j *Journal) StartJob(ctx context.Context, now time.Time, s Slot) (string, error) {
-	id := newID("job")
+	id, radio := newID("job"), cmp.Or(s.ReceiverID, radios.Main)
 	err := j.write(ctx, now, func(w writer) error {
-		if err := w.closeLeftovers(); err != nil {
+		if err := w.closeLeftovers(radio); err != nil {
 			return err
 		}
 		if s.Missed > 0 {
@@ -130,8 +132,8 @@ func (j *Journal) StartJob(ctx context.Context, now time.Time, s Slot) (string, 
 				return err
 			}
 		}
-		err := w.exec(`INSERT INTO jobs (id, kind, state, duty_id, profile_id, requested_at, scheduled_for, started_at) VALUES (?, 'standing_duty', 'running', ?, ?, ?, ?, ?)`,
-			id, s.Duty.ID, s.Duty.ProfileID, w.now, s.ScheduledFor.UnixMilli(), w.now)
+		err := w.exec(`INSERT INTO jobs (id, kind, state, duty_id, profile_id, requested_at, scheduled_for, started_at, receiver_id) VALUES (?, 'standing_duty', 'running', ?, ?, ?, ?, ?, ?)`,
+			id, s.Duty.ID, s.Duty.ProfileID, w.now, s.ScheduledFor.UnixMilli(), w.now, radio)
 		if err != nil {
 			return err
 		}
@@ -167,18 +169,32 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 	if d := e.Decoded; d != nil {
 		kind, messages, count, once = p.Reads(), d.Messages, d.Count(), d.HeardOnce
 	}
+	var said any
+	if e.StationText != nil {
+		said = marshal(e.StationText)
+	}
+	var tv any
+	if e.Television != nil {
+		tv = marshal(e.Television)
+	}
 	g := e.AppliedGains
 	return j.write(ctx, now, func(w writer) error {
+		about, err := w.usedBy(jobID)
+		if err != nil {
+			return err
+		}
+		about.observation = id
 		var seq int64
-		err := w.tx.QueryRowContext(ctx, `INSERT INTO observations (id, job_id, duty_id, station_id, hardware_serial, mode, profile_id, profile_json,
+		err = w.tx.QueryRowContext(ctx, `INSERT INTO observations (id, job_id, duty_id, station_id, hardware_serial, mode, profile_id, profile_json,
 				lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, config_source, started_at, ended_at, recorded_at,
 				peak_db, peak_hz, median_db, spectrum_state, capture, averaged_sweeps, dropouts,
-				decoded_kind, decoded_messages, decoded_count, decoded_once)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING seq`,
+				decoded_kind, decoded_messages, decoded_count, decoded_once,
+				receiver_id, receiver_kind, station_text, television)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT kind FROM receivers WHERE id = ?), 'hackrf'), ?, ?) RETURNING seq`,
 			id, jobID, null(dutyID), stationID, e.HardwareSerial, e.Mode, p.ID, string(snapshot),
 			g.LNAGainDB, g.VGAGainDB, g.AmpEnabled, g.BiasTeeEnabled, src, start, end, w.now,
 			peakDB, peakHz, medianDB, spectrum, cmp.Or(e.Capture, evidence.Scan), sweeps, e.Dropouts,
-			kind, messages, count, once).Scan(&seq)
+			kind, messages, count, once, about.radio, about.radio, said, tv).Scan(&seq)
 		if err != nil {
 			return err
 		}
@@ -202,8 +218,18 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 				return err
 			}
 		}
-		err = w.exec(`INSERT INTO coverage_intervals (state, duty_id, observation_id, started_at, ended_at) VALUES (?, ?, ?, ?, ?)`,
-			state, null(dutyID), id, start, end)
+		for _, v := range e.Videos {
+			if err := w.video(id, v); err != nil {
+				return err
+			}
+		}
+		for _, p := range e.Pictures {
+			if err := w.picture(id, p); err != nil {
+				return err
+			}
+		}
+		err = w.exec(`INSERT INTO coverage_intervals (state, duty_id, observation_id, started_at, ended_at, receiver_id) VALUES (?, ?, ?, ?, ?, ?)`,
+			state, null(dutyID), id, start, end, about.radio)
 		if err != nil {
 			return err
 		}
@@ -213,12 +239,7 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 		if err := w.exec(`UPDATE duties SET last_observed_at = ? WHERE id = ?`, end, dutyID); err != nil {
 			return err
 		}
-		about, err := w.jobRef(jobID)
-		if err != nil {
-			return err
-		}
-		about.observation = id
-		n, err := w.changed(closeFaultSQL, start)
+		n, err := w.closeFaultOf(about.radio, start)
 		if err != nil {
 			return err
 		}
@@ -227,13 +248,19 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 				return err
 			}
 		}
+		about.radio = "" // The record says it.
 		return w.event("observation.recorded", about, map[string]any{"profile_id": p.ID})
 	})
 }
 
 const closeFaultSQL = `UPDATE coverage_intervals SET ended_at = MAX(started_at, ?) WHERE ended_at IS NULL`
 
-func (w writer) closeFault(at int64) error { return w.exec(closeFaultSQL, at) }
+// closeFaults ends what is wrong with every radio.
+func (w writer) closeFaults(at int64) error { return w.exec(closeFaultSQL, at) }
+
+func (w writer) closeFaultOf(radio string, at int64) (int64, error) {
+	return w.changed(closeFaultSQL+` AND receiver_id = ?`, at, radio)
+}
 
 // Fail ends a job with a receiver fault. The fault begins at since, the start of the
 // failed attempt. An identical fault that is already open simply continues. A job that
@@ -247,20 +274,20 @@ func (j *Journal) Fail(ctx context.Context, now, since time.Time, jobID string, 
 		if err := end(); err != nil {
 			return err
 		}
-		about, err := w.jobRef(jobID)
+		about, err := w.usedBy(jobID)
 		if err != nil {
 			return err
 		}
 		var same int
-		err = w.tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM coverage_intervals WHERE ended_at IS NULL AND state = ? AND reason = ?`, f.Kind, f.Reason).Scan(&same)
+		err = w.tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM coverage_intervals WHERE ended_at IS NULL AND state = ? AND reason = ? AND receiver_id = ?`, f.Kind, f.Reason, about.radio).Scan(&same)
 		if err != nil || same > 0 {
 			return err
 		}
-		if err := w.closeFault(since.UnixMilli()); err != nil {
+		if _, err := w.closeFaultOf(about.radio, since.UnixMilli()); err != nil {
 			return err
 		}
-		err = w.exec(`INSERT INTO coverage_intervals (state, reason, detail, started_at) VALUES (?, ?, ?, ?)`,
-			f.Kind, f.Reason, null(f.Detail), since.UnixMilli())
+		err = w.exec(`INSERT INTO coverage_intervals (state, reason, detail, started_at, receiver_id) VALUES (?, ?, ?, ?, ?)`,
+			f.Kind, f.Reason, null(f.Detail), since.UnixMilli(), about.radio)
 		if err != nil {
 			return err
 		}

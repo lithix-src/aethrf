@@ -1,0 +1,153 @@
+# Satellites, balloons and radar. The form of an entry is explained in docs/KINDS.md.
+- id: weather-satellite
+  title: Weather satellite in low orbit
+  types: [satellite]
+  to_hz: 138000000
+  signals: [weather-satellites]
+  look_for:
+    - A flat-topped hill about 120 kHz wide at 137.1 or 137.9 MHz.
+    - It rises, is strongest after some 5 minutes, and sinks again.
+  expect: { width_hz: [40000, 200000], shapes: [hill] }
+  how: { recipe: find-weather-satellites, time: "Live during a pass, about 10 minutes. Look up the time of the pass first.", live: true }
+  good: 10 dB or more above the noise in the middle of the pass.
+  weak: Only just there for a minute or two.
+  false: Something that is there for longer than 15 minutes.
+  empty: Finding no weather satellite is normal outside of a pass, which is most of the day.
+  confused_with:
+    - { what: "Aircraft voice below 137 MHz", tell: "Thin lines that last for seconds." }
+  next: Compare the time with a table of passes.
+  needs_processing: "The picture, and the small drift of the frequency: it is about 3 kHz, less than one bin."
+  limits:
+    - { says: "120 kHz wide, at 137.9 MHz with 137.1 MHz in reserve", source: "https://sigidwiki.com/wiki/Low_Rate_Picture_Transmission_(LRPT)" }
+    - { says: "The dB values and the times" }
+
+- id: space-station-pictures
+  title: Pictures from the space station
+  types: [amateur]
+  signals: [space-pictures-437, space-pictures-145]
+  look_for:
+    - One line at 437.55 or 145.8 MHz, up to 15 kHz wide.
+    - It stays for the whole of a picture, 36 seconds or 2 to 3 minutes, then pauses, and comes back.
+    - Its frequency sinks during a pass, by up to 20 kHz at 437.55 MHz.
+  expect: { width_hz: [0, 40000], shapes: [thin, hill] }
+  how: { recipe: find-space-pictures-437, time: "Live during a pass on an announced day, about 10 minutes.", live: true }
+  good: 15 dB or more above the noise in the middle of the pass, and a picture without holes.
+  weak: Only parts of a picture arrive.
+  false: Something that is there for longer than 12 minutes, or on another day. Radio amateurs use both ranges.
+  empty: Finding no pictures is normal. They are sent on a few days a year.
+  confused_with:
+    - { what: "A repeater or a talk of radio amateurs", tell: "It stays at one frequency, and pauses in the rhythm of speech." }
+  next: Receive the pictures. The method is receive-space-pictures.
+  needs_processing: "Nothing more. The station turns it into pictures, and into nothing else."
+  limits:
+    - { says: "437.55 MHz in 2026 and 145.8 MHz before", source: "https://www.ariss.org/upcoming-sstv-events.html" }
+    - { says: "The shift, from the speed of the space station" }
+    - { says: "The dB values and the times" }
+
+- id: weather-balloon
+  title: Weather balloon
+  types: [satellite]
+  from_hz: 400000000
+  to_hz: 406000000
+  signals: [weather-balloons]
+  look_for:
+    - A thin line between 400 and 406 MHz that stays for an hour or more, and drifts slowly.
+    - It appears shortly before 00:00 or 12:00 UTC.
+  expect: { width_hz: [0, 200000], shapes: [thin, hill] }
+  how: { recipe: find-weather-balloons, time: "One scan every 10 minutes for 2 hours, from 23:00 or 11:00 UTC." }
+  good: 10 dB or more above the noise, in several scans in a row.
+  weak: Seen in one scan.
+  false: Something that is there all day.
+  empty: Finding no weather balloon is normal at other hours, or if no launch site is within some 200 km.
+  confused_with:
+    - { what: "Satellite uplinks and beacons at 401 to 406 MHz", tell: "Bursts of a second and not a lasting line." }
+  next: See in the history when it began and ended.
+  needs_processing: Its measurements and its position need a decoder.
+  limits:
+    - { says: "Launched up to an hour before 00:00 and 12:00 UTC, for over two hours, at 400 to 405.9 MHz", source: "https://www.weather.gov/upperair/factsheet" }
+    - { says: "The width and the distance" }
+
+- id: high-satellite
+  title: Satellites above 1.5 GHz
+  types: [satellite]
+  from_hz: 1500000000
+  signals: [satellite-phones, iridium, weather-satellites-goes, satellite-radio, satellite-tv]
+  look_for:
+    - Nothing, with a simple antenna. What does stand out needs another explanation first.
+    - Satellite radio at 2320 to 2345 MHz is the exception. In cities it comes from towers.
+  expect: { patterns: [steady, on_and_off, once] }
+  how: { recipe: find-satellite-radio, time: One scan. }
+  good: It is there with a dish or patch antenna and gone when that points elsewhere.
+  weak: Anything that a simple antenna shows.
+  false: A strong or thin line. That is nearly always from the ground or from the receiver.
+  empty: Finding no high satellite is normal without a special antenna.
+  confused_with:
+    - { what: "Phone towers and links on the ground", tell: "They do not care where the antenna points." }
+  next: Leave it out, or look closer if it is strong.
+  limits:
+    - { says: "All values" }
+
+- id: satellite-navigation
+  title: GPS and similar
+  types: [satellite_navigation]
+  signals: [gps]
+  look_for:
+    - Nothing. The signals lie below the noise.
+    - Something that does stand out, which is interference and worth reporting.
+  expect: { width_hz: [0, 1] }
+  how: { recipe: find-gps, time: One scan. }
+  good: None can be seen, however good the reception is.
+  weak: The same.
+  false: Every peak. It is not a navigation satellite.
+  empty: Finding no satellite navigation is exactly what is expected. It does not mean that GPS is missing.
+  confused_with:
+    - { what: "Interference from electronics or a transmitter", tell: "Everything that is visible here is that." }
+  next: Look closer, and see whether it was there before.
+  needs_processing: Finding a satellite takes its code.
+  limits:
+    - { says: "They arrive at about -158.5 dBW, far below the noise of a receiver", source: "https://www.gps.gov/technical/ps/2020-civil-monitoring-performance-specification.pdf" }
+
+- id: radar
+  title: Radar
+  types: [radar]
+  signals: [weather-radar, airport-weather-radar]
+  look_for:
+    - A flash at one frequency each time the antenna turns past, in a steady rhythm of seconds to a minute.
+    - The same frequency every time.
+  expect: { patterns: [on_and_off, once] }
+  how: { recipe: find-weather-radar, time: "Live for 3 minutes. One scan mostly misses it.", live: true }
+  good: At least 4 flashes at equal pauses.
+  weak: One flash.
+  false: A line that is always there.
+  empty: Finding no radar is normal. The beam points somewhere else nearly all of the time, and a sweep can miss a pulse of 2 microseconds.
+  confused_with:
+    - { what: "Phone networks above 3.45 GHz", tell: "Wide blocks that never pause." }
+  next: Watch live and measure the pause.
+  needs_processing: The length of the pulses, which tells kinds of radar apart.
+  limits:
+    - { says: "Weather radar turns at 5 to 30 degrees a second, so once in 12 to 72 seconds, with pulses of 1.5 to 4.8 microseconds", source: "https://roc.noaa.gov/public-documents/wsr88d/NEXRAD-Technical-Information.pdf" }
+    - { says: "4 flashes as enough for a rhythm" }
+
+- id: unknown
+  title: Signal without a name
+  types: [unknown]
+  signals: []
+  look_for:
+    - Is it there again in a second look? Many are not.
+    - Width and shape. Thin is a carrier or a narrow channel, a hill is one wide station, and a block is digital.
+    - Whether it never pauses, comes and goes, or repeats.
+    - Neighbors at equal distances, a multiple of 10 MHz, or twice the frequency of a strong station. All three speak for a false signal.
+  expect: {}
+  how: { recipe: look-closer, time: "One closer look, 5 MHz to either side. Then live, if it is still there." }
+  good: There in two looks, 15 dB or more above the noise, with no sign that the receiver made it.
+  weak: Seen once, or close to the limit.
+  false: It moves or vanishes when the gain changes, or stays when the antenna is unscrewed.
+  empty: If nothing stood out, weak and short signals can still be there. They go unseen in a look like this.
+  confused_with:
+    - { what: "A strong station elsewhere", tell: "Lower the gain by 8 dB. A true signal gets weaker by as much, and a false one by more." }
+    - { what: "Electronics nearby", tell: "Switch off lamps, chargers and screens one by one." }
+  next: Look closer at it, and report it as unidentified with frequency, width and strength.
+  needs_processing: "The modulation: it takes the signal itself, and the station keeps only levels."
+  limits:
+    - { says: "Unexpected frequencies that come with more gain are a sign of distortion", source: "https://hackrf.readthedocs.io/en/latest/setting_gain.html" }
+    - { says: "15 dB and 8 dB" }

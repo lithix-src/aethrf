@@ -99,6 +99,7 @@ func Find(code string) *Kind { return kinds[code] }
 
 // Fields are the details of an entry. Nothing else can be logged.
 type Fields struct {
+	ReceiverID   string  `json:"receiver_id,omitempty"` // The station's name for a radio, never its serial number.
 	JobID        string  `json:"job_id,omitempty"`
 	DutyID       string  `json:"duty_id,omitempty"`
 	ProfileID    string  `json:"profile_id,omitempty"`
@@ -119,6 +120,7 @@ type Fields struct {
 	Error      string `json:"error,omitempty"`
 	ClientID   string `json:"client_id,omitempty"`
 	Path       string `json:"path,omitempty"` // The pattern of an operation, never what a caller sent.
+	Port       string `json:"port,omitempty"` // Which of the two: network or direct.
 	Address    string `json:"address,omitempty"`
 	Connection string `json:"connection,omitempty"`
 
@@ -128,7 +130,7 @@ type Fields struct {
 
 // Public is f without what only those see who may read everything.
 func (f Fields) Public() Fields {
-	f.Error, f.ClientID, f.Path, f.Address, f.Connection = "", "", "", "", ""
+	f.Error, f.ClientID, f.Path, f.Port, f.Address, f.Connection = "", "", "", "", "", ""
 	return f
 }
 

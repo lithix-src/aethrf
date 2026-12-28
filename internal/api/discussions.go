@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
+	_ "time/tzdata" // The container has no time zones of its own.
 	"unicode/utf8"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
@@ -12,19 +14,55 @@ import (
 	"github.com/lithix-src/aetherrf/internal/journal"
 )
 
+// longestWait is in seconds. The server ends any answer after 30.
+const longestWait = 20
+
 type questionBody struct {
 	Question *string `json:"question"`
 	Depth    string  `json:"depth"`
+	Operate  bool    `json:"operate"`
+	Look     bool    `json:"look"`
+	Act      bool    `json:"act"`
+	TimeZone *string `json:"time_zone"`
 }
 
-func (f *fields) question(b questionBody) discuss.Ask {
+func (f *fields) question(b questionBody, p authority.Principal) discuss.Ask {
 	q := strings.TrimSpace(given(f, "question", b.Question))
 	f.check(q != "" && utf8.RuneCountInString(q) <= 2000, "question must have 1 to 2000 characters")
 	f.check(b.Depth == "" || b.Depth == "plain" || b.Depth == "technical", "depth must be plain or technical")
 	if b.Depth == "" {
 		b.Depth = "plain"
 	}
-	return discuss.Ask{Question: q, Depth: b.Depth}
+	if b.Operate && !p.May(authority.Entrust) && f.err == nil {
+		f.err = authority.Forbidden("only a login that may scan itself can let the model scan")
+	}
+	var zone *time.Location
+	if b.TimeZone != nil {
+		var err error
+		zone, err = time.LoadLocation(*b.TimeZone)
+		f.check(err == nil && *b.TimeZone != "" && *b.TimeZone != "Local", "time_zone must be an IANA name such as America/New_York")
+	}
+	return discuss.Ask{Question: q, Depth: b.Depth, Operate: b.Operate, Look: b.Look, Act: b.Act, Zone: zone}
+}
+
+// optionalKey is the idempotency key, or "" if there is none.
+func (f *fields) optionalKey(r *http.Request) string {
+	if len(r.Header.Values("Idempotency-Key")) == 0 {
+		return ""
+	}
+	key, err := idempotencyKey(r)
+	if err != nil && f.err == nil {
+		f.err = err
+	}
+	return key
+}
+
+// asked tells a question that was asked now from one that was asked before.
+func asked(v discuss.View, replayed bool, err error) (any, error) {
+	if replayed {
+		return v, err
+	}
+	return &reply{http.StatusAccepted, v}, err
 }
 
 func (o operations) startDiscussion(r *http.Request, p authority.Principal) (any, error) {
@@ -41,7 +79,8 @@ func (o operations) startDiscussion(r *http.Request, p authority.Principal) (any
 		return nil, err
 	}
 	f := &fields{}
-	ask := f.question(b.questionBody)
+	ask := f.question(b.questionBody, p)
+	ask.Key = f.optionalKey(r)
 	ask.Connection = b.Connection
 	if b.About.ObservationID != nil {
 		ask.About.ObservationID = *b.About.ObservationID
@@ -60,8 +99,7 @@ func (o operations) startDiscussion(r *http.Request, p authority.Principal) (any
 	if err := o.exists(r, ask.About); err != nil {
 		return nil, err
 	}
-	v, err := o.control.Discussions().Start(r.Context(), p, ask)
-	return &reply{http.StatusAccepted, v}, err
+	return asked(o.control.Discussions().Start(r.Context(), p, ask))
 }
 
 // exists finds out whether there is something to talk about before the model is asked.
@@ -91,19 +129,21 @@ func (o operations) askAgain(r *http.Request, p authority.Principal) (any, error
 		return nil, err
 	}
 	f := &fields{}
-	ask := f.question(b)
+	ask := f.question(b, p)
+	ask.Key = f.optionalKey(r)
 	if f.err != nil {
 		return nil, f.err
 	}
-	v, err := o.control.Discussions().Again(r.Context(), p, r.PathValue("discussion_id"), ask)
-	return &reply{http.StatusAccepted, v}, err
+	return asked(o.control.Discussions().Again(r.Context(), p, r.PathValue("discussion_id"), ask))
 }
 
 func (o operations) discussion(r *http.Request, p authority.Principal) (any, error) {
-	if q := query(r); q.err != nil {
+	q := query(r, "wait_seconds")
+	wait := q.integer("wait_seconds", 0, 0, longestWait)
+	if q.err != nil {
 		return nil, q.err
 	}
-	return o.control.Discussions().Get(r.Context(), p, r.PathValue("discussion_id"))
+	return o.control.Discussions().Wait(r.Context(), p, r.PathValue("discussion_id"), time.Duration(wait)*time.Second)
 }
 
 func (o operations) stopAnswer(r *http.Request, p authority.Principal) (any, error) {

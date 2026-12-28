@@ -1,6 +1,6 @@
 # AetherRF
 
-AetherRF is a receive-only radio observation station for the HackRF One. It watches the
+AetherRF is a receive-only radio observation station for one or several HackRF Ones. It watches the
 bands you choose on a schedule, remembers what it measured, and is explicit about every
 moment it was not watching. People, agents and other authorized programs can ask
 it what happened and, within limits you set, ask it to look again.
@@ -17,6 +17,7 @@ It never transmits.
 - [Repository map](#repository-map)
 - [Documentation](#documentation): every document, and who it is for
 - [For coding agents](#for-coding-agents)
+- [License](#license)
 
 ## Status
 
@@ -30,8 +31,13 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | Logins, grants, requested scans, queue, emergency stop | Works |
 | Simulation mode, diffs, scan estimates, spectra for a waterfall | Works |
 | Sweeps with a HackRF, recognizing the board | Works: a HackRF One recorded its first sweep on 2026-12-24. Its measurements have not been compared with a known signal yet |
+| [Several HackRFs](docs/RECEIVERS.md) at the same time, each with its antenna, faults and records | Built, and tested with made-up radios. **Two real ones have not been tried.** Other kinds, RTL-SDR first, are [planned](docs/plans/WP14.md) |
 | Fault messages, such as for an unplugged or busy board | Built, and tested with the real HackRF programs but **not yet with a radio** |
 | [Live view](docs/UI.md#go-live), listening to FM and NOAA weather radio, recordings | Listening **works with a HackRF One**, as the owner reported on 2026-12-26. A live view of the spectrum alone and recordings are tested with simulated and made-up signals |
+| [What FM stations say about themselves](docs/STATION_TEXT.md): name, kind of program, song | Built, and tested with made-up signals but **not yet with a radio** |
+| [Television](docs/TELEVISION.md) with picture and sound, live and recorded | Built, and tested from the samples to the video with made-up channels but **not yet with a radio** |
+| [Pictures from the space station](docs/PICTURES.md), line by line and in records | Built, and tested from the samples to the picture with made-up signals but **not yet with a radio** |
+| AM and shortwave radio | Not built. [Planned](docs/plans/WP15.md) |
 | [Finder](docs/FINDER.md): pick a known kind of signal from 1 MHz to 6 GHz, or search, and check what your antenna picks up | Reading aircraft from it **works with a HackRF One**. The reception check and the other entries are tested with made-up signals but **not yet with a radio** |
 | Every signal marked with its likely type, records filtered by it | Works. The type comes from the frequency: see [the bands](docs/BANDS.md) |
 | [What changed](docs/UI.md#what-changed-and-what-it-means) in a scan, explained or marked as unexplained, and a guide to each band | Works, tested with made-up signals. Real ones may need other limits |
@@ -40,13 +46,17 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Map](docs/MAP.md) of those aircraft and ships, live or from records, without the internet | Works: it showed real aircraft on 2026-12-27. **No real ship yet** |
 | [Reading wireless sensors](docs/SENSORS.md), and recognizing car keys and garage remotes without ever showing their codes, except of remotes that an owner registers as their own | Built, and tested with recordings of real devices but **not yet with a radio** |
 | Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
+| [Installing with one script](docs/INSTALL.md) | Works on Linux. The Windows part is tested with stand-ins but **not yet on a real Windows** |
 | [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data, and used by the owner with a HackRF to listen, read aircraft and see them on the map |
+| [From a phone](docs/PHONE.md): every page fits every screen, over Tailscale, home Wi-Fi or a VPN of the router | Built, off until you turn a way in on. Tested with a browser that behaves like a phone. **Not yet tried** with a real phone, Tailscale or a router |
 | [AI agents through MCP](docs/workflows/AGENTS.md), with the same logins and limits as every program, [set up on one screen](docs/UI.md#agents) | Works, off until you turn it on. Tried with Claude Code and the official Go and Python clients on simulated data |
 | [Highlights](docs/HIGHLIGHTS.md) in each record, with their sources, and reviews | Works. Tested with made-up signals |
-| [Looking things up](docs/LOOKUP.md): what a frequency is, how strong it was over time, the shape of a spectrum, and how each value comes about, for programs and agents | Works. Tested with made-up signals. The page does not use it yet |
+| [Looking things up](docs/LOOKUP.md): which signals are strongest, what a frequency is, how strong it was over time, the shape of a spectrum, and how each value comes about, for programs and agents | Works. Tested with made-up signals. The page does not use it yet |
+| [Visuals](docs/VISUALS.md) that an agent shows: a map for what says where it is, and charts, timelines or sound for other signals | Works. Tested with made-up signals and a scripted model, **not yet** with a real one |
 | [Scan library](docs/LIBRARY.md): for each task the steps, how long to listen, and how to read the result, for agents and programs | Works. Every step is tested with a scripted radio, and each method says what was tried with a real one |
-| [Connecting a model of your own](docs/MODELS.md), with Ollama, LM Studio or vLLM, and testing it | Works with Ollama on Linux. On 2026-12-28 a station in a container on Windows also found the owner's Ollama and its models. LM Studio and vLLM are **not tried yet**. No model is needed for anything |
-| [Asking that model](docs/DISCUSS.md) on the first page about records and frequencies, with sources | Works. It only reads. Tried with one very small model, so how good answers are is **not known**. Letting it scan and search the internet is [planned](docs/plans/WP11.md#part-4-the-local-agent) |
+| [Snapshot](docs/SNAPSHOT.md): what is strongest in a record, whether it looks like its [kind](docs/KINDS.md), and where to look closer, for agents, small models and programs | Works. Tested with made-up signals, **not yet with a radio**. Made from records, and by the local agent from a live view |
+| [Connecting a model of your own](docs/MODELS.md), with Ollama, LM Studio or vLLM, and testing it | Works with Ollama on Linux. A station in a container also found Ollama on Windows and its models. llama.cpp's server passed the station's test. LM Studio and vLLM are **not tried yet**. No model is needed for anything |
+| [Asking that model](docs/DISCUSS.md) on the first page about records and frequencies, with sources | Works. Asked about now, it [looks first](docs/DISCUSS.md#what-is-on-the-air-now), live or with a scan, unless you turn that off. [Sample questions](docs/ASK_SAMPLES.md) were tried once each with Qwen3.5 9B on simulated data. Most answers were right, and some were not. Searching the internet is [planned](docs/plans/WP11.md#part-4-the-local-agent) |
 | Connections from the station to agent systems (such as Mycelis) | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
 The [handoff](HANDOFF.md#verified) says exactly what was verified on a physical HackRF.
@@ -54,7 +64,10 @@ Without one, the station keeps running and its timeline shows a `hardware_fault`
 
 ## Quick start
 
-You need Docker with Compose and [Task](docs/TASKS.md#install-it). On Windows, work inside
+**To host a station**, [get the files](docs/INSTALL.md#get-the-files), then run `./install.sh` on Linux, or double-click `install.cmd` on Windows. It asks before
+it changes anything, and ends at your station's web page: [Install](docs/INSTALL.md).
+
+To work with the parts yourself, you need Docker with Compose and [Task](docs/TASKS.md#install-it). On Windows, work inside
 WSL 2 and [set up usbipd](docs/WINDOWS_WSL.md) to hand over the HackRF.
 
 ```sh
@@ -64,6 +77,8 @@ task up          # build the image and start the station
 task status      # ask it how it is
 task ui          # print the link that opens the web page, signed in as the owner
                  # then press “Go live”, or “Find” to pick what to receive
+task phone:tailscale   # or phone:direct for home Wi-Fi: use it from your phone, docs/PHONE.md
+task update      # later: get the newest version, copy the records, and start it
 ```
 
 Without Task, `docker compose up -d --build` starts a station with the example
@@ -75,7 +90,7 @@ To work on the code you also need Go 1.27. `task check` runs every test and lint
 ## How it works
 
 ```
- config file ──> station ──> receiver ──> HackRF One, or a simulated one
+ config file ──> station ──> receiver ──> each HackRF One, or simulated ones
                     │
                     └─ writes ──> journal (SQLite) <── reads ── API <── web page, programs, agents
 ```
@@ -136,16 +151,19 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | `tests/scenario` | Acceptance scenarios run against a whole station |
 | `tests/contract` | Checks of the server against the API contract |
 | `tests/docs` | Runs the samples in these documents, and checks that they name what is built |
+| `tests/phone` | Runs the commands that lead a phone to the station, with stand-ins for Tailscale and Windows |
 | `tests/ui` | Browser tests of the web page, and the station with made-up data that they use |
 | `tools/aetherrf-rx` | The receive-only program that listening and reading messages use |
 | `tools/basemap` | Makes the page's map from the files of Natural Earth |
 | `tools/notes` | Checks and joins the notes in `changes/` |
 | [`changes/`](changes/README.md) | One note for each change that is in no version yet |
 | `tests/hackrf-tools` | Records what the real HackRF programs print, for the receiver's tests, and tests `aetherrf-rx` |
+| `tests/install` | Tests of the install scripts, against stand-ins for Docker and Windows |
 | `tests/arch` | Checks of the rules above, file sizes and these documents |
 | `Taskfile.yml`, `taskfiles/` | Every chore, grouped by what it manages; see [Tasks](docs/TASKS.md) |
-| `Dockerfile`, `compose.yaml`, `compose.network.yaml`, `compose.demo.yaml` | The container; see [Deployment](docs/DEPLOYMENT.md) |
-| [`deploy/`](deploy/aetherrf.example.yaml) | Example configuration and a systemd unit |
+| `Dockerfile`, `compose.yaml`, `compose.network.yaml`, `compose.phone.yaml`, `compose.demo.yaml` | The container; see [Deployment](docs/DEPLOYMENT.md) |
+| `install.sh`, `install.cmd` | [Install](docs/INSTALL.md) or update a station. Their parts are in `deploy/` |
+| [`deploy/`](deploy/aetherrf.example.yaml) | Example configuration, a systemd unit and parts of the install scripts |
 
 ## Documentation
 
@@ -163,21 +181,36 @@ The samples in them are run by the tests. Everything else, by subject:
 
 | Document | Read it to | For |
 | --- | --- | --- |
+| [Install](docs/INSTALL.md) | Host a station with one script, and update it | Everyone |
 | [Configuration](docs/CONFIGURATION.md) | Set up a station, profiles, duties and retention | Operators |
 | [Web page](docs/UI.md) | Open the page, use each screen, and see what it cannot do yet | Everyone |
+| [Use the station from a phone](docs/PHONE.md) | Open a way in for your phone, sign it in, and end it | Operators |
 | [Finder](docs/FINDER.md) | Pick what to receive, check your reception, and do both from a program. With samples | Everyone, agents |
+| [Several radios](docs/RECEIVERS.md) | Add a second HackRF, choose which one scans, and see which other receivers are planned. With samples | Everyone, agents |
 | [Highlights](docs/HIGHLIGHTS.md) | See what stands out in a record, by which rules, and mark it as reviewed. With samples | Everyone, agents |
 | [Look things up](docs/LOOKUP.md) | Ask what a frequency is, how it behaved and how a value came about, from a program or as an agent. With samples | Everyone, agents |
+| [Show a signal](docs/VISUALS.md) | See which picture fits which signal, and have an agent show it to you. With samples | Everyone, agents |
 | [Scan library](docs/LIBRARY.md) | Have an agent do a task well, and add what you know about your place. With samples | Everyone, agents |
 | [Find out why something failed](docs/LOGS.md) | Read the log on the computer, over the API or as an agent, and look up each code. With samples | Everyone, agents |
 | [Methods](docs/METHODS.md) | Read each method in the scan library | Everyone, agents |
+| [Snapshot](docs/SNAPSHOT.md) | Read a record that is already measured, judged and ranked, and see by which rules. With samples | Everyone, agents |
+| [Kinds of signals](docs/KINDS.md) | See for 24 kinds what to check first, what good, weak and false ones look like, and what they are confused with | Everyone, agents |
 | [How the station gets its results](docs/PROCESSING.md) | Follow each step from the antenna to a record, with its numbers and what it loses | Everyone, agents |
+| [Listen, and read what a station sends](docs/STATION_TEXT.md) | See the name and the song of an FM station, on the page, over the API or as an agent. With samples | Everyone, agents |
+| [Watch television](docs/TELEVISION.md) | See and record a television channel, on the page, over the API or as an agent, and what it needs. With samples | Everyone, agents |
+| [Pictures from the space station](docs/PICTURES.md) | Receive the pictures that it sends on a few days a year, know when to look, and get them over the API or as an agent. With samples | Everyone, agents |
 | [Read messages](docs/DECODERS.md) | See what can be read and how it is shown, and which aircraft are near, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Read ship messages](docs/SHIPS.md) | See which ships are near, in the same ways. With samples | Everyone, agents |
 | [See aircraft and ships on a map](docs/MAP.md) | See where they were, what each marker means, and get the positions into your own program. With samples | Everyone, agents |
 | [Read sensors and remotes](docs/SENSORS.md) | See what sensors near you measure and which remotes are pressed, what is never shown, and how to register a remote of your own. With samples | Everyone, agents |
 | [Connect a model](docs/MODELS.md) | Connect a model that you run yourself, test it, and see what can leave the station. With samples | Operators, agents |
+| [Set up a model server](docs/MODEL_SERVERS.md) | Set up Ollama on Windows or Linux, LM Studio, vLLM or another server for the station, check it, and fix the connection | Operators |
+| [Try a model](docs/MODEL_TRIAL.md) | Find out with one command how well a model answers the station's questions, on simulated data | Operators |
 | [Ask the local agent](docs/DISCUSS.md) | Ask your model about what was recorded, check its sources, and do it from a program. With samples | Everyone, client authors |
+| [Sample questions](docs/ASK_SAMPLES.md) | Ask what works, know what a good answer has in it, and send the same from a program. With samples | Everyone, client authors |
+| [Ask from a service](docs/ASK_FROM_A_SERVICE.md) | Let Mycelis or another program use the local agent over the API. With samples | Client authors |
+| [Outputs for services](docs/OUTPUTS.md) | Show the station's texts, pictures, sound and lists in your own program, and notice new kinds by itself. With samples | Client authors, agents |
+| [Brief for a service](docs/workflows/SERVICE_BRIEF.md) | Paste it to the agent that builds the connection in Mycelis or another system | Client authors, agents |
 | [What you can look for](docs/SIGNALS.md) | See every kind of signal the finder knows, and how easy it is to receive | Everyone |
 | [Bands](docs/BANDS.md) | See what is on each frequency, how to read it, and what the station can do with it | Everyone |
 | [Changelog](CHANGELOG.md) | See what each version brings, and what to do when upgrading | Everyone |
@@ -194,6 +227,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Hardware adapter](docs/specs/HARDWARE_ADAPTER.md) | See profile limits, HackRF facts and fault meanings | Developers, agents |
 | [Agent connections](docs/specs/CONNECTIONS.md) | See the rules for optional models and agent systems, and what is planned | Everyone |
 | [Scenarios](docs/specs/SCENARIOS.md) | See what has to be proven, and by which work package | Developers, agents |
+| [Install plan](docs/plans/INSTALL.md) | See why the install scripts work the way they do | Developers, agents |
 | [Work package 1 plan](docs/plans/WP1.md) | See why the core station is built the way it is | Developers, agents |
 | [Work package 2 plan](docs/plans/WP2.md) | See why logins, grants and the queue work the way they do | Developers, agents |
 | [Work package 3 plan](docs/plans/WP3.md) | See why the receiver works the way it does | Developers, agents |
@@ -202,6 +236,8 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 5 plan, logs](docs/plans/WP5-LOGS.md) | See why the log has the form it has, and who may read it | Developers, agents |
 | [Work package 5 plan, MCP](docs/plans/WP5-MCP.md) | See why the MCP endpoint works the way it does | Developers, agents |
 | [Work package 5 plan, scan library](docs/plans/WP5-LIBRARY.md) | See why the scan library works the way it does | Developers, agents |
+| [Work package 5 plan, snapshot](docs/plans/WP5-SNAPSHOT.md) | See why the snapshot and the kinds of signals work the way they do | Developers, agents |
+| [Work package 5 plan, outputs](docs/plans/WP5-OUTPUTS.md) | See why services read one list of outputs, and what keeps it complete | Developers, agents |
 | [Work package 6 plan](docs/plans/WP6.md) | See why live view, listening and labels work the way they do | Developers, agents |
 | [Work package 5 plan, general scan](docs/plans/WP5-GENERAL.md) | See why a scan of any range works the way it does | Developers, agents |
 | [Work package 7 plan](docs/plans/WP7.md) | See why the finder works the way it does, and its sources | Developers, agents |
@@ -209,6 +245,11 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 9 plan](docs/plans/WP9.md) | See why the messages of aircraft, ships, sensors and remotes are read the way they are, and what stays unread | Developers, agents |
 | [Work package 10 plan](docs/plans/WP10.md) | See why the map works the way it does, and where its coasts come from | Developers, agents |
 | [Work package 11 plan](docs/plans/WP11.md) | See why highlights, lookups and the local agent work the way they do, and what is planned | Everyone |
+| [Work package 12 plan](docs/plans/WP12.md) | See why the page adapts to a phone the way it does, and how a phone gets in | Developers, agents |
+| [Work package 13 plan](docs/plans/WP13.md) | See why agents point at visuals and the station draws them | Developers, agents |
+| [Work package 14 plan](docs/plans/WP14.md) | See why several radios work the way they do, and what other receivers need | Developers, agents |
+| [Work package 15 plan](docs/plans/WP15.md) | See what each kind of signal can become, which radio it needs, and what comes next, such as weather satellites | Everyone |
+| [Work package 16 plan](docs/plans/WP16.md) | See why the page does what the local agent is asked, and the model gets a list | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 8 | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |
@@ -222,3 +263,10 @@ The samples in them are run by the tests. Everything else, by subject:
 4. Look up the behavior in the [contract](docs/specs/CONTRACT.md) before you read code.
 5. Change the document in the same commit as the behavior. `tests/arch` fails if a link
    breaks, if a document cannot be reached from this page, or if a file passes 400 lines.
+
+## License
+
+[Apache License 2.0](LICENSE). You may use, change and share AetherRF, also for money, as long as you keep the notices.
+Some parts are not ours and keep their own terms: the page's [fonts](internal/ui/static/fonts), with their licenses beside
+them, and its [map](docs/MAP.md), which is in the public domain. The container also holds programs of
+[others](docs/DEPLOYMENT.md#how-the-container-reaches-the-hackrf), such as `rtl_433` and FFmpeg, which come from Ubuntu when you build it.

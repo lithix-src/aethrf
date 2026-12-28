@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Stands in for sudo: it writes down what would run as root, and only runs the stand-ins.
+echo "sudo $*" >>"$FAKE/log"
+export AS_ROOT=1
+case "$1" in
+docker | env) exec "$@" ;;
+apt-get) case "$*" in *install*) cp "$FAKE/../docker" "$FAKE/bin/docker" ;; esac ;;
+systemctl) rm -f "$FAKE/stopped" ;;
+esac

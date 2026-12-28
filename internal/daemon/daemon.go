@@ -54,11 +54,19 @@ func Run(ctx context.Context, opts station.Options) (err error) {
 		socketErr = serveUntil(serving, newServer(st.Handler(), log), ln)
 		cancel()
 	})
-	if n := opts.Config.Network; n.Listen != "" {
+	n := opts.Config.Network
+	if n.Listen != "" || n.DirectListen != "" {
 		h := agentsIfAllowed(st, ui.Handler(st.NetworkHandler()), opts.Version, log)
 		on := st.Live().AgentAccess
 		log.Write(logs.AgentAccess, logs.Fields{Enabled: &on})
-		servers.Go(func() { serveNetwork(serving, n, h, log) })
+		if n.Listen != "" {
+			servers.Go(func() { serveNetwork(serving, "network", ordinary(n), h, log) })
+		}
+		if n.DirectListen != "" {
+			servers.Go(func() {
+				serveNetwork(serving, "direct", direct(n, opts.Config.DataDir), privateOnly(h), log)
+			})
+		}
 	} else if st.Live().AgentAccess {
 		log.Write(logs.AgentsCutOff, logs.Fields{})
 	}

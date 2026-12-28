@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# Stands in for Docker. $FAKE holds its state as files, and the log of every call.
+echo "docker $*" >>"$FAKE/log"
+case "$*" in "compose version"*) exit ;; esac # Asks no engine.
+if [ -e "$FAKE/denied" ] && [ -z "$AS_ROOT" ]; then echo "permission denied" >&2; exit 1; fi
+[ ! -e "$FAKE/stopped" ] || { echo "cannot connect" >&2; exit 1; }
+case "$*" in
+info*) [ ! -e "$FAKE/info" ] || cat "$FAKE/info" ;;
+"ps "*) [ ! -e "$FAKE/container" ] || cat "$FAKE/container" ;;
+inspect*working_dir*) cat "$FAKE/folder" ;;
+inspect*NetworkMode*) cat "$FAKE/network" ;;
+inspect*image.version*) cat "$FAKE/running" ;;
+"image inspect"*) cat "$FAKE/built" ;;
+"volume inspect"*) [ -e "$FAKE/journal" ] ;;
+"cp "*) [ -e "$FAKE/yaml" ] && cp "$FAKE/yaml" "${@: -1}" ;;
+"compose build"*)
+  [ ! -e "$FAKE/build-fails" ] || exit 17
+  echo "$AETHERRF_VERSION" >"$FAKE/built" ;;
+"compose up"*)
+  [ ! -e "$FAKE/start-fails" ] || exit 1
+  mkdir -p "$FAKE/journal"; echo c1 >"$FAKE/container"; pwd -P >"$FAKE/folder"; cp "$FAKE/built" "$FAKE/running" ;;
+*"tar -C"* | *"--entrypoint tar"*) [ ! -e "$FAKE/copy-fails" ] && tar -C "$FAKE/journal" -cf - . ;;
+*"aetherrf status") cat "$FAKE/status" ;;
+*"aetherrf sign-in") echo "  http://127.0.0.1:8437/#sign-in=secret" ;;
+esac

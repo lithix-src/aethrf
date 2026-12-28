@@ -100,14 +100,14 @@ FinderEntry:
     antenna_advice: { type: string, description: "What to expect of this antenna here, and how far to pull it out if it can be" }
     view:
       type: string
-      enum: [player, messages, spectrum]
+      enum: [player, messages, pictures, spectrum]
       description: What suits it. Messages need a decoder, and output says whether there is one
     output: { type: string, description: What this version of the station can show of it }
     reception: { $ref: "#/Reception" }
     recipe: { $ref: "./station.yaml#/Profile" }
     decoder:
       description: >-
-        Reads its messages instead of measuring the spectrum. Absent if this station cannot, and output then says so
+        Reads its messages, or receives its pictures, instead of measuring the spectrum. Absent if this station cannot, and output then says so
       $ref: "./station.yaml#/Profile"
 
 Reception:

@@ -30,6 +30,8 @@ type World struct {
 	T   testing.TB
 	Cfg config.Config
 	Rx  *Receiver
+	// Host has the radios beside Rx.
+	Host *Host
 	// Other replaces Rx, for tests of a real receiver.
 	Other receiver.Receiver
 	// Model is what a configured connection leads to.
@@ -64,6 +66,14 @@ func Radio(id string) profile.Profile {
 	}
 }
 
+// Watch is a recipe for television.
+func Watch(id string) profile.Profile {
+	return profile.Profile{
+		ID: id, Title: "Watch", Class: profile.BroadcastTV, MaxDuration: time.Minute,
+		TV: &profile.TV{FrequencyHz: 539_000_000, Seconds: 30, Gains: profile.Gains{LNAGainDB: profile.DefaultLNAGainDB, VGAGainDB: profile.DefaultVGAGainDB}},
+	}
+}
+
 // NewWorld prepares a live station with one duty: "fm" every minute, 5 s long.
 func NewWorld(t testing.TB) *World {
 	w := &World{T: t}
@@ -78,13 +88,14 @@ func NewWorld(t testing.TB) *World {
 		Retention: config.Retention{
 			Spectra: 30 * 24 * time.Hour, Observations: 365 * 24 * time.Hour,
 			Events: 90 * 24 * time.Hour, Interval: time.Hour,
-			Audio: 30 * 24 * time.Hour, AudioMaxBytes: config.DefaultAudioBytes, Discussions: 30 * 24 * time.Hour,
+			Audio: 30 * 24 * time.Hour, AudioMaxBytes: config.DefaultAudioBytes, Video: 30 * 24 * time.Hour, VideoMaxBytes: config.DefaultVideoBytes, Discussions: 30 * 24 * time.Hour,
 		},
 		Live:     config.Live{MaxSession: time.Hour, Unattended: 20 * time.Second},
 		Profiles: []profile.Profile{FM("fm_baseline")},
 		Duties:   []config.Duty{{ID: "fm", ProfileID: "fm_baseline", Cadence: time.Minute}},
 	}
 	w.Rx = &Receiver{AsMode: evidence.ModeHackRF, Now: w.Now, Took: 5 * time.Second}
+	w.Host = NewHost(w.Rx)
 	return w
 }
 
@@ -101,7 +112,7 @@ func (w *World) Open() (*station.Station, error) {
 		rx = w.Other
 	}
 	opts := station.Options{
-		Config: w.Cfg, Receiver: rx, Version: "test", Now: w.Now,
+		Config: w.Cfg, Receiver: rx, Host: w.Host, Version: "test", Now: w.Now,
 		Logger: w.log(),
 	}
 	if w.Model != nil {

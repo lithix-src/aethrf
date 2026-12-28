@@ -16,6 +16,7 @@ The owner's socket always works.
 | Docker, programs on the same host | Nothing if `task up` made your `.env`. Otherwise add `COMPOSE_FILE=compose.yaml:compose.network.yaml` to `.env`, then `task up`. The API is on `http://127.0.0.1:8437` |
 | Without Docker, same host | Set `network.listen: 127.0.0.1:8437` in the config |
 | From another machine | An SSH tunnel to either of the above: `ssh -L 8437:127.0.0.1:8437 station-host`. Or [TLS](CONFIGURATION.md#network) |
+| From a phone or tablet, in a browser | [Use the station from a phone](PHONE.md) |
 
 ## 2. Enroll the client
 
@@ -48,7 +49,7 @@ Instead of a level you can pick single scopes with `--scopes`:
 | `cancel` | Cancel its own jobs |
 | `override_rf_params` | Change gains or bin width for one job, if the station's [policy](CONFIGURATION.md#policy) allows that too |
 | `live` | Go live: hold the receiver until it finishes. No level includes it, so name it |
-| `discuss` | [Ask the owner's model](DISCUSS.md). Needs `observe`, and no level includes it |
+| `discuss` | [Ask the owner's model](ASK_FROM_A_SERVICE.md), also as a `broker`. Needs `observe`, and no level includes it |
 | `audit` | See everything everyone did, plus settings and clients. No secrets |
 | `manage` | Change standing duties, custom recipes, hardware defaults, the expected HackRF, the antenna and the page's settings, review highlights, choose and test models. Give it only to a system you trust to run the station. [How long records are kept](CONFIGURATION.md#retention) stays with the owner |
 

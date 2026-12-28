@@ -1,8 +1,6 @@
 # Acceptance scenarios
 
-Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP parts of WP5, WP9, WP10 and parts 1 to 4 of WP11 are done: the last column says
-what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
+Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, most of WP5, parts 1 to 4 of WP11 and part 1 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
 | --- | --- | --- |
@@ -25,15 +23,27 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | X. A model of your own | WP11 | all of it; the model is scripted |
 | Z. The scan library | WP5 | all of it; the radio is scripted |
 | AB. A general scan | WP5 | all of it; the radio is scripted |
+| AC. The station from a phone | WP12 | all of it with a browser that behaves like a phone; no real phone, router or Tailscale |
+| [AE. A look that comes judged](SCENARIOS_MORE.md#ae-a-look-that-comes-judged) | WP5 | all of it; the spectra are made up, with noise like that of a receiver |
 | Y. Connecting an agent from the page | WP5 | all of it; the agent is scripted |
 | AA. Discussing what was read | WP11 | all of it; the model is scripted |
-| AD. Reading the log | WP5 | all of it; the radio and the model are scripted |
+| [AD. Reading the log](SCENARIOS_MORE.md#ad-reading-the-log) | WP5 | all of it; the radio and the model are scripted |
+| [AF. Installing with one script](../plans/INSTALL.md#af-installing-with-one-script) | [Install](../plans/INSTALL.md) | all of it, in `tests/install`; Docker, WSL and usbipd are scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
 | O. An agent over MCP | WP5 | all of it |
 | P. The finder | WP7 | all of it; the radio is scripted |
 | Q. Reading aircraft | WP9 | all of it; the radio is scripted, and the decoder reads published messages from made-up samples |
+| [AG. A service asks the local agent](SCENARIOS_MORE.md#ag-a-service-asks-the-local-agent) | WP5 | all of it; the model, the radio and the service are scripted |
+| [AH. Visuals that an agent shows](SCENARIOS_MORE.md#ah-visuals-that-an-agent-shows) | WP13 | all of it; the radio and the model are scripted |
+| [AI. Several radios](SCENARIOS_MORE.md#ai-several-radios) | WP14 | all of it; the radios are scripted, and two real ones were never connected |
+| [AK. What is on the air now](SCENARIOS_MORE.md#ak-what-is-on-the-air-now) | WP5 | all of it; the model and the radio are scripted |
+| [AS. What an FM station says about itself](SCENARIOS_MORE.md#as-what-an-fm-station-says-about-itself) | WP15 | all of it; the signal is made up |
+| [AT. Watching television](SCENARIOS_MORE.md#at-watching-television) | WP15 | all of it; the video is a made-up test card |
+| [AU. Pictures from the space station](SCENARIOS_MORE.md#au-pictures-from-the-space-station) | WP15 | all of it; the pictures are made up |
+| [BA. A service keeps up with the outputs](SCENARIOS_MORE.md#ba-a-service-keeps-up-with-the-outputs) | WP5 | all of it; the radio and the service are scripted |
+| [BB. The local agent uses the page](SCENARIOS_MORE.md#bb-the-local-agent-uses-the-page) | WP16 | all of it; the model and the radio are scripted |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online
@@ -71,7 +81,7 @@ and no network or Mycelis.
 **Given** a standing duty and two agents that want the receiver at once.
 **When** all three are due.
 **Then**
-- at most one observation is ever in flight, and none is preempted;
+- at most one observation is ever in flight on a radio, and none is preempted;
 - the order is the same on every run;
 - a job that cannot start within `start_within_seconds` becomes `expired`;
 - a duty slot lost to another job appears in a `duty.slots_missed` event.
@@ -285,7 +295,7 @@ reads the result.
 station works.
 **Then**
 - an outline of a spectrum has at most 200 points and loses no peak, and a hole in it stays a hole;
-- levels come only from scans that can be compared, the others are counted, and gaps and jumps are named;
+- levels come only from scans that can be compared, the others are counted, and gaps and jumps are named. The strongest signals come from the newest look at each frequency;
 - every frequency has an answer that says how much is known, also outside of the band table and the receiver's range;
 - the steps from the antenna to a record come with the numbers of the running program;
 - a model gets all of it with `observe`, and none of it uses the receiver.
@@ -350,18 +360,18 @@ station works.
 - it needs the finder's permission, or its own, and no other recipe can be pointed elsewhere;
 - only levels are measured there. No sound and no message comes from it.
 
-## AD. Reading the log
+## AC. The station from a phone
 
-**Given** a person, an agent or the owner's model that wants to know why something failed.
-**When** the receiver, a scan, a login, the journal, the model or the station itself fails, and they read the log.
+**Given** a station on the owner's computer, and a phone at home or away.
+**When** the owner turns on a way in, scans the code and uses the page.
 **Then**
-- every entry has the same form and a code with its meaning, and each kind of problem is there once, with what to do;
-- it says when a problem was over, and what the log cannot know: the time before it, and what the caller may not see;
-- no secret, code, serial number or place is in it, in no answer, on no disk and on no screen;
-- without `audit` nobody learns of the logins and jobs of others from it;
-- it survives restarts, power cuts and crashes, and a crash is named at the next start;
-- a log that cannot be written stops nothing, and a flood of one entry pushes out no other;
-- reading it never uses the receiver and never writes to the journal, and an answer is short enough for a small model.
+- no way in is open until the owner turns it on. There are two, and each works without the other;
+- one is an address in front of the station, such as Tailscale's. The other is an encrypted port that Wi-Fi at home and any
+  private network lead to. Neither depends on a product;
+- the login never crosses a network in the clear, and the owner can compare the certificate that the station made;
+- a login is needed on every way, and only the local socket makes one for an owner. Each phone has its own;
+- every page fits every screen from 360 pixels, and everything that a computer can do can be reached with a finger;
+- the discussion on the first page is a window of one size below the visuals. Whatever is said scrolls inside of it.
 
 ## AA. Discussing what was read
 
@@ -371,8 +381,11 @@ station works.
 - the answer comes from the station's own data, each source has a number that leads to it, and a number without a
   source or a figure that is in none of them is marked;
 - the model only reads, and only what the person may read. It can propose a scan, which only a person can start;
+- only if the one who asks may scan and allowed it for this question, the model starts scans itself, always if asked to: a few,
+  in the usual queue, under a grant that names it, and never anything else. Stopping the answer or ending the login ends them;
 - no code of a remote reaches it, and what strangers wrote comes marked as data;
-- a model without tools still explains, and one that is slow, gone or never satisfied has an end and delays no duty;
+- a general question starts with what was heard and what is strongest, and times are those of the person who asks;
+- a model that ends without a word is asked again. One without tools still explains, and one that is slow, gone or never satisfied has an end and delays no duty;
 - what it said is kept apart from the evidence, with its model and sources, for a limited time, and goes on request;
 - each answer says how many tokens it took and how full the model's context was, if the server counts them;
 - without a model nothing looks broken, and the first page says how to add one;

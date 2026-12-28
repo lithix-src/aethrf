@@ -32,6 +32,17 @@ export function select(label, options, chosen, change, props) {
     h('select', { onchange: (e) => change(e.target.value), ...props }, options.map(([value, text]) => h('option', { value, selected: value === chosen }, text))));
 }
 
+// labelled gives each value of a table the name of its column, which a narrow screen shows
+// next to it because the heading is gone there.
+export function labelled(columns, rows) {
+  for (const row of rows) [...row.children].forEach((cell, i) => { if (columns[i]) cell.setAttribute('data-label', columns[i]); });
+  return rows;
+}
+
+// table puts a heading above rows, and is a list of blocks on a narrow screen.
+export const table = (columns, rows, props) => h('div', { class: 'scroll' }, h('table', { ...props, class: `blocks ${props?.class || ''}` },
+  h('thead', {}, h('tr', { class: 'label' }, columns.map((t) => h('th', {}, t)))), h('tbody', {}, labelled(columns, rows))));
+
 export const alarm = (text) => h('p', { class: 'alarm', role: 'alert' }, text);
 
 // confirm asks once before something that ends work. It resolves to true or false.

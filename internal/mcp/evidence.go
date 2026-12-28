@@ -6,7 +6,6 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
-	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 
@@ -44,8 +43,31 @@ type observation struct {
 	Signals      *[]signal       `json:"signals"` // Nil if it was never examined.
 	Gains        json.RawMessage `json:"applied_gains"`
 	Serial       string          `json:"hardware_serial"`
-	Decoded      json.RawMessage `json:"decoded"` // Nil unless it was made to read messages.
-	Recordings   []struct {
+	Radio        string          `json:"receiver_id"`
+	Decoded      json.RawMessage `json:"decoded"`      // Nil unless it was made to read messages.
+	StationText  json.RawMessage `json:"station_text"` // Nil unless someone looked for it.
+	Television   *struct {
+		Channel  int             `json:"channel"`
+		Received bool            `json:"received"`
+		SNR      *float64        `json:"snr_db"`
+		Programs json.RawMessage `json:"programs"`
+	} `json:"television"` // Nil unless someone looked for it.
+	Pictures *[]struct {
+		ID          string `json:"id"`
+		Mode        string `json:"mode"`
+		StartedAt   string `json:"started_at"`
+		Height      int    `json:"height"`
+		Received    int    `json:"lines_received"`
+		StartMissed bool   `json:"start_missed"`
+	} `json:"pictures"` // Nil unless someone looked for any.
+	Videos []struct {
+		ID          string  `json:"id"`
+		FrequencyHz int64   `json:"frequency_hz"`
+		Program     int     `json:"program"`
+		Seconds     float64 `json:"seconds"`
+		State       string  `json:"state"`
+	} `json:"videos"`
+	Recordings []struct {
 		ID          string  `json:"id"`
 		FrequencyHz int64   `json:"frequency_hz"`
 		Seconds     float64 `json:"seconds"`
@@ -69,11 +91,40 @@ func (o observation) show(whole bool) object {
 		"capture": o.Capture, "config_source": o.ConfigSource, "started_at": o.StartedAt, "ended_at": o.EndedAt,
 		"signals_examined": o.Signals != nil, "signals": signals, "signals_total": total, "holds": o.Holds,
 	}
+	set(out, "receiver_id", unlessMain(o.Radio))
 	if o.Decoded != nil {
 		out["decoded"] = o.Decoded
 	}
+	if o.StationText != nil {
+		out["station_text"] = o.StationText
+	}
+	if t := o.Television; t != nil {
+		tv := object{"channel": t.Channel, "received": t.Received, "programs": t.Programs}
+		if t.SNR != nil {
+			tv["snr_db"] = *t.SNR
+		}
+		out["television"] = tv
+	}
+	if o.Pictures != nil {
+		pictures := []object{}
+		for _, p := range *o.Pictures {
+			pictures = append(pictures, object{
+				"picture_id": p.ID, "mode": p.Mode, "started_at": p.StartedAt, "height": p.Height, "lines_received": p.Received, "start_missed": p.StartMissed,
+			})
+		}
+		out["pictures"] = pictures
+	}
 	if !whole {
 		return out
+	}
+	videos := []object{}
+	for _, v := range o.Videos {
+		one := object{"video_id": v.ID, "frequency_hz": v.FrequencyHz, "seconds": v.Seconds, "state": v.State}
+		set(one, "program", v.Program)
+		videos = append(videos, one)
+	}
+	if len(videos) > 0 {
+		out["videos"] = videos
 	}
 	out["applied_gains"], out["hardware_serial"] = o.Gains, o.Serial
 	recordings := []object{}
@@ -119,6 +170,7 @@ func observations(c *call) (object, error) {
 		SignalFrom *int64 `json:"signal_from_hz"`
 		SignalTo   *int64 `json:"signal_to_hz"`
 		Holds      string `json:"holds"`
+		Radio      string `json:"receiver_id"`
 		From       string `json:"from"`
 		To         string `json:"to"`
 		Limit      int    `json:"limit"`
@@ -128,7 +180,7 @@ func observations(c *call) (object, error) {
 		return nil, err
 	}
 	if a.ID != "" {
-		if a.ProfileID+a.SignalType+a.Holds+a.From+a.To+a.Page != "" || a.Limit != 0 || a.SignalFrom != nil || a.SignalTo != nil {
+		if a.ProfileID+a.SignalType+a.Holds+a.Radio+a.From+a.To+a.Page != "" || a.Limit != 0 || a.SignalFrom != nil || a.SignalTo != nil {
 			return nil, badArgument("observation_id names one record, so give no other argument with it")
 		}
 		var o observation
@@ -155,7 +207,7 @@ func observations(c *call) (object, error) {
 	}
 	q := url.Values{"limit": {strconv.Itoa(cmp.Or(a.Limit, 5))}}
 	for name, v := range map[string]string{
-		"profile_id": a.ProfileID, "signal_type": a.SignalType, "holds": a.Holds, "from": a.From, "to": a.To, "page_token": a.Page,
+		"profile_id": a.ProfileID, "signal_type": a.SignalType, "holds": a.Holds, "receiver_id": a.Radio, "from": a.From, "to": a.To, "page_token": a.Page,
 	} {
 		if v != "" {
 			q.Set(name, v)
@@ -240,78 +292,6 @@ func changes(c *call) (object, error) {
 	return object{
 		"observation_id": a.ID, "state": found.State, "summary": found.Summary, "compared_with": found.With,
 		"unchanged_signals": found.Unchanged, "changes": kept,
-	}, nil
-}
-
-// coverageOf returns the window to look at: the last day, unless the caller says otherwise.
-func (c *call) coverageOf(from, to string) (url.Values, error) {
-	if to == "" {
-		var st station
-		if err := c.get("/v1/station", nil, &st); err != nil {
-			return nil, err
-		}
-		to = st.Now
-	}
-	if from == "" {
-		end, err := time.Parse(time.RFC3339, to)
-		if err != nil {
-			return nil, badArgument("to must be an RFC 3339 time")
-		}
-		from = end.Add(-24 * time.Hour).UTC().Format("2006-01-02T15:04:05.000Z")
-	}
-	return url.Values{"from": {from}, "to": {to}}, nil
-}
-
-func coverage(c *call) (object, error) {
-	a, err := args[struct {
-		From   string `json:"from"`
-		To     string `json:"to"`
-		DutyID string `json:"duty_id"`
-	}](c)
-	if err != nil {
-		return nil, err
-	}
-	q, err := c.coverageOf(a.From, a.To)
-	if err != nil {
-		return nil, err
-	}
-	if a.DutyID != "" {
-		q.Set("duty_id", a.DutyID)
-	}
-	var found struct {
-		Mode     string `json:"mode"`
-		From     string `json:"from"`
-		To       string `json:"to"`
-		Segments []struct {
-			State  string    `json:"state"`
-			Reason string    `json:"reason"`
-			Detail string    `json:"detail"`
-			From   time.Time `json:"from"`
-			To     time.Time `json:"to"`
-		} `json:"segments"`
-		TotalsMS map[string]int64 `json:"totals_ms"`
-	}
-	if err := c.get("/v1/coverage", q, &found); err != nil {
-		return nil, err
-	}
-	totals, gaps := map[string]float64{}, []object{}
-	for state, ms := range found.TotalsMS {
-		totals[state] = seconds(ms)
-	}
-	for _, s := range found.Segments {
-		if s.State == "observed" || s.State == "simulation" || s.State == "idle" {
-			continue
-		}
-		o := object{"state": s.State, "from": s.From, "to": s.To, "seconds": seconds(s.To.Sub(s.From).Milliseconds())}
-		set(o, "reason", s.Reason)
-		set(o, "detail", s.Detail)
-		gaps = append(gaps, o)
-	}
-	slices.SortStableFunc(gaps, func(a, b object) int { return cmp.Compare(b["seconds"].(float64), a["seconds"].(float64)) })
-	c.suggest("aetherrf_read_observations", object{"from": found.From, "to": found.To}, "See what was measured in this window.")
-	return object{
-		"mode": found.Mode, "from": found.From, "to": found.To, "seconds": totals,
-		"gaps": gaps[:min(len(gaps), mostGaps)], "gaps_total": len(gaps),
 	}, nil
 }
 

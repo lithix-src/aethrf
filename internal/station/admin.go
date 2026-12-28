@@ -55,6 +55,9 @@ func (s *Station) checkDuty(d config.Duty) error {
 	if _, err := p.With(profile.Overrides{}); err != nil {
 		return authority.Invalid(d.ProfileID + " has no range of its own. Save a recipe for the range, and use that one")
 	}
+	if d.ReceiverID != "" && s.radio(d.ReceiverID) == nil {
+		return authority.Invalid("there is no radio " + d.ReceiverID)
+	}
 	if d.Cadence < p.MaxDuration {
 		return authority.Invalid(fmt.Sprintf("the cadence must be at least the profile's max_duration, %v", p.MaxDuration))
 	}
@@ -81,6 +84,9 @@ func (s *Station) PutDuty(ctx context.Context, p authority.Principal, d config.D
 	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
 		if err := s.checkDuty(d); err != nil {
 			return err
+		}
+		if r := s.radio(d.ReceiverID); r != nil && !r.can(s.profiles[d.ProfileID].Class) {
+			return authority.Invalid("the radio " + r.id + " cannot do what " + d.ProfileID + " asks for")
 		}
 		if old, err := s.storedDuty(disk, d.ID); err == nil && old.Source == "config" && old.State == "active" {
 			return errConfigDuty
@@ -130,7 +136,7 @@ func (s *Station) RetireDuty(ctx context.Context, p authority.Principal, id stri
 }
 
 func configDuty(d journal.Duty) config.Duty {
-	return config.Duty{ID: d.ID, ProfileID: d.ProfileID, Cadence: time.Duration(d.CadenceMS) * time.Millisecond}
+	return config.Duty{ID: d.ID, ReceiverID: d.ReceiverID, ProfileID: d.ProfileID, Cadence: time.Duration(d.CadenceMS) * time.Millisecond}
 }
 
 // loadAPIDuties resumes the duties that the API manages. One that no longer fits the
@@ -163,6 +169,7 @@ func (s *Station) SetRetention(ctx context.Context, p authority.Principal, keep 
 		configured := s.opts.Config.Retention
 		keep.Interval = configured.Interval
 		keep.Audio, keep.AudioMaxBytes = cmp.Or(keep.Audio, s.keep.Audio), cmp.Or(keep.AudioMaxBytes, s.keep.AudioMaxBytes)
+		keep.Video, keep.VideoMaxBytes = cmp.Or(keep.Video, s.keep.Video), cmp.Or(keep.VideoMaxBytes, s.keep.VideoMaxBytes)
 		keep.Discussions = cmp.Or(keep.Discussions, s.keep.Discussions)
 		if err := s.journal.SetRetention(disk, now, p.Attribution, configured, keep); err != nil {
 			return err
@@ -179,11 +186,13 @@ func (s *Station) ExpectReceiver(ctx context.Context, p authority.Principal, ser
 		if s.opts.Config.Mode != evidence.ModeHackRF {
 			return authority.WrongState("a simulated station has no receiver to choose")
 		}
+		if slices.Contains(s.others(s.radios[0]), serial) {
+			return authority.WrongState("this radio is registered as another one of the station; remove it there first")
+		}
 		if err := s.journal.ExpectSerial(disk, now, p.Attribution, serial); err != nil {
 			return err
 		}
-		s.expected = serial
-		s.update(func(l *liveState) { l.receiver.Expected = serial })
+		s.knowMain(serial)
 		return nil
 	})
 }
@@ -202,12 +211,14 @@ func (s *Station) SetAntenna(ctx context.Context, p authority.Principal, a finde
 	})
 }
 
-// Hold implements api.Control. The receiver stops first: safety does not wait for a
+// Hold implements api.Control. The radios stop first: safety does not wait for a
 // disk. If the journal then fails, the hold is in force but would not survive a restart,
 // and the owner is told that the call failed.
 func (s *Station) Hold(ctx context.Context, p authority.Principal) error {
 	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
-		s.stopFlight("emergency_stop")
+		for _, f := range s.flights() {
+			s.stopFlight(f, "emergency_stop")
+		}
 		if !s.held {
 			s.held = true
 			s.update(func(l *liveState) { l.heldSinceMS = now.UnixMilli() })

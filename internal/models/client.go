@@ -29,6 +29,8 @@ type Message struct {
 	// Calls are what an assistant wants to know, and CallID says which one a tool answers.
 	Calls  []Call `json:"tool_calls,omitempty"`
 	CallID string `json:"tool_call_id,omitempty"`
+	// Thought is what an assistant thought before its calls. Ollama wants it back with them.
+	Thought string `json:"-"`
 }
 
 // Call is a tool that the model wants to use. Its arguments can be malformed.
@@ -53,12 +55,16 @@ type Request struct {
 	Messages  []Message
 	Tools     []Tool
 	MaxTokens int
+	// Direct asks a model that thinks to answer without. Only Ollama can be asked for it.
+	Direct bool
 }
 
 // Reply is one answer.
 type Reply struct {
 	Text  string
 	Calls []Call
+	// Thought is what the server says that the model thought. It is no part of the answer.
+	Thought string
 	// Cut is true if the answer ended at its limit.
 	Cut bool
 	// Read is how many tokens the model says it read, or zero if it does not say.
@@ -131,7 +137,8 @@ func (c *Client) Chat(ctx context.Context, r Request, more func(text string)) (R
 		tools = append(tools, function{"function", t})
 	}
 	if root, tokens, ok := c.ollama(ctx); ok {
-		return c.chatOllama(ctx, root, tokens, r, tools, more)
+		out, err := c.chatOllama(ctx, root, tokens, r, tools, more)
+		return written(out, r.Tools), err
 	}
 	body, err := json.Marshal(struct {
 		Model     string         `json:"model"`
@@ -150,7 +157,7 @@ func (c *Client) Chat(ctx context.Context, r Request, more func(text string)) (R
 	}
 	defer func() { _ = resp.Body.Close() }()
 	out, err := read(io.LimitReader(resp.Body, mostAnswer), more)
-	return out, c.unreadable(ctx, err)
+	return written(out, r.Tools), c.unreadable(ctx, err)
 }
 
 // unreadable names what is wrong with an answer, if anything is.

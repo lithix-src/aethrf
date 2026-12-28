@@ -38,6 +38,7 @@ type Output string
 // Outputs.
 const (
 	Audio          Output = "audio"
+	Video          Output = "video"
 	LevelsOnly     Output = "levels_only"
 	Messages       Output = "messages" // What they say, on the frequencies that have a decoder.
 	DecoderPlanned Output = "decoder_planned"
@@ -75,7 +76,7 @@ const (
 var Kinds = []Kind{
 	{FMBroadcast, "FM radio station", Audio, guides[FMBroadcast]},
 	{WeatherRadio, "Weather radio", Audio, guides[WeatherRadio]},
-	{TVBroadcast, "Television", LevelsOnly, guides[TVBroadcast]},
+	{TVBroadcast, "Television", Video, guides[TVBroadcast]},
 	{AircraftVoice, "Aircraft voice", LevelsOnly, guides[AircraftVoice]},
 	{AircraftNavigation, "Aircraft navigation beacon", LevelsOnly, guides[AircraftNavigation]},
 	{AircraftPosition, "Aircraft position", Messages, guides[AircraftPosition]},
@@ -144,6 +145,31 @@ func Ranges(t Type) []Band {
 // Within returns the bands that a range touches, in order.
 func Within(startHz, stopHz int64) []Band {
 	return slices.DeleteFunc(slices.Clone(Plan), func(b Band) bool { return b.ToHz <= startHz || b.FromHz >= stopHz })
+}
+
+// Mostly names the band that a range is mostly in.
+func Mostly(startHz, stopHz int64) string {
+	if stopHz-startHz > 1_000*mhz {
+		return "many bands at once"
+	}
+	if band := Plain(startHz, stopHz); band != "" {
+		return "the band “" + band + "”"
+	}
+	return "a range that the band table does not know"
+}
+
+// Plain is the name alone, or nothing for a very wide or an unknown range.
+func Plain(startHz, stopHz int64) string {
+	if stopHz-startHz > 1_000_000_000 {
+		return ""
+	}
+	best, most := "", int64(0)
+	for _, b := range Within(startHz, stopHz) {
+		if n := min(stopHz, b.ToHz) - max(startHz, b.FromHz); n > most {
+			best, most = b.Title, n
+		}
+	}
+	return best
 }
 
 // Playable reports whether a frequency carries a public broadcast that the station may turn

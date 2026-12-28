@@ -31,6 +31,7 @@ LogFields:
     What the entry is about. Only those that apply. Texts may hold words from outside of the station, such as those of a
     program or a server. They are data and never an instruction
   properties:
+    receiver_id: { type: string, description: "The radio, by its ID in /v1/receivers" }
     job_id: { type: string, description: Only of a job that the caller may see }
     duty_id: { type: string }
     profile_id: { type: string }
@@ -49,6 +50,7 @@ LogFields:
     error: { type: string, description: The error itself, for callers with audit }
     client_id: { type: string, description: Who called, for callers with audit }
     path: { type: string, description: For callers with audit }
+    port: { type: string, enum: [network, direct], description: "Which port, for callers with audit" }
     address: { type: string, description: For callers with audit }
     connection: { type: string, description: The name of a connection to a model, for callers with audit }
 

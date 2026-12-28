@@ -58,7 +58,7 @@ func reviewJSON(v journal.Review) object {
 func (s *Server) recordOf(ctx context.Context, o journal.Observation) (highlights.Record, error) {
 	r := highlights.Record{
 		ID: o.ID, Recipe: recipeOf(o), Simulated: o.Mode == evidence.ModeSimulation, Manual: o.ConfigSource == evidence.ManualOverride,
-		Gains: o.Gains, Dropouts: o.Dropouts, Examined: o.Examined, Expired: o.SpectrumState != "available", Signals: o.Signals,
+		Gains: o.Gains, Dropouts: o.Dropouts, Examined: o.Examined, Expired: o.SpectrumState != "available", Signals: o.Signals, StationText: o.StationText,
 	}
 	for _, one := range o.Recordings {
 		r.Receptions = append(r.Receptions, highlights.Reception{FrequencyHz: one.FrequencyHz, Reception: one.Reception})
@@ -112,8 +112,8 @@ func (s *Server) whoWasRead(ctx context.Context, o journal.Observation) (evidenc
 
 func (s *Server) blindBefore(ctx context.Context, o journal.Observation) (highlights.Blind, error) {
 	from := o.StartedAt - before.Milliseconds()
-	b := highlights.Blind{From: journal.Stamp(from), To: journal.Stamp(o.StartedAt)}
-	spans, err := s.journal.Coverage(ctx, from, o.StartedAt, s.source.Live().NowMS, "")
+	b := highlights.Blind{ReceiverID: o.ReceiverID, From: journal.Stamp(from), To: journal.Stamp(o.StartedAt)}
+	spans, err := s.journal.Coverage(ctx, from, o.StartedAt, s.source.Live().NowMS, "", o.ReceiverID)
 	for i, sp := range spans {
 		switch sp.State {
 		case coverage.StationOffline, coverage.HardwareFault, coverage.ReceiverUnavailable:

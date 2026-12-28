@@ -28,15 +28,17 @@ operate:
           maximum: 3600
           default: 120
           description: "Give up if it cannot start in this time. 0 means now or not at all"
+        receiver_id: { type: string, minLength: 1, maxLength: 64, description: "Only if aetherrf_get_status lists receivers: use this one. Without it, the first free one that can do it" }
         parent_job_id: { type: string, minLength: 1, maxLength: 200, description: The job that this one follows up }
         tune:
           type: object
           additionalProperties: false
           required: [frequency_hz]
-          description: "Only for a broadcast_audio profile: which public broadcast to record. FM radio and NOAA weather radio only"
+          description: "Only for a broadcast_audio or broadcast_tv profile: which public broadcast to record. FM radio, NOAA weather radio, and television channels 2 to 36"
           properties:
-            frequency_hz: { type: integer }
+            frequency_hz: { type: integer, description: "For television any frequency of the channel" }
             seconds: { type: integer, minimum: 5, maximum: 120 }
+            program: { type: integer, minimum: 1, maximum: 65535, description: "Only for television: the number of one of its programs, from an earlier record" }
         range: *range
         bin_width_hz: { type: integer, minimum: 10000, maximum: 1000000, description: Changes the profile's own for this scan. Needs override_rf_params }
         gain_overrides:

@@ -2,7 +2,7 @@
 // what happened, and accounts for the time when nothing did.
 //
 // One goroutine, in Run, owns all scheduling state and is the only one that writes to
-// the journal. The receiver runs in a second goroutine and reports back on a channel.
+// the journal. Each observation runs in a goroutine of its own and reports back on a channel.
 package station
 
 import (
@@ -22,20 +22,25 @@ import (
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/devices"
 	"github.com/lithix-src/aetherrf/internal/discuss"
+	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/mcp"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 )
 
 // Options configures a Station.
 type Options struct {
-	Config   config.Config
+	Config config.Config
+	// Receiver is the station's first radio, main.
 	Receiver receiver.Receiver
-	Version  string
+	// Host has the others. It defaults to a computer without any.
+	Host    receiver.Host
+	Version string
 	// Logger is the screen. The station also keeps its log next to the journal.
 	Logger *slog.Logger
 	// Now is the wall clock. It defaults to time.Now.
@@ -44,7 +49,7 @@ type Options struct {
 	Outside models.Network
 }
 
-// Station owns the receiver and the journal.
+// Station owns the radios and the journal.
 type Station struct {
 	opts    Options
 	log     *logs.Log
@@ -65,17 +70,17 @@ type Station struct {
 	stale        bool              // The last reload failed. Try again soon.
 	held         bool
 	keep         config.Retention
-	expected     string // The only receiver that is accepted. Empty until one has worked.
-	flight       *flight
+	radios       []*radio             // main first, then the registered ones in their order.
 	search       *search              // For an owner's remote. Nil if there is none.
 	mine         []devices.Registered // Remotes that owners registered.
 	found        chan struct{}        // Tells Run that the search is over.
 	results      chan result
+	attendance   chan struct{} // The owner of a live session arrived or left.
 	lastWall     time.Time
 	lastMono     time.Time
 	offlineUntil time.Time
 	heldUntil    time.Time
-	settledAt    time.Time // No observation starts before it.
+	pausedUntil  time.Time // No waiting job starts before it, because the journal refused one.
 	retryAt      time.Time // No waiting job is given up before it.
 	unexamined   bool      // Older spectra may not have been searched for signals yet.
 
@@ -92,14 +97,14 @@ type duty struct {
 type liveState struct {
 	sessionID              string
 	startedMS, heartbeatMS int64
-	receiver               api.Receiver
+	radios                 []api.Radio // Like Station.radios. The list is replaced, not changed, when one comes or goes.
 	evidenceErr, beatErr   error
 	heldSinceMS            int64
 	keep                   config.Retention
 	recipes                []profile.Profile
 	ui                     config.UI
 	agentAccess            bool
-	session                *live.Session // Of the active job, if it can be watched.
+	sessions               map[string]*live.Session // Of the active jobs that can be watched.
 }
 
 // Open locks the data directory, opens the journal, and records how the previous
@@ -113,6 +118,9 @@ func Open(ctx context.Context, opts Options) (*Station, error) {
 	}
 	if opts.Outside == nil {
 		opts.Outside = models.Real{}
+	}
+	if opts.Host == nil {
+		opts.Host = noHost{opts.Config.Mode}
 	}
 	cfg := opts.Config
 	if m := opts.Receiver.Mode(); m != cfg.Mode {
@@ -139,7 +147,7 @@ func open(ctx context.Context, opts Options, lock *dirLock, log *logs.Log) (*Sta
 		return nil, errors.Join(err, lock.release())
 	}
 	s := &Station{
-		opts: opts, log: log, lock: lock, journal: j, results: make(chan result, 1),
+		opts: opts, log: log, lock: lock, journal: j, results: make(chan result), attendance: make(chan struct{}, 1),
 		commands: make(chan func(context.Context)), found: make(chan struct{}, 1), done: make(chan struct{}), profiles: map[string]profile.Profile{},
 	}
 	moved, err := j.Reader().Addresses(ctx, cfg.Connections)
@@ -163,7 +171,7 @@ func (s *Station) begin(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("begin session: %w", err)
 	}
-	err = discuss.Recover(ctx, s.journal.Reader(), func(d journal.Discussion) error { return s.journal.PutDiscussion(ctx, now, d) })
+	err = discuss.Recover(ctx, s.journal.Reader(), func(d journal.Discussion) error { return s.journal.PutDiscussion(ctx, now, journal.Request{}, d) })
 	if err != nil {
 		return fmt.Errorf("end answers: %w", err)
 	}
@@ -172,6 +180,9 @@ func (s *Station) begin(ctx context.Context) error {
 		return fmt.Errorf("sync duties: %w", err)
 	}
 	if err := s.loadProfiles(ctx); err != nil {
+		return err
+	}
+	if err := s.loadRadios(ctx); err != nil {
 		return err
 	}
 	for _, d := range s.opts.Config.Duties {
@@ -201,19 +212,15 @@ func (s *Station) begin(ctx context.Context) error {
 	if s.live.agentAccess, err = s.journal.Reader().AgentAccess(ctx, s.opts.Config.MCP.Enabled); err != nil {
 		return fmt.Errorf("load agent access: %w", err)
 	}
-	if s.expected, err = s.journal.Reader().ExpectedSerial(ctx); err != nil {
-		return fmt.Errorf("load expected receiver: %w", err)
-	}
-	s.live.receiver.Expected = s.expected
 	if err := s.loadDevices(ctx); err != nil {
 		return fmt.Errorf("load registered devices: %w", err)
 	}
 	s.offlineUntil, s.lastWall, s.lastMono = offlineUntil, now, time.Now()
-	s.live.receiver.State, s.unexamined = "unknown", true
+	s.live.sessions, s.unexamined = map[string]*live.Session{}, true
 	s.newSession(now)
 	s.log.Write(logs.StationStarted, logs.Fields{
 		Mode: string(s.opts.Config.Mode), Version: s.opts.Version,
-		Detail: fmt.Sprintf("%d duties and %d waiting jobs. Emergency stop: %t.", len(s.duties), len(s.queue), s.held),
+		Detail: fmt.Sprintf("%d radios, %d duties and %d waiting jobs. Emergency stop: %t.", len(s.radios), len(s.duties), len(s.queue), s.held),
 	})
 	return nil
 }
@@ -263,13 +270,22 @@ func (s *Station) Live() api.Live {
 	defer s.mu.Unlock()
 	l := api.Live{
 		NowMS: s.wall().UnixMilli(), SessionID: s.live.sessionID, StartedMS: s.live.startedMS,
-		HeartbeatMS: s.live.heartbeatMS, Receiver: s.live.receiver, Classes: s.opts.Receiver.Classes(),
+		HeartbeatMS: s.live.heartbeatMS, Radios: slices.Clone(s.live.radios),
 		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep, Recipes: s.live.recipes, UI: s.live.ui, AgentAccess: s.live.agentAccess,
 	}
 	if err := errors.Join(s.live.evidenceErr, s.live.beatErr); err != nil {
 		l.JournalDetail = err.Error()
 	}
 	return l
+}
+
+// noHost is a computer without more radios.
+type noHost struct{ mode evidence.Mode }
+
+func (noHost) Connected() ([]radios.Found, error) { return nil, nil }
+
+func (h noHost) Open(radios.Kind, string) receiver.Receiver {
+	return receiver.Unavailable{StationMode: h.mode}
 }
 
 func (s *Station) update(f func(l *liveState)) {

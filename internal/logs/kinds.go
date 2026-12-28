@@ -174,6 +174,9 @@ var (
 		Means:  "The model or the way to it failed, for the reason in reason. Nothing of the question is in this log.",
 		Advice: "Look up reason in docs/MODELS.md, and test the connection under Settings, Models.",
 	})
+	ModelAskedAgain = add(Kind{
+		Code: "model_asked_again", Part: Models, Level: Info, Seen: Auditors, Message: "The model gave nothing that can be used, and was asked again.",
+	})
 	AnswerLost = add(Kind{
 		Code: "answer_lost", Part: Models, Level: Error, Seen: Auditors, Message: "An answer of the local agent could not be kept.",
 		Means:  "The journal did not take it.",

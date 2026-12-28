@@ -42,6 +42,31 @@ type Proposal struct {
 	MayStart  bool           `json:"may_start"`
 }
 
+// Scan is one that the model started, because the person allowed it for this question.
+type Scan struct {
+	JobID         string `json:"job_id"`
+	ProfileID     string `json:"profile_id"`
+	Title         string `json:"title"`
+	Why           string `json:"why"`
+	State         string `json:"state"`
+	Reason        string `json:"reason,omitempty"`
+	ObservationID string `json:"observation_id,omitempty"`
+}
+
+// Where an answer comes from.
+const (
+	fromLive    = "live"
+	fromScan    = "scan"
+	fromRecords = "records"
+)
+
+// Looked says where the station looked for an answer. Detail is why it did not.
+type Looked struct {
+	From   string `json:"from"`
+	At     string `json:"at,omitempty"`
+	Detail string `json:"detail,omitempty"`
+}
+
 // Tokens are what the server counted for one answer.
 type Tokens struct {
 	In      int   `json:"in"`
@@ -63,10 +88,17 @@ type Turn struct {
 	Cut       bool       `json:"cut,omitempty"`
 	Parts     []Part     `json:"parts"`
 	Proposals []Proposal `json:"proposals"`
+	Operate   bool       `json:"operate,omitempty"`
+	Looked    *Looked    `json:"looked,omitempty"`
+	Scans     []Scan     `json:"scans,omitempty"`
 	Tokens    *Tokens    `json:"tokens,omitempty"`
-	Reason    string     `json:"reason,omitempty"`
-	Detail    string     `json:"detail,omitempty"`
-	Advice    string     `json:"advice,omitempty"`
+	// Action is what the page does for the person. Nil if there is nothing to do.
+	Action *Action `json:"action,omitempty"`
+	// Show is the visual that the model chose, as the API described it.
+	Show   json.RawMessage `json:"show,omitempty"`
+	Reason string          `json:"reason,omitempty"`
+	Detail string          `json:"detail,omitempty"`
+	Advice string          `json:"advice,omitempty"`
 }
 
 func (t Turn) text() string {
@@ -85,6 +117,7 @@ type Source struct {
 	Arguments json.RawMessage `json:"arguments"`
 	At        string          `json:"at"`
 	Shortened bool            `json:"shortened"`
+	Shows     *Shows          `json:"shows,omitempty"`
 }
 
 // View is a whole discussion, in the form of the contract.
@@ -109,6 +142,8 @@ type document struct {
 	Sources []Source `json:"sources"`
 	Texts   []string `json:"texts"`
 	Opening int      `json:"opening"`
+	// Looks are the numbers of the sources from the newest look at what is on the air.
+	Looks []int `json:"looks,omitempty"`
 }
 
 func (d document) state() string { return d.Turns[len(d.Turns)-1].State }

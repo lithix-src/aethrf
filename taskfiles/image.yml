@@ -17,7 +17,12 @@ tasks:
     desc: Build aetherrf:local for this machine, with your configuration in it
     deps: [engine]
     env: { AETHERRF_VERSION: "{{.VERSION}}" }
-    cmd: docker compose build {{.CLI_ARGS}}
+    cmd: docker compose build
+
+  clean:
+    desc: Remove the images and build cache that earlier versions of AetherRF left, and nothing else
+    deps: [engine]
+    cmd: sh tools/image-clean/clean.sh
 
   check:
     desc: Check that the image runs and holds no tool that can transmit
@@ -25,7 +30,9 @@ tasks:
     cmds:
       - docker run --rm --network none --read-only --cap-drop ALL aetherrf:local version
       - docker run --rm --network none --entrypoint sh aetherrf:local -c '! command -v hackrf_transfer && ! command -v hackrf_spiflash'
-      - docker run --rm --network none --entrypoint sh aetherrf:local -c 'for t in hackrf_info hackrf_sweep aetherrf-rx rtl_433; do command -v $t || exit 1; done'
+      - docker run --rm --network none --entrypoint sh aetherrf:local -c 'for t in hackrf_info hackrf_sweep aetherrf-rx rtl_433 ffmpeg; do command -v $t || exit 1; done'
+      # One that is there and lacks a library would pass the line above.
+      - docker run --rm --network none --read-only --cap-drop ALL --entrypoint ffmpeg aetherrf:local -version
 
   rx:
     desc: Test the program that receives for listening and for reading messages, without a radio

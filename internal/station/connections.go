@@ -6,11 +6,14 @@ import (
 	"slices"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/api"
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/discuss"
+	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -38,8 +41,8 @@ func (t talks) Now() time.Time { return t.wall() }
 
 func (t talks) Keep() time.Duration { return t.Live().Retention.Discussions }
 
-func (t talks) PutDiscussion(ctx context.Context, d journal.Discussion) error {
-	return t.do(ctx, authority.SocketOwner(), func(disk context.Context, now time.Time) error { return t.journal.PutDiscussion(disk, now, d) })
+func (t talks) PutDiscussion(ctx context.Context, q journal.Request, d journal.Discussion) error {
+	return t.do(ctx, authority.SocketOwner(), func(disk context.Context, now time.Time) error { return t.journal.PutDiscussion(disk, now, q, d) })
 }
 
 func (t talks) RemoveDiscussion(ctx context.Context, id string) error {
@@ -48,6 +51,49 @@ func (t talks) RemoveDiscussion(ctx context.Context, id string) error {
 
 func (t talks) StillValid(ctx context.Context, p authority.Principal) error {
 	return t.journal.Reader().StillValid(ctx, p, t.wall().UnixMilli())
+}
+
+// Permit mints an ordinary grant, so that queue, budget, record of who did it, revocation and
+// the emergency stop hold for the station's own model as for every agent.
+func (t talks) Permit(ctx context.Context, p authority.Principal, discussionID string, question int) (authority.Principal, error) {
+	var recipes []string
+	for _, all := range [][]profile.Profile{t.opts.Config.Profiles, t.Live().Recipes} {
+		for _, one := range all {
+			if p.MayUse(one.ID) {
+				recipes = append(recipes, one.ID)
+			}
+		}
+	}
+	for _, one := range finder.Recipes() {
+		if p.MayUse(one.ID) {
+			recipes = append(recipes, one.ID)
+		}
+	}
+	slices.Sort(recipes)
+	g, _, err := t.Mint(ctx, p, fmt.Sprintf("%s-%d", discussionID, question), api.GrantRequest{
+		AgentID: discuss.LocalAgent, TeamID: t.opts.Config.StationID, RunID: discussionID, Scopes: []authority.Scope{authority.Observe, authority.Submit},
+		Profiles: slices.Compact(recipes), TTL: discuss.PermitTime, MaxJobs: discuss.MostScans + discuss.MostLooks,
+	})
+	return authority.Principal{Kind: authority.Agent, Attribution: g.Who, Scopes: g.Scopes, Profiles: g.Profiles}, err
+}
+
+func (t talks) Watched(ctx context.Context, p authority.Principal) (string, *live.Session, bool) {
+	for _, radio := range t.Live().Radios {
+		id := radio.ActiveJobID
+		if id == "" {
+			continue
+		}
+		session := t.Session(id)
+		if j, err := t.journal.Reader().Job(ctx, id); session != nil && err == nil && p.Sees(j.Who) {
+			return id, session, t.opts.Config.Mode == evidence.ModeSimulation
+		}
+	}
+	return "", nil, false
+}
+
+func (t talks) Withdraw(ctx context.Context, agent authority.Principal) error {
+	_, err := t.RevokeGrant(ctx, authority.SocketOwner(), agent.GrantID)
+	return err
 }
 
 func (t talks) Recipe(id string, at *profile.Range) (string, error) {

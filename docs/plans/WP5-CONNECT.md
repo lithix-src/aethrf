@@ -29,6 +29,8 @@ restarting the station. Someone who has a model, for example in Ollama, is sent 
 | Has it connected? | `last_used_at` of a login, kept in memory only | A read must not write to the journal. Absent means “not since the station started”, not “never” |
 | Do grants count as a use of their broker's login? | No | It would say that the system is there when only an agent is |
 
+Later, [part 5](WP5-SERVICE.md) added a checkbox that lets a login ask the local agent.
+
 ## Not in this part
 
 - A login with OAuth. Programs that offer nothing else, such as Claude Desktop's own connectors, cannot

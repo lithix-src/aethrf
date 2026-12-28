@@ -1,0 +1,62 @@
+# Operations: what to look for in each kind of signal, and a record measured by it. Entry point: ../openapi.yaml
+kinds:
+  get:
+    operationId: listKinds
+    summary: Kinds of signals that the station knows how to judge
+    description: The same as docs/KINDS.md. It never uses the receiver.
+    tags: [library]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP5
+    parameters:
+      - name: q
+        in: query
+        description: Words, or a frequency such as 162 MHz. Without a unit, a number alone is MHz
+        schema: { type: string, minLength: 1, maxLength: 100 }
+    responses:
+      "200":
+        description: The kinds, in short
+        content:
+          application/json:
+            schema: { $ref: "../schemas/kinds.yaml#/KindList" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+kinds_kind_id:
+  parameters:
+    - { name: kind_id, in: path, required: true, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+  get:
+    operationId: getKind
+    summary: What to check in one kind of signal
+    tags: [library]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP5
+    responses:
+      "200":
+        description: The kind
+        content:
+          application/json:
+            schema: { $ref: "../schemas/kinds.yaml#/Kind" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+observations_observation_id_snapshot:
+  parameters:
+    - { name: observation_id, in: path, required: true, schema: { type: string } }
+  get:
+    operationId: getSnapshot
+    summary: The signals of a record, measured, judged and ranked
+    description: >-
+      Made for a small model: the station measures and ranks, and the reader explains. It is worked out from what is
+      stored, and never uses the receiver.
+    tags: [library]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP5
+    responses:
+      "200":
+        description: The snapshot
+        content:
+          application/json:
+            schema: { $ref: "../schemas/kinds.yaml#/Snapshot" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "410": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

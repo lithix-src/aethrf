@@ -9,6 +9,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/finder"
+	"github.com/lithix-src/aetherrf/internal/radios"
 )
 
 const keyAntenna = "antenna"
@@ -48,28 +49,38 @@ func (j *Journal) SetAntenna(ctx context.Context, now time.Time, by authority.At
 		if err != nil {
 			return err
 		}
-		since := now.UnixMilli()
-		if old.Name == next.Name {
-			since = old.SinceMS
-			if next.Kind == "" {
-				next.Kind = old.Kind
-			}
-		}
-		if old.Named && old.Antenna == next {
+		now, changed := old.replace(next, w.now)
+		if !changed {
 			return nil
 		}
-		if err := w.exec(setMetaSQL, keyAntenna, marshal(Antenna{next, true, since})); err != nil {
+		if err := w.exec(setMetaSQL, keyAntenna, marshal(now)); err != nil {
 			return err
 		}
-		about := map[string]any{"name": next.Name}
-		if next.Kind != "" {
-			about["kind"] = next.Kind
-		}
-		if next.ToHz != 0 {
-			about["from_hz"], about["to_hz"] = next.FromHz, next.ToHz
-		}
-		return w.event("antenna.changed", ref{who: by}, about)
+		return w.event("antenna.changed", ref{who: by, radio: radios.Main}, now.about())
 	})
+}
+
+// replace returns what is connected once someone names next, and whether that is news.
+func (a Antenna) replace(next finder.Antenna, now int64) (Antenna, bool) {
+	if a.Name == next.Name {
+		now = a.SinceMS
+		if next.Kind == "" {
+			next.Kind = a.Kind
+		}
+	}
+	return Antenna{next, true, now}, !a.Named || a.Antenna != next
+}
+
+// about is what an event says of it.
+func (a Antenna) about() map[string]any {
+	out := map[string]any{"name": a.Name}
+	if a.Kind != "" {
+		out["kind"] = a.Kind
+	}
+	if a.ToHz != 0 {
+		out["from_hz"], out["to_hz"] = a.FromHz, a.ToHz
+	}
+	return out
 }
 
 // Look is the newest observation of one range.
@@ -80,13 +91,14 @@ type Look struct {
 	ProfileID     string
 }
 
-// Looks returns the newest look at each range that a sweep covered since a time.
-func (r *Reader) Looks(ctx context.Context, sinceMS int64) ([]Look, error) {
+// Looks returns the newest look at each range that a sweep covered, among the records that count.
+func (r *Reader) Looks(ctx context.Context, since []Since) ([]Look, error) {
+	which, args := counts(since)
 	// With MAX, SQLite takes the other columns from the same row.
 	found, _, err := list(ctx, r.db, `SELECT id, MAX(ended_at), profile_id, json_extract(profile_json, '$.spectrum_sweep.start_hz') AS low,
 		json_extract(profile_json, '$.spectrum_sweep.stop_hz') AS high
-		FROM observations WHERE started_at >= ? AND examined = 1 AND low IS NOT NULL GROUP BY low, high, profile_id LIMIT ?`,
-		[]any{sinceMS}, 1000, func(rows *sql.Rows) (l Look, err error) {
+		FROM observations WHERE `+which+` AND examined = 1 AND low IS NOT NULL GROUP BY low, high, profile_id LIMIT ?`,
+		args, 1000, func(rows *sql.Rows) (l Look, err error) {
 			return l, rows.Scan(&l.ObservationID, &l.At, &l.ProfileID, &l.FromHz, &l.ToHz)
 		})
 	return found, err
@@ -101,12 +113,13 @@ type Heard struct {
 	AboveDB       float64
 }
 
-// Heard finds the newest signals in a range since a time.
-func (r *Reader) Heard(ctx context.Context, sinceMS, fromHz, toHz int64) (h Heard, err error) {
+// Heard finds the newest signals in a range, among the records that count.
+func (r *Reader) Heard(ctx context.Context, since []Since, fromHz, toHz int64) (h Heard, err error) {
+	which, args := counts(since)
 	var seq int64
-	err = r.db.QueryRowContext(ctx, `SELECT seq, id, ended_at FROM observations WHERE started_at >= ?
+	err = r.db.QueryRowContext(ctx, `SELECT seq, id, ended_at FROM observations WHERE `+which+`
 		AND EXISTS (SELECT 1 FROM signals WHERE observation_seq = seq AND hz >= ? AND hz < ? AND NOT `+ownLine+`)
-		ORDER BY started_at DESC, seq DESC LIMIT 1`, sinceMS, fromHz, toHz).Scan(&seq, &h.ObservationID, &h.At)
+		ORDER BY started_at DESC, seq DESC LIMIT 1`, append(args, fromHz, toHz)...).Scan(&seq, &h.ObservationID, &h.At)
 	if errors.Is(err, sql.ErrNoRows) {
 		return h, nil
 	}

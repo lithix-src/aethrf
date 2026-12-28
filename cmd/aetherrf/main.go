@@ -19,6 +19,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/logs"
+	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/receiver/hackrf"
 	"github.com/lithix-src/aetherrf/internal/receiver/simulated"
@@ -36,8 +37,9 @@ Commands:
   version       print the version
 
 Commands for the owner, through the running station's local socket:
-  sign-in       [--url URL]
-                print a link that opens the web page, signed in as the owner
+  sign-in       [--phone] [--url URL]
+                print a link that opens the web page, signed in as the owner; with --phone
+                for another device, with a code to scan
   status        how the station is
   problems      what went wrong in the last 24 hours, and what to do about it
   health        exit 0 if the station answers (for health checks)
@@ -80,8 +82,9 @@ func run(args []string, out io.Writer) error {
 	}
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	path := flags.String("config", defaultConfig(), "configuration file")
-	page := new(string)
+	page, phone := new(string), new(bool)
 	if command == "sign-in" {
+		phone = flags.Bool("phone", false, "a link for another device, with a code to scan")
 		page = flags.String("url", defaultPage(), "address of the web page, if not this computer")
 	}
 	call, isCall := ownerCalls[command]
@@ -115,6 +118,15 @@ func run(args []string, out io.Writer) error {
 	}
 	switch command {
 	case "sign-in":
+		if *phone {
+			given := ""
+			flags.Visit(func(f *flag.Flag) {
+				if f.Name == "url" {
+					given = *page
+				}
+			})
+			return signInPhone(cfg, given, out)
+		}
 		return signIn(cfg, *page, out)
 	case "serve":
 		return serve(cfg)
@@ -146,13 +158,16 @@ func serve(cfg config.Config) error {
 	_ = logs.CatchCrash(filepath.Dir(journal.Path(cfg.DataDir, cfg.Mode)))
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	return daemon.Run(ctx, station.Options{Config: cfg, Version: version, Logger: screen(level), Receiver: receiverFor(cfg.Mode)})
+	first, host := receiversFor(cfg.Mode)
+	return daemon.Run(ctx, station.Options{Config: cfg, Version: version, Logger: screen(level), Receiver: first, Host: host})
 }
 
-// receiverFor returns the one receiver for a mode. There is no fallback between them.
-func receiverFor(m evidence.Mode) receiver.Receiver {
+// receiversFor returns the first radio for a mode, and the computer that has the others.
+// There is no fallback between the modes.
+func receiversFor(m evidence.Mode) (receiver.Receiver, receiver.Host) {
 	if m == evidence.ModeSimulation {
-		return simulated.New(time.Now)
+		return simulated.New(time.Now), simulated.Host{Now: time.Now}
 	}
-	return hackrf.New(hackrf.Options{})
+	host := hackrf.NewHost(hackrf.Options{})
+	return host.Open(radios.HackRF, ""), host
 }

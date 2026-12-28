@@ -209,8 +209,9 @@ tool aetherrf_read_jobs "{\"job_id\":\"$JOB\",\"wait_seconds\":20}"
 If it still waits, call again. If it is `expired`, the receiver was busy for too long and no
 scan happened.
 
-**Read the highlights** of a record first. They say what stands out, how it is known and what does not follow
-from it. [How to pass them on](../HIGHLIGHTS.md#as-an-agent).
+**Read the highlights** of a record first: what stands out, how it is known and what does not follow
+([passing them on](../HIGHLIGHTS.md#as-an-agent)). What is strongest and where to look closer: `aetherrf_read_snapshot` ([how](../SNAPSHOT.md)).
+A picture for the person: `aetherrf_show_visual` gives a [link](../VISUALS.md#as-an-agent), and `aetherrf_list_outputs` [all forms and new ones](../OUTPUTS.md).
 
 <!-- sample, prints "cannot_tell" -->
 ```sh
@@ -395,4 +396,4 @@ with you. To end everything a client holds: `task access:revoke -- cli_…`.
 
 Connections *from* the station to an agent system are [planned](../specs/CONNECTIONS.md). So are stored
 agent comments, and changes on Mycelis's side. A model such as one in Ollama is not an agent and needs no
-login: [set it up](../MODELS.md) on the page, and [ask it](../DISCUSS.md) there.
+login: [set it up](../MODELS.md) on the page, and [ask it](../DISCUSS.md) there, or [from a service](../ASK_FROM_A_SERVICE.md).

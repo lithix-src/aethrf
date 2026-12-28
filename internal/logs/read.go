@@ -59,7 +59,13 @@ func (l *Log) Kept() (since time.Time, onDisk bool) {
 	return since, l.disk.dir != "" && !l.disk.fails
 }
 
-// Problem is every entry of one kind, joined.
+// subject is what an entry of a kind is about, if there can be several. One radio that works
+// again says nothing about another, and the same goes for ports and connections.
+func (e *Entry) subject() string {
+	return e.Fields.ReceiverID + "/" + e.Fields.Port + "/" + e.Fields.Connection
+}
+
+// Problem is every entry of one kind about the same radio, port or connection, joined.
 type Problem struct {
 	Entry            // The newest.
 	Times            int
@@ -72,18 +78,19 @@ func Problems(entries []Entry) []Problem {
 	var out []Problem
 	place, seen := map[string]int{}, map[string]time.Time{}
 	for _, e := range entries {
-		seen[e.Code] = e.At
+		about := e.subject()
+		seen[e.Code+about] = e.At
 		if !e.Level.AtLeast(Warn) {
 			continue
 		}
-		i, known := place[e.Code]
+		i, known := place[e.Code+about]
 		if !known {
 			p := Problem{Entry: e, FinalAt: e.latest()}
 			if k := Find(e.Code); k != nil && k.OverBy != "" {
-				p.OverAt = seen[k.OverBy]
+				p.OverAt = seen[k.OverBy+about]
 			}
 			i = len(out)
-			place[e.Code], out = i, append(out, p)
+			place[e.Code+about], out = i, append(out, p)
 		}
 		out[i].Times += 1 + e.Repeated
 		out[i].FirstAt = e.At

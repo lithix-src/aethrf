@@ -19,6 +19,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
 )
 
 // Live is a snapshot of what the station is doing.
@@ -27,17 +28,16 @@ type Live struct {
 	SessionID     string
 	StartedMS     int64
 	HeartbeatMS   int64
-	Receiver      Receiver
-	JournalDetail string // Empty while the journal is healthy.
-	Classes       []profile.Class
-	HeldSinceMS   int64 // Zero unless an emergency stop is in force.
+	Radios        []Radio // Main first. There is always that one.
+	JournalDetail string  // Empty while the journal is healthy.
+	HeldSinceMS   int64   // Zero unless an emergency stop is in force.
 	Retention     config.Retention
 	Recipes       []profile.Profile // Custom ones only.
 	UI            config.UI
 	AgentAccess   bool // Whether agents can use the MCP endpoint.
 }
 
-// Receiver is the receiver's part of Live.
+// Receiver is what a radio is doing.
 type Receiver struct {
 	State       string
 	Reason      string
@@ -58,6 +58,8 @@ type Source interface {
 	Live() Live
 	// Session returns what can be watched of a job, or nil if there is nothing.
 	Session(jobID string) *live.Session
+	// Connected lists the radios that the system knows. It opens none of them.
+	Connected() ([]radios.Found, error)
 	// Connections lists the models that the owner configured. It connects to nothing.
 	Connections() []models.State
 }
@@ -82,12 +84,16 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/health":                         {"GET": {authority.Public, anyone(s.health)}},
 		"/v1/station":                        {"GET": {authority.Read, anyone(s.station)}},
 		"/v1/capabilities":                   {"GET": {authority.Read, anyone(s.capabilities)}},
+		"/v1/outputs":                        {"GET": {authority.Read, anyone(s.outputs)}},
 		"/v1/profiles":                       {"GET": {authority.Read, anyone(s.profiles)}},
 		"/v1/profiles/{profile_id}/estimate": {"GET": {authority.Read, anyone(s.estimate)}},
 		"/v1/spectra":                        {"GET": {authority.Read, anyone(s.spectra)}},
 		"/v1/positions":                      {"GET": {authority.Read, anyone(s.positions)}},
 		"/v1/finder":                         {"GET": {authority.Read, anyone(s.finder)}},
 		"/v1/admin/antenna":                  {"PUT": {authority.ManageStation, o.putAntenna}},
+		"/v1/receivers":                      {"GET": {authority.Read, anyone(s.receivers)}},
+		"/v1/admin/receivers/connected":      {"GET": {authority.Inspect, anyone(s.connectedReceivers)}},
+		"/v1/admin/receivers/{receiver_id}":  {"PUT": {authority.ManageStation, o.putRadio}, "DELETE": {authority.ManageStation, o.deleteRadio}},
 		"/v1/admin/receiver":                 {"PUT": {authority.ManageStation, o.putReceiver}},
 		"/v1/duties":                         {"GET": {authority.Read, anyone(s.duties)}},
 		"/v1/coverage":                       {"GET": {authority.Read, anyone(s.coverage)}},
@@ -104,12 +110,17 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/observations/{observation_id}/spectrum/outline": {"GET": {authority.Read, anyone(s.outline)}},
 		"/v1/frequencies/{frequency_hz}":                     {"GET": {authority.Read, anyone(s.explain)}},
 		"/v1/frequencies/{frequency_hz}/levels":              {"GET": {authority.Read, anyone(s.levels)}},
+		"/v1/signals":                                        {"GET": {authority.Read, anyone(s.strongest)}},
 		"/v1/processing":                                     {"GET": {authority.Read, anyone(s.processing)}},
+		"/v1/visuals":                                        {"GET": {authority.Read, anyone(s.visuals)}},
 		"/v1/library":                                        {"GET": {authority.Read, anyone(s.methods)}},
 		"/v1/library/{method_id}":                            {"GET": {authority.Read, anyone(s.method)}},
-		"/v1/logs":                                           {"GET": {authority.Read, s.logEntries}},
-		"/v1/logs/problems":                                  {"GET": {authority.Read, s.logProblems}},
-		"/v1/highlights":                                     {"GET": {authority.Read, anyone(s.toReview)}},
+		"/v1/kinds":                                          {"GET": {authority.Read, anyone(s.kinds)}},
+		"/v1/kinds/{kind_id}":                                {"GET": {authority.Read, anyone(s.kind)}},
+		"/v1/observations/{observation_id}/snapshot":         {"GET": {authority.Read, anyone(s.snapshot)}},
+		"/v1/logs":          {"GET": {authority.Read, s.logEntries}},
+		"/v1/logs/problems": {"GET": {authority.Read, s.logProblems}},
+		"/v1/highlights":    {"GET": {authority.Read, anyone(s.toReview)}},
 		"/v1/admin/observations/{observation_id}/highlights/{highlight_id}/review": {"PUT": {authority.ManageStation, o.putReview}, "DELETE": {authority.ManageStation, o.deleteReview}},
 		"/v1/admin/devices":                                {"GET": {authority.Administer, anyone(s.devices)}, "POST": {authority.Administer, o.registerDevice}},
 		"/v1/admin/devices/discovery":                      {"GET": {authority.Administer, o.discovery}, "POST": {authority.Administer, o.startDiscovery}, "DELETE": {authority.Administer, o.stopDiscovery}},
@@ -122,6 +133,8 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/jobs/{job_id}/live":                           {"GET": {authority.Read, s.watch}},
 		"/v1/jobs/{job_id}/finish":                         {"POST": {authority.SteerLive, o.finish}},
 		"/v1/jobs/{job_id}/recording":                      {"PUT": {authority.SteerLive, o.setRecording}},
+		"/v1/videos/{video_id}/file":                       {"GET": {authority.Read, anyone(s.video)}},
+		"/v1/pictures/{picture_id}/file":                   {"GET": {authority.Read, anyone(s.picture)}},
 		"/v1/recordings/{recording_id}/audio":              {"GET": {authority.Read, anyone(s.audio)}},
 		"/v1/bands":                                        {"GET": {authority.Read, anyone(s.bandPlan)}},
 		"/v1/grants":                                       {"POST": {authority.Delegate, o.mint}},

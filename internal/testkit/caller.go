@@ -97,6 +97,7 @@ type Scan struct {
 	Live        bool           `json:"live,omitempty"`
 	Tune        *profile.Tune  `json:"tune,omitempty"`
 	Range       *profile.Range `json:"range,omitempty"`
+	ReceiverID  string         `json:"receiver_id,omitempty"`
 }
 
 // Submit commissions a scan that must be accepted.

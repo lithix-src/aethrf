@@ -27,6 +27,7 @@ Highlight:
         - nothing_stood_out
         - station_heard
         - only_static
+        - station_text
         - nothing_recorded
         - emergency_vehicle
         - highest_aircraft

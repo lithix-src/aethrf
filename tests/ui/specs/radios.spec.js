@@ -1,0 +1,88 @@
+const { test, expect, open, ready } = require('../fixture');
+
+// Scenario AI: several radios on one station.
+const attic = { kind: 'hackrf', serial: '00000000000000000000000000000a11', name: 'In the attic', antenna: { name: 'Discone' } };
+
+async function visit(page, station, where) {
+  await page.goto(`${station.url}/#/${where}`);
+  await ready(page, where.split(/[/?]/)[0]);
+}
+
+test('one radio looks as before', async ({ page, station, traffic }) => {
+  await open(page, station);
+  await expect(page.getByTestId('radios')).toHaveCount(0);
+  await visit(page, station, 'plan');
+  await expect(page.getByTestId('radio')).toHaveCount(0);
+  await visit(page, station, 'settings/radios');
+  await expect(page.getByTestId('one-radio')).toHaveCount(1);
+  await expect(page.getByTestId('connected')).toContainText('No other radio is plugged into this computer.');
+});
+
+test.describe('with a second radio', () => {
+  test.use({ flags: ['-attic'] });
+
+  test('adding it, using it, and removing it', async ({ page, station, traffic }) => {
+    await station.idle();
+    await open(page, station);
+    await visit(page, station, 'settings/radios');
+    const found = page.getByTestId('found-radio');
+    await expect(found).toHaveCount(2);
+    await expect(found.last()).toContainText('Cannot be used');
+    await found.first().getByLabel('Name').fill('In the attic');
+    await page.waitForTimeout(1500); // The page asks the station again, and the name stays.
+    await found.first().getByLabel('Its antenna').fill('Discone');
+    await found.first().getByRole('button', { name: 'Add this radio' }).click();
+    const card = page.locator('[data-testid="one-radio"][data-id="in-the-attic"]');
+    await expect(card).toContainText('Discone');
+    await expect(found).toHaveCount(1);
+
+    await visit(page, station, 'plan?recipe=focused_check');
+    await page.getByTestId('radio').selectOption({ label: 'In the attic' });
+    await expect(page.getByTestId('review')).toContainText('In the attic');
+    await page.getByRole('button', { name: 'Start scan' }).click();
+    await page.getByRole('link', { name: 'Open the record' }).click();
+    await ready(page, 'record');
+    await expect(page.getByTestId('provenance')).toContainText('In the attic');
+    await visit(page, station, 'records');
+    await page.getByTestId('filters').getByLabel(/^Radio/).selectOption({ label: 'In the attic' });
+    await expect(page.getByTestId('record')).toHaveCount(1);
+    await expect(page.getByTestId('record')).toContainText('In the attic');
+
+    await visit(page, station, 'station');
+    await expect(page.getByTestId('radios')).toContainText('In the attic');
+    await visit(page, station, 'settings/radios');
+    await card.getByRole('button', { name: 'Remove' }).click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
+    await expect(card).toHaveCount(0);
+    await expect(found).toHaveCount(2);
+  });
+
+  test('both at work, each with its own stop', async ({ page, station, traffic }) => {
+    await station.idle();
+    await station.call('PUT', '/v1/admin/receivers/attic', attic);
+    for (const receiver_id of ['main', 'attic']) {
+      await station.call('POST', '/v1/jobs', { profile_id: 'fm_baseline', live: true, receiver_id, start_within_seconds: 60 }, { key: `live-${receiver_id}-1` });
+    }
+    await open(page, station, 'queue');
+    await expect(page.getByTestId('authority')).toContainText('2 receivers at work');
+    const now = page.getByTestId('now');
+    await expect(now).toContainText('In the attic');
+    await expect(now.getByRole('button', { name: 'Stop live' })).toHaveCount(2);
+    await now.getByRole('button', { name: 'Stop live' }).last().click();
+    await expect(now.getByRole('button', { name: 'Stop live' })).toHaveCount(1);
+  });
+
+  test('its pages fit every screen', async ({ page, station }) => {
+    await station.idle();
+    await station.call('PUT', '/v1/admin/receivers/attic', attic);
+    await open(page, station);
+    for (const [view, where] of [['station', 'station'], ['settings', 'settings/radios'], ['plan', 'plan'], ['records', 'records'], ['history', 'history'], ['queue', 'queue'], ['live', 'live']]) {
+      await page.goto(`${station.url}/#/${where}`);
+      await ready(page, view);
+      for (const width of [360, 820, 1360]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: `${where} at ${width}` }).toBeLessThanOrEqual(width);
+      }
+    }
+  });
+});

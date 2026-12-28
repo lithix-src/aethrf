@@ -18,16 +18,16 @@
       tool: aetherrf_read_jobs
       arguments: { wait_seconds: 20 }
       fill_in: { job_id: job.job_id of the scan }
-    - do: Read every signal of the check, not only the strongest five. Group them by type. Those with the type unknown and the basis band_plan are the ones that nobody has a name for.
-      tool: aetherrf_read_observations
+    - do: Read what the station made of the check. kinds counts everything that was found, signals has the strongest, and look_closer names at most 5 places, unnamed signals first.
+      tool: aetherrf_read_snapshot
       fill_in: { observation_id: observation_id of the finished job }
-    - do: Decide where to look closer, at 5 places at most. Take unknown ones first, then what is unusual here, then the strongest of a type. A place needs no name to be worth it. Look at each, one after the other.
+    - do: Take the places of look_closer one after the other. read_messages means its profile_id without a range. Add a place of your own if something else is unusual here. A place needs no name to be worth it.
       tool: aetherrf_submit_scan
       arguments: { profile_id: look-closer, start_within_seconds: 300 }
-      fill_in: { range: "An object with from_hz and to_hz, in whole MHz: from 5 MHz below the signal to 5 MHz above it" }
+      fill_in: { range: The range of the place }
     - *wait
     - do: Read it. It shows width and shape much better than the check. For one that stays unknown, use name-a-signal.
-      tool: aetherrf_read_observations
+      tool: aetherrf_read_snapshot
       fill_in: { observation_id: observation_id of the closer look }
     - do: Follow the method for kinds that carry messages. read-aircraft, read-ships and read-sensors are worth a try even if the check showed nothing there, because it misses short bursts.
   complete_when: Each group of signals is named or called unknown, and each place that you chose had its closer look. Stop then. Say what you chose and why, and which ranges you did not look at closely.
@@ -38,9 +38,9 @@
     - see: A signal of the type unknown
       means: The band table has no entry. Nobody knows yet what it is.
       then: Use name-a-signal. Report it as unidentified, with frequency, width and strength.
-    - see: "basis: receiver"
-      means: Most likely a line that the receiver makes itself.
-      then: Leave it out, or say so.
+    - see: "reading: doubtful"
+      means: Something speaks against it being a true signal of its kind. because says what.
+      then: Leave it out, or say so with the reason.
     - see: Hardly anything, not even FM radio
       means: The antenna or its connection is the first thing to doubt.
       then: Use check-reception.
@@ -67,8 +67,8 @@
       arguments: { start_within_seconds: 300 }
       fill_in: { profile_id: decoder_profile_id or profile_id of the entry }
     - *wait
-    - do: Read the whole record, and compare its signals with look.
-      tool: aetherrf_read_observations
+    - do: Read what the station made of it. check says what matters in this kind, and fits and because compare each signal with it.
+      tool: aetherrf_read_snapshot
       fill_in: { observation_id: observation_id of the finished job }
   complete_when: You compared what was measured with how the kind should look, and with when it is on the air.
   results:
@@ -133,20 +133,20 @@
   needs: Nothing more than what recorded it.
   time: Reading is enough at first. One narrow scan shows its width.
   steps:
-    - do: Read the record. Note its frequency, above_noise_db and basis. If basis is receiver, it is most likely no signal, and you are done.
-      tool: aetherrf_read_observations
+    - do: Read what the station made of the record. Note its width_hz, shape, fits, reading and because.
+      tool: aetherrf_read_snapshot
       fill_in: { observation_id: The record that shows it }
     - do: See what is normally there, and what it looks like.
       tool: aetherrf_explain_frequency
       fill_in: { frequency_hz: frequency_hz of the signal }
-    - do: See its shape. Take 5 MHz on either side first, and then a range about three times as wide as the signal.
+    - do: Not in it, or not clear? See the shape itself. Take 5 MHz on either side first, and then a range about three times as wide as the signal.
       tool: aetherrf_read_spectrum
       arguments: { points: 60 }
       fill_in: { observation_id: The same record, from_hz: Below the signal, to_hz: Above the signal }
     - do: See whether it is always there. It takes several scans with the same settings.
       tool: aetherrf_read_history
       fill_in: { frequency_hz: frequency_hz of the signal }
-    - do: Are the bins too wide to see the width? Then look closer once, and repeat step 3 with the new record.
+    - do: Are the bins too wide to see the width? Then look closer once, and repeat step 1 with the new record.
       tool: aetherrf_submit_scan
       arguments: { profile_id: look-closer, start_within_seconds: 300 }
       fill_in: { range: "An object with from_hz and to_hz, in whole MHz: from 5 MHz below the signal to 5 MHz above it" }
@@ -246,4 +246,4 @@
   cannot_tell: Which station or company it is, and how good a picture would be. Phone content is encrypted and never read.
   tried: { with_radio: "no", detail: Tested with made-up signals. }
   processing: spectrum_sweep
-  see_also: [name-a-signal, adjust-the-gain]
+  see_also: [name-a-signal, watch-television, adjust-the-gain]

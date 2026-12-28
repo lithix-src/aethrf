@@ -47,10 +47,14 @@ func (s *Station) hear(q *search) func(devices.Press) {
 
 // endSearch frees the receiver as soon as the remote is known.
 func (s *Station) endSearch() {
-	if q := s.search; q != nil && s.flight != nil && s.flight.jobID == q.jobID {
+	q := s.search
+	if q == nil {
+		return
+	}
+	if f := s.flightOf(q.jobID); f != nil {
 		if state, _ := q.heard.State(); state == devices.Found {
 			q.until = time.Now().Add(searchKept)
-			s.finishFlight("live_finished")
+			s.finishFlight(f, "live_finished")
 		}
 	}
 }
@@ -94,7 +98,7 @@ func (s *Station) discovery(ctx context.Context) (api.Discovery, error) {
 	case "queued":
 		out.State = "waiting"
 	case "running":
-		if f := s.flight; f != nil && f.jobID == q.jobID {
+		if f := s.flightOf(q.jobID); f != nil {
 			out.EndsAt = journal.Stamp(f.started.Add(f.limit).UnixMilli())
 		}
 	case "succeeded":

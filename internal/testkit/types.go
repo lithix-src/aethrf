@@ -15,6 +15,7 @@ type Segment struct {
 	From, To      time.Time
 	Reason        string
 	ObservationID string `json:"observation_id"`
+	ReceiverID    string `json:"receiver_id"`
 }
 
 // Coverage is a coverage response.
@@ -32,6 +33,8 @@ type Observation struct {
 	DutyID         string `json:"duty_id"`
 	StationID      string `json:"station_id"`
 	HardwareSerial string `json:"hardware_serial"`
+	ReceiverID     string `json:"receiver_id"`
+	ReceiverKind   string `json:"receiver_kind"`
 	Mode           string
 	Profile        struct{ ID string }
 	AppliedGains   struct {
@@ -56,12 +59,67 @@ type Record struct {
 	Holds       []string
 	Signals     []Signal
 	Recordings  []Recording
+	Videos      []Video
+	Television  *Television
+	Pictures    *[]Picture // Nil if nobody looked for any.
 	Decoded     *Decoded
+	StationText *StationText `json:"station_text"`
 	Playback    struct {
 		Available      bool
 		Reason, Detail string
 		ListenTo       []int64 `json:"listen_to"`
 	}
+}
+
+// Picture is one that came by radio.
+type Picture struct {
+	ID            string
+	Number        int
+	Hz            int64 `json:"frequency_hz"`
+	Mode          string
+	Width, Height int
+	Seconds       float64
+	Received      int  `json:"lines_received"`
+	StartMissed   bool `json:"start_missed"`
+	Bytes         int
+}
+
+// Television is what a television channel sent.
+type Television struct {
+	Channel  int
+	Hz       int64 `json:"frequency_hz"`
+	Received bool
+	Programs []struct {
+		Number           int
+		Channel, Name    string
+		Shown, Encrypted bool
+	}
+}
+
+// Video is recorded television.
+type Video struct {
+	ID            string
+	Hz            int64 `json:"frequency_hz"`
+	Program       int
+	Seconds       float64
+	Width, Height int
+	MediaType     string `json:"media_type"`
+	State         string
+}
+
+// StationText is what an FM station said about itself.
+type StationText struct {
+	Groups    int
+	ProgramID string `json:"program_id"`
+	CallSign  string `json:"call_sign"`
+	Name      string
+	Program   string `json:"program_type"`
+	Texts     []struct {
+		Text, Title, Artist string
+		First               time.Time `json:"first_received_at"`
+		Last                time.Time `json:"last_received_at"`
+	}
+	LeftOut int `json:"texts_left_out"`
 }
 
 // Signal is a peak with what it probably is.
@@ -140,6 +198,7 @@ type Job struct {
 	StartedAt     time.Time `json:"started_at"`
 	EndedAt       time.Time `json:"ended_at"`
 	ObservationID string    `json:"observation_id"`
+	ReceiverID    string    `json:"receiver_id"`
 	Live          bool
 	Range         *struct {
 		FromHz int64 `json:"from_hz"`
@@ -200,6 +259,7 @@ type StationStatus struct {
 type Duty struct {
 	ID, State, Freshness string
 	Source               string
+	ReceiverID           string    `json:"receiver_id"`
 	NextDueAt            time.Time `json:"next_due_at"`
 	LastObservedAt       time.Time `json:"last_observed_at"`
 }

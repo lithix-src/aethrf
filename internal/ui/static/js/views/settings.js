@@ -5,15 +5,23 @@ import { get, replace } from '../lib/api.js';
 import { advanced, can, isOwner, refresh, simulated, state } from '../lib/store.js';
 import { access } from '../parts/access.js';
 import { loadModels, models } from '../parts/models.js';
+import { phone } from '../parts/phone.js';
+import { radiosPage } from '../parts/radios.js';
 import { remotes } from '../parts/remotes.js';
 import { alarm, badge, card, confirm, facts, link, note, page, select, toggle } from '../parts/fields.js';
 
 const day = 86400;
 const terms = [7, 30, 90, 180, 365, 730].map((d) => [String(d * day), d === 365 ? '1 year' : d === 730 ? '2 years' : `${d} days`]);
 
-const sizes = [100e6, 500e6, 1e9, 5e9, 20e9].map((n) => [String(n), n >= 1e9 ? `${n / 1e9} GB` : bytes(n)]);
+const sizes = [100e6, 500e6, 1e9, 5e9, 10e9, 20e9].map((n) => [String(n), n >= 1e9 ? `${n / 1e9} GB` : bytes(n)]);
 
-const tabs = (now) => h('div', { class: 'tabs', role: 'navigation', 'aria-label': 'Settings' }, [['settings', 'General'], ['settings/access', 'Access & agents'], ['settings/models', 'Models'], ['settings/remotes', 'My remotes'], ['setup', 'Local setup']].map(([to, text]) => h('a', { href: `#/${to}`, 'aria-current': to === now && 'page' }, text)));
+function tabs(now) {
+  const places = [['settings', 'General'], ['settings/access', 'Access & agents'], ['settings/models', 'Models'], ['settings/radios', 'Radios'], ['settings/remotes', 'My remotes'], ['settings/phone', 'Phone'], ['setup', 'Local setup']];
+  const el = h('div', { class: 'tabs', role: 'navigation', 'aria-label': 'Settings' }, places.map(([to, text]) => h('a', { href: `#/${to}`, 'aria-current': to === now && 'page' }, text)));
+  // On a phone the row is wider than the screen.
+  requestAnimationFrame(() => { const at = el.querySelector('[aria-current]'); if (at) el.scrollLeft = at.offsetLeft - el.offsetLeft - 60; });
+  return el;
+}
 
 export { tabs };
 
@@ -44,18 +52,18 @@ function retentionCard(keep) {
     const options = terms.some(([v]) => v === value) ? terms : [[value, span(current[key] * 1000)], ...terms];
     return select(label, options, value, (next) => change(key, Number(next)), { disabled: !isOwner() });
   };
-  const size = () => {
-    const value = String(current.audio_max_bytes);
-    const options = sizes.some(([v]) => v === value) ? sizes : [[value, bytes(current.audio_max_bytes)], ...sizes];
-    return select('Space for recorded sound', options, value, (next) => change('audio_max_bytes', Number(next)), { disabled: !isOwner() });
+  const size = (key, label) => {
+    const value = String(current[key]);
+    const options = sizes.some(([v]) => v === value) ? sizes : [[value, bytes(current[key])], ...sizes];
+    return select(label, options, value, (next) => change(key, Number(next)), { disabled: !isOwner() });
   };
-  const fields = () => [field('spectra_seconds', 'Full spectra'), field('observations_seconds', 'Observations and coverage'), field('events_seconds', 'Event log'), current.audio_seconds && field('audio_seconds', 'Recorded sound'), current.audio_max_bytes && size(), current.discussions_seconds && field('discussions_seconds', 'Questions to a model')];
+  const fields = () => [field('spectra_seconds', 'Full spectra'), field('observations_seconds', 'Observations and coverage'), field('events_seconds', 'Event log'), current.audio_seconds && field('audio_seconds', 'Recorded sound'), current.audio_max_bytes && size('audio_max_bytes', 'Space for recorded sound'), current.video_seconds && field('video_seconds', 'Recorded television'), current.video_max_bytes && size('video_max_bytes', 'Space for recorded television'), current.discussions_seconds && field('discussions_seconds', 'Questions to a model')];
   const form = h('div', { class: 'stack' }, fields());
   return card({ 'data-testid': 'retention' }, h('h2', {}, 'How long data is kept'), h('p', { class: 'soft' }, 'Removed time shows as “Nothing known”, never as quiet.'), form,
     !isOwner() && h('p', { class: 'dim small' }, 'Only the owner can change this.'), problem);
 }
 
-const parts = { access: 'Access & agents', models: 'Models', remotes: 'My remotes' };
+const parts = { access: 'Access & agents', models: 'Models', radios: 'Radios', remotes: 'My remotes', phone: 'Use it on a phone' };
 
 export async function render({ rest, query }) {
   const part = parts[rest[0]] ? `settings/${rest[0]}` : 'settings';
@@ -64,9 +72,14 @@ export async function render({ rest, query }) {
     const view = await remotes(Number(query.get('hz')));
     return { el: h('div', {}, head, tabs(part), view.el), close: view.close };
   }
+  if (rest[0] === 'radios') {
+    const view = await radiosPage();
+    return { el: h('div', {}, head, tabs(part), view.el), update: view.update };
+  }
   if (!can('audit') || !state.config) {
     return { el: h('div', {}, head, tabs(part), note('This login cannot see settings', 'Ask the owner for a login with the level “manage”.', '', 'lock')) };
   }
+  if (rest[0] === 'phone') return { el: h('div', {}, head, tabs(part), phone()) };
   if (rest[0] === 'models') {
     const view = await models();
     return { el: h('div', {}, head, tabs(part), view.el), close: view.close };
@@ -81,7 +94,7 @@ export async function render({ rest, query }) {
   return {
     el: h('div', {}, head, tabs(part), h('div', { class: 'split' }, h('div', { class: 'stack' }, rf.el, retentionCard(keep)),
       h('div', { class: 'stack' }, card({}, h('h2', {}, 'This station'), h('hr'), facts([
-        ['Name', c.station_id], ['Version', state.station.version], ['Receiver', simulated() ? 'Simulated' : 'HackRF One'], ['Direction', 'Receive only'],
+        ['Name', c.station_id], ['Version', state.station.version], ['Radios', h('a', { href: '#/settings/radios' }, state.radios.length === 1 ? simulated() ? 'Simulated' : 'HackRF One' : String(state.radios.length))], ['Direction', 'Receive only'],
         ['Network', c.network.open ? c.network.listen : 'Closed'], ['Encryption', c.network.tls ? 'TLS' : 'None: use it on this computer only', c.network.tls ? '' : 'warn'],
         c.live && ['A live view ends', `after ${span(c.live.max_session_seconds * 1000)}, or ${span(c.live.unattended_seconds * 1000)} after its page is closed`],
         ['Gain for new recipes', `LNA ${defaults.lna_gain_db} dB, VGA ${defaults.vga_gain_db} dB`],

@@ -43,6 +43,9 @@ export function region(props, depends, draw) {
   return el;
 }
 
+// narrow says whether the page has the width of a phone, as css/narrow.css does.
+export const narrow = () => matchMedia('(max-width: 700px)').matches;
+
 // ticking is text that changes by itself, such as an age or a countdown.
 const clocks = new Set();
 export function ticking(text, props) {
@@ -63,6 +66,9 @@ const paths = {
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14M16 16l5 5',
   history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2',
   live: 'M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14',
+  screen: 'M3 5h18v12H3zM8 21h8',
+  picture: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15 9h1',
+  expand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   sound: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
   record: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10',
   queue: 'M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1',
@@ -76,6 +82,7 @@ const paths = {
   check: 'M5 12l5 5 9-10',
   stop: 'M6 6h12v12H6z',
   play: 'M7 4l12 8-12 8z',
+  pause: 'M8 5v14M16 5v14',
   plus: 'M12 5v14M5 12h14',
   minus: 'M5 12h14',
   map: 'M12 21s7-6.5 7-11.5a7 7 0 0 0-14 0C5 14.5 12 21 12 21M12 7a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5',

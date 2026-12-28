@@ -22,6 +22,8 @@ test('without a model the first page works as before, and one line says how to a
 
 test.describe('with a model', () => {
   test.use({ flags: ['-model=agent'] });
+  // These are about reading and proposing. What happens by default is in now.spec.js.
+  test.beforeEach(({ station }) => station.call('PUT', '/v1/admin/ui-settings', { advanced_rf_controls: false, agent_looks_live: false }));
 
   test('someone asks on the first page, and sees where the answer comes from', async ({ page, station, traffic }) => {
     await station.idle();
@@ -42,7 +44,7 @@ test.describe('with a model', () => {
     await source.getByRole('button', { name: 'Close' }).click();
     await source.waitFor({ state: 'detached' });
     await page.getByTestId('sources').locator('summary').click();
-    await expect(page.getByTestId('sources').getByRole('listitem')).toHaveCount(3);
+    await expect(page.getByTestId('sources').getByRole('listitem')).toHaveCount(4);
     expect(writes(traffic)).toEqual(['POST /v1/discussions']);
   });
 
@@ -69,6 +71,39 @@ test.describe('with a model', () => {
     await expect(proposal).toContainText('Observation saved.');
     const { jobs } = await station.call('GET', '/v1/jobs?limit=5');
     expect(jobs.find((j) => j.profile_id === 'look-closer').range).toEqual({ from_hz: 380e6, to_hz: 390e6 });
+  });
+
+  test('with the checkbox it scans by itself, and the page remembers that', async ({ page, station, traffic }) => {
+    await station.idle();
+    await open(page, station);
+    const box = page.getByRole('checkbox', { name: 'Let it start scans itself' });
+    await expect(box).not.toBeChecked();
+    await box.check();
+    await expect(page.getByTestId('ask')).toContainText('It may start up to 3 scans');
+    await ask(page, 'Look again');
+    await expect(turns(page)).toHaveAttribute('data-state', 'answered');
+    // The station looks first, and then the model wants another scan.
+    await expect(page.getByTestId('started-scan').first()).toContainText('Reception check');
+    await expect(page.getByTestId('started-scan').last()).toContainText('Focused anomaly check');
+    await expect(page.getByTestId('started-scan').last().getByRole('link', { name: 'Open the record' })).toBeVisible();
+    expect(writes(traffic)).toEqual(['POST /v1/discussions']); // The station scanned, not the page.
+    const { jobs } = await station.call('GET', '/v1/jobs?limit=1');
+    expect(jobs[0].agent_id).toBe('local-agent');
+    await expect(page.getByTestId('no-scan')).toHaveCount(0);
+    await ask(page, 'What is there?');
+    await expect(page.getByTestId('no-scan')).toBeVisible(); // A model can claim a scan that never was.
+    await page.reload();
+    await expect(box).toBeChecked();
+    await box.uncheck();
+    await page.reload();
+    await expect(box).not.toBeChecked();
+  });
+
+  test('a login that may not scan has no such checkbox', async ({ page, station }) => {
+    const asker = await station.call('POST', '/v1/admin/clients', { name: 'asker', kind: 'standalone', scopes: ['observe', 'discuss'], profiles: [] });
+    await page.goto(`${station.url}/#sign-in=${asker.secret}`);
+    await expect(page.getByTestId('ask')).toBeVisible();
+    await expect(page.getByRole('checkbox', { name: 'Let it start scans itself' })).toHaveCount(0);
   });
 
   test('a discussion goes on, stays while someone looks elsewhere, and can be deleted', async ({ page, station }) => {

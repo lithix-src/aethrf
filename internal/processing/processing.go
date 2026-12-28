@@ -42,6 +42,8 @@ const Changes = "changes"
 var All = []Process{
 	{string(profile.SpectrumSweep), "Scan a range", "How a scan becomes a spectrum with named signals.", sweep},
 	{string(profile.BroadcastAudio), "Listen to a broadcast", "How FM radio and weather radio become sound.", sound},
+	{string(profile.BroadcastTV), "Watch television", "How a television channel becomes a picture with sound.", television},
+	{string(profile.ISSPictures), "Receive pictures", "How a tone from the space station becomes a picture.", pictures},
 	{string(profile.AviationADSB), "Read aircraft", "How pulses on 1090 MHz become a list of aircraft.", aircraft},
 	{string(profile.MaritimeAIS), "Read ships", "How dashes on two channels become a list of ships.", ships},
 	{string(profile.ISMSensors), "Read sensors and remotes", "How short bursts become readings of sensors and presses of remotes.", sensors},

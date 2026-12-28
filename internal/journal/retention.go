@@ -45,12 +45,8 @@ func (j *Journal) Prune(ctx context.Context, now time.Time, keep config.Retentio
 		return err
 	}
 
-	n, err := j.pruneAudio(ctx, now, keep)
-	if err != nil {
+	if err := j.pruneMedia(ctx, now, keep, removed); err != nil {
 		return err
-	}
-	if n > 0 {
-		removed["recordings"] = n
 	}
 
 	cut = now.Add(-keep.Discussions).UnixMilli()
@@ -90,6 +86,7 @@ func (j *Journal) Prune(ctx context.Context, now time.Time, keep config.Retentio
 	err = batches("idempotency_keys", func(w writer) (int64, error) {
 		return w.changed(`DELETE FROM idempotency_keys WHERE rowid IN (SELECT rowid FROM idempotency_keys AS k WHERE created_at < ?
 			AND NOT EXISTS (SELECT 1 FROM jobs WHERE id = k.resource_id)
+			AND NOT EXISTS (SELECT 1 FROM discussions WHERE id = k.resource_id)
 			AND NOT EXISTS (SELECT 1 FROM grants WHERE id = k.resource_id) LIMIT ?)`, cut, pruneBatch)
 	})
 	if err != nil {

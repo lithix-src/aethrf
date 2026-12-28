@@ -133,6 +133,33 @@ func TestAD_AFailureIsExplained(t *testing.T) {
 	})
 }
 
+// AD. A radio that works says nothing about another one.
+func TestAD_EachRadioHasItsOwnProblems(t *testing.T) {
+	twoRadios(t, func(w *testkit.World, attic *testkit.Receiver) {
+		both := func() map[any]logProblem {
+			out := map[any]logProblem{}
+			for _, p := range problems(w.Owner()).Problems {
+				if p.Code == "receiver_fault" {
+					out[p.Fields["receiver_id"]] = p
+				}
+			}
+			return out
+		}
+		w.Rx.Fail(evidence.HardwareFault, evidence.ReasonUSBDisconnected)
+		attic.Fail(evidence.HardwareFault, evidence.ReasonTimeout)
+		w.Owner().Submit("fails-0001", on("main"))
+		w.Owner().Submit("fails-0002", on("attic"))
+		w.Sleep(20 * time.Second)
+		w.Rx.Script(nil)
+		w.Owner().Submit("works-0001", on("main"))
+		w.Sleep(20 * time.Second)
+		got := both()
+		if len(got) != 2 || got["main"].OverAt == nil || got["attic"].OverAt != nil || got["attic"].Fields["reason"] != "timeout" {
+			t.Errorf("only main works again, but %+v", got)
+		}
+	})
+}
+
 // AD. What must not be read by a model is on no disk, on no screen and in no answer.
 func TestAD_NothingSecretIsLogged(t *testing.T) {
 	world(t, func(w *testkit.World) {

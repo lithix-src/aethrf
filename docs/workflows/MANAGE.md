@@ -9,7 +9,7 @@ Two things are easily mixed up, and each is managed in its own place:
 | What it is | A program that connects **to** the station, such as Claude Code or Mycelis | A model that the station connects **to**, such as one in Ollama |
 | What lets it in | A login that you make | The address that you set. It has no login |
 | On the page | **Agents**, and Settings, **Access & agents** | Settings, **Models** |
-| What it may do | What its [level](../specs/AUTH_MATRIX.md#permission-levels) says, up to scans and schedules | Read what the person who asks may read, and propose scans. It starts none |
+| What it may do | What its [level](../specs/AUTH_MATRIX.md#permission-levels) says, up to scans and schedules | Read what the person who asks may read, and propose scans. For a question about now up to 4 scans start by themselves, unless [the box next to it is unticked](#let-your-model-scan-or-not) |
 | Set it up | [Connect and run an agent](AGENTS.md) | [Connect a model](../MODELS.md), then [ask it](../DISCUSS.md) |
 
 The station needs neither, and works on when either is gone.
@@ -23,9 +23,11 @@ The station needs neither, and works on when either is gone.
 | Change it | [Make a new login](#change-what-an-agent-may-do) | **Choose another model**, **Use another address** |
 | End one | **Revoke** in its row | **Disconnect** |
 | Close the door for all | Agents: **Turn off** | The same **Disconnect**: the page uses one |
-| See what it did | [Queue, Records and events](#see-what-an-agent-did) | Station: **Earlier discussions** |
+| See what it did | [Queue, Records and events](#see-what-an-agent-did) | Station: **Earlier discussions**. Its scans have the agent `local-agent` |
+| Stop its scans | **Emergency stop**, or **Revoke** | **Stop**, while it answers |
 
-Only an owner can add, change and end access. `task ui` prints a link that signs you in as one. A login with `manage` may
+Only an owner can add, change and end access. `task ui` prints a link that signs you in as one, and `task phone:link` does it
+[for a phone](../PHONE.md), where all of this works too. A login with `manage` may
 choose which model of the connected server is used and test it, and nothing else here.
 
 For the samples, make an owner's login, and one for an agent. `task access:revoke -- cli_…` ends them when you are done:
@@ -122,13 +124,16 @@ Reading is not recorded, apart from **Last used**. A long history has several pa
 
 **Page:** Settings, Models has all of it, and works at once, without a file or a restart.
 
-- **Which one is used, and is it well?** The card has the model, its address and the result of the last test. A restart
+- **Which one is used, and is it well?** The card has the model, its address and the result of the last test. Open **What was
+  tested** for each check. A restart
   forgets the result, not the model. **Test again** measures anew.
 - **Choose another model** asks the server what it has now, for example after you installed one there. Your choice is tested.
 - **Use another address** is for a model that moved to another computer.
 - **Disconnect** forgets the address and the choice. Discussions stay for their 30 days. An address in `.env` comes back, so
   remove `AETHERRF_MODEL_URL` there too and run `task up`. One from the configuration file can be removed only there.
 - **Who may ask it?** Owners. For someone else, make a login [with `discuss`](../DISCUSS.md#who-may-ask-and-what-is-kept).
+- **Let Mycelis or another service ask it:** tick **It may also ask the local agent** when you make its login under Agents. [The
+  steps for the service](../ASK_FROM_A_SERVICE.md).
 - **Delete what was said:** Station, **Earlier discussions**.
 
 Over the API. This sets an address, looks at it and forgets it again. `model` is the connection that the page uses:
@@ -140,6 +145,34 @@ curl -s -H "$AUTH" $AETHERRF/v1/admin/connections | jq -c '.connections[] | {nam
 curl -s -X DELETE -H "$AUTH" $AETHERRF/v1/admin/connections/model
 ```
 
+### Let your model scan, or not
+
+**Page:** Station, **Let it start scans itself** next to the question. It starts ticked, each browser remembers its own
+choice, and it counts for the questions that you ask with it. Untick it to go back to proposals.
+[What it can do then](../DISCUSS.md#let-it-scan).
+
+**For everyone:** Settings, **Models**, **Look at what is on the air**. Turned off, the box starts unticked for whoever has not
+chosen. Over the API, with a login that has `manage`:
+
+<!-- sample, prints "false" -->
+```sh
+curl -s -X PUT -H "$AUTH" -d '{"advanced_rf_controls":false,"agent_looks_live":false}' $AETHERRF/v1/admin/ui-settings | jq .agent_looks_live
+```
+
+That is a default and no lock. Someone else's login has the checkbox only if it has `discuss` and `submit`, so make
+one without `submit` for a person whose questions must never start a scan.
+
+An answer that scans works under a grant of its own, which ends after 30 minutes at the latest. These are the events of
+all its scans and grants, also those of the past:
+
+<!-- sample, prints "local_agent" -->
+```sh
+curl -s -H "$AUTH" "$AETHERRF/v1/events?limit=500" |
+  jq '{local_agent: [.events[] | select(.agent_id == "local-agent") | {occurred_at, type, run_id, observation_id}]}'
+```
+
+`run_id` is the discussion. An empty list means that these events have no scan of it.
+
 [Choose a model](../MODELS.md#3-choose-a-model) and [test it](../MODELS.md#4-test-it) have the other requests.
 
 ## When something is wrong
@@ -149,6 +182,10 @@ curl -s -X DELETE -H "$AUTH" $AETHERRF/v1/admin/connections/model
 | An agent gets `401` | Its login was revoked, or the secret is wrong. Make a new one |
 | An agent gets `404` | Agent access is off |
 | Any other trouble with an agent | [When it does not connect](AGENTS.md#when-it-does-not-connect) |
+| **Find my models** finds nothing | [Set up the server](../MODEL_SERVERS.md#when-they-do-not-find-each-other), step by step |
+| The model answers badly | Ask [so that it works](../ASK_SAMPLES.md#ask-so-that-it-works), or [try another one](../MODEL_TRIAL.md) |
 | The model does not answer | **Test again** names the first problem. [What each reason means](../MODELS.md#what-the-reasons-mean) |
+| Your model scans when you did not want it to | Press **Stop** while it answers, and untick **Let it start scans itself**. For everyone: Settings, **Models**, **Look at what is on the air** |
 | An agent scans too much | Revoke its login, or press **Emergency stop** first. Give it `read`, or a grant with a small `max_jobs` |
+| You lost a phone that was signed in | Revoke its login `phone-…` under Settings, **Access & agents** |
 | You lost your own way in | `task ui` on the station's computer. It works without any login |

@@ -8,12 +8,14 @@ library:
       Tried ways to do a task with this station, such as reading aircraft, finding out why a level dropped, or saving scans.
       Give query with words or a frequency for a short list, then method_id for one method: its steps with ready arguments,
       when the reading is complete, and what weak and empty results mean. Look here before your first scan of a task.
+      kind_id tells for one kind of signal what to check first, and what it is confused with.
     inputSchema:
       type: object
       additionalProperties: false
       properties:
         query: { type: string, minLength: 1, maxLength: 100, description: "Words of the task, or a frequency with its unit, such as 162 MHz. Without it, all methods" }
         method_id: { <<: *slug, description: One method in full. Give no query with it }
+        kind_id: { <<: *slug, description: "One kind of signal in full, such as fm-radio. Give nothing else with it" }
     outputSchema:
       type: object
       additionalProperties: false
@@ -30,6 +32,11 @@ library:
               method_id: { type: string }
               title: { type: string }
               use_when: { type: string }
+        kinds:
+          type: array
+          description: Only with query. Kinds of signals that fit it
+          items: { type: object, additionalProperties: false, required: [kind_id, title], properties: { kind_id: { type: string }, title: { type: string } } }
+        kind: { type: object, description: "Only with kind_id. What to look for, good, weak, false and empty readings, what it is confused with, and the next step" }
         method:
           type: object
           description: Only with method_id
@@ -97,4 +104,25 @@ library:
                 detail: { type: string }
             processing: { type: string, description: The id for aetherrf_read_processing }
             see_also: { type: array, items: { type: string }, description: Values of method_id that often come next }
+        next_actions: *next_actions
+
+  - name: aetherrf_read_snapshot
+    title: What a record shows, judged
+    needs: observe
+    description: >-
+      One record, measured and ranked by the station: how wide each signal is, its shape, whether it fits its kind, whether
+      it is good, weak or doubtful and why, and what is worth a closer look. Best for “what is there”, “what is strongest”
+      and “what is this”. Then explain it in words.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [observation_id]
+      properties:
+        observation_id: { type: string, minLength: 1, maxLength: 64 }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [snapshot, next_actions]
+      properties:
+        snapshot: { type: object, description: "summary and empty_means first, then what was looked at, kinds, signals with the strongest first, look_closer, and what to check" }
         next_actions: *next_actions

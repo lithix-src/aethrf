@@ -42,6 +42,14 @@ expired before it was examined. [Bands](../BANDS.md) explains each type.
 Looking for something in particular (`aetherrf_find_signals`), such as aircraft or weather
 radio? [The finder](../FINDER.md) knows where to look, with samples for programs.
 
+**What is strongest, over all bands?** (`aetherrf_read_signals`) One record covers one band only. This ranks the newest look
+at each, and says which ranges those were:
+
+<!-- sample, prints "looked" -->
+```sh
+curl -s "$AETHERRF/v1/signals?limit=5" -H "Authorization: Bearer $TOKEN" | jq '{summary, looked: [.looked[] | {band, at, signals}]}'
+```
+
 ## What is worth a look?
 
 **Page:** Records, **To review**. Then **What stands out** in the record.
@@ -156,8 +164,13 @@ to repeat a request that got no answer.
 **Something without a name?** On the page, Find has **Look closer, anywhere** for any range up to 200 MHz wide.
 Programs and agents request the recipe `look-closer`: [samples](../FINDER.md#workflow-a-general-scan).
 
+**Is it a good look, and what next?** `GET /v1/observations/{id}/snapshot` and the tool `aetherrf_read_snapshot` have it judged
+and ranked: [the snapshot](../SNAPSHOT.md).
+
 **Not sure how to go about it?** The [scan library](../LIBRARY.md) has the steps for many tasks, and says how long to
 listen and what an empty result means (`aetherrf_read_library`).
+
+**Would a picture help?** Ask your agent to show it: a map of aircraft and ships, or [the visual that fits the signal](../VISUALS.md).
 
 ## Listen to a broadcast
 

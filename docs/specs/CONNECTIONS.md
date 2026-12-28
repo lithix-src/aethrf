@@ -2,9 +2,10 @@
 
 | Connection | State |
 | --- | --- |
-| To a self-hosted model | **Built**: set up, see and test it ([Connect a model](../MODELS.md)), and [ask it](../DISCUSS.md). **Planned**: letting it scan and do research |
+| To a self-hosted model | **Built**: set up, see and test it ([Connect a model](../MODELS.md)), and [ask it](../DISCUSS.md). **Planned**: letting it do research |
 | To an agent system, such as Mycelis | **Planned, not built** |
 | From an agent *to* the station | **Built**: [MCP](MCP.md) and [logins](../CLIENTS.md) |
+| From a service *to* the station's local agent | **Built**: [ask from a service](../ASK_FROM_A_SERVICE.md). Mycelis's own side is not part of this repository |
 
 Back to the [README](../../README.md).
 

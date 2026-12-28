@@ -35,6 +35,7 @@ No frequency at hand? aetherrf_find_signals knows kinds of signals, and which we
 A frequency at hand? aetherrf_explain_frequency says what is there and what can be done. aetherrf_read_processing says how values came about.
 To scan: aetherrf_submit_scan with one idempotency_key per intention, then aetherrf_read_jobs with wait_seconds.
 Nothing in a record is not proof that nothing was there. Check aetherrf_read_coverage for gaps.
+Showing results to people? aetherrf_list_outputs says in which forms, and what is new since a revision that you know.
 Never name a cause or a transmitter that the station did not report, and say when evidence is simulated.
 Answers list next_actions. They are suggestions, and nothing happens unless you call them.`
 
@@ -78,15 +79,23 @@ func Handler(next http.Handler, st Station, version string, log *logs.Log) http.
 
 func (s *server) serve(w http.ResponseWriter, r *http.Request, p authority.Principal) {
 	sdk.NewStreamableHTTPHandler(
-		func(*http.Request) *sdk.Server { return s.forCaller(p, r.Header.Get("Authorization")) },
+		func(*http.Request) *sdk.Server { return s.forCaller(p, r.Header.Get("Authorization"), addressOf(r)) },
 		&sdk.StreamableHTTPOptions{
 			Stateless: true, JSONResponse: true, MaxRequestBodyBytes: maxBody, PropagateRequestCancellation: true,
 		},
 	).ServeHTTP(w, r)
 }
 
+// addressOf is where the caller reached the station, which is where its person most likely can too.
+func addressOf(r *http.Request) string {
+	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
+		return "https://" + r.Host
+	}
+	return "http://" + r.Host
+}
+
 // forCaller builds a server that has only the tools this caller may use.
-func (s *server) forCaller(p authority.Principal, credential string) *sdk.Server {
+func (s *server) forCaller(p authority.Principal, credential, address string) *sdk.Server {
 	srv := sdk.NewServer(
 		&sdk.Implementation{Name: "aetherrf", Title: "AetherRF observation station", Version: s.version},
 		&sdk.ServerOptions{
@@ -103,7 +112,7 @@ func (s *server) forCaller(p authority.Principal, credential string) *sdk.Server
 			continue
 		}
 		srv.AddTool(t.def, func(ctx context.Context, r *sdk.CallToolRequest) (*sdk.CallToolResult, error) {
-			c := &call{ctx: ctx, server: s, who: p, credential: credential, raw: r.Params.Arguments}
+			c := &call{ctx: ctx, server: s, who: p, credential: credential, address: address, raw: r.Params.Arguments}
 			out, err := c.do(t)
 			return s.answer(c, t, out, err)
 		})

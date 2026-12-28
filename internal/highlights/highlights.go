@@ -111,9 +111,10 @@ type Comparison struct {
 
 // Blind is time without a receiver just before the record.
 type Blind struct {
-	Total    time.Duration
-	From, To string // The window that was looked at, as the API writes times.
-	Segment  int    // The first such one in the coverage of that window.
+	ReceiverID string // The radio of the record. Another one could not have made it.
+	Total      time.Duration
+	From, To   string // The window that was looked at, as the API writes times.
+	Segment    int    // The first such one in the coverage of that window.
 }
 
 // Record is everything that the rules look at.
@@ -129,7 +130,8 @@ type Record struct {
 	Scan        bool // Timed, not live.
 	Signals     []signals.Signal
 	Receptions  []Reception
-	Reads       bool // It was made to read messages.
+	StationText *evidence.StationText // Nil if nobody looked for any.
+	Reads       bool                  // It was made to read messages.
 	ReadingKind string
 	Read        evidence.Decoded
 	Compared    *Comparison
@@ -263,7 +265,7 @@ func (f *finder) aboutTheRecord() {
 		minutes := count(int(b.Total.Round(time.Minute)/time.Minute), "minute", "minutes")
 		f.add(Highlight{
 			Kind: "blind_before", Weight: Context, Basis: Recorded,
-			Sources:    []Source{{"/v1/coverage?from=" + b.From + "&to=" + b.To, "/segments/" + strconv.Itoa(b.Segment)}},
+			Sources:    []Source{{"/v1/coverage?from=" + b.From + "&to=" + b.To + "&receiver_id=" + b.ReceiverID, "/segments/" + strconv.Itoa(b.Segment)}},
 			Title:      "Nobody was watching just before",
 			Plain:      "In the hour before this record the station could not receive for " + minutes + ". Something new may have begun in that time.",
 			Technical:  "Coverage of the hour before has " + minutes + " of station_offline, hardware_fault or receiver_unavailable.",

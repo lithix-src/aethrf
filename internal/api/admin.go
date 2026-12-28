@@ -7,6 +7,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/devicecert"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -27,8 +28,16 @@ func (s *Server) configuration(r *http.Request) (any, error) {
 		return nil, p.err
 	}
 	n := s.cfg.Network
-	network := object{"open": n.Listen != "", "tls": n.TLSCert != "", "mcp": n.Listen != "" && s.source.Live().AgentAccess}
+	network := object{"open": n.Listen != "", "tls": n.TLSCert != "", "mcp": (n.Listen != "" || n.DirectListen != "") && s.source.Live().AgentAccess}
 	set(network, "listen", n.Listen)
+	if len(n.Addresses) > 0 {
+		network["addresses"] = n.Addresses
+	}
+	if n.DirectListen != "" {
+		direct := object{"listen": n.DirectListen, "addresses": n.DirectAddresses()}
+		set(direct, "certificate_sha256", devicecert.Fingerprint(s.cfg.DataDir))
+		network["direct"] = direct
+	}
 	return object{
 		"station_id": s.cfg.StationID, "mode": s.cfg.Mode, "log_level": s.cfg.LogLevel,
 		"heartbeat_seconds": s.cfg.Heartbeat.Seconds(), "retention_interval_seconds": s.cfg.Retention.Interval.Seconds(),
@@ -114,6 +123,7 @@ func (o operations) putDuty(r *http.Request, p authority.Principal) (any, error)
 	var b struct {
 		ProfileID *string  `json:"profile_id"`
 		Cadence   *float64 `json:"cadence_seconds"`
+		Receiver  *string  `json:"receiver_id"`
 	}
 	if err := decode(r, &b); err != nil {
 		return nil, err
@@ -125,6 +135,9 @@ func (o operations) putDuty(r *http.Request, p authority.Principal) (any, error)
 	d := config.Duty{
 		ID: id, ProfileID: f.slug("profile_id", b.ProfileID),
 		Cadence: time.Duration(math.Round(seconds*1000)) * time.Millisecond,
+	}
+	if b.Receiver != nil {
+		d.ReceiverID = f.slug("receiver_id", b.Receiver)
 	}
 	if f.err != nil {
 		return nil, f.err
@@ -158,6 +171,8 @@ func (o operations) putRetention(r *http.Request, p authority.Principal) (any, e
 		Events       *int64 `json:"events_seconds"`
 		Audio        *int64 `json:"audio_seconds"`
 		AudioBytes   *int64 `json:"audio_max_bytes"`
+		Video        *int64 `json:"video_seconds"`
+		VideoBytes   *int64 `json:"video_max_bytes"`
 		Discussions  *int64 `json:"discussions_seconds"`
 	}
 	if err := decode(r, &b); err != nil {
@@ -170,12 +185,18 @@ func (o operations) putRetention(r *http.Request, p authority.Principal) (any, e
 		Observations: time.Duration(f.integer("observations_seconds", b.Observations, 1, century)) * time.Second,
 		Events:       time.Duration(f.integer("events_seconds", b.Events, 1, century)) * time.Second,
 	}
-	// Clients from before there was sound do not send these, and must not change them.
+	// Clients from before there was sound, video or discussions do not send these, and must not change them.
 	if b.Audio != nil {
 		keep.Audio = time.Duration(f.integer("audio_seconds", b.Audio, 1, century)) * time.Second
 	}
 	if b.AudioBytes != nil {
 		keep.AudioMaxBytes = f.integer("audio_max_bytes", b.AudioBytes, config.MinAudioBytes, config.MaxAudioBytes)
+	}
+	if b.Video != nil {
+		keep.Video = time.Duration(f.integer("video_seconds", b.Video, 1, century)) * time.Second
+	}
+	if b.VideoBytes != nil {
+		keep.VideoMaxBytes = f.integer("video_max_bytes", b.VideoBytes, config.MinVideoBytes, config.MaxAudioBytes)
 	}
 	if b.Discussions != nil {
 		keep.Discussions = time.Duration(f.integer("discussions_seconds", b.Discussions, 1, century)) * time.Second

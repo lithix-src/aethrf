@@ -7,6 +7,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/outputs"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -38,26 +39,16 @@ func (s *Server) station(r *http.Request) (any, error) {
 		return nil, p.err
 	}
 	l := s.source.Live()
-	rx := object{"state": l.Receiver.State}
-	set(rx, "reason", l.Receiver.Reason)
-	set(rx, "detail", l.Receiver.Detail)
-	set(rx, "hardware_serial", l.Receiver.Serial)
-	set(rx, "expected_serial", l.Receiver.Expected)
-	set(rx, "found_serial", l.Receiver.Found)
-	set(rx, "active_job_id", l.Receiver.ActiveJobID)
-	set(rx, "stop_requested", l.Receiver.StopRequested)
-	if l.Receiver.SweepsTotal > 0 {
-		rx["progress"] = object{"sweeps_done": l.Receiver.SweepsDone, "sweeps_total": l.Receiver.SweepsTotal}
-	}
-	if l.Receiver.SinceMS != 0 {
-		rx["since"] = journal.Stamp(l.Receiver.SinceMS)
-	}
+	first := l.Radios[0].Receiver
+	rx := stateOf(first)
+	set(rx, "hardware_serial", first.Serial)
+	set(rx, "expected_serial", first.Expected)
 	j := object{"state": "ok", "size_bytes": s.journal.SizeBytes()}
 	if l.JournalDetail != "" {
 		j["state"], j["detail"] = "degraded", l.JournalDetail
 	}
 	out := object{
-		"station_id": s.cfg.StationID, "mode": s.cfg.Mode, "version": s.version, "now": journal.Stamp(l.NowMS),
+		"station_id": s.cfg.StationID, "mode": s.cfg.Mode, "version": s.version, "outputs_revision": outputs.Revision(), "now": journal.Stamp(l.NowMS),
 		"session": object{
 			"id": l.SessionID, "started_at": journal.Stamp(l.StartedMS), "last_heartbeat_at": journal.Stamp(l.HeartbeatMS),
 		},
@@ -73,7 +64,7 @@ func (s *Server) capabilities(r *http.Request) (any, error) {
 	if p := query(r); p.err != nil {
 		return nil, p.err
 	}
-	have := s.source.Live().Classes
+	have := s.source.Live().Classes()
 	classes := []object{}
 	for _, c := range profile.Classes {
 		o := object{"class": c, "available": slices.Contains(have, c)}
@@ -117,6 +108,7 @@ func dutyJSON(d journal.Duty, now int64) object {
 		"id": d.ID, "profile_id": d.ProfileID, "cadence_seconds": float64(d.CadenceMS) / 1000,
 		"source": d.Source, "state": d.State, "freshness": "never",
 	}
+	set(o, "receiver_id", d.ReceiverID)
 	if d.State == "active" {
 		setTime(o, "next_due_at", &d.NextDueAt)
 	}
@@ -139,6 +131,7 @@ func (s *Server) retention(r *http.Request) (any, error) {
 	return object{
 		"spectra_seconds": int64(k.Spectra / time.Second), "observations_seconds": int64(k.Observations / time.Second),
 		"events_seconds": int64(k.Events / time.Second), "audio_seconds": int64(k.Audio / time.Second), "audio_max_bytes": k.AudioMaxBytes,
+		"video_seconds": int64(k.Video / time.Second), "video_max_bytes": k.VideoMaxBytes,
 		"discussions_seconds": int64(k.Discussions / time.Second),
 	}, nil
 }

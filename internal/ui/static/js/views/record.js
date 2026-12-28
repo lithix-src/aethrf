@@ -3,8 +3,9 @@ import { h, swap } from '../lib/dom.js';
 import { change, clock, db, extent, hertz, megahertz, plural, span, when, zone } from '../lib/format.js';
 import { get, Refused } from '../lib/api.js';
 import { hzOf, notable, snap, spectrumOf, strongest } from '../lib/spectra.js';
+import { radioName, several } from '../lib/radios.js';
 import { nextDuty, simulated, state } from '../lib/store.js';
-import { alarm, badge, button, card, facts, link, note, page, select } from '../parts/fields.js';
+import { alarm, badge, button, card, facts, link, note, page, select, table } from '../parts/fields.js';
 import { changesCard, changesOf, list } from '../parts/changes.js';
 import { contents } from '../parts/contents.js';
 import { highlightsCard, highlightsOf } from '../parts/highlights.js';
@@ -59,7 +60,7 @@ export async function render({ rest: [id] }) {
     o.summary && h('div', { class: 'stats' }, h('div', {}, h('span', { class: 'soft' }, 'Strongest'), h('strong', { class: 'up' }, db(o.summary.peak_db))), h('div', {}, h('span', { class: 'soft' }, 'At'), h('strong', {}, `${megahertz(spectrum ? strongest(spectrum, 1)[0]?.hz || o.summary.peak_hz : o.summary.peak_hz)} MHz`)), h('div', {}, h('span', { class: 'soft' }, 'Background'), h('strong', {}, db(o.summary.median_db)))),
     h('hr'), chart || note('Spectrum no longer stored', 'The station keeps full spectra for a shorter time than this summary.'),
     chart && h('div', { class: 'under-chart' }, h('div', { class: 'keys' }, h('span', {}, h('i'), 'This reading'), h('span', {}, h('i', { class: 'other' }), 'Compared reading')), h('span', { class: 'dim small' }, 'Frequency (MHz)')),
-    h('hr'), others.length ? select('Compare with', [['', 'Nothing'], ...others.map((b) => [b.id, `${when(b.started_at, true)}${b.capture === 'live' ? ' · live' : ''}${b.config_source === 'manual_override' ? ' · manual override' : ''}`])], '', compare) : h('p', { class: 'dim' }, o.profile.broadcast_audio ? 'Recordings are not compared with each other.' : o.decoded ? 'Records of messages are not compared with each other.' : 'There is no earlier reading of this recipe to compare with.'), comparison);
+    h('hr'), others.length ? select('Compare with', [['', 'Nothing'], ...others.map((b) => [b.id, `${when(b.started_at, true)}${b.capture === 'live' ? ' · live' : ''}${b.config_source === 'manual_override' ? ' · manual override' : ''}`])], '', compare) : h('p', { class: 'dim' }, o.profile.broadcast_audio || o.profile.broadcast_tv ? 'Recordings are not compared with each other.' : o.decoded ? 'Records of messages are not compared with each other.' : 'There is no earlier reading of this recipe to compare with.'), comparison);
 
   // show leads from a highlight to what it is about.
   const what = contents(o, read);
@@ -84,7 +85,7 @@ export async function render({ rest: [id] }) {
       h('div', { class: 'split' }, h('div', { class: 'stack' }, highlightsCard(found, o, show), what, changesCard(changed, o.profile), evidence, said), h('div', { class: 'stack' },
         card({ 'data-testid': 'provenance' }, h('header', {}, h('h2', {}, 'Record details')), facts([
           ['Requested by', by?.name || 'Another caller', by?.kind === 'agent' ? 'data' : ''], by?.detail && [{ duty: 'Duty', agent: 'Run' }[by.kind] || 'Login', by.detail],
-          ['Station', o.station_id], ['Receiver', h('span', { class: 'mono' }, o.hardware_serial)], ['Recipe', o.profile.id], ['Settings', manual ? 'Manual override' : 'As in the recipe', manual ? 'warn' : ''],
+          ['Station', o.station_id], (several() || o.receiver_id !== 'main') && ['Radio', radioName(o.receiver_id)], ['Receiver', h('span', { class: 'mono' }, o.hardware_serial)], ['Recipe', o.profile.id], ['Settings', manual ? 'Manual override' : 'As in the recipe', manual ? 'warn' : ''],
           ['Kind', o.capture === 'live' ? 'Live view, until it was stopped' : o.profile.broadcast_audio ? 'Timed recording' : o.decoded ? 'Timed reading of messages' : 'Scan'], o.averaged_sweeps && ['Average of', plural(o.averaged_sweeps, 'sweep')], o.dropouts !== undefined && ['Lost samples', o.dropouts ? `${o.dropouts} times` : 'Never', o.dropouts ? 'warn' : ''],
           spectrum && ['Bins', `${plural(spectrum.levels.length, 'bin')} of ${hertz(spectrum.binHz)}`], ['Applied gain', `LNA ${g.lna_gain_db} dB, VGA ${g.vga_gain_db} dB`], ['Front-end amp', onOff(g.amp_enabled)], ['Antenna power', onOff(g.bias_tee_enabled)],
         ]), h('p', { class: 'dim small' }, 'Applied means what the station set. A HackRF cannot report gains back. Levels are relative, not calibrated.')),
@@ -102,7 +103,7 @@ export async function render({ rest: [id] }) {
     const all = diff.delta_db.map((v, i) => ({ v, hz: hzOf({ startHz: diff.start_hz, binHz: diff.bin_width_hz }, i) })).filter((d) => d.v !== null);
     const most = all.reduce((a, b) => (Math.abs(b.v) > Math.abs(a.v) ? b : a), { v: 0, hz: 0 });
     return [h('p', { class: 'soft' }, most.hz ? `Largest difference: ${change(most.v)} at ${megahertz(most.hz)} MHz. Positive means that this reading is stronger.` : 'No difference.'), !base && h('p', { class: 'dim small' }, 'The other spectrum cannot be drawn.'),
-      h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', { class: 'label' }, h('th', {}, 'Signal'), h('th', {}, 'Difference'))), h('tbody', {}, list.map((d) => h('tr', {}, h('td', {}, `${megahertz(d.hz)} MHz`), h('td', { class: 'mono' }, d.delta === null ? 'no data' : change(d.delta)))))))];
+      table(['Signal', 'Difference'], list.map((d) => h('tr', {}, h('td', {}, `${megahertz(d.hz)} MHz`), h('td', { class: 'mono' }, d.delta === null ? 'no data' : change(d.delta)))))];
   }
 }
 

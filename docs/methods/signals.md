@@ -15,10 +15,10 @@ Someone asks what can be received here, wants a general scan, or wants you to ex
 1. See what was received in the last hour. check.looked_at says when somebody last looked at everything.<br>`aetherrf_find_signals` with `{"limit":20,"rank":"active_now"}`
 2. If that is older than an hour, look at everything from 1 MHz to 6 GHz once.<br>`aetherrf_submit_scan` with `{"profile_id":"reception-check","start_within_seconds":300}`
 3. Wait for it. Repeat while the state is queued, running or stopping. If it ends without observation_id, reason says why, and nothing was measured.<br>`aetherrf_read_jobs` with `{"wait_seconds":20}`; `job_id`: job.job_id of the scan
-4. Read every signal of the check, not only the strongest five. Group them by type. Those with the type unknown and the basis band_plan are the ones that nobody has a name for.<br>`aetherrf_read_observations`; `observation_id`: observation_id of the finished job
-5. Decide where to look closer, at 5 places at most. Take unknown ones first, then what is unusual here, then the strongest of a type. A place needs no name to be worth it. Look at each, one after the other.<br>`aetherrf_submit_scan` with `{"profile_id":"look-closer","start_within_seconds":300}`; `range`: An object with from_hz and to_hz, in whole MHz: from 5 MHz below the signal to 5 MHz above it
+4. Read what the station made of the check. kinds counts everything that was found, signals has the strongest, and look_closer names at most 5 places, unnamed signals first.<br>`aetherrf_read_snapshot`; `observation_id`: observation_id of the finished job
+5. Take the places of look_closer one after the other. read_messages means its profile_id without a range. Add a place of your own if something else is unusual here. A place needs no name to be worth it.<br>`aetherrf_submit_scan` with `{"profile_id":"look-closer","start_within_seconds":300}`; `range`: The range of the place
 6. Wait for it. Repeat while the state is queued, running or stopping. If it ends without observation_id, reason says why, and nothing was measured.<br>`aetherrf_read_jobs` with `{"wait_seconds":20}`; `job_id`: job.job_id of the scan
-7. Read it. It shows width and shape much better than the check. For one that stays unknown, use name-a-signal.<br>`aetherrf_read_observations`; `observation_id`: observation_id of the closer look
+7. Read it. It shows width and shape much better than the check. For one that stays unknown, use name-a-signal.<br>`aetherrf_read_snapshot`; `observation_id`: observation_id of the closer look
 8. Follow the method for kinds that carry messages. read-aircraft, read-ships and read-sensors are worth a try even if the check showed nothing there, because it misses short bursts.
 
 **Complete when:** Each group of signals is named or called unknown, and each place that you chose had its closer look. Stop then. Say what you chose and why, and which ranges you did not look at closely.
@@ -27,7 +27,7 @@ Someone asks what can be received here, wants a general scan, or wants you to ex
 | --- | --- | --- |
 | Many signals in FM radio, television and phone bands | Reception works, and these are always on the air. | Mention them in one line, and spend your scans on the rest. |
 | A signal of the type unknown | The band table has no entry. Nobody knows yet what it is. | Use name-a-signal. Report it as unidentified, with frequency, width and strength. |
-| basis: receiver | Most likely a line that the receiver makes itself. | Leave it out, or say so. |
+| reading: doubtful | Something speaks against it being a true signal of its kind. because says what. | Leave it out, or say so with the reason. |
 | Hardly anything, not even FM radio | The antenna or its connection is the first thing to doubt. | Use check-reception. |
 
 - **Cannot tell:** What was silent at that moment. Each frequency is looked at for only a tiny part of the time.
@@ -45,7 +45,7 @@ Someone names a kind of signal, such as weather balloons or two-way radio, that 
 2. Read the entry in full. look says how it appears, when at what times, and output what you can get.<br>`aetherrf_find_signals`; `entry_id`: entry_id of the best match
 3. Does reception show a recent look? Then read that record. Otherwise scan once, with decoder_profile_id if there is one, and profile_id if not.<br>`aetherrf_submit_scan` with `{"start_within_seconds":300}`; `profile_id`: decoder_profile_id or profile_id of the entry
 4. Wait for it. Repeat while the state is queued, running or stopping. If it ends without observation_id, reason says why, and nothing was measured.<br>`aetherrf_read_jobs` with `{"wait_seconds":20}`; `job_id`: job.job_id of the scan
-5. Read the whole record, and compare its signals with look.<br>`aetherrf_read_observations`; `observation_id`: observation_id of the finished job
+5. Read what the station made of it. check says what matters in this kind, and fits and because compare each signal with it.<br>`aetherrf_read_snapshot`; `observation_id`: observation_id of the finished job
 
 **Complete when:** You compared what was measured with how the kind should look, and with when it is on the air.
 
@@ -93,11 +93,11 @@ A signal stands out and nobody knows what it is, or the name that it got looks d
 - **Time:** Reading is enough at first. One narrow scan shows its width.
 - **Recipes:** `look-closer`
 
-1. Read the record. Note its frequency, above_noise_db and basis. If basis is receiver, it is most likely no signal, and you are done.<br>`aetherrf_read_observations`; `observation_id`: The record that shows it
+1. Read what the station made of the record. Note its width_hz, shape, fits, reading and because.<br>`aetherrf_read_snapshot`; `observation_id`: The record that shows it
 2. See what is normally there, and what it looks like.<br>`aetherrf_explain_frequency`; `frequency_hz`: frequency_hz of the signal
-3. See its shape. Take 5 MHz on either side first, and then a range about three times as wide as the signal.<br>`aetherrf_read_spectrum` with `{"points":60}`; `from_hz`: Below the signal; `observation_id`: The same record; `to_hz`: Above the signal
+3. Not in it, or not clear? See the shape itself. Take 5 MHz on either side first, and then a range about three times as wide as the signal.<br>`aetherrf_read_spectrum` with `{"points":60}`; `from_hz`: Below the signal; `observation_id`: The same record; `to_hz`: Above the signal
 4. See whether it is always there. It takes several scans with the same settings.<br>`aetherrf_read_history`; `frequency_hz`: frequency_hz of the signal
-5. Are the bins too wide to see the width? Then look closer once, and repeat step 3 with the new record.<br>`aetherrf_submit_scan` with `{"profile_id":"look-closer","start_within_seconds":300}`; `range`: An object with from_hz and to_hz, in whole MHz: from 5 MHz below the signal to 5 MHz above it
+5. Are the bins too wide to see the width? Then look closer once, and repeat step 1 with the new record.<br>`aetherrf_submit_scan` with `{"profile_id":"look-closer","start_within_seconds":300}`; `range`: An object with from_hz and to_hz, in whole MHz: from 5 MHz below the signal to 5 MHz above it
 6. Compare width, shape and pattern with guide.look.
 
 **Complete when:** You have four facts, which are frequency, width, shape and whether it stays. Then say what fits, and what does not.
@@ -163,4 +163,4 @@ Someone asks which television channels arrive, or a spectrum shows wide, flat bl
 
 - **Cannot tell:** Which station or company it is, and how good a picture would be. Phone content is encrypted and never read.
 - **Tried with a radio:** no. Tested with made-up signals.
-- **See also:** `name-a-signal`, `adjust-the-gain`
+- **See also:** `name-a-signal`, `watch-television`, `adjust-the-gain`

@@ -45,6 +45,10 @@ type Control interface {
 	SetAgentAccess(ctx context.Context, p authority.Principal, on bool) error
 	// ExpectReceiver names the only HackRF that is accepted from now on.
 	ExpectReceiver(ctx context.Context, p authority.Principal, serial string) error
+	// PutReceiver registers one more radio, or changes its name or its antenna, which stays as it
+	// is if none is given. It does not use the radio.
+	PutReceiver(ctx context.Context, p authority.Principal, r journal.Radio, antenna *finder.Antenna) error
+	RemoveReceiver(ctx context.Context, p authority.Principal, id string) error
 	SetHardwareDefaults(ctx context.Context, p authority.Principal, g profile.Gains) error
 	// SetAntenna notes which antenna is connected. Reception is judged afresh from then on.
 	SetAntenna(ctx context.Context, p authority.Principal, a finder.Antenna) error
@@ -80,6 +84,9 @@ type JobRequest struct {
 	StartWithin time.Duration
 	ParentJobID string
 	Overrides   *profile.Overrides
+	// ReceiverID is the only radio that may do it. It is left out of the fingerprint if empty, so
+	// that keys from before there were several radios keep their meaning.
+	ReceiverID string `json:",omitempty"`
 }
 
 // GrantRequest asks for a grant. Scopes and profiles are sorted.

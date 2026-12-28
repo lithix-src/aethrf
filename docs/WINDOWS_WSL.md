@@ -6,6 +6,8 @@ The station runs in a container inside WSL 2, with Rancher Desktop or Docker Eng
 [usbipd-win](https://github.com/dorssel/usbipd-win) hands the HackRF over to WSL.
 AetherRF has no native Windows version.
 
+`install.cmd` does [all of this for you](INSTALL.md#windows), except for the settings of Rancher Desktop. By hand:
+
 ## Set up once
 
 1. **WSL 2**, in an administrator PowerShell: `wsl --install`, or `wsl --update` if you
@@ -56,6 +58,21 @@ From WSL, [Task](TASKS.md) can also run the Windows side: `task usb:list`,
 
 While WSL has the HackRF, Windows programs cannot use it. `usbipd detach --hardware-id
 1d50:6089` gives it back.
+
+To use the station from your phone: [Tailscale, or port 8443 and a firewall rule](PHONE.md).
+
+### More than one HackRF
+
+`--hardware-id` stands for only one of several equal boards. Give each its port instead: `usbipd list` shows it as `BUSID`, such
+as `1-6`. Share each port once, as administrator, and keep one window open for each:
+
+```powershell
+usbipd bind --busid 1-6
+usbipd attach --wsl --busid 1-6 --auto-attach
+```
+
+From WSL that is `task usb:share -- 1-6` and `task usb:attach -- 1-6`. Then [add the radio](RECEIVERS.md#add-a-radio) to the station.
+**Nobody has tried two HackRFs in WSL yet.**
 
 ### How this works, and what is tested
 

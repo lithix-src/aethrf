@@ -29,7 +29,10 @@ COMPOSE_FILE=compose.yaml:compose.network.yaml
 
 Without Docker, set `network.listen: 127.0.0.1:8437`
 ([Configuration](CONFIGURATION.md#network)). From another computer, use an SSH tunnel:
-[Connecting clients](CLIENTS.md#1-open-the-port).
+[Connecting clients](CLIENTS.md#1-open-the-port). From a phone or tablet: [Use the station from a phone](PHONE.md).
+
+**Every screen size.** The page is the same on a phone, a tablet and a computer, and only its layout changes. On a narrow screen
+**Menu** opens the list of screens, and a table shows each row as a block. Tables of aircraft, ships and sensors scroll sideways.
 
 ## Find something to receive
 
@@ -45,11 +48,14 @@ screen offers every recipe, and listening. One click starts, and **Stop** ends i
 - **See.** The line is the signal strength now, the dashed line the highest so far, and the
   picture below shows the last seconds. Click a peak to see what it probably is.
 - **Listen.** Press **Listen** next to a station anywhere on the page, or pick an FM station or a NOAA weather channel, or type its frequency.
-  **Record** keeps the sound, up to 10 minutes in one session.
+  **Record** keeps the sound, up to 10 minutes in one session. FM stations often
+  [say their name and the song](STATION_TEXT.md).
+- **Watch.** Press **Watch** next to a [television](TELEVISION.md) channel, or type its number. It takes a HackRF.
+- **Pictures.** On a few days a year the [space station](PICTURES.md) sends some, which appear line by line.
 - **Stop** keeps a record of the session, with everything you recorded. Changing the station
   without having recorded keeps nothing.
 
-The receiver does one thing at a time. While you are live, scheduled scans wait. The page
+A radio does one thing at a time. While you are live, scheduled scans wait. The page
 says which, they run as soon as you stop, and scans that were skipped count as missed. The
 bar on every screen shows who is live.
 
@@ -57,8 +63,14 @@ You can open other screens meanwhile. A session that you forget ends by itself: 
 its page is closed, and after 1 hour at the latest. Both are
 [settings](CONFIGURATION.md#live-view). What was measured is kept.
 
-If no sound comes, press **Turn sound on**: a browser allows sound only after a click. If the
-page says that there is only static, try a stronger station or move the antenna.
+The round button turns the sound off and on. The station goes on listening meanwhile, and the sound
+comes back at this moment, as with any radio. If no sound comes, press it: a browser allows sound only
+after a click. If the page says that there is only static, try a stronger station or move the antenna.
+
+## Several radios
+
+**Settings, Radios** lists the station's radios and what else is plugged in, and adds or removes them. With more than one, the
+Station, Live, New observation, History and Records screens let you choose one: [Use several radios](RECEIVERS.md).
 
 ## Read the messages of aircraft, ships and sensors
 
@@ -84,7 +96,9 @@ Filter by a known kind or the type of signal, or choose “Sound you can play”
 the list, and every record has a badge with its kind. None of this uses the receiver;
 **Listen now** does.
 
-- A **recording** has a Play button, and can be saved as a WAV file.
+- A **recording** opens in a player with play and pause, a timeline and the volume. **Save** makes a
+  WAV file of it. Only one thing plays at a time, so it silences live sound. A browser that supports it
+  also shows the station and the song on the lock screen of a phone, with its buttons.
 - A **scan** holds only how strong each frequency was. It cannot be played: a sweep looks at
   each frequency for a fraction of a second. If it saw public broadcasts, **Listen now** plays
   what is on the air there at this moment, as a new session. The first click adds a listening
@@ -138,7 +152,7 @@ covers every type.
 | Records | What is worth a look? What does each observation hold? Then its highlights, sound, signals, settings, who asked for it, and a comparison. Export as JSON |
 | Recipes | What can this station look at, how often, and what does it cost? |
 | Agents | How do I connect an agent, and which ones have a login? |
-| Settings | Local setup, how long data is kept, logins, agent grants, [models of your own](MODELS.md), RF engineer mode |
+| Settings | Local setup, how long data is kept, logins, agent grants, [models of your own](MODELS.md), [ways in for a phone](PHONE.md), RF engineer mode |
 | Station health | Behind the status at the top right: what is broken and how to fix it |
 
 The bar under the menu is on every screen. It says who has the receiver and holds **Stop
@@ -146,7 +160,7 @@ observation** and **Emergency stop**.
 
 ## What it promises
 
-- **Looking never scans.** Only buttons that say so use the radio: Go live, Listen, Read, Start
+- **Looking never scans.** Only what says so uses the radio: the local agent with its checkbox ticked, and Go live, Listen, Read, Start
   scan, Start this scan, Scan once, Check what I can receive, Run one-off scan, Check receiver, and accepting a new receiver, which then checks
   it. A second click or a lost reply does not start anything twice.
 - **Blind time is marked, never filled in.** Solid cyan is observed, amber stripes a
@@ -204,20 +218,27 @@ Work by an agent carries its agent and run in the bar, the queue and the record.
 The page is as complete without one. Settings, **Models** shows the [connections](MODELS.md) that there are.
 **Find my models** looks for Ollama, LM Studio or vLLM on the station's computer, for owners only. **Choose another
 model** lists what a server offers, with memory, context and what each one can do, to pick one.
+Each model is one line with what decides. A click on that line shows the rest.
 **Test connection** finds out whether a model can be used and what to do if not. Opening the page connects to nothing.
 
-With a model, **Ask the local agent** is at the top of the first page. It answers from what the station recorded, with
-sources, and only reads: [Ask the local agent](DISCUSS.md). Without one there is a line that leads to the setup.
+With a model, **Ask the local agent** is on the first page, below the spectrum and the waterfall. It answers from what the station recorded, with
+sources. Asked about now, it looks first, unless the box next to the question is unticked: [Ask the local agent](DISCUSS.md#what-is-on-the-air-now).
+Ask it to “play 90.3”, “show me the planes live” or “stop”, and [the page does it](DISCUSS.md#play-watch-stop-open), above the chat.
+Settings, **Models** has the switch **Look at what is on the air** for that default. Without one there is a line that leads to the setup.
+
+An answer can put a [visual](VISUALS.md) that fits the signal above the chat, and another agent can give you a link to one, which opens on a
+screen of its own.
 
 ## Not there yet
 
 | Missing | Why |
 | --- | --- |
-| Asking from a record or a highlight, and letting the model scan or search the internet | [Planned](plans/WP11.md#part-4-the-local-agent). Asking [on the first page](DISCUSS.md) works |
+| Asking from a record or a highlight, and letting the model search the internet | [Planned](plans/WP11.md#part-4-the-local-agent). Asking [on the first page](DISCUSS.md) works |
 | Connections from the station to agent systems | [Work package 5](specs/CONNECTIONS.md) |
 | Agent comments beside the evidence, and approving an agent's scan | Work package 5 |
 | Streets on the map, and paths over time | [Not built](MAP.md#not-there-yet) |
-| Stereo sound, station names (RDS), AM and shortwave | Not built |
+| AM and shortwave, pictures of weather satellites | [Planned](plans/WP15.md) |
+| Stereo sound | Not built |
 | Choosing the number of sweeps for one scan | The API has no such setting. Each recipe fixes it |
 | Keeping the first sweeps of a stopped scan | A stopped job stores nothing ([contract](specs/CONTRACT.md#jobs)) |
 | Recording which antenna was used | Not in the evidence. The [antenna setting](FINDER.md#say-which-antenna-you-have) decides only which records count for reception |
