@@ -91,7 +91,7 @@ func (d document) afterLook() string {
 		if len(from) > 1 {
 			more = fmt.Sprintf(" The sources after it, up to [%d], are closer looks at what stood out there.", from[len(from)-1])
 		}
-		return fmt.Sprintf("The station scanned just now for this question. Source [%d] is the result.%s Answer from them. Say what was found, what the closer looks add, and end with one sentence on what is worth doing next. Nobody needs another scan first.\n\n", from[0], more)
+		return fmt.Sprintf("The station scanned just now for this question. Source [%d] is the result.%s Answer from them. Say what was found. Where a signal's reading is doubtful, say so and why. End with one thing that the person could do next about one of these signals: go live there on the page, listen if it is FM or weather radio, or ask again later to see whether it stays.\n\n", from[0], more)
 	}
 	return "There was no new look at what is on the air: " + l.Detail + " The sources are older records. Say so, with their time.\n\n"
 }
