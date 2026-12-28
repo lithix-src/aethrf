@@ -96,6 +96,7 @@ func (w *writer) act(ctx context.Context) error {
 		return err
 	}
 	w.did = w.put(a, why)
+	w.direct = true                                                   // There is little to think about, and the person waits.
 	if a != nil && a.FrequencyHz > 0 && len(w.one.doc.Sources) == 0 { // Enough to say what it is.
 		raw, _ := json.Marshal(map[string]any{"frequency_hz": a.FrequencyHz})
 		if text, ok, err := w.lookUp(ctx, "aetherrf_explain_frequency", raw); err != nil {
@@ -295,17 +296,24 @@ func (w *writer) put(a *Action, why string) string {
 		return "Nothing was opened, because it is not possible now: " + why + " Tell the person this reason, and no other."
 	}
 	w.change(w.one, func(_ *document, t *Turn) { t.Action = a })
+	// A small model takes a sentence to repeat better than a description of what to say.
+	like := func(happened, words string) string {
+		return happened + " Answer briefly, in the person's language, like this: “" + words + "” Do not say that you cannot do it, and do not say that you heard or saw it."
+	}
+	what := "“" + a.Title + "”"
 	switch {
 	case a.Action == actStop:
-		return "The page stopped what was playing or running live, as the person asked. Say so in one sentence."
+		return like("The page stopped what was playing or running live, as the person asked.", "It has stopped.")
 	case a.Action == actOpen:
-		return "A button for the person was put below your answer: “" + a.Title + "”. Say that they can press it."
+		return like("A button for the person was put below your answer: "+what+".", "Press "+a.Title+" below.")
 	case !a.Starts:
-		return "A button for the person was put below your answer: “" + a.Title + "”. It starts when they press it, because they have not allowed you to start things by yourself. Say that. It is possible, so do not say that you cannot."
-	case a.UsesReceiver:
-		return "Done just now, because the person asked for it: “" + a.Title + "”. The page opened it above the chat, and it runs until they press Stop there. Say so in one or two sentences, and what it is. You have not heard or seen it yourself. It is possible and it is running, so do not say that you cannot."
+		return like("A button for the person was put below your answer: "+what+". It waits for a click, because they have not allowed you to start things by yourself.", "Press "+a.Title+" below, and it starts above the chat.")
+	case a.Action == actListen:
+		return like("Done just now, because the person asked for it: "+what+". The player opened above the chat and plays it live.", mhz(a.FrequencyHz)+" is playing live above the chat. Press Stop there to end it.")
+	case a.Action == actLive:
+		return like("Done just now, because the person asked for it: "+what+". The live view opened above the chat.", "The live view is open above the chat, and fills as signals come in. Press Stop there to end it.")
 	}
-	return "Done just now, because the person asked for it: “" + a.Title + "”. The page opened the player above the chat. Say so in one or two sentences. You have not heard it yourself."
+	return like("Done just now, because the person asked for it: "+what+". The player opened above the chat.", "The recording is playing above the chat.")
 }
 
 func arguments(name string, value any) json.RawMessage {

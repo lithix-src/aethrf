@@ -27,6 +27,7 @@ var (
 	weather  = regexp.MustCompile(`(?i)\b(weather|noaa)\b`)
 	anyRadio = regexp.MustCompile(`(?i)\b(fm|radio|music|stations?|broadcast|strongest)\b`)
 	sensors  = regexp.MustCompile(`(?i)\b(sensors?|remotes?|devices?)\b`)
+	aRange   = regexp.MustCompile(`(?i)\d+(\.\d+)?( [mk]?hz)?\s*(to|and|-|–)\s*\d+(\.\d+)?\s*[mk]?hz`)
 	figureIn = regexp.MustCompile(`(?i)\b(\d{2,4}(?:\.\d{1,3})?)(\s*am\b)?`)
 )
 
@@ -152,8 +153,8 @@ func (d document) named() int64 {
 		if t.Action != nil && player(t.Action.FrequencyHz) != "" {
 			return t.Action.FrequencyHz
 		}
-		for _, said := range []string{t.text(), t.Question} {
-			for _, m := range figureIn.FindAllStringSubmatch(said, -1) {
+		for _, said := range []string{t.Question, t.text()} {
+			for _, m := range figureIn.FindAllStringSubmatch(aRange.ReplaceAllString(said, " "), -1) {
 				if hz := sounds(hertz(m[1], "mhz")); hz > 0 && strings.Contains(m[1], ".") {
 					return hz
 				}
