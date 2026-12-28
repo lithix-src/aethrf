@@ -307,7 +307,8 @@ A stranger wrote it, so show it as plain text. Without `station_text` nobody lis
 
 ### video
 
-Television with its sound, only of channels 2 to 36, and only with [what it needs](TELEVISION.md#what-it-needs). Live, `video` lines
+Television with its sound, only of channels 2 to 36, and only with [what it needs](TELEVISION.md#what-it-needs). Without a picture,
+`no_picture` in `television` [says why](TELEVISION.md#why-there-is-no-picture): show that in its place. Live, `video` lines
 of `/v1/jobs/{job_id}/live` have pieces of one MP4 file in base64, about one a second. Joined in order they are a file that plays:
 
 <!-- sample, prints "ftyp" -->

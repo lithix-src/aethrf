@@ -46,11 +46,13 @@ frequency, see what your antenna picks up now, and look, listen or go live with 
 screen offers every recipe, and listening. One click starts, and **Stop** ends it.
 
 - **See.** The line is the signal strength now, the dashed line the highest so far, and the
-  picture below shows the last seconds. Click a peak to see what it probably is.
+  picture below shows the last seconds. Click a peak to see what it probably is. This is how strong the signals are, and not what is
+  in them. Over a television band, buttons above it open the channels themselves.
 - **Listen.** Press **Listen** next to a station anywhere on the page, or pick an FM station or a NOAA weather channel, or type its frequency.
   **Record** keeps the sound, up to 10 minutes in one session unless the [limit](LIMITS.md) is another one. FM stations often
   [say their name and the song](STATION_TEXT.md).
-- **Watch.** Press **Watch** next to a [television](TELEVISION.md) channel, or type its number. It takes a HackRF.
+- **Watch.** Press **Watch** next to a [television](TELEVISION.md) channel, or type its number. It takes a HackRF. The screen
+  comes first, and says why if it stays empty. The signal is folded up below it.
 - **Pictures.** On a few days a year the [space station](PICTURES.md) sends some, which appear line by line.
 - **Stop** keeps a record of the session, with everything you recorded. Changing the station
   without having recorded keeps nothing.

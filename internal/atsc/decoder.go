@@ -24,6 +24,8 @@ type Decoder struct {
 	values, nextValues   []float32
 
 	locked bool
+	tries  int // Searches for a station,
+	pilots int // and those that saw its pilot.
 	at     int // Of the next symbol that the equalizer gives, in its field.
 	start  []float32
 	wrong  []float32
@@ -40,6 +42,7 @@ type Decoder struct {
 // State says how reception goes.
 type State struct {
 	Locked bool
+	There  bool    // Something sends a pilot like that of a station, whether it can be read or not.
 	SNR    float64 // Of the known symbols after the equalizer, in dB. Below about 15 nothing is right.
 	PPM    float64 // How wrong the clock is, in millionths.
 	Pilot  float64 // How far the pilot is off, in Hz.
@@ -60,6 +63,7 @@ func New(rate, hz float64) *Decoder {
 // State returns how it goes.
 func (d *Decoder) State() State {
 	s := d.state
+	s.There = d.pilots > 0 && 2*d.pilots >= d.tries // One look can be wrong.
 	if s.Locked = d.locked; d.locked {
 		s.SNR = 10 * math.Log10(21/d.noise)
 	}

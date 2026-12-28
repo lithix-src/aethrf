@@ -160,6 +160,7 @@ func (d *television) tell() {
 		}
 		d.now.Programs = append(d.now.Programs, one)
 	}
+	d.now.Explain(s.There, d.wanted)
 	d.to.Television(d.now)
 }
 
