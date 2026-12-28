@@ -12,7 +12,7 @@ var sweep = []Step{
 	{
 		"tune", "Step through the range",
 		"The radio looks at one slice of the range after another, each for a moment only.",
-		"hackrf_sweep samples at a fixed rate behind a fixed filter and moves on by as much as the rate covers. The gains are those of the recipe, and the tool cannot read them back.",
+		"hackrf_sweep samples at a fixed rate behind a fixed filter and moves on by as much as the rate covers. The gains are those of the recipe, and the tool cannot read them back. With an RTL-SDR, aetherrf-rtl does the same in steps of 2 MHz and with one gain, and stays on each step for longer.",
 		"Everything that was sent while the radio looked at another slice.",
 		"A short signal is easily missed. A strong transmitter outside of the slice can still disturb it, and show signals that are not there.",
 		[]Number{{"Sample rate", spectrum.SampleRateHz, "samples/s"}, {"Filter", spectrum.FilterHz, "Hz"}},

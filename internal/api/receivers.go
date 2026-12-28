@@ -22,8 +22,10 @@ type Radio struct {
 	Receiver
 }
 
-func (r Radio) busy() bool               { return r.ActiveJobID != "" || r.StopRequested }
-func (r Radio) can(c profile.Class) bool { return slices.Contains(r.Classes, c) }
+func (r Radio) busy() bool { return r.ActiveJobID != "" || r.StopRequested }
+func (r Radio) can(p profile.Profile) bool {
+	return slices.Contains(r.Classes, p.Class) && r.Kind.Receives(p.Span())
+}
 
 // Classes lists what at least one radio can do.
 func (l Live) Classes() []profile.Class {
@@ -47,19 +49,19 @@ func (l Live) Radio(id string) (Radio, bool) {
 }
 
 // stays is the radio that a duty without a choice always uses.
-func (l Live) stays(c profile.Class) Radio {
-	if i := slices.IndexFunc(l.Radios, func(r Radio) bool { return r.can(c) }); i >= 0 {
+func (l Live) stays(p profile.Profile) Radio {
+	if i := slices.IndexFunc(l.Radios, func(r Radio) bool { return r.can(p) }); i >= 0 {
 		return l.Radios[i]
 	}
 	return l.Radios[0]
 }
 
 // next is the radio that would do one observation if it were requested now.
-func (l Live) next(c profile.Class) Radio {
-	if i := slices.IndexFunc(l.Radios, func(r Radio) bool { return r.can(c) && !r.busy() }); i >= 0 {
+func (l Live) next(p profile.Profile) Radio {
+	if i := slices.IndexFunc(l.Radios, func(r Radio) bool { return r.can(p) && !r.busy() }); i >= 0 {
 		return l.Radios[i]
 	}
-	return l.stays(c)
+	return l.stays(p)
 }
 
 // radio reads the optional ID of a radio that must be registered.
@@ -106,6 +108,7 @@ func radioJSON(r Radio, a journal.Antenna) object {
 	o := stateOf(r.Receiver)
 	o["id"], o["kind"], o["model"], o["name"] = r.ID, r.Kind, r.Kind.Model(), r.Name
 	o["classes"], o["antenna"] = append([]profile.Class{}, r.Classes...), antennaJSON(a)
+	o["from_hz"], o["to_hz"] = r.Kind.Range()
 	set(o, "serial", r.Serial)
 	if r.AddedMS != 0 {
 		o["registered_at"] = journal.Stamp(r.AddedMS)

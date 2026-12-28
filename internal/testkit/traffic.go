@@ -61,7 +61,7 @@ func (r *Receiver) read(ctx context.Context, req receiver.Request) (evidence.Evi
 		hear, hz = func(_, _ time.Time) evidence.Decoded { return house(second) }, p.ISM.FrequencyHz
 	}
 	out := evidence.Evidence{
-		Mode: r.AsMode, HardwareSerial: r.connected(), StartedAt: start, AppliedGains: p.Gains(), Dropouts: new(int),
+		Mode: r.AsMode, HardwareSerial: r.connected(), StartedAt: start, AppliedGains: r.applied(p.Gains()), Dropouts: new(int),
 		Spectrum: Band(hz-2_500_000, liveHz, 625, hz, r.Line),
 		Summary:  &evidence.Summary{PeakDB: -40, PeakHz: hz, MedianDB: -80},
 	}

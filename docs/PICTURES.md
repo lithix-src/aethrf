@@ -15,7 +15,7 @@ Only pictures come out of these frequencies. The astronauts' voices and all othe
 
 | Part | Why |
 | --- | --- |
-| A HackRF | Other radios are planned |
+| A HackRF, or an [RTL-SDR](RECEIVERS.md#rtl-sdr) with a good clock | One that is wrong by more than about 20 millionths shows the space station outside of where the station looks. Neither was tried with real pictures |
 | An antenna outside, or at a window with much sky | The space station is 400 to 2,000 km away, and sends with a few watts |
 | An announced day, and a pass | Otherwise nothing is sent, or it is behind the horizon |
 
@@ -139,7 +139,7 @@ curl -s $AETHERRF/mcp -H "Authorization: Bearer $TOKEN" -H "Content-Type: applic
 
 | What you see | Try |
 | --- | --- |
-| No radio can do it now | Is the HackRF connected, and the container of this version running? `task up` brings it |
+| No radio can do it now | Is the radio connected, and the container of this version running? `task up` brings it |
 | Nothing on the air for the whole pass | Is it an announced day, and the right frequency? Try the next, higher pass, with the antenna outside |
 | Something is being sent, and no picture | Someone may be talking there, which stays closed. Or the signal is too weak to read |
 | Stripes, or half of the lines | The space station was low or hidden. Lost samples above 0 mean that the computer or USB is too slow |

@@ -14,9 +14,18 @@ import (
 	"github.com/lithix-src/aetherrf/internal/spectrum"
 )
 
+// shape is how a program lays out what it measures.
+type shape struct {
+	rowHz  int64         // What one row covers.
+	rateHz int64         // The sample rate, which the number of bins in a row refers to.
+	stepHz int64         // How far one tuning step reaches. The last one can go beyond the range.
+	took   time.Duration // How long measuring one row takes. The time in it is when that was over.
+}
+
+// hackrfRows is what hackrf_sweep prints. One USB transfer has 16 blocks of 8192 samples.
+var hackrfRows = shape{rowHz: 5_000_000, rateHz: 20_000_000, stepHz: 20_000_000, took: 16 * 8192 * time.Second / 20_000_000}
+
 const (
-	rowHz       = 5_000_000  // What one row covers.
-	sampleRate  = 20_000_000 // Fixed in hackrf_sweep.
 	maxRowBytes = 1 << 20
 	stampLayout = "2006-01-02, 15:04:05.000000"
 )
@@ -27,6 +36,7 @@ const (
 //
 // Rows are not in order of frequency. A sweep begins with the row of the lowest one.
 type rows struct {
+	shape
 	sweep    profile.Sweep
 	skip     int // Sweeps to leave out at the start.
 	progress func(int)
@@ -36,14 +46,14 @@ type rows struct {
 	now    *spectrum.Bins // Since the last frame.
 	framed time.Time
 
-	fft         int // Bins per 20 MHz, from the first row.
+	fft         int // Bins per rateHz, from the first row.
 	begun       int // Sweeps that have begun.
 	bins        *spectrum.Bins
 	first, last time.Time
 }
 
 func newRows(s profile.Sweep, skip int, progress func(int)) *rows {
-	return &rows{sweep: s, skip: skip, progress: progress, whole: make(chan struct{})}
+	return &rows{shape: hackrfRows, sweep: s, skip: skip, progress: progress, whole: make(chan struct{})}
 }
 
 func (r *rows) read(from io.Reader) error {
@@ -72,16 +82,16 @@ func (r *rows) add(line string) error {
 	values := f[6:]
 	offset := low - r.sweep.StartHz
 	switch {
-	case high-low != rowHz || offset < 0 || offset%rowHz != 0 || offset >= r.sweep.StopHz-r.sweep.StartHz+sampleRate:
+	case high-low != r.rowHz || offset < 0 || offset%r.rowHz != 0 || offset >= r.sweep.StopHz-r.sweep.StartHz+r.stepHz:
 		return fmt.Errorf("a row covers %d to %d Hz, which was not asked for", low, high)
-	case fft <= 0 || len(values) != fft/4:
-		return fmt.Errorf("a row has %d bins where %d/4 were announced", len(values), fft)
+	case fft <= 0 || int64(len(values)) != int64(fft)*r.rowHz/r.rateHz:
+		return fmt.Errorf("a row has %d bins, which does not fit %d for the whole bandwidth", len(values), fft)
 	case r.fft != 0 && r.fft != fft:
 		return fmt.Errorf("the bin width changed from 1/%d to 1/%d", r.fft, fft)
 	}
 	if r.fft == 0 {
 		r.fft = fft
-		width := float64(sampleRate) / float64(fft)
+		width := float64(r.rateHz) / float64(fft)
 		r.bins = spectrum.NewBins(r.sweep.StartHz, width, spectrum.BinsIn(r.sweep, width))
 		r.now = spectrum.NewBins(r.sweep.StartHz, width, spectrum.BinsIn(r.sweep, width))
 	}
@@ -98,7 +108,7 @@ func (r *rows) add(line string) error {
 			r.frame(at)
 		}
 	}
-	base := int(offset / rowHz * int64(fft/4))
+	base := int(offset/r.rowHz) * len(values)
 	for i, v := range values {
 		db, err := strconv.ParseFloat(v, 64)
 		if err != nil {

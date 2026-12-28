@@ -34,20 +34,6 @@ const (
 // Classes lists every class in the contract, in a stable order.
 var Classes = []Class{SpectrumSweep, BroadcastAudio, BroadcastTV, ISSPictures, NarrowbandIQ, MaritimeAIS, ISMSensors, AviationADSB}
 
-// Default gains. The amp and bias-tee default to off.
-const (
-	DefaultLNAGainDB = 16
-	DefaultVGAGainDB = 20
-)
-
-// Gains is the full front-end state that provenance has to record.
-type Gains struct {
-	LNAGainDB      int  `json:"lna_gain_db"`
-	VGAGainDB      int  `json:"vga_gain_db"`
-	AmpEnabled     bool `json:"amp_enabled"`
-	BiasTeeEnabled bool `json:"bias_tee_enabled"`
-}
-
 // Sweep holds the parameters of a spectrum_sweep profile.
 type Sweep struct {
 	StartHz    int64 `json:"start_hz"`
@@ -131,6 +117,27 @@ func (p Profile) Gains() Gains {
 		return p.Reading().Gains
 	}
 	return Gains{}
+}
+
+// Span is what a radio has to receive for it. Zero means that it does not matter.
+func (p Profile) Span() (low, high int64) {
+	switch {
+	case p.Sweep != nil:
+		return p.Sweep.StartHz, p.Sweep.StopHz
+	case p.Audio != nil:
+		return p.Audio.FrequencyHz, p.Audio.FrequencyHz
+	case p.TV != nil:
+		return p.TV.FrequencyHz - bands.WidthTelevisionHz/2, p.TV.FrequencyHz + bands.WidthTelevisionHz/2
+	case p.SSTV != nil:
+		return p.SSTV.FrequencyHz, p.SSTV.FrequencyHz
+	case p.ADSB != nil:
+		return bands.AircraftMessagesHz, bands.AircraftMessagesHz
+	case p.AIS != nil:
+		return bands.ShipMessagesLowHz, bands.ShipMessagesHighHz
+	case p.ISM != nil:
+		return p.ISM.FrequencyHz, p.ISM.FrequencyHz
+	}
+	return 0, 0
 }
 
 // Seconds is how long a timed observation takes. It is zero for a sweep, which has no set length.

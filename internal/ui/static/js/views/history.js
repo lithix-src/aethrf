@@ -11,7 +11,7 @@ import { changesOf } from '../parts/changes.js';
 import { alarm, button, card, choice, facts, link, note, page, select } from '../parts/fields.js';
 import { blind, parse, ribbon, states } from '../parts/timeline.js';
 import { trend } from '../parts/trend.js';
-import { several, shownRadio } from '../lib/radios.js';
+import { kindOf, several, shownRadio } from '../lib/radios.js';
 
 const hour = 3600_000;
 const spans = { '1h': hour, '6h': 6 * hour, '24h': 24 * hour, '7d': 7 * 24 * hour };
@@ -98,7 +98,7 @@ export async function render({ query }) {
     list.push(s && item('good', 'pulse', `The level ${s.up ? 'rose above' : 'fell below'} the typical range`, `${plural(s.count, 'consecutive sweep')} through ${when(s.last)}${s.whole ? ', and for as long as the readings compared here go back' : ''}`, `${when(s.since)} – ${clock(s.last)}`));
     for (const g of [...gaps].reverse().slice(0, 12)) {
       const missed = data.duty ? Math.floor((g.to - g.from) / data.cadence) : 0;
-      list.push(item('warn', 'warn', `${states[g.state]}: ${gap(g)}`, `${missed ? `About ${plural(missed, 'scheduled sweep')} missed. ` : ''}Signals during this time are unknown.`, `${when(g.from)} – ${clock(g.to)} · ${span(g.to - g.from)}`));
+      list.push(item('warn', 'warn', `${states[g.state]}: ${gap(g, kindOf(g.receiver_id))}`, `${missed ? `About ${plural(missed, 'scheduled sweep')} missed. ` : ''}Signals during this time are unknown.`, `${when(g.from)} – ${clock(g.to)} · ${span(g.to - g.from)}`));
     }
     if (gaps.length > 12) list.push(h('li', { class: 'soft' }, `${gaps.length - 12} earlier gaps are in the timeline.`));
     if (!list.some(Boolean)) list.push(h('li', { class: 'soft' }, found.points.length ? 'Nothing stands out: the level stayed in its usual range and the station watched the whole time.' : 'Nothing to report for this period.'));

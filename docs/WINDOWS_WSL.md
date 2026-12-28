@@ -72,7 +72,8 @@ usbipd attach --wsl --busid 1-6 --auto-attach
 ```
 
 From WSL that is `task usb:share -- 1-6` and `task usb:attach -- 1-6`. Then [add the radio](RECEIVERS.md#add-a-radio) to the station.
-**Nobody has tried two HackRFs in WSL yet.**
+An [RTL-SDR](RECEIVERS.md#rtl-sdr) is shared the same way. It is `0bda:2838` or `0bda:2832` in the list, and Windows needs no driver for it.
+**Nobody has tried two HackRFs, or an RTL-SDR, in WSL yet.**
 
 ### How this works, and what is tested
 

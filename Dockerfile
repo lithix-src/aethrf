@@ -28,6 +28,17 @@ COPY tests/hackrf-tools /aetherrf-tests
 LABEL org.opencontainers.image.title=aetherrf
 CMD ["/aetherrf-tests/rx.sh", "/usr/bin/aetherrf-rx"]
 
+# The same for an RTL-SDR. The package rtl-sdr has tools that write to the radio's memory.
+FROM ubuntu:26.04 AS rtl
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev libfftw3-dev librtlsdr-dev
+COPY tools/aetherrf-rtl /src
+RUN gcc -std=c17 -D_DEFAULT_SOURCE -O2 -Wall -Wextra -Werror -o /usr/bin/aetherrf-rtl /src/aetherrf-rtl.c -lrtlsdr -lfftw3f -lpthread -lm
+
+FROM rtl AS rtl-test
+COPY tests/rtl-tool /aetherrf-tests
+LABEL org.opencontainers.image.title=aetherrf
+CMD ["/aetherrf-tests/rtl.sh", "/usr/bin/aetherrf-rtl"]
+
 # Turns television into what browsers play. tools/ffmpeg/build.sh says why it is built here.
 FROM ubuntu:26.04 AS ffmpeg
 RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.sources \
@@ -39,10 +50,11 @@ RUN mkdir /src && cd /src && apt-get source ffmpeg && cd ffmpeg-*/ && sh /aether
 # hackrf_spiflash can rewrite firmware, so neither is in the image.
 FROM ubuntu:26.04
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libhackrf0 libfftw3-single3 libx264-165 rtl-433 \
+    && apt-get install -y --no-install-recommends libhackrf0 libfftw3-single3 librtlsdr0 libx264-165 rtl-433 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=hackrf /aetherrf-tools/ /usr/bin/
 COPY --from=rx /usr/bin/aetherrf-rx /usr/bin/
+COPY --from=rtl /usr/bin/aetherrf-rtl /usr/bin/
 COPY --from=ffmpeg /usr/bin/ffmpeg /usr/bin/
 COPY --from=build /out/aetherrf /usr/bin/aetherrf
 # Copied, not mounted: see docs/DEPLOYMENT.md. The file is checked before it is used.

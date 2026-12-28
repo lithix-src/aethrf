@@ -8,6 +8,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
 )
 
 // TimedSpectrum is a spectrum with what is needed to draw it in a waterfall.
@@ -26,13 +27,13 @@ type TimedSpectrum struct {
 // more.
 func (r *Reader) Spectra(ctx context.Context, f ObservationFilter, p Page) ([]TimedSpectrum, bool, error) {
 	w := f.where(p)
-	return list(ctx, r.db, `SELECT seq, id, started_at, ended_at, lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, config_source, capture,
+	return list(ctx, r.db, `SELECT seq, id, started_at, ended_at, lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, tuner_gain_tenths, config_source, capture,
 			start_hz, bin_width_hz, offset_db, scale_db, data
 		FROM observations JOIN observation_spectra ON observation_id = id`+w.String()+` ORDER BY started_at DESC, seq DESC LIMIT ?`,
 		w.args, p.Limit, func(rows *sql.Rows) (TimedSpectrum, error) {
 			var s TimedSpectrum
 			g := &s.Gains
-			err := rows.Scan(&s.Position.Seq, &s.ObservationID, &s.StartedAt, &s.EndedAt, &g.LNAGainDB, &g.VGAGainDB, &g.AmpEnabled, &g.BiasTeeEnabled,
+			err := rows.Scan(&s.Position.Seq, &s.ObservationID, &s.StartedAt, &s.EndedAt, &g.LNAGainDB, &g.VGAGainDB, &g.AmpEnabled, &g.BiasTeeEnabled, scanTuner{g},
 				&s.ConfigSource, &s.Capture, &s.StartHz, &s.BinWidthHz, &s.OffsetDB, &s.ScaleDB, &s.Data)
 			s.Position.Time = s.StartedAt
 			return s, err
@@ -51,10 +52,10 @@ func (r *Reader) Alike(ctx context.Context, o Observation, s evidence.Spectrum, 
 			start_hz, bin_width_hz, offset_db, scale_db, data
 		FROM observations JOIN observation_spectra ON observation_id = id
 		WHERE profile_id = (SELECT profile_id FROM observations WHERE id = ?) AND (started_at, seq) < (?, ?) AND capture = 'scan' AND examined = 1
-			AND hardware_serial = ? AND lna_gain_db = ? AND vga_gain_db = ? AND amp_enabled = ? AND bias_tee_enabled = ?
+			AND hardware_serial = ? AND lna_gain_db = ? AND vga_gain_db = ? AND amp_enabled = ? AND bias_tee_enabled = ? AND tuner_gain_tenths IS ?
 			AND start_hz = ? AND abs(bin_width_hz - ?) < 0.001 AND length(data) = ?
 		ORDER BY started_at DESC, seq DESC LIMIT ?`,
-		[]any{o.ID, o.StartedAt, o.Position.Seq, o.HardwareSerial, g.LNAGainDB, g.VGAGainDB, g.AmpEnabled, g.BiasTeeEnabled, s.StartHz, s.BinWidthHz, len(s.Data)},
+		[]any{o.ID, o.StartedAt, o.Position.Seq, o.HardwareSerial, g.LNAGainDB, g.VGAGainDB, g.AmpEnabled, g.BiasTeeEnabled, tunerGain(g), s.StartHz, s.BinWidthHz, len(s.Data)},
 		limit, func(rows *sql.Rows) (p pair, err error) {
 			var recipe string
 			err = rows.Scan(&p.o.Position.Seq, &p.o.ID, &p.o.HardwareSerial, &recipe, &p.o.StartedAt, &p.o.EndedAt, &p.o.Sweeps,
@@ -81,7 +82,7 @@ const recentRuns = 500
 // LastRun returns how long the receiver was in use for the last observation with these
 // settings, or 0 if there is no recent one. Gains do not matter, but the amplifier and the
 // bias-tee cost an extra sweep, and are close enough.
-func (r *Reader) LastRun(ctx context.Context, p profile.Profile) (time.Duration, error) {
+func (r *Reader) LastRun(ctx context.Context, p profile.Profile, kind radios.Kind) (time.Duration, error) {
 	var ms int64
 	var s profile.Sweep
 	seconds := p.Seconds()
@@ -89,13 +90,13 @@ func (r *Reader) LastRun(ctx context.Context, p profile.Profile) (time.Duration,
 		s = *p.Sweep
 	}
 	err := r.db.QueryRowContext(ctx, `SELECT j.ended_at - j.started_at FROM
-			(SELECT * FROM observations WHERE profile_id = ? AND capture = 'scan' ORDER BY started_at DESC LIMIT ?) o JOIN jobs j ON j.id = o.job_id
+			(SELECT * FROM observations WHERE profile_id = ? AND receiver_kind = ? AND capture = 'scan' ORDER BY started_at DESC LIMIT ?) o JOIN jobs j ON j.id = o.job_id
 		WHERE COALESCE(json_extract(profile_json, '$.broadcast_audio.seconds'), json_extract(profile_json, '$.broadcast_tv.seconds'), json_extract(profile_json, '$.iss_sstv.seconds'), json_extract(profile_json, '$.aviation_adsb.seconds'), json_extract(profile_json, '$.maritime_ais.seconds'),
 				json_extract(profile_json, '$.ism_sensors.seconds'), 0) = ?
 			AND COALESCE(json_extract(profile_json, '$.spectrum_sweep.start_hz'), 0) = ? AND COALESCE(json_extract(profile_json, '$.spectrum_sweep.stop_hz'), 0) = ?
 			AND COALESCE(json_extract(profile_json, '$.spectrum_sweep.bin_width_hz'), 0) = ? AND COALESCE(json_extract(profile_json, '$.spectrum_sweep.sweeps'), 0) = ?
 		ORDER BY o.started_at DESC LIMIT 1`,
-		p.ID, recentRuns, seconds, s.StartHz, s.StopHz, s.BinWidthHz, s.Sweeps).Scan(&ms)
+		p.ID, kind, recentRuns, seconds, s.StartHz, s.StopHz, s.BinWidthHz, s.Sweeps).Scan(&ms)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, nil
 	}

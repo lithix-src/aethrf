@@ -4,7 +4,7 @@ import { channel } from '../lib/bands.js';
 import { replace } from '../lib/api.js';
 import { megahertz } from '../lib/format.js';
 import { fault, why } from '../lib/faults.js';
-import { onRadio } from '../lib/radios.js';
+import { onRadio, outOfReach } from '../lib/radios.js';
 import { start } from '../lib/live.js';
 import { speaker } from '../lib/sound.js';
 import { can, canListen, listener, mayGoLive, mayUse, refresh, state, working } from '../lib/store.js';
@@ -13,7 +13,7 @@ import { button } from './fields.js';
 export function blockedLive(recipe) {
   if (!mayGoLive()) return 'This login may not go live. Sign in as the owner with the link from “task ui”, or ask the owner for a login with the permission “live”.';
   if (state.station.hold) return 'The emergency stop is in force. Release it at the top of the page first.';
-  return recipe && !mayUse(recipe) ? 'This login may not use this recipe.' : '';
+  return recipe?.id && !mayUse(recipe) ? 'This login may not use this recipe.' : outOfReach(recipe);
 }
 
 // trouble says that the last attempt failed. That blocks nothing: trying again is the way to

@@ -94,7 +94,7 @@ func (d *sensors) finish() error {
 }
 
 func (*sensors) stopped() error {
-	return unavailable(evidence.ReasonAdapterError, sensorTool+", which reads the messages, stopped by itself. The HackRF is not the cause.")
+	return unavailable(evidence.ReasonAdapterError, sensorTool+", which reads the messages, stopped by itself. The radio is not the cause.")
 }
 
 // Write takes any number of bytes.

@@ -40,7 +40,7 @@ type fake struct {
 
 func TestMain(m *testing.M) {
 	switch filepath.Base(os.Args[0]) {
-	case "hackrf_info", "hackrf_sweep", listenTool, sensorTool, videoTool:
+	case "hackrf_info", "hackrf_sweep", listenTool, sensorTool, videoTool, tunerTool:
 		// Not os.Exit: with the race detector, that takes a second longer.
 		syscall.Exit(pretend(filepath.Base(os.Args[0]), filepath.Dir(os.Args[0])))
 	}
@@ -58,7 +58,7 @@ func install(t *testing.T, f fake) string {
 	if f.TestdataDir, err = filepath.Abs("testdata"); err != nil {
 		t.Fatal(err)
 	}
-	for _, tool := range []string{"hackrf_info", "hackrf_sweep", listenTool, sensorTool, videoTool} {
+	for _, tool := range []string{"hackrf_info", "hackrf_sweep", listenTool, sensorTool, videoTool, tunerTool} {
 		if err := os.Symlink(self, filepath.Join(f.Dir, tool)); err != nil {
 			t.Fatal(err)
 		}
@@ -117,6 +117,8 @@ func pretend(tool, dir string) int {
 	switch tool {
 	case listenTool:
 		return f.listen()
+	case tunerTool:
+		return f.stick()
 	case sensorTool:
 		return f.sensors()
 	case videoTool:

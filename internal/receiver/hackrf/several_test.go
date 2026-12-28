@@ -87,19 +87,22 @@ func TestHost_ChecksWaitUntilABoardIsOpen(t *testing.T) {
 func TestHost_ListsWhatIsConnected(t *testing.T) {
 	dir := install(t, fake{})
 	h := computer(t, dir, map[string][3]string{
-		"1-1": {"1d50", "6089", serial}, "1-2": {"0bda", "2838", "00000001"}, "2-1": {"1d50", "6089", ""}, "usb1": {"1d6b", "0002", "x"},
+		"1-1": {"1d50", "6089", serial}, "1-2": {"0bda", "2838", "00000001"}, "1-3": {"1d50", "60a1", "x"}, "2-1": {"1d50", "6089", ""}, "usb1": {"1d6b", "0002", "x"},
 	})
 	found, err := h.Connected()
-	if err != nil || len(found) != 3 {
+	if err != nil || len(found) != 4 {
 		t.Fatalf("found %+v, %v", found, err)
 	}
 	if f := found[0]; f.Kind != radios.HackRF || f.Serial != serial || f.Detail != "" || f.USBID != "1d50:6089" {
 		t.Errorf("the HackRF: %+v", f)
 	}
-	if f := found[1]; f.Kind != "" || f.Model != "RTL-SDR" || f.Detail == "" {
+	if f := found[1]; f.Kind != radios.RTLSDR || f.Serial != "00000001" || f.Detail != "" {
 		t.Errorf("the RTL-SDR: %+v", f)
 	}
-	if f := found[2]; f.Detail == "" {
+	if f := found[2]; f.Kind != "" || f.Model != "Airspy" || f.Detail == "" {
+		t.Errorf("the Airspy: %+v", f)
+	}
+	if f := found[3]; f.Detail == "" {
 		t.Errorf("a HackRF without a serial number cannot be told apart: %+v", f)
 	}
 	if n := len(ran(t, dir, "hackrf_info")); n != 0 {

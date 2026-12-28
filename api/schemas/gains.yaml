@@ -1,0 +1,14 @@
+# The gains that a record was made with. Those of a recipe are in station.yaml.
+AppliedGains:
+  description: The gains of a HackRF, or the one gain of an RTL-SDR
+  oneOf:
+    - $ref: "./station.yaml#/Gains"
+    - $ref: "#/TunerGain"
+
+TunerGain:
+  type: object
+  additionalProperties: false
+  required: [tuner_gain_db, bias_tee_enabled]
+  properties:
+    tuner_gain_db: { type: number, minimum: -10, maximum: 60, description: "The step of the tuner that is closest to LNA and VGA gain of the recipe together" }
+    bias_tee_enabled: { type: boolean }
