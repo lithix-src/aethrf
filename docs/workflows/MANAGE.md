@@ -182,6 +182,8 @@ curl -s -H "$AUTH" "$AETHERRF/v1/events?limit=500" |
 | An agent gets `401` | Its login was revoked, or the secret is wrong. Make a new one |
 | An agent gets `404` | Agent access is off |
 | Any other trouble with an agent | [When it does not connect](AGENTS.md#when-it-does-not-connect) |
+| **Find my models** finds nothing | [Set up the server](../MODEL_SERVERS.md#when-they-do-not-find-each-other), step by step |
+| The model answers badly | Ask [so that it works](../ASK_SAMPLES.md#ask-so-that-it-works), or [try another one](../MODEL_TRIAL.md) |
 | The model does not answer | **Test again** names the first problem. [What each reason means](../MODELS.md#what-the-reasons-mean) |
 | Your model scans when you did not want it to | Press **Stop** while it answers, and untick **Let it start scans itself**. For everyone: Settings, **Models**, **Look at what is on the air** |
 | An agent scans too much | Revoke its login, or press **Emergency stop** first. Give it `read`, or a grant with a small `max_jobs` |

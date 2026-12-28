@@ -7,6 +7,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/outputs"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -47,7 +48,7 @@ func (s *Server) station(r *http.Request) (any, error) {
 		j["state"], j["detail"] = "degraded", l.JournalDetail
 	}
 	out := object{
-		"station_id": s.cfg.StationID, "mode": s.cfg.Mode, "version": s.version, "now": journal.Stamp(l.NowMS),
+		"station_id": s.cfg.StationID, "mode": s.cfg.Mode, "version": s.version, "outputs_revision": outputs.Revision(), "now": journal.Stamp(l.NowMS),
 		"session": object{
 			"id": l.SessionID, "started_at": journal.Stamp(l.StartedMS), "last_heartbeat_at": journal.Stamp(l.HeartbeatMS),
 		},

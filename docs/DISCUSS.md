@@ -6,11 +6,11 @@ none**: without one everything else works as before. Back to the [README](../REA
 
 | | State |
 | --- | --- |
-| Ask on the **Station** page, over the API, [from a service](ASK_FROM_A_SERVICE.md), and see the sources and the tokens of each answer | **Built.** Tried with one very small model, which shows that it works and not that answers are good |
-| [Look at what is on the air first](#what-is-on-the-air-now), from the live view or with a scan | **Built.** Tested with a scripted model and receiver, **not yet with a radio** |
-| [Let it start scans itself](#let-it-scan), with a checkbox next to the question | **Built.** Tested in the same way |
+| Ask on the **Station** page, over the API, [from a service](ASK_FROM_A_SERVICE.md), and see the sources and the tokens of each answer | **Built.** [What a real model did](ASK_SAMPLES.md) with sample questions, once each |
+| [Look at what is on the air first](#what-is-on-the-air-now), from the live view or with a scan | **Built.** Tested with a scripted model and receiver, and with a real `qwen3.5:9b` on simulated data. **Not yet with a radio** |
+| [Let it start scans itself](#let-it-scan), with a checkbox next to the question | **Built.** Tested with a scripted model and receiver. With simulated data a real `qwen3.5:9b` [scanned when asked to](ASK_SAMPLES.md#look-now). Not tried with a radio |
 | Show a source in the visuals above the chat | **Built** |
-| An answer that [puts the fitting visual above the chat](VISUALS.md) by itself | **Built.** Tested with a scripted model, not yet with a real one |
+| An answer that [puts the fitting visual above the chat](VISUALS.md) by itself | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it |
 | Let it look things up on the internet | **Planned**, [part 4c](plans/WP11.md#research-outside-the-station) |
 | Ask from a record, a highlight or a frequency on the page | **Planned**, part 4d. The [API](#over-the-api) can already do it |
 | Keep an answer with a record | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
@@ -19,6 +19,7 @@ none**: without one everything else works as before. Back to the [README](../REA
 
 1. [Connect a model](MODELS.md), and choose it under **Settings**, **Models**. Its test should end as **Ready**.
 2. Open **Station**. Type a question under **Ask the local agent**, or pick one of the examples, and press **Ask**.
+   [Sample questions](ASK_SAMPLES.md) shows which ones work, and what a good answer has in it.
 3. Choose **Plain** or **Technical** for the next answer. It changes the words and not the facts.
 4. Ask again in the same discussion, up to 20 times. **New discussion** starts afresh, and **Earlier discussions** has the
    last ones, to open or delete.
@@ -195,6 +196,8 @@ ID=$(curl -s -H "$AUTH" $AETHERRF/v1/discussions -d '{"question":"What is on the
 wait_for_it
 jq '.turns[-1] | {looked, proposals}' <<<"$ANSWER"
 ```
+
+[Sample questions](ASK_SAMPLES.md#the-same-over-the-api) has requests for each kind of task.
 
 `POST /v1/discussions/{id}/stop` ends an answer. A proposal is a `profile_id`, and a `range` if it has one, for
 [`POST /v1/jobs`](CLIENTS.md), if `may_start` is true. There is no tool for discussions: an agent has a model already.

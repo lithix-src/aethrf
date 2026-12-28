@@ -17,7 +17,8 @@ what a person gets on the first page: answers with sources, proposed scans, and 
 | A service that wants an answer in words, from the model that the owner connected | This page |
 | Agents with a model of their own, which read and scan by themselves | [MCP](workflows/AGENTS.md), or the [API](CLIENTS.md) |
 
-A system can do both with one login. What the local agent says is no evidence: read the records that its sources name
+To show records, pictures and sound, and to notice new kinds of them: [Outputs for services](OUTPUTS.md). A system can do all of it
+with one login. What the local agent says is no evidence: read the records that its sources name
 before something depends on it.
 
 ## 1. Make a login
