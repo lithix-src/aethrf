@@ -20,6 +20,14 @@ Operate:
     Lets the model start scans by itself while it answers this question, up to 3, with the recipes that the caller may
     use. Without it the model only proposes. Needs submit, otherwise 403. Nothing else is allowed by it
 
+TimeZone:
+  type: string
+  minLength: 1
+  maxLength: 100
+  description: >-
+    Where the person is, as an IANA name such as America/New_York. The model then gets every time in it. UTC if absent.
+    It is not kept, and no answer contains it
+
 DiscussionRequest:
   type: object
   additionalProperties: false
@@ -28,6 +36,7 @@ DiscussionRequest:
     question: { type: string, minLength: 1, maxLength: 2000 }
     depth: { $ref: "#/Depth" }
     operate: { $ref: "#/Operate" }
+    time_zone: { $ref: "#/TimeZone" }
     about: { $ref: "#/DiscussionAbout" }
     connection: { $ref: "./common.yaml#/Slug" }
 
@@ -39,6 +48,7 @@ QuestionRequest:
     question: { type: string, minLength: 1, maxLength: 2000 }
     depth: { $ref: "#/Depth" }
     operate: { $ref: "#/Operate" }
+    time_zone: { $ref: "#/TimeZone" }
 
 AnswerState:
   type: string

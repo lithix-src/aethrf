@@ -9,6 +9,7 @@ its own way and does not use these answers yet. Back to the [README](../README.m
 | Question | API | Tool for agents |
 | --- | --- | --- |
 | What is this frequency, and what can be done there? | `GET /v1/frequencies/{hz}` | `aetherrf_explain_frequency` |
+| Which signals are strongest, over all bands? | `GET /v1/signals` | `aetherrf_read_signals` |
 | How strong was it over time? | `GET /v1/frequencies/{hz}/levels` | `aetherrf_read_history` |
 | What does a spectrum look like, in short? | `GET /v1/observations/{id}/spectrum/outline` | `aetherrf_read_spectrum` |
 | How does a value come about, and what is lost on the way? | `GET /v1/processing`, or [as a page](PROCESSING.md) | `aetherrf_read_processing` |
@@ -40,6 +41,24 @@ Frequencies are in Hz. Every one gets an answer, and `case` says how much is kno
   recipe, or why not.
 - `records` are the newest of the last 7 days that covered the frequency. `signal_here: false` means that
   nothing stood out there, and never that nothing was there.
+
+## Which signals are strongest?
+
+<!-- sample, prints "looked" -->
+```sh
+curl -s -H "$AUTH" "$AETHERRF/v1/signals?limit=5" |
+  jq '{summary, signals: [.signals[] | {frequency_hz, title, above_noise_db, measured_at}], looked: [.looked[] | {band, at, signals}]}'
+```
+
+One record covers one band, so the newest record alone cannot answer this. The station takes **the newest look at each
+frequency** in the last 24 hours, or in a window `from` … `to` of at most 7 days, and ranks what stood out there.
+
+- The order is by `above_noise_db`, the distance from the noise in the same record. `level_db` depends on the gain, so
+  compare it only within one recipe.
+- A signal that a newer scan of the same frequency did not find is left out. It can be back: short bursts are often missed.
+- `looked` names every range that was looked at. `signals: 0` means that nothing stood out **in that range**. A range that is
+  not in the list is unknown and not empty.
+- Lines that the receiver makes itself are left out, and so are scans whose spectrum has expired.
 
 ## How strong was it over time?
 
@@ -87,7 +106,7 @@ are those of the program that is running. [The same as a page](PROCESSING.md).
 
 ## As an agent
 
-`aetherrf_explain_frequency` is a good first call for any question about a frequency. Its `next_actions`
+`aetherrf_read_signals` is the first call for “what is on the air?”, and `aetherrf_explain_frequency` for any question about a frequency. Its `next_actions`
 lead on to the history, the newest record and the processing.
 
 - For a whole task, such as reading ships, start with [the scan library](LIBRARY.md).

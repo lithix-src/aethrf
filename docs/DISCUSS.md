@@ -48,6 +48,8 @@ You can look at other screens meanwhile, and the answer goes on. **Stop** ends i
 Tick **Let it start scans itself** next to the question. It starts unticked, this browser remembers it, and only a login
 that may scan has it. Then the model can start a scan while it answers, wait for it, and read what it measured.
 
+- Ask for one in plain words, such as “scan everything now” or “try again with a new scan”. If the model then starts none,
+  the station reminds it once. If the station refuses the scan, the model gets the reason.
 - Up to 3 scans for each question, with the recipes that you may use yourself, in the usual queue. Duties keep their turn.
 - Each appears in the bar, the queue and the record with the agent `local-agent` and the discussion as its run.
 - The page and `scans` say what it really started. Small models can claim a scan that never was: the smallest Qwen3 did so in a
@@ -63,13 +65,22 @@ is in the records.
 ## What the model gets
 
 - The question, the discussion so far, and the record or frequency that it is about. If it is about none, the station's
-  status and its two newest records.
+  status, a list of its two newest records, the newest one each in which aircraft, ships or sensors and remotes were heard, with
+  who it was, and the [strongest signals](LOOKUP.md#which-signals-are-strongest) over all bands.
 - What it looks up, with the [reading tools](specs/MCP.md#tools) of every agent and **the rights of the person who asks**.
 - Never a code of a [remote](SENSORS.md#what-is-never-shown), a key, a login's secret or raw samples.
 - Names of ships, callsigns and notes come from strangers. They are passed on marked as data. A model can still be
   misled by them, and then it can only say something wrong, because it cannot act, or [scan](#let-it-scan) if you allowed that.
 
-One answer has up to 10 requests, 10 new sources and 3 proposals, and at most 30 minutes. A model that cannot use tools
+- Times in your time zone, which the browser tells the station with each question. Over the API it is `time_zone`, an IANA
+  name, and UTC without it. The station does not keep it. The model can tell roughly where you are from it.
+
+A model can end without writing anything, although it read and thought. The station then asks it once more, and a last time
+without lookups and, with Ollama, without thinking first. If there is still no answer, the page says what the server told.
+A lookup that a model wrote into its text or at the end of its thoughts is done all the same. What it thought is shown nowhere.
+Marks for bold text, headings and code are taken out of answers.
+
+One answer has up to 10 requests, 10 new sources and 3 proposals, 2 more requests if it said nothing, and at most 30 minutes. A model that cannot use tools
 gets a little more at the start and answers from that, and the answer says so. One question is answered at a time.
 The receiver and the duties never wait for it.
 
@@ -149,7 +160,7 @@ that scope the answer is `403`. `scans` in the answer names their jobs and recor
 | `state` | `reason` | What to do |
 | --- | --- | --- |
 | `failed` | One of a [connection's test](MODELS.md#what-the-reasons-mean) | Test the model under Settings, Models |
-| `failed` | `no_text` | Some models spend all of their answer on thinking. Ask in other words, or choose another one |
+| `failed` | `no_text` | The model wrote no answer, also when it was asked again. `detail` says whether it only thought or reached its limit. Ask in other words, or choose another one |
 | `failed` | `no_answer` | It was slower than the [timeout](CONFIGURATION.md#models-of-your-own) of its connection |
 | `stopped` | `stop_requested`, `station_stopped` | Ask again |
 | `stopped` | `access_ended` | The login was revoked or has ended |

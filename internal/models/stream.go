@@ -20,7 +20,10 @@ const (
 
 type piece struct {
 	Content string `json:"content"`
-	Calls   []struct {
+	// Servers have two names for what a model thought.
+	Reasoning        string `json:"reasoning"`
+	ReasoningContent string `json:"reasoning_content"`
+	Calls            []struct {
 		Index int `json:"index"`
 		Call
 	} `json:"tool_calls"`
@@ -61,6 +64,7 @@ func read(from io.Reader, more func(string)) (Reply, error) {
 		}
 		one := c.Choices[0]
 		for _, p := range []piece{one.Delta, one.Message} {
+			out.Thought += p.Reasoning + p.ReasoningContent
 			if p.Content != "" {
 				text.WriteString(p.Content)
 				if more != nil {

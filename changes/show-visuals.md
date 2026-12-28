@@ -23,7 +23,7 @@ What `task check` runs passed on Linux x86-64: lint with 0 issues, all tests wit
 The tests of the page passed: 109. No radio was connected, and the model was scripted.
 
 - Scenario AH has its tests in `tests/scenario/ah_visuals_test.go` and `tests/ui/specs/visuals.spec.js`.
-- Changed earlier tests: the official MCP client now counts 19 tools instead of 18, because there is one more. The list of screens
+- Changed earlier tests: the official MCP client now counts 20 tools instead of 19, because there is one more. The list of screens
   that have to fit has three more.
 
 ### Not verified
