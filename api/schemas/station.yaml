@@ -10,11 +10,12 @@ Health:
 Station:
   type: object
   additionalProperties: false
-  required: [station_id, mode, version, now, session, receiver, journal]
+  required: [station_id, mode, version, outputs_revision, now, session, receiver, journal]
   properties:
     station_id: { $ref: "./common.yaml#/Slug" }
     mode: { $ref: "./common.yaml#/Mode" }
     version: { type: string }
+    outputs_revision: { type: integer, minimum: 1, description: "The `revision` of `/v1/outputs`. If it is not the one that you know, read that list again" }
     now: { $ref: "./common.yaml#/Timestamp" }
     session:
       type: object

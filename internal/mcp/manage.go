@@ -25,6 +25,7 @@ var work = map[string]func(*call) (object, error){
 	"aetherrf_read_processing":       readProcessing,
 	"aetherrf_read_library":          readLibrary,
 	"aetherrf_show_visual":           showVisual,
+	"aetherrf_list_outputs":          listOutputs,
 	"aetherrf_read_snapshot":         readSnapshot,
 	"aetherrf_submit_scan":           submit,
 	"aetherrf_cancel_scan":           cancel,

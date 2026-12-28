@@ -15,7 +15,7 @@ const proposeName = "propose_scan"
 
 // quiet are tools that a discussion rarely needs. A model may still use them, but their
 // descriptions would take room that small models do not have.
-var quiet = map[string]bool{"aetherrf_read_events": true, "aetherrf_read_jobs": true, "aetherrf_estimate_scan": true}
+var quiet = map[string]bool{"aetherrf_read_events": true, "aetherrf_read_jobs": true, "aetherrf_estimate_scan": true, "aetherrf_list_outputs": true}
 
 const rangeParameter = `"range":{"type":"object","description":"Only for look-closer: whole MHz, at most 200 MHz wide. 5 MHz on either side of a signal is best",` +
 	`"properties":{"from_hz":{"type":"integer"},"to_hz":{"type":"integer"}},"required":["from_hz","to_hz"],"additionalProperties":false}`

@@ -3,6 +3,19 @@
 The second part of the [scenarios](SCENARIOS.md), with the same rules. The table there says what is proven. Back to the
 [README](../../README.md).
 
+## AE. A look that comes judged
+
+**Given** a scan or live look of anything from one band to the whole spectrum, and a small model that has to explain it.
+**When** it reads the snapshot.
+**Then**
+- the station has measured, judged and ranked the signals, and says for each what speaks for it and against it;
+- an empty result names its range, and never becomes “no signals”;
+- lines of the receiver are counted and left out, and false signals are doubted with the reason;
+- a single scan never says that something comes and goes, and earlier scans made alike are counted;
+- a general look leads to at most five places, unnamed signals first, and hides nothing that was found;
+- each kind of signal has what to check first, what it is confused with, and which limits are only our judgement;
+- it is short enough for a small model, and reading it never uses the receiver.
+
 ## AG. A service asks the local agent
 
 **Given** a service such as Mycelis with a login of its own, and a model that the owner connected.
@@ -60,6 +73,17 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - without permission to scan it proposes the look, and a click starts it;
 - a question about the past or about how something works uses the receiver for nothing;
 - a program that does not ask for a look gets none, and the switch of the page allows nothing by itself.
+
+## BA. A service keeps up with the outputs
+
+**Given** a service that shows what the station has, and a station that gets newer.
+**When** it reads the list of outputs, and later only what changed.
+**Then**
+- it learns every form of output, where the data of each is, how to show it, and what has to be said with it;
+- it sees from one number in the status that there is something new, and gets only what came after the number that it knows;
+- an output that this station cannot make now says so and why, and stored ones can still be read;
+- an agent gets the same over MCP, and reading it never uses the receiver;
+- an output that it does not know still has a name, a form and a page to link to.
 
 ## BB. The local agent uses the page
 

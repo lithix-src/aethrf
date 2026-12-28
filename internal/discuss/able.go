@@ -9,6 +9,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/mcp"
+	"github.com/lithix-src/aetherrf/internal/outputs"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/visual"
 )
@@ -102,12 +103,9 @@ func (a able) list(act bool) string {
 		scan = "Not now: " + a.closed()
 	}
 	line("Measure how strong signals are, once or live, anywhere from %s to %s. %s", mhz(profile.MinHz), mhz(profile.MaxHz), scan)
-	var shown []string
-	for _, v := range visual.All {
-		shown = append(shown, strings.ToLower(v.Title))
-	}
+	shown, told := results()
 	line("Show above the chat, from what was recorded: %s.", strings.Join(shown, ", "))
-	line("Compare a scan with earlier ones, look up any frequency, and explain how a result came about.")
+	line("Tell from what was recorded: %s. Also how a result came about.", strings.Join(told, ", "))
 	if act {
 		line("You do these for the person with %s: play a station, play a recording, go live, stop, open another page.", doName)
 	} else {
@@ -122,6 +120,22 @@ func (a able) list(act bool) string {
 		line("The last attempt to use the receiver failed: %s. Trying again is allowed.", strings.ReplaceAll(a.Fault, "_", " "))
 	}
 	return "\n\nWhat this station can do now, for this person. This list is right, also where you remember something else. Answer from it, without a number, if they ask what you can do:\n" + strings.TrimSuffix(out.String(), "\n")
+}
+
+// results are the outputs of the station that come from records: what it shows, and what it says or
+// lists. A new output is in the model's list as soon as it is in internal/outputs.
+func results() (shown, told []string) {
+	for _, o := range outputs.All {
+		_, picture := visual.Of(visual.Name(o.Name))
+		switch {
+		case o.WithModel || !slices.Contains(o.When(), outputs.Stored): // The model's own answer is none.
+		case picture:
+			shown = append(shown, strings.ToLower(o.Title))
+		default:
+			told = append(told, strings.ToLower(o.Title))
+		}
+	}
+	return shown, told
 }
 
 // playable names the bands that can become sound, with the channels at their ends.
