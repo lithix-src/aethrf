@@ -21,9 +21,6 @@ type able struct {
 	asker authority.Principal
 }
 
-// may is whether a recipe can be used by the asker.
-func (a able) may(id string, class profile.Class) bool { return a.Classes[class] && a.asker.MayUse(id) }
-
 // listener is the recipe for listening, or nothing.
 func (a able) listener() string {
 	for _, r := range a.Recipes {
@@ -32,6 +29,14 @@ func (a able) listener() string {
 		}
 	}
 	return ""
+}
+
+// recorder is the recipe with which a scan can keep sound now, or nothing.
+func (a able) recorder() string {
+	if !a.Classes[profile.BroadcastAudio] || !a.asker.May(authority.SubmitJob) {
+		return ""
+	}
+	return a.listener()
 }
 
 // closed says why the asker cannot use the receiver live now, or nothing.

@@ -23,7 +23,7 @@ func TestBB_NothingOpensThatCannot(t *testing.T) {
 			}
 		}
 		refused(w.Owner(), "play 121.5 MHz", "Calls between people")
-		refused(w.Owner(), "listen to 880 AM", "The station can")
+		refused(w.Owner(), "listen to 880 AM", "AM decoder")
 		ann := w.As(w.Enroll("ann", "standalone", []string{"observe", "discuss"}, nil).Secret)
 		refused(ann, "play 90.3", "login may not")
 		w.Owner().Call("POST", "/v1/admin/emergency-stop", "", nil)
@@ -86,7 +86,7 @@ func TestBB_TheListIsTheStations(t *testing.T) {
 			return after
 		}
 		all := list(w.Owner(), say("what can you do?", true))
-		for _, words := range []string{"FM radio", "87.5 to 108 MHz", "162.4 to 162.55 MHz", "aircraft", "1090 MHz", "ships", "433.92", "map", "waterfall", "never transmits", "schedules"} {
+		for _, words := range []string{"FM radio", "87.5 to 107.9 MHz", "162.4 to 162.55 MHz", "aircraft", "1090 MHz", "ships", "433.92", "map", "waterfall", "never transmits", "schedules"} {
 			if !strings.Contains(all, words) {
 				t.Errorf("the list does not say %q:\n%s", words, all)
 			}

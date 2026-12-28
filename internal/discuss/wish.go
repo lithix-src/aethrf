@@ -19,6 +19,7 @@ var (
 	toStop = regexp.MustCompile(`(?i)^\s*(please\s+)?((can|could|would) you\s+)?(please\s+)?(stop|end|turn off|silence|mute)(\s+(it|this|that|the|playing|listening|live|music|sound|radio|audio|station|view|session|receiver|please|now))*\W*$`)
 	toOpen = regexp.MustCompile(`(?i)^\s*(please\s+)?((can|could|would) you\s+)?(please\s+)?(open|go to|take me to|switch to)\s+(the\s+|my\s+)?(\w+)(\s+(page|screen|tab))?(\s+please)?\W*$`)
 	toPlay = regexp.MustCompile(`(?i)\bplay\b|\blisten to\b|\btune (in )?to\b|\bput on\b|\blet (me|us) (hear|listen)\b|\b(can|could) (i|we) (please )?(hear|listen)\b|\b(want|like|love) to (hear|listen)\b`)
+	toKeep = regexp.MustCompile(`(?i)^\s*(please\s+)?((can|could|would) you\s+)?(please\s+)?record\b`)
 	saved  = regexp.MustCompile(`(?i)\b(recordings?|recorded|play ?back)\b`)
 	toLive = regexp.MustCompile(`(?i)\bgo live\b|\b(show|watch|see|read|follow|start|open)\b.*\blive\b|\blive view\b`)
 
@@ -60,6 +61,8 @@ func wished(q string) wish {
 		}
 	}
 	switch hz := tuned(q); {
+	case toKeep.MatchString(q) && (sounds(hz) > 0 || thatOne.MatchString(q)):
+		return wish{do: keepSound, hz: hz, last: hz == 0}
 	case toPlay.MatchString(q) && saved.MatchString(q):
 		return wish{do: actRecording, hz: hz}
 	case toPlay.MatchString(q):

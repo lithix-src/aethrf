@@ -35,7 +35,7 @@ var depths = map[string]string{
 
 func rules(depth string, now time.Time, lookUp, operate, looked bool) string {
 	var out strings.Builder
-	out.WriteString(`You are the local agent of AetherRF, a radio station that only receives. You answer one person's questions about what it recorded, about frequencies, and about how the station works.
+	out.WriteString(`You are the local agent of AetherRF, a radio station that receives, measures, records and plays signals. You answer one person's questions about what it recorded, about frequencies, and about how the station works.
 
 Rules:
 - Facts about this station come only from the numbered sources. After each such fact write its number, like [1]. Never write a number that you were not given.
@@ -57,10 +57,10 @@ Rules:
 	case lookUp && operate:
 		out.WriteString("- If the sources do not answer the question, look it up with a tool before you answer. If only a new scan can answer it, start one.\n" +
 			"- You may scan now: the person allowed it and nothing restricts you." + first + " If a scan is refused, give the reason that you were told.\n" +
-			"- You cannot change settings or schedules, or transmit.\n" +
+			"- You cannot change settings or schedules.\n" +
 			"- For a task, call aetherrf_read_library with words from it, then follow the entry. Where a step scans, start that scan.\n")
 	case lookUp:
-		out.WriteString("- If the sources do not answer the question, look it up with a tool before you answer. If a new scan is needed, propose it. You can only read: you cannot scan, change settings or transmit.\n" +
+		out.WriteString("- If the sources do not answer the question, look it up with a tool before you answer. If a new scan is needed, propose it. You cannot start a scan yourself for this question, or change settings.\n" +
 			"- For a task, call aetherrf_read_library with words from it, then follow the entry. Where a step scans, propose that scan.\n")
 	default:
 		out.WriteString("- You cannot look anything up or scan now. Answer from the sources you have, and say what is missing.\n")

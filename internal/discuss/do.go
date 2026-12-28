@@ -36,6 +36,8 @@ const (
 	actLive      = "go_live"
 	actStop      = "stop"
 	actOpen      = "open"
+
+	keepSound = "record" // Not for the page: it is a scan that ends by itself.
 )
 
 var doTool = models.Tool{
@@ -81,7 +83,15 @@ func (w *writer) act(ctx context.Context) error {
 		}
 		want.hz = hz
 	}
-	a, why, err := w.action(ctx, want, "")
+	record := ""
+	if want.do == keepSound {
+		made, done, err := w.record(ctx, want.hz)
+		if err != nil || !done {
+			return err
+		}
+		want.do, record = actRecording, made
+	}
+	a, why, err := w.action(ctx, want, record)
 	if err != nil {
 		return err
 	}
@@ -239,6 +249,25 @@ func (w *writer) recording(ctx context.Context, hz int64, record string) (*Actio
 	o := got.Observations[0]
 	title := "Play the recording from " + o.Started.In(w.one.zone).Format("15:04, 2 January")
 	return &Action{Action: actRecording, Title: title, Starts: true, Player: "audio", ObservationID: o.ID}, "", nil
+}
+
+// record keeps the sound of a station, if the person allowed scans. Otherwise it opens the live
+// player, which has a button for it.
+func (w *writer) record(ctx context.Context, hz int64) (observationID string, done bool, err error) {
+	hz = sounds(hz)
+	if id := w.able.recorder(); id != "" && w.one.doc.last().Operate && !w.able.Held {
+		s, none, err := w.run(ctx, id, "The person asked to record "+mhz(hz)+".", hz, nil)
+		if err != nil || none == "" {
+			return s.ObservationID, err == nil, err
+		}
+		w.did = "The person asked to record " + mhz(hz) + ", and that did not work: " + none + " Tell them this reason."
+		return "", false, nil
+	}
+	a, why, err := w.action(ctx, wish{do: actListen, hz: hz}, "")
+	if w.did = w.put(a, why); a != nil {
+		w.did += " There they press Record to keep the sound, because you may not record by yourself."
+	}
+	return "", false, err
 }
 
 // strongest is the strongest station of a kind in the newest look at each band, or 0.

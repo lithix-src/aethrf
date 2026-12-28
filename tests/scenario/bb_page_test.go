@@ -98,7 +98,7 @@ func TestBB_EverydayWords(t *testing.T) {
 		"let me hear 101.1 fm please":             {Action: "listen", FrequencyHz: 101_100_000},
 		"I want to listen to 162.55 MHz":          {Action: "listen", FrequencyHz: 162_550_000},
 		"tune to 94.9":                            {Action: "listen", FrequencyHz: 94_900_000},
-		"play the strongest FM station":           {Action: "listen", FrequencyHz: 98_500_000},
+		"play the strongest FM station":           {Action: "listen", FrequencyHz: 98_100_000},
 		"show me the planes live":                 {Action: "go_live", Kind: "aircraft", ProfileID: "find-aircraft-messages"},
 		"go live on ships":                        {Action: "go_live", Kind: "ships", ProfileID: "find-ship-messages"},
 		"go live":                                 {Action: "go_live", ProfileID: "fm_baseline"},
@@ -142,7 +142,7 @@ func TestBB_EverydayWords(t *testing.T) {
 func TestBB_ThatStation(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "The strongest one is at 101.1 MHz, and there is a remote at 433.92 MHz."}, fine)
 	onPage(t, s, func(w *testkit.World) {
-		d := askPage(w, w.Owner(), discussPath, say("What stands out in the newest scan?", true))
+		d := askPage(w, w.Owner(), discussPath, say("Tell me about the stations here.", true))
 		d = askPage(w, w.Owner(), discussPath+"/"+d.ID+"/questions", say("let me hear that station", true))
 		if got := d.action(); got == nil || got.FrequencyHz != 101_100_000 {
 			t.Errorf("%+v", got)
@@ -167,6 +167,20 @@ func TestBB_PlayARecording(t *testing.T) {
 			if got == nil || got.Action != "play_recording" || got.ObservationID != want || got.Player != "audio" || got.UsesReceiver || !got.Starts {
 				t.Errorf("%s: %+v, want %s", text, got, want)
 			}
+		}
+	})
+}
+
+// BB. “Record 90.3” keeps the sound, if scans are allowed, and offers to play it.
+func TestBB_RecordAStation(t *testing.T) {
+	onPage(t, says(fine), func(w *testkit.World) {
+		d := askPage(w, w.Owner(), discussPath, say("record 90.3 please", true))
+		if got := d.action(); got == nil || got.Action != "play_recording" || got.ObservationID == "" || len(d.Turns[0].Scans) != 1 || d.Turns[0].Scans[0].ProfileID != "listen" {
+			t.Errorf("%+v", d)
+		}
+		d = askPage(w, w.Owner(), discussPath, say("record 90.3 please", false))
+		if got := d.action(); got == nil || got.Action != "listen" || got.Starts || len(d.Turns[0].Scans) != 0 {
+			t.Errorf("%+v", d)
 		}
 	})
 }

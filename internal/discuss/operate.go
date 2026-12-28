@@ -41,13 +41,16 @@ var starts = []struct{ id, use string }{
 	{"find-ship-messages", "reads ships"},
 }
 
-// scanTool describes start_scan to a model that works for p.
-func scanTool(p authority.Principal) models.Tool {
+// scanTool describes start_scan to a model that works for p. listener is its recipe for listening.
+func scanTool(p authority.Principal, listener string) models.Tool {
 	tool := scanBase
 	for _, s := range starts {
 		if p.MayUse(s.id) {
 			tool.Description += " " + s.id + ": " + s.use + "."
 		}
+	}
+	if listener != "" {
+		tool.Description += " " + listener + ": records the sound of a station, with frequency_hz."
 	}
 	tool.Description += " Others are in aetherrf_list_profiles and aetherrf_find_signals."
 	return tool
@@ -68,18 +71,21 @@ func (w *writer) remind(got models.Reply) bool {
 	return true
 }
 
+// live is whether the page holds the receiver because of this question.
+func (t Turn) live() bool { return t.Action != nil && t.Action.UsesReceiver && t.Action.Starts }
+
 // mayScan is whether the model can start another scan. While someone watches live, one would
 // only wait.
 func (w *writer) mayScan() bool {
-	t := w.one.doc.Turns[len(w.one.doc.Turns)-1]
-	return t.Operate && w.scans-w.looks < MostScans && (t.Looked == nil || t.Looked.From != fromLive)
+	t := w.one.doc.last()
+	return t.Operate && !t.live() && w.scans-w.looks < MostScans && (t.Looked == nil || t.Looked.From != fromLive)
 }
 
 // enough ends the lookups, so that it has to answer with what it has. A scan that it was allowed
 // and has not started yet stays possible.
 func (w *writer) enough(request int) {
 	if w.tools != nil && request < mostRequests-1 && w.scans == 0 && w.mayScan() {
-		w.tools = []models.Tool{scanTool(w.one.asker)}
+		w.tools = []models.Tool{scanTool(w.one.asker, w.able.recorder())}
 		return
 	}
 	w.tools = nil
@@ -106,6 +112,9 @@ func (w *writer) scan(ctx context.Context, raw json.RawMessage) (string, error) 
 	}
 	if json.Unmarshal(raw, &a) != nil || strings.TrimSpace(a.Why) == "" {
 		return "A scan needs a profile_id and a why.", nil
+	}
+	if w.one.doc.last().live() {
+		return "The receiver works for the live view that was just opened, so a scan would only wait. Answer now.", nil
 	}
 	s, why, err := w.run(ctx, a.ProfileID, a.Why, a.FrequencyHz, a.Range)
 	if err != nil || why != "" {

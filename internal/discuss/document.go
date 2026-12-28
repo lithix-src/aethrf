@@ -92,6 +92,8 @@ type Turn struct {
 	Looked    *Looked    `json:"looked,omitempty"`
 	Scans     []Scan     `json:"scans,omitempty"`
 	Tokens    *Tokens    `json:"tokens,omitempty"`
+	// Action is what the page does for the person. Nil if there is nothing to do.
+	Action *Action `json:"action,omitempty"`
 	// Show is the visual that the model chose, as the API described it.
 	Show   json.RawMessage `json:"show,omitempty"`
 	Reason string          `json:"reason,omitempty"`
