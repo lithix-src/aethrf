@@ -141,6 +141,10 @@ type Job struct {
 	EndedAt       time.Time `json:"ended_at"`
 	ObservationID string    `json:"observation_id"`
 	Live          bool
+	Range         *struct {
+		FromHz int64 `json:"from_hz"`
+		ToHz   int64 `json:"to_hz"`
+	}
 	Attribution
 }
 
@@ -202,6 +206,7 @@ type Duty struct {
 
 // Problem is an error response.
 type Problem struct {
+	Detail       string
 	Code         string
 	Reason       string
 	OldestCursor string `json:"oldest_cursor"`

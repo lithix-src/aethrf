@@ -1,0 +1,45 @@
+# Operations: the scan library, which says how a task is done well. Entry point: ../openapi.yaml
+library:
+  get:
+    operationId: listMethods
+    summary: Known ways to do a task with the station
+    description: >-
+      Built in, and those that the owner added in the configuration. It never uses the receiver. The same as
+      docs/METHODS.md, plus the owner's own.
+    tags: [library]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP5
+    parameters:
+      - name: q
+        in: query
+        description: >-
+          Words of the task, or a frequency, such as 162 MHz. The best match comes first. Without a unit, a number alone is
+          MHz
+        schema: { type: string, minLength: 1, maxLength: 100 }
+    responses:
+      "200":
+        description: The methods, in short
+        content:
+          application/json:
+            schema: { $ref: "../schemas/library.yaml#/Library" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+library_method_id:
+  parameters:
+    - { name: method_id, in: path, required: true, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+  get:
+    operationId: getMethod
+    summary: One method, step by step
+    description: Its recipes are shown as the station has them now. It never uses the receiver.
+    tags: [library]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP5
+    responses:
+      "200":
+        description: The method
+        content:
+          application/json:
+            schema: { $ref: "../schemas/library.yaml#/Method" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

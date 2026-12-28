@@ -96,6 +96,7 @@ type Scan struct {
 	BinWidthHz  int            `json:"bin_width_hz,omitempty"`
 	Live        bool           `json:"live,omitempty"`
 	Tune        *profile.Tune  `json:"tune,omitempty"`
+	Range       *profile.Range `json:"range,omitempty"`
 }
 
 // Submit commissions a scan that must be accepted.

@@ -141,6 +141,7 @@ func submit(c *call) (object, error) {
 		Within    *int    `json:"start_within_seconds"`
 		Parent    string  `json:"parent_job_id"`
 		Tune      *object `json:"tune"`
+		Range     *object `json:"range"`
 		BinWidth  int     `json:"bin_width_hz"`
 		Gains     *object `json:"gain_overrides"`
 	}](c)
@@ -155,6 +156,7 @@ func submit(c *call) (object, error) {
 	set(body, "parent_job_id", a.Parent)
 	set(body, "bin_width_hz", a.BinWidth)
 	set(body, "tune", a.Tune)
+	set(body, "range", a.Range)
 	set(body, "gain_overrides", a.Gains)
 	var j job
 	status, err := c.request(http.MethodPost, "/v1/jobs", nil, a.Key, body, &j)
@@ -186,6 +188,10 @@ func estimate(c *call) (object, error) {
 	a, err := args[struct {
 		ProfileID string `json:"profile_id"`
 		BinWidth  int    `json:"bin_width_hz"`
+		Range     *struct {
+			From int64 `json:"from_hz"`
+			To   int64 `json:"to_hz"`
+		} `json:"range"`
 	}](c)
 	if err != nil {
 		return nil, err
@@ -193,6 +199,10 @@ func estimate(c *call) (object, error) {
 	q := url.Values{}
 	if a.BinWidth != 0 {
 		q.Set("bin_width_hz", strconv.Itoa(a.BinWidth))
+	}
+	if a.Range != nil {
+		q.Set("from_hz", strconv.FormatInt(a.Range.From, 10))
+		q.Set("to_hz", strconv.FormatInt(a.Range.To, 10))
 	}
 	var e struct {
 		DurationMS int64  `json:"duration_ms"`
@@ -218,6 +228,7 @@ func estimate(c *call) (object, error) {
 	if c.who.May(authority.SubmitJob) && c.who.MayUse(a.ProfileID) {
 		scan := newScan(a.ProfileID)
 		set(scan, "bin_width_hz", a.BinWidth)
+		set(scan, "range", a.Range)
 		c.suggest("aetherrf_submit_scan", scan, "Take the observation, if it is worth the cost.")
 	}
 	return out, nil

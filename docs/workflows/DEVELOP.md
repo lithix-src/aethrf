@@ -84,6 +84,12 @@ A band or a type goes into `internal/bands`, with its guide and why it can or ca
 people look for goes into `internal/finder`. Then run `task docs:bands`. What may be played is a
 limit of its own: widening it is the owner's decision.
 
+### A method
+
+A better way to do a task goes into `internal/library/methods`, in [this form](../LIBRARY.md#what-is-in-a-method). Then run
+`task docs:bands`. Write under `tried` only what was done with a radio, and update it when that changes. Scenario Z
+follows every step, and the test names a value that it does not know yet.
+
 ### A profile class or decoder
 
 Read [the hardware adapter](../specs/HARDWARE_ADAPTER.md#profile-classes). It needs a parameter
@@ -123,6 +129,6 @@ Add a task to the file in `taskfiles/` for the thing it manages, and to
   same way. The test sets `AETHERRF` by itself.
 - Write steps, not descriptions: the command, what it should show, and what to do if it does not.
 - `task docs:samples` runs them, and checks that every `task` a document names exists.
-- `task docs:bands` writes [the band table](../BANDS.md), [the list of signals](../SIGNALS.md) and [the
-  processing](../PROCESSING.md) from the code. A new step or limit in how something is received belongs in
+- `task docs:bands` writes [the band table](../BANDS.md), [the list of signals](../SIGNALS.md), [the
+  processing](../PROCESSING.md) and [the methods](../METHODS.md) from the code. A new step or limit in how something is received belongs in
   `internal/processing`, so that the station can explain it.

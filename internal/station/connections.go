@@ -2,6 +2,7 @@ package station
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"time"
 
@@ -49,15 +50,22 @@ func (t talks) StillValid(ctx context.Context, p authority.Principal) error {
 	return t.journal.Reader().StillValid(ctx, p, t.wall().UnixMilli())
 }
 
-func (t talks) Recipe(id string) (string, bool) {
+func (t talks) Recipe(id string, at *profile.Range) (string, error) {
 	for _, all := range [][]profile.Profile{t.opts.Config.Profiles, finder.Recipes(), t.Live().Recipes} {
 		for _, p := range all {
-			if p.ID == id {
-				return p.Title, true
+			if p.ID != id {
+				continue
 			}
+			if _, err := p.With(profile.Overrides{Range: at}); err != nil {
+				return "", err
+			}
+			if at == nil {
+				return p.Title, nil
+			}
+			return fmt.Sprintf("%s, %d to %d MHz", p.Title, at.FromHz/1e6, at.ToHz/1e6), nil
 		}
 	}
-	return "", false
+	return "", fmt.Errorf("there is no recipe %s, and aetherrf_list_profiles and aetherrf_find_signals name those there are", id)
 }
 
 // OfferedModels implements api.Control. Like a test, it stays out of the station's loop.

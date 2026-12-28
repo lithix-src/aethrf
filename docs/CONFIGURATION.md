@@ -99,6 +99,21 @@ agent_connections:
 A mistake here is an error like any other. A server that is not there, or a key that is not set, is not: the station
 runs, and the connection's test says what is wrong.
 
+## Scan library
+
+Optional. `scan_library` holds [methods of your own](LIBRARY.md#add-a-method-of-your-own) for agents, next to the built-in
+ones. Each has these settings:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `id`, `title`, `use_when` | required | Its name, and for which questions it is. The `id` of a built-in method replaces that |
+| `needs`, `time`, `complete_when`, `cannot_tell` | required | What it takes, how long, when it is done, and what does not follow |
+| `steps` | required | Each has `do`, and if it uses a tool, `tool`, `arguments` and `fill_in` |
+| `results` | required | Each has `see`, `means` and `then` |
+| `recipes` | none | Profiles of this file, or of the finder, that its steps scan with. Not those saved over the API |
+| `words`, `signals`, `any_frequency` | none | More words to find it by, [finder](SIGNALS.md) entries, or that it suits any frequency |
+| `see_also`, `processing`, `tried` | none | Other methods, the [processing](PROCESSING.md) behind it, and what was tried with a radio |
+
 ## Policy
 
 | Setting | Default | Meaning |
@@ -155,7 +170,7 @@ when something is removed. Its space is used again.
 
 A profile is a recipe for one observation. The web page calls it a recipe. This version has
 five classes: `spectrum_sweep`, `broadcast_audio`, `aviation_adsb`, `maritime_ais` and `ism_sensors`.
-The names `finder`, `reception-check` and `find-…` belong to the built-in recipes of the
+The names `finder`, `reception-check`, `look-closer` and `find-…` belong to the built-in recipes of the
 [finder](FINDER.md), which need no configuration.
 
 ### Sweeps

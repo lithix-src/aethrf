@@ -6,6 +6,7 @@ import { extent, hertz, span as time } from '../lib/format.js';
 import { get } from '../lib/api.js';
 import { speaker } from '../lib/sound.js';
 import { activeDuties, can, isOwner, state } from '../lib/store.js';
+import { anywhereCard } from '../parts/anywhere.js';
 import { alarm, badge, card, facts, link, note, page, select } from '../parts/fields.js';
 import { antennaCard, blockedScan, checkCard, eases, ranks, receptionFacts, row, scanning, span, strongestOf } from '../parts/found.js';
 import { blockedListening, blockedLive, goLive, listenButton, listenNote, listenTo, trouble } from '../parts/golive.js';
@@ -28,6 +29,7 @@ function list(found, again) {
   let entries = found.entries;
   const results = h('div', { class: 'stack' });
   const check = checkCard(found, { id: found.check.profile_id }, again);
+  const anywhere = anywhereCard(found.check);
 
   function draw() {
     const shown = entries.filter((e) => !chosen.group || e.group === chosen.group);
@@ -63,8 +65,8 @@ function list(found, again) {
     el: h('div', {}, page('Find / known kinds of signals', 'What do you want to receive?', link('#/recipes', 'Your recipes', '', 'recipes')),
       h('div', { class: 'split side-first' }, h('div', { class: 'stack' }, card({}, h('div', { class: 'filters' }, h('label', { class: 'field' }, h('span', {}, 'Search'), field), select('Group', groups, chosen.group, (g) => { chosen.group = g; draw(); })),
         h('p', { class: 'dim small' }, `By name or frequency. The table follows the rules of the ${found.region}. Searching does not use the receiver.`)), results),
-      h('div', { class: 'stack' }, check.el, antennaCard(found.antenna, again)))),
-    update: () => check.update(),
+      h('div', { class: 'stack' }, check.el, anywhere.el, antennaCard(found.antenna, again)))),
+    update: () => [check, anywhere].forEach((c) => c.update()),
     close: () => clearTimeout(timer),
   };
 }

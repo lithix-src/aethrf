@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"strings"
 	"time"
+
+	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
 // States of an answer.
@@ -33,10 +35,11 @@ type Part struct {
 
 // Proposal is a scan that the model suggests. Only a person can start it.
 type Proposal struct {
-	ProfileID string `json:"profile_id"`
-	Title     string `json:"title"`
-	Why       string `json:"why"`
-	MayStart  bool   `json:"may_start"`
+	ProfileID string         `json:"profile_id"`
+	Title     string         `json:"title"`
+	Range     *profile.Range `json:"range,omitempty"`
+	Why       string         `json:"why"`
+	MayStart  bool           `json:"may_start"`
 }
 
 // Tokens are what the server counted for one answer.

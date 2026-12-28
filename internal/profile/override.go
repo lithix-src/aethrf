@@ -3,13 +3,15 @@ package profile
 import "errors"
 
 // Overrides are settings of a single job. Gains and BinWidthHz replace a profile's own,
-// and need permission for that. Tune picks what a broadcast_audio profile is there to pick.
+// and need permission for that. Tune and Range pick what a broadcast_audio profile and
+// LookCloser are there to pick.
 type Overrides struct {
 	Gains      *Gains `json:"gains,omitempty"`
 	BinWidthHz int64  `json:"bin_width_hz,omitempty"`
 	// Live runs until someone finishes it, instead of for a set time.
-	Live bool  `json:"live,omitempty"`
-	Tune *Tune `json:"tune,omitempty"`
+	Live  bool   `json:"live,omitempty"`
+	Tune  *Tune  `json:"tune,omitempty"`
+	Range *Range `json:"range,omitempty"`
 }
 
 // Tune names a public broadcast to listen to, and for how long. No Seconds means the
@@ -25,6 +27,10 @@ func (o Overrides) Manual() bool { return o.Gains != nil || o.BinWidthHz != 0 }
 // With returns a copy of p with the overrides applied, or why the result is impossible.
 // p itself does not change.
 func (p Profile) With(o Overrides) (Profile, error) {
+	p, err := p.at(o)
+	if err != nil {
+		return p, err
+	}
 	switch {
 	case p.Sweep != nil:
 		if o.Tune != nil {

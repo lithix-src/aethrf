@@ -205,7 +205,7 @@ of the same recipe up to 7 days away; `review.observation_id` names its own.
 in the window; `scans_left_out` counts the others. `gaps` names when the station could not look, and no point fills
 one in. `GET /v1/observations/{id}/spectrum/outline` is a spectrum in at most 200 points that keep the highest and
 lowest bin. `null` is a hole. `GET /v1/processing` has the steps behind each kind of record, with the numbers of the
-running program. [Samples](../LOOKUP.md).
+running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md) for tasks. It allows nothing.
 
 ## Connections and discussions
 
@@ -227,7 +227,8 @@ entry whose messages the station can read also has a `decoder`. [The finder](../
 | `nothing` | The whole range was looked at and nothing stood out. Not the same as nothing there |
 | `not_checked` | Nobody looked at the whole range |
 
-The recipes are not in `GET /v1/profiles`. Jobs and duties name them like any other. The station cannot recognize an
+The recipes are not in `GET /v1/profiles`. Jobs and duties name them like any other. Only `look-closer` takes, and
+needs, a `range` in the job: up to 200 whole MHz. The station picks its bins and sweeps. The station cannot recognize an
 antenna: `assumed` is true until someone names it. Without `from_hz` and `to_hz` its range is not known.
 
 ## Estimates

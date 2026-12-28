@@ -1,0 +1,228 @@
+# Methods that answer questions from records, and those about working well.
+- id: explain-a-drop
+  title: Find out why a signal became weaker
+  use_when: A signal dropped, jumps up and down, or is gone, and someone asks why.
+  words: drop dropped weaker weak lower jump fell fade gone lost level why became quieter disappeared
+  needs: Several scans before and after, made with the same settings.
+  time: Reading only. One more scan shows whether it lasts.
+  steps:
+    - do: See when it happened, and by how much. jumps are steps of 10 dB or more that lasted. gaps are times when nobody could look.
+      tool: aetherrf_read_history
+      fill_in: { frequency_hz: The signal that dropped }
+    - do: Did others drop at the same moment? This decides the most. Look at two or three other signals that are always on the air, such as FM stations, at the same time.
+      tool: aetherrf_read_history
+      fill_in: { frequency_hz: Another strong station in the same band }
+    - do: Read the record of the drop. Its highlights count how many signals jumped together.
+      tool: aetherrf_read_observations
+      fill_in: { observation_id: observation_id of the jump }
+    - do: See what the station can explain, such as other gains or another receiver.
+      tool: aetherrf_read_changes
+      fill_in: { observation_id: The same record }
+    - do: See whether the station was off or without a receiver just before.
+      tool: aetherrf_read_coverage
+      fill_in: { from: One hour before the drop, to: One hour after it }
+  complete_when: You know the time, the size, how many others dropped with it, and whether settings or an outage explain it.
+  results:
+    - see: Most signals of the band dropped together
+      means: This side is the first thing to doubt, such as antenna, cable, plug, or electronics nearby.
+      then: Ask what changed in the room at that time. Say that the cause is not recorded.
+    - see: Only this one dropped
+      means: Either side is possible. The transmitter may have changed, or something stands in its way.
+      then: Watch it for a day before you say more.
+    - see: A change with explained true
+      means: The two scans were measured differently, or that is normal in this band.
+      then: Give that reason, and stop.
+    - see: It drops and returns at the same hours each day
+      means: A pattern, and still no cause.
+      then: Give the hours, and ask what runs at those times.
+  cannot_tell: The cause, unless the station recorded one. Never present a guess as the reason.
+  tried: { with_radio: partly, detail: "Real FM histories with drops of about 20 dB led to this method on 2026-12-27. Their cause has not been found." }
+  processing: changes
+  see_also: [check-reception, find-what-changed]
+
+- id: find-what-changed
+  title: Find out what is new or missing
+  use_when: Someone asks whether anything is new, unusual or gone in a band.
+  words: changed change new unusual different missing anomaly news compare normal difference
+  needs: At least 12 earlier scans with the same recipe and settings.
+  time: Reading only, if a standing duty watches the band.
+  steps:
+    - do: See which band is watched by a standing duty. Only there is it known what is usual.
+      tool: aetherrf_list_profiles
+    - do: Take the newest scan of that recipe.
+      tool: aetherrf_read_observations
+      arguments: { limit: 1 }
+      fill_in: { profile_id: A profile_id with duties }
+    - do: Ask for the changes. Do not compare numbers yourself.
+      tool: aetherrf_read_changes
+      fill_in: { observation_id: observation_id of step 2 }
+    - do: For each change without an explanation, see since when.
+      tool: aetherrf_read_history
+      fill_in: { frequency_hz: frequency_hz of the change }
+  complete_when: Every change is named as explained or unexplained, with since. Repeat for each watched band that the question covers.
+  results:
+    - see: state is compared and changes is empty
+      means: Nothing stands out from what is usual.
+      then: Say so, with the time of the scan.
+    - see: A change with explained false
+      means: It is unusual, and nobody knows why.
+      then: Pass it on like that. If it matters, scan again to see whether it lasts.
+    - see: state is too_few_scans
+      means: Nothing can be called unusual yet.
+      then: Use learn-what-is-usual, or name a record to compare with in baseline_id.
+    - see: unwatched on a change
+      means: The station was blind just before, so it may have begun earlier.
+      then: Say “since … or earlier”.
+  cannot_tell: Causes, and who transmits.
+  tried: { with_radio: "no", detail: "The limits of 6 and 8 dB were chosen with made-up signals." }
+  processing: changes
+  see_also: [learn-what-is-usual, explain-a-drop, name-a-signal]
+
+- id: learn-what-is-usual
+  title: Watch a band until it is known what is usual
+  use_when: Someone wants to be able to notice changes in a band later, or a question needs days of data.
+  words: watch monitor regularly baseline schedule duty usual daily long-term observe over time track
+  needs: The receiver now and then. Each scan delays other work by its length.
+  time: 12 scans, so 3 hours at one every 15 minutes. A day shows what the hours do.
+  recipes: [find-fm-radio]
+  steps:
+    - do: See what is watched already, and how often.
+      tool: aetherrf_list_profiles
+    - do: See what one scan costs, and whom it would delay.
+      tool: aetherrf_estimate_scan
+      arguments: { profile_id: find-fm-radio }
+    - do: Add a standing duty. Take the recipe of the band that you want in place of this example. It needs the right to manage, so without that propose it to the owner.
+      tool: aetherrf_set_duty
+      arguments: { duty_id: watch-fm, profile_id: find-fm-radio, cadence_seconds: 900 }
+    - do: After 12 scans use find-what-changed. After a day look at its history.
+  complete_when: aetherrf_read_changes answers compared, and not too_few_scans.
+  results:
+    - see: The band is watched already
+      means: The data is there.
+      then: Do not add a second duty. Read its records.
+    - see: The estimate names a duty that would start late
+      means: The schedule is full at that moment.
+      then: Choose a longer cadence.
+    - see: The step is not usable
+      means: You may not change the schedule.
+      then: Propose recipe, cadence and reason to a person.
+  cannot_tell: What happened before the watching began, and between two scans.
+  tried: { with_radio: partly, detail: "Standing duties on the FM band ran for days with a HackRF One. What they make of real changes has not been judged." }
+  processing: changes
+  see_also: [find-what-changed]
+
+- id: answer-about-the-past
+  title: Say what happened at an earlier time
+  use_when: Someone asks what was there last night, on Monday, or during a certain hour.
+  words: yesterday night earlier ago history past morning hour during happened when last week
+  needs: That the station was running then.
+  time: Reading only. No scan can look back.
+  steps:
+    - do: Was anyone looking? Ask this first, with the exact time. People mean their own time zone, and the station uses UTC.
+      tool: aetherrf_read_coverage
+      fill_in: { from: Start of the time in UTC, to: End of the time in UTC }
+    - do: Read the records of that time. If there are many, narrow them with signal_from_hz and signal_to_hz, or follow next_page_token.
+      tool: aetherrf_read_observations
+      arguments: { limit: 20 }
+      fill_in: { from: The same start, to: The same end }
+    - do: Open the ones that matter, and begin with their highlights.
+      tool: aetherrf_read_observations
+      fill_in: { observation_id: One of these records }
+    - do: For one frequency, the levels over that time say more than single records.
+      tool: aetherrf_read_history
+      fill_in: { frequency_hz: The frequency in question, from: The same start, to: The same end }
+  complete_when: Every part of the time is accounted for, as observed, idle or a gap, and no next_page_token is left unread.
+  results:
+    - see: Records, and what was asked about is in them
+      means: It was there at these moments.
+      then: Give times in the person's time zone.
+    - see: Records without it
+      means: Nothing stood out while the station looked.
+      then: Say which moments those were. Between scans nobody looked.
+    - see: idle, or a gap
+      means: Nobody was looking.
+      then: Say that it is not known. Never say that nothing was there.
+    - see: A record without a spectrum
+      means: Retention removed it. Signals that were found before remain.
+      then: Use what is left, and say what is missing.
+  cannot_tell: What happened between two scans, or while the station was off.
+  tried: { with_radio: "no", detail: Tested with made-up records. }
+  processing: spectrum_sweep
+  see_also: [find-what-changed, explain-a-drop]
+
+- id: adjust-the-gain
+  title: Find out whether the gain is too high or too low
+  use_when: A reading is poorer than expected although reception works, or strong signals show up where they should not be.
+  words: gain lna vga amplifier overload too strong sensitivity noise background settings tune
+  needs: The right to change gains for a scan, and that the owner allows it. Otherwise propose the values.
+  time: Two or three short scans. Change one thing at a time.
+  steps:
+    - do: Read the settings of the poor record in applied_gains.
+      tool: aetherrf_read_observations
+      fill_in: { observation_id: The poor record }
+    - do: Read its background. middle_db is close to the noise if most of the range is empty.
+      tool: aetherrf_read_spectrum
+      arguments: { points: 20 }
+      fill_in: { observation_id: The same record }
+    - do: Scan with other gains. Above -60 dB, take 10 to 20 dB off the VGA gain. Below -80 dB, add 8 dB to the LNA gain. LNA goes in steps of 8 up to 40, and VGA in steps of 2 up to 62. Amplifier and antenna power stay off.
+      tool: aetherrf_submit_scan
+      arguments: { start_within_seconds: 300 }
+      fill_in: { profile_id: The recipe of the poor record, gain_overrides: "All four values, such as {\"lna_gain_db\": 32, \"vga_gain_db\": 20, \"amp_enabled\": false, \"bias_tee_enabled\": false}" }
+    - do: Wait for it, then compare what counts, which is above_noise_db of the same signal, or the number of messages. The level alone says nothing, because gain lifts the noise too.
+      tool: aetherrf_read_jobs
+      arguments: { wait_seconds: 20 }
+      fill_in: { job_id: job.job_id of the scan }
+  complete_when: Two settings were compared on the same signal within a few minutes, and one was better.
+  results:
+    - see: More gain, and signals stand out more
+      means: The gain was too low.
+      then: Propose a recipe with the better values to the owner.
+    - see: More gain, and signals stand out as before
+      means: The noise comes from outside. More gain does not help.
+      then: Use the lower gain, and advise a better place for the antenna.
+    - see: Less gain, and odd signals disappear
+      means: They were made in the receiver by strong transmitters nearby.
+      then: Keep the lower gain.
+  cannot_tell: Strength in absolute terms. Levels are relative, and records with other gains cannot be compared with older ones.
+  tried: { with_radio: partly, detail: "For aircraft, -48 dB of background was too high with a HackRF One, and about -65 to -75 dB is the target. The other limits are a judgement." }
+  processing: spectrum_sweep
+  see_also: [check-reception]
+
+- id: spend-few-scans
+  title: Work with few scans and little waiting
+  use_when: You have a budget of scans, the receiver is busy, or a task needs several looks.
+  words: efficient efficiency budget busy wait queue save scans quickly fast plan limit cost
+  needs: Nothing.
+  time: One receiver serves everyone, and one scan runs at a time.
+  steps:
+    - do: See who has the receiver, how many scans you have left, and when your access ends.
+      tool: aetherrf_get_status
+    - do: Read what is there. Standing duties scan by themselves, so the answer often exists.
+      tool: aetherrf_read_observations
+      arguments: { limit: 5 }
+    - do: Write down what you still need to know. Choose one recipe that covers most of it. A band scan answers for all frequencies in it at once.
+    - do: See what it costs, and whom it delays.
+      tool: aetherrf_estimate_scan
+      fill_in: { profile_id: The recipe that you chose }
+    - do: Request it with one key for this intention. No reply? Repeat the call with the same key.
+      tool: aetherrf_submit_scan
+      arguments: { start_within_seconds: 600 }
+      fill_in: { profile_id: The same recipe }
+    - do: Wait in one call, and not in many short ones.
+      tool: aetherrf_read_jobs
+      arguments: { wait_seconds: 20 }
+      fill_in: { job_id: job.job_id of the scan }
+  complete_when: The question is answered, or you know which scan would answer it.
+  results:
+    - see: held_by is owner_stop
+      means: The owner stopped all scans.
+      then: Request none. Answer from records.
+    - see: The job is expired
+      means: The receiver was busy for too long, and nothing was scanned.
+      then: Ask again with a longer start_within_seconds and a new key.
+    - see: scans_left is 0
+      means: Your budget is used. Reading still works.
+      then: Answer with what you have, and say what is missing.
+  cannot_tell: How long others will keep the receiver.
+  tried: { with_radio: "no", detail: Tested with simulated and scripted receivers. }
+  see_also: [answer-about-the-past]

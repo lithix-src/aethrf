@@ -27,7 +27,7 @@ You can look at other screens meanwhile, and the answer goes on. **Stop** ends i
 | `[2]` | It comes from source 2. Press it to see exactly what the model got, with a link to the data |
 | A marked figure | It is in none of the sources. The model worked it out, knows it from elsewhere or made it up |
 | A crossed-out number | There is no such source, so ignore it |
-| **It proposes a scan** | Nothing was started. **Start this scan** asks the receiver, as **Scan once** does |
+| **It proposes a scan** | Nothing was started. **Start this scan** asks the receiver, as **Scan once** does. Ask for a general scan, and it proposes [where to look closer](FINDER.md#look-closer-anywhere) |
 | Read 4,200 tokens and wrote 310 | What [this answer](MODELS.md#tokens-and-context) took. Each lookup is a request of its own and reads everything again |
 | Its context is 28% full | How much of the model's memory the discussion needs at its end. Near 100%, start a new one |
 
@@ -109,8 +109,8 @@ jq -r '"\(.turns | length) questions"' <<<"$ANSWER"
 curl -s -X DELETE -H "$AUTH" $AETHERRF/v1/discussions/$ID
 ```
 
-`POST /v1/discussions/{id}/stop` ends an answer. A proposal is a `profile_id` for [`POST /v1/jobs`](CLIENTS.md), if
-`may_start` is true. There is no tool for discussions: an agent has a model already.
+`POST /v1/discussions/{id}/stop` ends an answer. A proposal is a `profile_id`, and a `range` if it has one, for
+[`POST /v1/jobs`](CLIENTS.md), if `may_start` is true. There is no tool for discussions: an agent has a model already.
 
 ## When there is no answer
 

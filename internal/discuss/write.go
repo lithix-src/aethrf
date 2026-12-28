@@ -9,6 +9,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/models"
+	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
 const (
@@ -268,25 +269,26 @@ func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
 
 func (w *writer) propose(raw json.RawMessage) string {
 	var a struct {
-		ProfileID string `json:"profile_id"`
-		Why       string `json:"why"`
+		ProfileID string         `json:"profile_id"`
+		Why       string         `json:"why"`
+		Range     *profile.Range `json:"range"`
 	}
 	if json.Unmarshal(raw, &a) != nil || strings.TrimSpace(a.Why) == "" {
 		return "A proposal needs a profile_id and a why."
 	}
-	title, ok := w.station.Recipe(a.ProfileID)
-	if !ok {
-		return "There is no recipe " + a.ProfileID + ". aetherrf_list_profiles and aetherrf_find_signals name those there are."
+	title, err := w.station.Recipe(a.ProfileID, a.Range)
+	if err != nil {
+		return "This cannot be proposed: " + err.Error() + ". Correct it."
 	}
 	why, _ := shorten(strings.Join(strings.Fields(a.Why), " "), 300)
 	full := false
 	w.change(w.one, func(_ *document, t *Turn) {
 		for _, p := range t.Proposals {
-			full = full || p.ProfileID == a.ProfileID
+			full = full || p.ProfileID == a.ProfileID && (a.Range == nil || *p.Range == *a.Range)
 		}
 		if full = full || len(t.Proposals) >= mostProposed; !full {
 			may := w.one.asker.May(authority.SubmitJob) && w.one.asker.MayUse(a.ProfileID)
-			t.Proposals = append(t.Proposals, Proposal{a.ProfileID, title, why, may})
+			t.Proposals = append(t.Proposals, Proposal{a.ProfileID, title, a.Range, why, may})
 		}
 	})
 	if full {

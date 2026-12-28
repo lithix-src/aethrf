@@ -93,8 +93,15 @@ func (s *Server) diff(r *http.Request) (any, error) {
 }
 
 func (s *Server) estimate(r *http.Request) (any, error) {
-	p := query(r, "bin_width_hz")
-	width := p.integer("bin_width_hz", 0, 10_000, 1_000_000)
+	p := query(r, "bin_width_hz", "from_hz", "to_hz")
+	settings := profile.Overrides{BinWidthHz: int64(p.integer("bin_width_hz", 0, 10_000, 1_000_000))}
+	from, to := p.integer("from_hz", 0, profile.MinHz, profile.MaxHz), p.integer("to_hz", 0, profile.MinHz, profile.MaxHz)
+	if (from == 0) != (to == 0) {
+		p.fail("from_hz and to_hz go together")
+	}
+	if from != 0 {
+		settings.Range = &profile.Range{FromHz: int64(from), ToHz: int64(to)}
+	}
 	if p.err != nil {
 		return nil, p.err
 	}
@@ -103,7 +110,7 @@ func (s *Server) estimate(r *http.Request) (any, error) {
 	if !ok {
 		return nil, journal.ErrNotFound
 	}
-	recipe, err := own.With(profile.Overrides{BinWidthHz: int64(width)})
+	recipe, err := own.With(settings)
 	if err != nil {
 		return nil, invalid("%v", err)
 	}

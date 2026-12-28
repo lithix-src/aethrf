@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/testkit"
 )
 
@@ -27,6 +28,7 @@ type turn struct {
 		ProfileID  string `json:"profile_id"`
 		Title, Why string
 		MayStart   bool `json:"may_start"`
+		Range      *profile.Range
 	}
 	Reason, Detail, Advice string
 	Tokens                 *struct{ In, Out, Used, Context int }

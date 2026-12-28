@@ -12,6 +12,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/mcp"
 	"github.com/lithix-src/aetherrf/internal/models"
+	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
 const (
@@ -31,8 +32,8 @@ type Station interface {
 	RemoveDiscussion(ctx context.Context, id string) error
 	// StillValid is an error once the login of p has ended.
 	StillValid(ctx context.Context, p authority.Principal) error
-	// Recipe is the title of a recipe that a job can use.
-	Recipe(id string) (title string, ok bool)
+	// Recipe is the title of a recipe that a job can use, or why it cannot. A nil range is none.
+	Recipe(id string, at *profile.Range) (title string, err error)
 }
 
 // Engine answers one question at a time, apart from the station's loop.
