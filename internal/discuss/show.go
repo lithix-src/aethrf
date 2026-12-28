@@ -35,7 +35,8 @@ func showsOf(tool string, arguments json.RawMessage) *Shows {
 // in it. What cannot be shown leaves what the person sees as it is.
 func (w *writer) show(ctx context.Context, raw json.RawMessage) (string, error) {
 	w.change(w.one, func(_ *document, t *Turn) { t.Doing = "Choosing a visual" })
-	text, ok, err := w.lookUp(ctx, showName, raw)
+	// Not lookUp: the page gets this as the station said it, without the additions for the model.
+	text, ok, err := w.Engine.tools.Use(ctx, w.one.asker, showName, raw)
 	if err != nil || !ok {
 		return text, err
 	}
