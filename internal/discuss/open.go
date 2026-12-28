@@ -44,6 +44,9 @@ func (w *writer) open(ctx context.Context) error {
 	var err error
 	if about.ObservationID != "" {
 		err = add("aetherrf_read_observations", map[string]any{"observation_id": about.ObservationID})
+		if err == nil && w.one.look {
+			err = w.judged(ctx, about.ObservationID)
+		}
 	}
 	if about.FrequencyHz > 0 && err == nil {
 		err = add("aetherrf_explain_frequency", map[string]any{"frequency_hz": about.FrequencyHz})
@@ -62,6 +65,18 @@ func (w *writer) open(ctx context.Context) error {
 		}
 	}
 	w.change(w.one, func(d *document, _ *Turn) { d.Opening = len(d.Sources) })
+	return err
+}
+
+// judged adds what stands out in a record, ranked, and where to look closer. A record of which
+// there is no spectrum left has none.
+func (w *writer) judged(ctx context.Context, id string) error {
+	const tool = "aetherrf_read_snapshot"
+	raw, _ := json.Marshal(map[string]any{"observation_id": id})
+	text, ok, err := w.lookUp(ctx, tool, raw)
+	if ok && err == nil {
+		w.keep(tool, raw, text, mostHeard)
+	}
 	return err
 }
 

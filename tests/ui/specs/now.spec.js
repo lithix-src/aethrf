@@ -29,7 +29,7 @@ test('without scans allowed it proposes the look, and says that it answers from 
   await ask(page, 'What is on the air?');
   await expect(page.getByTestId('looked')).toContainText('From older records, without a new look');
   await expect(page.getByTestId('started-scan')).toHaveCount(0);
-  await expect(page.getByTestId('proposal').first()).toContainText('Reception check');
+  await expect(page.getByTestId('proposal').getByRole('button', { name: 'Start this scan' }).first()).toBeEnabled();
 });
 
 test('it answers from the live view that is open, and leaves it running', async ({ page, station }) => {
@@ -39,9 +39,11 @@ test('it answers from the live view that is open, and leaves it running', async 
   await page.getByRole('button', { name: 'Go live' }).click();
   const live = page.getByTestId('live-bar').getByRole('status');
   await expect(live).toHaveText('Live');
+  await page.getByRole('navigation').getByRole('link', { name: 'Station', exact: true }).click();
   await ask(page, 'What do you see right now?');
   await expect(page.getByTestId('looked')).toContainText('From the live view');
-  await expect(live).toHaveText('Live');
+  const { jobs } = await station.call('GET', '/v1/jobs?limit=1');
+  expect(jobs[0]).toMatchObject({ live: true, state: 'running' });
 });
 
 test('the owner turns the default off under Models, and a choice next to the question still counts', async ({ page, station }) => {

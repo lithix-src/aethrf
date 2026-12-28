@@ -17,3 +17,17 @@ func TestAH_TheModelCanScanAfterTheLook(t *testing.T) {
 		}
 	})
 }
+
+// AH. A question about a record starts with what stands out in it, and where to look closer.
+func TestAH_ARecordStartsWithItsSnapshot(t *testing.T) {
+	discussing(t, says(testkit.ModelSay{Text: "Done [2]."}), func(w *testkit.World) {
+		id := w.Observations()[0].ID
+		d := askNow(w, w.Owner(), discussPath, map[string]any{"question": "What is in it?", "look": true, "about": map[string]any{"observation_id": id}})
+		if len(d.Sources) < 2 || d.Sources[0].Tool != "aetherrf_read_observations" || d.Sources[1].Tool != "aetherrf_read_snapshot" {
+			t.Errorf("sources %+v", d.Sources)
+		}
+		if len(d.recipes()) != 0 {
+			t.Error("reading a record started a scan")
+		}
+	})
+}
