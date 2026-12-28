@@ -182,3 +182,15 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - “never transmits” is never given as a reason for not playing;
 - schedules, settings, logins, data retention and the emergency stop stay with the person: the agent can only lead there;
 - a program that does not ask for actions gets none.
+
+## BD. The picture before the signal
+
+**Given** someone who wants to see a channel, or the photos from space, and not how strong a signal is.
+**When** they press Watch or Look live, and there is a picture, or none.
+**Then**
+- the place of the picture comes first and is large from the first moment, and the spectrum is folded up below it;
+- without a picture, that place says why in plain words and what to do: no station, one that cannot be read, or one that is encrypted;
+- it goes on trying, and the picture appears there as soon as it can;
+- a view that shows only levels is not called watching, and over a television band it offers the channels themselves;
+- the API and agents get the same reason, and “no station” never means that there is none;
+- a link to something that this station cannot receive says what it takes.

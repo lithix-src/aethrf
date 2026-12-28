@@ -129,6 +129,13 @@ Television:
     channel: { type: integer, minimum: 2, maximum: 36, description: The channel that is transmitted. A television often shows another number }
     frequency_hz: { type: integer, description: The middle of the channel }
     received: { type: boolean, description: Whether the signal could be read. False can mean that it is too weak or has another format }
+    no_picture:
+      type: string
+      enum: [no_station, not_readable, not_yet, all_encrypted, not_shown]
+      description: >-
+        Why no program is shown. It is absent while one is. `no_station`: nothing sends in the format that the station reads, or it does not
+        arrive. `not_readable`: a station is there, too weak or with too many echoes. `not_yet`: it is read, and the picture is about to
+        start. `all_encrypted`: every program is closed. `not_shown`: the program that was asked for is encrypted or not there
     snr_db: { type: number, description: "How far the picture's signal is above the noise after echoes were corrected. Below about 15 nothing can be read" }
     programs:
       type: array
