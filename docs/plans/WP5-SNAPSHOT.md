@@ -35,7 +35,7 @@ gets the same object, with `pattern` filled in. A live look is not part of this 
 
 ## Tests
 
-[Scenario AE](../specs/SCENARIOS.md#ae-a-look-that-comes-judged), and tests of the package with made-up signals of the main
+[Scenario AE](../specs/SCENARIOS_MORE.md#ae-a-look-that-comes-judged), and tests of the package with made-up signals of the main
 kinds in noise like that of a receiver.
 
 ## First tries with a model

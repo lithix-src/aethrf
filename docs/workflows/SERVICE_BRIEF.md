@@ -14,6 +14,7 @@ TASK: Build a connector in Mycelis so that its agents can use AetherRF.
 WHAT AETHERRF IS
 A self-hosted, receive-only radio observation station (HackRF One, 1 MHz to 6 GHz) with an HTTP API and an
 MCP endpoint. It records on its own schedule. Usually it has ONE receiver, which everyone shares through a queue.
+With several, records and jobs have a receiver_id, and GET /v1/receivers names the radios.
 It cannot transmit, replay, jam or run commands, and it does not read private communications. Do not build
 features that assume otherwise. Mycelis is an optional client: the station must work without it.
 

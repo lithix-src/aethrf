@@ -3,6 +3,19 @@
 The second part of the [scenarios](SCENARIOS.md), with the same rules. The table there says what is proven. Back to the
 [README](../../README.md).
 
+## AE. A look that comes judged
+
+**Given** a scan or live look of anything from one band to the whole spectrum, and a small model that has to explain it.
+**When** it reads the snapshot.
+**Then**
+- the station has measured, judged and ranked the signals, and says for each what speaks for it and against it;
+- an empty result names its range, and never becomes “no signals”;
+- lines of the receiver are counted and left out, and false signals are doubted with the reason;
+- a single scan never says that something comes and goes, and earlier scans made alike are counted;
+- a general look leads to at most five places, unnamed signals first, and hides nothing that was found;
+- each kind of signal has what to check first, what it is confused with, and which limits are only our judgement;
+- it is short enough for a small model, and reading it never uses the receiver.
+
 ## AG. A service asks the local agent
 
 **Given** a service such as Mycelis with a login of its own, and a model that the owner connected.
@@ -26,6 +39,22 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - choosing, opening and using one never starts the receiver, and made-up data says so;
 - no code of a remote is in it;
 - the page shows it above the chat, once, and the person can go back; a connected agent gets a link to it.
+
+## AI. Several radios
+
+**Given** a station whose first radio works, and an owner who plugs in another one.
+**When** they register it, and people, agents and duties ask for observations.
+**Then**
+- both radios work at the same time, and each does one thing at a time;
+- a scan goes to the radio that was named, or to the first free one that can do it, and a duty stays with one radio;
+- whoever waits for a busy radio holds up nobody who can use another one;
+- each record, job, fault and stretch of the timeline says which radio it is about;
+- a radio that fails or is unplugged changes nothing for the others, and its fault is not hidden behind them;
+- each radio has an antenna of its own, and a change of one casts no doubt on what the others received;
+- the emergency stop stops all of them, and ending a permission stops only its own work;
+- an ID never passes to another radio, and records stay when a radio is removed;
+- looking for radios opens none of them, and nothing registers itself;
+- a station with one radio, its records and its clients go on as before.
 
 ## BA. A service keeps up with the outputs
 

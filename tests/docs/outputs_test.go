@@ -17,6 +17,7 @@ import (
 var notOutputs = map[string]string{
 	"/v1/health":                         "whether it runs",
 	"/v1/station":                        "its state, for the program and not as a result",
+	"/v1/receivers":                      "its radios, for the program and not as a result",
 	"/v1/me":                             "about the login",
 	"/v1/outputs":                        "the list itself",
 	"/v1/capabilities":                   "what recipes and levels exist",

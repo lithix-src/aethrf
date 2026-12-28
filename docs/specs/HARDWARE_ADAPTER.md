@@ -39,6 +39,10 @@ Until a board has worked there is nothing to compare with. If exactly one is con
 is used. If several are, the fault is `device_ambiguous`, and `PUT /v1/admin/receiver`
 settles it. Simulation has no identity to check.
 
+This is the first radio, `main`. Each [further one](../RECEIVERS.md) is registered with its serial and refuses every other board
+in the same way. A HackRF that belongs to another registered radio is never a reason for `device_ambiguous`.
+`receiver.Host` lists what is plugged in from `/sys/bus/usb/devices` and opens nothing for it.
+
 ## Profile classes
 
 | Class | Tool | v1 |

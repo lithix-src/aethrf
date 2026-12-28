@@ -92,6 +92,10 @@ func status(c *call) (object, error) {
 	if err != nil {
 		return nil, err
 	}
+	all, err := c.radios()
+	if err != nil {
+		return nil, err
+	}
 	open := []job{}
 	for _, state := range []string{"stopping", "running", "queued"} {
 		found, err := c.jobs(url.Values{"state": {state}, "limit": {"20"}})
@@ -124,10 +128,13 @@ func status(c *call) (object, error) {
 		you["scans_left"], you["access_ends_at"] = left, g.ExpiresAt
 	}
 	out := object{"station_id": st.StationID, "mode": st.Mode, "now": st.Now, "outputs_revision": st.Outputs, "receiver": rx, "you": you, "open_jobs": c.showJobs(open)}
+	if len(all) > 1 {
+		out["receivers"] = showRadios(all, st.Hold != nil)
+	}
 	if d := nextDuty(duties); d != nil && st.Hold == nil {
 		out["next_duty"] = object{"duty_id": d.ID, "profile_id": d.ProfileID, "due_at": d.NextDueAt}
 	}
-	c.afterStatus(st, open, mayScan, left)
+	c.afterStatus(st, all, open, mayScan, left)
 	return out, nil
 }
 
@@ -161,7 +168,7 @@ func (c *call) holder(st station) (holder, error) {
 	return holder{"other", id}, nil
 }
 
-func (c *call) afterStatus(st station, open []job, mayScan []string, left int) {
+func (c *call) afterStatus(st station, all []radio, open []job, mayScan []string, left int) {
 	for _, j := range open {
 		if c.mine(j) {
 			c.suggest("aetherrf_read_jobs", object{"job_id": j.ID, "wait_seconds": longestWait}, "Wait for your scan, which is "+j.State+".")
@@ -169,9 +176,8 @@ func (c *call) afterStatus(st station, open []job, mayScan []string, left int) {
 		}
 	}
 	c.suggest("aetherrf_read_observations", nil, "See what was measured last. This never uses the radio.")
-	broken := st.Receiver.State == "error" || st.Receiver.State == "unavailable"
 	switch {
-	case broken:
+	case allBroken(all):
 		c.suggest("aetherrf_read_coverage", nil, "See since when the station has not been watching.")
 	case st.Hold != nil || left == 0 || len(mayScan) == 0:
 	case c.mayScan(finder.Check) && slices.Equal(mayScan, []string{finder.All}):

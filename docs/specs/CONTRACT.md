@@ -16,8 +16,7 @@ credential. The TCP port and the always encrypted one for [other devices](../PHO
 
 Every operation carries `x-aetherrf-tier` (`public`, `observe`, `operate`, `admin`) and `x-aetherrf-package`. An
 `admin` operation that an owner may delegate also names the scope in `x-aetherrf-scope`; without it, the operation
-is for owners only. Operations owned by a later package answer `501` with code `not_implemented`. Today every
-operation in the contract is built.
+is for owners only. Operations owned by a later package answer `501` with code `not_implemented`. Today all are built.
 
 ## Errors
 
@@ -63,12 +62,13 @@ nothing is interpolated.
 | `no_record` | Nothing is known: future, before first start, or removed by retention |
 
 Rules:
+- With [several radios](../RECEIVERS.md), a segment names its radio, and `receiver_id` asks for the timeline of one.
 - When spans overlap, the first state in this order wins: `observed`/`simulation`, `hardware_fault`,
   `receiver_unavailable`, `station_offline`, `idle`, `no_record`.
 - `idle` is not "no signal". No signal is an observation whose power is at the floor.
 - A fault runs from the start of the first failed attempt to the start of the next successful one.
 - `reason` says why. Offline: `planned_shutdown`, `unclean_shutdown`, `time_discontinuity`. No record:
-  `before_first_start`, `retention_expired`, `future`.
+  `before_first_start`, `retention_expired`, `future`, and `receiver_not_registered` for one radio.
 - When the wall clock goes back, the station starts a new session at the new time and keeps observing. It does not
   guess how long the outage was.
 - An offline gap starts at the last proof of life. After a crash that is the last heartbeat, so a gap can start up
@@ -273,13 +273,13 @@ event.
 | `recipe.saved`, `recipe.removed` | A custom recipe changed | `profile_id` |
 | `ui.changed` | The page's settings changed | `advanced_rf_controls` |
 | `agent_access.changed` | An owner turned the [MCP endpoint](MCP.md) on or off | `mcp` |
-| `receiver.fault` | A fault began or changed, not each retry | `state`, `reason`, `detail` |
-| `receiver.recovered` | First success after a fault | `hardware_serial` |
+| `receiver.fault` | A fault began or changed, not each retry | `receiver_id`, `state`, `reason`, `detail` |
+| `receiver.recovered` | First success after a fault | `receiver_id`, `hardware_serial` |
 | `receiver.expected_changed` | A HackRF was accepted as the station's own | `expected_serial`, `previous_serial` if there was one |
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
-| `device.registered`, `device.removed` | An owner registered or removed a remote | `device_id`, and `name` when registered |
+| `device.registered`, `device.removed`, `receiver.registered`, `receiver.removed` | Someone registered, changed or removed a remote or a [radio](../RECEIVERS.md) | `device_id` or `receiver_id`, and `name` when registered. For a radio also `serial` |
 | `connection.changed` | Someone chose a model or its address | `connection`, its name, and nothing else |
-| `antenna.changed` | Someone named or described the antenna | `name`, and `kind`, `from_hz`, `to_hz` if known |
+| `antenna.changed` | Someone named or described an antenna | `receiver_id`, `name`, and `kind`, `from_hz`, `to_hz` if known |
 | `highlight.reviewed`, `highlight.review_removed` | Someone marked a [highlight](#highlights), or took it back | `highlight_id`, and `kind` when reviewed. Not the note |
 | `retention.pruned` | Retention removed records | counts per kind |
 
@@ -290,7 +290,7 @@ An event about a commissioned job, a grant or a client carries `client_id`, `gra
 fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
 `duty.*`, `recipe.*`, `ui.changed`, `agent_access.changed`, `retention.changed`, `hardware_defaults.changed`,
-`receiver.expected_changed`, `antenna.changed`, `connection.changed`, `device.*`, `highlight.*`, `station.held` and
+`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `antenna.changed`, `connection.changed`, `device.*`, `highlight.*`, `station.held` and
 `station.released` carry the `client_id` of whoever caused them over the API, or `owner` for the local socket. A
 `duty.*` event without one came from the config file. A client with `audit` sees every event in full.
 
@@ -318,8 +318,8 @@ declined                                 (never queued; carries a reason)
 
 Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a running job silently.
 
-- One observation runs at a time. The next is whoever has waited longest: a duty since its slot, a commissioned job
-  since its request. A tie goes to the duty, in config order, and then to the job that was accepted first.
+- A radio does one observation at a time. The next is whoever has waited longest for one that is free: a duty since its slot,
+  a commissioned job since its request. A tie goes to the duty, in config order, and then to the job accepted first.
 - `start_within_seconds: 0` means now or not at all.
 - Queued jobs survive a restart. Their deadline does not move.
 - Jobs of another caller answer `404`, not `403`.
@@ -328,10 +328,10 @@ Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a 
 
 | Reason | On a job that is | Meaning |
 | --- | --- | --- |
-| `receiver_busy` | `declined` | `start_within_seconds` was 0 and something else is running or first in line |
+| `receiver_busy` | `declined` | `start_within_seconds` was 0 and no radio that may do it is free |
 | `queue_full` | `declined` | 16 jobs of this caller, or 64 in total, are already waiting |
 | `emergency_stop` | `declined`, `cancelled` | The owner is holding the receiver |
-| `adapter_unavailable` | `declined` | No receiver on this station can run the profile's class |
+| `adapter_unavailable` | `declined` | No radio of this station, or not the named one, can run the profile's class |
 | `start_deadline_passed` | `expired` | It could not start within `start_within_seconds` |
 | `cancel_requested` | `cancelled` | Someone who may cancel it did |
 | `grant_revoked`, `client_revoked`, `grant_expired` | `cancelled` | The permission behind it ended |

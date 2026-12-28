@@ -40,7 +40,7 @@ and events are the same, and a tool cannot do what the API refuses.
 
 | Tool | Needs | API operation behind it |
 | --- | --- | --- |
-| `aetherrf_get_status` | `observe` | `GET /v1/station`, `/v1/me`, `/v1/jobs`, `/v1/duties` |
+| `aetherrf_get_status` | `observe` | `GET /v1/station`, `/v1/receivers`, `/v1/me`, `/v1/jobs`, `/v1/duties` |
 | `aetherrf_list_profiles` | `observe` | `GET /v1/profiles`, `/v1/duties`, `/v1/me` |
 | `aetherrf_estimate_scan` | `observe` | `GET /v1/profiles/{id}/estimate` |
 | `aetherrf_read_observations` | `observe` | `GET /v1/observations`, `/v1/observations/{id}`, `/v1/observations/{id}/aircraft`, `/v1/observations/{id}/ships`, `/v1/observations/{id}/devices`, `/v1/observations/{id}/highlights` |
@@ -80,6 +80,7 @@ schedule. Every tool that needs `observe` or `audit` only reads, and says so wit
 | Enrolling clients, emergency stop | Only owners may | The page, `task access:enroll`, `task station:hold` |
 | Marking a highlight as reviewed | An agent could hide something from people | The page, or [`…/review`](../HIGHLIGHTS.md#over-the-api) |
 | Changing how long records are kept | Only owners may, because a shorter limit deletes evidence for good | The page, or `PUT /v1/admin/retention` |
+| Registering radios | Someone has to be at the radio to connect it and its antenna | The page, or [`PUT /v1/admin/receivers/{id}`](../RECEIVERS.md) |
 | Live sessions | They need an open stream | [`/v1/jobs/{id}/live`](CONTRACT.md#live-sessions), with the scope `live` |
 | Whole spectra, diffs and sound | Too big for a model, or nothing that it can hear. `aetherrf_read_spectrum` has the outline | `/v1/observations/{id}/spectrum`, `/diff`, `/v1/recordings/{id}/audio` |
 
@@ -102,6 +103,9 @@ names only tools that the caller may use. The station never carries them out by 
 | `standing_duty` | Busy with a duty. Only callers with `audit` can tell this from `other` |
 | `other` | Busy with someone else's work. `job_id` is there only if you may see that job |
 | `owner_stop` | Stopped by the owner. Scans are declined until the owner releases it |
+
+This is about the first radio, `main`. With [several](../RECEIVERS.md), `receivers` says for each whether it is `free`, and
+`receiver_id` chooses one for a scan. Without it, the station takes the first free one that can do the scan.
 
 `you.scans_left` and `you.access_ends_at` say how much of a grant is left.
 

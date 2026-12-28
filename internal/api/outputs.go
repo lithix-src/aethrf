@@ -17,7 +17,7 @@ func (s *Server) outputs(r *http.Request) (any, error) {
 		return nil, p.err
 	}
 	model := slices.ContainsFunc(s.source.Connections(), func(c models.State) bool { return c.Model != "" })
-	have := s.source.Live().Classes
+	have := s.source.Live().Classes()
 	all, changes := []object{}, []object{}
 	for _, o := range outputs.All {
 		all = append(all, outputJSON(o, have, model))

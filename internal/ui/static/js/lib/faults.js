@@ -15,7 +15,7 @@ const reasons = {
   access_denied: ['No permission to use the receiver', 'The station may not open the USB device', 'Give the station\'s user access to the HackRF: see "Without Docker" in the deployment guide.'],
   device_busy: ['Receiver in use elsewhere', 'Another program is using the HackRF', 'Close the other program that uses the HackRF.'],
   firmware_too_old: ['Receiver needs an update', 'The HackRF firmware is too old to sweep', 'Update the HackRF firmware to 2021.03.1 or newer. The guide is in the documentation.'],
-  device_ambiguous: ['More than one receiver', 'Several HackRFs are connected', 'Leave only the one this station should use connected.'],
+  device_ambiguous: ['More than one receiver', 'Several HackRFs are connected', 'Leave only the station\'s first one connected until it has made a reading. Then add the others under Settings, Radios.'],
 };
 
 export const isFault = (reason) => reason in reasons;
@@ -28,7 +28,7 @@ export function fault(reason) {
 const gaps = {
   unclean_shutdown: 'The station lost power or crashed', planned_shutdown: 'The station was switched off',
   time_discontinuity: 'The computer slept or its clock was set', before_first_start: 'Before this station first ran',
-  retention_expired: 'Older than the station keeps', future: 'Not yet',
+  retention_expired: 'Older than the station keeps', future: 'Not yet', receiver_not_registered: 'Before this radio was added',
 };
 export const gap = (segment) => gaps[segment.reason] || fault(segment.reason).short;
 

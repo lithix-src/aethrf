@@ -52,6 +52,7 @@ var documents = []string{
 	"docs/VISUALS.md",
 	"docs/OUTPUTS.md",
 	"docs/FINDER.md",
+	"docs/RECEIVERS.md",
 	"docs/workflows/AGENTS.md",
 	"docs/workflows/MANAGE.md",
 	"docs/workflows/OPERATE.md",
@@ -191,7 +192,7 @@ func startStation(t *testing.T, program string, logins map[string]string) []stri
 	done := make(chan error, 1)
 	go func() {
 		done <- daemon.Run(ctx, station.Options{
-			Config: cfg, Receiver: simulated.New(time.Now), Version: "test", Outside: model, Logger: slog.New(slog.DiscardHandler),
+			Config: cfg, Receiver: simulated.New(time.Now), Host: simulated.Host{Now: time.Now}, Version: "test", Outside: model, Logger: slog.New(slog.DiscardHandler),
 		})
 	}()
 	t.Cleanup(func() {
