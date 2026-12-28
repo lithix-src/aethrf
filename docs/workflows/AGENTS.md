@@ -19,7 +19,7 @@ against a simulated station.
 
 Open **Agents** in the [web page](../UI.md#agents). It asks what you have, turns agent access on, makes the
 login, gives you the setup to paste, and says when the agent has connected. The steps below are the
-same without the page, and explain each part.
+same without the page, and explain each part. Once it is connected: [manage it](MANAGE.md#agents-from-outside).
 
 **You have a model, for example in Ollama?** A model answers and calls nobody. The station connects to
 it: [Connect a model](../MODELS.md). It needs no login and none of this. Only a program that runs the
@@ -169,6 +169,15 @@ tool aetherrf_get_status '{}'
 `held_by` is `nobody`, `you`, `your_run`, `standing_duty`, `other` or `owner_stop`
 ([meaning](../specs/MCP.md#whose-turn-it-is)). At `owner_stop`, do not ask for scans.
 
+**How is this task done well?** The [scan library](../LIBRARY.md) knows the steps, how long to listen, and what an empty
+result means. Ask it with words of the task:
+
+<!-- sample, prints "find-what-changed" -->
+```sh
+tool aetherrf_read_library '{"query":"what changed on the FM band"}' | jq '.methods[] | {method_id, use_when}'
+tool aetherrf_read_library '{"method_id":"find-what-changed"}' | jq '.method | {steps, results}'
+```
+
 **Then read what is there.** The station watches on its own, so the answer may exist already.
 Reading never uses the radio and costs no scan.
 
@@ -248,7 +257,8 @@ tool aetherrf_find_signals '{"entry_id":"aircraft-positions"}' | jq '.entries[0]
 ```
 
 If an entry has a `decoder_profile_id`, a scan with it reads the messages: not only that something
-is there, but which aircraft. [Read messages](../DECODERS.md#as-an-agent) shows it to the end, and [Read ship messages](../SHIPS.md#as-an-agent) the same for ships, and [Read sensors and remotes](../SENSORS.md#as-an-agent) for those.
+is there, but which aircraft. [Read messages](../DECODERS.md#as-an-agent) shows it to the end. The same exists for [ships](../SHIPS.md#as-an-agent) and for [sensors and
+remotes](../SENSORS.md#as-an-agent).
 
 And for “what is on the air here?”. The first call lists what was received in the last hour. If
 nobody has checked lately, `next_actions` offers a check, which looks once at everything:
@@ -261,7 +271,8 @@ tool aetherrf_find_signals '{"rank":"active_now"}' | jq '.entries[] | {title, ra
 ```
 
 `reception.state: nothing` means that nothing was received with this antenna, and never that
-nothing is there. To scan with these profiles, a login needs `finder` among its own:
+nothing is there. What the check could not name, `look-closer` shows better, at any `range`:
+[a general scan](../FINDER.md#look-closer-anywhere). To scan with these profiles, a login needs `finder` among its own:
 [Allow it](../FINDER.md#allow-it).
 
 ### Follow what happens over time
@@ -382,5 +393,6 @@ with you. To end everything a client holds: `task access:revoke -- cli_…`.
 
 ## What is not built
 
-Connections *from* the station to an agent system or a model such as vLLM or Ollama are
-[planned](../specs/CONNECTIONS.md). So are stored agent comments, and changes on Mycelis's side.
+Connections *from* the station to an agent system are [planned](../specs/CONNECTIONS.md). So are stored
+agent comments, and changes on Mycelis's side. A model such as one in Ollama is not an agent and needs no
+login: [set it up](../MODELS.md) on the page, and [ask it](../DISCUSS.md) there.

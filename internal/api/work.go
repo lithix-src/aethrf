@@ -31,6 +31,10 @@ func (o operations) submit(r *http.Request, p authority.Principal) (any, error) 
 			FrequencyHz *int64 `json:"frequency_hz"`
 			Seconds     *int64 `json:"seconds"`
 		} `json:"tune"`
+		Range *struct {
+			FromHz *int64 `json:"from_hz"`
+			ToHz   *int64 `json:"to_hz"`
+		} `json:"range"`
 	}
 	if err := decode(r, &b); err != nil {
 		return nil, err
@@ -43,7 +47,7 @@ func (o operations) submit(r *http.Request, p authority.Principal) (any, error) 
 	if b.Parent != nil {
 		req.ParentJobID = f.label("parent_job_id", b.Parent)
 	}
-	if b.Gains != nil || b.BinWidthHz != nil || b.Live || b.Tune != nil {
+	if b.Gains != nil || b.BinWidthHz != nil || b.Live || b.Tune != nil || b.Range != nil {
 		req.Overrides = &profile.Overrides{Gains: f.gains(b.Gains), Live: b.Live}
 		if b.BinWidthHz != nil {
 			req.Overrides.BinWidthHz = f.integer("bin_width_hz", b.BinWidthHz, 10_000, 1_000_000)
@@ -54,6 +58,9 @@ func (o operations) submit(r *http.Request, p authority.Principal) (any, error) 
 			if b.Tune.Seconds != nil {
 				req.Overrides.Tune.Seconds = int(f.integer("tune.seconds", b.Tune.Seconds, 5, 120))
 			}
+		}
+		if b.Range != nil {
+			req.Overrides.Range = &profile.Range{FromHz: given(f, "range.from_hz", b.Range.FromHz), ToHz: given(f, "range.to_hz", b.Range.ToHz)}
 		}
 	}
 	if f.err != nil {

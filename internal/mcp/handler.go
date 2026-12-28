@@ -29,6 +29,7 @@ const (
 
 const instructions = `AetherRF is a receive-only radio observation station with one shared receiver.
 Start with aetherrf_get_status: it says whether the receiver is free and what you may do.
+A task at hand? aetherrf_read_library has tried ways to do it, step by step, with what weak and empty results mean.
 Read before you scan: recorded observations often answer the question, and reading never uses the radio.
 No frequency at hand? aetherrf_find_signals knows kinds of signals, and which were received here lately.
 A frequency at hand? aetherrf_explain_frequency says what is there and what can be done. aetherrf_read_processing says how values came about.

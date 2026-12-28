@@ -30,7 +30,10 @@ Durations are written like `30s`, `5m`, `36h` or `90d`.
 These environment variables override the file: `AETHERRF_STATION_ID`, `AETHERRF_MODE`,
 `AETHERRF_DATA_DIR`, `AETHERRF_SOCKET`, `AETHERRF_LOG_LEVEL`, `AETHERRF_LISTEN`,
 `AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`. Three more
-[connect a model](#models-of-your-own).
+[connect a model](#models-of-your-own). `AETHERRF_PAGE_URL` changes only the address in the link that
+`aetherrf sign-in` prints. Two in `.env` or the shell are for Docker Compose, and not for the station:
+`AETHERRF_CONFIG_FILE` names the file that goes into the image, and `AETHERRF_VERSION` the version that
+it reports. `task` sets the second one.
 
 ## Simulation
 
@@ -99,6 +102,21 @@ agent_connections:
 A mistake here is an error like any other. A server that is not there, or a key that is not set, is not: the station
 runs, and the connection's test says what is wrong.
 
+## Scan library
+
+Optional. `scan_library` holds [methods of your own](LIBRARY.md#add-a-method-of-your-own) for agents, next to the built-in
+ones. Each has these settings:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `id`, `title`, `use_when` | required | Its name, and for which questions it is. The `id` of a built-in method replaces that |
+| `needs`, `time`, `complete_when`, `cannot_tell` | required | What it takes, how long, when it is done, and what does not follow |
+| `steps` | required | Each has `do`, and if it uses a tool, `tool`, `arguments` and `fill_in` |
+| `results` | required | Each has `see`, `means` and `then` |
+| `recipes` | none | Profiles of this file, or of the finder, that its steps scan with. Not those saved over the API |
+| `words`, `signals`, `any_frequency` | none | More words to find it by, [finder](SIGNALS.md) entries, or that it suits any frequency |
+| `see_also`, `processing`, `tried` | none | Other methods, the [processing](PROCESSING.md) behind it, and what was tried with a radio |
+
 ## Policy
 
 | Setting | Default | Meaning |
@@ -145,8 +163,8 @@ Removed time reads as `no_record`, never as `idle`.
 The owner, and no other login, can also change all but the interval, in the page or over the API. That lasts until you next edit
 `retention` in this file: the latest change wins.
 
-A spectrum takes one byte per bin. The two example duties, 200 and 1,000 bins every
-5 minutes, produce about 350 KB of spectra a day, plus some overhead per record.
+A spectrum takes one byte per bin. The four duties of the example, 200 and 1,000 bins every 5 minutes
+and 200 and 80 bins every 15, produce about 380 KB of spectra a day, plus some overhead per record.
 
 Sound takes 64 KB a second, so 1 GB holds about 4 hours. The file on disk does not shrink
 when something is removed. Its space is used again.
@@ -155,7 +173,7 @@ when something is removed. Its space is used again.
 
 A profile is a recipe for one observation. The web page calls it a recipe. This version has
 five classes: `spectrum_sweep`, `broadcast_audio`, `aviation_adsb`, `maritime_ais` and `ism_sensors`.
-The names `finder`, `reception-check` and `find-…` belong to the built-in recipes of the
+The names `finder`, `reception-check`, `look-closer` and `find-…` belong to the built-in recipes of the
 [finder](FINDER.md), which need no configuration.
 
 ### Sweeps

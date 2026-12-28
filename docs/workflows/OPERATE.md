@@ -21,7 +21,7 @@ them on in a recipe.
 | --- | --- |
 | Sometimes | Look at Station health, or `task status`. `error` or `unavailable` says why, and what to do |
 | Before an upgrade | `task station:backup` |
-| When access changes | `task access:list`, and `task access:revoke -- cli_…` for logins that nobody uses |
+| When access changes | `task access:list`, and `task access:revoke -- cli_…` for logins that nobody uses. The page shows under Agents when each was last used |
 
 To watch from a script, give it a login that can only read:
 
@@ -99,7 +99,11 @@ curl -s -X PUT $AETHERRF/v1/admin/retention -H "Authorization: Bearer $OWNER_SEC
    enroll the client: `task access:enroll -- --name x --kind standalone --level read`.
 3. To let it scan with the [finder's](../FINDER.md#allow-it) recipes too, list every recipe it may use:
    `--profiles fm_baseline,listen,finder`.
-4. For AI agents, also turn on [MCP](AGENTS.md#1-turn-mcp-on).
+4. For AI agents, open **Agents** on the page instead. It turns agent access on, makes the login and gives
+   you the [setup to paste](../UI.md#agents). Without the page: [turn MCP on](AGENTS.md#1-turn-mcp-on).
+
+[Manage agents and your own model](MANAGE.md) has the rest: change what someone may do, pause agents, or end access.
+A model of your own is not a login. [Set it up](../MODELS.md) under Settings, Models. Only you can say where it is.
 
 Who did what is in the events, for every login with `audit`:
 

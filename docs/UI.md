@@ -35,7 +35,7 @@ Without Docker, set `network.listen: 127.0.0.1:8437`
 
 **Find** lists known kinds of signals, from FM radio to weather balloons. Search by name or
 frequency, see what your antenna picks up now, and look, listen or go live with one click.
-[The finder](FINDER.md) explains it, with the reception check and the antenna setting.
+[The finder](FINDER.md) explains it, with the reception check, the antenna setting and [a closer look](FINDER.md#look-closer-anywhere) at any range.
 
 ## Go live
 
@@ -194,14 +194,16 @@ The page is complete without any. **Agents** connects one in four steps:
 
 Below are the logins there are, and when each was last used. “Not since the station started” does not
 mean never. Only an owner can do any of this. Settings, Access & agents also shows and revokes what
-systems gave to their agents. More: [Connect and run an agent](workflows/AGENTS.md).
+systems gave to their agents. More: [Connect and run an agent](workflows/AGENTS.md),
+and [Manage agents and your own model](workflows/MANAGE.md).
 
 Work by an agent carries its agent and run in the bar, the queue and the record.
 
 ## Models
 
-The page is as complete without one. Settings, **Models** shows the [connections](MODELS.md) of the configuration, and
-**Find my models** looks for Ollama, LM Studio or vLLM on the station's computer, for owners only, and **Choose another model** lists what a server offers, with memory, context and what each one can do, to pick one.
+The page is as complete without one. Settings, **Models** shows the [connections](MODELS.md) that there are.
+**Find my models** looks for Ollama, LM Studio or vLLM on the station's computer, for owners only. **Choose another
+model** lists what a server offers, with memory, context and what each one can do, to pick one.
 **Test connection** finds out whether a model can be used and what to do if not. Opening the page connects to nothing.
 
 With a model, **Ask the local agent** is at the top of the first page. It answers from what the station recorded, with

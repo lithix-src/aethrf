@@ -44,11 +44,12 @@ is revoked, and work for any client.
 
 ## The finder
 
-The finder's recipes, `find-…` and `reception-check`, are not part of any list until an owner
+The finder's recipes, `find-…`, `reception-check` and `look-closer`, are not part of any list until an owner
 puts them there. `finder` among a client's or a grant's profiles stands for all of them. A
 broker can pass on `finder`, or a single one of them. Owners may always use them.
-That includes `find-aircraft-messages`, `find-ship-messages` and `find-devices-…`, which [read messages](../DECODERS.md): whoever may use
-`finder` may use it, and whoever has `observe` may read what was found.
+That includes `find-aircraft-messages`, `find-ship-messages` and `find-devices-…`, which [read
+messages](../DECODERS.md): whoever may use `finder` may use them, and whoever has `observe` may read what was found.
+`look-closer` measures how strong any range is, and nothing else. No other recipe takes a range from a caller.
 
 ## Permission levels
 
@@ -76,7 +77,7 @@ owner names these scopes separately.
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
 | Station, capabilities, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
-| Coverage, observations, spectra and their outlines, frequencies and their levels, processing, sound, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, estimates, events | observe | yes | `observe` | `observe` | `observe` |
+| Coverage, observations, spectra and their outlines, frequencies and their levels, processing, the scan library, sound, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |

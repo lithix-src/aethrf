@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -158,6 +159,9 @@ func agent(a testkit.ModelAsk) testkit.ModelSay {
 		return testkit.ModelSay{Text: "ready"}
 	case strings.Contains(last, "slowly"):
 		return testkit.ModelSay{Text: "At last.", Wait: time.Minute}
+	case a.Messages[len(a.Messages)-1].Role == "tool" && strings.HasPrefix(last, "Source [") &&
+		slices.ContainsFunc(a.Messages, func(m testkit.ModelMessage) bool { return strings.Contains(m.Content, "decide yourself") }):
+		return testkit.ModelSay{Uses: []testkit.ModelUse{{Tool: "propose_scan", Arguments: `{"profile_id":"look-closer","why":"Nobody has a name for it.","range":{"from_hz":380000000,"to_hz":390000000}}`}}}
 	case a.Messages[len(a.Messages)-1].Role == "tool" && strings.HasPrefix(last, "Source ["):
 		return testkit.ModelSay{Uses: []testkit.ModelUse{{Tool: "propose_scan", Arguments: `{"profile_id":"focused_check","why":"A closer look shows whether 98.5 MHz stays."}`}}}
 	case strings.HasPrefix(last, "The person sees the proposal"):

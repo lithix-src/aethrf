@@ -111,6 +111,7 @@ Turn:
         properties:
           profile_id: { $ref: "./common.yaml#/Slug" }
           title: { type: string }
+          range: { $ref: "./jobs.yaml#/Range" }
           why: { type: string, description: In the words of the model }
           may_start: { type: boolean, description: Whether the caller may request this scan }
     reason:

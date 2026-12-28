@@ -59,6 +59,18 @@ test.describe('with a model', () => {
     expect(writes(traffic)).toEqual(['POST /v1/discussions', 'POST /v1/jobs']);
   });
 
+  test('a proposed closer look goes where the model said', async ({ page, station }) => {
+    await station.idle();
+    await open(page, station);
+    await ask(page, 'Scan generally, and decide yourself where to look.');
+    const proposal = page.getByTestId('proposal');
+    await expect(proposal).toContainText('Closer look, 380 to 390 MHz');
+    await proposal.getByRole('button', { name: 'Start this scan' }).click();
+    await expect(proposal).toContainText('Observation saved.');
+    const { jobs } = await station.call('GET', '/v1/jobs?limit=5');
+    expect(jobs.find((j) => j.profile_id === 'look-closer').range).toEqual({ from_hz: 380e6, to_hz: 390e6 });
+  });
+
   test('a discussion goes on, stays while someone looks elsewhere, and can be deleted', async ({ page, station }) => {
     await open(page, station);
     await field(page).fill('First question');

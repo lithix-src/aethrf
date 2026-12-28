@@ -149,6 +149,7 @@ func observations(c *call) (object, error) {
 		}
 		if o.Capture == "scan" && o.Decoded == nil && slices.Contains(o.Holds, "spectrum") {
 			c.suggest("aetherrf_read_changes", object{"observation_id": o.ID}, "Compare it with what is usual.")
+			c.closer(o)
 		}
 		return object{"observations": []object{one}}, nil
 	}

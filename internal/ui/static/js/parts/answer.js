@@ -56,7 +56,7 @@ function proposal(p) {
   const outcome = h('div', { role: 'status', class: 'small' });
   const start = button('Start this scan', () => {
     start.disabled = true;
-    scan.run({ profile_id: p.profile_id, start_within_seconds: 600 }, (step) => {
+    scan.run({ profile_id: p.profile_id, start_within_seconds: 600, ...(p.range && { range: p.range }) }, (step) => {
       start.disabled = !['refused', 'unsure'].includes(step.phase) && !step.over;
       swap(outcome, h('span', {}, step.text, ' '), step.job?.observation_id && h('a', { href: `#/record/${step.job.observation_id}` }, 'Open the record'));
     });

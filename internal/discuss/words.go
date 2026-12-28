@@ -17,9 +17,10 @@ var quiet = map[string]bool{"aetherrf_read_events": true, "aetherrf_read_jobs": 
 
 var proposeTool = models.Tool{
 	Name:        proposeName,
-	Description: "Proposes a scan to the person when what is recorded cannot answer the question. It starts nothing: the person decides. profile_id is one of aetherrf_list_profiles or aetherrf_find_signals.",
+	Description: "Proposes a scan to the person when what is recorded cannot answer the question. It starts nothing: the person decides. profile_id is one of aetherrf_list_profiles or aetherrf_find_signals, or look-closer with a range to look anywhere.",
 	Parameters: json.RawMessage(`{"type":"object","properties":{"profile_id":{"type":"string","minLength":1,"maxLength":64},` +
-		`"why":{"type":"string","minLength":1,"maxLength":300,"description":"One sentence for the person"}},"required":["profile_id","why"],"additionalProperties":false}`),
+		`"why":{"type":"string","minLength":1,"maxLength":300,"description":"One sentence for the person"},` +
+		`"range":{"type":"object","description":"Only for look-closer: whole MHz, at most 200 MHz wide. 5 MHz on either side of a signal is best","properties":{"from_hz":{"type":"integer"},"to_hz":{"type":"integer"}},"required":["from_hz","to_hz"],"additionalProperties":false}},"required":["profile_id","why"],"additionalProperties":false}`),
 }
 
 var depths = map[string]string{
@@ -42,7 +43,8 @@ Rules:
 - Answer the question first, in plain text without tables, headings or links. A few sentences are usually enough.
 `)
 	if lookUp {
-		out.WriteString("- If the sources do not answer the question, look it up with a tool before you answer. If a new scan is needed, propose it.\n")
+		out.WriteString("- If the sources do not answer the question, look it up with a tool before you answer. If a new scan is needed, propose it.\n" +
+			"- For a task, call aetherrf_read_library with words from it, then follow the entry. Where a step scans, propose that scan.\n")
 	} else {
 		out.WriteString("- You cannot look anything up now. Answer from the sources you have, and say what is missing.\n")
 	}

@@ -8,7 +8,8 @@ operate:
     description: >-
       Asks the station for one new observation with one of its profiles. This uses the radio, and one scan of your budget if
       you have one. The scan waits its turn. Then follow it with aetherrf_read_jobs and wait_seconds. No reply? Call again
-      with the same idempotency_key: that never scans twice. Read existing observations first: they may already answer the question.
+      with the same idempotency_key: that never scans twice. The profile look-closer looks anywhere that you say with range,
+      also where no other profile does. Read existing observations first: they may already answer the question.
     inputSchema:
       type: object
       additionalProperties: false
@@ -36,6 +37,7 @@ operate:
           properties:
             frequency_hz: { type: integer }
             seconds: { type: integer, minimum: 5, maximum: 120 }
+        range: *range
         bin_width_hz: { type: integer, minimum: 10000, maximum: 1000000, description: Changes the profile's own for this scan. Needs override_rf_params }
         gain_overrides:
           <<: *gains
