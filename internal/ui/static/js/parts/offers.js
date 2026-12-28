@@ -5,7 +5,7 @@ import { bytes, clock, when } from '../lib/format.js';
 import { badge, button, facts, note } from './fields.js';
 
 const servers = { ollama: 'Ollama', lm_studio: 'LM Studio', vllm: 'vLLM' };
-const fits = { good: ['good', 'Fits'], limited: ['warn', 'Limited'], unsuitable: ['warn', 'Does not fit'], unknown: ['', 'Test finds out'] };
+const fits = { good: ['good', 'Fits the task'], limited: ['warn', 'Limited'], unsuitable: ['warn', 'Does not fit the task'], unknown: ['', 'Test finds out'] };
 const count = (n) => n.toLocaleString('en-US');
 const missing = 'Not reported';
 
@@ -53,6 +53,7 @@ export function offers(list, chosen, use) {
   return h('div', { 'data-testid': 'offers', class: 'stack' },
     h('p', { class: 'soft' }, list.models.length ? `${from} offers ${list.models.length === 1 ? 'one model' : `${list.models.length} models`}. Those that suit best come first.`
       : `${from} answers, and has no model yet. Load one there, and ask again.`),
+    list.models.length > 0 && h('p', { class: 'soft small' }, 'This is about what a model can do. The station does not know your graphics card. A model is fast if its size on disk and a few GB for the context fit into the memory of the card, and slow otherwise. After a test you see what it really takes. “Can look things up” is what the server says, and the test tries it.'),
     h('ul', { class: 'offers' }, list.models.map((m) => row(m, chosen, use))),
     list.left_out && h('p', { class: 'soft small' }, `${count(list.left_out)} more are not shown.`),
     list.not_reported.length > 0 && h('p', { class: 'dim small' }, `${from} does not report: ${list.not_reported.map((t) => t[0].toLowerCase() + t.slice(1)).join('; ')}.`));

@@ -13,6 +13,13 @@ Depth:
   enum: [plain, technical]
   description: Changes the words and never the facts
 
+Operate:
+  type: boolean
+  default: false
+  description: >-
+    Lets the model start scans by itself while it answers this question, up to 3, with the recipes that the caller may
+    use. Without it the model only proposes. Needs submit, otherwise 403. Nothing else is allowed by it
+
 DiscussionRequest:
   type: object
   additionalProperties: false
@@ -20,6 +27,7 @@ DiscussionRequest:
   properties:
     question: { type: string, minLength: 1, maxLength: 2000 }
     depth: { $ref: "#/Depth" }
+    operate: { $ref: "#/Operate" }
     about: { $ref: "#/DiscussionAbout" }
     connection: { $ref: "./common.yaml#/Slug" }
 
@@ -30,6 +38,7 @@ QuestionRequest:
   properties:
     question: { type: string, minLength: 1, maxLength: 2000 }
     depth: { $ref: "#/Depth" }
+    operate: { $ref: "#/Operate" }
 
 AnswerState:
   type: string
@@ -100,6 +109,23 @@ Turn:
       type: array
       description: The answer in pieces. Their texts together are the whole. While it is answering they are not checked yet
       items: { $ref: "#/AnswerPart" }
+    operate: { type: boolean, const: true, description: The model was allowed to start scans. Absent otherwise }
+    scans:
+      type: array
+      maxItems: 3
+      description: Scans that the model started, with the agent local-agent and this discussion as their run. Absent if there are none
+      items:
+        type: object
+        additionalProperties: false
+        required: [job_id, profile_id, title, why, state]
+        properties:
+          job_id: { type: string }
+          profile_id: { $ref: "./common.yaml#/Slug" }
+          title: { type: string }
+          why: { type: string, description: In the words of the model }
+          state: { type: string, description: Of the job, when the model last looked. GET /v1/jobs has the present one }
+          reason: { type: string, description: Why there is no observation. As on the job }
+          observation_id: { type: string }
     proposals:
       type: array
       maxItems: 3
