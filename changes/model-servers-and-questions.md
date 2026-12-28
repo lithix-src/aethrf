@@ -14,7 +14,11 @@ Documents only, and one more document whose samples run in `tests/docs`. The two
 
 Tried on Linux x86-64 without a graphics card, 2026-12-28, with Qwen3.5 9B and simulated data:
 
-- Ollama 0.40.26: the questions in the table of `docs/ASK_SAMPLES.md`, once each. The results are there.
+- Ollama 0.40.26: the questions in `docs/ASK_SAMPLES.md`, once each, with the results there. Five were asked again after the
+  station began to remind a model of a scan that was asked for, and those results are the ones in the tables: “Read the
+  aircraft messages now”, “Do a general scan”, the last aircraft, the last hour, and the weather radio. Before, the first two
+  started no scan. The others were asked before that change.
+- “Is there a weather radio station on the air right now?” got an offer in words and no proposal, before and after.
 - The `llama-server` that comes with it: search without its key (`key_refused`), the list of models, the connection's test
   (ready, all five checks), and one question.
 - The two requests that check a server by hand, with the second one against `llama-server`.

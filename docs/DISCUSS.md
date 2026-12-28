@@ -7,7 +7,7 @@ none**: without one everything else works as before. Back to the [README](../REA
 | | State |
 | --- | --- |
 | Ask on the **Station** page, over the API, [from a service](ASK_FROM_A_SERVICE.md), and see the sources and the tokens of each answer | **Built.** [What a real model did](ASK_SAMPLES.md) with sample questions, once each |
-| [Let it start scans itself](#let-it-scan), with a checkbox next to the question | **Built.** Tested with a scripted model and receiver. A real `qwen3.5:9b` with simulated data [scanned when the recipe was named](ASK_SAMPLES.md#look-now), and not otherwise |
+| [Let it start scans itself](#let-it-scan), with a checkbox next to the question | **Built.** Tested with a scripted model and receiver. With simulated data a real `qwen3.5:9b` [scanned when asked to](ASK_SAMPLES.md#look-now). Not tried with a radio |
 | Show a source in the visuals above the chat | **Built** |
 | An answer that changes the visuals by itself | **Planned.** The page is ready for it, and the station does not say yet what an answer is about |
 | Let it look things up on the internet | **Planned**, [part 4c](plans/WP11.md#research-outside-the-station) |

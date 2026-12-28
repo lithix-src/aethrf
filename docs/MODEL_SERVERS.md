@@ -6,7 +6,7 @@ ready, [connect it](MODELS.md#2-tell-the-station) and [ask it something](ASK_SAM
 
 | Server | State |
 | --- | --- |
-| [Ollama on Windows](#ollama-on-windows) | A station in a container of Rancher Desktop found it and listed its models on 2026-12-28 |
+| [Ollama on Windows](#ollama-on-windows) | A station in a container found it and listed its models. Answers were **not tried yet** there |
 | [Ollama on Linux or in WSL](#ollama-on-linux-or-in-wsl) | Answers were tried with 0.40.26 on Linux. In WSL **not tried yet** |
 | [llama.cpp](#any-other-server) | Tested as **Ready** on Linux on 2026-12-28, with a key, and it answered one question right. That was the `llama-server` that comes with Ollama 0.40.26 |
 | [LM Studio](#lm-studio), [vLLM](#vllm) | The station supports them, and tests use made-up servers that answer like them. **Not tried yet** with the real ones. Their settings here come from their own documentation, read on 2026-12-28 |

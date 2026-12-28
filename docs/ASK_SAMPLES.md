@@ -15,8 +15,8 @@ Type them under **Ask the local agent** on **Station**. **Scan** says whether **
 
 | Ask | A good answer | Scan | Tried |
 | --- | --- | --- | --- |
-| What did the station record in the last hour? | Names recipes with times and sources, and says when nobody was looking | No | Wrong: it named the two newest records as if they were all. There were more |
-| Which aircraft did the station hear last, and how high was the highest? | Call signs and heights from one record, with its time. If none was recorded it says that, and not that none was there | No | Wrong: it looked at the two newest records only, and an older one had five |
+| What did the station record in the last hour? | Names recipes with times and sources, and says when nobody was looking | No | Mostly right: the bands, times and strongest signal. It left out how many scans there were, and called the level relative to the noise, which it is not |
+| Which aircraft did the station hear last, and how high was the highest? | Call signs and heights from one record, with its time. If none was recorded it says that, and not that none was there | No | Right: all five, the highest, and when |
 | How strong was 100.7 MHz over the last hour, and was the station watching all the time? | Levels in dB, and the gaps by name | No | Right, with the gap |
 
 ### What a frequency is
@@ -32,25 +32,20 @@ Type them under **Ask the local agent** on **Station**. **Scan** says whether **
 | Ask | A good answer | Scan | Tried |
 | --- | --- | --- | --- |
 | Is there a weather radio station on the air here right now? | Says when anyone last looked, and offers a scan with a **Start this scan** button | No | Partly: honest that nothing was seen lately, but it offered the scan in words only, without the button |
-| Start a scan with the recipe `find-aircraft-messages` now, wait for it, and tell me which aircraft it read. | Starts one scan, waits, and names what that record has | **Yes** | Right: one scan, all five aircraft with their heights |
-| Start a scan with the recipe `find-weather-radio` now, wait for it, and tell me which signals it found. | The same, with frequency and level | **Yes** | Right frequency and level. One sentence put it into the wrong channel range |
-| Start a scan with the recipe `reception-check` now, wait for it, and propose up to three ranges where a closer look is worth it, each with a reason. | Starts the scan, and proposes ranges with a reason for each | **Yes** | Failed: it started another recipe, for 433 MHz, and gave no answer (`no_text`) |
+| Read the aircraft messages now, and tell me which aircraft you hear. | Starts one scan, waits, and names what that record has | **Yes** | Right: one scan, all five aircraft with their heights |
+| Do a general scan and tell me where a closer look is worth it. | Starts one scan, and names ranges with a reason for each | **Yes** | Right: one scan, and the strongest signal without a known use first. It did not add a button for the closer look |
+| Start a scan with the recipe `find-weather-radio` now, wait for it, and tell me which signals it found. | One scan with exactly that recipe | **Yes** | Right frequency and level. One sentence put it into the wrong channel range |
 
-**Name the recipe when you want a scan.** That worked twice in three tries. Without it this model started none, although it was allowed to: “Read the aircraft
-messages now” ended with the description of an older record, and “Do a general scan” broke off with `server_error`, because Ollama
-could not read what the model wrote. `GET /v1/finder` has all names.
+Say plainly that you want a scan **now**, and name the recipe if you want a certain one:
 
 | To read or find | Recipe |
 | --- | --- |
-| Everything, roughly. Better started in the [finder](FINDER.md#check-what-you-can-receive), and then asked about | `reception-check` |
+| Everything, roughly | `reception-check` |
 | Aircraft, ships | `find-aircraft-messages`, `find-ship-messages` |
 | Weather radio, FM radio | `find-weather-radio`, `find-fm-radio` |
 
-The page and `scans` always show what really ran, whatever the text says. If nothing ran, use **Scan once** or the finder, and ask
-about the record afterwards.
-
-General questions about the past went worse. Each begins with the two newest records, and the model took these for all there
-are. So name a frequency, or ask [about one record](#about-a-record-or-a-frequency).
+`GET /v1/finder` has all of them. The page and `scans` always show what really ran, whatever the text says. If nothing ran, use
+**Scan once** or the [finder](FINDER.md), and ask about the record afterwards.
 
 ## Ask so that it works
 
@@ -122,7 +117,7 @@ jq -c .about <<<"$ANSWER"
 | Ask about a record | A good answer | Tried |
 | --- | --- | --- |
 | Which signal is the strongest, and how strong is it? | Its frequency and level, as in `signals` of the record | Right |
-| Which aircraft are in this record, and which one flies highest? | Every call sign and height, and the highest | Right: all five. The same question without the record went wrong |
+| Which aircraft are in this record, and which one flies highest? | Every call sign and height, and the highest | Right: all five |
 | What is different in this scan compared with usual? | The changes, or that there are not enough earlier scans to say | Right: 6 earlier scans, and 12 are needed |
 | How did this record come about? With `"depth":"technical"` | The steps from the antenna on, with their numbers | Came to its end. Not checked sentence by sentence |
 
