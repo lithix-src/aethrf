@@ -233,3 +233,15 @@ func TestStartingAStationCleansUpAfterwards(t *testing.T) {
 		}
 	}
 }
+
+// Task hands what follows "--" to every task that a command runs. `task phone:direct -- NAME` builds too, and
+// Docker would take the name for a service.
+func TestBuildingIgnoresWhatWasMeantForAnotherTask(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(testkit.Root(), "taskfiles", "image.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(raw), "CLI_ARGS") {
+		t.Error("the build takes arguments")
+	}
+}

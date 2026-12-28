@@ -11,6 +11,11 @@
   other projects and your records stay. See [Disk space](../docs/DEPLOYMENT.md#disk-space).
 - `task image:clean`, or `sh tools/image-clean/clean.sh` without Task, does only that.
 
+## Fixed
+
+- `task phone:direct -- NAME` and `task phone:tailscale -- PORT` start the station again. The name or port also went
+  to `docker compose build`, which refused it.
+
 ## Upgrading
 
 - `task update` arrives with this version, so get it once by hand: `task station:backup`, then
@@ -36,6 +41,9 @@ Tried on Docker Engine 29.10 as well, with builds that reached the internet thro
 Docker. On the same Docker Engine, `task update` went from one version to the next with the records, a login and the
 settings kept, a copy in `backups/`, and the old build cache gone. A new version that did not compile left the
 running station as it was. With nothing new it changed nothing, and after `task down` it copied the records too.
+
+With port 8443 open for a phone, `task phone:direct -- NAME` and `task station:renew` worked and cleaned up too. That is
+where the failure under “Fixed” showed.
 
 ### Not verified
 
