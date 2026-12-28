@@ -52,10 +52,18 @@ func Run(ctx context.Context, opts station.Options) (err error) {
 		socketErr = serveUntil(serving, newServer(st.Handler(), log), ln)
 		cancel()
 	})
-	if n := opts.Config.Network; n.Listen != "" {
+	n := opts.Config.Network
+	if n.Listen != "" || n.DirectListen != "" {
 		h := agentsIfAllowed(st, ui.Handler(st.NetworkHandler()), opts.Version, log)
 		log.Info("agent access through MCP", "on", st.Live().AgentAccess, "path", mcp.Path)
-		servers.Go(func() { serveNetwork(serving, n, h, log) })
+		if n.Listen != "" {
+			servers.Go(func() { serveNetwork(serving, "network API", ordinary(n), h, log) })
+		}
+		if n.DirectListen != "" {
+			servers.Go(func() {
+				serveNetwork(serving, "direct port", direct(n, opts.Config.DataDir), privateOnly(h), log)
+			})
+		}
 	} else if st.Live().AgentAccess {
 		log.Warn("MCP is turned on, but agents cannot reach it: no network port is open")
 	}
