@@ -26,7 +26,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | Z. The scan library | WP5 | all of it; the radio is scripted |
 | AB. A general scan | WP5 | all of it; the radio is scripted |
 | AC. The station from a phone | WP12 | all of it with a browser that behaves like a phone; no real phone, router or Tailscale |
-| AE. A look that comes judged | WP5 | all of it; the spectra are made up, with noise like that of a receiver |
+| [AE. A look that comes judged](SCENARIOS_MORE.md#ae-a-look-that-comes-judged) | WP5 | all of it; the spectra are made up, with noise like that of a receiver |
 | Y. Connecting an agent from the page | WP5 | all of it; the agent is scripted |
 | AA. Discussing what was read | WP11 | all of it; the model is scripted |
 | [AF. Installing with one script](../plans/INSTALL.md#af-installing-with-one-script) | [Install](../plans/INSTALL.md) | all of it, in `tests/install`; Docker, WSL and usbipd are scripted |
@@ -39,6 +39,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | [AG. A service asks the local agent](SCENARIOS_MORE.md#ag-a-service-asks-the-local-agent) | WP5 | all of it; the model, the radio and the service are scripted |
 | [AH. Visuals that an agent shows](SCENARIOS_MORE.md#ah-visuals-that-an-agent-shows) | WP13 | all of it; the radio and the model are scripted |
 | [AI. Several radios](SCENARIOS_MORE.md#ai-several-radios) | WP14 | all of it; the radios are scripted, and two real ones were never connected |
+| [BA. A service keeps up with the outputs](SCENARIOS_MORE.md#ba-a-service-keeps-up-with-the-outputs) | WP5 | all of it; the radio and the service are scripted |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online
@@ -367,19 +368,6 @@ station works.
 - a login is needed on every way, and only the local socket makes one for an owner. Each phone has its own;
 - every page fits every screen from 360 pixels, and everything that a computer can do can be reached with a finger;
 - the discussion on the first page is a window of one size below the visuals. Whatever is said scrolls inside of it.
-
-## AE. A look that comes judged
-
-**Given** a scan or live look of anything from one band to the whole spectrum, and a small model that has to explain it.
-**When** it reads the snapshot.
-**Then**
-- the station has measured, judged and ranked the signals, and says for each what speaks for it and against it;
-- an empty result names its range, and never becomes “no signals”;
-- lines of the receiver are counted and left out, and false signals are doubted with the reason;
-- a single scan never says that something comes and goes, and earlier scans made alike are counted;
-- a general look leads to at most five places, unnamed signals first, and hides nothing that was found;
-- each kind of signal has what to check first, what it is confused with, and which limits are only our judgement;
-- it is short enough for a small model, and reading it never uses the receiver.
 
 ## AA. Discussing what was read
 

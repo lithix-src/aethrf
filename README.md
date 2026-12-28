@@ -198,6 +198,8 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Connect a model](docs/MODELS.md) | Connect a model that you run yourself, test it, and see what can leave the station. With samples | Operators, agents |
 | [Ask the local agent](docs/DISCUSS.md) | Ask your model about what was recorded, check its sources, and do it from a program. With samples | Everyone, client authors |
 | [Ask from a service](docs/ASK_FROM_A_SERVICE.md) | Let Mycelis or another program use the local agent over the API. With samples | Client authors |
+| [Outputs for services](docs/OUTPUTS.md) | Show the station's texts, pictures, sound and lists in your own program, and notice new kinds by itself. With samples | Client authors, agents |
+| [Brief for a service](docs/workflows/SERVICE_BRIEF.md) | Paste it to the agent that builds the connection in Mycelis or another system | Client authors, agents |
 | [What you can look for](docs/SIGNALS.md) | See every kind of signal the finder knows, and how easy it is to receive | Everyone |
 | [Bands](docs/BANDS.md) | See what is on each frequency, how to read it, and what the station can do with it | Everyone |
 | [Changelog](CHANGELOG.md) | See what each version brings, and what to do when upgrading | Everyone |
@@ -223,6 +225,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 5 plan, MCP](docs/plans/WP5-MCP.md) | See why the MCP endpoint works the way it does | Developers, agents |
 | [Work package 5 plan, scan library](docs/plans/WP5-LIBRARY.md) | See why the scan library works the way it does | Developers, agents |
 | [Work package 5 plan, snapshot](docs/plans/WP5-SNAPSHOT.md) | See why the snapshot and the kinds of signals work the way they do | Developers, agents |
+| [Work package 5 plan, outputs](docs/plans/WP5-OUTPUTS.md) | See why services read one list of outputs, and what keeps it complete | Developers, agents |
 | [Work package 6 plan](docs/plans/WP6.md) | See why live view, listening and labels work the way they do | Developers, agents |
 | [Work package 5 plan, general scan](docs/plans/WP5-GENERAL.md) | See why a scan of any range works the way it does | Developers, agents |
 | [Work package 7 plan](docs/plans/WP7.md) | See why the finder works the way it does, and its sources | Developers, agents |
