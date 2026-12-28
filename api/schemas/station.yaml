@@ -208,6 +208,11 @@ UISettings:
   required: [advanced_rf_controls]
   properties:
     advanced_rf_controls: { type: boolean }
+    agent_looks_live:
+      type: boolean
+      description: >-
+        Whether “Let it start scans itself” starts ticked on the page, until a person changes it there. It allows nothing:
+        each question says what is allowed for it. If it is absent in a request, it stays as it is
 
 ExpectedReceiver:
   type: object

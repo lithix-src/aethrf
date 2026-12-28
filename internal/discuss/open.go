@@ -8,6 +8,24 @@ import (
 	"github.com/lithix-src/aetherrf/internal/models"
 )
 
+// begin collects what the question is about. A look at what is on the air takes the place of the
+// newest records.
+func (w *writer) begin(ctx context.Context) error {
+	fresh := len(w.one.doc.Sources) == 0
+	if fresh && w.one.doc.About != (About{}) {
+		if err := w.open(ctx); err != nil {
+			return err
+		}
+	}
+	if err := w.look(ctx); err != nil {
+		return err
+	}
+	if len(w.one.doc.Sources) == 0 {
+		return w.open(ctx)
+	}
+	return nil
+}
+
 // open gives the model what the first question is about.
 func (w *writer) open(ctx context.Context) error {
 	about := w.one.doc.About

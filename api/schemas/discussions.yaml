@@ -20,6 +20,15 @@ Operate:
     Lets the model start scans by itself while it answers this question, up to 3, with the recipes that the caller may
     use. Without it the model only proposes. Needs submit, otherwise 403. Nothing else is allowed by it
 
+Look:
+  type: boolean
+  default: false
+  description: >-
+    Look before answering, if the question is about what is on the air now. The answer then comes from the live view, if
+    one runs that the caller may see. Otherwise, with operate, the station makes a scan that fits the question, and after
+    a scan of everything up to 2 closer ones. They count as scans of the model. Without operate it proposes one. A
+    question about the past, a record or how something works is answered as without it
+
 TimeZone:
   type: string
   minLength: 1
@@ -36,6 +45,7 @@ DiscussionRequest:
     question: { type: string, minLength: 1, maxLength: 2000 }
     depth: { $ref: "#/Depth" }
     operate: { $ref: "#/Operate" }
+    look: { $ref: "#/Look" }
     time_zone: { $ref: "#/TimeZone" }
     about: { $ref: "#/DiscussionAbout" }
     connection: { $ref: "./common.yaml#/Slug" }
@@ -48,6 +58,7 @@ QuestionRequest:
     question: { type: string, minLength: 1, maxLength: 2000 }
     depth: { $ref: "#/Depth" }
     operate: { $ref: "#/Operate" }
+    look: { $ref: "#/Look" }
     time_zone: { $ref: "#/TimeZone" }
 
 AnswerState:
@@ -120,10 +131,22 @@ Turn:
       description: The answer in pieces. Their texts together are the whole. While it is answering they are not checked yet
       items: { $ref: "#/AnswerPart" }
     operate: { type: boolean, const: true, description: The model was allowed to start scans. Absent otherwise }
+    looked:
+      type: object
+      additionalProperties: false
+      required: [from]
+      description: Where the station looked for this answer. Absent if look was not asked for, or the question is not about now
+      properties:
+        from:
+          type: string
+          enum: [live, scan, records]
+          description: The live view that runs, a scan made for this question, or only what was recorded before
+        at: { description: When that look ended. Absent for records, $ref: "./common.yaml#/Timestamp" }
+        detail: { type: string, description: Why there was no look }
     scans:
       type: array
       maxItems: 3
-      description: Scans that the model started, with the agent local-agent and this discussion as their run. Absent if there are none
+      description: Scans that the model or, with look, the station for it started, with the agent local-agent and this discussion as their run. Absent if there are none
       items:
         type: object
         additionalProperties: false
@@ -132,7 +155,7 @@ Turn:
           job_id: { type: string }
           profile_id: { $ref: "./common.yaml#/Slug" }
           title: { type: string }
-          why: { type: string, description: In the words of the model }
+          why: { type: string, description: In the words of whoever started it }
           state: { type: string, description: Of the job, when the model last looked. GET /v1/jobs has the present one }
           reason: { type: string, description: Why there is no observation. As on the job }
           observation_id: { type: string }
@@ -195,7 +218,7 @@ DiscussionSource:
   properties:
     number: { type: integer, minimum: 1 }
     title: { type: string }
-    tool: { type: string, description: The tool in api/mcp that gave it }
+    tool: { type: string, description: The tool in api/mcp that gave it. live_view is what the receiver got while someone watched it }
     arguments: { type: object, description: What it was asked. An observation_id or a frequency_hz leads to the data }
     at: { description: When it was read, $ref: "./common.yaml#/Timestamp" }
     shortened: { type: boolean, description: Whether the model got only the beginning }

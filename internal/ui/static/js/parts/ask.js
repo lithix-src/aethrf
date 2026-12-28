@@ -10,7 +10,7 @@ import { depth, depthChoice } from './highlights.js';
 
 const root = '/v1/discussions';
 const MOST = 20;
-const ideas = ['What stands out in the newest scan?', 'What could I receive here, and what have we not tried?', 'How does a signal become a record?'];
+const ideas = ['What is on the air right now?', 'What stands out in the newest scan?', 'What could I receive here, and what have we not tried?', 'How does a signal become a record?'];
 const OPERATE = 'aetherrf.operate';
 // The model gets times as this browser shows them. Absent, it gets UTC.
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -34,11 +34,12 @@ export function askPanel({ show }) {
   const answering = () => shown?.state === 'answering';
   const problem = h('div', {});
 
-  // It starts unticked, and this browser remembers it. The station checks the right to scan with each question.
-  const operate = h('input', { type: 'checkbox', checked: localStorage.getItem(OPERATE) === 'yes', onchange: () => { localStorage.setItem(OPERATE, operate.checked ? 'yes' : 'no'); limits.update(); } });
+  // It starts as the owner set it under Models, and this browser remembers a change. The station checks the right to scan with each question.
+  const allows = () => { const kept = localStorage.getItem(OPERATE); return kept ? kept === 'yes' : Boolean(state.me.discuss?.looks_live); };
+  const operate = h('input', { type: 'checkbox', checked: allows(), onchange: () => { localStorage.setItem(OPERATE, operate.checked ? 'yes' : 'no'); limits.update(); } });
   const operates = () => mayScan() && operate.checked;
   const limits = region({ class: 'dim small' }, () => [operates()], () => `A model can be wrong. The records are the evidence. ${operates()
-    ? 'It may start up to 3 scans for each question, in the usual queue. It cannot change schedules, settings or logins.' : 'It only reads: a scan that it proposes starts when you start it.'}`);
+    ? 'Asked what is on the air, it uses the live view or looks itself. It may start up to 3 scans for each question, in the usual queue. It cannot change schedules, settings or logins.' : 'It only reads, also from a live view that runs. A scan that it proposes starts when you start it.'}`);
 
   const field = h('textarea', { rows: 1, maxlength: 2000, 'aria-label': 'Your question', placeholder: 'Ask what was recorded, what a frequency is for, or how this station works', onkeydown: (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); }
@@ -57,7 +58,7 @@ export function askPanel({ show }) {
     draw();
     await attempt(async () => {
       const more = shown && shown.turns.length < MOST;
-      shown = await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), ...(operates() && { operate: true }) }).finally(() => { sending = false; });
+      shown = await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), look: true, ...(operates() && { operate: true }) }).finally(() => { sending = false; });
       field.value = '';
     });
     follow();
@@ -130,6 +131,8 @@ export function askPanel({ show }) {
     try { state.me = await get('/v1/me'); } catch { return; }
     if (!here) return;
     const now = state.me.discuss?.connections[0].model;
+    operate.checked = allows();
+    limits.update();
     if (now !== model) { model = now; place(); }
     if (!model) return;
     await attempt(list);

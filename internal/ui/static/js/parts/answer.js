@@ -83,6 +83,13 @@ const failed = (t) => {
   return note(title, [t.detail, t.advice].filter(Boolean).join(' '), 'warn', 'warn');
 };
 
+// basis says where the answer comes from. The station knows it, whatever the model writes.
+const basis = {
+  live: (l) => `From the live view, as it was at ${when(l.at, true)}.`,
+  scan: (l) => `From a new scan for this question, at ${when(l.at, true)}.`,
+  records: (l) => `From older records, without a new look. ${l.detail}`,
+};
+
 // turn draws one question of the discussion d. show puts something into the visuals.
 export function turn(d, t, show) {
   const has = (kind) => t.parts.some((p) => p.kind === kind);
@@ -94,7 +101,8 @@ export function turn(d, t, show) {
     t.cut && note('', 'The answer reached its limit and ends too early. Ask for the rest, or for a shorter one.', 'warn', 'warn'),
     has('not_found') && h('p', { class: 'small soft' }, 'A marked figure is in none of the sources. The model worked it out, knows it from elsewhere or made it up.'),
     has('unknown_source') && h('p', { class: 'small soft' }, 'A crossed-out number leads nowhere: there is no such source.'),
-    t.operate && t.state === 'answered' && !t.scans?.length && h('p', { class: 'soft small', 'data-testid': 'no-scan' }, 'It started no scan for this answer, whatever it says.'),
+    t.looked && h('p', { class: 'soft small', 'data-testid': 'looked' }, basis[t.looked.from](t.looked)),
+    t.operate && !t.looked && t.state === 'answered' && !t.scans?.length && h('p', { class: 'soft small', 'data-testid': 'no-scan' }, 'It started no scan for this answer, whatever it says.'),
     t.scans?.length > 0 && h('ul', { class: 'list' }, t.scans.map(started)),
     t.proposals.length > 0 && h('ul', { class: 'list' }, t.proposals.map(proposal)),
     over && !t.looked_up && t.parts.length > 0 && h('p', { class: 'small soft' }, 'This model cannot look things up. It knew only what it was given at the start, so ask about one record or choose a model that uses tools.'),

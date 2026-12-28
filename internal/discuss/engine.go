@@ -11,6 +11,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/mcp"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
@@ -38,6 +39,8 @@ type Station interface {
 	Recipe(id string, at *profile.Range) (title string, err error)
 	// Permit lets the model start a few scans for p, and returns who it is while it does.
 	Permit(ctx context.Context, p authority.Principal, discussionID string, question int) (authority.Principal, error)
+	// Watched is the live session that runs now, or nil if there is none that p may see.
+	Watched(ctx context.Context, p authority.Principal) (jobID string, s *live.Session, simulated bool)
 	// Withdraw ends that, and scans that were not finished.
 	Withdraw(ctx context.Context, agent authority.Principal) error
 }
@@ -66,6 +69,7 @@ type answer struct {
 	asker  authority.Principal
 	model  models.State
 	zone   *time.Location
+	look   bool
 	cancel context.CancelCauseFunc
 	ended  chan struct{} // Closed once the answer is kept.
 }
@@ -151,6 +155,8 @@ type Ask struct {
 	About                       About
 	// Operate lets the model start scans while it answers. The caller has checked that the asker may.
 	Operate bool
+	// Look makes the station look first, if the question is about now.
+	Look bool
 	// Key is empty, or makes sure that a request that is sent again asks only once.
 	Key string
 	// Zone is where the person is. Nil is UTC.
@@ -219,8 +225,8 @@ func (e *Engine) begin(ctx context.Context, p authority.Principal, q journal.Req
 	if err != nil {
 		return View{}, err
 	}
-	live, cancel := context.WithCancelCause(e.ctx)
-	one := &answer{row: row, doc: d, asker: p, model: model, zone: cmp.Or(a.Zone, time.UTC), cancel: cancel, ended: make(chan struct{})}
+	living, cancel := context.WithCancelCause(e.ctx)
+	one := &answer{row: row, doc: d, asker: p, model: model, zone: cmp.Or(a.Zone, time.UTC), look: a.Look, cancel: cancel, ended: make(chan struct{})}
 	e.mu.Lock()
 	if e.now != nil || e.ctx.Err() != nil {
 		e.mu.Unlock()
@@ -242,7 +248,7 @@ func (e *Engine) begin(ctx context.Context, p authority.Principal, q journal.Req
 	go func() {
 		defer e.running.Done()
 		defer cancel(nil)
-		e.run(live, one)
+		e.run(living, one)
 	}()
 	return view, nil
 }

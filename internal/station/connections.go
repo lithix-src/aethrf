@@ -10,8 +10,10 @@ import (
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/discuss"
+	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -73,6 +75,18 @@ func (t talks) Permit(ctx context.Context, p authority.Principal, discussionID s
 		Profiles: slices.Compact(recipes), TTL: discuss.PermitTime, MaxJobs: discuss.MostScans,
 	})
 	return authority.Principal{Kind: authority.Agent, Attribution: g.Who, Scopes: g.Scopes, Profiles: g.Profiles}, err
+}
+
+func (t talks) Watched(ctx context.Context, p authority.Principal) (string, *live.Session, bool) {
+	id := t.Live().Receiver.ActiveJobID
+	if id == "" {
+		return "", nil, false
+	}
+	j, err := t.journal.Reader().Job(ctx, id)
+	if err != nil || !p.Sees(j.Who) {
+		return "", nil, false
+	}
+	return id, t.Session(id), t.opts.Config.Mode == evidence.ModeSimulation
 }
 
 func (t talks) Withdraw(ctx context.Context, agent authority.Principal) error {
