@@ -6,10 +6,12 @@ none**: without one everything else works as before. Back to the [README](../REA
 
 | | State |
 | --- | --- |
-| Ask on the **Station** page, over the API, [from a service](ASK_FROM_A_SERVICE.md), and see the sources and the tokens of each answer | **Built.** Tried with one very small model, which shows that it works and not that answers are good |
-| [Let it start scans itself](#let-it-scan), with a checkbox next to the question | **Built.** Tested with a scripted model and receiver, not with a real one |
+| Ask on the **Station** page, over the API, [from a service](ASK_FROM_A_SERVICE.md), and see the sources and the tokens of each answer | **Built.** [What a real model did](ASK_SAMPLES.md) with sample questions, once each |
+| [Look at what is on the air first](#what-is-on-the-air-now), from the live view or with a scan | **Built.** Tested with a scripted model and receiver, and with a real `qwen3.5:9b` on simulated data. **Not yet with a radio** |
+| [Let it start scans itself](#let-it-scan), with a checkbox next to the question | **Built.** Tested with a scripted model and receiver. With simulated data a real `qwen3.5:9b` [scanned when asked to](ASK_SAMPLES.md#look-now). Not tried with a radio |
+| [Have it play, watch, stop or open something](#play-watch-stop-open) on the page | **Built.** Tested with a scripted model and receiver, and with a real `qwen3.5:9b` on simulated data. **Not yet with a radio** |
 | Show a source in the visuals above the chat | **Built** |
-| An answer that [puts the fitting visual above the chat](VISUALS.md) by itself | **Built.** Tested with a scripted model, not yet with a real one |
+| An answer that [puts the fitting visual above the chat](VISUALS.md) by itself | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it |
 | Let it look things up on the internet | **Planned**, [part 4c](plans/WP11.md#research-outside-the-station) |
 | Ask from a record, a highlight or a frequency on the page | **Planned**, part 4d. The [API](#over-the-api) can already do it |
 | Keep an answer with a record | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
@@ -18,6 +20,7 @@ none**: without one everything else works as before. Back to the [README](../REA
 
 1. [Connect a model](MODELS.md), and choose it under **Settings**, **Models**. Its test should end as **Ready**.
 2. Open **Station**. Type a question under **Ask the local agent**, or pick one of the examples, and press **Ask**.
+   [Sample questions](ASK_SAMPLES.md) shows which ones work, and what a good answer has in it.
 3. Choose **Plain** or **Technical** for the next answer. It changes the words and not the facts.
 4. Ask again in the same discussion, up to 20 times. **New discussion** starts afresh, and **Earlier discussions** has the
    last ones, to open or delete.
@@ -43,31 +46,89 @@ You can look at other screens meanwhile, and the answer goes on. **Stop** ends i
 | Read 4,200 tokens and wrote 310 | What [this answer](MODELS.md#tokens-and-context) took. Each lookup is a request of its own and reads everything again |
 | Its context is 28% full | How much of the model's memory the discussion needs at its end. Near 100%, start a new one |
 
+### What is on the air now
+
+Ask “What is on the air right now?” or “What are the strongest signals besides Wi-Fi?”. The station then looks **before** the
+model answers, so that this works with a small model too:
+
+1. If a live view is open that you may see, it takes what that shows for 5 seconds, starts nothing and leaves it running.
+2. Otherwise it makes the scan that fits: messages for aircraft and ships, a closer look for a frequency such as “433.92 MHz”, the
+   finder's scan for FM radio, weather radio and Wi-Fi, and from 1 MHz to 6 GHz for everything else.
+3. The [visual that fits](VISUALS.md) the new record appears above the chat, such as a map for aircraft.
+4. After a scan of everything it also listens shortly for aircraft (20 s), ships (60 s) and sensors at 433.92 MHz (45 s), because a scan
+   rarely meets their short messages. With the scan that takes about two and a half minutes. A question about the **strongest** or
+   **unknown** signals leads to closer looks at up to two places instead.
+5. The model gets each look [measured, judged and ranked](SNAPSHOT.md), with how often earlier scans had the signal, and says what
+   was found, one line for each kind, and who was heard of aircraft, ships and sensors, or that none was.
+
+| A line above the answer | Means |
+| --- | --- |
+| From the live view | What the receiver got at that time |
+| From a new scan for this question | The scans are listed below it, each with its record. It names what the station could not listen for |
+| From older records, without a new look | Why not, such as an unticked box, no receiver or the emergency stop |
+
+The station writes that line, not the model. Without permission to scan it proposes the look, and **Start this scan** makes it.
+Questions about the past, such as “what was heard yesterday”, and about how something works never use the receiver. The
+station decides that by the words, so it can be wrong: then say “scan now”, or untick the box.
+
+A short reading misses more than a [long one](DECODERS.md): a ship at anchor speaks every 3 minutes. So “none heard” never means that
+none is there.
+
+**To turn the default off**, an owner or a login with `manage` uses Settings, **Models**, **Look at what is on the air**. The box
+then starts unticked for everyone who has not chosen next to the question. It allows nothing by itself.
+
+### Play, watch, stop, open
+
+Say it as you would to a person. The station recognizes these by the words and does them at once, before the model answers. What
+it does not recognize, the model can still do with a tool of its own.
+
+| Say, for example | What happens |
+| --- | --- |
+| “play 90.3”, “let me hear that station”, “play the strongest FM station” | The player opens above the chat and plays the station live. **That station** is the last one in this discussion |
+| “watch channel 25”, “record channel 25”, “put on the TV” | The [television](TELEVISION.md) player, or a recording in it. The number is the one on the air, 2 to 36. Without one, it takes the strongest channel of the last day |
+| “play the last recording”, “play the recording of 90.3” | The player with the recorded sound or video. It uses no receiver |
+| “record 90.3” | A timed recording, then the player. It counts as a scan |
+| “go live”, “show me 98 MHz live” | The levels as they come in |
+| “show me the planes live”, or ships, or sensors | Who is heard, and for aircraft and ships the map |
+| “stop” | Ends what plays or runs live on this page. A live session is kept as a record, as with **Stop** |
+| “open the settings”, or records, history, the queue and others | A button to that page |
+| “what can you do?” | What this station can do now, and what it cannot, with the reason |
+
+- What uses the receiver starts by itself only if **Let it start scans itself** is ticked. Otherwise the answer has a button for it.
+- It is your session, with your login. **Stop** ends it, and so does closing the page. The model gets no right to hold the receiver.
+- Only [FM radio and NOAA weather radio](BANDS.md) have sound, and only television channels have a picture. For anything else the agent gives the reason from the band table.
+- Browsers play sound only after a click. Pressing **Ask** is one. If yours wants another, the player says so and has **Turn sound on**.
+- Schedules, recipes, settings, logins, how long records are kept and the emergency stop stay with you. It can lead to their pages.
+
 ### Let it scan
 
-Tick **Let it start scans itself** next to the question. It starts unticked, this browser remembers it, and only a login
-that may scan has it. Then the model can start a scan while it answers, wait for it, and read what it measured.
+**Let it start scans itself**, next to the question, starts ticked unless that switch is off. This browser remembers what
+you choose, and only a login that may scan has the box. The model can then also start a scan while it answers, wait for it, and read what it measured.
 
 - Ask for one in plain words, such as “scan everything now” or “try again with a new scan”. If the model then starts none,
   the station reminds it once. If the station refuses the scan, the model gets the reason.
-- Up to 3 scans for each question, with the recipes that you may use yourself, in the usual queue. Duties keep their turn.
+- Up to 3 scans for each question, after up to 4 that the station made by itself for its look, with the recipes that you may use yourself, in the usual queue. Duties keep their turn.
 - Each appears in the bar, the queue and the record with the agent `local-agent` and the discussion as its run.
 - The page and `scans` say what it really started. Small models can claim a scan that never was: the smallest Qwen3 did so in a
   trial with a real Ollama, and the page then says that there was none.
 - **Stop** ends the answer and its scans. So do the emergency stop, revoking its grant under Access & agents, and the end of
   your login.
-- It can do nothing else: no live view, schedules, settings, retention, logins or emergency stop.
-- Text that strangers sent, such as a ship's name, could mislead it into a scan that you did not mean. That is all it could do.
+- With the box ticked it can also [play or go live](#play-watch-stop-open) on your page. It cannot touch schedules, settings, retention, logins or the emergency stop.
+- Text that strangers sent, such as a ship's name, could mislead it into a scan or a live view that you did not mean. That is all it could do.
 
 **An answer is no evidence.** The marks catch invented numbers, and cannot tell whether a sentence is right. What counts
 is in the records.
 
 ## What the model gets
 
+- With each question, a short list of what this station can do now: what it can play and read, whether the program, the receiver and
+  your login allow it, which visuals there are, and what only you can do. The station makes it from its own tables, so it is current.
+- For a question about now, [the look](#what-is-on-the-air-now) instead of the older records below.
 - The question, the discussion so far, and the record or frequency that it is about. If it is about none, the station's
   status, a list of its two newest records, the newest one each in which aircraft, ships or sensors and remotes were heard, with
-  who it was, and the [strongest signals](LOOKUP.md#which-signals-are-strongest) over all bands.
+  who it was, and the [signals over all bands](LOOKUP.md#which-signals-are-strongest), with one line for each kind.
 - What it looks up, with the [reading tools](specs/MCP.md#tools) of every agent and **the rights of the person who asks**.
+- For a question about a record that asks for a `look`, also its [snapshot](SNAPSHOT.md).
 - Never a code of a [remote](SENSORS.md#what-is-never-shown), a key, a login's secret or raw samples.
 - Names of ships, callsigns and notes come from strangers. They are passed on marked as data. A model can still be
   misled by them, and then it can only say something wrong, because it cannot act, or [scan](#let-it-scan) if you allowed that.
@@ -152,6 +213,29 @@ curl -s -X DELETE -H "$AUTH" $AETHERRF/v1/discussions/$ID
 With `submit`, a login can [let the model scan](#let-it-scan) for one question: `"operate": true` next to `question`. Without
 that scope the answer is `403`. `scans` in the answer names their jobs and records.
 
+`"look": true` makes the station [look first](#what-is-on-the-air-now), and `looked` in the answer says what came of it. The page sends it
+with every question. A program that leaves it out gets no look. This login may not scan, so it gets a proposal:
+
+<!-- sample, prints "records" -->
+```sh
+ID=$(curl -s -H "$AUTH" $AETHERRF/v1/discussions -d '{"question":"What is on the air right now?","look":true}' | jq -r .id)
+wait_for_it
+jq '.turns[-1] | {looked, proposals}' <<<"$ANSWER"
+```
+
+A program with a page of its own can send `"act": true`. The turn may then have an `action`, such as `listen` with `player` `audio` and
+`frequency_hz`, or `go_live`. The station has not started anything: the program requests the live job with its own login, at once if
+`starts` is true and after a click if not. Without `act` there is none, and the model says where on the page it is done. The login of these samples has no `live`, so it gets none either:
+
+<!-- sample, prints "null" -->
+```sh
+ID=$(curl -s -H "$AUTH" $AETHERRF/v1/discussions -d '{"question":"play 90.3","act":true}' | jq -r .id)
+wait_for_it
+jq '.turns[-1].action' <<<"$ANSWER"
+```
+
+[Sample questions](ASK_SAMPLES.md#the-same-over-the-api) has requests for each kind of task.
+
 `POST /v1/discussions/{id}/stop` ends an answer. A proposal is a `profile_id`, and a `range` if it has one, for
 [`POST /v1/jobs`](CLIENTS.md), if `may_start` is true. There is no tool for discussions: an agent has a model already.
 
@@ -166,4 +250,5 @@ that scope the answer is `403`. `scans` in the answer names their jobs and recor
 | `stopped` | `access_ended` | The login was revoked or has ended |
 
 `409 invalid_state` when asking means that no model is chosen, that another question is being answered, or that the
-discussion has its 20 questions. Why it is built this way: [the plan](plans/WP11.md#part-4-the-local-agent).
+discussion has its 20 questions. Why it is built this way: [the plan](plans/WP11.md#part-4-the-local-agent), and
+[the one for the page](plans/WP16.md).

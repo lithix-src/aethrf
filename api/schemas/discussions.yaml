@@ -20,6 +20,23 @@ Operate:
     Lets the model start scans by itself while it answers this question, up to 3, with the recipes that the caller may
     use. Without it the model only proposes. Needs submit, otherwise 403. Nothing else is allowed by it
 
+Look:
+  type: boolean
+  default: false
+  description: >-
+    Look before answering, if the question is about what is on the air now. The answer then comes from the live view, if
+    one runs that the caller may see. Otherwise, with operate, the station makes a scan that fits the question. After a
+    scan of everything it listens shortly for aircraft, ships and sensors, or looks closer at up to 2 places if the
+    question is about the strongest signals. These up to 4 come on top of the 3 of the model. Without operate it proposes one. A
+    question about the past or how something works uses no receiver, and one about a record also gets its snapshot
+
+Act:
+  type: boolean
+  default: false
+  description: >-
+    The caller shows a page that can open a player, go live and stop, and carries out the `action` of an answer. Without it
+    no answer has one. It starts nothing in the station
+
 TimeZone:
   type: string
   minLength: 1
@@ -36,6 +53,8 @@ DiscussionRequest:
     question: { type: string, minLength: 1, maxLength: 2000 }
     depth: { $ref: "#/Depth" }
     operate: { $ref: "#/Operate" }
+    look: { $ref: "#/Look" }
+    act: { $ref: "#/Act" }
     time_zone: { $ref: "#/TimeZone" }
     about: { $ref: "#/DiscussionAbout" }
     connection: { $ref: "./common.yaml#/Slug" }
@@ -48,6 +67,8 @@ QuestionRequest:
     question: { type: string, minLength: 1, maxLength: 2000 }
     depth: { $ref: "#/Depth" }
     operate: { $ref: "#/Operate" }
+    look: { $ref: "#/Look" }
+    act: { $ref: "#/Act" }
     time_zone: { $ref: "#/TimeZone" }
 
 AnswerState:
@@ -120,10 +141,22 @@ Turn:
       description: The answer in pieces. Their texts together are the whole. While it is answering they are not checked yet
       items: { $ref: "#/AnswerPart" }
     operate: { type: boolean, const: true, description: The model was allowed to start scans. Absent otherwise }
+    looked:
+      type: object
+      additionalProperties: false
+      required: [from]
+      description: Where the station looked for this answer. Absent if look was not asked for, or the question is not about now
+      properties:
+        from:
+          type: string
+          enum: [live, scan, records]
+          description: The live view that runs, a scan made for this question, or only what was recorded before
+        at: { description: When that look ended. Absent for records, $ref: "./common.yaml#/Timestamp" }
+        detail: { type: string, description: "Why there was no look, or what could not be listened for" }
     scans:
       type: array
-      maxItems: 3
-      description: Scans that the model started, with the agent local-agent and this discussion as their run. Absent if there are none
+      maxItems: 7
+      description: Scans that the model or, with look, the station for it started, with the agent local-agent and this discussion as their run. Absent if there are none
       items:
         type: object
         additionalProperties: false
@@ -132,7 +165,7 @@ Turn:
           job_id: { type: string }
           profile_id: { $ref: "./common.yaml#/Slug" }
           title: { type: string }
-          why: { type: string, description: In the words of the model }
+          why: { type: string, description: In the words of whoever started it }
           state: { type: string, description: Of the job, when the model last looked. GET /v1/jobs has the present one }
           reason: { type: string, description: Why there is no observation. As on the job }
           observation_id: { type: string }
@@ -153,6 +186,7 @@ Turn:
     show:
       description: The visual that the model chose for this answer. Absent if it chose none. Choosing one starts nothing
       $ref: "./visuals.yaml#/Visual"
+    action: { $ref: "#/PageAction" }
     reason:
       type: string
       description: Why there is no answer. The reasons of a connection's test, or one of those listed here
@@ -176,6 +210,25 @@ Turn:
     detail: { type: string }
     advice: { type: string }
 
+PageAction:
+  type: object
+  additionalProperties: false
+  required: [action, title, starts, uses_receiver]
+  description: >-
+    Something that the page of the caller does for them, with their own login. Only with `act`, and at most one for each
+    question. The station has done nothing yet: listen and go_live become a job with live true once the caller requests it
+  properties:
+    action: { type: string, enum: [listen, play_recording, go_live, stop, open] }
+    title: { type: string, description: "What it does, for a button" }
+    starts: { type: boolean, description: "Whether to do it at once. If false, it waits for a click: without operate, whatever uses the receiver does" }
+    uses_receiver: { type: boolean }
+    player: { type: string, enum: [audio, video], description: "What plays it: sound, or television with its sound. Only for listen and play_recording" }
+    frequency_hz: { type: integer, description: "The station to listen to, or the middle of the television channel to watch" }
+    observation_id: { type: string, description: "The record to play, or to open" }
+    profile_id: { description: "The recipe for the live session. Absent if this station has none for listening yet", $ref: "./common.yaml#/Slug" }
+    kind: { type: string, enum: [aircraft, ships, devices], description: Whose messages are read live }
+    page: { type: string, pattern: "^#/", description: Goes after the address of the page. Only for open }
+
 AnswerPart:
   type: object
   additionalProperties: false
@@ -198,7 +251,7 @@ DiscussionSource:
   properties:
     number: { type: integer, minimum: 1 }
     title: { type: string }
-    tool: { type: string, description: The tool in api/mcp that gave it }
+    tool: { type: string, description: The tool in api/mcp that gave it. live_view is what the receiver got while someone watched it }
     arguments: { type: object, description: What it was asked. An observation_id or a frequency_hz leads to the data }
     at: { description: When it was read, $ref: "./common.yaml#/Timestamp" }
     shortened: { type: boolean, description: Whether the model got only the beginning }

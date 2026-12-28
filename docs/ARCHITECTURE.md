@@ -15,6 +15,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/radios` | The kinds of radio, and what the USB numbers of a device say it is; pure | Open a radio |
 | `internal/receiver/hackrf` | Runs `hackrf_info`, `hackrf_sweep`, `aetherrf-rx`, `rtl_433` and `ffmpeg`, reads their output and explains faults | Fall back to simulation |
 | `tools/basemap`, `tools/notes` | Make the page's map, and check and join the [notes](../changes/README.md) of changes | Be part of the station |
+| `tools/model-trial` | Try a [model](MODEL_TRIAL.md) with questions whose answers are known, on a simulated station of its own | Touch the real station or its journal |
 | `tools/update` | The steps of [`task update`](DEPLOYMENT.md#upgrade) that need care: getting the newest `main`, and copying the records | Discard your changes, or delete records |
 | `tools/image-clean` | Remove the images and build cache that earlier versions [left in Docker](DEPLOYMENT.md#disk-space) | Touch volumes, named images or other projects |
 | `tools/aetherrf-rx` | A small C program that receives around one public broadcast. With `-u adsb` it receives around 1090 MHz instead, with `-u ais` around the AIS channels, with `-u ism` around six frequencies of sensors, and with `-u tv` one television channel | Transmit, or tune anywhere else |
@@ -34,6 +35,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/highlights` | The [rules](HIGHLIGHTS.md#the-rules) for what stands out in a record, with their words and sources; pure | Do I/O, or name a cause that nobody recorded |
 | `internal/processing` | Describes the steps from the antenna to a record, with the numbers of the code itself: [the description](PROCESSING.md); pure | Process anything |
 | `internal/visual` | Which [visual](VISUALS.md) fits which kind of signal, and how to read it; pure | Draw, or know what was recorded |
+| `internal/outputs` | Every [form in which results come](OUTPUTS.md), where its data is, how to show it, and the history of the list; pure | Know what was recorded, or what the radio can do |
 | `internal/library` | [Methods](LIBRARY.md) for tasks, built in and from the configuration, checked against the tools and recipes that exist; pure | Copy settings of a recipe, or allow anything |
 | `internal/library/kinds` | What to check in each [kind of signal](KINDS.md), with sources; pure | State a limit without its source, unless it is marked as judgement |
 | `internal/snapshot` | Measures, judges and ranks the signals in one or more spectra: [the snapshot](SNAPSHOT.md); pure | Do I/O, or say who transmits |

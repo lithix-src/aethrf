@@ -70,6 +70,9 @@ type Live struct {
 // UI says what the web page offers. It authorizes nothing.
 type UI struct {
 	AdvancedRFControls bool
+	// AgentStaysOff is true if the page does not tick “Let it start scans itself” by default. It is
+	// this way round so that settings of older versions keep their meaning.
+	AgentStaysOff bool
 }
 
 // Retention says how long each kind of record is kept.

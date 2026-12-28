@@ -1,0 +1,74 @@
+# Schemas: the list of outputs. Entry point: ../openapi.yaml
+# Names, forms and kinds of change are open: a newer station has more. So they have no enum.
+Outputs:
+  type: object
+  additionalProperties: false
+  required: [version, revision, outputs, changes]
+  properties:
+    version: { type: string, description: Of the station's program }
+    revision: { type: integer, minimum: 1, description: "Goes up when an output is added, changed or removed. Not when `available` changes" }
+    outputs: { type: array, minItems: 1, items: { $ref: "#/SupportedOutput" } }
+    changes: { type: array, description: "Oldest first. Empty if nothing came after `after`", items: { $ref: "#/OutputChange" } }
+
+SupportedOutput:
+  type: object
+  additionalProperties: false
+  required: [name, title, form, shows, how, when, needs, available, data]
+  properties:
+    name: { type: string, pattern: "^[a-z][a-z_]*$", description: Never changes its meaning. Branch on it }
+    title: { type: string, description: For people }
+    form:
+      type: string
+      description: >-
+        How a person takes it in: text, picture, sound, video, or list. For an output that you do not know, or a form that you do not
+        have, link to its `page`
+    shows: { type: string, description: What is in it }
+    how: { type: string, description: "How to show it, and what has to be said with it" }
+    when: { type: array, minItems: 1, uniqueItems: true, items: { type: string, enum: [live, stored] }, description: "live: while the receiver works. stored: from records" }
+    signals:
+      type: array
+      minItems: 1
+      items: { $ref: "./live.yaml#/SignalType" }
+      description: The only kinds of signals that it fits. Absent if it fits all, or is not about one signal
+    holds: { type: array, minItems: 1, items: { $ref: "./live.yaml#/Output" }, description: "Values of `holds` in a record that has it. Use them in `/v1/observations?holds=`" }
+    needs: { type: array, minItems: 1, items: { type: string }, description: The scopes that reading it takes }
+    made_by:
+      type: array
+      minItems: 1
+      description: "The classes of recipes that make new ones, as in `/v1/capabilities`. Absent if none is needed"
+      items:
+        type: object
+        additionalProperties: false
+        required: [class, available]
+        properties:
+          class: { type: string }
+          available: { type: boolean, description: Whether a receiver of this station can run it now }
+    available: { type: boolean, description: "Whether this station can make new ones now, in the way it is set up. What is stored can be read either way" }
+    reason:
+      type: string
+      enum: [adapter_unavailable, no_model]
+      description: "Why it is not available. adapter_unavailable: no receiver can run any class in `made_by`. no_model: the owner connected none"
+    data: { type: array, minItems: 1, items: { $ref: "#/OutputData" }, description: Where the values are. Each is one way }
+    page: { type: string, pattern: "^#/", description: "Goes after the address of the station's page, which shows it to a person with a login of their own. Replace a name in braces" }
+
+OutputData:
+  type: object
+  additionalProperties: false
+  required: [when, method, path, media_type]
+  properties:
+    when: { type: string, enum: [live, stored] }
+    method: { type: string, enum: [GET, POST] }
+    path: { type: string, pattern: "^/v1/", description: As in the contract. Replace a name in braces }
+    media_type: { type: string, description: What a successful answer is }
+    field: { type: string, description: "Where it is in the answer. In a live stream, the `type` of the lines that have it" }
+    tool: { type: string, description: "The MCP tool for it. aetherrf_show_visual gives a link to the picture, and others the values. Absent if there is none" }
+
+OutputChange:
+  type: object
+  additionalProperties: false
+  required: [revision, change, outputs, detail]
+  properties:
+    revision: { type: integer, minimum: 1 }
+    change: { type: string, description: "added, changed or removed" }
+    outputs: { type: array, minItems: 1, items: { type: string }, description: Their names }
+    detail: { type: string, description: What a service has to know about it }

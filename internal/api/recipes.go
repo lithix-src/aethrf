@@ -137,17 +137,23 @@ func (o operations) deleteProfile(r *http.Request, p authority.Principal) (any, 
 	return &reply{status: http.StatusNoContent}, nil
 }
 
-func uiJSON(ui config.UI) object { return object{"advanced_rf_controls": ui.AdvancedRFControls} }
+func uiJSON(ui config.UI) object {
+	return object{"advanced_rf_controls": ui.AdvancedRFControls, "agent_looks_live": !ui.AgentStaysOff}
+}
 
 func (o operations) putUI(r *http.Request, p authority.Principal) (any, error) {
 	var b struct {
 		Advanced *bool `json:"advanced_rf_controls"`
+		Looks    *bool `json:"agent_looks_live"`
 	}
 	if err := decode(r, &b); err != nil {
 		return nil, err
 	}
 	f := &fields{}
-	ui := config.UI{AdvancedRFControls: given(f, "advanced_rf_controls", b.Advanced)}
+	ui := config.UI{AdvancedRFControls: given(f, "advanced_rf_controls", b.Advanced), AgentStaysOff: o.source.Live().UI.AgentStaysOff}
+	if b.Looks != nil {
+		ui.AgentStaysOff = !*b.Looks
+	}
 	if f.err != nil {
 		return nil, f.err
 	}

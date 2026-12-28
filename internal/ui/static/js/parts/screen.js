@@ -25,14 +25,16 @@ function wide(video) {
 }
 const fill = (video) => button('Full screen', () => wide(video), { mark: 'expand' });
 
-// videoPlayer shows one recording of the observation `o`.
-export function videoPlayer(v, o) {
+// videoPlayer shows one recording of the observation `o`. With now, it starts by itself, if the
+// browser allows that.
+export function videoPlayer(v, o, { now: at } = {}) {
   const on = o?.television?.programs.find((p) => p.number === v.program);
   const video = h('video', { preload: 'none', playsinline: true, class: 'screen' });
   const title = on ? name(on) : titled(v.frequency_hz);
   const { toggle, save, problem } = filePlayer(video, { path: `/v1/videos/${v.id}/file`, seconds: v.seconds, name: `${v.id}.mp4`, kind: 'an MP4 file', about: () => ({ title, artist: `Television, recorded ${when(v.started_at)}` }) });
   video.addEventListener('click', toggle);
   video.addEventListener('dblclick', () => wide(video));
+  if (at && v.state !== 'expired') toggle();
   return swap(h('div', { class: 'player', 'data-testid': 'video' }),
     h('div', { class: 'setting' }, h('div', {}, h('strong', {}, title), h('p', { class: 'soft small' }, `${titled(v.frequency_hz)} · ${when(v.started_at, true)} · ${plural(Math.round(v.seconds), 'second')} · ${bytes(v.bytes)}`)), badge('good', 'Television')),
     v.state === 'expired' ? note('', 'This video was removed because the station keeps video for a limited time. The rest of the record is kept.')
@@ -67,7 +69,7 @@ export function liveScreen() {
   });
   const picture = h('div', { class: 'screen-frame' });
   const wait = region({}, () => [Boolean(shown(tv())), tv()?.received, tube.problem()], () => (tube.problem() ? alarm(tube.problem()) : !shown(tv()) && h('p', { class: 'soft', role: 'status' }, tv() && !tv().received ? '' : 'The picture comes a few seconds after the station is found.')));
-  const list = region({}, () => { const t = tv(); return t && [t.received, t.programs, t.packets_damaged > 0 && Math.floor(Date.now() / 5000)]; }, () => programs(tv(), mayFinish(live.job) && ((n) => watchTelevision(tuned(), n))));
+  const list = region({}, () => { const t = tv(); return t && [t.received, t.programs, t.packets_damaged > 0 && Math.floor(Date.now() / 5000)]; }, () => programs(tv(), mayFinish(live.job) && ((n) => watchTelevision(tuned(), n, { stay: true }))));
   const time = region({ class: 'onair' }, () => [live.phase, status()?.started_at], () => {
     const from = Date.parse(status()?.started_at);
     return [h('span', { class: `dot ${live.phase === 'on' ? 'busy' : 'fault'}` }), h('strong', {}, 'Live'), Boolean(from) && ticking(() => span(now() - from), { class: 'mono dim' })];
@@ -100,13 +102,14 @@ export function blockedWatching() {
   return blockedLive();
 }
 
-export async function watchTelevision(hz, program) {
+// With stay, the page that asked shows the player itself.
+export async function watchTelevision(hz, program, { stay = false } = {}) {
   const { middle } = tvChannel(hz);
   tube.expect(); // This runs in a click, which is when a browser allows sound.
   if (mayAdd()) await saveViewer(middle);
   if (!viewer()) return;
   start({ profile_id: viewer().id, ...onRadio(), tune: { frequency_hz: middle, ...(program && { program }) } });
-  if (!location.hash.startsWith('#/look')) location.hash = '#/live';
+  if (!stay && !location.hash.startsWith('#/look')) location.hash = '#/live';
 }
 
 async function saveViewer(hz) {

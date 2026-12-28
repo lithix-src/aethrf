@@ -40,7 +40,8 @@ export function goLive(recipe, text = 'Go live', tone = 'primary', { stay = fals
 const mayAdd = () => canListen() && !listener() && can('manage');
 export const blockedListening = () => (mayAdd() ? blockedLive() : blockedSound());
 
-export async function listenTo(hz) {
+// With stay, the page that asked shows the player itself.
+export async function listenTo(hz, { stay = false } = {}) {
   const at = channel(hz);
   if (!at) return;
   speaker.on(); // This runs in a click, which is when a browser allows it.
@@ -48,7 +49,7 @@ export async function listenTo(hz) {
   const recipe = listener();
   if (!recipe) return;
   start({ profile_id: recipe.id, ...onRadio(), tune: { frequency_hz: at } });
-  show();
+  if (!stay) show();
 }
 
 const named = (hz) => `Listen to ${megahertz(channel(hz), 2.5e4).replace(/0$/, '')} MHz`;

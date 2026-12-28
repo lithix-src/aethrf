@@ -46,6 +46,9 @@ func (w *writer) finish(got models.Reply) error {
 	if text == "" {
 		return &models.Failure{Reason: "no_text", Detail: silence(got)}
 	}
+	if w.offer != nil && len(w.one.doc.Turns[len(w.one.doc.Turns)-1].Proposals) == 0 {
+		w.propose(w.offer)
+	}
 	w.change(w.one, func(d *document, t *Turn) {
 		t.Parts, t.Cut = parts(text, len(d.Sources), d.known()), got.Cut
 	})

@@ -219,7 +219,7 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		Network: Network(f.Network),
 		MCP:     MCP(f.MCP),
 		Policy:  Policy(f.Policy),
-		UI:      UI(f.UI),
+		UI:      UI{AdvancedRFControls: f.UI.AdvancedRFControls},
 	}
 	if c.Socket == "" {
 		c.Socket = filepath.Join(c.DataDir, "aetherrf.sock")

@@ -87,6 +87,8 @@ export const tube = {
   off() { wanted = false; el.pause(); changed(); },
   // expect says that a video follows. It is called from the click that asks for it.
   expect() { wanted = true; el.muted = false; el.volume = speaker.volume(); },
+  // unlock makes sound possible later, after a click. Safari wants that click on the video itself.
+  unlock() { if (!source) { el.play().catch(() => {}); el.pause(); } },
   playing: () => wanted && !el.paused,
   silent: () => el.muted,
   loud() { el.muted = false; changed(); },

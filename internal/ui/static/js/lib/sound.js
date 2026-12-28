@@ -26,6 +26,14 @@ export const speaker = {
   off() { next = 0; wanted = false; changed(); return ctx?.suspend(); },
   playing: () => wanted && ctx?.state === 'running',
   onchange(f) { changed = f; },
+  // unlock makes sound possible later, after a click, and plays none.
+  unlock() {
+    const before = wanted;
+    speaker.on().catch(() => {});
+    wanted = before;
+  },
+  // blocked is whether the browser waits for a click, although someone wanted sound.
+  blocked: () => wanted && ctx?.state !== 'running',
   volume: () => level,
   setVolume(v) {
     level = v;

@@ -9,7 +9,7 @@ Two things are easily mixed up, and each is managed in its own place:
 | What it is | A program that connects **to** the station, such as Claude Code or Mycelis | A model that the station connects **to**, such as one in Ollama |
 | What lets it in | A login that you make | The address that you set. It has no login |
 | On the page | **Agents**, and Settings, **Access & agents** | Settings, **Models** |
-| What it may do | What its [level](../specs/AUTH_MATRIX.md#permission-levels) says, up to scans and schedules | Read what the person who asks may read, and propose scans. It starts up to 3 itself only if that person [ticks it for the question](#let-your-model-scan-or-not) |
+| What it may do | What its [level](../specs/AUTH_MATRIX.md#permission-levels) says, up to scans and schedules | Read what the person who asks may read, and propose scans. For a question about now up to 4 scans start by themselves, unless [the box next to it is unticked](#let-your-model-scan-or-not) |
 | Set it up | [Connect and run an agent](AGENTS.md) | [Connect a model](../MODELS.md), then [ask it](../DISCUSS.md) |
 
 The station needs neither, and works on when either is gone.
@@ -147,11 +147,19 @@ curl -s -X DELETE -H "$AUTH" $AETHERRF/v1/admin/connections/model
 
 ### Let your model scan, or not
 
-**Page:** Station, **Let it start scans itself** next to the question. It starts unticked, each browser remembers its own
+**Page:** Station, **Let it start scans itself** next to the question. It starts ticked, each browser remembers its own
 choice, and it counts for the questions that you ask with it. Untick it to go back to proposals.
 [What it can do then](../DISCUSS.md#let-it-scan).
 
-There is no switch for the whole station. Someone else's login has the checkbox only if it has `discuss` and `submit`, so make
+**For everyone:** Settings, **Models**, **Look at what is on the air**. Turned off, the box starts unticked for whoever has not
+chosen. Over the API, with a login that has `manage`:
+
+<!-- sample, prints "false" -->
+```sh
+curl -s -X PUT -H "$AUTH" -d '{"advanced_rf_controls":false,"agent_looks_live":false}' $AETHERRF/v1/admin/ui-settings | jq .agent_looks_live
+```
+
+That is a default and no lock. Someone else's login has the checkbox only if it has `discuss` and `submit`, so make
 one without `submit` for a person whose questions must never start a scan.
 
 An answer that scans works under a grant of its own, which ends after 30 minutes at the latest. These are the events of
@@ -174,8 +182,10 @@ curl -s -H "$AUTH" "$AETHERRF/v1/events?limit=500" |
 | An agent gets `401` | Its login was revoked, or the secret is wrong. Make a new one |
 | An agent gets `404` | Agent access is off |
 | Any other trouble with an agent | [When it does not connect](AGENTS.md#when-it-does-not-connect) |
+| **Find my models** finds nothing | [Set up the server](../MODEL_SERVERS.md#when-they-do-not-find-each-other), step by step |
+| The model answers badly | Ask [so that it works](../ASK_SAMPLES.md#ask-so-that-it-works), or [try another one](../MODEL_TRIAL.md) |
 | The model does not answer | **Test again** names the first problem. [What each reason means](../MODELS.md#what-the-reasons-mean) |
-| Your model scans when you did not want it to | Press **Stop** while it answers, and untick **Let it start scans itself** |
+| Your model scans when you did not want it to | Press **Stop** while it answers, and untick **Let it start scans itself**. For everyone: Settings, **Models**, **Look at what is on the air** |
 | An agent scans too much | Revoke its login, or press **Emergency stop** first. Give it `read`, or a grant with a small `max_jobs` |
 | You lost a phone that was signed in | Revoke its login `phone-…` under Settings, **Access & agents** |
 | You lost your own way in | `task ui` on the station's computer. It works without any login |

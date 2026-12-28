@@ -42,13 +42,17 @@ export function filePlayer(media, { path, seconds, name, kind, about }) {
   return { toggle, save, problem };
 }
 
-// player shows one recording of the observation `o`.
-export function player(r, o) {
+// player shows one recording of the observation `o`. With now, it starts by itself, if the browser
+// allows that.
+export function player(r, o, { now = false } = {}) {
+  const box = h('div', { class: 'player', 'data-testid': 'recording' });
   const sound = h('audio', { preload: 'none' });
   const { toggle, save, problem } = filePlayer(sound, { path: `/v1/recordings/${r.id}/audio`, seconds: r.seconds, name: `${r.id}.wav`, kind: 'a WAV file', about: () => ({ title: titled(r.frequency_hz, o?.station_text), artist: `Recorded ${when(r.started_at)}` }) });
-  return h('div', { class: 'player', 'data-testid': 'recording' }, h('div', { class: 'setting' }, h('div', {}, h('strong', {}, hertz(r.frequency_hz)), h('p', { class: 'soft small' }, `${when(r.started_at, true)} · ${plural(Math.round(r.seconds), 'second')} · ${bytes(r.bytes)}`)),
+  swap(box, h('div', { class: 'setting' }, h('div', {}, h('strong', {}, hertz(r.frequency_hz)), h('p', { class: 'soft small' }, `${when(r.started_at, true)} · ${plural(Math.round(r.seconds), 'second')} · ${bytes(r.bytes)}`)),
     r.station_heard ? badge('good', r.stereo_pilot ? 'Station heard, in stereo' : 'Station heard') : badge('warn', 'Probably only static')),
   r.state === 'expired' ? note('', 'This sound was removed because the station keeps sound for a limited time. The rest of the record is kept.') : [transport(sound, r.seconds, toggle, save), sound], problem);
+  if (now && r.state !== 'expired') toggle();
+  return box;
 }
 
 player.release = release;
