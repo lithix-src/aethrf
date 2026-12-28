@@ -37,19 +37,28 @@ func signIn(cfg config.Config, base string, out io.Writer) error {
 		}
 		base = scheme + "://" + net.JoinHostPort("127.0.0.1", port)
 	}
-	name := "browser-" + time.Now().UTC().Format("20060102-150405")
-	body, err := call(cfg.Socket, request{http.MethodPost, "/v1/admin/clients", map[string]string{"name": name, "kind": "owner"}})
+	link, name, id, err := newLogin(cfg.Socket, "browser", base)
 	if err != nil {
 		return err
 	}
+	_, err = fmt.Fprintf(out, signInText, link, name, id)
+	return err
+}
+
+// newLogin creates an owner's login, which only the local socket can do.
+func newLogin(socket, prefix, base string) (link, name, id string, err error) {
+	name = prefix + "-" + time.Now().UTC().Format("20060102-150405")
+	body, err := call(socket, request{http.MethodPost, "/v1/admin/clients", map[string]string{"name": name, "kind": "owner"}})
+	if err != nil {
+		return "", "", "", err
+	}
 	fields, _ := body.(map[string]any)
 	secret, _ := fields["secret"].(string)
-	id, _ := fields["id"].(string)
+	id, _ = fields["id"].(string)
 	if secret == "" {
-		return errors.New("the station did not return a login")
+		return "", "", "", errors.New("the station did not return a login")
 	}
-	_, err = fmt.Fprintf(out, signInText, base+"/#sign-in="+url.QueryEscape(secret), name, id)
-	return err
+	return base + "/#sign-in=" + url.QueryEscape(secret), name, id, nil
 }
 
 func defaultPage() string { return os.Getenv("AETHERRF_PAGE_URL") }

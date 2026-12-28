@@ -29,7 +29,7 @@ Durations are written like `30s`, `5m`, `36h` or `90d`.
 
 These environment variables override the file: `AETHERRF_STATION_ID`, `AETHERRF_MODE`,
 `AETHERRF_DATA_DIR`, `AETHERRF_SOCKET`, `AETHERRF_LOG_LEVEL`, `AETHERRF_LISTEN`,
-`AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`. Three more
+`AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`. Three more are for [other devices](#other-devices), and three
 [connect a model](#models-of-your-own). `AETHERRF_PAGE_URL` changes only the address in the link that
 `aetherrf sign-in` prints. Two in `.env` or the shell are for Docker Compose, and not for the station:
 `AETHERRF_CONFIG_FILE` names the file that goes into the image, and `AETHERRF_VERSION` the version that
@@ -61,6 +61,19 @@ network:
 ```
 
 If the port cannot open, the station logs why, keeps trying and keeps observing.
+
+### Other devices
+
+For your phone. `task phone:tailscale` and `task phone:direct` set these for you: [Use the station from a phone](PHONE.md).
+
+| Setting | Variable | Meaning |
+| --- | --- | --- |
+| `network.addresses` | `AETHERRF_ADDRESSES` | What leads to `listen` from other devices, such as `https://my-pc.example.ts.net`. Only for links and for the page, and opens nothing. `https` only |
+| `network.direct_listen` | `AETHERRF_DIRECT_LISTEN` | Address and port of a second port, such as `0.0.0.0:8443`. Always encrypted, and refuses senders on the internet. None by default |
+| `network.direct_names` | `AETHERRF_DIRECT_NAMES` | What other devices call this computer, such as `192.168.1.20`. Required with `direct_listen`. The certificate is made for them, and made anew when they change |
+
+In a variable, commas separate several values. An address on the internet is refused in both lists. The certificate and its key are in
+`direct-port.pem` in the data directory.
 
 ## Agents (MCP)
 

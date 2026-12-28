@@ -25,8 +25,9 @@ Without Task, run the command that the task in `taskfiles/` names.
 4. **Tests**: write and commit them before the code. Never weaken an existing one.
 5. **Code**, with its documents and samples in the same commit.
 6. **`task check`**, plus `task ui:test` after a change to the page or the API, and
-   `task image:check` after one to the container. What `task up` does, `install.sh` does too: change both, and run
-   `task install:check`.
+   `task image:check` after one to the container. A new step in the `Dockerfile` should name a path of ours,
+   so that `tools/image-clean` can tell its old cache from that of other projects.
+   What `task up` and `task update` do, `install.sh` does too: change both, and run `task install:check`.
 7. **[Note](../../changes/README.md#write-one)**: one new file in `changes/`, with what a user or client can
    notice, what was verified and how, and what was not. Leave the changelog and the handoff alone:
    they get it when a [version](../RELEASES.md#publish-one) is made.
@@ -84,6 +85,13 @@ Keep answers short.
 A band or a type goes into `internal/bands`, with its guide and why it can or cannot be played. What
 people look for goes into `internal/finder`. Then run `task docs:bands`. What may be played is a
 limit of its own: widening it is the owner's decision.
+
+### What to check in a kind
+
+What someone should look for goes into `internal/library/kinds/table`: width, shape, pattern, good, weak and false ones. Give
+each limit a `source`. One without it is shown as our judgement. What the station cannot measure goes under
+`needs_processing`, never under `look_for`. Then run `task docs:bands`. How a signal is judged is in
+`internal/snapshot`, and [explained](../SNAPSHOT.md#how-it-judges).
 
 ### A method
 

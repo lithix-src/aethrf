@@ -1,6 +1,6 @@
 // Finds a kind of signal by name, frequency or group, says what to expect, and opens the
 // view that suits it. Only the buttons on a kind, and the reception check, use the receiver.
-import { h, region, swap } from '../lib/dom.js';
+import { h, narrow, region, swap } from '../lib/dom.js';
 import { guideTo, readers, reading, reads, soundOf } from '../lib/bands.js';
 import { extent, hertz, span as time } from '../lib/format.js';
 import { get } from '../lib/api.js';
@@ -27,7 +27,7 @@ export async function render(params) {
 
 function list(found, again) {
   let entries = found.entries;
-  const results = h('div', { class: 'stack' });
+  const results = h('div', { class: 'stack results' });
   const check = checkCard(found, { id: found.check.profile_id }, again);
   const anywhere = anywhereCard(found.check);
 
@@ -40,6 +40,7 @@ function list(found, again) {
       const rows = h('ul', { class: 'list finds' }, some.map(row));
       // What needs more than most people have stays folded, unless someone asked for it.
       if (rank === 'needs_more') return card({}, h('details', { open: Boolean(chosen.q.trim() || chosen.group) }, h('summary', { 'data-testid': 'more' }, `${name}: ${some.length}`), title[1], rows));
+      if (rank === 'worth_a_try' && narrow() && !chosen.q.trim() && !chosen.group) return card({}, h('details', {}, h('summary', { 'data-testid': 'worth-a-try' }, `${name}: ${some.length}`), title[1], rows));
       return card({}, h('header', {}, h('div', {}, title), badge('', String(some.length))), rows);
     }), !shown.length && card({}, h('h2', {}, 'Nothing fits'), h('p', { class: 'soft' }, 'Try another word, or a frequency such as 162.55. A HackRF receives from 1 MHz to 6 GHz.')));
   }
@@ -63,7 +64,7 @@ function list(found, again) {
   if (chosen.q) search();
   return {
     el: h('div', {}, page('Find / known kinds of signals', 'What do you want to receive?', link('#/recipes', 'Your recipes', '', 'recipes')),
-      h('div', { class: 'split side-first' }, h('div', { class: 'stack' }, card({}, h('div', { class: 'filters' }, h('label', { class: 'field' }, h('span', {}, 'Search'), field), select('Group', groups, chosen.group, (g) => { chosen.group = g; draw(); })),
+      h('div', { class: 'split side-first' }, h('div', { class: 'stack' }, card({ class: 'search' }, h('div', { class: 'filters' }, h('label', { class: 'field' }, h('span', {}, 'Search'), field), select('Group', groups, chosen.group, (g) => { chosen.group = g; draw(); })),
         h('p', { class: 'dim small' }, `By name or frequency. The table follows the rules of the ${found.region}. Searching does not use the receiver.`)), results),
       h('div', { class: 'stack' }, check.el, anywhere.el, antennaCard(found.antenna, again)))),
     update: () => [check, anywhere].forEach((c) => c.update()),

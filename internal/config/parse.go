@@ -61,6 +61,10 @@ type file struct {
 		TLSCert        string `yaml:"tls_cert"`
 		TLSKey         string `yaml:"tls_key"`
 		AllowPlaintext bool   `yaml:"allow_plaintext"`
+
+		Addresses    []string `yaml:"addresses"`
+		DirectListen string   `yaml:"direct_listen"`
+		DirectNames  []string `yaml:"direct_names"`
 	} `yaml:"network"`
 	MCP struct {
 		Enabled bool `yaml:"enabled"`
@@ -158,9 +162,19 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		"AETHERRF_SOCKET":     &f.Socket,
 		"AETHERRF_LOG_LEVEL":  &f.LogLevel,
 		"AETHERRF_LISTEN":     &f.Network.Listen,
+
+		"AETHERRF_DIRECT_LISTEN": &f.Network.DirectListen,
 	} {
 		if v := getenv(name); v != "" {
 			*field = v
+		}
+	}
+	for name, field := range map[string]*[]string{
+		"AETHERRF_ADDRESSES":    &f.Network.Addresses,
+		"AETHERRF_DIRECT_NAMES": &f.Network.DirectNames,
+	} {
+		if v := getenv(name); v != "" {
+			*field = strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' })
 		}
 	}
 

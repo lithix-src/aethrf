@@ -4,7 +4,7 @@ import { change, clock, db, extent, hertz, megahertz, plural, span, when, zone }
 import { get, Refused } from '../lib/api.js';
 import { hzOf, notable, snap, spectrumOf, strongest } from '../lib/spectra.js';
 import { nextDuty, simulated, state } from '../lib/store.js';
-import { alarm, badge, button, card, facts, link, note, page, select } from '../parts/fields.js';
+import { alarm, badge, button, card, facts, link, note, page, select, table } from '../parts/fields.js';
 import { changesCard, changesOf, list } from '../parts/changes.js';
 import { contents } from '../parts/contents.js';
 import { highlightsCard, highlightsOf } from '../parts/highlights.js';
@@ -102,7 +102,7 @@ export async function render({ rest: [id] }) {
     const all = diff.delta_db.map((v, i) => ({ v, hz: hzOf({ startHz: diff.start_hz, binHz: diff.bin_width_hz }, i) })).filter((d) => d.v !== null);
     const most = all.reduce((a, b) => (Math.abs(b.v) > Math.abs(a.v) ? b : a), { v: 0, hz: 0 });
     return [h('p', { class: 'soft' }, most.hz ? `Largest difference: ${change(most.v)} at ${megahertz(most.hz)} MHz. Positive means that this reading is stronger.` : 'No difference.'), !base && h('p', { class: 'dim small' }, 'The other spectrum cannot be drawn.'),
-      h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', { class: 'label' }, h('th', {}, 'Signal'), h('th', {}, 'Difference'))), h('tbody', {}, list.map((d) => h('tr', {}, h('td', {}, `${megahertz(d.hz)} MHz`), h('td', { class: 'mono' }, d.delta === null ? 'no data' : change(d.delta)))))))];
+      table(['Signal', 'Difference'], list.map((d) => h('tr', {}, h('td', {}, `${megahertz(d.hz)} MHz`), h('td', { class: 'mono' }, d.delta === null ? 'no data' : change(d.delta)))))];
   }
 }
 

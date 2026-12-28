@@ -214,9 +214,7 @@ start() {
     dc logs --tail 20 station || true
     stop "the station did not start. The last lines above say why." "Nothing was deleted."
   fi
-  if [ -f tools/image-clean/clean.sh ]; then
-    DOCKER="${root:+sudo }docker" sh tools/image-clean/clean.sh || true
-  fi
+  DOCKER="${root:+sudo }docker" sh tools/image-clean/clean.sh || true
 }
 
 # value NAME: a text of the receiver in the status that the station printed.

@@ -63,7 +63,8 @@ func newComputer(t *testing.T) *computer {
 
 // unpack puts what the script needs into a folder, as a ZIP of a version would.
 func (c *computer) unpack(folder string) {
-	for _, f := range []string{"install.sh", "deploy/install-docker.sh", "deploy/aetherrf.example.yaml", "deploy/env.example"} {
+	for _, f := range []string{"install.sh", "deploy/install-docker.sh", "deploy/aetherrf.example.yaml", "deploy/env.example",
+		"tools/image-clean/clean.sh", "tools/image-clean/superseded.awk"} {
 		copyFile(c.t, filepath.Join(testkit.Root(), f), filepath.Join(folder, f))
 	}
 }

@@ -45,7 +45,7 @@ Run anyway, if you trust who gave it to you. The script then goes through these,
 ## At the end
 
 You get a link that signs you in to the [web page](UI.md) as the owner. Treat it like a password. The page can be opened on
-this computer only. If the station runs on a computer without a screen, the script prints a command that brings the page to
+this computer only, until you [open it for your phone](PHONE.md). If the station runs on a computer without a screen, the script prints a command that brings the page to
 yours.
 
 It also says whether the HackRF works. If not, the station keeps trying, and
@@ -60,7 +60,9 @@ Run the same script again. It
 1. offers the newest version, if the folder is a clone on `main` without changes,
 2. builds it, while your station goes on observing,
 3. offers to copy your records to `backups/`, which pauses observing for a moment,
-4. starts the new version with your settings.
+4. starts the new version with your settings, and removes what the old one left in Docker, [and nothing else](DEPLOYMENT.md#disk-space).
+
+If you have [Task](TASKS.md), `task update` does the same for a clone, without questions.
 
 With a new ZIP, unpack it into a new folder and run the script there. It takes over the settings of your station. The
 [changelog](../CHANGELOG.md) says what is new. Copies stay until you delete them, and hold your logins.
@@ -71,7 +73,7 @@ With a new ZIP, unpack it into a new folder and run the script there. It takes o
 | It never | Instead |
 | --- | --- |
 | Replaces settings or records of a station that is there | If it cannot find the settings, it stops and says so |
-| Opens the station to your network or the internet | The port is open to this computer only. [Other ways](DEPLOYMENT.md#the-network-port) |
+| Opens the station to your network or the internet | The port is open to this computer only. You can [open a way in for your phone](PHONE.md) yourself, and an update leaves it as it is |
 | Adds you to the group `docker` without asking | It uses `sudo`. The group makes every program that you run as strong as root |
 | Runs a script from the internet | It installs signed packages of your system, or programs with `winget` |
 

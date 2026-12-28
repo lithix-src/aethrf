@@ -5,6 +5,7 @@ import { get, replace } from '../lib/api.js';
 import { advanced, can, isOwner, refresh, simulated, state } from '../lib/store.js';
 import { access } from '../parts/access.js';
 import { loadModels, models } from '../parts/models.js';
+import { phone } from '../parts/phone.js';
 import { remotes } from '../parts/remotes.js';
 import { alarm, badge, card, confirm, facts, link, note, page, select, toggle } from '../parts/fields.js';
 
@@ -13,7 +14,13 @@ const terms = [7, 30, 90, 180, 365, 730].map((d) => [String(d * day), d === 365 
 
 const sizes = [100e6, 500e6, 1e9, 5e9, 20e9].map((n) => [String(n), n >= 1e9 ? `${n / 1e9} GB` : bytes(n)]);
 
-const tabs = (now) => h('div', { class: 'tabs', role: 'navigation', 'aria-label': 'Settings' }, [['settings', 'General'], ['settings/access', 'Access & agents'], ['settings/models', 'Models'], ['settings/remotes', 'My remotes'], ['setup', 'Local setup']].map(([to, text]) => h('a', { href: `#/${to}`, 'aria-current': to === now && 'page' }, text)));
+function tabs(now) {
+  const places = [['settings', 'General'], ['settings/access', 'Access & agents'], ['settings/models', 'Models'], ['settings/remotes', 'My remotes'], ['settings/phone', 'Phone'], ['setup', 'Local setup']];
+  const el = h('div', { class: 'tabs', role: 'navigation', 'aria-label': 'Settings' }, places.map(([to, text]) => h('a', { href: `#/${to}`, 'aria-current': to === now && 'page' }, text)));
+  // On a phone the row is wider than the screen.
+  requestAnimationFrame(() => { const at = el.querySelector('[aria-current]'); if (at) el.scrollLeft = at.offsetLeft - el.offsetLeft - 60; });
+  return el;
+}
 
 export { tabs };
 
@@ -55,7 +62,7 @@ function retentionCard(keep) {
     !isOwner() && h('p', { class: 'dim small' }, 'Only the owner can change this.'), problem);
 }
 
-const parts = { access: 'Access & agents', models: 'Models', remotes: 'My remotes' };
+const parts = { access: 'Access & agents', models: 'Models', remotes: 'My remotes', phone: 'Use it on a phone' };
 
 export async function render({ rest, query }) {
   const part = parts[rest[0]] ? `settings/${rest[0]}` : 'settings';
@@ -67,6 +74,7 @@ export async function render({ rest, query }) {
   if (!can('audit') || !state.config) {
     return { el: h('div', {}, head, tabs(part), note('This login cannot see settings', 'Ask the owner for a login with the level “manage”.', '', 'lock')) };
   }
+  if (rest[0] === 'phone') return { el: h('div', {}, head, tabs(part), phone()) };
   if (rest[0] === 'models') {
     const view = await models();
     return { el: h('div', {}, head, tabs(part), view.el), close: view.close };

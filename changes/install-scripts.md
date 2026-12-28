@@ -9,8 +9,9 @@
 
 ## Handoff
 
-The scripts do what `task up` does, with Docker Compose alone. A change to `station:up` belongs in `install.sh` too. If
-`tools/image-clean/clean.sh` exists, `install.sh` calls it after the start.
+The scripts do what `task up` does, with Docker Compose alone. A change to `station:up` or `station:renew` belongs in
+`install.sh` too. It copies the records with `tar` and not with `tools/update/back-up.sh`, so that the copy belongs to the user
+also when Docker runs through `sudo`.
 
 On Linux x86-64, 2026-12-28: `task check` and `task install:check` passed. No earlier test was changed.
 

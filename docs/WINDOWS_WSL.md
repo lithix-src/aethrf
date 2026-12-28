@@ -59,6 +59,8 @@ From WSL, [Task](TASKS.md) can also run the Windows side: `task usb:list`,
 While WSL has the HackRF, Windows programs cannot use it. `usbipd detach --hardware-id
 1d50:6089` gives it back.
 
+To use the station from your phone: [Tailscale, or port 8443 and a firewall rule](PHONE.md).
+
 ### How this works, and what is tested
 
 All WSL distributions share one Linux kernel. So a HackRF that is attached to one of them

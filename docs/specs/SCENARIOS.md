@@ -25,9 +25,11 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | X. A model of your own | WP11 | all of it; the model is scripted |
 | Z. The scan library | WP5 | all of it; the radio is scripted |
 | AB. A general scan | WP5 | all of it; the radio is scripted |
+| AC. The station from a phone | WP12 | all of it with a browser that behaves like a phone; no real phone, router or Tailscale |
+| AE. A look that comes judged | WP5 | all of it; the spectra are made up, with noise like that of a receiver |
 | Y. Connecting an agent from the page | WP5 | all of it; the agent is scripted |
 | AA. Discussing what was read | WP11 | all of it; the model is scripted |
-| AC. Installing with one script | [Install](../plans/INSTALL.md) | all of it, in `tests/install`; Docker, WSL and usbipd are scripted |
+| [AC. Installing with one script](../plans/INSTALL.md#ac-installing-with-one-script) | [Install](../plans/INSTALL.md) | all of it, in `tests/install`; Docker, WSL and usbipd are scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
@@ -350,6 +352,32 @@ station works.
 - it needs the finder's permission, or its own, and no other recipe can be pointed elsewhere;
 - only levels are measured there. No sound and no message comes from it.
 
+## AC. The station from a phone
+
+**Given** a station on the owner's computer, and a phone at home or away.
+**When** the owner turns on a way in, scans the code and uses the page.
+**Then**
+- no way in is open until the owner turns it on. There are two, and each works without the other;
+- one is an address in front of the station, such as Tailscale's. The other is an encrypted port that Wi-Fi at home and any
+  private network lead to. Neither depends on a product;
+- the login never crosses a network in the clear, and the owner can compare the certificate that the station made;
+- a login is needed on every way, and only the local socket makes one for an owner. Each phone has its own;
+- every page fits every screen from 360 pixels, and everything that a computer can do can be reached with a finger;
+- the discussion on the first page is a window of one size below the visuals. Whatever is said scrolls inside of it.
+
+## AE. A look that comes judged
+
+**Given** a scan or live look of anything from one band to the whole spectrum, and a small model that has to explain it.
+**When** it reads the snapshot.
+**Then**
+- the station has measured, judged and ranked the signals, and says for each what speaks for it and against it;
+- an empty result names its range, and never becomes “no signals”;
+- lines of the receiver are counted and left out, and false signals are doubted with the reason;
+- a single scan never says that something comes and goes, and earlier scans made alike are counted;
+- a general look leads to at most five places, unnamed signals first, and hides nothing that was found;
+- each kind of signal has what to check first, what it is confused with, and which limits are only our judgement;
+- it is short enough for a small model, and reading it never uses the receiver.
+
 ## AA. Discussing what was read
 
 **Given** a person with a question about a record, a highlight or a frequency, and a model of their own.
@@ -358,21 +386,11 @@ station works.
 - the answer comes from the station's own data, each source has a number that leads to it, and a number without a
   source or a figure that is in none of them is marked;
 - the model only reads, and only what the person may read. It can propose a scan, which only a person can start;
+- only if the one who asks may scan and allowed it for this question, the model starts scans itself: a few, in the usual
+  queue, under a grant that names it, and never anything else. Stopping the answer or ending the login ends them;
 - no code of a remote reaches it, and what strangers wrote comes marked as data;
 - a model without tools still explains, and one that is slow, gone or never satisfied has an end and delays no duty;
 - what it said is kept apart from the evidence, with its model and sources, for a limited time, and goes on request;
 - each answer says how many tokens it took and how full the model's context was, if the server counts them;
 - without a model nothing looks broken, and the first page says how to add one;
 - nobody else sees the discussion but the owner.
-
-## AC. Installing with one script
-
-**Given** someone with a computer and a HackRF, who is no developer.
-**When** they run the install script, run it again later, or run it from another folder.
-**Then**
-- it says what is missing, and installs or shares nothing that they did not agree to;
-- it ends with a link to the page of their own station, which only this computer can open;
-- run again, it updates: the records are copied first, and a build that fails leaves the old station running;
-- records and settings of an earlier station are never replaced, also not from another folder. If the settings cannot be
-  found, it stops and says what to do;
-- it says whether the HackRF works, and if not, what to do about it.

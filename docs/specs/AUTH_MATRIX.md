@@ -51,6 +51,12 @@ That includes `find-aircraft-messages`, `find-ship-messages` and `find-devices-â
 messages](../DECODERS.md): whoever may use `finder` may use them, and whoever has `observe` may read what was found.
 `look-closer` measures how strong any range is, and nothing else. No other recipe takes a range from a caller.
 
+## The local agent
+
+When someone [lets the model scan](../DISCUSS.md#let-it-scan), the station mints a grant for it in their name: `observe` and
+`submit`, their recipes, 3 jobs and 30 minutes, with `agent_id: local-agent` and the discussion as `run_id`. Nobody gets its
+token. Everything on this page about grants holds for it.
+
 ## Permission levels
 
 A level is a name for a set of scopes, so that an owner can choose with one click or one
@@ -77,12 +83,13 @@ owner names these scopes separately.
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
 | Station, capabilities, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
-| Coverage, observations, spectra and their outlines, frequencies and their levels, processing, the scan library, sound, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, estimates, events | observe | yes | `observe` | `observe` | `observe` |
+| Coverage, observations, spectra and their outlines, frequencies and their levels, processing, the scan library, kinds of signals, snapshots, sound, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |
 | Go live | operate | yes | no | `submit` + `live` | `submit` + `live` |
 | [Ask a model](../DISCUSS.md), read, stop and delete discussions | operate | all | no | no | own, `observe` + `discuss` |
+| [Let the model scan](../DISCUSS.md#let-it-scan) for a question | operate | yes | no | no | `observe` + `discuss` + `submit` |
 | Finish a live session, switch its recording | operate | any | no | own, `live` | own, `live` |
 | Cancel job | operate | any | own grants | own, `cancel` | own, `cancel` |
 | Mint or revoke grant | operate | yes | own grants | no | no |

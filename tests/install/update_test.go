@@ -41,13 +41,13 @@ func TestRunningItAgainCopiesTheRecordsAndKeepsTheSettings(t *testing.T) {
 	}
 	c.never(out, "sign-in=secret")
 	log := c.log()
-	order := []string{"compose build", "compose stop", "--entrypoint tar", "compose up"}
+	order := []string{"compose build", "compose stop", "--entrypoint tar", "compose up", "image prune"}
 	for i := 1; i < len(order); i++ {
 		if strings.Index(log, order[i-1]) > strings.Index(log, order[i]) || !strings.Contains(log, order[i]) {
 			t.Errorf("%s does not come after %s in:\n%s", order[i], order[i-1], log)
 		}
 	}
-	c.never(log, "down", "volume rm", "prune")
+	c.never(log, "down", "volume rm", "volume prune", "system prune")
 }
 
 func TestTheSameVersionNeedsNoCopy(t *testing.T) {

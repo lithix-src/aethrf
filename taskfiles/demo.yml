@@ -11,6 +11,7 @@ tasks:
     cmds:
       - task: :image:build
       - "{{.DEMO}} up -d --no-build --wait"
+      - task: :image:clean
       - task: sign-in
 
   sign-in:

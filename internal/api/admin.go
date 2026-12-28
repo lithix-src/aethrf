@@ -7,6 +7,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/devicecert"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -27,8 +28,16 @@ func (s *Server) configuration(r *http.Request) (any, error) {
 		return nil, p.err
 	}
 	n := s.cfg.Network
-	network := object{"open": n.Listen != "", "tls": n.TLSCert != "", "mcp": n.Listen != "" && s.source.Live().AgentAccess}
+	network := object{"open": n.Listen != "", "tls": n.TLSCert != "", "mcp": (n.Listen != "" || n.DirectListen != "") && s.source.Live().AgentAccess}
 	set(network, "listen", n.Listen)
+	if len(n.Addresses) > 0 {
+		network["addresses"] = n.Addresses
+	}
+	if n.DirectListen != "" {
+		direct := object{"listen": n.DirectListen, "addresses": n.DirectAddresses()}
+		set(direct, "certificate_sha256", devicecert.Fingerprint(s.cfg.DataDir))
+		network["direct"] = direct
+	}
 	return object{
 		"station_id": s.cfg.StationID, "mode": s.cfg.Mode, "log_level": s.cfg.LogLevel,
 		"heartbeat_seconds": s.cfg.Heartbeat.Seconds(), "retention_interval_seconds": s.cfg.Retention.Interval.Seconds(),

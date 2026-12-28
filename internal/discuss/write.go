@@ -31,11 +31,18 @@ type writer struct {
 	size   int
 	fresh  int
 	tools  []models.Tool
+	agent  authority.Principal // Who it is while it scans. Without a grant until the first scan.
+	scans  int
 }
 
 // write asks the model, and gives it what it looks up, until it answers.
-func (e *Engine) write(ctx context.Context, one *answer) error {
+func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 	w := &writer{Engine: e, one: one, client: e.client(one.model)}
+	defer func() {
+		if err != nil {
+			e.leave(w.agent)
+		}
+	}()
 	if len(one.doc.Sources) == 0 {
 		if err := w.open(ctx); err != nil {
 			return err
@@ -46,7 +53,11 @@ func (e *Engine) write(ctx context.Context, one *answer) error {
 			w.tools = append(w.tools, models.Tool{Name: t.Name, Description: t.Description, Parameters: t.Parameters})
 		}
 	}
-	w.tools = append(w.tools, proposeTool)
+	if one.doc.Turns[len(one.doc.Turns)-1].Operate {
+		w.tools = append(w.tools, scanTool)
+	} else {
+		w.tools = append(w.tools, proposeTool)
+	}
 	e.change(one, func(_ *document, t *Turn) { t.LookedUp = true })
 	w.prepare(true)
 	for request := 1; ; request++ {
@@ -145,7 +156,7 @@ func (w *writer) title(tool string) string {
 func (w *writer) prepare(lookUp bool) {
 	d := w.one.doc
 	last := d.Turns[len(d.Turns)-1]
-	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now(), lookUp)}}
+	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now(), lookUp, last.Operate)}}
 	var first strings.Builder
 	for i := range d.Opening {
 		s := d.Sources[i]
@@ -251,6 +262,9 @@ func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
 	}
 	if !json.Valid(raw) {
 		return "The arguments of " + name + " are not valid JSON. Correct them.", nil
+	}
+	if name == scanName && w.one.doc.Turns[len(w.one.doc.Turns)-1].Operate {
+		return w.scan(ctx, raw)
 	}
 	if name == proposeName {
 		return w.propose(raw), nil
