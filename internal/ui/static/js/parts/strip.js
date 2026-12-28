@@ -25,7 +25,7 @@ function headline() {
   }
   const [bad] = broken();
   if (bad) {
-    const f = fault(bad.reason);
+    const f = fault(bad.reason, bad.kind);
     return [h('span', { class: 'dot fault' }), h('strong', {}, several() ? `${bad.name}: ${f.title}` : f.title), h('span', {}, 'since ', when(bad.since)), h('a', { href: bad.id === 'main' ? '#/health' : '#/settings/radios' }, 'How to fix it')];
   }
   const duty = nextDuty();

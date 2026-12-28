@@ -1,6 +1,6 @@
 // Package hackrf observes with a HackRF One by running hackrf_sweep, and listens, watches or reads
-// messages by running aetherrf-rx. With an RTL-SDR, aetherrf-rtl does all of it but television. The
-// package never transmits: apart from these, the only programs it can start are hackrf_info and
+// messages by running aetherrf-rx. With an RTL-SDR, here or on another computer,
+// aetherrf-rtl does all of it but television. The package never transmits: apart from these, the only programs it can start are hackrf_info and
 // rtl_433, which gets samples, and ffmpeg, which gets a television program. None of them can
 // transmit, and their arguments are built here from checked numbers.
 package hackrf
@@ -10,6 +10,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/netip"
 	"os/exec"
 	"path/filepath"
 	"strconv"
@@ -24,6 +25,8 @@ import (
 type Options struct {
 	ToolDir string // Where the HackRF programs are. Empty means PATH.
 	Root    string // Where /proc and /sys are. Empty means /.
+	// Lookup finds the addresses of a name. Nil means the system's way.
+	Lookup func(ctx context.Context, host string) ([]netip.Addr, error)
 }
 
 // Adapter is a receiver.Receiver. The station calls Observe from one goroutine at a time.
@@ -34,7 +37,9 @@ type Adapter struct {
 	// goes wrong.
 	board   string
 	classes []profile.Class
-	gate    gate // Shared with the adapters of the other boards.
+	// at is where a radio on another computer is, as a number that was checked.
+	at   netip.AddrPort
+	gate gate // Shared with the adapters of the other boards.
 }
 
 // New returns an adapter. It does not touch the hardware.
@@ -95,7 +100,7 @@ func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.E
 	case req.Profile.Sweep == nil:
 		return evidence.Evidence{}, fmt.Errorf("profile %s has nothing that this receiver can do", req.Profile.ID)
 	}
-	if a.kind == radios.RTLSDR {
+	if a.kind.Tuner() {
 		name = tunerTool
 	}
 	path, err := a.tool(name)
@@ -120,7 +125,7 @@ func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.E
 		e, err = a.read(ctx, path, a.board, req)
 	case req.Live:
 		e, err = a.sweepOn(ctx, path, a.board, req)
-	case a.kind == radios.RTLSDR:
+	case a.kind.Tuner():
 		e, err = a.tunerSweep(ctx, path, a.board, *req.Profile.Sweep, req.Progress)
 	default:
 		e, err = a.sweep(ctx, path, a.board, *req.Profile.Sweep, req.Progress)
@@ -140,7 +145,10 @@ func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.E
 
 // check returns the serial of the radio to use, or a fault that says what to do.
 func (a *Adapter) check(ctx context.Context, req receiver.Request) (string, error) {
-	if a.kind == radios.RTLSDR {
+	if a.kind.Remote() {
+		return req.Serial, a.locate(ctx, req.Serial)
+	}
+	if a.kind.Tuner() {
 		return a.find(req.Serial)
 	}
 	return a.preflight(ctx, req.Serial, req.Others)
@@ -149,7 +157,10 @@ func (a *Adapter) check(ctx context.Context, req receiver.Request) (string, erro
 // diagnose asks the board itself why a program failed.
 func (a *Adapter) diagnose(ctx context.Context, req receiver.Request, failure error) error {
 	var began *startedError
-	if a.kind == radios.RTLSDR {
+	if a.kind.Remote() {
+		return diagnoseRemote(failure)
+	}
+	if a.kind.Tuner() {
 		return a.diagnoseTuner(req.Serial, failure, errors.As(failure, &began))
 	}
 	_, err := a.preflight(ctx, req.Serial, req.Others)
@@ -216,7 +227,7 @@ func (a *Adapter) sweep(ctx context.Context, path, serial string, s profile.Swee
 // rows reads what the program of this kind of radio prints.
 func (a *Adapter) rows(s profile.Sweep, skip int, progress func(int)) *rows {
 	r := newRows(s, skip, progress)
-	if a.kind == radios.RTLSDR {
+	if a.kind.Tuner() {
 		r.shape = tunerRows
 	}
 	return r

@@ -13,7 +13,6 @@ import (
 	"github.com/lithix-src/aetherrf/internal/ais"
 	"github.com/lithix-src/aetherrf/internal/demod"
 	"github.com/lithix-src/aetherrf/internal/evidence"
-	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/spectrum"
 )
@@ -76,8 +75,8 @@ func (f readerFunc) Read(p []byte) (int, error) { return f(p) }
 func (a *Adapter) sweepOn(ctx context.Context, path, serial string, req receiver.Request) (evidence.Evidence, error) {
 	s := *req.Profile.Sweep
 	data, args := a.rows(s, warmup(s.Gains), nil), sweepArgs(serial, s)
-	if a.kind == radios.RTLSDR {
-		data, args = a.rows(s, 0, nil), tunerSweepArgs(serial, s)
+	if a.kind.Tuner() {
+		data, args = a.rows(s, 0, nil), a.tunerSweepArgs(serial, s)
 	}
 	if req.Stream != nil {
 		data.frames = req.Stream.Spectrum
@@ -225,8 +224,8 @@ func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.R
 		filterHz = tvFilterHz
 	}
 	args := append(gainArgs(serial, gains), "-f", strconv.FormatInt(hz, 10), "-s", strconv.Itoa(demod.RateHz), "-b", strconv.Itoa(filterHz))
-	if a.kind == radios.RTLSDR {
-		args = append(tunerArgs(serial, gains), "-f", strconv.FormatInt(hz, 10))
+	if a.kind.Tuner() {
+		args = append(a.tunerArgs(serial, gains), "-f", strconv.FormatInt(hz, 10))
 	}
 	out, err := endless(ctx, finish, heard, path, read, append(args, use...)...)
 	if err == nil {
@@ -239,7 +238,7 @@ func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.R
 		return evidence.Evidence{}, err
 	}
 	summary, packed := d.Spectrum()
-	if a.kind == radios.RTLSDR && packed != nil {
+	if a.kind.Tuner() && packed != nil {
 		part := spectrum.Cut(*packed, hz-keptHz, hz+keptHz)
 		summary, packed = spectrum.Summarize(part.StartHz, part.BinWidthHz, spectrum.Decode(part.OffsetDB, part.ScaleDB, part.Data)), &part
 	}

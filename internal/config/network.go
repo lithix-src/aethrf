@@ -8,16 +8,12 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/lithix-src/aetherrf/internal/radios"
 )
 
-// shared is what some private networks across the internet give out, such as Tailscale.
-var shared = netip.MustParsePrefix("100.64.0.0/10")
-
 // Private says whether an address belongs to this computer or a private network.
-func Private(a netip.Addr) bool {
-	a = a.Unmap().WithZone("")
-	return a.IsLoopback() || a.IsPrivate() || a.IsLinkLocalUnicast() || shared.Contains(a)
-}
+func Private(a netip.Addr) bool { return radios.Private(a) }
 
 var hostName = regexp.MustCompile(`^(?i)[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*$`)
 

@@ -9,7 +9,6 @@ import (
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/profile"
-	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/spectrum"
 )
 
@@ -135,8 +134,8 @@ func (s *Server) estimate(r *http.Request) (any, error) {
 		}
 	} else {
 		plan := spectrum.PlanSweep(*recipe.Sweep)
-		if radio.Kind == radios.RTLSDR {
-			plan = spectrum.PlanTuner(*recipe.Sweep)
+		if radio.Kind.Tuner() {
+			plan = spectrum.PlanTuner(*recipe.Sweep, radio.Kind.Remote())
 		}
 		takes = plan.Duration
 		out["sweeps"], out["bin_width_hz"], out["bin_count"], out["spectrum_bytes"] = recipe.Sweep.Sweeps, plan.BinWidthHz, plan.Bins, plan.Bins

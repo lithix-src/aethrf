@@ -27,14 +27,24 @@ const stick = {
   device_busy: ['Receiver in use elsewhere', 'Another program or a TV driver is using the RTL-SDR', 'Close the other program. On Linux, block the TV driver: see “Use several radios” in the documentation.'],
 };
 
-export const isFault = (reason) => reason in reasons;
+// What differs with one on another computer.
+const far = {
+  ...stick,
+  source_unreachable: ['Receiver not reached', 'The other computer does not answer', 'Check that it is on, that rtl_tcp runs there, and that the network works. The radio itself is not known to be at fault.'],
+  address_not_private: ['Address on the internet', 'Its name leads to the internet', 'The station connects only inside private networks. Correct the name in your router, or add the radio again with its IP address.'],
+  network_too_slow: ['Network too slow', 'The samples came too late', 'The station needs about 5 MB each second from there. Use a cable, or a better Wi-Fi.'],
+  device_busy: ['Receiver in use elsewhere', 'Another program is using the receiver', 'rtl_tcp serves one program at a time. Close the other one.'],
+};
+
+export const isFault = (reason) => reason in reasons || reason in far;
 
 export function fault(reason, kind) {
-  if (kind === 'rtlsdr' && reasons[reason]) {
-    const [title, short, fix] = stick[reason] || reasons[reason].map((words) => words.replaceAll('HackRF', 'RTL-SDR'));
+  const own = { rtlsdr: stick, rtl_tcp: far }[kind] || {};
+  if (own[reason] || (kind && kind !== 'hackrf' && reasons[reason])) {
+    const [title, short, fix] = own[reason] || reasons[reason].map((words) => words.replaceAll('HackRF', 'RTL-SDR'));
     return { title, short, fix };
   }
-  const [title, short, fix] = reasons[reason] || ['Receiver not available', reason ? reason.replaceAll('_', ' ') : 'Unknown cause', 'Read the station log for the cause.'];
+  const [title, short, fix] = reasons[reason] || far[reason] || ['Receiver not available', reason ? reason.replaceAll('_', ' ') : 'Unknown cause', 'Read the station log for the cause.'];
   return { title, short, fix };
 }
 

@@ -29,6 +29,9 @@ func (f fake) stick() int {
 	case "claimed":
 		fmt.Fprintln(os.Stderr, "usb_claim_interface error -6\nrtlsdr_open() failed: -6")
 		return 1
+	case "far":
+		fmt.Fprintln(os.Stderr, "Tuner gain: 364 tenths of a dB\nnetwork failed: "+f.Says)
+		return 1
 	case "deaf":
 		fmt.Fprintln(os.Stderr, "[R82XX] PLL not locked!")
 	}

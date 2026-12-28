@@ -30,6 +30,7 @@ type fake struct {
 	InfoAfter   string // The same once a sweep has run, if it differs.
 	Sweep       string // "", or a capture to replay, or hang, stubborn, garbage.
 	Rx          string // What aetherrf-rx does: "", or silent, unplug, hang.
+	Says        string // What aetherrf-rtl says went wrong, if Rx is far.
 	Sensors     string // What rtl_433 does: "", or crash, hang.
 	Video       string // What ffmpeg does: "", or crash.
 	Rows        int    // Sweeps to print. 0 means as many as were asked for.

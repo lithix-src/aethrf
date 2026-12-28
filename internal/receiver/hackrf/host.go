@@ -32,6 +32,11 @@ func (h *Host) Open(kind radios.Kind, _ string) receiver.Receiver {
 		a.gate = h.sticks
 		return a
 	}
+	if kind.Remote() {
+		a := NewRTLSDR(h.opts) // It has a gate of its own: no other radio is opened to find it.
+		a.kind = kind
+		return a
+	}
 	if kind != radios.HackRF {
 		return receiver.Unavailable{StationMode: evidence.ModeHackRF}
 	}
