@@ -21,11 +21,11 @@
 
 ## Handoff
 
-- **Tests.** `golangci-lint run`: 0 issues. All Go tests pass with the race detector, and all 128 page tests. Next to a model on
-  the same four cores, `tests/scenario` needed more than Go's limit of 10 minutes; its last file then passed by itself in 65 s.
-  New: scenario BB, `internal/discuss/wish_test.go` and `tests/ui/specs/act.spec.js`. No check of an earlier test was changed.
+- **Tests**, after merging main with the live look and the list of outputs. `golangci-lint run`: 0 issues. All Go tests pass with
+  the race detector, with `tests/scenario` in two halves because of Go's limit of 10 minutes, and all 128 page tests.
+  New: scenario BB, `wish_test.go` and `able_test.go` in `internal/discuss`, and `tests/ui/specs/act.spec.js`. No check of an earlier test was changed.
 - **No radio was used.** The stations and the traffic in the tests are made up, and so is the model in them.
-- **Real model.** qwen3.5:9b in Ollama, without a graphics card, with a simulated station, one try per wording:
+- **Real model.** qwen3.5:9b in Ollama, without a graphics card, with a simulated station, one try per wording, before that merge:
 
   | Question | Before | Now |
   | --- | --- | --- |
