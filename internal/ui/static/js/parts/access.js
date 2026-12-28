@@ -20,6 +20,15 @@ export function pick(name, options, chosen, change) {
 
 export const levelPicks = (chosen, change) => pick('level', state.levels.map((l) => [l.level, ...levels[l.level]]), chosen, change);
 
+// permissions is what the form asks for a login: a level, or its scopes if the login may also
+// ask the owner's model, which no level includes. All of the finder is a list of recipes.
+export const permissions = (level, finder, asks) => ({
+  ...(asks ? { scopes: [...state.levels.find((l) => l.level === level).scopes, 'discuss'] } : { level }),
+  profiles: [...state.profiles.map((p) => p.id), ...(finder ? ['finder'] : [])],
+});
+
+export const asksToo = 'It may also ask the local agent, the model that you connect. With Operate or more it can let that agent scan.';
+
 const connections = (models) => card({ 'data-testid': 'connections' }, h('header', {}, h('h2', {}, 'Connections from the station'), badge(models.length ? 'data' : '', models.length ? plural(models.length, 'model') : 'Off')),
   h('p', { class: 'soft' }, 'The station can connect to a model that you run yourself. It never needs one. Agents connect the other way round, with a login: Agents has the steps.'),
   h('div', { class: 'actions' }, link('#/settings/models', 'Models', '', 'link'), link('#/agents', 'Connect an agent', '', 'agent')));
@@ -27,12 +36,13 @@ const connections = (models) => card({ 'data-testid': 'connections' }, h('header
 function enroll(problem) {
   const want = { kind: 'standalone', level: 'operate' };
   const finder = h('input', { type: 'checkbox' });
+  const asks = h('input', { type: 'checkbox' });
   const name = h('input', { type: 'text', required: true, maxlength: 63, autocomplete: 'off', placeholder: 'home-agents' });
   const result = h('div', {});
   const submit = async (event) => {
     event.preventDefault();
     try {
-      const made = await post('/v1/admin/clients', { name: slug(name.value), ...want, ...(finder.checked && { profiles: [...state.profiles.map((p) => p.id), 'finder'] }) });
+      const made = await post('/v1/admin/clients', { name: slug(name.value), kind: want.kind, ...permissions(want.level, finder.checked, asks.checked) });
       name.value = '';
       swap(problem);
       swap(result, h('div', { class: 'note good' }, h('div', {}, h('strong', {}, `Login for ${made.name}. Copy it now: it is shown only once.`), h('div', { class: 'secret', 'data-testid': 'secret' }, made.secret),
@@ -44,6 +54,7 @@ function enroll(problem) {
     h('p', { class: 'label' }, 'What connects'), pick('kind', kinds, want.kind, (v) => { want.kind = v; }), h('p', { class: 'label' }, 'What it may do'),
     levelPicks(want.level, (v) => { want.level = v; }),
     h('label', { class: 'check' }, finder, 'It may also scan everything in the finder, from 1 MHz to 6 GHz.'),
+    h('label', { class: 'check' }, asks, asksToo),
     h('p', { class: 'dim small' }, 'No login can add or remove logins, or use the emergency stop. That stays with you. It may use every recipe the station has today.'),
     h('div', { class: 'actions' }, h('button', { class: 'button primary' }, 'Add login'))), result);
 }

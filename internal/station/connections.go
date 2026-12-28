@@ -39,8 +39,8 @@ func (t talks) Now() time.Time { return t.wall() }
 
 func (t talks) Keep() time.Duration { return t.Live().Retention.Discussions }
 
-func (t talks) PutDiscussion(ctx context.Context, d journal.Discussion) error {
-	return t.do(ctx, authority.SocketOwner(), func(disk context.Context, now time.Time) error { return t.journal.PutDiscussion(disk, now, d) })
+func (t talks) PutDiscussion(ctx context.Context, q journal.Request, d journal.Discussion) error {
+	return t.do(ctx, authority.SocketOwner(), func(disk context.Context, now time.Time) error { return t.journal.PutDiscussion(disk, now, q, d) })
 }
 
 func (t talks) RemoveDiscussion(ctx context.Context, id string) error {

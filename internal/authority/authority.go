@@ -58,6 +58,7 @@ const (
 	SteerLive                   // operate: finish a live session, or record in it
 	Delegate                    // operate: mint, read and revoke grants
 	Converse                    // operate: ask the owner's model
+	Entrust                     // operate: let the owner's model scan while it answers
 	Inspect                     // admin, with audit
 	ManageStation               // admin, with manage
 	Administer                  // admin, owners only
@@ -114,6 +115,9 @@ func (p Principal) May(a Action) bool {
 		return p.Kind == Owner || p.Kind == Broker
 	case Converse:
 		return p.Has(Observe) && p.Has(Discuss)
+	case Entrust:
+		// Also a broker, which never scans itself: it may give such a grant to any agent.
+		return p.Kind != Agent && p.Has(Submit)
 	case Inspect:
 		return p.Has(Audit)
 	case ManageStation:
@@ -171,8 +175,9 @@ func Hash(secret string) []byte {
 	return h[:]
 }
 
-// Refusal is a decision not to do something. Code is one of the contract's codes.
-type Refusal struct{ Code, Detail string }
+// Refusal is a decision not to do something. Code is one of the contract's codes, and Reason
+// is empty if the code says enough.
+type Refusal struct{ Code, Reason, Detail string }
 
 func (r *Refusal) Error() string { return r.Code + ": " + r.Detail }
 

@@ -94,7 +94,7 @@ func (e *Engine) Remove(ctx context.Context, p authority.Principal, id string) e
 		return err
 	}
 	if d.state() == Answering {
-		return authority.WrongState("the model is still answering. Stop it first")
+		return wrongState(stillAnswering, "the model is still answering. Stop it first")
 	}
 	return e.station.RemoveDiscussion(ctx, id)
 }
