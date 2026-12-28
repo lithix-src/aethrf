@@ -337,7 +337,7 @@ rows of the one that is arriving. The record lists all, and each is a PNG file:
 go_live outputs-space-1 '{"profile_id":"find-pictures-437","start_within_seconds":60,"live":true}' picture
 sleep 3
 finish
-grep '"type":"picture"' live.jsonl | head -n 1 | jq -c 'del(.data)'
+grep -m 1 '"type":"picture"' live.jsonl | jq -c 'del(.data)'
 get "/v1/observations/$OBS" | jq -c '.pictures[]'
 PIC=$(get "/v1/observations/$OBS" | jq -r '.pictures[0].id')       # its path is /v1/pictures/{picture_id}/file
 curl -s -H "$AUTH" $AETHERRF/v1/pictures/$PIC/file > space.png

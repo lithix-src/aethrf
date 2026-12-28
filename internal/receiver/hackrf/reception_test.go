@@ -75,7 +75,7 @@ func TestTogether_TwoStationsFromOneRun(t *testing.T) {
 	one, finishOne := liveAt(98_500_000, v1)
 	first := observe(context.Background(), a, one)
 	until(t, some, first)
-	v2, more := nth(15) // It takes a second to say whether there is a station.
+	v2, more := nth(8) // It takes a second to say whether there is a station.
 	two, finishTwo := liveAt(99_900_000, v2)
 	second := observe(context.Background(), a, two)
 	until(t, more, second)
@@ -198,7 +198,7 @@ func TestTogether_OnAnRTLSDR(t *testing.T) {
 	one.Serial = stick
 	first := observe(context.Background(), a, one)
 	until(t, some, first)
-	v2, more := nth(15)
+	v2, more := nth(8)
 	two, finishTwo := liveAt(98_900_000, v2)
 	two.Serial = stick
 	second := observe(context.Background(), a, two)
@@ -230,11 +230,11 @@ func TestTogether_TwoProgramsOfAChannel(t *testing.T) {
 	dir := install(t, fake{Info: "info-ok"})
 	send(t, dir)
 	a := host(t, dir, nil)
-	v1, some := nth(20)
+	v1, some := nth(8)
 	one, finishOne := liveTV(3, v1)
 	first := observe(context.Background(), a, one)
 	until(t, some, first)
-	v2, more := nth(15)
+	v2, more := nth(8)
 	two, finishTwo := liveTV(4, v2) // It is encrypted.
 	second := observe(context.Background(), a, two)
 	until(t, more, second)

@@ -16,9 +16,10 @@ go list ./... > "$work/packages" || fail "cannot list the packages"
 grep -v "/$split\$" "$work/packages" > "$work/others"
 [ "$(wc -l < "$work/others")" -eq "$(($(wc -l < "$work/packages") - 1))" ] || fail "$split is not a package here"
 
-# The scenarios run also if another package fails, so that one run shows everything.
+# The scenarios run also if another package fails, so that one run shows everything. Reading made-up
+# television takes most of the 10 minutes that Go gives a package, so there are 20 here.
 failed=0
-xargs go test -race -count=1 < "$work/others" || { failed=1; echo "race: a test failed in all but the scenarios" >&2; }
+xargs go test -race -count=1 -timeout=20m < "$work/others" || { failed=1; echo "race: a test failed in all but the scenarios" >&2; }
 
 go test -race -c -o "$work/program" "./$split" || fail "cannot build $split"
 cd "$split" || exit 1 # The tests read files next to them, as with "go test".

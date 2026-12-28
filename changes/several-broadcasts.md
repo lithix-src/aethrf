@@ -20,9 +20,25 @@
 
 ## Upgrading
 
-The journal gets a new format when the station starts, so an earlier version cannot open it afterwards. Run `task station:backup` first.
-Nothing else is needed.
+- The journal gets a new format when the station starts, so an earlier version cannot open it afterwards. Run `task station:backup`
+  first. Nothing else is needed.
 
 ## Handoff
 
-HANDOFF-TEXT
+Scenario BE in `tests/scenario/be_*_test.go`, `tests/ui/specs/beside.spec.js`, and `internal/receiver/hackrf/reception_test.go`, where a
+stand-in for `aetherrf-rx` sends made-up samples to several broadcasts at once.
+CHECKS
+
+Two earlier tests know one more tool now: the number of tools in `o_mcp_clients_test.go`, and arguments for it in `o_mcp_test.go`.
+No other earlier test was changed.
+
+### Not verified
+
+- Anything with a radio: whether two real stations play cleanly side by side, and how many broadcasts a computer can decode at once.
+- The owner measured on 2026-12-28 that USB through WSL lost nothing at 8, 16 and 20 million samples a second, ten seconds each.
+
+### Open edge cases
+
+- If one video program hangs without ending, the other broadcasts of that radio wait for it until its job is stopped.
+- Two people who watch the same program get two videos of it, which costs twice the work.
+- Stopping the main broadcast in the page moves the next one to its place, and does not show the card with the saved record.

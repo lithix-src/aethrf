@@ -5,7 +5,7 @@ FM stations that lie close together, or the programs of one television channel. 
 
 | | State |
 | --- | --- |
-| Broadcasts that lie close together, on the page, over the API and for agents | **Built.** Tested with made-up samples through the program that receives. **Not yet with a radio** |
+| Broadcasts that lie close together, on the page, over the API and for agents | **Built.** Tested from made-up samples to the players. **Not yet with a radio** |
 | Two television channels side by side | **Planned**, as part 2 of [the plan](plans/WP18.md) |
 | Three channels, a wall of pictures, and the local agent adding broadcasts when asked | **Planned**, as part 3 |
 

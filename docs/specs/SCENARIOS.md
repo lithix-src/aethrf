@@ -46,7 +46,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [BA. A service keeps up with the outputs](SCENARIOS_MORE.md#ba-a-service-keeps-up-with-the-outputs) | WP5 | all of it; the radio and the service are scripted |
 | [BB. The local agent uses the page](SCENARIOS_MORE.md#bb-the-local-agent-uses-the-page) | WP16 | all of it; the model and the radio are scripted |
 | [BD. The picture before the signal](SCENARIOS_MORE.md#bd-the-picture-before-the-signal) | WP15 | all of it; the channels and pictures are made up |
-| [BE. Several broadcasts at once](SCENARIOS_MORE.md#be-several-broadcasts-at-once) | WP18 | all of it; the radio is scripted, and its program ran with made-up samples |
+| [BE. Several broadcasts at once](SCENARIOS_MORE.md#be-several-broadcasts-at-once) | WP18 | all of it; the radio is scripted, and a stand-in sent made-up samples |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online
