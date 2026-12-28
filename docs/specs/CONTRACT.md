@@ -202,13 +202,13 @@ of the same recipe up to 7 days away; `review.observation_id` names its own.
 in the window; `scans_left_out` counts the others. `gaps` names when the station could not look, and no point fills
 one in. `GET /v1/observations/{id}/spectrum/outline` is a spectrum in at most 200 points that keep the highest and lowest bin,
 and `null` is a hole. `…/snapshot` is a record [judged and ranked](../SNAPSHOT.md). `GET /v1/signals` ranks signals by level above the noise, each from the newest look, and `looked` names the ranges. `GET /v1/processing` has the steps behind each
-record, with the numbers of the running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md), and `GET /v1/kinds` what to check in each kind. `GET /v1/visuals` names the [visuals](../VISUALS.md) that fit.
+record, with the numbers of the running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md), and `GET /v1/kinds` what to check in each kind. `GET /v1/visuals` names the [visuals](../VISUALS.md) that fit. `GET /v1/outputs` lists every [form of output](../OUTPUTS.md), with what this station can make now. Its `revision`, also `outputs_revision` in the status, goes up when that list changes, and `after` gives what is new.
 
 ## Connections and discussions
 
 `GET /v1/admin/connections` lists the owner's [models](../MODELS.md); none is normal. `POST …/search` tries addresses, and `PUT …/{name}`
 keeps one. A test answers `202` at once. `POST …/{name}/models` asks for the list, `PUT …/{name}/model` chooses. No `GET` connects.
-`POST /v1/discussions` asks one, and `GET` follows it. [What it says is no evidence](../DISCUSS.md), and has no event. A `409` has a [`reason`](../ASK_FROM_A_SERVICE.md#when-it-says-no).
+`POST /v1/discussions` asks one, and `GET` follows it. With `act` a turn may have an `action`, which the caller [carries out](../DISCUSS.md#play-watch-stop-open). [What it says is no evidence](../DISCUSS.md), and has no event. A `409` has a [`reason`](../ASK_FROM_A_SERVICE.md#when-it-says-no).
 
 ## Finder
 
@@ -267,7 +267,7 @@ event.
 | `station.held`, `station.released` | Emergency stop, and its release | |
 | `retention.changed` | The owner changed the policy | the policy |
 | `recipe.saved`, `recipe.removed` | A custom recipe changed | `profile_id` |
-| `ui.changed` | The page's settings changed | `advanced_rf_controls` |
+| `ui.changed` | The page's settings changed | `advanced_rf_controls`, `agent_looks_live` |
 | `agent_access.changed` | An owner turned the [MCP endpoint](MCP.md) on or off | `mcp` |
 | `receiver.fault` | A fault began or changed, not each retry | `receiver_id`, `state`, `reason`, `detail` |
 | `receiver.recovered` | First success after a fault | `receiver_id`, `hardware_serial` |

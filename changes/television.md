@@ -9,12 +9,20 @@
   and live messages of the type `video`. A frequency says whether it can be watched here, and if not, why.
 - For agents: the same in `aetherrf_read_observations`, the visual `video` in `aetherrf_show_visual`, which opens the player for a
   person, and the method `watch-television`.
+- The [local agent](../docs/DISCUSS.md#play-watch-stop-open) opens the player when you ask for it: “watch channel 25”, “record channel 25”,
+  “play the last TV recording”. An action then has `player: video`.
+- `video` in the [list of outputs](../docs/OUTPUTS.md#video), revision 3, with the new form `video`.
 - Limits for the age and size of recorded television, `retention.video` and `retention.video_max_bytes`: 30 days and 10 GB.
 
 ## Changed
 
+- “Play the last recording” opens the newest one, whether it is sound or television.
 - The container holds a small FFmpeg. The first `task up` builds it, which takes about a minute longer.
 - The method for listing FM stations no longer says that the station cannot read their text.
+
+## Fixed
+
+- A sign-in link opened on a page that was signed in already could close a question that the page had just asked.
 
 ## Upgrading
 
@@ -24,8 +32,9 @@
 
 ## Handoff
 
-[Plan](../docs/plans/WP15.md). On Linux x86-64 with four cores, 2026-12-28, with no radio connected: lint has no findings, all
-Go tests pass with the race detector, all samples in the documents work, the example configuration is valid, and all 129
+[Plan](../docs/plans/WP15.md). On Linux x86-64 with four cores, 2026-12-28, with no radio connected, after joining it with station text, the
+list of outputs and the local agent that uses the page: lint has no findings, all
+Go tests pass with the race detector, all samples in the documents work, the example configuration is valid, and all 140
 browser tests pass. The scenarios ran in two halves, because all at once took longer than the limit of the machine.
 
 - The whole chain ran too: samples of a made-up channel, 20 dB above the noise with two echoes and a clock that is 12
@@ -35,6 +44,8 @@ browser tests pass. The scenarios ran in two halves, because all at once took lo
   in `internal/atsc`. `task code:video` tests with a real FFmpeg.
 - Three earlier tests changed. Two count one more thing: the processes and abilities in
   scenario W, and the limits in Settings, where there are 8 instead of 6. The one of scenario Z follows the new method with television.
+- The scenario of the outputs, BA, now knows the form `video` beside text, picture, sound and list.
+- How a real model answers “watch channel 25” was not tried. The station opens the player by the words, before the model answers.
 
 ### Not verified
 

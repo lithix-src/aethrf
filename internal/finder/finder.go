@@ -159,8 +159,29 @@ var recipes = func() []profile.Profile {
 			out = append(out, p)
 		}
 	}
-	return out
+	return append(out, Around...)
 }()
+
+// Around are short readings for the question who is near, one after the other. They miss more
+// than the long ones: a ship at anchor speaks every 3 minutes, and some sensors rarely.
+var Around = []profile.Profile{
+	shorter("aircraft-positions", "aircraft-short", "Aircraft messages, short", 20),
+	shorter("ship-positions", "ship-short", "Ship messages (AIS), short", 60),
+	shorter("sensors-433", "devices-433-short", "Sensors and remotes, 433.92 MHz, short", 45),
+}
+
+func shorter(entry, name, title string, seconds int) profile.Profile {
+	p := decoders[entry]
+	p.ID, p.Title = prefix+name, title
+	for _, d := range []**profile.Decode{&p.ADSB, &p.AIS, &p.ISM} {
+		if *d != nil {
+			one := **d
+			one.Seconds = seconds
+			*d = &one
+		}
+	}
+	return p
+}
 
 // Recipes returns every built-in recipe.
 func Recipes() []profile.Profile { return slices.Clone(recipes) }

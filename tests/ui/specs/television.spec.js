@@ -103,3 +103,34 @@ test.describe('without a radio that can', () => {
     await expect(page.getByTestId('screen-tuner')).toContainText('No radio of this station can receive television now');
   });
 });
+
+test.describe('asked of the local agent', () => {
+  test.use({ flags: ['-model=agent', '-television'] });
+
+  test('“watch channel 25” plays above the chat, and a recording opens in its player', async ({ page, station }) => {
+    const ask = async (question) => {
+      await page.getByRole('textbox', { name: 'Your question' }).fill(question);
+      await page.getByRole('button', { name: 'Ask', exact: true }).click();
+      await expect(page.getByTestId('turn').last()).toHaveAttribute('data-state', 'answered');
+    };
+    await station.idle();
+    await open(page, station);
+    await ask('watch channel 25');
+    const card = page.getByTestId('on-air').getByTestId('watching');
+    await expect(card).toContainText('9.1 MADE-UP');
+    await moves(card.getByTestId('live-video'));
+    expect(await card.getByTestId('live-video').evaluate((v) => v.muted)).toBe(false);
+    await expect(page.getByTestId('shown')).toContainText('Watch television channel 25');
+    await card.getByLabel('Program').selectOption({ label: '9.2 KIDS' });
+    await expect(card.locator('.big')).toHaveText('9.2 KIDS');
+    await expect(page).toHaveURL(/station$/);
+    await card.getByRole('button', { name: 'Record' }).click();
+    await expect(card.getByTestId('recorded')).toContainText('3 s recorded');
+    await ask('stop');
+    await expect(page.getByTestId('live-over')).toBeVisible();
+    await ask('play the last recording');
+    const recorded = page.getByTestId('recorded-video');
+    await expect(recorded).toContainText('9.2 KIDS');
+    await moves(recorded.locator('video'));
+  });
+});

@@ -11,8 +11,8 @@ it never uses the receiver. Back to the [README](../README.md).
 | Know what to check in FM radio, radar or any other kind | [Kinds of signals](KINDS.md) |
 | Know how it is measured and ranked | [How it judges](#how-it-judges) |
 
-Built, and tested with made-up signals in noise like that of a receiver. **Not tried with a radio yet.** Today it is made
-from stored records. The [local agent](DISCUSS.md) is planned to make the same from a live look, where it also sees
+Built, and tested with made-up signals in noise like that of a receiver. **Not tried with a radio yet.** It is made
+from stored records. The [local agent](DISCUSS.md#what-is-on-the-air-now) also makes one from a live view that is open, where it sees
 what comes and goes.
 
 ## What it says, in this order

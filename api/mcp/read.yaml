@@ -11,11 +11,12 @@ read:
     outputSchema:
       type: object
       additionalProperties: false
-      required: [station_id, mode, now, receiver, you, open_jobs, next_actions]
+      required: [station_id, mode, now, outputs_revision, receiver, you, open_jobs, next_actions]
       properties:
         station_id: { type: string }
         mode: { type: string, enum: [hackrf, simulation], description: Evidence from simulation is made up }
         now: { type: string, format: date-time, description: The station's clock }
+        outputs_revision: { type: integer, description: "If it is not the one that you know, aetherrf_list_outputs says what is new" }
         receiver:
           type: object
           additionalProperties: false

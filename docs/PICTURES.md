@@ -35,6 +35,7 @@ and last are often incomplete.
 - On **Live**, under **Pictures from space**, press **Look live on 437.55 MHz**. The picture grows line by line. **Stop** ends it and
   keeps what came, also a picture that is only half there. Leave the page open: a live look ends soon after nobody watches.
 - Or on **Find**, open **Pictures from the space station** and press **Look for 10 min**. That runs without the page.
+- Or ask the [local agent](DISCUSS.md#play-watch-stop-open) on the first page to “look for pictures from the space station”.
 - The record shows all of its pictures. **Save** gives you a PNG file. In **Records**, choose **Pictures from space** under
   Contents to see every record with some.
 

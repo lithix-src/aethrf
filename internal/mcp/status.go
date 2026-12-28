@@ -18,6 +18,7 @@ type (
 		StationID string `json:"station_id"`
 		Mode      string `json:"mode"`
 		Now       string `json:"now"`
+		Outputs   int    `json:"outputs_revision"`
 		Receiver  struct {
 			State         string `json:"state"`
 			Reason        string `json:"reason"`
@@ -126,7 +127,7 @@ func status(c *call) (object, error) {
 		left = max(0, g.MaxJobs-g.JobsUsed)
 		you["scans_left"], you["access_ends_at"] = left, g.ExpiresAt
 	}
-	out := object{"station_id": st.StationID, "mode": st.Mode, "now": st.Now, "receiver": rx, "you": you, "open_jobs": c.showJobs(open)}
+	out := object{"station_id": st.StationID, "mode": st.Mode, "now": st.Now, "outputs_revision": st.Outputs, "receiver": rx, "you": you, "open_jobs": c.showJobs(open)}
 	if len(all) > 1 {
 		out["receivers"] = showRadios(all, st.Hold != nil)
 	}

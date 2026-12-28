@@ -98,3 +98,19 @@ test.describe('without a radio that can', () => {
     await expect(page.getByText('No radio here can receive the pictures now')).toBeVisible();
   });
 });
+
+test.describe('asked of the local agent', () => {
+  test.use({ flags: ['-model=agent', '-space'] });
+
+  test('they grow above the chat', async ({ page, station }) => {
+    await station.idle();
+    await open(page, station);
+    await page.getByRole('textbox', { name: 'Your question' }).fill('look for pictures from the space station');
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    const card = page.getByTestId('on-air').getByTestId('live-pictures');
+    await expect(card).toContainText('Receiving picture 1');
+    await expect.poll(() => lines(card.locator('canvas').first())).toBeGreaterThan(5);
+    await expect(page.getByTestId('on-air').getByTestId('live-view')).toHaveCount(0);
+    await expect(page).toHaveURL(/station$/);
+  });
+});

@@ -192,6 +192,14 @@ func agent(a testkit.ModelAsk) testkit.ModelSay {
 		return testkit.ModelSay{Uses: []testkit.ModelUse{{Tool: "aetherrf_show_visual", Arguments: what}}}
 	case strings.HasPrefix(last, "The person sees a visual"), strings.Contains(last, "does not fit"):
 		return testkit.ModelSay{Text: "Look above."}
+	case strings.Contains(last, "Done just now"):
+		return testkit.ModelSay{Text: "It is open above."}
+	case strings.Contains(last, "A button for the person"):
+		return testkit.ModelSay{Text: "Press the button."}
+	case strings.Contains(last, "The page stopped"):
+		return testkit.ModelSay{Text: "It is quiet now."}
+	case strings.Contains(last, "Nothing was opened"):
+		return testkit.ModelSay{Text: "That is not possible."}
 	case strings.Contains(last, "slowly"):
 		return testkit.ModelSay{Text: "At last.", Wait: time.Minute}
 	case a.Messages[len(a.Messages)-1].Role == "tool" && strings.HasPrefix(last, "Source [") &&

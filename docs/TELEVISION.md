@@ -31,6 +31,8 @@ If something is missing, the page says what, and nothing else changes.
 The player has play, pause, volume and full screen. A recording also has a timeline and **Save**, which gives you an MP4 file.
 Some browsers start without sound. Then **Turn sound on** appears.
 
+You can also [ask the local agent](DISCUSS.md#play-watch-stop-open) on the first page: “watch channel 25”.
+
 - **The number is the one on the air**, 2 to 36. A television shows another one, such as 9.1, which the station sends along.
   The page shows that one with each program.
 - **Nothing received** means that nothing could be read: too weak, too many echoes, or ATSC 3.0. It does not mean that there
