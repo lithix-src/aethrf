@@ -30,7 +30,7 @@ function visual(s) {
   const { observation_id, profile_id, frequency_hz } = s.arguments || {};
   return (observation_id || profile_id || frequency_hz) && { observation_id, profile_id, frequency_hz };
 }
-const toVisuals = (look, show) => look && button('Show in the visuals', () => show(look), { tone: 'small' });
+const toVisuals = (look, show) => look && show && button('Show in the visuals', () => show(look), { tone: 'small' });
 
 // showSource opens exactly what the model got.
 async function showSource(id, s) {
@@ -109,14 +109,14 @@ const done = (a, act) => h('div', { class: 'actions', 'data-testid': 'action' },
   : a.action === 'stop' ? h('span', { class: 'soft small' }, 'Stopped on this page.')
     : [button(a.title, () => act(a), { tone: a.starts ? '' : 'primary', mark: a.player ? 'sound' : 'live' }), a.starts ? h('span', { class: 'soft small' }, 'Opened above.') : a.uses_receiver && h('span', { class: 'soft small' }, 'Uses the receiver until you stop.')]);
 
-// turn draws one question of the discussion d. show puts something into the visuals, and act does an action.
+// turn draws one question of the discussion d. show puts something into the visuals, and act does an action. Either can be absent.
 export function turn(d, t, { show, act }) {
   const has = (kind) => t.parts.some((p) => p.kind === kind);
   const over = t.state !== 'answering';
   return h('article', { class: 'turn', 'data-testid': 'turn', 'data-state': t.state }, h('p', { class: 'asked' }, t.question),
     t.parts.length > 0 && h('p', { class: 'said', 'data-testid': 'answer' }, t.parts.map((p) => (pieces[p.kind] ? pieces[p.kind](p, d) : p.text))),
     failed(t),
-    t.action && done(t.action, act),
+    t.action && (act || t.action.action === 'open') && done(t.action, act),
     t.show && h('div', { class: 'actions' }, toVisuals(t.show, show)),
     t.limits_reached && h('div', { 'data-testid': 'limits-reached' }, note(t.limits_reached.length === 1 ? 'It met a limit' : 'It met some limits', [...t.limits_reached.map((l) => l.detail.replace(where, '')), isOwner() ? h('a', { href: '#/settings/limits' }, 'Change the limits') : 'The owner of the station can change this.'].flatMap((x) => [x, ' ']), '', 'info')),
     t.cut && !t.limits_reached && note('', 'The answer reached its limit and ends too early. Ask for the rest, or for a shorter one.', 'warn', 'warn'),

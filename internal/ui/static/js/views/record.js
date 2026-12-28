@@ -6,6 +6,7 @@ import { hzOf, notable, snap, spectrumOf, strongest } from '../lib/spectra.js';
 import { gainWords, radioName, several } from '../lib/radios.js';
 import { nextDuty, simulated, state } from '../lib/store.js';
 import { alarm, badge, button, card, facts, link, note, page, select, table } from '../parts/fields.js';
+import { askPanel, canAsk } from '../parts/ask.js';
 import { changesCard, changesOf, list } from '../parts/changes.js';
 import { contents } from '../parts/contents.js';
 import { highlightsCard, highlightsOf } from '../parts/highlights.js';
@@ -62,6 +63,7 @@ export async function render({ rest: [id] }) {
     chart && h('div', { class: 'under-chart' }, h('div', { class: 'keys' }, h('span', {}, h('i'), 'This reading'), h('span', {}, h('i', { class: 'other' }), 'Compared reading')), h('span', { class: 'dim small' }, 'Frequency (MHz)')),
     h('hr'), others.length ? select('Compare with', [['', 'Nothing'], ...others.map((b) => [b.id, `${when(b.started_at, true)}${b.capture === 'live' ? ' · live' : ''}${b.config_source === 'manual_override' ? ' · manual override' : ''}`])], '', compare) : h('p', { class: 'dim' }, o.profile.broadcast_audio || o.profile.broadcast_tv ? 'Recordings are not compared with each other.' : o.decoded ? 'Records of messages are not compared with each other.' : 'There is no earlier reading of this recipe to compare with.'), comparison);
 
+  const agent = askPanel({ record: o.id });
   // show leads from a highlight to what it is about.
   const what = contents(o, read);
   const show = {
@@ -72,6 +74,7 @@ export async function render({ rest: [id] }) {
       row?.classList.add('marked');
       row?.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }),
+    discuss: canAsk() && ((x) => agent.about({ observation_id: o.id, highlight_id: x.id }, `“${x.title}”`)),
   };
 
   const said = card({ class: 'agent', 'data-testid': 'interpretation' }, h('header', {}, h('h2', {}, 'Agent interpretation'), badge('agent', 'Not evidence')),
@@ -82,7 +85,7 @@ export async function render({ rest: [id] }) {
   const steps = [[o.started_at, 'Observation started'], [o.ended_at, `Measured for ${span(Date.parse(o.ended_at) - Date.parse(o.started_at))}`], [o.recorded_at, 'Saved on this station']];
   return {
     el: h('div', {}, page(`Records / ${o.id}`, name, button('Export JSON', () => save(o), { mark: 'down' }), link('#/records', 'All records', '', 'records')),
-      h('div', { class: 'split' }, h('div', { class: 'stack' }, highlightsCard(found, o, show), what, changesCard(changed, o.profile), evidence, said), h('div', { class: 'stack' },
+      h('div', { class: 'split' }, h('div', { class: 'stack' }, highlightsCard(found, o, show), agent.el, what, changesCard(changed, o.profile), evidence, said), h('div', { class: 'stack' },
         card({ 'data-testid': 'provenance' }, h('header', {}, h('h2', {}, 'Record details')), facts([
           ['Requested by', by?.name || 'Another caller', by?.kind === 'agent' ? 'data' : ''], by?.detail && [{ duty: 'Duty', agent: 'Run' }[by.kind] || 'Login', by.detail],
           ['Station', o.station_id], (several() || o.receiver_id !== 'main') && ['Radio', radioName(o.receiver_id)], ['Receiver', h('span', { class: 'mono' }, o.hardware_serial)], ['Recipe', o.profile.id], ['Settings', manual ? 'Manual override' : 'As in the recipe', manual ? 'warn' : ''],
@@ -91,7 +94,7 @@ export async function render({ rest: [id] }) {
         ]), h('p', { class: 'dim small' }, `Applied means what the station set. ${g.tuner_gain_db === undefined ? 'A HackRF cannot report gains back.' : 'An RTL-SDR has one gain, and takes the closest step to that of the recipe.'} Levels are relative, not calibrated.`)),
         card({}, h('h2', {}, 'Timeline'), h('ul', { class: 'log' }, steps.map(([t, text]) => h('li', {}, h('span', { class: 'mono dim' }, clock(t, true)), h('div', {}, text))),
           duty && !state.station.hold && h('li', {}, h('span', { class: 'mono dim' }, clock(duty.next_due_at, true)), h('div', { class: 'soft' }, `Next: standing duty ${duty.id}`))))))),
-    close: () => player.release(),
+    close: () => { player.release(); agent.close(); },
   };
 
   function differences(diff) {
