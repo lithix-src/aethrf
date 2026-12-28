@@ -1,0 +1,118 @@
+# Schemas: limits that an owner can change. Entry point: ../openapi.yaml
+LimitSize:
+  type: string
+  enum: [small, normal, large]
+  description: A set of values for a computer of this size. normal is the default
+
+LimitName:
+  type: string
+  enum:
+    - scans_per_question
+    - looks_per_question
+    - scan_wait_seconds
+    - lookups_per_answer
+    - tokens_per_reply
+    - context_tokens
+    - questions_per_discussion
+    - reply_seconds
+    - answer_seconds
+    - live_session_seconds
+    - live_unattended_seconds
+    - recording_seconds
+    - decoders_at_once
+    - jobs_waiting_each
+    - jobs_waiting
+
+Limits:
+  type: object
+  additionalProperties: false
+  required: [size, sizes, limits]
+  properties:
+    size: { $ref: "#/LimitSize" }
+    sizes:
+      type: array
+      minItems: 3
+      items:
+        type: object
+        additionalProperties: false
+        required: [size, title, about]
+        properties:
+          size: { $ref: "#/LimitSize" }
+          title: { type: string }
+          about: { type: string }
+    limits: { type: array, minItems: 1, items: { $ref: "#/Limit" } }
+    suggestion: { $ref: "#/LimitSuggestion" }
+
+Limit:
+  type: object
+  additionalProperties: false
+  required: [name, group, title, about, unit, value, default, minimum, maximum, sizes, own]
+  properties:
+    name: { $ref: "#/LimitName" }
+    group: { type: string, enum: [agent, station], description: Whether it is about the local agent or about the station itself }
+    title: { type: string }
+    about: { type: string, description: What it does, in a sentence or two }
+    unit: { type: string, enum: [count, seconds, tokens] }
+    value: { type: integer, minimum: 1, description: In force now }
+    default: { type: integer, minimum: 1, description: That of the size normal }
+    minimum: { type: integer, minimum: 1 }
+    maximum: { type: integer, minimum: 1 }
+    sizes:
+      type: object
+      additionalProperties: false
+      required: [small, normal, large]
+      description: Its value in each size
+      properties:
+        small: { type: integer }
+        normal: { type: integer }
+        large: { type: integer }
+    own: { type: boolean, description: Whether it was set by itself. Otherwise it follows the size }
+
+LimitSuggestion:
+  type: object
+  additionalProperties: false
+  required: [size, reasons, measured]
+  description: The size that seems to fit. The station changes nothing by itself
+  properties:
+    size: { $ref: "#/LimitSize" }
+    reasons: { type: array, minItems: 1, items: { type: string } }
+    measured:
+      type: object
+      additionalProperties: false
+      required: [processors]
+      description: What the station can see. In a container that is what the container has
+      properties:
+        processors: { type: integer, minimum: 1 }
+        memory_bytes: { type: integer, minimum: 1 }
+        model:
+          type: object
+          additionalProperties: false
+          required: [name]
+          description: From the last test of the model. Absent if none was tested since the station started
+          properties:
+            name: { type: string }
+            memory_bytes: { type: integer, minimum: 1 }
+            graphics_memory_bytes: { type: integer, minimum: 0, description: How much of it is on the graphics card }
+
+LimitsChange:
+  type: object
+  additionalProperties: false
+  required: [size]
+  properties:
+    size: { $ref: "#/LimitSize" }
+    own:
+      type: object
+      description: >-
+        Limits that differ from the size, by their name. Those left out follow the size. A value outside of its range is
+        refused, and so are values that do not fit together
+      propertyNames: { $ref: "#/LimitName" }
+      additionalProperties: { type: integer, minimum: 1 }
+
+LimitReached:
+  type: object
+  additionalProperties: false
+  required: [name, value, detail]
+  properties:
+    name: { $ref: "#/LimitName" }
+    value: { type: integer, minimum: 1, description: As it was for this answer }
+    detail: { type: string, description: What was left out because of it, and where an owner can change it }
