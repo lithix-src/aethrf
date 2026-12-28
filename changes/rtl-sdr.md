@@ -16,7 +16,7 @@
 
 ## Handoff
 
-Lint, `go vet`, all Go tests and 304 scenarios with the race detector, the document samples and the page tests (119 passed) passed on Linux
+Lint, `go vet`, all Go tests and 356 scenarios with the race detector, the document samples and the page tests (146 passed) passed on Linux
 x86-64, 2026-12-28. The container image was built, holds the new program and no tool that transmits, and the program's own test passed in it.
 No radio was connected. No earlier contract or scenario test changed. One unit test that listed RTL-SDR as unusable now expects it to work.
 
