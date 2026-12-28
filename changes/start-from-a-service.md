@@ -5,7 +5,7 @@
 - **[Start from a service](../docs/START_FROM_A_SERVICE.md)**: how a system of agents such as Mycelis has the station make sound, television,
   pictures, messages and scans, live or not, and finds out why something did not work. With samples that go through a grant.
 - `start` in `GET /v1/outputs`: the recipes and frequencies for each kind of output, and whether your login may start it itself, through a
-  grant, or not at all. Agents get it from `aetherrf_list_outputs` with a `name`. The list is now revision 5.
+  grant, or not at all. Agents get it from `aetherrf_list_outputs` with a `name`. The list is now revision 6.
 - [The brief](../docs/workflows/SERVICE_BRIEF.md) for the agent that builds the connection knows television, station text, pictures from space,
   live sessions, actions, limits, the log and several radios.
 

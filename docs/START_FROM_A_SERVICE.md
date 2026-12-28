@@ -106,6 +106,7 @@ get "/v1/observations/$OBS" | jq -c '{received: .television.received, programs: 
 ```
 
 `received: false`, an empty list of `pictures` and a `count` of 0 are answers: someone looked, and nothing came. They never say that nothing was sent.
+For television, [`no_picture`](TELEVISION.md#why-there-is-no-picture) says why nothing is shown.
 
 ## 4. Go live for an agent
 

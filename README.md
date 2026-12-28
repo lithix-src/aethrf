@@ -177,8 +177,9 @@ Start with what you want to do:
 | [Connect and run an agent](docs/workflows/AGENTS.md): set up on the page or by hand, work through a task, run many | Operators, agents, client authors |
 | [Manage agents and your own model](docs/workflows/MANAGE.md): see who has access, change it, end it | Operators |
 | [Develop AetherRF](docs/workflows/DEVELOP.md): the way of a change, and recipes for common ones | Developers, coding agents |
+| [Use GitHub with several accounts](docs/workflows/GITHUB.md): a login for each account, pull requests, and an SSH key for this repository | Developers, coding agents |
 
-The samples in them are run by the tests. Everything else, by subject:
+The samples in them that ask a station are run by the tests. Everything else, by subject:
 
 | Document | Read it to | For |
 | --- | --- | --- |

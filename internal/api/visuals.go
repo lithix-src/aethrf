@@ -120,6 +120,15 @@ func (q *seeing) settle(id string, only visual.Name) ([]visual.Name, error) {
 
 func (q *seeing) unfitting(only visual.Name, fits []visual.Name) error {
 	about, _ := visual.Of(only)
+	// The frequency is right, and this station cannot receive it.
+	if q.o == nil && slices.Contains(visual.Fitting(q.hz), only) {
+		takes := "It takes a HackRF or an RTL-SDR, and the newest container of the station"
+		what := "these pictures"
+		if only == visual.Video {
+			what, takes = "television", "It takes a HackRF, because a channel is wider than other radios can take in, and the newest container of the station"
+		}
+		return invalid("No radio of this station can receive %s now. %s", what, takes)
+	}
 	what := "this record"
 	if q.hz > 0 {
 		what = mhz(q.hz) + " MHz (" + bands.At(q.hz).Title + ")"

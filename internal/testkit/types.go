@@ -89,6 +89,7 @@ type Television struct {
 	Channel  int
 	Hz       int64 `json:"frequency_hz"`
 	Received bool
+	Missing  string `json:"no_picture"`
 	Programs []struct {
 		Number           int
 		Channel, Name    string

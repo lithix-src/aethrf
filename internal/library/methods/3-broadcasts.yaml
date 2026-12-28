@@ -154,8 +154,11 @@
     - see: received is true, and videos has an entry
       means: The channel was read, and the person can watch it.
       then: Name the programs with the numbers that a television shows, and say that the names are the station's own claim.
-    - see: received is false, and snr_db is below 15 or absent
-      means: Too weak, too many echoes, or another format such as ATSC 3.0. It does not mean that there is no television.
+    - see: no_picture is not_readable
+      means: A station is there, too weak or with too many echoes.
+      then: Ask for a better place for the antenna, then try the next strongest channel.
+    - see: no_picture is no_station
+      means: Nothing arrives that can be read. It can still be ATSC 3.0. It does not mean that there is no television.
       then: Try the next strongest channel, then a better place for the antenna.
     - see: A program has encrypted
       means: It stays closed, for everyone.

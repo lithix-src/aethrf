@@ -34,6 +34,7 @@ and last are often incomplete.
 
 - On **Live**, under **Pictures from space**, press **Look live on 437.55 MHz**. The picture grows line by line. **Stop** ends it and
   keeps what came, also a picture that is only half there. Leave the page open: a live look ends soon after nobody watches.
+- The place of the picture is there from the first moment. While nothing comes, it says whether anything is being sent there now.
 - Or on **Find**, open **Pictures from the space station** and press **Look for 10 min**. That runs without the page.
 - Or ask the [local agent](DISCUSS.md#play-watch-stop-open) on the first page to “look for pictures from the space station”.
 - The record shows all of its pictures. **Save** gives you a PNG file. In **Records**, choose **Pictures from space** under
@@ -115,7 +116,9 @@ A job with `"live": true` streams to everyone who opens `GET /v1/jobs/{id}/live`
 needs the scope `live`. About once a second comes a message of the type `picture`. Its `data` is a PNG in base64 with only the new lines, which go
 at `from_line`. The last one of each picture is `done` and has all of it, drawn again, so it replaces the rest.
 [`album.js`](../internal/ui/static/js/lib/album.js) does that in 30 lines. In every `status` line, `station_heard` says whether
-something is sent now, and `pictures` how many came.
+something is sent now, and `pictures` how many came. So while no picture is there, say either “nothing is being sent now” or “something
+is being sent, but no picture yet”. `GET /v1/visuals?visual=pictures&frequency_hz=437550000` answers `400` with the reason if no radio
+of the station can receive them.
 
 ## As an agent
 

@@ -17,6 +17,7 @@ func Channel(hz int64, program int, packets int) evidence.Television {
 	c, _ := bands.TelevisionAt(hz)
 	t := evidence.Television{Channel: c.Number, FrequencyHz: c.MiddleHz, Programs: []evidence.TVProgram{}}
 	if c.Number%2 == 0 {
+		t.Explain(false, program)
 		return t
 	}
 	t.Received, t.SNRDB, t.Packets = true, 24, packets
@@ -29,6 +30,7 @@ func Channel(hz int64, program int, packets int) evidence.Television {
 		p := &t.Programs[i]
 		p.Shown = p.Number == cmp.Or(program, 3) && !p.Encrypted
 	}
+	t.Explain(true, program)
 	return t
 }
 

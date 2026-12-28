@@ -8,6 +8,7 @@ includes:
   config: ./taskfiles/config.yml
   demo: ./taskfiles/demo.yml
   docs: ./taskfiles/docs.yml
+  gh: ./taskfiles/gh.yml
   image: ./taskfiles/image.yml
   install: ./taskfiles/install.yml
   phone: ./taskfiles/phone.yml

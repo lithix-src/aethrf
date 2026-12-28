@@ -57,7 +57,7 @@ THREE WAYS TO CONNECT
 3. The station's own agent, a model the owner connected. Use it for an answer in words with sources. See C.
 
 OUTPUTS: SHOW WHAT THE STATION HAS, AND KEEP UP BY YOURSELF
-  GET /v1/outputs   {"version":"...","revision":5,"start":{...},"outputs":[...],"changes":[...]}
+  GET /v1/outputs   {"version":"...","revision":6,"start":{...},"outputs":[...],"changes":[...]}
 Each output: name (never changes its meaning), title, form (text | picture | sound | video | list, later more), shows, how (how to
 show it and what must be said with it), when (live, stored), signals, holds, needs (scopes), available and reason,
 data[] (method, path, media_type, field, tool) and page. Today: record, highlights, changes, snapshot, frequency,
@@ -68,6 +68,8 @@ station_text, answer, map, spectrum, waterfall, level, activity, pictures, messa
 - Build a renderer for each output of today, chosen by name. For a name you do not know: if a media_type is a file such as
   audio/*, video/* or image/*, play or show it. Otherwise show title and shows with a link to the owner's address of the
   station plus page: the station draws it, for a person with a login of their own there.
+- Show what a signal carries first (video, picture, sound, text), and its spectrum second. While television has no picture,
+  television.no_picture says why: no_station, not_readable, not_yet, all_encrypted or not_shown. Say it where the picture would be.
 - available false: it cannot make new ones now, and reason says why. Stored ones can still be read. This can change
   at any time without a new revision, so read it again before you offer something.
 - Offer in Mycelis only what is in this list, and no fixed menu. Tell your user once when something is added.
@@ -114,7 +116,7 @@ START SOUND, TELEVISION, PICTURES AND MESSAGES (docs/START_FROM_A_SERVICE.md has
   POST /v1/jobs/{id}/finish, which keeps the record. Without a watcher it ends after some seconds. One radio does one thing at
   a time, so always give people a way to stop.
 - Start these only when a person asked to hear or see something. received false, station_heard false and an empty list mean
-  that nothing came, never that nothing was sent.
+  that nothing came, never that nothing was sent. If television has no_picture, say that reason where the picture would be.
 
 C. ASK THE STATION'S OWN AGENT (with the broker secret, not a grant)
   POST /v1/discussions                    Idempotency-Key: run-1-question-1

@@ -23,7 +23,7 @@ function timing(c) {
 export function offers(c, recipe, primary) {
   const make = {
     listen: () => listenButton(c.frequency_hz, undefined, primary ? 'primary' : ''),
-    watch_live: () => goLive(recipe, 'Watch live', ''),
+    watch_live: () => goLive(recipe, 'See the signal live', ''),
     scan_again: () => link(`#/plan${c.frequency_hz ? `?hz=${c.frequency_hz}` : ''}`, 'Scan again', '', 'plus'),
     view_history: () => c.frequency_hz && link(`#/history?recipe=${recipe.id}&hz=${c.frequency_hz}&span=24h`, 'See its history', '', 'history'),
   };

@@ -89,6 +89,7 @@ shared:
     properties:
       channel: { type: integer, description: The channel that is transmitted. A television often shows another number }
       received: { type: boolean, description: "False can mean that it is too weak or has another format" }
+      no_picture: { type: string, enum: [no_station, not_readable, not_yet, all_encrypted, not_shown], description: Why nothing is shown. Absent while something is }
       snr_db: { type: number, description: Below about 15 nothing can be read }
       programs:
         type: array

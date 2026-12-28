@@ -98,3 +98,20 @@ func TestAStationComesBack(t *testing.T) {
 		t.Errorf("%d packets, %+v", len(right), state)
 	}
 }
+
+// A station that is too weak to be read is not the same as none.
+func TestAStationThatCannotBeReadIsThere(t *testing.T) {
+	sent := atsctest.Packets(312 * 6)
+	for name, one := range map[string]struct {
+		iq    []byte
+		there bool
+	}{
+		"weak":  {atsctest.Way{SNR: 6}.Samples(atsctest.Symbols(sent), rate), true},
+		"noise": {atsctest.Way{SNR: -40}.Samples(atsctest.Symbols(sent), rate), false},
+	} {
+		right, state := read(t, one.iq, sent)
+		if len(right) > 0 || state.There != one.there {
+			t.Errorf("%s: %d packets, %+v", name, len(right), state)
+		}
+	}
+}
