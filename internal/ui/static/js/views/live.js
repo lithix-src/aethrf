@@ -2,10 +2,10 @@
 // starts nothing: only the buttons on it do.
 import { h, region, swap, ticking } from '../lib/dom.js';
 import { get } from '../lib/api.js';
-import { bandAt, channel, describe, reads } from '../lib/bands.js';
+import { bandAt, channel, describe, reads, tvChannel } from '../lib/bands.js';
 import { fault, isFault, why } from '../lib/faults.js';
 import { clock, db, extent, megahertz, plural, span } from '../lib/format.js';
-import { finish, forget, going, hearing, join, live, mayFinish, watch } from '../lib/live.js';
+import { finish, forget, going, hearing, join, live, mayFinish, watch, watching } from '../lib/live.js';
 import { levelAt, stopHz, strongest } from '../lib/spectra.js';
 import { radioField } from '../parts/radios.js';
 import { activeDuties, canListen, allRunning, now, profile, state, title } from '../lib/store.js';
@@ -15,6 +15,7 @@ import { blockedLive, goLive, listenButton, listenNote, listenTo, soundNote, tro
 import { livePlayer } from '../parts/liveplayer.js';
 import { kinds, messages } from '../parts/messages.js';
 import { scroller } from '../parts/scroll.js';
+import { liveScreen, screenTuner, watchButton, watchNote } from '../parts/screen.js';
 import { spectrumChart } from '../parts/spectrum.js';
 import { legend } from '../parts/waterfall.js';
 
@@ -29,6 +30,8 @@ export async function render({ again, query }) {
   const known = await get('/v1/observations', { signal_type: 'fm_broadcast', holds: 'spectrum', limit: 1 });
   const stations = (known.observations[0]?.signals || []).filter((s) => s.playable).sort((a, b) => b.level_db - a.level_db)
     .map((s) => channel(s.frequency_hz)).filter((hz, i, all) => hz && all.indexOf(hz) === i).slice(0, 14).sort((a, b) => a - b);
+  const television = await get('/v1/observations', { signal_type: 'tv_broadcast', holds: 'spectrum', limit: 1 });
+  const channels = [...new Set((television.observations[0]?.signals || []).filter((s) => s.type === 'tv_broadcast').map((s) => tvChannel(s.frequency_hz)?.middle))].filter(Boolean).sort((a, b) => a - b);
   const mine = allRunning().filter((j) => j.live && mayFinish(j));
   const theirs = mine.find((j) => j.id === query.get('job')) || mine[0];
   if (!going() && theirs) join(theirs);
@@ -78,6 +81,7 @@ export async function render({ again, query }) {
   const held = region({}, () => [going(), due()], () => going() && due().length > 0 && note('A scheduled scan is waiting', `${due().join(', ')} runs as soon as you stop. Scans that are skipped until then are recorded as missed.`, 'warn', 'warn'));
 
   const sound = livePlayer();
+  const screen = liveScreen();
 
   let explained = false; // The list is drawn anew every second, and must not fold up what someone reads.
   const said = region({}, () => [reading(), live.read], () => reading() && h('div', { onclick: (event) => { if (event.target.matches('summary')) explained = !explained; } },
@@ -89,7 +93,7 @@ export async function render({ again, query }) {
     if (!picked) return [h('h2', {}, 'What am I seeing?'), h('p', { class: 'soft' }, 'Each peak is a transmitter. Higher means stronger. Click one to see what it probably is.'), h('p', { class: 'dim small' }, 'The dashed line is the highest level since you started. It keeps short signals visible.')];
     const at = channel(picked.hz);
     return [h('p', { class: 'label' }, 'Selected frequency'), h('p', { class: 'big' }, megahertz(picked.hz, live.frame?.binHz), h('small', {}, ' MHz ')), h('p', { class: 'mono soft' }, 'Now ', level), place(picked.hz),
-      at > 0 && !listening(at) && [listenButton(at), listenNote(), h('p', { class: 'dim small' }, 'The receiver does one thing at a time, so this view ends when the sound begins.')]];
+      at > 0 && !listening(at) && [listenButton(at), listenNote(), h('p', { class: 'dim small' }, 'The receiver does one thing at a time, so this view ends when the sound begins.')], tvChannel(picked.hz) && !watching() && [watchButton(picked.hz), watchNote()]];
   });
 
   const picture = card({ 'data-testid': 'live-view' }, h('header', {}, h('h2', {}, 'Right now'), h('div', { class: 'keys' }, h('span', {}, h('i'), 'Now'), h('span', {}, h('i', { class: 'usual' }), 'Highest so far'))), chart,
@@ -100,7 +104,8 @@ export async function render({ again, query }) {
   const choose = () => h('div', { class: 'stack' }, blockedLive() && note('Cannot go live now', blockedLive(), 'warn', 'lock'), !blockedLive() && trouble() && note('The receiver had a problem', trouble(), 'warn', 'warn'),
     card({}, h('header', {}, h('div', {}, h('h2', {}, 'Watch a band'), h('p', { class: 'soft' }, 'Runs until you press Stop. Nothing else can use the receiver meanwhile.')), link('#/find', 'Find more kinds', '', 'search')),
       radioField(), h('ul', { class: 'list' }, recipes.map((p) => h('li', {}, h('div', {}, h('strong', {}, p.title || p.id), h('span', { class: 'soft small' }, describe(p))), h('span', { class: 'mono dim small' }, extent(p)), goLive(p))))),
-    card({}, h('h2', {}, 'Listen to a broadcast'), h('p', { class: 'soft' }, 'FM radio and NOAA weather radio. Nothing else can be turned into sound: calls between people are private, and the rest has no sound or needs a decoder that the station lacks.'), soundNote(0, again) || tuner()));
+    card({}, h('h2', {}, 'Listen to a broadcast'), h('p', { class: 'soft' }, 'FM radio and NOAA weather radio. Nothing else can be turned into sound: calls between people are private, and the rest has no sound or needs a decoder that the station lacks.'), soundNote(0, again) || tuner()),
+    card({}, h('h2', {}, 'Watch television'), h('p', { class: 'soft' }, 'One channel, with picture and sound. It keeps the computer busy, and nothing else can use the receiver.'), screenTuner(channels)));
 
   function over() {
     const e = live.end;
@@ -112,13 +117,14 @@ export async function render({ again, query }) {
 
   const body = region({}, () => [going(), live.job?.id, live.phase === 'over' && live.end, blockedLive(), trouble(), state.profiles.length], () => {
     if (!going()) return h('div', { class: 'stack' }, over(), choose());
-    return h('div', { class: 'split' }, h('div', { class: 'stack' }, held, sound, said, picture, range),
+    return h('div', { class: 'split' }, h('div', { class: 'stack' }, held, screen, sound, said, picture, range),
       h('div', { class: 'stack' }, selected, card({}, h('h2', {}, hearing() ? 'Change the station' : 'Listen instead'), soundNote(0, again) || tuner()),
-        hearing() && card({}, h('h2', {}, 'Back to a whole band'), h('div', { class: 'actions' }, recipes.slice(0, 4).map((p) => goLive(p, p.title || p.id, ''))))));
+        watching() && card({}, h('h2', {}, 'Change the channel'), screenTuner(channels)),
+        (hearing() || watching()) && card({}, h('h2', {}, 'Back to a whole band'), h('div', { class: 'actions' }, recipes.slice(0, 4).map((p) => goLive(p, p.title || p.id, ''))))));
   });
-  const head = region({}, () => [going(), live.job?.profile_id, live.job?.tune], () => page('Live / the receiver works until you stop it', !going() || !live.job ? 'Live view' : hearing() ? 'Listening live' : `Live: ${title(live.job.profile_id)}`));
+  const head = region({}, () => [going(), live.job?.profile_id, live.job?.tune], () => page('Live / the receiver works until you stop it', !going() || !live.job ? 'Live view' : watching() ? 'Watching live' : hearing() ? 'Listening live' : `Live: ${title(live.job.profile_id)}`));
 
-  const everything = [head, bar, problem, held, sound, said, selected, range, body];
+  const everything = [head, bar, problem, held, screen, sound, said, selected, range, body];
   const off = watch((what) => {
     if (what === 'state') { everything.forEach((r) => r.update()); return; }
     const { frame } = live;

@@ -16,7 +16,7 @@ export const bandsIn = (low, high) => state.plan.bands.filter((b) => share(b, lo
 const typed = (type) => state.plan.types.find((t) => t.type === type);
 export const typeTitle = (type) => typed(type)?.title || 'Unknown';
 export const outputs = {
-  audio: 'The station can play it.', messages: 'The station can read its messages if it has a decoder for them. The finder says so.', decoder_planned: 'Its messages cannot be read yet. A later version is planned to.', levels_only: 'The station shows when and how strongly it is there, and nothing of its content.',
+  audio: 'The station can play it.', video: 'The station can show it.', messages: 'The station can read its messages if it has a decoder for them. The finder says so.', decoder_planned: 'Its messages cannot be read yet. A later version is planned to.', levels_only: 'The station shows when and how strongly it is there, and nothing of its content.',
 };
 export const outputOf = (type) => outputs[typed(type)?.output] || outputs.levels_only;
 
@@ -34,6 +34,15 @@ export function channel(hz) {
   return tenth + (hz > tenth ? 1e5 : -1e5);
 }
 
+// tvChannel returns the television channel at a frequency and its middle, or null.
+export function tvChannel(hz) {
+  if (bandAt(hz).type !== 'tv_broadcast') return null;
+  const [first, from] = [[2, 54e6], [5, 76e6], [7, 174e6], [14, 470e6]].findLast(([, low]) => hz >= low);
+  const n = Math.floor((hz - from) / 6e6);
+  if (first === 2 && n > 2) return null; // 72 to 76 MHz is for others.
+  return { number: first + n, middle: from + 6e6 * n + 3e6 };
+}
+
 export const guideTo = (type) => typed(type) || typed('unknown');
 
 export const patterns = { steady: 'Signals here are on the air all the time.', bursts: 'Signals here come in short bursts. One scan often misses them.', passes: 'Signals here appear for some minutes, a few times a day.', varies: 'Signals here come and go without a pattern.' };
@@ -46,13 +55,14 @@ export const reading = (profile) => profile?.aviation_adsb || profile?.maritime_
 export const readers = (profile) => ({ devices: 'sensors and remotes' }[reads(profile)] || reads(profile));
 
 // known leaves out the classes that this page cannot show.
-export const known = (profile) => Boolean(profile.spectrum_sweep || profile.broadcast_audio || reads(profile));
+export const known = (profile) => Boolean(profile.spectrum_sweep || profile.broadcast_audio || profile.broadcast_tv || reads(profile));
 
 export function describe(profile) {
   const { spectrum_sweep: sweep, broadcast_audio: audio } = profile;
   const said = { aircraft: 'who they are, where, how high and how fast', ships: 'who they are, where, how fast and where to', devices: 'what the sensors measure, and which remotes were pressed, without their codes' }[reads(profile)];
   if (said) return `Reads what ${readers(profile)} say about themselves on ${extent(profile)}, for ${span(reading(profile).seconds * 1000)}: ${said}.`;
   if (audio) return `Listens to one public broadcast, now set to ${extent(profile)}, and keeps up to ${plural(audio.seconds, 'second')} of sound.`;
+  if (profile.broadcast_tv) return `Shows one television channel, now ${tvChannel(profile.broadcast_tv.frequency_hz)?.number}, and keeps up to ${plural(profile.broadcast_tv.seconds, 'second')} of video.`;
   if (!sweep) return 'A kind of measurement this page cannot describe.';
   const [most] = bandsIn(sweep.start_hz, sweep.stop_hz);
   const what = most ? `Measures signal strength across ${extent(profile)}, mostly used for: ${most.title}. ${most.about}` : `Measures signal strength from ${extent(profile)}.`;

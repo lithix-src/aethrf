@@ -1,7 +1,7 @@
 // Finds a kind of signal by name, frequency or group, says what to expect, and opens the
 // view that suits it. Only the buttons on a kind, and the reception check, use the receiver.
 import { h, narrow, region, swap } from '../lib/dom.js';
-import { guideTo, readers, reading, reads, soundOf } from '../lib/bands.js';
+import { guideTo, readers, reading, reads, soundOf, tvChannel } from '../lib/bands.js';
 import { extent, hertz, span as time } from '../lib/format.js';
 import { get } from '../lib/api.js';
 import { speaker } from '../lib/sound.js';
@@ -11,6 +11,7 @@ import { alarm, badge, card, facts, link, note, page, select } from '../parts/fi
 import { antennaCard, blockedScan, checkCard, eases, ranks, receptionFacts, row, scanning, span, strongestOf } from '../parts/found.js';
 import { blockedListening, blockedLive, goLive, listenButton, listenNote, listenTo, trouble } from '../parts/golive.js';
 import { kinds } from '../parts/messages.js';
+import { blockedWatching, watchButton, watchNote } from '../parts/screen.js';
 import { schedule } from './recipes.js';
 
 const chosen = { q: '', group: '' }; // Kept while someone looks at one kind and comes back.
@@ -94,8 +95,9 @@ function one(entry, found, again) {
   const read = decoder && scanning(decoder, `Read ${readers(decoder)} for ${time(reading(decoder).seconds * 1000)}`, look, { tone: 'primary' });
   const readLive = decoder && region({ class: 'stack' }, () => blockedLive(decoder), () => [h('div', {}, goLive(decoder, `Read ${readers(decoder)} live`, '')), blockedLive(decoder) && h('p', { class: 'soft small' }, blockedLive(decoder))]);
   const reception = region({ class: 'stack', 'data-testid': 'reception' }, () => e.reception, () => receptionFacts(e));
-  const live = region({ class: 'stack' }, () => [strongestOf(e), silent, blockedLive(recipe), blockedListening(), trouble(), state.profiles.length], () => [
+  const live = region({ class: 'stack' }, () => [strongestOf(e), e.reception.strongest_hz, silent, blockedLive(recipe), blockedListening(), blockedWatching(), trouble(), state.profiles.length], () => [
     strongestOf(e) > 0 && [h('div', { class: 'actions' }, listenButton(strongestOf(e))), listenNote()],
+    e.signal_type === 'tv_broadcast' && e.reception.strongest_hz && tvChannel(e.reception.strongest_hz) && [h('div', { class: 'actions' }, watchButton(e.reception.strongest_hz)), watchNote()],
     e.view === 'player' && !strongestOf(e) && [!blockedListening() && seek, listenNote(),
       silent && h('p', { role: 'status', 'data-testid': 'nothing-to-play' }, 'No station stood out, so there is nothing to play. A better place for the antenna may help.')],
     e.view !== 'player' && (blockedLive(recipe) || trouble()) && h('p', { class: 'soft small' }, blockedLive(recipe) || trouble()),

@@ -1,4 +1,4 @@
-// The player for recorded sound. The file is fetched with the page's login when someone
+// The player for recorded sound, and what television shares with it. The file is fetched with the page's login when someone
 // presses Play, never before.
 import { h, swap } from '../lib/dom.js';
 import { blob } from '../lib/api.js';
@@ -10,27 +10,21 @@ import { transport } from './transport.js';
 const open = new Set(); // What holds a file in memory: { url, stop() }.
 const release = () => { for (const one of open) { one.stop(); URL.revokeObjectURL(one.url); } open.clear(); };
 
-// player shows one recording of the observation `o`.
-export function player(r, o) {
-  const seconds = Math.round(r.seconds);
-  const box = h('div', { class: 'player', 'data-testid': 'recording' });
+// filePlayer plays a file of the station in `media`, an audio or video element.
+export function filePlayer(media, { path, seconds, name, kind, about }) {
   const problem = h('div', {});
-  const sound = h('audio', { preload: 'none' });
-  const self = {
-    play: () => toggle(), pause: () => sound.pause(), at: () => sound.currentTime, seek: (to) => { sound.currentTime = Math.max(0, Math.min(to, r.seconds)); },
-    about: () => ({ title: titled(r.frequency_hz, o?.station_text), artist: `Recorded ${when(r.started_at)}` }),
-  };
-  sound.addEventListener('play', () => plays(self));
-  sound.addEventListener('pause', () => describe(self, false));
+  const self = { play: () => toggle(), pause: () => media.pause(), at: () => media.currentTime, seek: (to) => { media.currentTime = Math.max(0, Math.min(to, seconds)); }, about };
+  media.addEventListener('play', () => plays(self));
+  media.addEventListener('pause', () => describe(self, false));
 
   let fetched = null;
   const file = () => {
-    fetched ||= blob(`/v1/recordings/${r.id}/audio`).then((data) => {
+    fetched ||= blob(path).then((data) => {
       const url = URL.createObjectURL(data);
-      open.add({ url, stop() { sound.pause(); gone(self); } });
-      const at = sound.currentTime; // A place that was chosen before the file was there.
-      sound.src = url;
-      sound.currentTime = at;
+      open.add({ url, stop() { media.pause(); gone(self); } });
+      const at = media.currentTime; // A place that was chosen before the file was there.
+      media.src = url;
+      media.currentTime = at;
       return url;
     }).catch((err) => { fetched = null; throw err; });
     return fetched;
@@ -40,13 +34,19 @@ export function player(r, o) {
     try { await what(); } catch (err) { if (!['NotAllowedError', 'AbortError'].includes(err.name)) swap(problem, alarm(err.message)); }
   };
   const toggle = () => attempt(async () => {
-    if (!sound.paused) { sound.pause(); return; }
+    if (!media.paused) { media.pause(); return; }
     await file();
-    await sound.play();
+    await media.play();
   });
-  const save = button('Save', () => attempt(async () => { h('a', { href: await file(), download: `${r.id}.wav` }).click(); }), { mark: 'down', title: 'Save as a WAV file' });
+  const save = button('Save', () => attempt(async () => { h('a', { href: await file(), download: name }).click(); }), { mark: 'down', title: `Save as ${kind}` });
+  return { toggle, save, problem };
+}
 
-  return swap(box, h('div', { class: 'setting' }, h('div', {}, h('strong', {}, hertz(r.frequency_hz)), h('p', { class: 'soft small' }, `${when(r.started_at, true)} · ${plural(seconds, 'second')} · ${bytes(r.bytes)}`)),
+// player shows one recording of the observation `o`.
+export function player(r, o) {
+  const sound = h('audio', { preload: 'none' });
+  const { toggle, save, problem } = filePlayer(sound, { path: `/v1/recordings/${r.id}/audio`, seconds: r.seconds, name: `${r.id}.wav`, kind: 'a WAV file', about: () => ({ title: titled(r.frequency_hz, o?.station_text), artist: `Recorded ${when(r.started_at)}` }) });
+  return h('div', { class: 'player', 'data-testid': 'recording' }, h('div', { class: 'setting' }, h('div', {}, h('strong', {}, hertz(r.frequency_hz)), h('p', { class: 'soft small' }, `${when(r.started_at, true)} · ${plural(Math.round(r.seconds), 'second')} · ${bytes(r.bytes)}`)),
     r.station_heard ? badge('good', r.stereo_pilot ? 'Station heard, in stereo' : 'Station heard') : badge('warn', 'Probably only static')),
   r.state === 'expired' ? note('', 'This sound was removed because the station keeps sound for a limited time. The rest of the record is kept.') : [transport(sound, r.seconds, toggle, save), sound], problem);
 }

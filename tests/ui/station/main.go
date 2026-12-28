@@ -55,6 +55,7 @@ func run() error {
 	unattended := flag.Duration("unattended", 20*time.Second, "how long a live session goes on when nobody watches")
 	mute := flag.Bool("mute", false, "start without a recipe for listening")
 	aircraft := flag.Bool("aircraft", false, "read the messages of made-up aircraft, ships, sensors and remotes")
+	television := flag.Bool("television", false, "receive a made-up television channel on every odd number")
 	flag.BoolVar(&jumping, "jumps", false, "let the level of 94.9 MHz fall by 25 dB three times a day")
 	model := flag.String("model", "", "connect a scripted model: works, limited, missing, choose, find or away, which nobody set up, or agent, which answers questions")
 	attic := flag.Bool("attic", false, "plug in a second made-up HackRF, and a radio that cannot be used")
@@ -105,7 +106,7 @@ func run() error {
 			return fmt.Errorf("seed: %w", err)
 		}
 	}
-	rx := &testkit.Receiver{AsMode: cfg.Mode, Now: time.Now, Took: 300 * time.Millisecond, Reads: *aircraft}
+	rx := &testkit.Receiver{AsMode: cfg.Mode, Now: time.Now, Took: 300 * time.Millisecond, Reads: *aircraft, Shows: *television}
 	heal(rx, 300*time.Millisecond)
 
 	host := testkit.NewHost(rx)

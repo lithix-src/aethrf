@@ -53,19 +53,21 @@ export async function listenTo(hz) {
 
 const named = (hz) => `Listen to ${megahertz(channel(hz), 2.5e4).replace(/0$/, '')} MHz`;
 
-export function listenButton(hz, text = named(hz), tone = 'primary') {
+// starting makes a button that is never grey: a click on it says why it cannot, and what to do.
+export function starting(text, blocked, act, props) {
   let said = null;
   const say = (words) => { said?.remove(); said = words && h('p', { class: 'alarm small', role: 'alert', 'data-testid': 'cannot-listen' }, words); if (said) el.after(said); };
-  // It is never grey: a click on it says why it cannot listen, and what to do.
   const el = button(text, async () => {
-    say(blockedListening());
+    say(blocked());
     if (said) return;
     el.disabled = true;
-    try { await listenTo(hz); } catch (err) { say(err.message); }
+    try { await act(); } catch (err) { say(err.message); }
     el.disabled = false;
-  }, { tone, mark: 'sound' });
+  }, props);
   return el;
 }
+
+export const listenButton = (hz, text = named(hz), tone = 'primary') => starting(text, blockedListening, () => listenTo(hz), { tone, mark: 'sound' });
 
 // listenNow is the small one for lists and tables.
 export function listenNow(hz) {

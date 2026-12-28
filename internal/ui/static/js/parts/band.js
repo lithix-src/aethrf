@@ -1,6 +1,6 @@
 // What the shown frequencies are normally used for, in the words of the station's table.
 import { h } from '../lib/dom.js';
-import { bandAt, bandsIn, channel, guideTo, outputOf, patterns, soundOf } from '../lib/bands.js';
+import { bandAt, bandsIn, channel, guideTo, outputOf, patterns, soundOf, tvChannel } from '../lib/bands.js';
 import { hertz, megahertz } from '../lib/format.js';
 import { badge } from './fields.js';
 
@@ -27,6 +27,6 @@ export function about(low, high) {
 export function place(hz) {
   const b = bandAt(hz);
   return h('div', { 'data-testid': 'place' }, h('p', {}, badge('', b.type === 'unknown' ? 'Unknown band' : `Probably: ${b.title}`)), h('p', { class: 'soft small' }, b.about),
-    h('p', { class: 'dim small' }, channel(hz) ? 'This is a public broadcast, so the station can play it.' : outputOf(b.type)),
+    h('p', { class: 'dim small' }, channel(hz) ? 'This is a public broadcast, so the station can play it.' : tvChannel(hz) ? 'This is public television, so the station can show it.' : outputOf(b.type)),
     !channel(hz) && h('p', { class: 'dim small', 'data-testid': 'silent' }, h('strong', {}, 'Sound: '), soundOf(b.type)), guide(b));
 }
