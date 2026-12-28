@@ -49,9 +49,11 @@ func endless(ctx context.Context, finish, enough <-chan struct{}, path string, r
 	defer idle.Stop()
 	out, err := runUntil(ctx, stop, path, func(from io.Reader) error {
 		return read(readerFunc(func(p []byte) (int, error) {
-			n, err := from.Read(p)
+			// Only waiting for the program counts. What we do with its samples can take long on a
+			// slow computer, and that is not the radio's fault.
 			idle.Reset(stalledAfter)
-			return n, err
+			defer idle.Stop()
+			return from.Read(p)
 		}))
 	}, args...)
 	if errors.Is(context.Cause(ctx), errStalled) {
