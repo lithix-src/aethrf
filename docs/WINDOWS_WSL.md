@@ -6,6 +6,8 @@ The station runs in a container inside WSL 2, with Rancher Desktop or Docker Eng
 [usbipd-win](https://github.com/dorssel/usbipd-win) hands the HackRF over to WSL.
 AetherRF has no native Windows version.
 
+`install.cmd` does [all of this for you](INSTALL.md#windows), except for the settings of Rancher Desktop. By hand:
+
 ## Set up once
 
 1. **WSL 2**, in an administrator PowerShell: `wsl --install`, or `wsl --update` if you
