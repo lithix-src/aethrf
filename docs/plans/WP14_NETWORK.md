@@ -22,16 +22,21 @@ address. It then does what an RTL-SDR on this computer does: scans, FM and weath
 | Who sees the address? | Those who may `audit`. It is in no event, no fault and no record | It says something about the owner's network |
 | The supply for an antenna amplifier? | Always off, also if a recipe asks for it. The record says off | If the connection breaks, nobody could switch it off again |
 | The gain? | The step closest to LNA plus VGA, from the list of the tuner that the greeting names. It is sent, and not read back | The protocol has no answers |
+| How does it look up a name? | In `internal/receiver/hackrf/remote.go`. The [rule](../../tests/arch/arch_test.go) that only `internal/models` has a way out has this one exception | Finding an address sends no evidence, and connects nowhere |
 
 ## Samples that are too old
 
 `rtl_tcp` sends without a pause and does not say when a sample was received. After tuning, samples of the old frequency are still
-on the way. The program counts what arrives: 2.4 million samples are one second, so the place in the stream says when a sample was
-received. It uses only what was received after the radio was tuned, with a reserve. That takes about a tenth of a second for each step of
-2 MHz, so a scan of 100 MHz takes about 6 seconds, and of all it reaches 1.5 minutes.
+on the way. The radio has a test mode, in which it counts instead of receiving. The program asks for it, and looks where in the stream the
+numbers begin. So it knows how long a command and its effect are on the way. From then on the place of a sample in the stream says when it
+was received, because 2.4 million of them are one second. It uses only what was received after the radio was tuned, with a reserve, and
+repeats the test every 20 seconds.
+
+That takes about a tenth of a second for each step of 2 MHz, so a scan of 100 MHz takes about 6 seconds, and one from 24 to 1766 MHz about 1.5
+minutes. What is on the way for longer, for example in a server between the two, makes it slower and never wrong.
 
 If the network is slower than the radio, samples come later and later. More than 2 seconds late ends the observation, with the
-reason `network_too_slow`. Nothing late is ever used for another frequency.
+reason `network_too_slow`.
 
 ## Faults
 
@@ -39,7 +44,7 @@ All are `receiver_unavailable`: that nothing answers says nothing about the radi
 
 | Reason | When |
 | --- | --- |
-| `source_unreachable` | The name leads nowhere, nothing answers, what answers is not `rtl_tcp`, or the connection ended |
+| `source_unreachable` | The name leads nowhere, nothing answers, what answers is not `rtl_tcp` or ignores its commands, or the connection ended |
 | `address_not_private` | The name leads to an address on the internet. Nothing was sent there |
 | `device_busy` | Something accepts the connection and says nothing. `rtl_tcp` does so while it serves another program |
 | `network_too_slow` | The samples came more than 2 seconds late |

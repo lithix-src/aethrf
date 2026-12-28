@@ -32,12 +32,12 @@ CMD ["/aetherrf-tests/rx.sh", "/usr/bin/aetherrf-rx"]
 FROM ubuntu:26.04 AS rtl
 RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev libfftw3-dev librtlsdr-dev
 COPY tools/aetherrf-rtl /src
-RUN gcc -std=c17 -D_DEFAULT_SOURCE -O2 -Wall -Wextra -Werror -o /usr/bin/aetherrf-rtl /src/aetherrf-rtl.c -lrtlsdr -lfftw3f -lpthread -lm
+RUN gcc -std=c17 -D_DEFAULT_SOURCE -O2 -Wall -Wextra -Werror -o /usr/bin/aetherrf-rtl /src/*.c -lrtlsdr -lfftw3f -lpthread -lm
 
 FROM rtl AS rtl-test
 COPY tests/rtl-tool /aetherrf-tests
 LABEL org.opencontainers.image.title=aetherrf
-CMD ["/aetherrf-tests/rtl.sh", "/usr/bin/aetherrf-rtl"]
+CMD ["sh", "-c", "/aetherrf-tests/rtl.sh /usr/bin/aetherrf-rtl && /aetherrf-tests/net.sh /usr/bin/aetherrf-rtl"]
 
 # Turns television into what browsers play. tools/ffmpeg/build.sh says why it is built here.
 FROM ubuntu:26.04 AS ffmpeg

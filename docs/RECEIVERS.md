@@ -2,7 +2,7 @@
 
 One station can use up to 8 radios at the same time, each with its own antenna. Back to the [README](../README.md).
 
-The first one is a HackRF. The others can be HackRFs or [RTL-SDRs](#rtl-sdr). [Other kinds](#other-kinds-of-radio) are planned. Two real
+The first one is a HackRF. The others can be HackRFs or [RTL-SDRs](#rtl-sdr), also one [on another computer](#on-another-computer). [Other kinds](#other-kinds-of-radio) are planned. Two real
 HackRFs and a real RTL-SDR have **not been tried** yet. All of this is tested with made-up radios.
 
 ## Add a radio
@@ -13,7 +13,7 @@ HackRFs and a real RTL-SDR have **not been tried** yet. All of this is tested wi
    press **Add this radio**.
 
 Nothing is used before you add it, so a radio that you plug in for another program is left alone. An owner, or a login with
-[`manage`](specs/AUTH_MATRIX.md#managing-clients), can add and remove radios. No agent can.
+[`manage`](specs/AUTH_MATRIX.md#managing-clients), can add and remove radios. One on another computer only an owner can add. No agent can.
 
 With one radio the page looks as before. With more, these things are new:
 
@@ -79,11 +79,48 @@ The container has everything it needs. Without Docker, build its program once:
 
 ```sh
 sudo apt install gcc libc6-dev libfftw3-dev librtlsdr-dev      # the last one also lets the group plugdev use the radio
-gcc -std=c17 -D_DEFAULT_SOURCE -O2 -o aetherrf-rtl tools/aetherrf-rtl/aetherrf-rtl.c -lrtlsdr -lfftw3f -lpthread -lm
+gcc -std=c17 -D_DEFAULT_SOURCE -O2 -o aetherrf-rtl tools/aetherrf-rtl/*.c -lrtlsdr -lfftw3f -lpthread -lm
 sudo install -m 755 aetherrf-rtl /usr/local/bin/
 ```
 
 `task image:rtl` tests that program without a radio. [How it works](specs/HARDWARE_ADAPTER.md#rtl-sdr).
+
+## On another computer
+
+An antenna is best where the computer is not. An RTL-SDR can hang on another computer there, such as a Raspberry Pi in the attic, and the
+station uses it over your home network. This was tested with a made-up `rtl_tcp`, and **never with a real one**.
+
+1. On the other computer, install the package `rtl-sdr` and start its server with the address of that computer:
+
+   ```sh
+   sudo apt install rtl-sdr
+   rtl_tcp -a 192.168.1.20
+   ```
+
+2. Let the station reach your network, if it runs in Docker: the [network has to be on](CLIENTS.md#1-open-the-port). If you open the page
+   in your browser, it already is.
+3. Sign in as an owner, open **Settings, Radios, On another computer**, and enter `192.168.1.20:1234` and a name.
+
+Nothing connects until you use the radio. Then it does what an [RTL-SDR](#rtl-sdr) here does, in the same queue. Over the API an owner adds it with
+`"kind":"rtl_tcp"` and `"address"` in place of `"serial"`:
+
+```sh
+curl -s -X PUT -H "Authorization: Bearer $OWNER_SECRET" "$AETHERRF/v1/admin/receivers/roof" \
+  -d '{"kind":"rtl_tcp","address":"192.168.1.20:1234","name":"On the roof"}'
+```
+
+- **`rtl_tcp` has no login and no encryption.** Everybody in your network can use that radio while it runs. Never open its port to the
+  internet. The station refuses addresses that are not private, also if a name leads to one.
+- **Nobody can check which radio it is.** It does not say its serial, so its records have none. If you connect another one there, add it
+  under a new name.
+- **It needs about 5 MB each second.** Use a cable if you can. If the samples come more than 2 seconds late, the observation ends and says so.
+- It scans more slowly than one here: about 6 seconds for 100 MHz.
+- It serves one program at a time. If another one has it, the station says that it is in use.
+- Give that computer a fixed address in your router. Names ending in `.local` often do not work in a container.
+- The supply for an antenna amplifier stays off, also if a recipe asks for it.
+- The address is shown only to owners and logins with `audit`.
+
+[How it works](plans/WP14_NETWORK.md).
 
 ## USB, computer and power
 
@@ -165,7 +202,7 @@ Duties in the configuration file cannot name a radio. They use the main one.
 | --- | --- |
 | HackRF One | Works |
 | HackRF Pro | Not tried. It has the USB number of a HackRF One, so the station treats it as one |
-| RTL-SDR | Works beside a HackRF, with made-up samples. As the only radio of a station: planned |
+| RTL-SDR | Works beside a HackRF, here or on another computer, with made-up samples. As the only radio of a station: planned |
 | Airspy One, Airspy HF+ | Planned |
 | SDRplay | Not planned: its driver is closed and we found no permission to pass it on |
 

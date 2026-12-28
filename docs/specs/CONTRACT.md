@@ -62,7 +62,7 @@ nothing is interpolated.
 | `no_record` | Nothing is known: future, before first start, or removed by retention |
 
 Rules:
-- With [several radios](../RECEIVERS.md), a segment names its radio, and `receiver_id` asks for the timeline of one.
+- With [several radios](../RECEIVERS.md), a segment names its radio, and `receiver_id` asks for the timeline of one. A record without `hardware_serial` is from one that nobody could check.
 - When spans overlap, the first state in this order wins: `observed`/`simulation`, `hardware_fault`,
   `receiver_unavailable`, `station_offline`, `idle`, `no_record`.
 - `idle` is not "no signal". No signal is an observation whose power is at the floor.
@@ -270,10 +270,10 @@ event.
 | `ui.changed` | The page's settings changed | `advanced_rf_controls`, `agent_looks_live` |
 | `agent_access.changed` | An owner turned the [MCP endpoint](MCP.md) on or off | `mcp` |
 | `receiver.fault` | A fault began or changed, not each retry | `receiver_id`, `state`, `reason`, `detail` |
-| `receiver.recovered` | First success after a fault | `receiver_id`, `hardware_serial` |
+| `receiver.recovered` | First success after a fault | `receiver_id`, `hardware_serial` if it has one |
 | `receiver.expected_changed` | A HackRF was accepted as the station's own | `expected_serial`, `previous_serial` if there was one |
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
-| `device.registered`, `device.removed`, `receiver.registered`, `receiver.removed` | Someone registered, changed or removed a remote or a [radio](../RECEIVERS.md) | `device_id` or `receiver_id`, and `name` when registered. For a radio also `serial` |
+| `device.registered`, `device.removed`, `receiver.registered`, `receiver.removed` | Someone registered, changed or removed a remote or a [radio](../RECEIVERS.md) | `device_id` or `receiver_id`, and `name` when registered. For a radio also `kind`, and `serial` if it has one |
 | `connection.changed` | Someone chose a model or its address | `connection`, its name, and nothing else |
 | `antenna.changed` | Someone named or described an antenna | `receiver_id`, `name`, and `kind`, `from_hz`, `to_hz` if known |
 | `highlight.reviewed`, `highlight.review_removed` | Someone marked a [highlight](#highlights), or took it back | `highlight_id`, and `kind` when reviewed. Not the note |

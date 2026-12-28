@@ -31,7 +31,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | Logins, grants, requested scans, queue, emergency stop | Works |
 | Simulation mode, diffs, scan estimates, spectra for a waterfall | Works |
 | Sweeps with a HackRF, recognizing the board | Works: a HackRF One recorded its first sweep on 2026-12-24. Its measurements have not been compared with a known signal yet |
-| [Several radios](docs/RECEIVERS.md) at the same time, HackRFs and RTL-SDRs, each with its antenna, faults and records | Built, and tested with made-up radios. **Neither two real HackRFs nor a real RTL-SDR has been tried.** Other kinds and receivers in the home network are [planned](docs/plans/WP14.md) |
+| [Several radios](docs/RECEIVERS.md) at the same time, HackRFs and RTL-SDRs, here or on another computer of the home network, each with its antenna, faults and records | Built, and tested with made-up radios. **Neither two real HackRFs nor a real RTL-SDR has been tried.** Other kinds, and showing what a second station recorded, are [planned](docs/plans/WP14.md) |
 | Fault messages, such as for an unplugged or busy board | Built, and tested with the real HackRF programs but **not yet with a radio** |
 | [Live view](docs/UI.md#go-live), listening to FM and NOAA weather radio, recordings | Listening **works with a HackRF One**, as the owner reported on 2026-12-26. A live view of the spectrum alone and recordings are tested with simulated and made-up signals |
 | [What FM stations say about themselves](docs/STATION_TEXT.md): name, kind of program, song | Built, and tested with made-up signals but **not yet with a radio** |
@@ -186,7 +186,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Web page](docs/UI.md) | Open the page, use each screen, and see what it cannot do yet | Everyone |
 | [Use the station from a phone](docs/PHONE.md) | Open a way in for your phone, sign it in, and end it | Operators |
 | [Finder](docs/FINDER.md) | Pick what to receive, check your reception, and do both from a program. With samples | Everyone, agents |
-| [Several radios](docs/RECEIVERS.md) | Add a second HackRF, choose which one scans, and see which other receivers are planned. With samples | Everyone, agents |
+| [Several radios](docs/RECEIVERS.md) | Add a second HackRF, an RTL-SDR or one on another computer, choose which one scans, and see which other receivers are planned. With samples | Everyone, agents |
 | [Highlights](docs/HIGHLIGHTS.md) | See what stands out in a record, by which rules, and mark it as reviewed. With samples | Everyone, agents |
 | [Look things up](docs/LOOKUP.md) | Ask what a frequency is, how it behaved and how a value came about, from a program or as an agent. With samples | Everyone, agents |
 | [Show a signal](docs/VISUALS.md) | See which picture fits which signal, and have an agent show it to you. With samples | Everyone, agents |

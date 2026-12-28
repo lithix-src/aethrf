@@ -23,7 +23,7 @@ listening from [WP6](../plans/WP6.md), and reading messages from [WP9](../plans/
 | Fault kind | Reasons |
 | --- | --- |
 | `hardware_fault` | `device_not_found`, `usb_disconnected`, `device_identity_mismatch`, `timeout`, `unresponsive`, `tool_failure` |
-| `receiver_unavailable` | `adapter_unavailable`, `tool_missing`, `adapter_error`, `access_denied`, `device_busy`, `firmware_too_old`, `device_ambiguous` |
+| `receiver_unavailable` | `adapter_unavailable`, `tool_missing`, `adapter_error`, `access_denied`, `device_busy`, `firmware_too_old`, `device_ambiguous`, `source_unreachable`, `address_not_private`, `network_too_slow` |
 
 An error that is not a `*Fault` is recorded as `receiver_unavailable` / `adapter_error`.
 We do not blame hardware without evidence.
@@ -161,6 +161,17 @@ of a sweep.
   override with `amp_enabled` still runs, without one.
 - Two of these programs never look for their radio at the same moment, because looking opens each one briefly.
 - Faults have the same reasons, except `firmware_too_old` and `device_ambiguous`.
+
+### On another computer
+
+With `-t IP:PORT` the same program receives from `rtl_tcp`, for the kind `rtl_tcp`. [Why it is like this](../plans/WP14_NETWORK.md).
+
+- The station looks up the name, takes the first private address and passes on that number. The program takes nothing but a number.
+- It sends only these commands: frequency, rate, gain, test mode, and AGC and the supply for an antenna amplifier, both off.
+- After tuning it leaves out what was received before. The test mode of the radio shows how long that is on the way.
+- The gain is the closest step in the list of its tuner. It is sent, and nothing reads it back.
+- Evidence names the address in the place of a serial, inside of the station only. The API shows neither with a record.
+- A failing network is always `receiver_unavailable`, and `detail` never has the address.
 
 ## Live sweeps
 
