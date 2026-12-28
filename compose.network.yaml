@@ -12,3 +12,5 @@ services:
       # above decides who can reach it from outside, and it says: this computer.
       AETHERRF_LISTEN: 0.0.0.0:8437
       AETHERRF_ALLOW_PLAINTEXT: "true"
+      # What leads to this port from your other devices, for the links. It opens nothing: docs/PHONE.md.
+      AETHERRF_ADDRESSES: ${AETHERRF_ADDRESSES:-}

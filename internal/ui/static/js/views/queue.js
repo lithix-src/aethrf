@@ -5,7 +5,7 @@ import { clock, countdown, extent, plural, span, when } from '../lib/format.js';
 import { get, post } from '../lib/api.js';
 import { grantOf, who } from '../lib/people.js';
 import { activeDuties, mayScan, now, profile, refresh, running, state, title, waiting, working } from '../lib/store.js';
-import { alarm, badge, button, card, link, note, page } from '../parts/fields.js';
+import { alarm, badge, button, card, link, note, page, table } from '../parts/fields.js';
 import { mayStop } from '../parts/stop.js';
 import { elapsed, stopper } from '../parts/strip.js';
 
@@ -40,9 +40,8 @@ function next(problem) {
   ].sort((a, b) => a.at.localeCompare(b.at));
   if (!rows.length) return h('p', { class: 'soft' }, 'Nothing is scheduled. Give a recipe a schedule under Recipes.');
   const drop = (job) => async () => { try { await post(`/v1/jobs/${job.id}/cancel`); await refresh(); } catch (err) { problem.replaceChildren(alarm(err.message)); } };
-  return h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', { class: 'label' }, ['Start', 'Recipe', 'Requested by', ''].map((t) => h('th', {}, t)))),
-    h('tbody', {}, rows.map(({ job, duty, by, at }) => h('tr', {}, h('td', { class: 'mono' }, job ? 'When free' : when(at, true)), h('td', {}, h('strong', {}, title((job || duty).profile_id)), job?.live && badge('data', 'Live')), h('td', { class: 'soft' }, `${by.name} · ${by.detail}`),
-      h('td', {}, job ? mayStop(job) && button('Remove', drop(job)) : badge('data', state.station.hold ? 'Held' : 'Scheduled')))))));
+  return table(['Start', 'Recipe', 'Requested by', ''], rows.map(({ job, duty, by, at }) => h('tr', {}, h('td', { class: 'mono' }, job ? 'When free' : when(at, true)), h('td', {}, h('strong', {}, title((job || duty).profile_id)), job?.live && badge('data', 'Live')), h('td', { class: 'soft' }, `${by.name} · ${by.detail}`),
+      h('td', {}, job ? mayStop(job) && button('Remove', drop(job)) : badge('data', state.station.hold ? 'Held' : 'Scheduled')))));
 }
 
 export async function render() {

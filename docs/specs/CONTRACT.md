@@ -12,7 +12,7 @@ matrix](AUTH_MATRIX.md), the [hardware adapter](HARDWARE_ADAPTER.md) and the [sc
 | TCP | Brokers, agents, standalone clients, UI | Bearer credential | WP2 |
 
 There is no unauthenticated TCP listener, on loopback or anywhere else. Only `GET /v1/health` answers without a
-credential. The TCP port is closed unless the [configuration](../CONFIGURATION.md#network) opens it.
+credential. The TCP port and the always encrypted one for [other devices](../PHONE.md) are closed until [set](../CONFIGURATION.md#network).
 
 Every operation carries `x-aetherrf-tier` (`public`, `observe`, `operate`, `admin`) and `x-aetherrf-package`. An
 `admin` operation that an owner may delegate also names the scope in `x-aetherrf-scope`; without it, the operation

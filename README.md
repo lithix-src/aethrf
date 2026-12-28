@@ -41,12 +41,13 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Reading wireless sensors](docs/SENSORS.md), and recognizing car keys and garage remotes without ever showing their codes, except of remotes that an owner registers as their own | Built, and tested with recordings of real devices but **not yet with a radio** |
 | Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
 | [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data, and used by the owner with a HackRF to listen, read aircraft and see them on the map |
+| [From a phone](docs/PHONE.md): every page fits every screen, over Tailscale, home Wi-Fi or a VPN of the router | Built, off until you turn a way in on. Tested with a browser that behaves like a phone. **Not yet tried** with a real phone, Tailscale or a router |
 | [AI agents through MCP](docs/workflows/AGENTS.md), with the same logins and limits as every program, [set up on one screen](docs/UI.md#agents) | Works, off until you turn it on. Tried with Claude Code and the official Go and Python clients on simulated data |
 | [Highlights](docs/HIGHLIGHTS.md) in each record, with their sources, and reviews | Works. Tested with made-up signals |
 | [Looking things up](docs/LOOKUP.md): what a frequency is, how strong it was over time, the shape of a spectrum, and how each value comes about, for programs and agents | Works. Tested with made-up signals. The page does not use it yet |
 | [Scan library](docs/LIBRARY.md): for each task the steps, how long to listen, and how to read the result, for agents and programs | Works. Every step is tested with a scripted radio, and each method says what was tried with a real one |
 | [Connecting a model of your own](docs/MODELS.md), with Ollama, LM Studio or vLLM, and testing it | Works with Ollama on Linux. On 2026-12-28 a station in a container on Windows also found the owner's Ollama and its models. LM Studio and vLLM are **not tried yet**. No model is needed for anything |
-| [Asking that model](docs/DISCUSS.md) on the first page about records and frequencies, with sources | Works. It only reads. Tried with one very small model, so how good answers are is **not known**. Letting it scan and search the internet is [planned](docs/plans/WP11.md#part-4-the-local-agent) |
+| [Asking that model](docs/DISCUSS.md) on the first page about records and frequencies, with sources | Works. It reads, and [scans](docs/DISCUSS.md#let-it-scan) if you tick that. Tried with one very small model, so how good answers are is **not known**. Searching the internet is [planned](docs/plans/WP11.md#part-4-the-local-agent) |
 | Connections from the station to agent systems (such as Mycelis) | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
 The [handoff](HANDOFF.md#verified) says exactly what was verified on a physical HackRF.
@@ -64,6 +65,7 @@ task up          # build the image and start the station
 task status      # ask it how it is
 task ui          # print the link that opens the web page, signed in as the owner
                  # then press “Go live”, or “Find” to pick what to receive
+task phone:tailscale   # or phone:direct for home Wi-Fi: use it from your phone, docs/PHONE.md
 ```
 
 Without Task, `docker compose up -d --build` starts a station with the example
@@ -136,6 +138,7 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | `tests/scenario` | Acceptance scenarios run against a whole station |
 | `tests/contract` | Checks of the server against the API contract |
 | `tests/docs` | Runs the samples in these documents, and checks that they name what is built |
+| `tests/phone` | Runs the commands that lead a phone to the station, with stand-ins for Tailscale and Windows |
 | `tests/ui` | Browser tests of the web page, and the station with made-up data that they use |
 | `tools/aetherrf-rx` | The receive-only program that listening and reading messages use |
 | `tools/basemap` | Makes the page's map from the files of Natural Earth |
@@ -144,7 +147,7 @@ Coverage accounts for the whole window you ask about. Each moment is one of `obs
 | `tests/hackrf-tools` | Records what the real HackRF programs print, for the receiver's tests, and tests `aetherrf-rx` |
 | `tests/arch` | Checks of the rules above, file sizes and these documents |
 | `Taskfile.yml`, `taskfiles/` | Every chore, grouped by what it manages; see [Tasks](docs/TASKS.md) |
-| `Dockerfile`, `compose.yaml`, `compose.network.yaml`, `compose.demo.yaml` | The container; see [Deployment](docs/DEPLOYMENT.md) |
+| `Dockerfile`, `compose.yaml`, `compose.network.yaml`, `compose.phone.yaml`, `compose.demo.yaml` | The container; see [Deployment](docs/DEPLOYMENT.md) |
 | [`deploy/`](deploy/aetherrf.example.yaml) | Example configuration and a systemd unit |
 
 ## Documentation
@@ -165,6 +168,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | --- | --- | --- |
 | [Configuration](docs/CONFIGURATION.md) | Set up a station, profiles, duties and retention | Operators |
 | [Web page](docs/UI.md) | Open the page, use each screen, and see what it cannot do yet | Everyone |
+| [Use the station from a phone](docs/PHONE.md) | Open a way in for your phone, sign it in, and end it | Operators |
 | [Finder](docs/FINDER.md) | Pick what to receive, check your reception, and do both from a program. With samples | Everyone, agents |
 | [Highlights](docs/HIGHLIGHTS.md) | See what stands out in a record, by which rules, and mark it as reviewed. With samples | Everyone, agents |
 | [Look things up](docs/LOOKUP.md) | Ask what a frequency is, how it behaved and how a value came about, from a program or as an agent. With samples | Everyone, agents |
@@ -208,6 +212,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 9 plan](docs/plans/WP9.md) | See why the messages of aircraft, ships, sensors and remotes are read the way they are, and what stays unread | Developers, agents |
 | [Work package 10 plan](docs/plans/WP10.md) | See why the map works the way it does, and where its coasts come from | Developers, agents |
 | [Work package 11 plan](docs/plans/WP11.md) | See why highlights, lookups and the local agent work the way they do, and what is planned | Everyone |
+| [Work package 12 plan](docs/plans/WP12.md) | See why the page adapts to a phone the way it does, and how a phone gets in | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 8 | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |

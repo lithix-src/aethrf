@@ -42,6 +42,17 @@ type Proposal struct {
 	MayStart  bool           `json:"may_start"`
 }
 
+// Scan is one that the model started, because the person allowed it for this question.
+type Scan struct {
+	JobID         string `json:"job_id"`
+	ProfileID     string `json:"profile_id"`
+	Title         string `json:"title"`
+	Why           string `json:"why"`
+	State         string `json:"state"`
+	Reason        string `json:"reason,omitempty"`
+	ObservationID string `json:"observation_id,omitempty"`
+}
+
 // Tokens are what the server counted for one answer.
 type Tokens struct {
 	In      int   `json:"in"`
@@ -63,6 +74,8 @@ type Turn struct {
 	Cut       bool       `json:"cut,omitempty"`
 	Parts     []Part     `json:"parts"`
 	Proposals []Proposal `json:"proposals"`
+	Operate   bool       `json:"operate,omitempty"`
+	Scans     []Scan     `json:"scans,omitempty"`
 	Tokens    *Tokens    `json:"tokens,omitempty"`
 	Reason    string     `json:"reason,omitempty"`
 	Detail    string     `json:"detail,omitempty"`

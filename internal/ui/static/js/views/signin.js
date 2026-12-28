@@ -19,8 +19,8 @@ export function signInPage(enter, message) {
   problem.className = 'problem';
   return h('main', { class: 'sign-in' }, h('div', { class: 'brand' }, h('img', { src: '/assets/icon.svg', alt: '', width: 34, height: 34 }), 'AetherRF'),
     h('h1', {}, 'Sign in to this station'),
-    h('p', {}, 'On the computer that runs the station, enter ', h('code', {}, 'task ui'), ' and open the link it prints. It signs you in as the owner. No account and no internet are needed.'),
+    h('p', {}, 'On the computer that runs the station, enter ', h('code', {}, 'task ui'), ' and open the link it prints. It signs you in as the owner. For a phone, enter ', h('code', {}, 'task phone:link'), ' and scan the code.'),
     h('form', { onsubmit: submit }, h('label', { class: 'field' }, h('span', {}, 'Login secret'), field),
-      h('label', { class: 'check' }, keep, 'Keep me signed in on this computer'), problem,
+      h('label', { class: 'check' }, keep, 'Keep me signed in on this device'), problem,
       h('button', { class: 'button primary' }, 'Sign in')));
 }

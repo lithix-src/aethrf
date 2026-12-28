@@ -15,16 +15,20 @@ import (
 type questionBody struct {
 	Question *string `json:"question"`
 	Depth    string  `json:"depth"`
+	Operate  bool    `json:"operate"`
 }
 
-func (f *fields) question(b questionBody) discuss.Ask {
+func (f *fields) question(b questionBody, p authority.Principal) discuss.Ask {
 	q := strings.TrimSpace(given(f, "question", b.Question))
 	f.check(q != "" && utf8.RuneCountInString(q) <= 2000, "question must have 1 to 2000 characters")
 	f.check(b.Depth == "" || b.Depth == "plain" || b.Depth == "technical", "depth must be plain or technical")
 	if b.Depth == "" {
 		b.Depth = "plain"
 	}
-	return discuss.Ask{Question: q, Depth: b.Depth}
+	if b.Operate && !p.May(authority.SubmitJob) && f.err == nil {
+		f.err = authority.Forbidden("only a login that may scan itself can let the model scan")
+	}
+	return discuss.Ask{Question: q, Depth: b.Depth, Operate: b.Operate}
 }
 
 func (o operations) startDiscussion(r *http.Request, p authority.Principal) (any, error) {
@@ -41,7 +45,7 @@ func (o operations) startDiscussion(r *http.Request, p authority.Principal) (any
 		return nil, err
 	}
 	f := &fields{}
-	ask := f.question(b.questionBody)
+	ask := f.question(b.questionBody, p)
 	ask.Connection = b.Connection
 	if b.About.ObservationID != nil {
 		ask.About.ObservationID = *b.About.ObservationID
@@ -91,7 +95,7 @@ func (o operations) askAgain(r *http.Request, p authority.Principal) (any, error
 		return nil, err
 	}
 	f := &fields{}
-	ask := f.question(b)
+	ask := f.question(b, p)
 	if f.err != nil {
 		return nil, f.err
 	}

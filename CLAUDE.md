@@ -40,7 +40,7 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   owner put WP6 before WP5: live view, listening, labels, and then explained changes. WP7 is the
   finder and the reception check. WP8 is hearing a signal from where it is shown. WP9 reads messages: aircraft first, then ships
   and sensors, before the rest of WP5. WP10 is the map of aircraft and ships. WP11 is highlights
-  and lookups, the connection to a model and asking it, which are built. Letting it scan and do research is planned.
+  and lookups, the connection to a model, asking it and letting it scan, which are built. Research is planned. WP12 is every screen size and the station from a phone.
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.

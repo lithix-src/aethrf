@@ -7,7 +7,8 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | Package | Responsibility | Must not |
 | --- | --- | --- |
 | `cmd/aetherrf` | Parse arguments, pick a receiver, start the daemon | Hold logic |
-| `internal/daemon` | Owner socket, optional network port, start and stop order | Know about schedules |
+| `internal/devicecert` | The certificate of the port for the owner's [other devices](PHONE.md) | Know about the station |
+| `internal/daemon` | Owner socket, optional network ports, start and stop order | Know about schedules |
 | `internal/authority` | Who may do what, and credentials; pure | Do I/O |
 | `internal/station` | Schedule, queue, admission, stopping, clock checks, judging evidence | Speak SQL or HTTP |
 | `internal/receiver` | The only path to hardware, and the only package that may start a process | Invent data |

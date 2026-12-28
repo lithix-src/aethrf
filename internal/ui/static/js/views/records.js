@@ -1,17 +1,18 @@
 // Every stored observation, newest first: what each one is, and what can be done with it.
-import { h, swap } from '../lib/dom.js';
+import { h, narrow, swap } from '../lib/dom.js';
 import { extent, plural, when, zone } from '../lib/format.js';
 import { get } from '../lib/api.js';
 import { typeTitle } from '../lib/bands.js';
 import { who } from '../lib/people.js';
 import { profile, simulated, state } from '../lib/store.js';
-import { alarm, badge, button, card, link, page, select } from '../parts/fields.js';
+import { alarm, badge, button, card, labelled, link, page, select } from '../parts/fields.js';
 import { listenNow } from '../parts/golive.js';
 import { toReview } from '../parts/highlights.js';
 import { counted, kinds as read, messages, senders, tag } from '../parts/messages.js';
 import { player } from '../parts/player.js';
 
-const PAGE = 50;
+const PAGE = () => (narrow() ? 12 : 25);
+const columns = () => [`Time (${zone()})`, 'What it is', 'Signals seen', 'Requested by', 'You can'];
 
 // origin finds out who asked for an observation. A caller who may not see the job gets null.
 export async function origin(o) {
@@ -42,11 +43,11 @@ export async function render({ query, go }) {
   async function more() {
     older.disabled = true;
     try {
-      const found = await get('/v1/observations', { profile_id: filter.recipe, signal_type: filter.type, holds: filter.holds, signal_from_hz: kind?.from_hz, signal_to_hz: kind?.to_hz, limit: PAGE, page_token: token });
+      const found = await get('/v1/observations', { profile_id: filter.recipe, signal_type: filter.type, holds: filter.holds, signal_from_hz: kind?.from_hz, signal_to_hz: kind?.to_hz, limit: PAGE(), page_token: token });
       const by = await Promise.all(found.observations.map(origin));
       token = found.next_page_token;
       if (!rows.children.length && read[filter.holds] && found.observations[0]) newest = { o: found.observations[0], list: await senders(found.observations[0]) };
-      rows.append(...found.observations.map((o, i) => row(o, by[i], go)));
+      rows.append(...labelled(columns(), found.observations.map((o, i) => row(o, by[i], go))));
       older.hidden = !token;
     } catch (err) {
       swap(problem, alarm(err.message));
@@ -55,7 +56,7 @@ export async function render({ query, go }) {
   }
   await more();
   const any = filter.recipe || filter.type || filter.holds || filter.find;
-  const table = rows.children.length ? h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', { class: 'label' }, [`Time (${zone()})`, 'What it is', 'Signals seen', 'Requested by', 'You can'].map((t) => h('th', {}, t)))), rows))
+  const table = rows.children.length ? h('div', { class: 'scroll' }, h('table', { class: 'blocks records' }, h('thead', {}, h('tr', { class: 'label' }, columns().map((t) => h('th', {}, t)))), rows))
     : h('p', { class: 'soft' }, any ? 'No stored observation fits this choice.' : 'No observation is stored yet. The first sweep will appear here.');
   return {
     el: h('div', {}, page('Records / evidence', 'Stored observations', link('#/history', 'History', '', 'history')),

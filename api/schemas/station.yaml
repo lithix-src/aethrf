@@ -315,6 +315,19 @@ Configuration:
         listen: { type: string }
         tls: { type: boolean }
         mcp: { type: boolean, description: Whether agents can use the MCP endpoint at /mcp on this port }
+        addresses:
+          type: array
+          description: Where something in front of the port, such as Tailscale Serve, passes on requests. As the owner said. The station did not check it
+          items: { type: string, format: uri }
+        direct:
+          type: object
+          additionalProperties: false
+          description: The encrypted port for other devices of the owner. Absent if it is off
+          required: [listen, addresses]
+          properties:
+            listen: { type: string }
+            addresses: { type: array, minItems: 1, items: { type: string, format: uri } }
+            certificate_sha256: { type: string, pattern: "^[0-9a-f]{64}$", description: The fingerprint of the certificate that the station made. Absent until it is made }
     policy:
       type: object
       additionalProperties: false
