@@ -6,7 +6,7 @@ slow, wrong or gone delays no observation. Back to the [README](../README.md).
 
 | | State |
 | --- | --- |
-| Find a server on the page, choose one of its models, and test it | **Built.** Tried with Ollama 0.40.26 and its default settings on Linux. On Windows with Rancher Desktop, a station in a container found the owner's Ollama and listed its models on 2026-12-28. LM Studio and vLLM are **not tried yet** |
+| Find a server on the page, choose one of its models, and test it | **Built.** Tried with Ollama 0.40.26 and its default settings on Linux. A station in a container also found Ollama on Windows and listed its models. llama.cpp's server passed the test on Linux. LM Studio and vLLM are **not tried yet** |
 | [Ask the model](DISCUSS.md) about a record or a frequency, on the first page | **Built**. It reads, proposes, and [scans if you allow it](DISCUSS.md#let-it-scan). Research is [planned](plans/WP11.md#part-4-the-local-agent) |
 | Keep an answer with a record, and note which answer a scan came from | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
 
@@ -14,33 +14,18 @@ An agent works the other way round: it brings its own model and connects *to* th
 [Connect and run an agent](workflows/AGENTS.md), and needs nothing from this page.
 
 **In short:** open **Settings**, **Models**, press **Find my models** and pick one. Then [ask it](DISCUSS.md) on the first
-page. There is no file to edit and nothing to restart. To change or disconnect it later: [manage your model](workflows/MANAGE.md#your-own-model).
+page, for example one of these [questions](ASK_SAMPLES.md). There is no file to edit and nothing to restart. To change or disconnect it later: [manage your model](workflows/MANAGE.md#your-own-model).
 
 ## 1. Prepare the server
 
 The model must support **tools**, because it looks things up while it answers, and read at least **16,000 tokens** at once.
 
-| Server | What to set there |
-| --- | --- |
-| Ollama | Normally nothing. The station asks it for 16,384 tokens of context with each question. That takes more memory than Ollama's own default, which can be 4,096 |
-| LM Studio | Start its server, under **Developer**, and choose a context length of 16,384 or more when loading the model |
-| vLLM | `--enable-auto-tool-choice`, the `--tool-call-parser` for your model, and `--max-model-len 16384` or more |
+With Ollama there is normally nothing to set. The station asks it for 16,384 tokens of context with each question, which takes
+more memory than Ollama's own default. LM Studio, vLLM and others are told when they load the model.
+**[Set up a model server](MODEL_SERVERS.md)** has the commands and settings for each, two requests that check it without the
+station, and [what to do](MODEL_SERVERS.md#when-they-do-not-find-each-other) if the station cannot reach it.
 
-### If the station cannot reach it
-
-Do this only if [step 2](#2-tell-the-station) does not find the server. Programs often accept connections from their own computer only,
-and a container can count as another one.
-
-| Server | Setting |
-| --- | --- |
-| Ollama on Windows | Click Ollama near the clock, open its settings, and turn on **Expose Ollama to the network** |
-| Ollama on Linux | `OLLAMA_HOST=0.0.0.0` for its service, with `systemctl edit ollama.service` |
-| LM Studio | **Serve on Local Network** in the settings of its server |
-| vLLM | `--host 0.0.0.0` |
-
-It then accepts everyone in your network, usually without a key. Let your firewall admit only the station's computer. With
-Rancher Desktop on Windows the firewall may need a rule for the container, which [its makers
-describe](https://docs.rancherdesktop.io/faq/).
+A server that is open to your network usually asks for no key. Let your firewall admit only the station's computer.
 
 ## 2. Tell the station
 
@@ -189,7 +174,7 @@ station recorded, and never uses the receiver.
 
 | `state` | Means |
 | --- | --- |
-| `ready` | All five checks passed. How good its answers are, only you can judge |
+| `ready` | All five checks passed. They do not show how good its answers are. [Try it](MODEL_TRIAL.md) with questions that have a known answer |
 | `limited` | It answers, but cannot look things up, or reads too little at once |
 | `failed` | It cannot be used. The first check that failed says why |
 
@@ -200,7 +185,7 @@ Each check that did not pass has a `reason` for programs, a `detail`, and `advic
 | `reason` | What to do |
 | --- | --- |
 | `no_such_host` | The name in the address leads nowhere. See [the addresses](#2-tell-the-station) |
-| `refused` | Nothing listens there. Is the server running, is the port right, and does it [accept connections](#if-the-station-cannot-reach-it) from other computers? |
+| `refused` | Nothing listens there. Is the server running, is the port right, and does it [accept connections](MODEL_SERVERS.md) from other computers? |
 | `no_answer` | A firewall, a wrong address, or a model that is slower than `timeout` |
 | `public_address`, `not_encrypted` | It is outside of your network. That needs `allow_public: true` and `https` |
 | `bad_certificate` | Use the name that the certificate was made for |
@@ -208,8 +193,8 @@ Each check that did not pass has a `reason` for programs, a `detail`, and `advic
 | `not_an_api` | The address normally ends in `/v1` |
 | `no_model_chosen`, `model_missing` | [Choose one](#3-choose-a-model). `available_models` lists some of what the server has |
 | `model_elsewhere` | The server passes questions on to the internet. Choose a model that runs on your computer |
-| `tools_refused`, `no_tool_call`, `bad_arguments`, `ignored_result` | It cannot use tools well enough. Choose another or a larger model. For vLLM check the two options above |
-| `small_context` | Give it a larger context where it runs. With Ollama, choose a model that supports more |
+| `tools_refused`, `no_tool_call`, `bad_arguments`, `ignored_result` | It cannot use tools well enough. Choose another or a larger model. For vLLM check [its options](MODEL_SERVERS.md#vllm) |
+| `small_context` | Give it a larger context [where it runs](MODEL_SERVERS.md). With Ollama, choose a model that supports more |
 | `not_reported` | The server does not say how much was read. Check the context there |
 | `no_text`, `server_error`, `interrupted` | Try again, look at the server's log, or choose another model |
 
