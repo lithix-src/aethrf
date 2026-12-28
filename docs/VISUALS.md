@@ -138,7 +138,7 @@ curl -s -H "$AUTH" "$AETHERRF/v1/visuals?observation_id=$OBS&visual=spectrum" | 
 | `kind` | `aircraft`, `ships` or `devices`, for a map or messages without a record |
 | `hours` | How far back a map, a level and on and off go: 1 to 168, normally 24 |
 
-The answer has no measured values. A program that draws for itself gets them from [positions](MAP.md), [levels and
+The answer has no measured values. For a program that draws for itself, [Outputs for services](OUTPUTS.md) says how for each visual. It gets them from [positions](MAP.md), [levels and
 outlines](LOOKUP.md), and [records and spectra](CLIENTS.md). In a [discussion](DISCUSS.md#over-the-api), `show` in an answer is
 the visual that the model chose, and `shows` in a source is what that source is about.
 

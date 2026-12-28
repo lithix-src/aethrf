@@ -57,7 +57,7 @@ func outputs(w *testkit.World, q url.Values) outputList {
 // BA. A service learns every output, and how to get and show each, without using the receiver.
 func TestBA_EveryOutputSaysHowToGetAndShowIt(t *testing.T) {
 	reading(t, func(w *testkit.World) {
-		_, own := service(w, "mycelis", "observe")
+		_, own := service(w, "mycelis")
 		list := testkit.Want[outputList](own, http.StatusOK, "GET", "/v1/outputs", "", nil)
 		for _, name := range []string{"record", "highlights", "changes", "map", "spectrum", "waterfall", "level", "activity", "messages", "sound", "answer", "coverage", "events"} {
 			list.of(t, name)

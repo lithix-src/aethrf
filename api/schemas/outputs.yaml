@@ -61,7 +61,7 @@ OutputData:
     path: { type: string, pattern: "^/v1/", description: As in the contract. Replace a name in braces }
     media_type: { type: string, description: What a successful answer is }
     field: { type: string, description: "Where it is in the answer. In a live stream, the `type` of the lines that have it" }
-    tool: { type: string, description: The MCP tool that gives the same to an agent. Absent if there is none }
+    tool: { type: string, description: "The MCP tool for it. aetherrf_show_visual gives a link to the picture, and others the values. Absent if there is none" }
 
 OutputChange:
   type: object

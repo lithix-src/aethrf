@@ -64,7 +64,7 @@ bin/aetherrf sign-in
 3. Write its scenario in `tests/scenario`. Answers are checked against the contract for you.
 4. Add the route in `internal/api`. Reads use the `Reader`. Changes go through `Control` to
    the station's loop, which checks the permission again.
-5. Decide whether agents need a tool for it.
+5. Decide whether agents need a tool for it, and whether it gives [an output](#an-output).
 
 ### An MCP tool
 
@@ -90,6 +90,21 @@ limit of its own: widening it is the owner's decision.
 
 Which visual fits a type, in which order, and how to read it is in `internal/visual`. Then run `task docs:bands`. What draws it is in
 `js/parts/drawers.js`. A new name also goes into the enums of `api/schemas/visuals.yaml` and `api/mcp/visuals.yaml`.
+
+It is an output, too.
+
+### An output
+
+An output is a form in which people take in what the station has: a text, a picture, sound or a list. Services such as Mycelis read
+[the list](../OUTPUTS.md) and show new ones by themselves, so every new one goes into it, in the same change:
+
+1. Put an entry in `internal/outputs/outputs.go`: its name, form, how to show it, which classes make it, and where its data is. A new way
+   to get an old one is a new line in its `Data`.
+2. Add a line to `History` in `history.go`, with the next number and what a service has to know.
+3. Run `task docs:bands`, and write a section with a sample in [the guide](../OUTPUTS.md).
+
+`internal/outputs` and `tests/docs/outputs_test.go` fail if one is missing. An operation, a tool, a value of `holds` or a line of
+the live stream that is no output goes on the list in that test, with the reason.
 
 ### What to check in a kind
 

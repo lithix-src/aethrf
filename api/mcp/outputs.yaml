@@ -51,7 +51,7 @@ outputs:
                     path: { type: string }
                     media_type: { type: string }
                     field: { type: string }
-                    tool: { type: string, description: The tool that gives you the same }
+                    tool: { type: string, description: "Your tool for it. aetherrf_show_visual gives a link for the person, and others the values" }
         changes:
           type: array
           description: What came after the revision that you gave, oldest first
