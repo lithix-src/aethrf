@@ -17,10 +17,14 @@ import (
 // uses Ollama's own for questions.
 const usualContext = 16384
 
-// wanted is how many tokens to ask for: enough, never less than Ollama gives anyway, so that a
-// model in memory is not loaded again, and never more than the model supports.
-func (o Offered) wanted() int64 {
-	n := max(usualContext, o.Context)
+// wanted is how many tokens to ask for: what the owner set, or else enough and never less than
+// Ollama gives anyway, so that a model in memory is not loaded again. It is never more than the
+// model supports.
+func (o Offered) wanted(set int) int64 {
+	n := int64(set)
+	if n == 0 {
+		n = max(usualContext, o.Context)
+	}
 	if o.ContextMax > 0 {
 		n = min(n, o.ContextMax)
 	}
@@ -53,7 +57,7 @@ func (c *Client) ollama(ctx context.Context) (root string, tokens int64, ok bool
 		}
 		c.root = at
 		if !one.Elsewhere {
-			c.tokens = one.wanted()
+			c.tokens = one.wanted(c.conn.Context)
 		}
 	})
 	return c.root, c.tokens, c.root != ""

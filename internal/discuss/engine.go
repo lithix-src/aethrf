@@ -5,23 +5,18 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"log/slog"
 	"sync"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/mcp"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
-)
-
-const (
-	// MostQuestions is how many one discussion can have.
-	MostQuestions = 20
-	// AnswerTime ends an answer that takes forever, all lookups included.
-	answerTime = 30 * time.Minute
 )
 
 // Station is what a discussion needs.
@@ -30,6 +25,8 @@ type Station interface {
 	Now() time.Time
 	// Keep is how long a discussion is kept after its last question.
 	Keep() time.Duration
+	// Limits are those in force. Each answer keeps the ones it began with.
+	Limits() limits.Settings
 	// PutDiscussion keeps a discussion, and with a key the request that it comes from.
 	PutDiscussion(ctx context.Context, q journal.Request, d journal.Discussion) error
 	RemoveDiscussion(ctx context.Context, id string) error
@@ -38,7 +35,7 @@ type Station interface {
 	// Recipe is the title of a recipe that a job can use, or why it cannot. A nil range is none.
 	Recipe(id string, at *profile.Range) (title string, err error)
 	// Permit lets the model start a few scans for p, and returns who it is while it does.
-	Permit(ctx context.Context, p authority.Principal, discussionID string, question int) (authority.Principal, error)
+	Permit(ctx context.Context, p authority.Principal, discussionID string, question int, within limits.Settings) (authority.Principal, error)
 	// Watched is the live session that runs now, or nil if there is none that p may see.
 	Watched(ctx context.Context, p authority.Principal) (jobID string, s *live.Session, simulated bool)
 	// Withdraw ends that, and scans that were not finished.
@@ -70,6 +67,7 @@ type answer struct {
 	model  models.State
 	zone   *time.Location
 	look   bool
+	limits limits.Settings
 	cancel context.CancelCauseFunc
 	ended  chan struct{} // Closed once the answer is kept.
 }
@@ -201,8 +199,8 @@ func (e *Engine) again(ctx context.Context, p authority.Principal, q journal.Req
 	if err != nil {
 		return View{}, err
 	}
-	if len(d.Turns) >= MostQuestions {
-		return View{}, wrongState(discussionFull, "a discussion ends after 20 questions. Start another one")
+	if most := e.station.Limits().Count(limits.Questions); len(d.Turns) >= most {
+		return View{}, wrongState(discussionFull, fmt.Sprintf("a discussion ends after %d questions. Start another one. %s", most, limits.Where))
 	}
 	model, err := e.pick(row.Connection)
 	if err != nil {
@@ -226,7 +224,7 @@ func (e *Engine) begin(ctx context.Context, p authority.Principal, q journal.Req
 		return View{}, err
 	}
 	living, cancel := context.WithCancelCause(e.ctx)
-	one := &answer{row: row, doc: d, asker: p, model: model, zone: cmp.Or(a.Zone, time.UTC), look: a.Look, cancel: cancel, ended: make(chan struct{})}
+	one := &answer{row: row, doc: d, asker: p, model: model, zone: cmp.Or(a.Zone, time.UTC), look: a.Look, limits: e.station.Limits(), cancel: cancel, ended: make(chan struct{})}
 	e.mu.Lock()
 	if e.now != nil || e.ctx.Err() != nil {
 		e.mu.Unlock()
@@ -261,6 +259,7 @@ func (e *Engine) change(one *answer, f func(d *document, t *Turn)) {
 }
 
 func (e *Engine) run(ctx context.Context, one *answer) {
+	answerTime := one.limits.Time(limits.AnswerSeconds)
 	limited, cancel := context.WithTimeout(ctx, answerTime)
 	defer cancel()
 	err := e.write(limited, one)
@@ -271,6 +270,9 @@ func (e *Engine) run(ctx context.Context, one *answer) {
 	e.change(one, func(d *document, t *Turn) {
 		var f *models.Failure
 		cause := context.Cause(ctx)
+		if err != nil && ctx.Err() == nil && limited.Err() != nil {
+			t.reach(one.limits, limits.AnswerSeconds, "An answer may take %d seconds with all that it looks up, and this one was not finished.")
+		}
 		switch {
 		case errors.Is(cause, errStopped), errors.Is(cause, errClosing), errors.Is(cause, context.Canceled):
 			reason := errStopped.Error()

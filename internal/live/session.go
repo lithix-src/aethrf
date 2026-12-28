@@ -14,12 +14,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 )
 
-// MaxRecorded is how much sound one session can keep. It is held in memory until the
-// session ends: 38 MB.
-const MaxRecorded = 10 * time.Minute
-
 const (
-	maxPCM = int(MaxRecorded/time.Second) * evidence.AudioRateHz * 2
 	// A watcher may fall about three seconds behind.
 	backlog = 64
 	// Opening the page takes a moment longer than coming back to it.
@@ -39,6 +34,9 @@ type Options struct {
 	Open bool
 	// Unattended is how long an open session goes on without its owner.
 	Unattended time.Duration
+	// MostRecorded is how much sound an open session can keep. It is held in memory until the
+	// session ends, and ten minutes are 38 MB.
+	MostRecorded time.Duration
 	// Changed, if set, receives when the owner arrives or leaves. Sessions can share it.
 	Changed chan<- struct{}
 	Now     func() time.Time
@@ -78,6 +76,14 @@ func New(o Options) *Session {
 		o: o, started: o.Now(), watchers: map[*Watcher]bool{},
 		aloneFrom: time.Now().Add(firstVisit), recording: !o.Open && o.FrequencyHz != 0,
 	}
+}
+
+// mostPCM is how many bytes of sound the session can keep. A timed recording ends by itself.
+func (s *Session) mostPCM() int {
+	if !s.o.Open {
+		return math.MaxInt
+	}
+	return int(s.o.MostRecorded/time.Second) * evidence.AudioRateHz * 2
 }
 
 // AbandonedAt returns when a session without its owner has to end. It is false while the
@@ -215,9 +221,9 @@ func (s *Session) Audio(pcm []int16) {
 		s.clips = append(s.clips, clip{Recording: evidence.Recording{FrequencyHz: s.o.FrequencyHz, StartedAt: at}})
 	}
 	c := &s.clips[len(s.clips)-1]
-	raw = raw[:min(len(raw), maxPCM-s.recorded)]
+	raw = raw[:min(len(raw), s.mostPCM()-s.recorded)]
 	c.PCM = append(c.PCM, raw...)
-	if s.recorded += len(raw); s.recorded == maxPCM {
+	if s.recorded += len(raw); s.recorded == s.mostPCM() {
 		s.stop()
 	}
 }
@@ -274,7 +280,7 @@ func (s *Session) Record(on bool) bool {
 	switch {
 	case !on:
 		s.stop()
-	case s.o.FrequencyHz == 0 || s.recorded == maxPCM:
+	case s.o.FrequencyHz == 0 || s.recorded == s.mostPCM():
 		return false
 	default:
 		s.recording = true
@@ -341,7 +347,7 @@ func (w *Watcher) Status() []byte {
 	}{
 		Type: "status", JobID: s.o.JobID, Now: stamp(s.o.Now()), StartedAt: stamp(s.started), EndsAt: stamp(s.o.EndsAt),
 		FrequencyHz: s.o.FrequencyHz, Recording: s.recording, Skipped: w.skipped,
-		Recorded: math.Round(float64(s.recorded)/2/evidence.AudioRateHz*10) / 10, LimitReached: s.recorded == maxPCM,
+		Recorded: math.Round(float64(s.recorded)/2/evidence.AudioRateHz*10) / 10, LimitReached: s.recorded == s.mostPCM(),
 	}
 	if s.o.FrequencyHz != 0 {
 		m.SampleRateHz = evidence.AudioRateHz

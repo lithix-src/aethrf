@@ -42,6 +42,12 @@ type Connection struct {
 	// AllowPublic lets evidence go to an address outside of private networks.
 	AllowPublic bool
 	Timeout     time.Duration
+	// UsualTimeout is true if nobody set Timeout. The owner's limits then say how long a reply
+	// may take.
+	UsualTimeout bool
+	// Context is how many tokens Ollama is asked for. Zero leaves it to the usual way, which
+	// takes at least what the owner of the server gave the model.
+	Context int
 	// Preset is true for the one of the environment, whose place an owner can give to another.
 	Preset bool
 }
@@ -80,7 +86,7 @@ func connections(in []connection, getenv func(string) string) ([]Connection, err
 	for _, c := range in {
 		one := Connection{
 			Name: c.Name, Type: c.Type, URL: strings.TrimRight(c.URL, "/"), KeyEnv: c.KeyEnv,
-			Level: c.Level, AllowPublic: c.AllowPublic, Timeout: time.Duration(or(c.Timeout, duration(defaultAnswer))), Preset: c.preset,
+			Level: c.Level, AllowPublic: c.AllowPublic, Timeout: time.Duration(or(c.Timeout, duration(defaultAnswer))), Preset: c.preset, UsualTimeout: c.Timeout == nil,
 		}
 		if c.Model != nil {
 			if one.Model = *c.Model; strings.TrimSpace(one.Model) == "" || len(one.Model) > 200 {
@@ -161,5 +167,5 @@ func Address(typed, port string) (string, error) {
 // OnPage is a connection that an owner set up without the configuration. It has no key, and
 // stays inside of private networks.
 func OnPage(name, address string) Connection {
-	return Connection{Name: name, Type: OpenAICompatible, URL: address, Level: "read", Timeout: defaultAnswer}
+	return Connection{Name: name, Type: OpenAICompatible, URL: address, Level: "read", Timeout: defaultAnswer, UsualTimeout: true}
 }

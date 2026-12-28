@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/models"
 )
 
@@ -24,10 +25,10 @@ func (w *writer) insist(got models.Reply) {
 }
 
 // silence says why there is no answer, as far as the server tells.
-func silence(got models.Reply) string {
+func silence(got models.Reply, most int) string {
 	switch {
 	case got.Cut && got.Thought != "":
-		return fmt.Sprintf("The model spent all %d tokens of its answer on thinking, also when it was asked again.", mostWords)
+		return fmt.Sprintf("The model spent all %d tokens of its answer on thinking, also when it was asked again.", most)
 	case got.Thought != "":
 		return "The model only thought and wrote no answer, also when it was asked again."
 	}
@@ -42,9 +43,10 @@ func garbled(err error) bool {
 }
 
 func (w *writer) finish(got models.Reply) error {
+	w.cutShort(got)
 	text := tidy(got.Text)
 	if text == "" {
-		return &models.Failure{Reason: "no_text", Detail: silence(got)}
+		return &models.Failure{Reason: "no_text", Detail: silence(got, w.one.limits.Count(limits.ReplyTokens))}
 	}
 	if w.offer != nil && len(w.one.doc.Turns[len(w.one.doc.Turns)-1].Proposals) == 0 {
 		w.propose(w.offer)

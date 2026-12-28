@@ -10,6 +10,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/api"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 )
@@ -152,8 +153,9 @@ func (s *Station) startDue(ctx, disk context.Context) {
 // startNext starts the first in line that has a free radio. Who waits for a busy one holds up
 // nobody behind them. It returns false if there is nobody.
 func (s *Station) startNext(ctx, disk context.Context, now time.Time) bool {
+	free := s.space()
 	for _, w := range s.line(now) {
-		r := pick(w.radios, nil)
+		r := free.give(w)
 		if r == nil {
 			continue
 		}
@@ -243,7 +245,7 @@ func (s *Station) launch(ctx context.Context, now time.Time, f *flight) {
 	allowed := f.limit
 	if f.live {
 		// It ends by being asked to, at the limit or at a shutdown, so that nothing is lost.
-		f.limit, f.finish = s.opts.Config.Live.MaxSession, make(chan struct{})
+		f.limit, f.finish = s.Limits().Time(limits.LiveSession), make(chan struct{})
 		if s.search != nil && s.search.jobID == f.jobID {
 			f.limit, f.search = min(f.limit, searchTime), s.search
 		}
