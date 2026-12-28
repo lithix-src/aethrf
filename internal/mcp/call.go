@@ -19,6 +19,7 @@ type call struct {
 	server     *server
 	who        authority.Principal
 	credential string
+	address    string // Of the page, as this caller reaches the station. Empty for the local model.
 	raw        json.RawMessage
 	next       []action
 }

@@ -15,7 +15,11 @@ import (
 type nowTurn struct {
 	State, Reason string
 	Looked        *struct{ From, At, Detail string }
-	Scans         []struct {
+	Show          *struct {
+		Visual        string
+		ObservationID string `json:"observation_id"`
+	}
+	Scans []struct {
 		ProfileID     string `json:"profile_id"`
 		State, Why    string
 		Reason        string
@@ -64,8 +68,8 @@ func everything(w *testkit.World) {
 	})
 }
 
-// AH. The station looks at everything, follows up on what has no name, and gives the model both.
-func TestAH_OneQuestionLooksAndFollowsUp(t *testing.T) {
+// AI. The station looks at everything, follows up on what has no name, and gives the model both.
+func TestAI_OneQuestionLooksAndFollowsUp(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "One signal without a name [1]."})
 	discussing(t, s, func(w *testkit.World) {
 		everything(w)
@@ -87,8 +91,8 @@ func TestAH_OneQuestionLooksAndFollowsUp(t *testing.T) {
 	})
 }
 
-// AH. The scan fits the question.
-func TestAH_TheScanFitsTheQuestion(t *testing.T) {
+// AI. The scan fits the question.
+func TestAI_TheScanFitsTheQuestion(t *testing.T) {
 	for text, want := range map[string]string{
 		"What is on the air?":                            "reception-check",
 		"which aircraft do you hear right now?":          "find-aircraft-messages",
@@ -115,8 +119,8 @@ func TestAH_TheScanFitsTheQuestion(t *testing.T) {
 	}
 }
 
-// AH. A live view that runs is used as it is. It needs no permission to scan.
-func TestAH_FromTheLiveView(t *testing.T) {
+// AI. A live view that runs is used as it is. It needs no permission to scan.
+func TestAI_FromTheLiveView(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "FM radio [1]."})
 	discussing(t, s, func(w *testkit.World) {
 		j := w.Owner().Submit("live-0001", testkit.Scan{ProfileID: "fm_baseline", Live: true, StartWithin: 60})
@@ -145,8 +149,8 @@ func TestAH_FromTheLiveView(t *testing.T) {
 	})
 }
 
-// AH. Without permission it proposes the look, and old records are not passed off as new.
-func TestAH_ItProposesTheLook(t *testing.T) {
+// AI. Without permission it proposes the look, and old records are not passed off as new.
+func TestAI_ItProposesTheLook(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "From the records [2]."})
 	discussing(t, s, func(w *testkit.World) {
 		d := askNow(w, w.Owner(), discussPath, looking("What is on the air?", false))
@@ -160,8 +164,8 @@ func TestAH_ItProposesTheLook(t *testing.T) {
 	})
 }
 
-// AH. If it cannot look, everyone is told why.
-func TestAH_WhenItCannotLook(t *testing.T) {
+// AI. If it cannot look, everyone is told why.
+func TestAI_WhenItCannotLook(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "It could not look."})
 	discussing(t, s, func(w *testkit.World) {
 		w.Owner().Call("POST", "/v1/admin/emergency-stop", "", nil)
@@ -175,8 +179,8 @@ func TestAH_WhenItCannotLook(t *testing.T) {
 	})
 }
 
-// AH. Nothing looks unless it was asked to.
-func TestAH_NoLookByDefault(t *testing.T) {
+// AI. Nothing looks unless it was asked to.
+func TestAI_NoLookByDefault(t *testing.T) {
 	discussing(t, says(testkit.ModelSay{Text: "Done."}), func(w *testkit.World) {
 		turn := askNow(w, w.Owner(), discussPath, allowed("What is on the air?")).Turns[0]
 		if turn.Looked != nil || len(scans(w)) != 0 {
@@ -185,9 +189,9 @@ func TestAH_NoLookByDefault(t *testing.T) {
 	})
 }
 
-// AH. The owner's switch only says how the page starts, survives a restart, and older programs
+// AI. The owner's switch only says how the page starts, survives a restart, and older programs
 // that do not know it do not change it.
-func TestAH_TheSwitchOfThePage(t *testing.T) {
+func TestAI_TheSwitchOfThePage(t *testing.T) {
 	type ui struct {
 		Advanced bool  `json:"advanced_rf_controls"`
 		Looks    *bool `json:"agent_looks_live"`

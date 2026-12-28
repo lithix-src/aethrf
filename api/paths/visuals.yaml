@@ -1,0 +1,27 @@
+# Operations: which visual fits a signal, and where the page shows it. Entry point: ../openapi.yaml
+visuals:
+  get:
+    operationId: listVisuals
+    summary: The visuals that fit a frequency or a record, best first
+    description: >-
+      Give a frequency, a record, or neither for the newest record. With `visual` the answer is that one alone, or `400`
+      with the reason if it does not fit. The page draws them from the station's own data, so nothing here adds a value.
+      It never uses the receiver.
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP13
+    parameters:
+      - { name: visual, in: query, description: Only this one, schema: { $ref: "../schemas/visuals.yaml#/VisualName" } }
+      - { name: observation_id, in: query, schema: { type: string, minLength: 1, maxLength: 100 } }
+      - { name: frequency_hz, in: query, schema: { type: integer, minimum: 1000000, maximum: 6000000000 } }
+      - { name: kind, in: query, description: Only for a map or messages without a record, schema: { type: string, enum: [aircraft, ships, devices] } }
+      - { name: hours, in: query, description: "How far back a map, a level or on and off goes. Not with a record on a map", schema: { type: integer, minimum: 1, maximum: 168, default: 24 } }
+    responses:
+      "200":
+        description: The visuals. None if nothing was recorded yet
+        content:
+          application/json:
+            schema: { $ref: "../schemas/visuals.yaml#/Visuals" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

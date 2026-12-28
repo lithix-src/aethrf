@@ -1,0 +1,38 @@
+# Schemas: visuals of signals. Entry point: ../openapi.yaml
+VisualName:
+  type: string
+  enum: [map, spectrum, waterfall, level, activity, messages, sound]
+  description: >-
+    map: where senders said they were. spectrum: how strong each frequency was in one scan. waterfall: many scans, one row
+    each. level: one frequency over time. activity: in which scans one frequency was on or off. messages: who was heard and
+    when. sound: a recording of a public broadcast
+
+Visuals:
+  type: object
+  additionalProperties: false
+  required: [visuals]
+  properties:
+    visuals: { type: array, maxItems: 7, items: { $ref: "#/Visual" } }
+
+Visual:
+  type: object
+  additionalProperties: false
+  required: [visual, title, signal, nature, shows, read, use, ready, simulated, page]
+  properties:
+    visual: { $ref: "#/VisualName" }
+    title: { type: string }
+    signal: { type: string, description: "The kind of signal that it was chosen for, as in /v1/bands. Likely, from the frequency alone" }
+    nature: { type: string, enum: [analog, digital, mixed, unknown], description: How this kind normally sends. Not measured }
+    shows: { type: string, description: What is in it }
+    read: { type: string, description: How to read it for this kind of signal }
+    use: { type: string, description: What a person can do with it }
+    ready: { type: boolean, description: Whether there is anything to see }
+    missing: { type: string, description: Why there is nothing to see. Only if ready is false }
+    simulated: { type: boolean, description: Whether the data is made up }
+    observation_id: { type: string, description: The record that is shown }
+    profile_id: { $ref: "./common.yaml#/Slug" }
+    frequency_hz: { type: integer, description: The one that is marked, or shown over time }
+    kind: { type: string, enum: [aircraft, ships, devices], description: Absent on a map of both aircraft and ships }
+    hours: { type: integer, minimum: 1, maximum: 168 }
+    newest_at: { description: When the newest data in it was measured, $ref: "./common.yaml#/Timestamp" }
+    page: { type: string, pattern: "^#/look\\?", description: Goes after the address of the page. It shows this visual alone, to someone who is signed in }

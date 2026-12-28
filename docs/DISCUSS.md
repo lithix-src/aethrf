@@ -10,7 +10,7 @@ none**: without one everything else works as before. Back to the [README](../REA
 | [Look at what is on the air first](#what-is-on-the-air-now), from the live view or with a scan | **Built.** Tested with a scripted model and receiver, **not yet with a radio** |
 | [Let it start scans itself](#let-it-scan), with a checkbox next to the question | **Built.** Tested in the same way |
 | Show a source in the visuals above the chat | **Built** |
-| An answer that changes the visuals by itself | **Planned.** The page is ready for it, and the station does not say yet what an answer is about |
+| An answer that [puts the fitting visual above the chat](VISUALS.md) by itself | **Built.** Tested with a scripted model, not yet with a real one |
 | Let it look things up on the internet | **Planned**, [part 4c](plans/WP11.md#research-outside-the-station) |
 | Ask from a record, a highlight or a frequency on the page | **Planned**, part 4d. The [API](#over-the-api) can already do it |
 | Keep an answer with a record | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
@@ -23,10 +23,15 @@ none**: without one everything else works as before. Back to the [README](../REA
 4. Ask again in the same discussion, up to 20 times. **New discussion** starts afresh, and **Earlier discussions** has the
    last ones, to open or delete.
 
+In the question box, **↑** brings back earlier questions and **↓** goes forward again to what you were typing. Change one if you like, and
+press Enter to ask it. In a question of several lines the arrows move the cursor first. Of earlier discussions you get the first question,
+and all of one that you open. This browser keeps none of them: a deleted discussion takes its questions with it.
+
 The chat is a window of one size below the spectrum and the waterfall. What is said scrolls inside of it.
 
-**Show in the visuals**, next to a source about a record, a recipe or a frequency, draws it in the spectrum and the waterfall above. A line
-there says so, and **Back to the latest** ends it. It never uses the receiver, and something that no stored scan covers is not drawn.
+**Show in the visuals**, next to a source about a record, a recipe or a frequency, draws it above: the spectrum and the waterfall, or
+the [visual](VISUALS.md) that fits. A line there says so, and **Back to the latest** ends it. It never uses the receiver, and something that no stored scan covers is not drawn.
+The model can choose one itself while it answers, unless you have chosen something meanwhile.
 
 You can look at other screens meanwhile, and the answer goes on. **Stop** ends it and keeps what was written.
 
@@ -47,8 +52,9 @@ model answers, so that this works with a small model too:
 1. If a live view is open that you may see, it takes what that shows for 5 seconds, starts nothing and leaves it running.
 2. Otherwise it makes the scan that fits: messages for aircraft and ships, a closer look for a frequency such as “433.92 MHz”, the
    finder's scan for FM radio, weather radio and Wi-Fi, and from 1 MHz to 6 GHz for everything else.
-3. After a scan of everything it looks closer at up to two places that have no name or whose messages it can read.
-4. The model gets each look [measured, judged and ranked](SNAPSHOT.md), with how often earlier scans had the signal, and says what
+3. The [visual that fits](VISUALS.md) the new record appears above the chat, such as a map for aircraft.
+4. After a scan of everything it looks closer at up to two places that have no name or whose messages it can read.
+5. The model gets each look [measured, judged and ranked](SNAPSHOT.md), with how often earlier scans had the signal, and says what
    was found and what is worth doing next.
 
 | A line above the answer | Means |

@@ -19,11 +19,20 @@ export function color(share) {
   return ramp[i].map((c, k) => Math.round(c + (ramp[i + 1][k] - c) * (at - i)));
 }
 
-// waterfall draws `data()`: { spectra (oldest first, all of one range), gaps, picked }.
-export function waterfall(data) {
+// waterfall draws `data()`: { spectra (oldest first, all of one range), gaps, picked, row }.
+// With onPick, a click tells the sweep and the frequency there.
+export function waterfall(data, onPick) {
   const box = h('div', { class: 'chart waterfall', 'data-testid': 'waterfall' });
+  let places = []; // Where each sweep is, from the top.
+  let across = null;
+  if (onPick) box.addEventListener('click', (event) => {
+    const at = box.getBoundingClientRect();
+    const place = places.find((p) => event.clientY - at.top >= p.top && event.clientY - at.top < p.end);
+    if (place) onPick(place.sp, across(event.clientX - at.left));
+  });
   const redraw = sized(box, (width) => {
-    const { spectra, gaps, picked } = data();
+    places = [];
+    const { spectra, gaps, picked, row: chosen } = data();
     if (!spectra.length) return;
     const rows = [];
     [...spectra].reverse().forEach((sp, i, all) => {
@@ -64,6 +73,8 @@ export function waterfall(data) {
       pen.putImageData(image, 0, 0);
       c.drawImage(strip, 0, y, inner, each);
       if (row.sp.source === 'manual_override') over.push(s('rect', { x: LEFT - 5, y, width: 4, height: each, class: 'ink hardware_fault' }));
+      places.push({ sp: row.sp, top: y, end: y + each });
+      if (row.sp.id === chosen) over.push(s('rect', { x: LEFT, y, width: inner, height: each, class: 'lock-row' }));
       if (y - labeled > 34) {
         over.push(s('text', { x: LEFT - 8, y: y + 10, class: 'tick', 'text-anchor': 'end' }, clock(row.sp.from)));
         labeled = y;
@@ -71,6 +82,7 @@ export function waterfall(data) {
       y += each;
     }
     const x = linear(spectra[0].startHz, stopHz(spectra[0]), LEFT, width - RIGHT);
+    across = linear(LEFT, width - RIGHT, spectra[0].startHz, stopHz(spectra[0]));
     box.style.height = `${height}px`;
     swap(box, canvas, s('svg', { width, height, role: 'img', 'aria-label': `Heatmap of ${spectra.length} sweeps, newest on top` }, hatches('w-'), over,
       picked && s('line', { x1: x(picked.hz), x2: x(picked.hz), y1: 0, y2: height, class: 'lock-line' })));

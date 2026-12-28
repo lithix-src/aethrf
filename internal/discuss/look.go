@@ -71,6 +71,11 @@ func (w *writer) look(ctx context.Context) error {
 		return nil
 	}
 	looked.From, looked.At = fromScan, stamp(w.station.Now())
+	// The person sees it while the model still reads. The model may choose another visual.
+	record, _ := json.Marshal(map[string]any{"observation_id": s.ObservationID})
+	if _, err := w.show(ctx, record); err != nil {
+		return err
+	}
 	if p.id != finder.Check {
 		return nil
 	}

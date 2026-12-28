@@ -3,7 +3,7 @@
 ## Added
 
 - **Ask what is on the air, and the station looks first.** It uses the live view if one is open. Otherwise it makes the scan
-  that fits the question, and after a scan of everything up to two closer looks. The model then explains what was found and what
+  that fits the question, and after a scan of everything up to two closer looks. The [visual that fits](../docs/VISUALS.md) appears above the chat, and the model explains what was found and what
   is worth doing next. Each answer says whether it comes from the live view, a new scan or older records. See
   [What is on the air now](../docs/DISCUSS.md#what-is-on-the-air-now).
 - A switch under Settings, **Models**: **Look at what is on the air**.

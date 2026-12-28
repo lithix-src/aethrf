@@ -86,6 +86,11 @@ A band or a type goes into `internal/bands`, with its guide and why it can or ca
 people look for goes into `internal/finder`. Then run `task docs:bands`. What may be played is a
 limit of its own: widening it is the owner's decision.
 
+### A visual
+
+Which visual fits a type, in which order, and how to read it is in `internal/visual`. Then run `task docs:bands`. What draws it is in
+`js/parts/drawers.js`. A new name also goes into the enums of `api/schemas/visuals.yaml` and `api/mcp/visuals.yaml`.
+
 ### What to check in a kind
 
 What someone should look for goes into `internal/library/kinds/table`: width, shape, pattern, good, weak and false ones. Give

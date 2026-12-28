@@ -7,6 +7,7 @@ import { can, isOwner, mayScan, state } from '../lib/store.js';
 import { sources, turn } from './answer.js';
 import { alarm, badge, button, card, confirm, link } from './fields.js';
 import { depth, depthChoice } from './highlights.js';
+import { recall } from './recall.js';
 
 const root = '/v1/discussions';
 const MOST = 20;
@@ -45,6 +46,10 @@ export function askPanel({ show }) {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); }
   } });
 
+  const mine = (d) => d.client_id === state.me.client_id;
+  const before = recall(field);
+  const put = (d) => { shown = d; if (mine(d)) before.opened(d); };
+
   async function attempt(work) {
     try { await work(); swap(problem); return true; } catch (err) { swap(problem, alarm(err.message)); return false; } finally { if (here) draw(); }
   }
@@ -58,8 +63,9 @@ export function askPanel({ show }) {
     draw();
     await attempt(async () => {
       const more = shown && shown.turns.length < MOST;
-      shown = await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), look: true, ...(operates() && { operate: true }) }).finally(() => { sending = false; });
+      put(await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), look: true, ...(operates() && { operate: true }) }).finally(() => { sending = false; }));
       field.value = '';
+      before.reset();
     });
     follow();
   }
@@ -82,14 +88,15 @@ export function askPanel({ show }) {
     }, 1000);
   }
 
-  const list = async () => { earlier = (await get(root, { limit: 10 })).discussions; };
-  const open = (id) => attempt(async () => { [shown, asked, following] = [await get(`${root}/${id}`), 0, true]; }).then(follow);
+  const list = async () => { earlier = (await get(root, { limit: 10 })).discussions; before.listed(earlier.filter(mine)); };
+  const open = (id) => attempt(async () => { put(await get(`${root}/${id}`)); [asked, following] = [0, true]; }).then(follow);
   const fresh = () => { shown = null; swap(problem); draw(); field.focus(); };
   async function drop(id) {
     if (!(await confirm('Delete this discussion?', 'The questions and answers are deleted for good. The records that they are about stay.', 'Delete it'))) return;
     await attempt(async () => {
       await remove(`${root}/${id}`);
       if (shown?.id === id) shown = null;
+      before.dropped(id);
       await list();
     });
   }

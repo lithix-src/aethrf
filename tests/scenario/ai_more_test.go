@@ -7,8 +7,8 @@ import (
 	"github.com/lithix-src/aetherrf/internal/testkit"
 )
 
-// AH. After the look of the station, the model can still start what it misses.
-func TestAH_TheModelCanScanAfterTheLook(t *testing.T) {
+// AI. After the look of the station, the model can still start what it misses.
+func TestAI_TheModelCanScanAfterTheLook(t *testing.T) {
 	s := says(uses("start_scan", lookAgain), testkit.ModelSay{Text: "Done."})
 	discussing(t, s, func(w *testkit.World) {
 		d := askNow(w, w.Owner(), discussPath, looking("Look again", true))
@@ -18,8 +18,8 @@ func TestAH_TheModelCanScanAfterTheLook(t *testing.T) {
 	})
 }
 
-// AH. A question about a record starts with what stands out in it, and where to look closer.
-func TestAH_ARecordStartsWithItsSnapshot(t *testing.T) {
+// AI. A question about a record starts with what stands out in it, and where to look closer.
+func TestAI_ARecordStartsWithItsSnapshot(t *testing.T) {
 	discussing(t, says(testkit.ModelSay{Text: "Done [2]."}), func(w *testkit.World) {
 		id := w.Observations()[0].ID
 		d := askNow(w, w.Owner(), discussPath, map[string]any{"question": "What is in it?", "look": true, "about": map[string]any{"observation_id": id}})
@@ -28,6 +28,18 @@ func TestAH_ARecordStartsWithItsSnapshot(t *testing.T) {
 		}
 		if len(d.recipes()) != 0 {
 			t.Error("reading a record started a scan")
+		}
+	})
+}
+
+// AI. The person sees the new look at once, also if the model never asks for a visual.
+func TestAI_TheLookIsShown(t *testing.T) {
+	discussing(t, says(testkit.ModelSay{Text: "Done [1]."}), func(w *testkit.World) {
+		everything(w)
+		d := askNow(w, w.Owner(), discussPath, looking("What is on the air right now?", true))
+		turn := d.Turns[0]
+		if turn.Show == nil || turn.Show.Visual != "spectrum" || turn.Show.ObservationID != turn.Scans[0].ObservationID {
+			t.Errorf("shown %+v, scans %+v", turn.Show, turn.Scans)
 		}
 	})
 }

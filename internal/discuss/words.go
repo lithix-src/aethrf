@@ -65,6 +65,9 @@ Rules:
 	default:
 		out.WriteString("- You cannot look anything up or scan now. Answer from the sources you have, and say what is missing.\n")
 	}
+	if lookUp {
+		out.WriteString(showRule)
+	}
 	fmt.Fprintf(&out, "\n%s\nIt is %s, or %s, where the person is. All times in the sources are in that time zone too. Say them like 17:39, with the day if it is not today, and how long ago that was.",
 		depths[depth], now.Format("15:04 on Monday, 2 January 2006"), now.Format(time.RFC3339))
 	return out.String()
