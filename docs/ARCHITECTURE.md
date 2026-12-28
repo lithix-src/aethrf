@@ -1,6 +1,6 @@
 # Architecture
 
-One process, one journal, one receiver. Back to the [README](../README.md).
+One process, one journal, one or [several radios](RECEIVERS.md). Back to the [README](../README.md).
 
 ## Packages
 
@@ -12,6 +12,7 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 | `internal/authority` | Who may do what, and credentials; pure | Do I/O |
 | `internal/station` | Schedule, queue, admission, stopping, clock checks, judging evidence | Speak SQL or HTTP |
 | `internal/receiver` | The only path to hardware, and the only package that may start a process | Invent data |
+| `internal/radios` | The kinds of radio, and what the USB numbers of a device say it is; pure | Open a radio |
 | `internal/receiver/hackrf` | Runs `hackrf_info`, `hackrf_sweep`, `aetherrf-rx` and `rtl_433`, reads their output and explains faults | Fall back to simulation |
 | `tools/basemap`, `tools/notes` | Make the page's map, and check and join the [notes](../changes/README.md) of changes | Be part of the station |
 | `tools/update` | The steps of [`task update`](DEPLOYMENT.md#upgrade) that need care: getting the newest `main`, and copying the records | Discard your changes, or delete records |
@@ -50,8 +51,14 @@ One process, one journal, one receiver. Back to the [README](../README.md).
 ## One goroutine decides
 
 `station.Run` is a loop in a single goroutine. It owns the schedule and makes every
-journal write. The receiver runs in a second goroutine and returns its result on a
-channel. So there is never more than one observation at a time, and two writes never race.
+journal write. Each radio works in a goroutine of its own and returns its result on a
+channel. So there is never more than one observation at a time on a radio, and two writes never race.
+
+`radio.go` holds what the station knows of each radio, and its `flight` while it works. `line.go` puts duties and
+waiting jobs in one line, and gives the first of them for which a radio is free that radio. `receiver.Host` lists what is
+plugged in, from the files of the system, and opens a receiver for a serial. HackRFs share a gate in
+`internal/receiver/hackrf/host.go`: to find a board, the HackRF programs open every free one for a moment, so only one of
+them may look at a time.
 
 An API call that changes something is a command sent to that goroutine
 (`station.do`). There the caller's credential is checked a second time, so a permission
@@ -123,7 +130,7 @@ stops the receiver first, so that a broken disk cannot prevent it.
 
 ## The life of an observation
 
-1. A duty is due or a job is waiting, and the receiver is free.
+1. A duty is due or a job is waiting, and a radio that can do it is free.
 2. The job is written as `running` **before** the receiver starts. A crash from here on
    leaves a visible interrupted job.
 3. The receiver works under the profile's `max_duration`, or a live session's limit. The HackRF adapter first checks

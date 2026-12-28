@@ -144,7 +144,8 @@ func (s *Station) startDue(ctx, disk context.Context) {
 			d.next = now
 		}
 	}
-	for !s.held && ctx.Err() == nil && !time.Now().Before(s.pausedUntil) && s.startNext(ctx, disk, now) {
+	for started := true; started; {
+		started = !s.held && ctx.Err() == nil && !time.Now().Before(s.pausedUntil) && s.startNext(ctx, disk, now)
 	}
 }
 

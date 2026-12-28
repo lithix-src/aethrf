@@ -130,7 +130,7 @@ func (s *Station) expectFirst(ctx context.Context, now time.Time, r *radio, seri
 // knowMain notes the only serial that is accepted as main.
 func (s *Station) knowMain(serial string) {
 	s.radios[0].serial = serial
-	s.update(func(l *liveState) { l.radios[0].Serial, l.radios[0].Receiver.Expected = serial, serial })
+	s.update(func(l *liveState) { l.radios[0].Serial, l.radios[0].Expected = serial, serial })
 }
 
 // giveUp fails every observation whose receiver ignored its deadline or a stop. The receiver still
