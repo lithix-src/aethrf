@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/lithix-src/aetherrf/internal/testkit"
 )
 
 // A stand-in for Docker. Files in its folder say what exists: the version of the station's container and
@@ -42,8 +44,11 @@ func newStation(t *testing.T, files ...string) station {
 	return s
 }
 
-func (s station) backUp() (out, log string, ok bool) {
-	cmd := exec.Command("sh", script("back-up.sh"))
+func (s station) backUp() (out, log string, ok bool) { return s.run("back-up.sh") }
+
+func (s station) run(name string) (out, log string, ok bool) {
+	s.t.Helper()
+	cmd := exec.Command("sh", script(name))
 	cmd.Dir = s.folder
 	cmd.Env = append(os.Environ(), "PATH="+s.fake+":"+os.Getenv("PATH"))
 	raw, err := cmd.CombinedOutput()
@@ -107,5 +112,51 @@ func TestAFirstStartHasNothingToCopy(t *testing.T) {
 	out, log, ok := s.backUp()
 	if !ok || len(s.copies()) != 0 || strings.Contains(log, "compose c") {
 		t.Errorf("copies %v: %s%s", s.copies(), out, log)
+	}
+}
+
+// The example settings would replace those in force, and so how long records are kept.
+func TestAStationWithoutItsSettingsIsNotReplaced(t *testing.T) {
+	const names, own = "AETHERRF_CONFIG_FILE=config/attic.yaml\n", "config/attic.yaml"
+	for _, c := range []struct {
+		name   string
+		exists []string
+		files  map[string]string
+		ok     bool
+		says   string
+	}{
+		{"first start", nil, nil, true, ""},
+		{"all there", []string{"container=v1"}, map[string]string{".env": names, own: "x"}, true, ""},
+		{"runs on the example", []string{"container=v1"}, map[string]string{".env": "# nothing\n"}, true, ""},
+		{"no .env", []string{"container=v1"}, map[string]string{own: "x"}, false, ".env"},
+		{"no settings", []string{"container=v1"}, map[string]string{".env": names}, false, own},
+		{"only records", []string{"records=evidence"}, nil, false, ".env"},
+	} {
+		s := newStation(t, c.exists...)
+		for name, text := range c.files {
+			write(t, filepath.Join(s.folder, name), text)
+		}
+		out, _, ok := s.run("settings.sh")
+		if ok != c.ok || !strings.Contains(out, c.says) {
+			t.Errorf("%s: ended with %v: %s", c.name, ok, out)
+		}
+	}
+}
+
+// Nothing that can fail for want of the internet may come while the station is stopped.
+func TestNothingIsBuiltWhileTheStationIsStopped(t *testing.T) {
+	text := read(t, filepath.Join(testkit.Root(), "taskfiles", "station.yml"))
+	_, text, _ = strings.Cut(text, "\n  renew:\n")
+	text, _, _ = strings.Cut(text, "\n\n")
+	at := -1
+	for _, step := range []string{"settings.sh", ":config:init", ":image:build", "back-up.sh", "docker compose up -d --no-build", ":image:clean"} {
+		next := strings.Index(text, step)
+		if next < at || next < 0 {
+			t.Errorf("%s comes too early or not at all in\n%s", step, text)
+		}
+		at = next
+	}
+	if _, after, _ := strings.Cut(text, "back-up.sh"); strings.Contains(after, "build\n") || strings.Contains(after, "task: up") {
+		t.Errorf("builds after the station was stopped:\n%s", after)
 	}
 }

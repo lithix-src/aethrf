@@ -161,7 +161,8 @@ It does these steps, and stops at the first one that fails:
 1. Get the newest `main`. If you changed files of AetherRF, or have commits that this could lose, it says so and
    changes nothing. Your settings in `config/` and `.env` are not part of that. If you were on a branch or a
    version, it switches to `main`, and the branch stays. It prints what the new notes say about upgrading.
-2. Build it, while your station goes on observing.
+2. Build it, while your station goes on observing. In a folder without the settings of your station, such as a
+   second clone, it stops instead of using the example.
 3. Stop the station and copy its records to `backups/`, if this is another version. If that fails, the old
    station starts again. Copies stay until you delete them.
 4. Start the new version with your settings, and [clean up](#disk-space).
