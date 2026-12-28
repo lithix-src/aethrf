@@ -210,7 +210,7 @@ model** lists what a server offers, with memory, context and what each one can d
 Each model is one line with what decides. A click on that line shows the rest.
 **Test connection** finds out whether a model can be used and what to do if not. Opening the page connects to nothing.
 
-With a model, **Ask the local agent** is at the top of the first page. It answers from what the station recorded, with
+With a model, **Ask the local agent** is on the first page, below the spectrum and the waterfall. It answers from what the station recorded, with
 sources, and scans only if someone ticks that: [Ask the local agent](DISCUSS.md). Without one there is a line that leads to the setup.
 
 ## Not there yet

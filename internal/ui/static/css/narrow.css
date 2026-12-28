@@ -47,6 +47,11 @@
   .pairs { grid-template-columns: minmax(0, 1fr); }
   footer { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
 
+  .ask { height: clamp(400px, 64svh, 620px); }
+  .ask > header .badge { display: none; }
+  .compose { flex-wrap: wrap; }
+  .compose textarea { flex-basis: 100%; }
+
   .offer .first { white-space: normal; }
   .offer .use, .offer > * { grid-column: 1 / -1; grid-row: auto; }
   .offer .use .button { width: 100%; }
