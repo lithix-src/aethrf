@@ -26,7 +26,7 @@
 ## Handoff
 
 Scenario BE in `tests/scenario/be_*_test.go`, `tests/ui/specs/beside.spec.js`, and `internal/receiver/hackrf/reception_test.go`, where a
-stand-in for `aetherrf-rx` sends made-up samples to several broadcasts at once. All tests passed with the race detector on Linux x86-64, as did the 162 page tests and lint. No radio was connected.
+stand-in for `aetherrf-rx` sends made-up samples to several broadcasts at once. All tests passed with the race detector on Linux x86-64, as did the 167 page tests and lint. No radio was connected.
 One sample of `docs/OUTPUTS.md` could
 stop early and was mended.
 
