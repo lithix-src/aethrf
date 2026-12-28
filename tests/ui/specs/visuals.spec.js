@@ -1,6 +1,6 @@
 const { test, expect, open, ready } = require('../fixture');
 
-// Scenario AE: visuals that an agent chooses, and a person uses.
+// Scenario AH: visuals that an agent chooses, and a person uses.
 const look = (page) => page.getByTestId('look');
 const writes = (traffic) => traffic.requests.filter((r) => r.method !== 'GET' && !r.url.includes('/v1/discussions'));
 

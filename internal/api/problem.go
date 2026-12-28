@@ -54,7 +54,7 @@ func explain(err error) *problem {
 	}
 	var r *authority.Refusal
 	if errors.As(err, &r) && refusalStatus[r.Code] != 0 {
-		return &problem{Status: refusalStatus[r.Code], Code: r.Code, Detail: r.Detail}
+		return &problem{Status: refusalStatus[r.Code], Code: r.Code, Reason: r.Reason, Detail: r.Detail}
 	}
 	for _, k := range known {
 		if errors.Is(err, k.err) {

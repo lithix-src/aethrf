@@ -396,4 +396,4 @@ with you. To end everything a client holds: `task access:revoke -- cli_…`.
 
 Connections *from* the station to an agent system are [planned](../specs/CONNECTIONS.md). So are stored
 agent comments, and changes on Mycelis's side. A model such as one in Ollama is not an agent and needs no
-login: [set it up](../MODELS.md) on the page, and [ask it](../DISCUSS.md) there.
+login: [set it up](../MODELS.md) on the page, and [ask it](../DISCUSS.md) there, or [from a service](../ASK_FROM_A_SERVICE.md).

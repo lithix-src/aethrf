@@ -6,7 +6,7 @@ none**: without one everything else works as before. Back to the [README](../REA
 
 | | State |
 | --- | --- |
-| Ask on the **Station** page, over the API, and see the sources and the tokens of each answer | **Built.** Tried with one very small model, which shows that it works and not that answers are good |
+| Ask on the **Station** page, over the API, [from a service](ASK_FROM_A_SERVICE.md), and see the sources and the tokens of each answer | **Built.** Tried with one very small model, which shows that it works and not that answers are good |
 | [Let it start scans itself](#let-it-scan), with a checkbox next to the question | **Built.** Tested with a scripted model and receiver, not with a real one |
 | Show a source in the visuals above the chat | **Built** |
 | An answer that [puts the fitting visual above the chat](VISUALS.md) by itself | **Built.** Tested with a scripted model, not yet with a real one |
@@ -79,6 +79,9 @@ Discussions are kept apart from the records, for 30 days after their last questi
 ends while the model answers, that answer is thrown away.
 
 ## Over the API
+
+For a program or a system of agents, [Ask from a service](ASK_FROM_A_SERVICE.md) goes further: safe retries, waiting, and when to
+try again.
 
 Create a login once. It is enough for the samples here, and with `submit` it could also start what is proposed:
 
