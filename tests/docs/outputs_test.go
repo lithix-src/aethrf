@@ -49,8 +49,8 @@ var notOutputTools = map[string]string{
 	"aetherrf_read_library":    "instructions for tasks",
 }
 
-// Lines of the live stream about the stream itself.
-var notOutputLines = []string{"status", "end"}
+// Lines of the live stream about the stream itself. The status line also has what an FM station says.
+var notOutputLines = []string{"end"}
 
 // operation is what these tests need of one in the contract.
 type operation struct {

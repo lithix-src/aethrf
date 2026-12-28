@@ -70,6 +70,11 @@ func (r *Receiver) stream(ctx context.Context, req receiver.Request) (evidence.E
 		req.Stream.Audio(pcm)
 		if n%4 == 0 {
 			req.Stream.Reception(evidence.Reception{Heard: true, SNRDB: 31, StereoPilot: true})
+			if r.Says != nil {
+				if said, ok := r.Says(n / 4); ok {
+					req.Stream.Said(said)
+				}
+			}
 		}
 		if !req.Live && time.Duration(n)*tick == time.Duration(p.Audio.Seconds)*time.Second {
 			return out, nil
@@ -90,6 +95,7 @@ type LiveMessage struct {
 	LimitReached  bool      `json:"record_limit_reached"`
 	EndsAt        time.Time `json:"ends_at"`
 	Skipped       int
+	StationText   *StationText `json:"station_text"`
 	Data          []byte
 	Read          int `json:"messages"`
 	Aircraft      []Aircraft

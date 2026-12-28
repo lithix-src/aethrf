@@ -25,6 +25,7 @@ var History = []Change{
 		"record", "highlights", "changes", "snapshot", "frequency", "answer", "map", "spectrum", "waterfall", "level", "activity",
 		"messages", "sound", "signals", "coverage", "events",
 	}, "The first list. Stations without /v1/outputs have most of these too."},
+	{2, Added, []string{"station_text"}, "What FM stations say about themselves. It is in station_text of a record, and live in station_text of each status line."},
 }
 
 // Revision is the number of the newest change.

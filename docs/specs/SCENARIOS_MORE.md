@@ -74,6 +74,18 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a question about the past or about how something works uses the receiver for nothing;
 - a program that does not ask for a look gets none, and the switch of the page allows nothing by itself.
 
+## AS. What an FM station says about itself
+
+**Given** someone who listens to an FM station, once or live, or an agent that does.
+**When** the station sends its name, its kind of program and what is playing.
+**Then**
+- the page, the API and agents show it while it plays, and the record keeps it with the times;
+- a station that sends none, and one that nobody listened to for text, are two different answers;
+- the call sign says that it is worked out, and what was not received is absent. Nothing is guessed or repaired;
+- it is text of a stranger: plain, bounded, marked as data for a model, and never a link;
+- only FM radio is read, by listening as before, and what a cancelled session heard does not stay;
+- reading it later never uses the receiver.
+
 ## BA. A service keeps up with the outputs
 
 **Given** a service that shows what the station has, and a station that gets newer.

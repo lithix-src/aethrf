@@ -130,7 +130,8 @@ type Record struct {
 	Scan        bool // Timed, not live.
 	Signals     []signals.Signal
 	Receptions  []Reception
-	Reads       bool // It was made to read messages.
+	StationText *evidence.StationText // Nil if nobody looked for any.
+	Reads       bool                  // It was made to read messages.
 	ReadingKind string
 	Read        evidence.Decoded
 	Compared    *Comparison

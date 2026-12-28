@@ -7,6 +7,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/demod"
 	"github.com/lithix-src/aetherrf/internal/devices"
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/rds"
 )
 
 // beside is how far from the center of the samples the wanted frequency lies.
@@ -38,7 +39,7 @@ var sound = []Step{
 		"demodulate", "Turn it into sound",
 		"In FM the sound is in how the frequency moves. The station measures that and gets the sound.",
 		"The phase from one sample to the next, then de-emphasis. The sound is mono, with 16 bits.",
-		"Stereo, and data that the station sends along.",
+		"Stereo.",
 		"Interference turns into noise, and lost samples into a click. Gaps are not filled.",
 		[]Number{{"Sound", evidence.AudioRateHz, "samples/s"}},
 	},
@@ -49,6 +50,14 @@ var sound = []Step{
 		"Nothing.",
 		"A weak station can count as static, and a carrier without sound as a station. What is said is never examined.",
 		[]Number{{"Limit for a station", demod.HeardDB, "dB"}},
+	},
+	{
+		"text", "Read what an FM station says",
+		"Many FM stations send their name, their kind of program and the song as text. The station reads it. Weather radio has none.",
+		"RDS: differential BPSK at 1187.5 bit/s on 57 kHz, in blocks of 16 bits with a check of 10. A letter counts after it came twice the same.",
+		"Blocks whose check is wrong. Nothing is repaired.",
+		"It needs a stronger signal than sound does. The text is what the station claims, and nobody checks it.",
+		[]Number{{"Sample rate", rds.RateHz, "samples/s"}},
 	},
 }
 

@@ -6,13 +6,14 @@ import { get } from '../lib/api.js';
 import { channel, bandAt } from '../lib/bands.js';
 import { outages } from '../lib/change.js';
 import { db, megahertz, plural, when, zone } from '../lib/format.js';
-import { going, live, watch } from '../lib/live.js';
+import { going, hearing, live, watch } from '../lib/live.js';
 import { located, ofRecord, recent, withLive } from '../lib/positions.js';
 import { levelAt, sameRange, snap, spectraOf, spectrumOf, stopHz } from '../lib/spectra.js';
 import { now, title } from '../lib/store.js';
 import { activity, scansOf, summary } from './activity.js';
 import { link } from './fields.js';
 import { listenButton, listenNote } from './golive.js';
+import { livePlayer } from './liveplayer.js';
 import { heardWhen } from './heardwhen.js';
 import { mapKey, markers, sender } from './markers.js';
 import { messages } from './messages.js';
@@ -128,9 +129,16 @@ async function heard(look) {
   return { parts: [h('div', { class: 'under-chart' }, h('span', { class: 'soft small' }, `Read ${when(o.started_at, true)} to ${when(o.ended_at, true)} ${zone()}`), toRecord(o.id)), heardWhen(look.kind, list, Date.parse(o.started_at), Date.parse(o.ended_at)), h('div', { class: 'stack' }, messages(look.kind, list))] };
 }
 
+// onTheAir says that this page is listening to it now.
+export const onTheAir = (look) => !look.fixed && going() && hearing() && Boolean(look.frequency_hz) && live.status?.frequency_hz === channel(look.frequency_hz);
+
 async function sound(look) {
+  if (onTheAir(look)) {
+    const el = livePlayer();
+    return { parts: [el], close: watch((what) => { if (what === 'state') el.update(); }) };
+  }
   const o = await get(`/v1/observations/${look.observation_id}`);
-  return { parts: [(o.recordings || []).filter((r) => r.state === 'available').map(player), h('div', { class: 'actions' }, toRecord(o.id)), listenNote()], close: () => player.release() };
+  return { parts: [(o.recordings || []).filter((r) => r.state === 'available').map((r) => player(r, o)), h('div', { class: 'actions' }, look.frequency_hz && listenButton(look.frequency_hz, 'Listen live', ''), toRecord(o.id)), listenNote()], close: () => player.release() };
 }
 
 async function map(look, kept) {

@@ -51,12 +51,12 @@ test('a recording is played by its player, without the receiver', async ({ page,
   await open(page, station);
   await ask(page, 'record 98.5 please');
   const recorded = page.getByTestId('recorded-sound');
-  await expect(recorded.locator('audio')).toBeVisible();
+  await expect(recorded.getByTestId('recording').getByRole('button', { name: /Play|Pause/ })).toBeVisible(); // The page's own player.
   await expect.poll(() => recorded.locator('audio').evaluate((a) => !a.paused || a.ended)).toBe(true);
   await above(page, recorded);
   const before = (await jobs(station)).length;
   await ask(page, 'play the last recording');
-  await expect(recorded.locator('audio')).toBeVisible();
+  await expect(recorded.getByTestId('recording').getByRole('button', { name: /Play|Pause/ })).toBeVisible();
   expect(await jobs(station)).toHaveLength(before);
 });
 

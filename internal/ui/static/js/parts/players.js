@@ -4,12 +4,12 @@
 import { h, region } from '../lib/dom.js';
 import { get } from '../lib/api.js';
 import { when } from '../lib/format.js';
-import { finish, forget, going, live, start, watch } from '../lib/live.js';
+import { finish, forget, going, hearing, live, start, watch } from '../lib/live.js';
 import { onRadio } from '../lib/radios.js';
 import { speaker } from '../lib/sound.js';
 import { link } from './fields.js';
 import { blockedListening, blockedLive, listenTo } from './golive.js';
-import { hearing, onAir, over, reading } from './onair.js';
+import { onAir, over, reading } from './onair.js';
 import { player } from './player.js';
 import { visual, visualsFor } from './visual.js';
 
@@ -33,7 +33,7 @@ async function recorded(id) {
   const all = (o.recordings || []).filter((r) => r.state === 'available');
   if (!all.length) throw new Error('The station no longer keeps the sound of that record.');
   return {
-    el: h('div', { class: 'stack card', 'data-testid': 'recorded-sound' }, h('h2', {}, `Recorded ${when(o.started_at, true)}`), all.map((r, i) => player(r, { now: i === 0 })), h('div', { class: 'actions' }, link(`#/record/${id}`, 'Open the record', 'small', 'records'))),
+    el: h('div', { class: 'stack card', 'data-testid': 'recorded-sound' }, h('h2', {}, `Recorded ${when(o.started_at, true)}`), all.map((r, i) => player(r, o, { now: i === 0 })), h('div', { class: 'actions' }, link(`#/record/${id}`, 'Open the record', 'small', 'records'))),
     update() {}, close: () => player.release(),
   };
 }

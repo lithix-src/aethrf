@@ -6,7 +6,7 @@ itself. Back to the [README](../README.md).
 | | State |
 | --- | --- |
 | The list of outputs over the API and as an agent's tool, with what changed | **Built.** Tested with a simulated radio |
-| Texts of FM stations, television and more sound | **Planned.** They will be in the list as soon as a station has them |
+| Television, pictures and more sound | **Planned.** They will be in the list as soon as a station has them |
 | Mycelis reading it | **Not built here, and not tried** |
 
 Building the client with an agent? Give it [the brief](workflows/SERVICE_BRIEF.md). For questions in words, there is
@@ -70,6 +70,7 @@ An agent gets the same from `aetherrf_list_outputs`: without arguments a short l
 | [`changes`](#changes) | text | stored | `GET /v1/observations/{observation_id}/changes`<br>`GET /v1/observations/{observation_id}/diff` | `aetherrf_read_changes` |
 | [`snapshot`](#snapshot) | text | stored | `GET /v1/observations/{observation_id}/snapshot` | `aetherrf_read_snapshot` |
 | [`frequency`](#frequency) | text | stored | `GET /v1/frequencies/{frequency_hz}` | `aetherrf_explain_frequency` |
+| [`station_text`](#station_text) | text | live, stored | `GET /v1/jobs/{job_id}/live` lines `status`<br>`GET /v1/observations/{observation_id}` | `aetherrf_read_observations` |
 | [`answer`](#answer) | text | stored | `POST /v1/discussions`<br>`POST /v1/discussions/{discussion_id}/questions`<br>`GET /v1/discussions`<br>`GET /v1/discussions/{discussion_id}`<br>`GET /v1/discussions/{discussion_id}/sources/{number}` |  |
 | [`map`](#map) | picture | live, stored | `GET /v1/jobs/{job_id}/live` lines `aircraft`<br>`GET /v1/jobs/{job_id}/live` lines `ships`<br>`GET /v1/positions` | `aetherrf_show_visual` |
 | [`spectrum`](#spectrum) | picture | live, stored | `GET /v1/jobs/{job_id}/live` lines `spectrum`<br>`GET /v1/observations/{observation_id}/spectrum/outline`<br>`GET /v1/observations/{observation_id}/spectrum` | `aetherrf_read_spectrum` |
@@ -284,6 +285,23 @@ head -c 4 station.wav
 ```
 
 Say so if `station_heard` is `false`: then it is probably only static. Ask for a file only when a person wants to hear it.
+
+### station_text
+
+What an FM station [says about itself](STATION_TEXT.md). It takes some seconds of listening, whether
+anyone records the sound or not. Live, each `status` line of `/v1/jobs/{job_id}/live` has it:
+
+<!-- sample, prints "program_type" -->
+```sh
+go_live outputs-text-1 '{"profile_id":"listen","start_within_seconds":60,"live":true,"tune":{"frequency_hz":98100000}}' audio
+sleep 6
+finish
+grep '"type":"status"' live.jsonl | tail -n 1 | jq -c .station_text
+get "/v1/observations/$OBS" | jq '{station_text}'
+get "/v1/observations?holds=station_text&limit=5" | jq -c '.observations[] | {id, name: .station_text.name}'
+```
+
+A stranger wrote it, so show it as plain text. Without `station_text` nobody listened for any.
 
 ## Lists
 

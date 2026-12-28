@@ -4,13 +4,13 @@ import { h, region, swap } from '../lib/dom.js';
 import { get } from '../lib/api.js';
 import { bandAt, channel, describe } from '../lib/bands.js';
 import { db, extent, megahertz } from '../lib/format.js';
-import { forget, going, join, live, mayFinish } from '../lib/live.js';
+import { forget, going, hearing, join, live, mayFinish } from '../lib/live.js';
 import { stopHz } from '../lib/spectra.js';
 import { allRunning, canListen, profile, state, title } from '../lib/store.js';
 import { about, place } from '../parts/band.js';
 import { card, link, note, page } from '../parts/fields.js';
 import { blockedLive, goLive, listenButton, listenNote, listenTo, soundNote, trouble } from '../parts/golive.js';
-import { hearing, onAir, over } from '../parts/onair.js';
+import { onAir, over } from '../parts/onair.js';
 import { radioField } from '../parts/radios.js';
 
 const weather = [162_400_000, 162_425_000, 162_450_000, 162_475_000, 162_500_000, 162_525_000, 162_550_000];

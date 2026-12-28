@@ -149,8 +149,17 @@ dialog::backdrop { background: rgb(4 7 9 / 70%); }
 .tags:not(:empty) { margin-top: 4px; }
 .player { display: grid; gap: 10px; }
 .card > .player { padding: 12px 14px; border: 1px solid var(--line-2); border-radius: 8px; }
-.player audio { height: 36px; max-width: 100%; flex: 1 1 260px; }
-td .player { justify-items: end; }
+.transport { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.transport input[type="range"] { accent-color: var(--lime); min-width: 0; margin: 0; height: 24px; }
+.transport > input[type="range"] { flex: 1 1 90px; }
+.transport .extra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.transport .volume { display: flex; align-items: center; gap: 6px; color: var(--soft); }
+.transport .volume input { width: 100px; }
+.transport .onair { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; }
+.round { display: grid; place-items: center; width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 50%; background: var(--lime); color: #11180b; cursor: pointer; }
+.round:hover { filter: brightness(1.1); }
+.round .icon { width: 22px; height: 22px; stroke-width: 2.4; }
+td .player .extra { display: none; }
 td .player .setting p, td .player .setting strong { display: none; }
 .bands .mono { white-space: nowrap; }
 .bands > li { align-items: flex-start; }

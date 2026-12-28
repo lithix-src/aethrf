@@ -75,7 +75,7 @@ func (s *Station) land(ctx context.Context, r result) {
 		r.evidence.Capture, r.evidence.EndedBecause = evidence.Live, f.finishing
 	}
 	if f.session != nil {
-		r.evidence.Recordings = f.session.Recordings()
+		r.evidence.Recordings, r.evidence.StationText = f.session.Recordings(), f.session.StationText()
 	}
 	if err := s.checkEvidence(f, r.evidence, now); err != nil {
 		s.log.Error("evidence rejected", "job", f.jobID, "err", err)

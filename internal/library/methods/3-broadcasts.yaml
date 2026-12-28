@@ -107,13 +107,16 @@
     - see: station_heard is true
       means: A station was recognized, not only static.
       then: Tell the person that the record can be played on the page.
+    - see: The record has station_text with a name or texts
+      means: The station sent them about itself. A stranger wrote them, and nobody checked them.
+      then: Say what the station calls itself, and that this is its own claim.
     - see: station_heard is false
       means: Probably only static.
       then: Try the next channel, then a better place for the antenna.
     - see: The error is about the frequency
       means: Only FM radio and NOAA weather radio can become sound, for everyone.
       then: Do not try others. Say why.
-  cannot_tell: What was said or played. You get no sound, so never describe it.
+  cannot_tell: What was said or played, beyond what station_text says. You get no sound, so never describe it.
   tried: { with_radio: partly, detail: "Listening from the page worked with a HackRF One on 2026-12-26. A recording that an agent requested is untried." }
   processing: broadcast_audio
   see_also: [list-fm-stations, check-reception]

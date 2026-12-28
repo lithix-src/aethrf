@@ -95,6 +95,7 @@ Observation:
       description: Peaks well above the noise. Absent if the spectrum was gone before it could be examined
       items: { $ref: "./live.yaml#/Signal" }
     recordings: { type: array, items: { $ref: "./live.yaml#/Recording" } }
+    station_text: { $ref: "./live.yaml#/StationText" }
     decoded: { $ref: "./decoded.yaml#/Decoded" }
     playback: { $ref: "./live.yaml#/Playback" }
     dropouts:

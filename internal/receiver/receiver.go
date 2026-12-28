@@ -44,6 +44,8 @@ type Stream interface {
 	Audio(pcm []int16)
 	// Reception is reported about once a second while listening.
 	Reception(r evidence.Reception)
+	// Said is reported with it on FM radio: what the station says about itself, if anything.
+	Said(s evidence.Said)
 }
 
 // AudioRateHz is the sample rate of all sound.

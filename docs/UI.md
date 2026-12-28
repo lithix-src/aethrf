@@ -48,7 +48,8 @@ screen offers every recipe, and listening. One click starts, and **Stop** ends i
 - **See.** The line is the signal strength now, the dashed line the highest so far, and the
   picture below shows the last seconds. Click a peak to see what it probably is.
 - **Listen.** Press **Listen** next to a station anywhere on the page, or pick an FM station or a NOAA weather channel, or type its frequency.
-  **Record** keeps the sound, up to 10 minutes in one session.
+  **Record** keeps the sound, up to 10 minutes in one session. FM stations often
+  [say their name and the song](STATION_TEXT.md).
 - **Stop** keeps a record of the session, with everything you recorded. Changing the station
   without having recorded keeps nothing.
 
@@ -60,8 +61,9 @@ You can open other screens meanwhile. A session that you forget ends by itself: 
 its page is closed, and after 1 hour at the latest. Both are
 [settings](CONFIGURATION.md#live-view). What was measured is kept.
 
-If no sound comes, press **Turn sound on**: a browser allows sound only after a click. If the
-page says that there is only static, try a stronger station or move the antenna.
+The round button turns the sound off and on. The station goes on listening meanwhile, and the sound
+comes back at this moment, as with any radio. If no sound comes, press it: a browser allows sound only
+after a click. If the page says that there is only static, try a stronger station or move the antenna.
 
 ## Several radios
 
@@ -92,7 +94,9 @@ Filter by a known kind or the type of signal, or choose “Sound you can play”
 the list, and every record has a badge with its kind. None of this uses the receiver;
 **Listen now** does.
 
-- A **recording** has a Play button, and can be saved as a WAV file.
+- A **recording** opens in a player with play and pause, a timeline and the volume. **Save** makes a
+  WAV file of it. Only one thing plays at a time, so it silences live sound. A browser that supports it
+  also shows the station and the song on the lock screen of a phone, with its buttons.
 - A **scan** holds only how strong each frequency was. It cannot be played: a sweep looks at
   each frequency for a fraction of a second. If it saw public broadcasts, **Listen now** plays
   what is on the air there at this moment, as a new session. The first click adds a listening
@@ -231,7 +235,8 @@ screen of its own.
 | Connections from the station to agent systems | [Work package 5](specs/CONNECTIONS.md) |
 | Agent comments beside the evidence, and approving an agent's scan | Work package 5 |
 | Streets on the map, and paths over time | [Not built](MAP.md#not-there-yet) |
-| Stereo sound, station names (RDS), AM and shortwave | Not built |
+| Television, AM and shortwave | [Planned](plans/WP15.md) |
+| Stereo sound | Not built |
 | Choosing the number of sweeps for one scan | The API has no such setting. Each recipe fixes it |
 | Keeping the first sweeps of a stopped scan | A stopped job stores nothing ([contract](specs/CONTRACT.md#jobs)) |
 | Recording which antenna was used | Not in the evidence. The [antenna setting](FINDER.md#say-which-antenna-you-have) decides only which records count for reception |

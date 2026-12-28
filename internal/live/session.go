@@ -53,6 +53,7 @@ type Session struct {
 	watchers  map[*Watcher]bool // True if it keeps the session going.
 	aloneFrom time.Time         // When the owner is taken to have left, while nobody keeps it.
 	reception *evidence.Reception
+	said      *evidence.StationText
 	recording bool
 	clips     []clip
 	recorded  int // Bytes of PCM.
@@ -324,23 +325,24 @@ func (w *Watcher) Status() []byte {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	m := struct {
-		Type         string   `json:"type"`
-		JobID        string   `json:"job_id"`
-		Now          string   `json:"now"`
-		StartedAt    string   `json:"started_at"`
-		EndsAt       string   `json:"ends_at"`
-		FrequencyHz  int64    `json:"frequency_hz,omitempty"`
-		SampleRateHz int      `json:"sample_rate_hz,omitempty"`
-		StationHeard *bool    `json:"station_heard,omitempty"`
-		SNRDB        *float64 `json:"snr_db,omitempty"`
-		StereoPilot  *bool    `json:"stereo_pilot,omitempty"`
-		Recording    bool     `json:"recording"`
-		Recorded     float64  `json:"recorded_seconds"`
-		LimitReached bool     `json:"record_limit_reached,omitempty"`
-		Skipped      int      `json:"skipped"`
+		Type         string                `json:"type"`
+		JobID        string                `json:"job_id"`
+		Now          string                `json:"now"`
+		StartedAt    string                `json:"started_at"`
+		EndsAt       string                `json:"ends_at"`
+		FrequencyHz  int64                 `json:"frequency_hz,omitempty"`
+		SampleRateHz int                   `json:"sample_rate_hz,omitempty"`
+		StationHeard *bool                 `json:"station_heard,omitempty"`
+		SNRDB        *float64              `json:"snr_db,omitempty"`
+		StereoPilot  *bool                 `json:"stereo_pilot,omitempty"`
+		StationText  *evidence.StationText `json:"station_text,omitempty"`
+		Recording    bool                  `json:"recording"`
+		Recorded     float64               `json:"recorded_seconds"`
+		LimitReached bool                  `json:"record_limit_reached,omitempty"`
+		Skipped      int                   `json:"skipped"`
 	}{
 		Type: "status", JobID: s.o.JobID, Now: stamp(s.o.Now()), StartedAt: stamp(s.started), EndsAt: stamp(s.o.EndsAt),
-		FrequencyHz: s.o.FrequencyHz, Recording: s.recording, Skipped: w.skipped,
+		FrequencyHz: s.o.FrequencyHz, StationText: s.said, Recording: s.recording, Skipped: w.skipped,
 		Recorded: math.Round(float64(s.recorded)/2/evidence.AudioRateHz*10) / 10, LimitReached: s.recorded == maxPCM,
 	}
 	if s.o.FrequencyHz != 0 {

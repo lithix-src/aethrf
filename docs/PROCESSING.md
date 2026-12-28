@@ -89,7 +89,7 @@ Everything beside the station is filtered away.
 In FM the sound is in how the frequency moves. The station measures that and gets the sound.
 
 - **Technical:** The phase from one sample to the next, then de-emphasis. The sound is mono, with 16 bits.
-- **Lost:** Stereo, and data that the station sends along.
+- **Lost:** Stereo.
 - **Can go wrong:** Interference turns into noise, and lost samples into a click. Gaps are not filled.
 - **Numbers:** Sound: 32000 samples/s
 
@@ -101,6 +101,15 @@ The station decides whether there is a broadcast or only static.
 - **Lost:** Nothing.
 - **Can go wrong:** A weak station can count as static, and a carrier without sound as a station. What is said is never examined.
 - **Numbers:** Limit for a station: 10 dB
+
+### Listen to a broadcast: 5. Read what an FM station says
+
+Many FM stations send their name, their kind of program and the song as text. The station reads it. Weather radio has none.
+
+- **Technical:** RDS: differential BPSK at 1187.5 bit/s on 57 kHz, in blocks of 16 bits with a check of 10. A letter counts after it came twice the same.
+- **Lost:** Blocks whose check is wrong. Nothing is repaired.
+- **Can go wrong:** It needs a stronger signal than sound does. The text is what the station claims, and nobody checks it.
+- **Numbers:** Sample rate: 320000 samples/s
 
 ## Read aircraft
 

@@ -65,6 +65,39 @@ type Reception struct {
 	StereoPilot bool
 }
 
+// Said is what an FM station says about itself at one moment. What it did not say is empty.
+type Said struct {
+	Groups                                 int // Whole pieces of data so far.
+	ProgramID, CallSign, Name, ProgramType string
+	Text, Title, Artist                    string // Title and artist are parts of the text.
+}
+
+// StationText is everything that a station said in one session, in the form in which the API
+// shows it.
+type StationText struct {
+	Groups      int        `json:"groups"`
+	ProgramID   string     `json:"program_id,omitempty"`
+	CallSign    string     `json:"call_sign,omitempty"`
+	Name        string     `json:"name,omitempty"`
+	ProgramType string     `json:"program_type,omitempty"`
+	Texts       []SentText `json:"texts"`
+	LeftOut     int        `json:"texts_left_out,omitempty"`
+}
+
+// SentText is one text, with the times between which it was received.
+type SentText struct {
+	Text   string `json:"text"`
+	Title  string `json:"title,omitempty"`
+	Artist string `json:"artist,omitempty"`
+	First  string `json:"first_received_at"`
+	Last   string `json:"last_received_at"`
+}
+
+// Any reports whether the station said something that a person can read.
+func (t *StationText) Any() bool {
+	return t != nil && (t.Name != "" || t.ProgramType != "" || len(t.Texts) > 0)
+}
+
 // EnoughMessages is how many an aircraft or a ship must send to be listed. One alone can be a
 // wrong one that passed its checksum by chance.
 const EnoughMessages = 2
@@ -103,6 +136,8 @@ type Evidence struct {
 	// EndedBecause says why a live session ended.
 	EndedBecause string
 	Recordings   []Recording
+	// StationText is nil if nobody looked for any.
+	StationText *StationText
 	// Decoded is what was read, for a profile that reads messages. Nil for any other.
 	Decoded *Decoded
 }

@@ -20,6 +20,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `tools/image-clean` | Remove the images and build cache that earlier versions [left in Docker](DEPLOYMENT.md#disk-space) | Touch volumes, named images or other projects |
 | `tools/aetherrf-rx` | A small C program that receives around one public broadcast. With `-u adsb` it receives around 1090 MHz instead, with `-u ais` around the AIS channels, and with `-u ism` around six frequencies of sensors | Transmit, or tune anywhere else |
 | `internal/demod` | Radio samples to sound and a live spectrum; pure | Keep samples |
+| `internal/rds` | The demodulated signal of an FM station to [what it says about itself](STATION_TEXT.md); pure | Repair or guess a letter |
 | `internal/adsb` | Radio samples to what aircraft say: finds messages, checks them, puts positions together; pure | Repair or estimate, or keep samples |
 | `internal/ais` | The same for ships: two channels, position, identity and voyage; pure | Read messages to one receiver, or free text |
 | `internal/devices` | What rtl_433 says to sensors and remotes, sorted, and the search for an owner's remote; pure | Let the code of a remote out, except to the search |
@@ -145,7 +146,7 @@ stops the receiver first, so that a broken disk cannot prevent it.
 ## Live view and sound
 
 A live session is a job that ends when someone finishes it. The receiver gets a `Stream` and
-calls it with each spectrum and each piece of sound. `internal/live` passes these on to every
+calls it with each spectrum, each piece of sound and what an FM station says in text. `internal/live` passes these on to every
 open `GET /v1/jobs/{id}/live`. A slow watcher loses messages and never slows the receiver.
 
 ```

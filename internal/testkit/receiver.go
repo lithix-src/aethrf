@@ -34,6 +34,8 @@ type Receiver struct {
 	Took time.Duration
 	// Deaf means that it cannot listen to broadcasts.
 	Deaf bool
+	// Says, if set, is what an FM station says about itself in each second. False is nothing new.
+	Says func(second int) (evidence.Said, bool)
 	// Reads means that it can read the messages of aircraft, ships, sensors and remotes.
 	Reads bool
 	// Line, if set, is a frequency at which a reading of messages shows one more signal.

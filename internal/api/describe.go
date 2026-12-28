@@ -89,6 +89,9 @@ func holds(o journal.Observation) []string {
 	if slices.ContainsFunc(o.Recordings, func(r journal.Recording) bool { return !r.Expired }) {
 		out = append(out, "audio")
 	}
+	if o.StationText.Any() {
+		out = append(out, "station_text")
+	}
 	if read(o) {
 		out = append(out, o.Decoded.Kind)
 	}
@@ -222,8 +225,14 @@ func grouped(n map[string]int) string {
 
 func describeSound(o journal.Observation, p profile.Profile, took time.Duration, say func(string, ...any)) {
 	station := mhz(p.Audio.FrequencyHz) + " MHz (" + bands.At(p.Audio.FrequencyHz).Title + ")"
+	calls := func() {
+		if t := o.StationText; t != nil && t.Name != "" {
+			say("The station calls itself “%s”.", t.Name)
+		}
+	}
 	if len(o.Recordings) == 0 {
 		say("Someone listened live to %s for %s. No sound was recorded.", station, length(took))
+		calls()
 		return
 	}
 	total, heard := 0.0, false
@@ -241,6 +250,7 @@ func describeSound(o journal.Observation, p profile.Profile, took time.Duration,
 	} else {
 		say("No station was heard, so it is probably only static.")
 	}
+	calls()
 	if o.Dropouts != nil && *o.Dropouts > 0 {
 		say("Samples were lost %d times, so parts of the sound are missing.", *o.Dropouts)
 	}
