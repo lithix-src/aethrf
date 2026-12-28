@@ -365,7 +365,7 @@ The gaps are not filled.
 ### Television
 
 Only a `broadcast_tv` profile makes [video](../TELEVISION.md), and only of the channels 2 to 36. `tune` works as for sound, with any frequency of
-the channel, and `program` chooses one of its programs. A live one records at most 5 minutes. `television` in the record says
+the channel, and `program` chooses one of its programs. A live one records up to 5 minutes or the [limit](../LIMITS.md). `television` in the record says
 what the channel sent; `received: false` is not “no television”. What is encrypted stays closed. An `iss_sstv` profile makes
 [pictures](../PICTURES.md) of the space station on 437.55 and 145.8 MHz, and never sound. Without `pictures` in a record nobody looked.
 

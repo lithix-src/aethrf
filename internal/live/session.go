@@ -41,6 +41,8 @@ type Options struct {
 	// MostRecorded is how much sound an open session can keep. It is held in memory until the
 	// session ends, and ten minutes are 38 MB.
 	MostRecorded time.Duration
+	// MostVideo is the same for television, which takes up to 200 MB for five minutes.
+	MostVideo time.Duration
 	// Changed, if set, receives when the owner arrives or leaves. Sessions can share it.
 	Changed chan<- struct{}
 	Now     func() time.Time
@@ -288,7 +290,7 @@ func (s *Session) stop() {
 
 // full reports whether the session holds all it can.
 func (s *Session) full() bool {
-	return s.recorded >= s.mostPCM() || s.tv.bytes >= maxVideoBytes || s.tv.kept >= MaxVideo.Seconds()
+	return s.recorded >= s.mostPCM() || s.o.TelevisionHz != 0 && (s.tv.kept >= s.mostVideo() || float64(s.tv.bytes) >= s.mostVideo()*videoRate)
 }
 
 // Record starts or stops keeping sound or video. It is false if there is none to keep, or if the

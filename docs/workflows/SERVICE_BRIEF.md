@@ -97,7 +97,7 @@ C. ASK THE STATION'S OWN AGENT (with the broker secret, not a grant)
   {"question":"What stands out in the newest scan?","depth":"plain"}      optional "about":{"observation_id":"obs_..."}
   202 {"id":"dis_...","state":"answering","turns":[...],"sources":[...],...}
   GET /v1/discussions/{id}?wait_seconds=20   until state is answered | failed | stopped
-  POST /v1/discussions/{id}/questions {"question":"Is that usual?"}   follow-up, 20 questions at most
+  POST /v1/discussions/{id}/questions {"question":"Is that usual?"}   follow-up, normally up to 20 questions: GET /v1/limits
   GET /v1/discussions/{id}/sources/{number}  exactly what the model read
   POST /v1/discussions/{id}/stop             DELETE /v1/discussions/{id}
 The answer is turns[-1].parts[]: join their "text". Kind "source" points to sources[]; "unknown_source" and

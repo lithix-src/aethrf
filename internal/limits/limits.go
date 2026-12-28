@@ -29,6 +29,7 @@ const (
 	LiveSession    Name = "live_session_seconds"
 	LiveUnattended Name = "live_unattended_seconds"
 	Recording      Name = "recording_seconds"
+	VideoRecording Name = "video_recording_seconds"
 	Decoders       Name = "decoders_at_once"
 	WaitingEach    Name = "jobs_waiting_each"
 	Waiting        Name = "jobs_waiting"

@@ -52,7 +52,8 @@ How much of a record the model gets follows from `context_tokens`, so there is n
 | `live_session_seconds` | How long a [live view](UI.md#go-live) may hold a radio | 3,600 | 3,600 | 3,600 | 60 to 86,400 |
 | `live_unattended_seconds` | How long it goes on after its last page is gone | 20 | 20 | 20 | 5 to 3,600 |
 | `recording_seconds` | Sound that one live session records. Ten minutes take about 40 MB, and stay in memory until it ends | 300 | 600 | 1,800 | 10 to 1,800 |
-| `decoders_at_once` | Radios that make sound or read messages at the same time. The others wait their turn. Scans do not count | 1 | 8 | 8 | 1 to 8 |
+| `video_recording_seconds` | [Television](TELEVISION.md) that one live session records. Five minutes take up to 200 MB, and stay in memory until it ends | 120 | 300 | 600 | 10 to 600 |
+| `decoders_at_once` | Radios that make sound, video or pictures or read messages at the same time. The others wait their turn. Scans do not count | 1 | 8 | 8 | 1 to 8 |
 | `jobs_waiting_each` | Scans of one login that wait in the queue | 16 | 16 | 16 | 1 to 64 |
 | `jobs_waiting` | Scans that wait in the queue altogether | 64 | 64 | 64 | 1 to 256 |
 

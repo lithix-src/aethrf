@@ -88,7 +88,7 @@ jq -c '.sources[] | {number, tool, arguments}' <<<"$ANSWER"
 curl -s -H "$AUTH" $AETHERRF/v1/discussions/$ID/sources/1 | jq -r .text | head -c 300
 ```
 
-Up to 20 questions belong to one discussion, and the model knows the earlier ones:
+Normally up to 20 questions belong to one discussion, and the model knows the earlier ones:
 
 <!-- sample, prints "2 questions" -->
 ```sh

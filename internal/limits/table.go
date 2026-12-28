@@ -22,7 +22,8 @@ var All = []Limit{
 	{LiveSession, Station, "Length of a live view", "How long a live view or live listening may hold a radio before it ends by itself. What it measured is kept.", Seconds, 60, 86400, [3]int64{3600, 3600, 3600}},
 	{LiveUnattended, Station, "Live view without watchers", "How long a live view goes on after the last page that watched it is gone.", Seconds, 5, 3600, [3]int64{20, 20, 20}},
 	{Recording, Station, "Length of a recording", "How much sound one live session may record. Ten minutes take about 40 MB on the disk, and stay in memory until the session ends.", Seconds, 10, 1800, [3]int64{300, 600, 1800}},
-	{Decoders, Station, "Decoders at the same time", "How many radios may make sound or read messages at once. Each keeps a processor busy. Scans do not count, and radios that have to wait take their turn.", Count, 1, 8, [3]int64{1, 8, 8}},
+	{VideoRecording, Station, "Length of a recorded video", "How much television one live session may record. Five minutes take up to 200 MB, and stay in memory until the session ends.", Seconds, 10, 600, [3]int64{120, 300, 600}},
+	{Decoders, Station, "Decoders at the same time", "How many radios may make sound, video or pictures or read messages at once. Each keeps a processor busy. Scans do not count, and radios that have to wait take their turn.", Count, 1, 8, [3]int64{1, 8, 8}},
 	{WaitingEach, Station, "Waiting jobs of one login", "How many scans one login can have in the queue. Another one is declined.", Count, 1, 64, [3]int64{16, 16, 16}},
 	{Waiting, Station, "Waiting jobs in total", "How many scans can wait in the queue altogether.", Count, 1, 256, [3]int64{64, 64, 64}},
 }
