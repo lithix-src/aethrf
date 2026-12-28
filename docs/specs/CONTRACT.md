@@ -96,7 +96,7 @@ An observation of several sweeps stores the mean power of each bin.
 
 ### What a record is
 
-`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, `aircraft`, `ships`,
+`description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, [`station_text`](../STATION_TEXT.md), `aircraft`, `ships`,
 `devices`. `playback` says whether there is sound, and if not, why: `power_only`, `data_only`, `nothing_recorded` or
 `audio_expired`. Its `listen_to` names public broadcasts that the record shows. Listening to one is a new request.
 Reading a record never uses the receiver.

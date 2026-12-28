@@ -13,11 +13,13 @@ type heard struct {
 	pcm       []int16
 	spectra   []evidence.Spectrum
 	reception []evidence.Reception
+	said      []evidence.Said
 }
 
 func (h *heard) Spectrum(s evidence.Spectrum)   { h.spectra = append(h.spectra, s) }
 func (h *heard) Audio(pcm []int16)              { h.pcm = append(h.pcm, pcm...) }
 func (h *heard) Reception(r evidence.Reception) { h.reception = append(h.reception, r) }
+func (h *heard) Said(s evidence.Said)           { h.said = append(h.said, s) }
 func (h *heard) last() (r evidence.Reception)   { return h.reception[len(h.reception)-1] }
 func tone(hz float64) func(t float64) float64 {
 	return func(t float64) float64 { return math.Sin(2 * math.Pi * hz * t) }

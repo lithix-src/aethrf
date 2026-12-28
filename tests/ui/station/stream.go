@@ -42,6 +42,12 @@ func stream(ctx context.Context, mode evidence.Mode, req receiver.Request) (evid
 			req.Stream.Audio(pcm)
 			if n%3 == 0 {
 				req.Stream.Reception(evidence.Reception{Heard: true, SNRDB: 31, StereoPilot: true})
+				if audio.FrequencyHz < 108_000_000 {
+					req.Stream.Said(evidence.Said{
+						Groups: 7 * n, ProgramID: "1CF5", CallSign: "KEXP", Name: "KEXP-FM", ProgramType: "Public",
+						Text: "Blue Train - John Coltrane", Title: "Blue Train", Artist: "John Coltrane",
+					})
+				}
 			}
 			out.Dropouts = new(int)
 		} else {

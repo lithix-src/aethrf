@@ -50,6 +50,8 @@ func (v *viewer) Reception(r evidence.Reception) {
 	v.reception = r
 }
 
+func (v *viewer) Said(evidence.Said) {}
+
 // live makes a session that finishes after so many spectra. 0 is never.
 func live(req receiver.Request, spectra int) (receiver.Request, *viewer) {
 	finish := make(chan struct{})

@@ -26,3 +26,15 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - choosing, opening and using one never starts the receiver, and made-up data says so;
 - no code of a remote is in it;
 - the page shows it above the chat, once, and the person can go back; a connected agent gets a link to it.
+
+## AK. What an FM station says about itself
+
+**Given** someone who listens to an FM station, once or live, or an agent that does.
+**When** the station sends its name, its kind of program and what is playing.
+**Then**
+- the page, the API and agents show it while it plays, and the record keeps it with the times;
+- a station that sends none, and one that nobody listened to for text, are two different answers;
+- the call sign says that it is worked out, and what was not received is absent. Nothing is guessed or repaired;
+- it is text of a stranger: plain, bounded, marked as data for a model, and never a link;
+- only FM radio is read, by listening as before, and what a cancelled session heard does not stay;
+- reading it later never uses the receiver.

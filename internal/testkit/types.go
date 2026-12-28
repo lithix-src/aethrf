@@ -57,11 +57,27 @@ type Record struct {
 	Signals     []Signal
 	Recordings  []Recording
 	Decoded     *Decoded
+	StationText *StationText `json:"station_text"`
 	Playback    struct {
 		Available      bool
 		Reason, Detail string
 		ListenTo       []int64 `json:"listen_to"`
 	}
+}
+
+// StationText is what an FM station said about itself.
+type StationText struct {
+	Groups    int
+	ProgramID string `json:"program_id"`
+	CallSign  string `json:"call_sign"`
+	Name      string
+	Program   string `json:"program_type"`
+	Texts     []struct {
+		Text, Title, Artist string
+		First               time.Time `json:"first_received_at"`
+		Last                time.Time `json:"last_received_at"`
+	}
+	LeftOut int `json:"texts_left_out"`
 }
 
 // Signal is a peak with what it probably is.
