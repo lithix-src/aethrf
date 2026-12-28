@@ -50,7 +50,7 @@ RUN mkdir /src && cd /src && apt-get source ffmpeg && cd ffmpeg-*/ && sh /aether
 # hackrf_spiflash can rewrite firmware, so neither is in the image.
 FROM ubuntu:26.04
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libhackrf0 libfftw3-single3 librtlsdr0 rtl-433 \
+    && apt-get install -y --no-install-recommends libhackrf0 libfftw3-single3 librtlsdr0 libx264-165 rtl-433 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=hackrf /aetherrf-tools/ /usr/bin/
 COPY --from=rx /usr/bin/aetherrf-rx /usr/bin/
