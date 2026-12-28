@@ -2,6 +2,7 @@ package scenario
 
 import (
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -225,6 +226,22 @@ func TestX_WhoMayChoose(t *testing.T) {
 		}
 		if len(w.Rx.Calls()) != calls {
 			t.Error("choosing a model used the receiver")
+		}
+	})
+}
+
+// X. A model that writes its tool calls as text can be used all the same.
+func TestX_ToolCallsWrittenAsText(t *testing.T) {
+	number := regexp.MustCompile(`\d{4}`)
+	m := &testkit.Model{Script: func(a testkit.ModelAsk) testkit.ModelSay {
+		if a.Messages[len(a.Messages)-1].Role == "tool" {
+			return testkit.ModelSay{Text: "It is " + number.FindString(a.Last()) + "."}
+		}
+		return testkit.ModelSay{Text: "```json\n" + `{"name": "read_number", "arguments": {"name": "antenna"}}` + "\n```"}
+	}}
+	withModel(t, m, nil, func(w *testkit.World) {
+		if state, reason, _ := try(w).check("tools"); state != "passed" {
+			t.Errorf("%s %s", state, reason)
 		}
 	})
 }

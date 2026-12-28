@@ -131,7 +131,8 @@ func (c *Client) Chat(ctx context.Context, r Request, more func(text string)) (R
 		tools = append(tools, function{"function", t})
 	}
 	if root, tokens, ok := c.ollama(ctx); ok {
-		return c.chatOllama(ctx, root, tokens, r, tools, more)
+		out, err := c.chatOllama(ctx, root, tokens, r, tools, more)
+		return written(out, r.Tools), err
 	}
 	body, err := json.Marshal(struct {
 		Model     string         `json:"model"`
@@ -150,7 +151,7 @@ func (c *Client) Chat(ctx context.Context, r Request, more func(text string)) (R
 	}
 	defer func() { _ = resp.Body.Close() }()
 	out, err := read(io.LimitReader(resp.Body, mostAnswer), more)
-	return out, c.unreadable(ctx, err)
+	return written(out, r.Tools), c.unreadable(ctx, err)
 }
 
 // unreadable names what is wrong with an answer, if anything is.

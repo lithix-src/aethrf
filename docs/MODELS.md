@@ -7,7 +7,7 @@ slow, wrong or gone delays no observation. Back to the [README](../README.md).
 | | State |
 | --- | --- |
 | Find a server on the page, choose one of its models, and test it | **Built.** Tried with Ollama 0.40.26 and its default settings on Linux. On Windows with Rancher Desktop, a station in a container found the owner's Ollama and listed its models on 2026-12-28. LM Studio and vLLM are **not tried yet** |
-| [Ask the model](DISCUSS.md) about a record or a frequency, on the first page | **Built**. It only reads and proposes. More is [planned](plans/WP11.md#part-4-the-local-agent) |
+| [Ask the model](DISCUSS.md) about a record or a frequency, on the first page | **Built**. It reads, proposes, and [scans if you allow it](DISCUSS.md#let-it-scan). Research is [planned](plans/WP11.md#part-4-the-local-agent) |
 | Keep an answer with a record, and note which answer a scan came from | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
 
 An agent works the other way round: it brings its own model and connects *to* the station. That is
@@ -108,14 +108,22 @@ What the station found is listed with the models that suit best first. Later, **
 
 | Badge | `suits` | Means |
 | --- | --- | --- |
-| Fits | `good` | It can look things up and has enough context, says the server |
+| Fits the task | `good` | It can look things up and has enough context, says the server |
 | Limited | `limited` | Usable, with the reason and what to do |
-| Does not fit | `unsuitable` | It answers no questions, or the server passes them on to the internet, as Ollama does with its cloud models |
+| Does not fit the task | `unsuitable` | It answers no questions, or the server passes them on to the internet, as Ollama does with its cloud models |
 | Test finds out | `unknown` | The server does not say enough |
 
 These are the words of the server, and the station cannot check them. What it left out is shown as not reported.
 Ollama says the most. LM Studio says it through its own API since version 0.4, and older versions list only names. vLLM
 says the context and little else.
+
+**Will it run on my graphics card?** No badge says that, because the station does not know the card. As a rule of thumb a model is
+fast if its size on disk plus a few GB for the context fit into the card's memory. After a test, **Memory in use** shows how
+much of it is really there.
+
+**Yes** under **Can look things up** is the server's word too. The test asks the model to use a tool with a made-up number and to answer
+with that number, and names it if this fails. Some models, such as qwen2.5-coder by several reports, write the call as text
+instead. The station understands that if the text is nothing but the call.
 
 Your choice survives a restart. It ends when someone changes the model in the configuration: the latest change wins.
 Over the API, `MANAGER_SECRET` is the secret of a [login](CLIENTS.md) with `manage`, and `model` is the name of the

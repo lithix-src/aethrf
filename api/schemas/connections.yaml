@@ -22,7 +22,7 @@ Connection:
     about:
       description: What the server said about this model at the end of the last test, when it was loaded
       $ref: "./models.yaml#/ListedModel"
-    level: { type: string, enum: [read], description: What the model may do. It cannot use the receiver }
+    level: { type: string, enum: [read], description: What the model may do by itself. It scans only for a question with operate }
     has_key: { type: boolean, description: Whether a key is configured and present. The key itself is never shown }
     allow_public: { type: boolean, description: Whether it may be outside of this computer and private networks }
     timeout_seconds: { type: integer, minimum: 1, description: The longest that one answer may take }

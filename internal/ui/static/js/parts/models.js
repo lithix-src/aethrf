@@ -95,7 +95,7 @@ export async function models() {
         mine && button('Use another address', () => { moving = c.name; list.update(); }), mine && c.url_source === 'chosen' && button('Disconnect', () => forget(c.name))),
       its && offers(its, c.model, (model) => use(c.name, model)),
       h('details', {}, h('summary', {}, 'Technical details'), facts([['Connection', c.name], ['Address set by', { config: 'The configuration', chosen: 'An owner, here' }[c.url_source]], ['Model set by', { config: 'The configuration', chosen: 'This page' }[c.model_source] || 'Nobody yet'],
-        ['Key', c.has_key ? 'Set, never shown' : 'None'], ['May', 'Read only. It cannot use the receiver'], ['Outside of your network', c.allow_public ? 'Allowed' : 'Never', c.allow_public ? 'warn' : ''],
+        ['Key', c.has_key ? 'Set, never shown' : 'None'], ['May', 'Read, and scan only for a question whose asker allowed it'], ['Outside of your network', c.allow_public ? 'Allowed' : 'Never', c.allow_public ? 'warn' : ''],
         ['Longest wait for an answer', plural(c.timeout_seconds, 'second')], ...(c.about ? technical(c.about) : [])])),
       h('p', { class: 'dim small' }, 'Choosing a model tests it, which loads it into memory. A test sends made-up text, and nothing that the station recorded.'));
   }
