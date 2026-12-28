@@ -27,6 +27,8 @@ opening and using a visual never starts the receiver. Only buttons that say so d
 | `activity` | In which scans one frequency was on, off, or not watched | Choose a period, click a strip for its scan |
 | `messages` | Who was heard in a record, from the first to the last message, and what each one said | Read each sender |
 | `sound` | A player for a public broadcast: its newest recording, or live while your page listens to it | Play, pause, move in it, save it, or press **Listen live** |
+| `video` | A player for [television](TELEVISION.md): its newest recording, or live while your page watches it | The same, with the picture on the whole screen |
+| `pictures` | [Pictures from the space station](PICTURES.md): the newest ones, or the one that arrives now, line by line | Save them |
 
 - Each says **Live**, **Recorded** with its time, or **Simulated**. A map and a spectrum follow the live session that your page
   is watching. Without a fixed record, all follow new records.

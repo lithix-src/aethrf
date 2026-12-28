@@ -62,7 +62,8 @@ token. Everything on this page about grants holds for it. So a broker with `disc
 too: it may give the same grant to any agent.
 
 [Playing and going live](../DISCUSS.md#play-watch-stop-open) for someone needs no grant: the station only answers with an `action`, and the page of that
-person requests it with their login. So it works only for who may `submit` and has `live`, and the model itself never holds the receiver live.
+person requests it with their login. So it works only for who holds `submit` and `live`, and the model itself never holds the receiver live. A
+broker with both gets the `action` too, and [an agent with its grant](../START_FROM_A_SERVICE.md#5-let-the-local-agent-find-out-what-to-start) carries it out.
 
 ## Permission levels
 
@@ -97,7 +98,7 @@ owner names these scopes separately.
 | Go live | operate | yes | no | `submit` + `live` | `submit` + `live` |
 | [Ask a model](../DISCUSS.md), read, stop and delete discussions | operate | all | own, `observe` + `discuss` | no | own, `observe` + `discuss` |
 | [Let the model scan](../DISCUSS.md#let-it-scan) for a question | operate | yes | `observe` + `discuss` + `submit` | no | `observe` + `discuss` + `submit` |
-| Finish a live session, switch its recording | operate | any | no | own, `live` | own, `live` |
+| Finish a live session, switch its recording | operate | any | own grants, `live` | own, `live` | own, `live` |
 | Cancel job | operate | any | own grants | own, `cancel` | own, `cancel` |
 | Mint or revoke grant | operate | yes | own grants | no | no |
 | Read a grant | operate | any | own, or any with `audit` | no | no |
