@@ -37,7 +37,7 @@ export function livePlayer() {
   const kept = region({}, () => status()?.recorded_seconds, () => status()?.recorded_seconds > 0 && h('span', { class: 'mono', 'data-testid': 'recorded' }, `${span(status().recorded_seconds * 1000)} recorded`));
   const click = region({}, () => speaker.blocked(), () => speaker.blocked() && h('p', { class: 'small', 'data-testid': 'needs-click', role: 'status' }, 'Your browser plays sound only after a click. Press Turn sound on.'));
   const hint = region({}, () => [speaker.playing(), status()?.record_limit_reached, status()?.station_heard], () => h('p', { class: 'dim small' },
-    !speaker.playing() ? 'Press Play to hear it. The station goes on listening while the sound is off.' : status()?.record_limit_reached ? 'One session keeps at most 10 minutes of sound.'
+    !speaker.playing() ? 'Press Play to hear it. The station goes on listening while the sound is off.' : status()?.record_limit_reached ? `One session keeps at most ${span(Math.round(status().recorded_seconds) * 1000)} of sound. Settings, Limits has this.`
       : status()?.station_heard === false ? 'If this should be a station, try another one or move the antenna.' : 'Recorded sound is saved when you press Stop.'));
 
   const whole = card({ 'data-testid': 'listening' }, head, sent, h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, loud, keep, kept)), click, hint);

@@ -1,6 +1,6 @@
 # Acceptance scenarios
 
-Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, most of WP5, parts 1 to 4 of WP11 and parts 1 and 2 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
+Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, WP17, most of WP5, parts 1 to 4 of WP11 and parts 1 and 2 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
 | --- | --- | --- |
@@ -30,8 +30,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [AD. Reading the log](SCENARIOS_MORE.md#ad-reading-the-log) | WP5 | all of it; the radio and the model are scripted |
 | [AF. Installing with one script](../plans/INSTALL.md#af-installing-with-one-script) | [Install](../plans/INSTALL.md) | all of it, in `tests/install`; Docker, WSL and usbipd are scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
-| M. Labelled records | WP6 | all of it |
-| N. Explained changes | WP6 | all of it |
+| M. Labelled records, and N. Explained changes | WP6 | all of it |
 | O. An agent over MCP | WP5 | all of it |
 | P. The finder | WP7 | all of it; the radio is scripted |
 | Q. Reading aircraft | WP9 | all of it; the radio is scripted, and the decoder reads published messages from made-up samples |
@@ -40,6 +39,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [AI. Several radios](SCENARIOS_MORE.md#ai-several-radios) | WP14 | all of it; the radios are scripted, and two real ones were never connected |
 | [AJ. An RTL-SDR beside a HackRF](SCENARIOS_MORE.md#aj-an-rtl-sdr-beside-a-hackrf) | WP14 | all of it; the radio is scripted, its program ran with a stand-in for the library, and a real one was never connected |
 | [AK. What is on the air now](SCENARIOS_MORE.md#ak-what-is-on-the-air-now) | WP5 | all of it; the model and the radio are scripted |
+| [AQ. Limits that the owner sets](SCENARIOS_MORE.md#aq-limits-that-the-owner-sets) | WP17 | all of it; the model and the radio are scripted |
 | [AS. What an FM station says about itself](SCENARIOS_MORE.md#as-what-an-fm-station-says-about-itself) | WP15 | all of it; the signal is made up |
 | [AT. Watching television](SCENARIOS_MORE.md#at-watching-television) | WP15 | all of it; the video is a made-up test card |
 | [AU. Pictures from the space station](SCENARIOS_MORE.md#au-pictures-from-the-space-station) | WP15 | all of it; the pictures are made up |

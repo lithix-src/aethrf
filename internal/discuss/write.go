@@ -7,21 +7,16 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
 const (
-	mostRequests = 10
-	mostSources  = 10    // New ones for one answer.
-	mostText     = 8000  // Characters of one source, for the model.
-	mostHeard    = 5000  // The same, for each of up to three records that a general question starts with.
-	mostNew      = 28000 // Characters that are looked up for one answer.
-	mostHistory  = 8000  // Characters of earlier questions and answers.
-	mostWords    = 3000  // Tokens of one answer, thoughts included.
 	mostProposed = 3
 	mostAgain    = 2 // Times that a model which said nothing is asked once more.
 )
@@ -32,8 +27,10 @@ type writer struct {
 	one    *answer
 	client *models.Client
 	talk   []models.Message
+	most   budget
 	size   int
 	fresh  int
+	filled bool // What was looked up takes all the room there is for it.
 	tools  []models.Tool
 	agent  authority.Principal // Who it is while it scans. Without a grant until the first scan.
 	scans  int
@@ -52,7 +49,7 @@ type writer struct {
 
 // write asks the model, and gives it what it looks up, until it answers.
 func (e *Engine) write(ctx context.Context, one *answer) (err error) {
-	w := &writer{Engine: e, one: one, client: e.client(one.model)}
+	w := &writer{Engine: e, one: one, client: e.client(one.model), most: one.budget()}
 	defer func() {
 		if err != nil {
 			e.leave(w.agent)
@@ -67,7 +64,7 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 		}
 	}
 	if w.mayScan() {
-		w.tools = append(w.tools, scanTool(one.asker, w.able.recorder("audio")))
+		w.tools = append(w.tools, w.scanTool())
 	} else {
 		w.tools = append(w.tools, proposeTool)
 	}
@@ -82,7 +79,7 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 		if err := e.allowed(ctx, one); err != nil {
 			return err
 		}
-		if request == mostRequests || w.fresh >= mostSources || w.size >= mostNew {
+		if request >= w.mostRequests() || w.full() {
 			w.enough(request)
 		}
 		got, err := w.request(ctx)
@@ -129,7 +126,7 @@ func (w *writer) lookUp(ctx context.Context, tool string, raw json.RawMessage) (
 
 // add keeps a source and returns how the model is told about it.
 func (w *writer) add(tool string, arguments json.RawMessage, text string) string {
-	return w.keep(tool, arguments, text, mostText)
+	return w.keep(tool, arguments, text, w.most.text)
 }
 
 func (w *writer) keep(tool string, arguments json.RawMessage, text string, most int) string {
@@ -180,7 +177,7 @@ func (w *writer) prepare(lookUp bool) {
 	from, size := len(d.Turns)-1, 0
 	for from > 0 {
 		before := d.Turns[from-1]
-		if size += len(before.Question) + len(before.text()); size > mostHistory {
+		if size += len(before.Question) + len(before.text()); size > w.most.history {
 			break
 		}
 		from--
@@ -245,7 +242,8 @@ func instead(d document) (string, map[string]any) {
 func (w *writer) request(ctx context.Context) (models.Reply, error) {
 	w.change(w.one, func(_ *document, t *Turn) { t.Doing, t.Parts = "The model is reading and thinking", []Part{} })
 	var sofar strings.Builder
-	got, err := w.client.Chat(ctx, models.Request{Messages: w.talk, Tools: w.tools, MaxTokens: mostWords, Direct: w.direct}, func(more string) {
+	began := time.Now()
+	got, err := w.client.Chat(ctx, models.Request{Messages: w.talk, Tools: w.tools, MaxTokens: w.one.limits.Count(limits.ReplyTokens), Direct: w.direct}, func(more string) {
 		sofar.WriteString(more)
 		if text := tidy(sofar.String()); text != "" {
 			w.change(w.one, func(_ *document, t *Turn) {
@@ -253,6 +251,9 @@ func (w *writer) request(ctx context.Context) (models.Reply, error) {
 			})
 		}
 	})
+	if err != nil && ctx.Err() == nil {
+		w.late(time.Since(began))
+	}
 	if got.Read > 0 {
 		w.change(w.one, func(_ *document, t *Turn) {
 			if t.Tokens == nil {
@@ -261,9 +262,7 @@ func (w *writer) request(ctx context.Context) (models.Reply, error) {
 			t.Tokens.In += got.Read
 			t.Tokens.Out += got.Wrote
 			t.Tokens.Used = got.Read + got.Wrote
-			if a := w.one.model.Test; a != nil && a.About != nil {
-				t.Tokens.Context = a.About.Context
-			}
+			t.Tokens.Context = int64(w.one.serves())
 		})
 	}
 	return got, err
@@ -290,7 +289,8 @@ func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
 	if name == showName {
 		return w.show(ctx, raw)
 	}
-	if w.fresh >= mostSources || w.size >= mostNew {
+	if w.full() {
+		w.lookedEnough()
 		return "You have looked up enough. Answer now with what you have.", nil
 	}
 	w.change(w.one, func(_ *document, t *Turn) { t.Doing = "Looking up: " + w.title(name) })

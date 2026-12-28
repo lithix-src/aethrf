@@ -4,9 +4,11 @@ import { h, swap } from '../lib/dom.js';
 import { get } from '../lib/api.js';
 import { megahertz, when } from '../lib/format.js';
 import { describe, intention } from '../lib/scan.js';
-import { mayScan } from '../lib/store.js';
+import { isOwner, mayScan } from '../lib/store.js';
 import { alarm, button, link, note } from './fields.js';
 
+// The page has a link instead of these words of the station.
+const where = ' An owner can change this under Settings, Limits.';
 const count = (n) => n.toLocaleString('en-US');
 
 // target is where the data of a source can be opened on the page.
@@ -104,7 +106,8 @@ export function turn(d, t, { show, act }) {
     failed(t),
     t.action && done(t.action, act),
     t.show && h('div', { class: 'actions' }, toVisuals(t.show, show)),
-    t.cut && note('', 'The answer reached its limit and ends too early. Ask for the rest, or for a shorter one.', 'warn', 'warn'),
+    t.limits_reached && h('div', { 'data-testid': 'limits-reached' }, note(t.limits_reached.length === 1 ? 'It met a limit' : 'It met some limits', [...t.limits_reached.map((l) => l.detail.replace(where, '')), isOwner() ? h('a', { href: '#/settings/limits' }, 'Change the limits') : 'The owner of the station can change this.'].flatMap((x) => [x, ' ']), '', 'info')),
+    t.cut && !t.limits_reached && note('', 'The answer reached its limit and ends too early. Ask for the rest, or for a shorter one.', 'warn', 'warn'),
     has('not_found') && h('p', { class: 'small soft' }, 'A marked figure is in none of the sources. The model worked it out, knows it from elsewhere or made it up.'),
     has('unknown_source') && h('p', { class: 'small soft' }, 'A crossed-out number leads nowhere: there is no such source.'),
     t.looked && h('p', { class: 'soft small', 'data-testid': 'looked' }, basis[t.looked.from](t.looked)),

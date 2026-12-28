@@ -245,3 +245,11 @@ td .player .screen { max-width: 340px; }
 .gallery.small { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
 .gallery:empty { display: none; }
 .gallery figure { margin: 0; display: grid; gap: 8px; align-content: start; }
+
+/* The limits: a wide first column, and fields as long as their numbers. */
+@media (min-width: 701px) {
+  .limits td:first-child { min-width: 260px; }
+  .limits .amount { width: 150px; }
+}
+.limits .amount .button { margin-top: 6px; }
+.savebar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 12px 0; background: var(--ground); border-top: 1px solid var(--line-2); }

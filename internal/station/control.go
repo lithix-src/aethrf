@@ -13,16 +13,12 @@ import (
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
-const (
-	// How many jobs may wait: per grant or client, and in total.
-	maxWaitingEach = 16
-	maxWaiting     = 64
-	// A deadline of 0 seconds still has to survive the way from request to receiver.
-	minStartWithin = time.Second
-)
+// A deadline of 0 seconds still has to survive the way from request to receiver.
+const minStartWithin = time.Second
 
 // do runs f in the goroutine that owns the station, after checking there that the
 // caller's credential has not ended in the meantime. Once f has begun it finishes, even
@@ -147,10 +143,10 @@ func (s *Station) declines(p authority.Principal, r api.JobRequest, now time.Tim
 			mine++
 		}
 	}
-	if mine >= maxWaitingEach || len(s.queue) >= maxWaiting {
+	if most := s.Limits(); mine >= most.Count(limits.WaitingEach) || len(s.queue) >= most.Count(limits.Waiting) {
 		return "queue_full"
 	}
-	if r.StartWithin == 0 && s.wouldWait(able, now) {
+	if r.StartWithin == 0 && s.wouldWait(waiting{class: recipe.Class, radios: able}, now) {
 		return "receiver_busy"
 	}
 	return ""

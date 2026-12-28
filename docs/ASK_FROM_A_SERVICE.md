@@ -69,6 +69,8 @@ jq '.turns[-1] | {state, model, answer: ([.parts[].text] | add), proposals}' <<<
 
 - `wait_seconds` is at most 20. The answer comes as soon as the model is done, or then with the state `answering`. Ask again
   until it has another state. A small model may take minutes, and 30 minutes end every answer.
+- These and the numbers below are the usual [limits](LIMITS.md) of a station. Its owner can change them, and `GET /v1/limits` tells
+  what holds now. If one cut the answer short, the turn has `limits_reached` with its name.
 - To show the text while it is written, read without `wait_seconds` every second: `parts` grows, and `doing` says what happens.
 - `about` in the first question names a record, a highlight or a frequency. [Asking](DISCUSS.md#over-the-api) has all fields.
 - Keep the discussion's `id` with your own run. The station knows only which login asked, and shows every discussion of a
@@ -86,7 +88,7 @@ jq -c '.sources[] | {number, tool, arguments}' <<<"$ANSWER"
 curl -s -H "$AUTH" $AETHERRF/v1/discussions/$ID/sources/1 | jq -r .text | head -c 300
 ```
 
-Up to 20 questions belong to one discussion, and the model knows the earlier ones:
+Normally up to 20 questions belong to one discussion, and the model knows the earlier ones:
 
 <!-- sample, prints "2 questions" -->
 ```sh
@@ -134,7 +136,7 @@ Decide by the status, the `code` and the `reason`, and never by the text in `det
 | --- | --- | --- |
 | `409 invalid_state` | `model_busy` | Yes, after some seconds and with the same key. It answers one question at a time, for everyone |
 | `409 invalid_state` | `no_model` | Only when the owner has chosen a model, or without `connection` |
-| `409 invalid_state` | `discussion_full` | No. Start another discussion |
+| `409 invalid_state` | `discussion_full` | No, it has all the questions that the limit allows. Start another discussion |
 | `409 invalid_state` | `still_answering` | Wait for the answer or stop it, then delete |
 | `409 idempotency_conflict` | | No. This key was used for something else |
 | `403 forbidden` | | No. The login lacks `discuss`, or `submit` for `operate` |

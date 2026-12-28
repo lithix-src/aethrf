@@ -127,6 +127,8 @@ Reading is not recorded, apart from **Last used**. A long history has several pa
 - **Which one is used, and is it well?** The card has the model, its address and the result of the last test. Open **What was
   tested** for each check. A restart
   forgets the result, not the model. **Test again** measures anew.
+- **How much may it do?** Settings, Limits sets how often it looks things up and scans, how long it writes and how much context it
+  gets, by the size of your computer: [Limits](../LIMITS.md). Only an owner can change it.
 - **Choose another model** asks the server what it has now, for example after you installed one there. Your choice is tested.
 - **Use another address** is for a model that moved to another computer.
 - **Disconnect** forgets the address and the choice. Discussions stay for their 30 days. An address in `.env` comes back, so

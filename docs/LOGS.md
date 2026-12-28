@@ -116,6 +116,7 @@ agent of the station can see it.
 | `log_not_kept` | warn | The log cannot be written to the disk |
 | `clock_went_back`, `time_skipped` | warn | The computer's clock jumped, or it slept |
 | `duty_retired`, `recipe_left_out` | warn | A duty or a custom recipe does not fit the configuration any more |
+| `limits_not_used` | warn | The [limits](LIMITS.md) that the owner chose are not allowed any more |
 | `receiver_fault` | error | The receiver does not work, and `receiver_id` says which. Once, and not for each attempt. [Reasons](workflows/OPERATE.md#when-something-is-wrong) |
 | `receiver_recovered` | info | It works again |
 | `receiver_late`, `receiver_not_stopped` | warn, error | Its program did not end in time |

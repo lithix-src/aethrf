@@ -108,7 +108,7 @@ you choose, and only a login that may scan has the box. The model can then also 
 
 - Ask for one in plain words, such as “scan everything now” or “try again with a new scan”. If the model then starts none,
   the station reminds it once. If the station refuses the scan, the model gets the reason.
-- Up to 3 scans for each question, after up to 4 that the station made by itself for its look, with the recipes that you may use yourself, in the usual queue. Duties keep their turn.
+- Up to 3 scans for each question, unless you [set another limit](LIMITS.md), after up to 4 that the station made by itself for its look, with the recipes that you may use yourself, in the usual queue. Duties keep their turn.
 - Each appears in the bar, the queue and the record with the agent `local-agent` and the discussion as its run.
 - The page and `scans` say what it really started. Small models can claim a scan that never was: the smallest Qwen3 did so in a
   trial with a real Ollama, and the page then says that there was none.
@@ -143,7 +143,9 @@ without lookups and, with Ollama, without thinking first. If there is still no a
 A lookup that a model wrote into its text or at the end of its thoughts is done all the same. What it thought is shown nowhere.
 Marks for bold text, headings and code are taken out of answers.
 
-One answer has up to 10 requests, 10 new sources and 3 proposals, 2 more requests if it said nothing, and at most 30 minutes. A model that cannot use tools
+One answer has up to 10 lookups and 3 proposals, 2 more requests if it said nothing, and at most 30 minutes. These are the
+usual values, and an owner can [change them](LIMITS.md). If a limit cut an answer short, the answer says which one, what was left
+out and where to change it. Over the API that is `limits_reached`. A model that cannot use tools
 gets a little more at the start and answers from that, and the answer says so. One question is answered at a time.
 The receiver and the duties never wait for it.
 
@@ -252,5 +254,5 @@ jq '.turns[-1].action' <<<"$ANSWER"
 | `stopped` | `access_ended` | The login was revoked or has ended |
 
 `409 invalid_state` when asking means that no model is chosen, that another question is being answered, or that the
-discussion has its 20 questions. Why it is built this way: [the plan](plans/WP11.md#part-4-the-local-agent), and
+discussion has as many questions as the [limit](LIMITS.md) allows, normally 20. Why it is built this way: [the plan](plans/WP11.md#part-4-the-local-agent), and
 [the one for the page](plans/WP16.md).

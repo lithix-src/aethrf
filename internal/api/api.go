@@ -15,6 +15,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/library"
+	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
@@ -35,6 +36,7 @@ type Live struct {
 	Recipes       []profile.Profile // Custom ones only.
 	UI            config.UI
 	AgentAccess   bool // Whether agents can use the MCP endpoint.
+	Limits        limits.Settings
 }
 
 // Receiver is what a radio is doing.
@@ -143,6 +145,8 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/admin/duties/{duty_id}":                       {"PUT": {authority.ManageStation, o.putDuty}, "DELETE": {authority.ManageStation, o.deleteDuty}},
 		"/v1/admin/profiles/{profile_id}":                  {"PUT": {authority.ManageStation, o.putProfile}, "DELETE": {authority.ManageStation, o.deleteProfile}},
 		"/v1/admin/grants":                                 {"GET": {authority.Inspect, anyone(s.grants)}},
+		"/v1/limits":                                       {"GET": {authority.Read, s.limits}},
+		"/v1/admin/limits":                                 {"PUT": {authority.Administer, o.putLimits}},
 		"/v1/admin/agent-access":                           {"PUT": {authority.Administer, o.putAgentAccess}},
 		"/v1/discussions":                                  {"GET": {authority.Converse, o.discussions}, "POST": {authority.Converse, o.startDiscussion}},
 		"/v1/discussions/{discussion_id}":                  {"GET": {authority.Converse, o.discussion}, "DELETE": {authority.Converse, o.deleteDiscussion}},

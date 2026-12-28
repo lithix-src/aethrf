@@ -10,6 +10,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/library"
+	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -27,8 +28,10 @@ type Config struct {
 	Policy    Policy
 	UI        UI
 	Live      Live
-	Profiles  []profile.Profile
-	Duties    []Duty
+	// Limits are what the owner chose for the size of the computer. See LimitSettings.
+	Limits   limits.Settings
+	Profiles []profile.Profile
+	Duties   []Duty
 	// Connections lead from the station to other programs. None is normal.
 	Connections []Connection
 	// Library holds the owner's own methods.
@@ -168,6 +171,9 @@ func (c Config) validate() error {
 	}
 	if l := c.Live; l.Unattended < 5*time.Second || l.Unattended > time.Hour {
 		fail("live.unattended %v must be 5s to 1h", l.Unattended)
+	}
+	if l := c.Live; l.MaxSession%time.Second != 0 || l.Unattended%time.Second != 0 {
+		errs = append(errs, errors.New("live.max_session and live.unattended must be whole seconds"))
 	}
 	if r.Spectra > r.Observations {
 		fail("retention.spectra must not be longer than retention.observations")

@@ -136,6 +136,11 @@ Turn:
         used: { type: integer, minimum: 0, description: "Of its context at the end: what the last request had, and its answer" }
         context: { type: integer, minimum: 1, description: "How many fit at once, as far as a test of the connection found out" }
     cut: { type: boolean, const: true, description: The answer reached its limit and ends too early }
+    limits_reached:
+      type: array
+      minItems: 1
+      description: Limits that cut this answer short or kept the model from something. Absent if there were none
+      items: { $ref: "./limits.yaml#/LimitReached" }
     parts:
       type: array
       description: The answer in pieces. Their texts together are the whole. While it is answering they are not checked yet
@@ -155,7 +160,7 @@ Turn:
         detail: { type: string, description: "Why there was no look, or what could not be listened for" }
     scans:
       type: array
-      maxItems: 7
+      maxItems: 14
       description: Scans that the model or, with look, the station for it started, with the agent local-agent and this discussion as their run. Absent if there are none
       items:
         type: object

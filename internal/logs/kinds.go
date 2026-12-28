@@ -45,6 +45,11 @@ var (
 		Means:  "It was made over the API or on the page, and its recipe is gone or has changed.",
 		Advice: "Create the duty again with a recipe that exists.",
 	})
+	LimitsNotUsed = add(Kind{
+		Code: "limits_not_used", Part: Station, Level: Warn, Seen: Everyone, Message: "The limits that the owner chose are not used.",
+		Means:  "This version of the station allows less than the one that stored them. Those of the configuration hold.",
+		Advice: "The owner can choose them again under Settings, Limits. detail says which one does not fit.",
+	})
 	RecipeLeftOut = add(Kind{
 		Code: "recipe_left_out", Part: Station, Level: Warn, Seen: Everyone, Message: "A custom recipe is not used, because its name is taken.",
 		Means:  "The configuration or the finder has a recipe with the same ID, and that one is used.",

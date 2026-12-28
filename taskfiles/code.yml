@@ -24,8 +24,8 @@ tasks:
     cmd: go test ./... {{.CLI_ARGS}}
 
   race:
-    desc: Run all tests, uncached, with the race detector
-    cmd: go test -race -count=1 ./... {{.CLI_ARGS}}
+    desc: Run all tests, uncached, with the race detector, and the scenarios in four parts at once
+    cmd: sh tools/race/run.sh
 
   video:
     desc: Test the making of video with the ffmpeg that is installed here

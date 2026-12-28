@@ -58,6 +58,7 @@ var documents = []string{
 	"docs/OUTPUTS.md",
 	"docs/FINDER.md",
 	"docs/RECEIVERS.md",
+	"docs/LIMITS.md",
 	"docs/workflows/AGENTS.md",
 	"docs/workflows/MANAGE.md",
 	"docs/workflows/OPERATE.md",

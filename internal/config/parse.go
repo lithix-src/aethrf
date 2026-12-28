@@ -58,6 +58,10 @@ type file struct {
 		MaxSession *duration `yaml:"max_session"`
 		Unattended *duration `yaml:"unattended"`
 	} `yaml:"live"`
+	Limits struct {
+		Size string            `yaml:"size"`
+		Own  map[string]amount `yaml:",inline"`
+	} `yaml:"limits"`
 	Network struct {
 		Listen         string `yaml:"listen"`
 		TLSCert        string `yaml:"tls_cert"`
@@ -217,8 +221,8 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 			Discussions: time.Duration(or(r.Discussions, duration(DefaultDiscussions))),
 		},
 		Live: Live{
-			MaxSession: time.Duration(or(f.Live.MaxSession, hour)),
-			Unattended: time.Duration(or(f.Live.Unattended, duration(20*time.Second))),
+			MaxSession: time.Duration(or(f.Live.MaxSession, duration(defaultMaxSession))),
+			Unattended: time.Duration(or(f.Live.Unattended, duration(defaultUnattended))),
 		},
 		Network: Network(f.Network),
 		MCP:     MCP(f.MCP),
@@ -268,6 +272,9 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 	}
 	c.Library = f.Library
 	var err error
+	if c.Limits, err = limitsOf(&f, getenv); err != nil {
+		return Config{}, fmt.Errorf("invalid config:\n%w", err)
+	}
 	if c.Connections, err = connections(f.Connections, getenv); err != nil {
 		return Config{}, fmt.Errorf("invalid config:\n%w", err)
 	}

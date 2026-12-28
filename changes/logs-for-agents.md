@@ -23,7 +23,7 @@ The linter and all tests with the race detector passed on Linux x86-64, and so d
 simulated data, a killed run was named as `crashed` at the next start, and a wrong configuration and a second station each printed one
 line in the new form. No radio was connected.
 
-One earlier test changed: `TestO_TheOfficialClientWorks` counts 22 reading and scanning tools instead of 21.
+One earlier test changed: `TestO_TheOfficialClientWorks` counts 23 reading and scanning tools instead of 22.
 `TestWhatCanBeReadBelongsToAnOutput` lists the log among what is no output, which that test asks for.
 
 ### Not verified

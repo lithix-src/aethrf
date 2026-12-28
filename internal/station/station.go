@@ -24,6 +24,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/discuss"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/mcp"
@@ -104,6 +105,7 @@ type liveState struct {
 	recipes                []profile.Profile
 	ui                     config.UI
 	agentAccess            bool
+	limits                 limits.Settings
 	sessions               map[string]*live.Session // Of the active jobs that can be watched.
 }
 
@@ -212,6 +214,9 @@ func (s *Station) begin(ctx context.Context) error {
 	if s.live.agentAccess, err = s.journal.Reader().AgentAccess(ctx, s.opts.Config.MCP.Enabled); err != nil {
 		return fmt.Errorf("load agent access: %w", err)
 	}
+	if err := s.loadLimits(ctx); err != nil {
+		return fmt.Errorf("load limits: %w", err)
+	}
 	if err := s.loadDevices(ctx); err != nil {
 		return fmt.Errorf("load registered devices: %w", err)
 	}
@@ -271,7 +276,7 @@ func (s *Station) Live() api.Live {
 	l := api.Live{
 		NowMS: s.wall().UnixMilli(), SessionID: s.live.sessionID, StartedMS: s.live.startedMS,
 		HeartbeatMS: s.live.heartbeatMS, Radios: slices.Clone(s.live.radios),
-		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep, Recipes: s.live.recipes, UI: s.live.ui, AgentAccess: s.live.agentAccess,
+		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep, Recipes: s.live.recipes, UI: s.live.ui, AgentAccess: s.live.agentAccess, Limits: s.live.limits,
 	}
 	if err := errors.Join(s.live.evidenceErr, s.live.beatErr); err != nil {
 		l.JournalDetail = err.Error()

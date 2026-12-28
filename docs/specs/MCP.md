@@ -55,6 +55,7 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_read_signals` | `observe` | `GET /v1/signals` |
 | `aetherrf_read_history` | `observe` | `GET /v1/frequencies/{hz}/levels` |
 | `aetherrf_read_processing` | `observe` | `GET /v1/processing` |
+| `aetherrf_read_limits` | `observe` | `GET /v1/limits`. Changing them is for owners, and no tool |
 | `aetherrf_read_library` | `observe` | `GET /v1/library`, `/v1/library/{id}`, `/v1/kinds`, `/v1/kinds/{id}` |
 | `aetherrf_read_snapshot` | `observe` | `GET /v1/observations/{id}/snapshot` |
 | `aetherrf_show_visual` | `observe` | `GET /v1/visuals` |
