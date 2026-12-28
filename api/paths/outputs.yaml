@@ -4,8 +4,8 @@ outputs:
     operationId: listOutputs
     summary: Every output that this station supports, and what changed in the list
     description: >-
-      For a service that shows what the station has: which outputs exist, how to get and show each, and whether this station
-      can make new ones now. Read it at the start, and again when `outputs_revision` in `/v1/station` differs from the
+      For a service that shows what the station has: which outputs exist, how to get and show each, whether this station
+      can make new ones now, and how this login starts one. Read it at the start, and again when `outputs_revision` in `/v1/station` differs from the
       `revision` that you know. It never uses the receiver.
     tags: [station]
     x-aetherrf-tier: observe

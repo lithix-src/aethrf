@@ -3,12 +3,65 @@
 Outputs:
   type: object
   additionalProperties: false
-  required: [version, revision, outputs, changes]
+  required: [version, revision, start, outputs, changes]
   properties:
     version: { type: string, description: Of the station's program }
     revision: { type: integer, minimum: 1, description: "Goes up when an output is added, changed or removed. Not when `available` changes" }
+    start: { $ref: "#/StartOutput" }
     outputs: { type: array, minItems: 1, items: { $ref: "#/SupportedOutput" } }
     changes: { type: array, description: "Oldest first. Empty if nothing came after `after`", items: { $ref: "#/OutputChange" } }
+
+StartOutput:
+  type: object
+  additionalProperties: false
+  required: [method, path, once, live, classes]
+  description: >-
+    How to have the station make new ones, for the login that asks. Look up the classes in `made_by` of an output here, and send
+    one of their `profiles` as `profile_id`
+  properties:
+    method: { type: string, const: POST }
+    path: { type: string, const: /v1/jobs }
+    once: { $ref: "#/MayStart", description: Whether this login may request a scan or recording that ends by itself }
+    live: { $ref: "#/MayStart", description: "Whether it may go live, with `live: true`. That is needed for everything whose `when` is live" }
+    classes:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [class, available, profiles]
+        properties:
+          class: { type: string }
+          available: { type: boolean, description: Whether a receiver of this station can run it now }
+          profiles:
+            type: array
+            items: { $ref: "./common.yaml#/Slug" }
+            description: >-
+              The recipes of this class that this login may use, those of the station first. Empty if there is none: only the
+              owner can add or allow one. look-closer also needs a `range`
+          tune:
+            type: object
+            additionalProperties: false
+            required: [ranges, program]
+            description: "Takes `tune` in the job. Absent if the frequency is fixed by the recipe"
+            properties:
+              ranges:
+                type: array
+                minItems: 1
+                description: Where `tune.frequency_hz` may be. Both ends are allowed
+                items:
+                  type: object
+                  additionalProperties: false
+                  required: [from_hz, to_hz, signal]
+                  properties:
+                    from_hz: { type: integer }
+                    to_hz: { type: integer }
+                    signal: { $ref: "./live.yaml#/SignalType" }
+              program: { type: boolean, description: Whether `tune.program` chooses one of several programs }
+
+MayStart:
+  type: string
+  enum: [self, grant, no]
+  description: "self: with this login. grant: a broker never starts anything itself, and may give an agent a grant for it. no: the login lacks a scope"
 
 SupportedOutput:
   type: object

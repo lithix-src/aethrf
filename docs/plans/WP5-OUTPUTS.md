@@ -48,3 +48,29 @@ tell services about it, because the tests fail.
 
 - Television, texts of FM stations and more sound. Whoever builds them adds their entries.
 - Anything in Mycelis itself.
+
+## Part 2: from the list to something new
+
+Asked for by the owner on 2026-12-28: thorough documents and API updates, so that Mycelis can work with the station later. Proven by
+[scenario BE](../specs/SCENARIOS_MORE.md#be-a-service-starts-what-it-shows). User's document: [Start from a
+service](../START_FROM_A_SERVICE.md).
+
+What came since the list was built was followed from the side of a service: live look, actions of the local agent, station text, television,
+pictures from space, a second kind of radio, limits and the log.
+
+| Step | Found | Change |
+| --- | --- | --- |
+| Find it | Works: all are in the list, the status or a tool | |
+| Start it | The list said which class makes an output, and not with which recipe, on which frequencies, or whether this login may | `start` in `GET /v1/outputs` and `aetherrf_list_outputs` |
+| Start it as a broker | The samples used a login that scans by itself, which a broker never does | A document that goes through a grant |
+| Ask for it in words | The local agent told a broker that its login may not scan or go live, also when a grant from it may | It counts what a broker may pass on |
+| Get and show it | Works, with a sample for each | |
+| Find out why not | The log and the limits were in no guide for services | Both are in the guide and in the brief |
+| Keep the brief true | It had an old list of outputs, by hand | A test compares it with `internal/outputs` |
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| Recipes at each output, or once? | Once, by class | The same class makes up to five outputs |
+| Does a broker get actions? | Yes, if it has `submit` and `live` | It may give both to any agent. The station still starts nothing |
+| May a broker now go live itself? | No | A broker never uses the receiver. It could always follow, record in and end the sessions of its grants |
+| Live sessions as a tool? | No, as before | A tool call has no open stream. The program that runs the agent holds it |

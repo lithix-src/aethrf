@@ -5,9 +5,9 @@ outputs:
     title: Outputs of this station
     needs: observe
     description: >-
-      Which kinds of output this station has: texts, pictures, sound and lists, and which it can make now. Use it when you or
+      Which kinds of output this station has: texts, pictures, sound, video and lists, and which it can make now. Use it when you or
       your program have to know what can be shown to a person, or what is new since you last looked: give the revision that you
-      know as after. Give name for one output, with where its data is and how to show it.
+      know as after. Give name for one output, with where its data is, how to show it, and with which profiles a new one is made.
     inputSchema:
       type: object
       additionalProperties: false
@@ -30,7 +30,7 @@ outputs:
             properties:
               name: { type: string }
               title: { type: string }
-              form: { type: string, description: "text, picture, sound or list. A newer station may have more" }
+              form: { type: string, description: "text, picture, sound, video or list. A newer station may have more" }
               shows: { type: string }
               available: { type: boolean, description: Whether the station can make new ones now. Stored ones can be read either way }
               reason: { type: string, description: Why it is not available }
@@ -52,6 +52,39 @@ outputs:
                     media_type: { type: string }
                     field: { type: string }
                     tool: { type: string, description: "Your tool for it. aetherrf_show_visual gives a link for the person, and others the values" }
+        start:
+          type: object
+          additionalProperties: false
+          required: [once, live, classes]
+          description: How a new one is made. Only with name, and absent if it needs no receiver. A profile_id goes into aetherrf_submit_scan
+          properties:
+            once: { type: string, enum: [self, grant, no], description: "Whether you may request one that ends by itself. grant: only an agent with a grant of yours may" }
+            live: { type: string, enum: [self, grant, no], description: "Whether you may go live. No tool does that: your program sends live true to POST /v1/jobs, and keeps /v1/jobs/{job_id}/live open" }
+            classes:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [class, available, profiles, profiles_total]
+                properties:
+                  class: { type: string }
+                  available: { type: boolean, description: Whether a receiver can do it now }
+                  profiles: { type: array, items: { type: string }, description: "That you may use, 10 at most. Empty: the owner has to add or allow one" }
+                  profiles_total: { type: integer }
+                  tune:
+                    type: object
+                    additionalProperties: false
+                    required: [ranges, program]
+                    description: Give tune with one of these frequencies
+                    properties:
+                      ranges:
+                        type: array
+                        items:
+                          type: object
+                          additionalProperties: false
+                          required: [from_hz, to_hz, signal]
+                          properties: { from_hz: { type: integer }, to_hz: { type: integer }, signal: { type: string } }
+                      program: { type: boolean, description: tune.program chooses one of several programs }
         changes:
           type: array
           description: What came after the revision that you gave, oldest first
