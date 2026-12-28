@@ -153,12 +153,20 @@ Read “Upgrading” in the [changelog](../CHANGELOG.md) first, and in the [note
 you run `main`. Then:
 
 ```sh
-task station:backup
-git switch main && git pull --ff-only
-task up
+task update
 ```
 
-This runs the newest state of `main`. To run a released version instead, see
+It does these steps, and stops at the first one that fails:
+
+1. Get the newest `main`. If you changed files of AetherRF, or have commits that this could lose, it says so and
+   changes nothing. Your settings in `config/` and `.env` are not part of that. If you were on a branch or a
+   version, it switches to `main`, and the branch stays. It prints what the new notes say about upgrading.
+2. Build it, while your station goes on observing.
+3. Stop the station and copy its records to `backups/`, if this is another version. If that fails, the old
+   station starts again. Copies stay until you delete them.
+4. Start the new version with your settings, and [clean up](#disk-space).
+
+If a step fails after the first, the folder already has the new files. Run `task update` again to go on. To run a released version instead, see
 [Releases](RELEASES.md#run-a-certain-version). The journal is upgraded when the station starts. An
 older version refuses to open an upgraded journal, so keep the backup until you are happy. To go
 back, [restore it](#restore-a-backup).
@@ -181,7 +189,7 @@ To keep the image of a version, give it a name before you update:
 docker tag aetherrf:local aetherrf:v0.1.0-beta.2
 ```
 
-If you start the station without Task, clean up yourself. `DOCKER` is for a user who may
+`task update` does all of this too. If you start the station without Task, clean up yourself. `DOCKER` is for a user who may
 not use Docker directly:
 
 ```sh

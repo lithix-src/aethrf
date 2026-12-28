@@ -27,6 +27,10 @@ tasks:
     desc: Build the image if needed and start the station
     cmd: { task: station:up }
 
+  update:
+    desc: Update the station to the newest main; its records and settings stay
+    cmd: { task: station:update }
+
   ui:
     desc: Print the link that opens the web page
     cmd: { task: "ui:sign-in" }

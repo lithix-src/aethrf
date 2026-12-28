@@ -20,7 +20,7 @@ case "$*" in
 "inspect "*c1) cat container ;;
 "image inspect "*aetherrf:local) cat image ;;
 "compose create "*) echo v2 > container ;;
-"compose cp station:/var/lib/aetherrf "*)
+"compose cp station:/var/lib/aetherrf/. "*) # Without the dot it would go one folder deeper.
 	mkdir -p "$OLDPWD/$4/live" && cp records "$OLDPWD/$4/live/journal.db" && [ ! -e copy-fails ] ;;
 esac
 `

@@ -11,6 +11,22 @@ tasks:
       - docker compose up -d --no-build --wait
       - task: :image:clean
 
+  update:
+    desc: Get the newest main, copy the records, start the new version, and clean up
+    cmds:
+      - sh tools/update/get-main.sh
+      # A new process, because the files that say how to go on may be new too.
+      - '"{{.TASK_EXE}}" station:renew'
+
+  renew:
+    desc: Start the version that is in this folder, after copying the records if it is another one
+    cmds:
+      - task: :config:init
+      - task: :image:build
+      - task: :usb:bus
+      - sh tools/update/back-up.sh
+      - task: up
+
   down:
     desc: Stop and remove the container; the journal volume stays
     cmd: docker compose down

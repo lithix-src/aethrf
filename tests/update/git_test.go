@@ -140,6 +140,10 @@ func TestItStopsBeforeAnythingIsLost(t *testing.T) {
 			commit(t, origin, "new", "theirs\n")
 			write(t, filepath.Join(dir, "new"), "mine\n")
 		}, "new"},
+		"main is open in another folder": {func(t *testing.T, _, dir string) {
+			git(t, dir, "switch", "-qc", "branch")
+			git(t, dir, "worktree", "add", "-q", dir+"-main", "main")
+		}, "git refused"},
 		"no connection": {func(t *testing.T, origin, _ string) {
 			if err := os.Rename(origin, origin+"-gone"); err != nil {
 				t.Fatal(err)

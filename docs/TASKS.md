@@ -60,6 +60,9 @@ up ──> station:up ──┬──> config:init      (skipped if the files ex
                     ├──> usb:bus          (makes sure the USB directory exists)
                     └──> image:clean      (last: removes what earlier versions left in Docker)
 
+update ──> station:update ───> station:renew ──┬──> config:init, image:build, usb:bus
+           (gets the newest main)              └──> station:up      (after copying the records)
+
 demo ──> demo:up ───> image:build, image:clean
 
 check ──┬──> code:check ──┬──> code:lint
@@ -80,6 +83,8 @@ image:rx         (builds only the test of aetherrf-rx)
 | Task | Does |
 | --- | --- |
 | `task up`, `task down`, `task status` | Run the station |
+| `task update` | [Update the station](DEPLOYMENT.md#upgrade) to the newest `main`: get it, build it, copy the records, start it, clean up |
+| `task station:renew` | The same without getting anything: start the version that is in this folder |
 | `task ui` | Print the link that opens the [web page](UI.md) |
 | `task demo`, `task demo:down` | Try the app, with its web page, on simulated data |
 | `task check` | Everything that must pass before a change is done |
