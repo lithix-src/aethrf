@@ -62,9 +62,12 @@ func (w *writer) look(ctx context.Context) error {
 		return err
 	}
 	p := fits(t.Question, w.one.doc.About)
-	if !t.Operate {
+	if outside := w.one.doc.fromOutside(); !t.Operate || outside {
 		w.offer, _ = json.Marshal(map[string]any{"profile_id": p.id, "why": p.why, "range": p.at})
 		looked.Detail = "Scanning was not allowed for this question."
+		if outside {
+			looked.Detail = "After a search on the internet only a person starts scans in this discussion."
+		}
 		return nil
 	}
 	s, none, err := w.plan(ctx, p.id, p.why, p.at)

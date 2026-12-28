@@ -70,7 +70,7 @@ func theWeb() *testkit.Web {
 }
 
 // researching is discussing with an internet, and searching as the owner allows it.
-func researching(t *testing.T, s *script, web *testkit.Web, token string, on []string, f func(w *testkit.World)) {
+func researching(t *testing.T, s *script, web *testkit.Web, token string, on []string, f func(w *testkit.World), prepare ...func(w *testkit.World)) {
 	t.Helper()
 	m := &testkit.Model{Script: s.next, Web: web}
 	world(t, func(w *testkit.World) {
@@ -79,6 +79,9 @@ func researching(t *testing.T, s *script, web *testkit.Web, token string, on []s
 		w.Model = m
 		m.Serve(w.T)
 		web.Serve(w.T)
+		for _, more := range prepare {
+			more(w)
+		}
 		w.Start()
 		defer w.Stop()
 		if on != nil {
@@ -207,6 +210,39 @@ func TestBH_AfterASearchItOnlyProposes(t *testing.T) {
 	})
 }
 
+// BH. Nor does it play or go live: the person's own words get a button, and the model gets no
+// tool for it.
+func TestBH_AfterASearchPlayingWaitsForAClick(t *testing.T) {
+	s := says(seeks("ACARS"), testkit.ModelSay{Text: "Messages [4]."}, testkit.ModelSay{Text: "Press it."}, testkit.ModelSay{Text: "Older ones exist."})
+	researching(t, s, theWeb(), "", []string{"wikipedia"}, func(w *testkit.World) {
+		more := discussPath + "/" + askPage(w, w.Owner(), discussPath, say("What is ACARS and what does it do for all of the aircraft?", true)).ID + "/questions"
+		if a := askPage(w, w.Owner(), more, say("play 98.5", true)).action(); a == nil || a.Action != "listen" || a.Starts {
+			t.Errorf("%+v", a)
+		}
+		askPage(w, w.Owner(), more, say("How do people usually receive that kind of message from the aircraft?", true))
+		asked := s.asks()
+		if !offered(asked[0], "do_on_page") || offered(asked[1], "do_on_page") || offered(asked[len(asked)-1], "do_on_page") {
+			t.Errorf("tools %v, then %v", asked[0].Tools, asked[len(asked)-1].Tools)
+		}
+		if len(scans(w)) != 0 {
+			t.Errorf("%+v", scans(w))
+		}
+	}, func(w *testkit.World) { w.Cfg.Profiles = append(w.Cfg.Profiles, testkit.Radio("listen")) })
+}
+
+// BH. The serial numbers of all radios stay, and not only that of the first.
+func TestBH_NoSerialOfAnotherRadioLeaves(t *testing.T) {
+	web := theWeb()
+	researching(t, says(seeks("HackRF "+atticBoard[24:]), testkit.ModelSay{Text: "No."}), web, "", []string{"wikipedia"}, func(w *testkit.World) {
+		w.Host.Plug(atticBoard)
+		w.Register("attic", atticBoard, "In the attic")
+		research(w, question("What is near?", nil))
+		if len(web.Calls()) != 0 {
+			t.Errorf("sent %+v", web.Calls())
+		}
+	})
+}
+
 // BH. Positions, serial numbers, codes and long texts stay, whatever the model asks for.
 func TestBH_WhatNeverLeaves(t *testing.T) {
 	serial := testkit.Serial
@@ -301,3 +337,16 @@ type raw struct{ text string }
 
 // UnmarshalJSON implements json.Unmarshaler.
 func (r *raw) UnmarshalJSON(b []byte) error { r.text = string(b); return nil }
+
+// AJ. The look of the station is a proposal too, once something from the internet is in the discussion.
+func TestAJ_NoLookAfterASearch(t *testing.T) {
+	s := says(seeks("ACARS"), testkit.ModelSay{Text: "Text [4]."}, testkit.ModelSay{Text: "Old."})
+	researching(t, s, theWeb(), "", []string{"wikipedia"}, func(w *testkit.World) {
+		id := ask(w, w.Owner(), discussPath, looking("What is ACARS?", true)).ID
+		before := len(w.Jobs())
+		d := askNow(w, w.Owner(), discussPath+"/"+id+"/questions", looking("What is on the air right now?", true))
+		if l := d.Turns[1].Looked; l == nil || l.From != "records" || !strings.Contains(l.Detail, "internet") || len(w.Jobs()) != before || len(d.Turns[1].Proposals) != 1 {
+			t.Errorf("%+v", d.Turns[1])
+		}
+	})
+}

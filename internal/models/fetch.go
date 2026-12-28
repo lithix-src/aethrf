@@ -33,11 +33,11 @@ func Fetch(ctx context.Context, n Network, address string, headers http.Header) 
 		return nil, (&Client{}).failure(ctx, err, "the connection broke")
 	}
 	defer func() { _ = resp.Body.Close() }()
-	switch s := resp.StatusCode; {
-	case s == http.StatusOK:
-	case s == http.StatusTooManyRequests:
+	switch s := resp.StatusCode; s {
+	case http.StatusOK:
+	case http.StatusTooManyRequests:
 		return nil, &Failure{Reason: "server_error", Status: s, Wait: resp.Header.Get("Retry-After"), Detail: "It asks to wait before the next search."}
-	case s == http.StatusUnauthorized || s == http.StatusForbidden:
+	case http.StatusUnauthorized, http.StatusForbidden:
 		return nil, &Failure{Reason: "key_refused", Status: s, Detail: "It does not let this station search."}
 	default:
 		return nil, &Failure{Reason: "server_error", Status: s, Detail: fmt.Sprintf("It answers with status %d.", s)}

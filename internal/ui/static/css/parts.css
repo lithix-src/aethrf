@@ -231,6 +231,8 @@ summary h2 { display: inline; }
 .said { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 78ch; line-height: 1.6; }
 .said mark { background: var(--amber-ground); color: var(--amber-ink); border-bottom: 1px dashed; }
 .cite { background: none; border: 0; padding: 0 1px; color: #6ee7d8; font: inherit; cursor: pointer; text-decoration: underline; }
+.cite.outside { color: var(--amber-ink); text-decoration-style: dashed; }
+button.cite.outside::after { content: '↗'; }
 .compose { display: flex; gap: 10px; align-items: flex-start; }
 .compose textarea { flex: 1; min-width: 0; field-sizing: content; min-height: 38px; max-height: 90px; resize: none; background: var(--ground); color: var(--ink); border: 1px solid var(--line-2); border-radius: 6px; padding: 8px 11px; font: inherit; }
 dialog.reading { max-width: 760px; }

@@ -12,7 +12,8 @@ none**: without one everything else works as before. Back to the [README](../REA
 | [Have it play, watch, stop or open something](#play-watch-stop-open) on the page | **Built.** Tested with a scripted model and receiver, and with a real `qwen3.5:9b` on simulated data. **Not yet with a radio** |
 | Show a source in the visuals above the chat | **Built** |
 | An answer that [puts the fitting visual above the chat](VISUALS.md) by itself | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it |
-| Let it look things up on the internet | **Planned**, [part 4c](plans/WP11.md#research-outside-the-station) |
+| [Let it search the internet](#let-it-search-the-internet): Wikipedia without a token, Brave Search with one | **Built.** Tested with made-up answers of both, and **not yet with the real ones** |
+| Connect research tools of your own, as MCP servers | **Planned**, [part 4c](plans/WP11.md#research-outside-the-station) |
 | Ask from a record, a highlight or a frequency on the page | **Planned**, part 4d. The [API](#over-the-api) can already do it |
 | Keep an answer with a record | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
 
@@ -116,6 +117,33 @@ you choose, and only a login that may scan has the box. The model can then also 
   your login.
 - With the box ticked it can also [play or go live](#play-watch-stop-open) on your page. It cannot touch schedules, settings, retention, logins or the emergency stop.
 - Text that strangers sent, such as a ship's name, could mislead it into a scan or a live view that you did not mean. That is all it could do.
+
+### Let it search the internet
+
+The station knows what it measured, and not everything about every kind of signal. An owner can let the local agent look
+that up. **It is off until then**, and nothing leaves the station.
+
+1. Open **Settings**, **Models**, and there **Searching the internet**. Turn on **Wikipedia**. It needs no token.
+2. For the whole internet, put a token of [Brave Search](https://api-dashboard.search.brave.com) into `.env` as
+   `AETHERRF_BRAVE_TOKEN`, run `task up`, and turn on **Brave Search** there too. Brave charges for searches beyond its free credit.
+3. Ask, for example, “What is ACARS?”. The model decides whether it searches, up to 3 times for each answer.
+
+| | |
+| --- | --- |
+| What leaves | Up to 120 characters that the model wrote, the name and version of this program, and your internet address, as with every web page |
+| What never leaves | Records, and anything that looks like a position, serial number or code, or that names this station. The station checks each search and refuses it |
+| What can still tell something | The words themselves. A search for a ship's name hints at what you receive |
+| What you see | Each search in the answer, word for word, also if it failed, with a link to do it yourself |
+| `[3]↗` | It comes from the internet. This station did not measure it, and nobody checked it |
+
+- **After a search nothing starts by itself**, for the rest of that discussion and also with the checkbox ticked. Scans, the
+  station's own look at what is on the air, and [players and live views](#play-watch-stop-open) wait for a click. Strangers write
+  on the internet, and nothing there can make your receiver do something.
+- What Wikipedia said stays with the discussion. What Brave found does not, because its
+  [terms](https://api-dashboard.search.brave.com/terms-of-service) do not allow that: later you see the search and not the result.
+- The [Signal Identification Wiki](https://www.sigidwiki.com) names signals very well. We found no permission for programs to read it, so
+  the station links to it and does not read it. No other site is read, and no search page is scraped.
+- The token is in no answer, log or record, and the model never gets it.
 
 **An answer is no evidence.** The marks catch invented numbers, and cannot tell whether a sentence is right. What counts
 is in the records.
@@ -237,6 +265,24 @@ ID=$(curl -s -H "$AUTH" $AETHERRF/v1/discussions -d '{"question":"play 90.3","ac
 wait_for_it
 jq '.turns[-1].action' <<<"$ANSWER"
 ```
+
+An owner's login says where the model may search. An empty list turns it off, and `GET` shows what there is:
+
+<!-- login, sets OWNER_SECRET -->
+```sh
+task access:enroll -- --name me --kind owner
+export OWNER_SECRET=...      # the secret it printed
+```
+
+<!-- sample, prints "wikipedia" -->
+```sh
+OWN="Authorization: Bearer $OWNER_SECRET"
+curl -s -X PUT -H "$OWN" $AETHERRF/v1/admin/research -d '{"services":["wikipedia"]}' | jq -r '.services[] | select(.on) | .id'
+curl -s -X PUT -H "$OWN" $AETHERRF/v1/admin/research -d '{"services":[]}' >/dev/null
+```
+
+Then `searches` in an answer has every search, and a source from the internet has `outside`. `GET /v1/me` names the places in
+`discuss.research`.
 
 [Sample questions](ASK_SAMPLES.md#the-same-over-the-api) has requests for each kind of task.
 

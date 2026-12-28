@@ -42,7 +42,7 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   owner put WP6 before WP5: live view, listening, labels, and then explained changes. WP7 is the
   finder and the reception check. WP8 is hearing a signal from where it is shown. WP9 reads messages: aircraft first, then ships
   and sensors, before the rest of WP5. WP10 is the map of aircraft and ships. WP11 is highlights
-  and lookups, the connection to a model, asking it and letting it scan, which are built. Research is planned. WP12 is every screen size and the station from a phone. WP13 is visuals that an agent shows.
+  and lookups, the connection to a model, asking it, letting it scan and search the internet, which are built. MCP servers for research are planned. WP12 is every screen size and the station from a phone. WP13 is visuals that an agent shows.
   WP14 is several radios: HackRFs and RTL-SDRs beside them are built, sources in the home network are next. WP15 is what else a signal can become: text of FM
   stations, then television, then AM.
   WP16 is what the page does when the local agent is asked.
