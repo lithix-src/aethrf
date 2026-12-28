@@ -3,6 +3,9 @@
 Docker is all you need: Docker Engine, or Rancher Desktop on Windows. There is no other service to install or keep running. Back to
 the [README](../README.md). On Windows, read [Windows and WSL](WINDOWS_WSL.md) first.
 
+The [install script](INSTALL.md) does the first start and updates for you. This page explains what it sets up, and how to do
+it yourself.
+
 ## Start it
 
 ```sh

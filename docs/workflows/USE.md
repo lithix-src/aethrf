@@ -42,6 +42,14 @@ expired before it was examined. [Bands](../BANDS.md) explains each type.
 Looking for something in particular (`aetherrf_find_signals`), such as aircraft or weather
 radio? [The finder](../FINDER.md) knows where to look, with samples for programs.
 
+**What is strongest, over all bands?** (`aetherrf_read_signals`) One record covers one band only. This ranks the newest look
+at each, and says which ranges those were:
+
+<!-- sample, prints "looked" -->
+```sh
+curl -s "$AETHERRF/v1/signals?limit=5" -H "Authorization: Bearer $TOKEN" | jq '{summary, looked: [.looked[] | {band, at, signals}]}'
+```
+
 ## What is worth a look?
 
 **Page:** Records, **To review**. Then **What stands out** in the record.

@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	_ "time/tzdata" // The container has no time zones of its own.
 	"unicode/utf8"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
@@ -20,6 +21,7 @@ type questionBody struct {
 	Question *string `json:"question"`
 	Depth    string  `json:"depth"`
 	Operate  bool    `json:"operate"`
+	TimeZone *string `json:"time_zone"`
 }
 
 func (f *fields) question(b questionBody, p authority.Principal) discuss.Ask {
@@ -32,7 +34,13 @@ func (f *fields) question(b questionBody, p authority.Principal) discuss.Ask {
 	if b.Operate && !p.May(authority.Entrust) && f.err == nil {
 		f.err = authority.Forbidden("only a login that may scan itself can let the model scan")
 	}
-	return discuss.Ask{Question: q, Depth: b.Depth, Operate: b.Operate}
+	var zone *time.Location
+	if b.TimeZone != nil {
+		var err error
+		zone, err = time.LoadLocation(*b.TimeZone)
+		f.check(err == nil && *b.TimeZone != "" && *b.TimeZone != "Local", "time_zone must be an IANA name such as America/New_York")
+	}
+	return discuss.Ask{Question: q, Depth: b.Depth, Operate: b.Operate, Zone: zone}
 }
 
 // optionalKey is the idempotency key, or "" if there is none.

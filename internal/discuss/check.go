@@ -51,6 +51,8 @@ var (
 	several = regexp.MustCompile(`\[(\d{1,3}(?:\s*,\s*\d{1,3})+)\]`)
 	times   = regexp.MustCompile(`\d{4}-\d\d-\d\dT[\d:.]+(?:Z|[+-]\d\d:\d\d)`)
 	numbers = regexp.MustCompile(`(?:^|[^\w.])([-−]?\d[\d,]*(?:\.\d+)?(?:[eE][+-]?\d+)?)`)
+	// markup is what some models write for bold text, headings and code, though they are told not to.
+	markup  = regexp.MustCompile("(?m)\\*\\*|`+|^(\\s*)#{1,6}\\s+")
 	thought = regexp.MustCompile(`(?s)<think>.*?(?:</think>|$)`)
 )
 
@@ -59,6 +61,7 @@ var factors = map[string]float64{"GHz": 1e9, "MHz": 1e6, "kHz": 1e3}
 // tidy leaves out what the model thought, and writes [1, 2] as [1][2].
 func tidy(text string) string {
 	text = thought.ReplaceAllString(text, "")
+	text = markup.ReplaceAllString(text, "$1")
 	text = several.ReplaceAllStringFunc(text, func(s string) string {
 		var out strings.Builder
 		for _, n := range strings.Split(strings.Trim(s, "[]"), ",") {

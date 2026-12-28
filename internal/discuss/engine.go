@@ -1,6 +1,7 @@
 package discuss
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -64,6 +65,7 @@ type answer struct {
 	doc    document
 	asker  authority.Principal
 	model  models.State
+	zone   *time.Location
 	cancel context.CancelCauseFunc
 	ended  chan struct{} // Closed once the answer is kept.
 }
@@ -151,6 +153,8 @@ type Ask struct {
 	Operate bool
 	// Key is empty, or makes sure that a request that is sent again asks only once.
 	Key string
+	// Zone is where the person is. Nil is UTC.
+	Zone *time.Location
 }
 
 func (e *Engine) pick(name string) (models.State, error) {
@@ -216,7 +220,7 @@ func (e *Engine) begin(ctx context.Context, p authority.Principal, q journal.Req
 		return View{}, err
 	}
 	live, cancel := context.WithCancelCause(e.ctx)
-	one := &answer{row: row, doc: d, asker: p, model: model, cancel: cancel, ended: make(chan struct{})}
+	one := &answer{row: row, doc: d, asker: p, model: model, zone: cmp.Or(a.Zone, time.UTC), cancel: cancel, ended: make(chan struct{})}
 	e.mu.Lock()
 	if e.now != nil || e.ctx.Err() != nil {
 		e.mu.Unlock()

@@ -27,6 +27,7 @@ Without Task, run the command that the task in `taskfiles/` names.
 6. **`task check`**, plus `task ui:test` after a change to the page or the API, and
    `task image:check` after one to the container. A new step in the `Dockerfile` should name a path of ours,
    so that `tools/image-clean` can tell its old cache from that of other projects.
+   What `task up` and `task update` do, `install.sh` does too: change both, and run `task install:check`.
 7. **[Note](../../changes/README.md#write-one)**: one new file in `changes/`, with what a user or client can
    notice, what was verified and how, and what was not. Leave the changelog and the handoff alone:
    they get it when a [version](../RELEASES.md#publish-one) is made.

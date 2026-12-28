@@ -131,6 +131,67 @@ lookup:
               high_db: { type: [number, "null"], description: A narrow signal shows here and hardly in the middle }
         next_actions: *next_actions
 
+  - name: aetherrf_read_signals
+    title: Strongest signals
+    needs: observe
+    description: >-
+      Which signals are strongest, over all bands. The station ranks them by level above the noise, from the newest look at each
+      frequency. Use it for “what is on the air” and “strongest signals”, because one record covers only its own band.
+      looked has every range that was looked at, and signals 0 means nothing stood out in that range only. Never starts a scan.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        from: { type: string, format: date-time, description: 24 hours before to if absent }
+        to: { type: string, format: date-time, description: Now if absent }
+        limit: { type: integer, minimum: 1, maximum: 50, default: 10 }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [from, to, summary, signals, signals_total, looked, looked_total, next_actions]
+      properties:
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        summary: { type: string }
+        signals:
+          type: array
+          description: Strongest first
+          items:
+            type: object
+            additionalProperties: false
+            required: [frequency_hz, above_noise_db, level_db, type, title, basis, playable, measured_at, observation_id, profile_id]
+            properties:
+              frequency_hz: { type: integer }
+              above_noise_db: { type: number }
+              level_db: { type: number, description: Relative dB. Compare it only within one recipe }
+              type: { type: string }
+              title: { type: string }
+              basis: { type: string, enum: [band_plan, received, decoded] }
+              playable: { type: boolean }
+              measured_at: { type: string, format: date-time }
+              observation_id: { type: string }
+              receiver_id: { type: string, description: The radio that received it. Absent if it was main }
+              profile_id: { type: string }
+        signals_total: { type: integer }
+        looked:
+          type: array
+          description: The newest look at each range, newest first. The newest 20
+          items:
+            type: object
+            additionalProperties: false
+            required: [from_hz, to_hz, band, at, signals, observation_id, profile_id]
+            properties:
+              from_hz: { type: integer }
+              to_hz: { type: integer }
+              band: { type: string }
+              at: { type: string, format: date-time }
+              signals: { type: integer, description: That stood out in it }
+              observation_id: { type: string }
+              receiver_id: { type: string, description: The radio that received it. Absent if it was main }
+              profile_id: { type: string }
+        looked_total: { type: integer }
+        next_actions: *next_actions
+
   - name: aetherrf_read_history
     title: Level of a frequency over time
     needs: observe

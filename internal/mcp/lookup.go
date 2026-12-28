@@ -13,6 +13,8 @@ const (
 	pointsOfSpectrum = 50
 	pointsOfHistory  = 48
 	mostJumps        = 20
+	strongestShown   = 10
+	looksShown       = 20
 )
 
 func explainFrequency(c *call) (object, error) {
@@ -157,4 +159,50 @@ func readProcessing(c *call) (object, error) {
 		return nil, &refusal{Code: "not_found", Detail: "no process " + a.ID}
 	}
 	return found.Processes[i], nil
+}
+
+// readSignals is for “what is on the air”, which no single record answers.
+func readSignals(c *call) (object, error) {
+	a, err := args[struct {
+		From  string `json:"from"`
+		To    string `json:"to"`
+		Limit int    `json:"limit"`
+	}](c)
+	if err != nil {
+		return nil, err
+	}
+	q := url.Values{"limit": {strconv.Itoa(cmp.Or(a.Limit, strongestShown))}}
+	for name, v := range map[string]string{"from": a.From, "to": a.To} {
+		if v != "" {
+			q.Set(name, v)
+		}
+	}
+	var found struct {
+		From    string   `json:"from"`
+		To      string   `json:"to"`
+		Summary string   `json:"summary"`
+		Signals []object `json:"signals"`
+		Total   int      `json:"signals_total"`
+		Looked  []object `json:"looked"`
+	}
+	if err := c.get("/v1/signals", q, &found); err != nil {
+		return nil, err
+	}
+	for _, o := range slices.Concat(found.Signals, found.Looked) {
+		if id, _ := o["receiver_id"].(string); unlessMain(id) == "" {
+			delete(o, "receiver_id")
+		}
+	}
+	if len(found.Signals) > 0 {
+		c.suggest("aetherrf_read_observations", object{"observation_id": found.Signals[0]["observation_id"]}, "Open the record with the strongest one.")
+		c.suggest("aetherrf_explain_frequency", object{"frequency_hz": found.Signals[0]["frequency_hz"]}, "See what is known about that frequency.")
+	}
+	const wide = "reception-check"
+	if c.mayScan(wide) {
+		c.suggest("aetherrf_submit_scan", newScan(wide), "Look at everything once, now, if these looks are too old for the question.")
+	}
+	return object{
+		"from": found.From, "to": found.To, "summary": found.Summary, "signals": found.Signals, "signals_total": found.Total,
+		"looked": found.Looked[:min(len(found.Looked), looksShown)], "looked_total": len(found.Looked),
+	}, nil
 }

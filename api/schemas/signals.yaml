@@ -1,0 +1,48 @@
+# Schemas: the strongest signals across records. Entry point: ../openapi.yaml
+StrongestSignals:
+  type: object
+  additionalProperties: false
+  required: [from, to, summary, signals, signals_total, looked]
+  properties:
+    from: { type: string, format: date-time }
+    to: { type: string, format: date-time }
+    summary: { type: string }
+    signals: { type: array, maxItems: 100, description: Strongest first, items: { $ref: "#/StrongestSignal" } }
+    signals_total: { type: integer, minimum: 0, description: The list may be shorter }
+    looked:
+      type: array
+      description: >-
+        The newest look of each radio at each range, newest first. Empty means that nobody looked in this window. Scans whose spectrum
+        expired are left out
+      items: { $ref: "#/Look" }
+
+StrongestSignal:
+  type: object
+  additionalProperties: false
+  required: [frequency_hz, level_db, above_noise_db, type, title, basis, playable, measured_at, observation_id, receiver_id, profile_id]
+  properties:
+    frequency_hz: { type: integer }
+    level_db: { type: number, description: Relative dB. Compare it only with scans of the same recipe and gains }
+    above_noise_db: { type: number }
+    type: { $ref: "./live.yaml#/SignalType" }
+    title: { type: string, description: The type in plain words }
+    basis: { type: string, enum: [band_plan, received, decoded], description: Lines that the receiver makes itself are left out }
+    playable: { type: boolean }
+    measured_at: { type: string, format: date-time, description: When its record ended }
+    observation_id: { type: string }
+    receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: The radio that received it. A signal that several received is there once, from the one where it stood out most }
+    profile_id: { type: string }
+
+Look:
+  type: object
+  additionalProperties: false
+  required: [from_hz, to_hz, band, at, signals, observation_id, receiver_id, profile_id]
+  properties:
+    from_hz: { type: integer }
+    to_hz: { type: integer }
+    band: { type: string, description: What the range is mostly used for }
+    at: { type: string, format: date-time, description: When it ended }
+    signals: { type: integer, minimum: 0, description: "That stood out in it. 0 says nothing about other ranges, and never that nothing was there" }
+    observation_id: { type: string }
+    receiver_id: { $ref: "./receivers.yaml#/ReceiverID" }
+    profile_id: { type: string }

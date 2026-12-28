@@ -78,23 +78,9 @@ func frequencyIn(r *http.Request, p *params) int64 {
 func (s *Server) levels(r *http.Request) (any, error) {
 	p := query(r, "from", "to", "profile_id", "points")
 	hz, recipe, points := frequencyIn(r, p), p.slug("profile_id"), p.integer("points", defaultPoints, 1, mostPoints)
-	to := time.UnixMilli(s.source.Live().NowMS)
-	if t := p.time("to", false); t != nil {
-		to = *t
-	}
-	from := to.Add(-levelsWindow)
-	if t := p.time("from", false); t != nil {
-		from = *t
-	}
-	if p.err != nil {
-		return nil, p.err
-	}
-	a, b := from.UnixMilli(), to.UnixMilli()
-	if a >= b {
-		return nil, invalid("from must be before to")
-	}
-	if to.Sub(from) > maxCoverageWindow {
-		return nil, &problem{Status: http.StatusBadRequest, Code: "window_too_large", Detail: "the window may span at most 7 days"}
+	a, b, err := s.lately(p)
+	if err != nil {
+		return nil, err
 	}
 	found, err := s.journal.LevelsOf(r.Context(), hz, a, b, recipe)
 	if err != nil {
