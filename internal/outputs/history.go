@@ -29,6 +29,7 @@ var History = []Change{
 	{3, Added, []string{"video"}, "Television with its sound, live and as an MP4 file. The names of the programs are in television of a record, and live in television of each status line."},
 	{4, Added, []string{"pictures"}, "Pictures that the space station sends on a few announced days, live as they grow and as PNG files. Signals names the band, and only two frequencies in it have pictures."},
 	{5, Changed, []string{"video"}, "While no program is shown, no_picture in television says why: no station, one that cannot be read, or one that is closed. Show the reason where the picture would be."},
+	{6, Changed, []string{"sound", "video"}, "Several can be live at once, also from one radio. GET /v1/together says what fits. Each is a job with its own stream, and reception_id joins those that were received together. Let people hear one at a time."},
 }
 
 // Revision is the number of the newest change.

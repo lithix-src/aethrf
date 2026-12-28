@@ -25,7 +25,8 @@ With one radio the page looks as before. With more, these things are new:
 | Records | The name of the radio, and a filter for it |
 | History | One radio at a time, because two antennas do not receive alike |
 
-Your browser watches one live view at a time. A second one, that nobody watches, [ends by itself](UI.md#go-live).
+Your browser shows one live view, and [other broadcasts beside it](SEVERAL_BROADCASTS.md), also from another radio. One that nobody
+watches [ends by itself](UI.md#go-live).
 
 ## Which radio does a scan
 

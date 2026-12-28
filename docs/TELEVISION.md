@@ -45,7 +45,8 @@ You can also [ask the local agent](DISCUSS.md#play-watch-stop-open) on the first
 - **Arrives, but not well enough** means that a station is there, too weak or with too many echoes. Moving the antenna can help.
 - **Encrypted** programs are listed and stay closed, for everyone.
 - **Damaged packets** show as blocks in the picture. Move the antenna, not the gain, first.
-- One radio does one thing at a time. While you watch, scheduled scans of that radio wait.
+- **Several at once.** Other programs of the same channel can [play beside it](SEVERAL_BROADCASTS.md), small and without sound.
+- While you watch, scheduled scans of that radio wait.
 
 In **Records**, choose **Television you can watch** under Contents to see all recordings.
 

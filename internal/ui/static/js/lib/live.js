@@ -36,6 +36,10 @@ export const picturing = () => Boolean(profile(live.job?.profile_id)?.iss_sstv |
 export const hearing = () => !watching() && !picturing() && Boolean(live.status?.frequency_hz || live.job?.tune || profile(live.job?.profile_id)?.broadcast_audio);
 export const mayFinish = (job) => isOwner() || can('live') && job.client_id === state.me.client_id;
 
+// before is called with a new request, ahead of it. What plays beside this session may have to end.
+const firsts = [];
+export const before = (f) => firsts.push(f);
+
 let turn = 0;
 let connection = null;
 const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
@@ -43,7 +47,7 @@ const pause = (ms) => new Promise((done) => { setTimeout(done, ms); });
 // start asks for a session. A session that is already open ends first.
 export async function start(body) {
   if (live.phase === 'asking') return;
-  const before = going() ? live.job : null;
+  const last = going() ? live.job : null;
   const heard = live.status;
   drop();
   const mine = turn;
@@ -51,7 +55,8 @@ export async function start(body) {
   const request = { ...body, live: true, start_within_seconds: 60 };
   const key = newKey();
   try {
-    if (before) await leave(before, heard);
+    if (last) await leave(last, heard);
+    for (const f of firsts) await f(request);
     // The same key, so that a lost reply cannot start two.
     const job = await post('/v1/jobs', request, key).catch((err) => {
       if (err instanceof NoAnswer) return post('/v1/jobs', request, key);
@@ -171,7 +176,10 @@ export async function record(on) {
   } catch (err) { set({ problem: err.message }); }
 }
 
-export function forget() {
+// letGo stops watching without ending the session, for someone who goes on watching it elsewhere.
+export function letGo() {
   drop();
   set(fresh());
 }
+
+export const forget = letGo;

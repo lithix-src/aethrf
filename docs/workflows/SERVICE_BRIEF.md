@@ -94,6 +94,13 @@ Read first: recorded observations often answer the question, and reading never u
 To follow the station: GET /v1/events?after=<cursor>, and store next_cursor. On 410 cursor_expired, continue
 from oldest_cursor and record the gap. Replayed events are history: never alert on them again.
 
+SEVERAL BROADCASTS AT ONCE (public radio and television only)
+  GET /v1/together?frequency_hz=98500000,97100000&profile_id=listen   which fit now, in which order, or the reason why not
+Then POST /v1/jobs once for each, with its own Idempotency-Key and "tune":{"frequency_hz":...}, and "program" for television.
+Each is a job, a stream (GET /v1/jobs/{id}/live) and a record of its own. reception_id is the same for those that one radio
+received together: GET /v1/observations?reception_id=... Let a person hear one at a time. Agents: aetherrf_check_together.
+Guide: docs/SEVERAL_BROADCASTS.md. 404 = an older station: play one at a time.
+
 C. ASK THE STATION'S OWN AGENT (with the broker secret, not a grant)
   POST /v1/discussions                    Idempotency-Key: run-1-question-1
   {"question":"What stands out in the newest scan?","depth":"plain"}      optional "about":{"observation_id":"obs_..."}
