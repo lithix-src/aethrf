@@ -32,7 +32,7 @@ Without Task, run the command that the task in `taskfiles/` names. The tests wit
    notice, what was verified and how, and what was not. Leave the changelog and the handoff alone:
    they get it when a [version](../RELEASES.md#publish-one) is made.
 8. **Pull request** to `main`, and nothing in it that belongs to another change. Say what was run,
-   and what was not.
+   and what was not. On your own computer use `task gh:pr-create -- …`, never bare `gh`: [GitHub profiles](GITHUB.md).
 9. **Delete the branch** once it is merged.
 
 While you work, run only what you touched:
