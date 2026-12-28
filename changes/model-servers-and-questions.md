@@ -9,6 +9,8 @@
 
 ## Handoff
 
+`task check` passed on Linux x86-64, its longest tests in a second run because of a time limit. No radio was connected.
+
 Documents only, and one more document whose samples run in `tests/docs`. The two tables with server settings moved from
 `docs/MODELS.md` to the new page.
 
@@ -19,6 +21,7 @@ Tried on Linux x86-64 without a graphics card, 2026-12-28, with Qwen3.5 9B and s
   aircraft messages now”, “Do a general scan”, the last aircraft, the last hour, and the weather radio. Before, the first two
   started no scan. The others were asked before that change.
 - “Is there a weather radio station on the air right now?” got an offer in words and no proposal, before and after.
+- “Show me the aircraft on the map” was asked once, on `main` with the visuals. Only the answer of the API was read, not the page.
 - The `llama-server` that comes with it: search without its key (`key_refused`), the list of models, the connection's test
   (ready, all five checks), and one question.
 - The two requests that check a server by hand, with the second one against `llama-server`.
