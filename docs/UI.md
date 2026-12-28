@@ -194,7 +194,8 @@ The page is complete without any. **Agents** connects one in four steps:
 
 Below are the logins there are, and when each was last used. “Not since the station started” does not
 mean never. Only an owner can do any of this. Settings, Access & agents also shows and revokes what
-systems gave to their agents. More: [Connect and run an agent](workflows/AGENTS.md).
+systems gave to their agents. More: [Connect and run an agent](workflows/AGENTS.md),
+and [Manage agents and your own model](workflows/MANAGE.md).
 
 Work by an agent carries its agent and run in the bar, the queue and the record.
 

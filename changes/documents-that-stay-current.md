@@ -1,5 +1,10 @@
 # Documents that stay current
 
+## Added
+
+- [Manage agents and your own model](../docs/workflows/MANAGE.md): see who has access and what they did, change what an agent
+  may do, pause or end access, and change, test or disconnect your model.
+
 ## Fixed
 
 - **Every document was compared with what is built.** Several still described an earlier state: which programs

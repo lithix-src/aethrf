@@ -14,7 +14,7 @@ An agent works the other way round: it brings its own model and connects *to* th
 [Connect and run an agent](workflows/AGENTS.md), and needs nothing from this page.
 
 **In short:** open **Settings**, **Models**, press **Find my models** and pick one. Then [ask it](DISCUSS.md) on the first
-page. There is no file to edit and nothing to restart.
+page. There is no file to edit and nothing to restart. To change or disconnect it later: [manage your model](workflows/MANAGE.md#your-own-model).
 
 ## 1. Prepare the server
 

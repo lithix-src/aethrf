@@ -19,7 +19,7 @@ against a simulated station.
 
 Open **Agents** in the [web page](../UI.md#agents). It asks what you have, turns agent access on, makes the
 login, gives you the setup to paste, and says when the agent has connected. The steps below are the
-same without the page, and explain each part.
+same without the page, and explain each part. Once it is connected: [manage it](MANAGE.md#agents-from-outside).
 
 **You have a model, for example in Ollama?** A model answers and calls nobody. The station connects to
 it: [Connect a model](../MODELS.md). It needs no login and none of this. Only a program that runs the

@@ -156,6 +156,7 @@ Start with what you want to do:
 | [Use the station](docs/workflows/USE.md): see a band and what is worth a look, find changes, scan, listen, read aircraft, ships and sensors, ask your own model | Everyone |
 | [Operate a station](docs/workflows/OPERATE.md): start, look after, change, share, fix | Operators |
 | [Connect and run an agent](docs/workflows/AGENTS.md): set up on the page or by hand, work through a task, run many | Operators, agents, client authors |
+| [Manage agents and your own model](docs/workflows/MANAGE.md): see who has access, change it, end it | Operators |
 | [Develop AetherRF](docs/workflows/DEVELOP.md): the way of a change, and recipes for common ones | Developers, coding agents |
 
 The samples in them are run by the tests. Everything else, by subject:
