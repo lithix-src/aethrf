@@ -32,6 +32,8 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | Sweeps with a HackRF, recognizing the board | Works: a HackRF One recorded its first sweep on 2026-12-24. Its measurements have not been compared with a known signal yet |
 | Fault messages, such as for an unplugged or busy board | Built, and tested with the real HackRF programs but **not yet with a radio** |
 | [Live view](docs/UI.md#go-live), listening to FM and NOAA weather radio, recordings | Listening **works with a HackRF One**, as the owner reported on 2026-12-26. A live view of the spectrum alone and recordings are tested with simulated and made-up signals |
+| [What FM stations say about themselves](docs/STATION_TEXT.md): name, kind of program, song | Built, and tested with made-up signals but **not yet with a radio** |
+| Television, AM and shortwave radio | Not built. [Planned](docs/plans/WP15.md) |
 | [Finder](docs/FINDER.md): pick a known kind of signal from 1 MHz to 6 GHz, or search, and check what your antenna picks up | Reading aircraft from it **works with a HackRF One**. The reception check and the other entries are tested with made-up signals but **not yet with a radio** |
 | Every signal marked with its likely type, records filtered by it | Works. The type comes from the frequency: see [the bands](docs/BANDS.md) |
 | [What changed](docs/UI.md#what-changed-and-what-it-means) in a scan, explained or marked as unexplained, and a guide to each band | Works, tested with made-up signals. Real ones may need other limits |
@@ -188,6 +190,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Snapshot](docs/SNAPSHOT.md) | Read a record that is already measured, judged and ranked, and see by which rules. With samples | Everyone, agents |
 | [Kinds of signals](docs/KINDS.md) | See for 23 kinds what to check first, what good, weak and false ones look like, and what they are confused with | Everyone, agents |
 | [How the station gets its results](docs/PROCESSING.md) | Follow each step from the antenna to a record, with its numbers and what it loses | Everyone, agents |
+| [Listen, and read what a station sends](docs/STATION_TEXT.md) | See the name and the song of an FM station, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Read messages](docs/DECODERS.md) | See what can be read and how it is shown, and which aircraft are near, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Read ship messages](docs/SHIPS.md) | See which ships are near, in the same ways. With samples | Everyone, agents |
 | [See aircraft and ships on a map](docs/MAP.md) | See where they were, what each marker means, and get the positions into your own program. With samples | Everyone, agents |
@@ -229,6 +232,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 11 plan](docs/plans/WP11.md) | See why highlights, lookups and the local agent work the way they do, and what is planned | Everyone |
 | [Work package 12 plan](docs/plans/WP12.md) | See why the page adapts to a phone the way it does, and how a phone gets in | Developers, agents |
 | [Work package 13 plan](docs/plans/WP13.md) | See why agents point at visuals and the station draws them | Developers, agents |
+| [Work package 15 plan](docs/plans/WP15.md) | See what each kind of signal can become, which radio it needs, and what comes next, such as television | Everyone |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 8 | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |

@@ -15,6 +15,7 @@ import { blockedLive, goLive, listenButton, listenNote, listenTo, soundNote, tro
 import { kinds, messages } from '../parts/messages.js';
 import { scroller } from '../parts/scroll.js';
 import { spectrumChart } from '../parts/spectrum.js';
+import { newestOf, stationText } from '../parts/stationtext.js';
 import { legend } from '../parts/waterfall.js';
 
 const words = { asking: 'Asking the station', waiting: 'Waiting for the receiver', on: 'Live', lost: 'Connection lost, trying again', ending: 'Stopping' };
@@ -76,6 +77,8 @@ export async function render({ again }) {
   const due = () => activeDuties().filter((d) => Date.parse(d.next_due_at) < now()).map((d) => title(d.profile_id));
   const held = region({}, () => [going(), due()], () => going() && due().length > 0 && note('A scheduled scan is waiting', `${due().join(', ')} runs as soon as you stop. Scans that are skipped until then are recorded as missed.`, 'warn', 'warn'));
 
+  // Its own region: a text every few seconds must not take the volume out of someone's hand.
+  const sent = region({}, () => { const t = live.status?.station_text; return t && [t.name, t.program_type, t.call_sign, newestOf(t)]; }, () => stationText(live.status?.station_text, { live: true }));
   const sound = region({}, () => [hearing(), live.phase, live.status?.frequency_hz, live.status?.station_heard, Math.round(live.status?.snr_db ?? 0), live.status?.stereo_pilot, live.status?.recording, live.status?.recorded_seconds, live.status?.record_limit_reached, speaker.playing()], () => {
     if (!going() || !hearing()) return null;
     const st = live.status;
@@ -85,6 +88,7 @@ export async function render({ again }) {
     volume.value = speaker.volume() * 100;
     return card({ 'data-testid': 'listening' }, h('div', { class: 'setting' }, h('div', {}, h('p', { class: 'label' }, hz ? bandAt(hz).title : 'Broadcast'), h('p', { class: 'big' }, hz ? Number((hz / 1e6).toFixed(3)) : '', h('small', {}, ' MHz'))),
       heard === undefined ? badge('', 'Listening for a station') : heard ? badge('good', st.stereo_pilot ? 'Station heard, in stereo' : 'Station heard') : badge('warn', 'Probably only static')),
+    sent,
     h('div', { class: 'actions' }, speaker.playing() ? button('Sound off', () => speaker.off().then(() => sound.update()), { mark: 'sound' }) : button('Turn sound on', () => speaker.on().then(() => sound.update()), { mark: 'sound', tone: 'primary' }), volume,
       live.phase === 'on' && mayFinish(live.job) && button(st.recording ? 'Stop recording' : 'Record', () => record(!st.recording), { tone: st.recording ? 'danger' : '', mark: 'record', 'aria-pressed': String(st.recording), disabled: Boolean(st.record_limit_reached) }),
       st?.recorded_seconds > 0 && h('span', { class: 'mono', 'data-testid': 'recorded' }, `${span(st.recorded_seconds * 1000)} recorded`)),
@@ -130,7 +134,7 @@ export async function render({ again }) {
   });
   const head = region({}, () => [going(), live.job?.profile_id, live.job?.tune], () => page('Live / the receiver works until you stop it', !going() || !live.job ? 'Live view' : hearing() ? 'Listening live' : `Live: ${title(live.job.profile_id)}`));
 
-  const everything = [head, bar, problem, held, sound, said, selected, range, body];
+  const everything = [head, bar, problem, held, sent, sound, said, selected, range, body];
   const off = watch((what) => {
     if (what === 'state') { everything.forEach((r) => r.update()); return; }
     const { frame } = live;

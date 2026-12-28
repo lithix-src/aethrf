@@ -44,7 +44,8 @@ type observation struct {
 	Signals      *[]signal       `json:"signals"` // Nil if it was never examined.
 	Gains        json.RawMessage `json:"applied_gains"`
 	Serial       string          `json:"hardware_serial"`
-	Decoded      json.RawMessage `json:"decoded"` // Nil unless it was made to read messages.
+	Decoded      json.RawMessage `json:"decoded"`      // Nil unless it was made to read messages.
+	StationText  json.RawMessage `json:"station_text"` // Nil unless someone looked for it.
 	Recordings   []struct {
 		ID          string  `json:"id"`
 		FrequencyHz int64   `json:"frequency_hz"`
@@ -71,6 +72,9 @@ func (o observation) show(whole bool) object {
 	}
 	if o.Decoded != nil {
 		out["decoded"] = o.Decoded
+	}
+	if o.StationText != nil {
+		out["station_text"] = o.StationText
 	}
 	if !whole {
 		return out

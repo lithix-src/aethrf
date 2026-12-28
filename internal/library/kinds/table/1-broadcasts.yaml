@@ -16,8 +16,8 @@
   confused_with:
     - { what: "The digital sidebands of a strong station", tell: "They are two flat shoulders some 100 to 200 kHz beside its center, equally strong." }
     - { what: "An overloaded receiver", tell: "Hills between the channels, which vanish when the gain is lowered." }
-  next: Listen to it. The sound settles what it is.
-  needs_processing: The name that a station sends as data (RDS) is not read.
+  next: Listen to it. The sound settles what it is, and many stations send their name as text.
+  needs_processing: Stereo sound, and the digital channels of HD Radio.
   limits:
     - { says: "Beyond 120 kHz from its center an FM station is at least 25 dB weaker, and beyond 240 kHz at least 35 dB", source: "https://www.law.cornell.edu/cfr/text/47/73.317" }
     - { says: "100 to 450 kHz as measured here, and 25 dB for clear sound" }

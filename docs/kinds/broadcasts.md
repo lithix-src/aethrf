@@ -24,9 +24,9 @@ ID: `fm-radio`. Look with `find-fm-radio`. One scan. All stations are always on 
 - The digital sidebands of a strong station: They are two flat shoulders some 100 to 200 kHz beside its center, equally strong.
 - An overloaded receiver: Hills between the channels, which vanish when the gain is lowered.
 
-**Next:** Listen to it. The sound settles what it is.
+**Next:** Listen to it. The sound settles what it is, and many stations send their name as text.
 
-**Would need new processing:** The name that a station sends as data (RDS) is not read.
+**Would need new processing:** Stereo sound, and the digital channels of HD Radio.
 
 **Where the limits come from:**
 

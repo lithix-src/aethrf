@@ -48,7 +48,8 @@ screen offers every recipe, and listening. One click starts, and **Stop** ends i
 - **See.** The line is the signal strength now, the dashed line the highest so far, and the
   picture below shows the last seconds. Click a peak to see what it probably is.
 - **Listen.** Press **Listen** next to a station anywhere on the page, or pick an FM station or a NOAA weather channel, or type its frequency.
-  **Record** keeps the sound, up to 10 minutes in one session.
+  **Record** keeps the sound, up to 10 minutes in one session. FM stations often
+  [say their name and the song](STATION_TEXT.md).
 - **Stop** keeps a record of the session, with everything you recorded. Changing the station
   without having recorded keeps nothing.
 
@@ -224,7 +225,8 @@ screen of its own.
 | Connections from the station to agent systems | [Work package 5](specs/CONNECTIONS.md) |
 | Agent comments beside the evidence, and approving an agent's scan | Work package 5 |
 | Streets on the map, and paths over time | [Not built](MAP.md#not-there-yet) |
-| Stereo sound, station names (RDS), AM and shortwave | Not built |
+| Television, AM and shortwave | [Planned](plans/WP15.md) |
+| Stereo sound | Not built |
 | Choosing the number of sweeps for one scan | The API has no such setting. Each recipe fixes it |
 | Keeping the first sweeps of a stopped scan | A stopped job stores nothing ([contract](specs/CONTRACT.md#jobs)) |
 | Recording which antenna was used | Not in the evidence. The [antenna setting](FINDER.md#say-which-antenna-you-have) decides only which records count for reception |

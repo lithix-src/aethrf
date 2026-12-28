@@ -65,7 +65,7 @@ export async function render({ query, go }) {
       card({ class: newest || !any ? 'after' : '' }, h('div', { class: 'filters', 'data-testid': 'filters' },
         select('Known kind', [['', 'Any kind'], ...state.finds.map((e) => [e.id, e.title]).sort((a, b) => a[1].localeCompare(b[1]))], filter.find, (find) => to({ find })),
         select('Type of signal', [['', 'Any type'], ...state.plan.types.map((t) => [t.type, t.title])], filter.type, (type) => to({ type })),
-        select('Contents', [['', 'Anything'], ['audio', 'Sound you can play'], ...Object.entries(read).map(([id, k]) => [id, `${k.title} that were read`]), ['spectrum', 'A spectrum']], filter.holds, (holds) => to({ holds })),
+        select('Contents', [['', 'Anything'], ['audio', 'Sound you can play'], ...Object.entries(read).map(([id, k]) => [id, `${k.title} that were read`]), ['station_text', 'Text from an FM station'], ['spectrum', 'A spectrum']], filter.holds, (holds) => to({ holds })),
         state.profiles.length > 1 && select('Recipe', [['', 'All recipes'], ...state.profiles.map((p) => [p.id, p.title || p.id])], filter.recipe, (recipe) => to({ recipe }))),
       h('p', { class: 'dim small' }, 'A type is what a signal probably is, from its frequency. Reading and playing a record never use the receiver. “Listen now” does: it plays the strongest station of a scan as it is at this moment.'), table, problem, h('div', { class: 'actions' }, older))),
     close: () => player.release(),
@@ -90,7 +90,7 @@ function row(o, by, go) {
 function what(o) {
   const sound = o.recordings || [];
   if (o.decoded) return `${counted(o.decoded.kind, o.decoded.count, o.decoded.groups)}, from ${plural(o.decoded.messages, 'message')}`;
-  if (sound.some((r) => r.state === 'available')) return `Sound of ${Math.round(sound.reduce((sum, r) => sum + r.seconds, 0))} s, and signal strength`;
+  if (sound.some((r) => r.state === 'available')) return `Sound of ${Math.round(sound.reduce((sum, r) => sum + r.seconds, 0))} s, and signal strength${o.station_text?.name ? `. The station says “${o.station_text.name}”` : ''}`;
   if (sound.length) return 'Signal strength. Its sound was removed';
   return o.holds.includes('spectrum') ? 'Signal strength only, no sound' : 'Summary only. Its spectrum was removed';
 }
