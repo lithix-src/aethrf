@@ -56,10 +56,10 @@ func describePictures(o journal.Observation, p profile.Profile, took time.Durati
 			partly++
 		}
 	}
-	switch n := len(o.Pictures); {
-	case n == 0:
+	switch n := len(o.Pictures); n {
+	case 0:
 		say("None came. That does not mean that none was sent: it sends only on a few announced days, and has to be above the horizon.")
-	case n == 1:
+	case 1:
 		say("1 picture came.")
 	default:
 		say("%d pictures came.", n)

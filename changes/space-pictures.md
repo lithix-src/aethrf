@@ -27,7 +27,7 @@ Only pictures come out of these two frequencies. Sound there, and all other amat
 tests pass with the race detector, all samples in the documents work, and all 145 browser tests pass. The scenarios ran in two
 halves, because all at once took longer than the limit of the machine.
 
-- Scenario AU has its tests in `tests/scenario/au_space_pictures_test.go` and `tests/ui/specs/pictures.spec.js`. The decoder has its
+- Scenario AU has its tests in `tests/scenario/au_pictures_test.go` and `tests/ui/specs/pictures.spec.js`. The decoder has its
   own, from samples as the antenna gives them to the picture, with noise and with the shift in frequency of a pass.
 - `aetherrf-rx -u iss` was tested against the stand-in for `libhackrf`. It opens these two frequencies and nothing else.
 - Earlier tests changed. Scenario W counts one more process and one more ability. Scenario Z also follows the new method, and

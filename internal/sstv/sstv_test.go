@@ -27,11 +27,12 @@ func receive(t *testing.T, s sstvtest.Signal) (out []evidence.Picture) {
 	i, q := s.Send(sstvtest.Card(w, h))
 	lines := 0
 	d := New(time.Now, func(p evidence.Picture, from int) {
-		if p.Done {
+		switch {
+		case p.Done:
 			out = append(out, p)
-		} else if from != lines {
+		case from != lines:
 			t.Errorf("it tells of line %d after line %d", from, lines)
-		} else {
+		default:
 			lines = p.Lines
 		}
 	})
