@@ -3,8 +3,8 @@
 import { h, icon, region, swap } from '../lib/dom.js';
 import { get, post, remove, replace } from '../lib/api.js';
 import { plural, when } from '../lib/format.js';
-import { can, isOwner } from '../lib/store.js';
-import { alarm, badge, button, card, confirm, facts, link } from './fields.js';
+import { can, isOwner, refresh, state } from '../lib/store.js';
+import { alarm, badge, button, card, confirm, facts, link, toggle } from './fields.js';
 import { main, offers, remarks, technical } from './offers.js';
 import { setup } from './setup.js';
 
@@ -27,6 +27,21 @@ const tokens = () => folded('Tokens and context',
   h('p', { class: 'soft' }, 'A model reads and writes in tokens, which are short words or parts of words. Its context is how many it can keep in mind at once.'),
   h('p', { class: 'soft' }, 'Your question, what the station tells it about a record, what it looks up, its own thoughts and its answer all share that space. About 16,000 tokens are enough for a record.'),
   h('p', { class: 'soft' }, 'What a model supports and what the server gives it are two numbers. This page shows both, and the smaller one counts. The station asks Ollama for enough by itself. In LM Studio and vLLM you set it there. More context needs more memory.'));
+
+// looking is whether questions start with scans allowed. It is only the start: each person decides next to the question.
+function looking() {
+  const problem = h('div', {});
+  const box = region({}, () => [state.config?.ui.agent_looks_live], () => toggle('Look at what is on the air', Boolean(state.config?.ui.agent_looks_live), async (next) => {
+    try {
+      await replace('/v1/admin/ui-settings', { advanced_rf_controls: state.config.ui.advanced_rf_controls, agent_looks_live: next });
+      await refresh();
+      swap(problem);
+    } catch (err) { swap(problem, alarm(err.message)); }
+    box.update();
+  }, { disabled: !can('manage') }));
+  return card({ 'data-testid': 'looking' }, h('header', {}, h('h2', {}, 'Live by default')), box, problem,
+    h('p', { class: 'soft small' }, 'On: a question about now is answered from the live view, or from a scan that the station makes for it. Off: “Let it start scans itself” starts unticked, and scans are proposed. Each person can change that next to the question.'));
+}
 
 const line = (c) => {
   const [tone, mark] = marks[c.state];
@@ -106,7 +121,7 @@ export async function models() {
   next();
   return {
     el: h('div', { class: 'split' }, h('div', { class: 'stack' }, problem, list),
-      h('div', { class: 'stack' }, tokens(), folded('What a model is for', h('p', { class: 'soft' }, 'It is the station’s local agent. Ask it on the first page what was recorded, what a frequency is for, or how a reading came about, in plain or technical words.'),
+      h('div', { class: 'stack' }, all.length > 0 && state.config && looking(), tokens(), folded('What a model is for', h('p', { class: 'soft' }, 'It is the station’s local agent. Ask it on the first page what was recorded, what a frequency is for, or how a reading came about, in plain or technical words.'),
         h('p', { class: 'soft' }, 'It gets what you may read yourself, and nothing else. What it says is kept apart from the records.'), h('div', { class: 'actions' }, link('#/station', 'Ask it on the first page'))))),
     close: () => { here = false; clearTimeout(timer); },
   };

@@ -8,6 +8,24 @@ import (
 	"github.com/lithix-src/aetherrf/internal/models"
 )
 
+// begin collects what the question is about. A look at what is on the air takes the place of the
+// newest records.
+func (w *writer) begin(ctx context.Context) error {
+	fresh := len(w.one.doc.Sources) == 0
+	if fresh && w.one.doc.About != (About{}) {
+		if err := w.open(ctx); err != nil {
+			return err
+		}
+	}
+	if err := w.look(ctx); err != nil {
+		return err
+	}
+	if len(w.one.doc.Sources) == 0 {
+		return w.open(ctx)
+	}
+	return nil
+}
+
 // open gives the model what the first question is about.
 func (w *writer) open(ctx context.Context) error {
 	about := w.one.doc.About
@@ -26,6 +44,9 @@ func (w *writer) open(ctx context.Context) error {
 	var err error
 	if about.ObservationID != "" {
 		err = add("aetherrf_read_observations", map[string]any{"observation_id": about.ObservationID})
+		if err == nil && w.one.look {
+			err = w.judged(ctx, about.ObservationID)
+		}
 	}
 	if about.FrequencyHz > 0 && err == nil {
 		err = add("aetherrf_explain_frequency", map[string]any{"frequency_hz": about.FrequencyHz})
@@ -44,6 +65,18 @@ func (w *writer) open(ctx context.Context) error {
 		}
 	}
 	w.change(w.one, func(d *document, _ *Turn) { d.Opening = len(d.Sources) })
+	return err
+}
+
+// judged adds what stands out in a record, ranked, and where to look closer. A record of which
+// there is no spectrum left has none.
+func (w *writer) judged(ctx context.Context, id string) error {
+	const tool = "aetherrf_read_snapshot"
+	raw, _ := json.Marshal(map[string]any{"observation_id": id})
+	text, ok, err := w.lookUp(ctx, tool, raw)
+	if ok && err == nil {
+		w.keep(tool, raw, text, mostHeard)
+	}
 	return err
 }
 

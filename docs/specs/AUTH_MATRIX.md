@@ -54,7 +54,7 @@ messages](../DECODERS.md): whoever may use `finder` may use them, and whoever ha
 ## The local agent
 
 When someone [lets the model scan](../DISCUSS.md#let-it-scan), the station mints a grant for it in their name: `observe` and
-`submit`, their recipes, 3 jobs and 30 minutes, with `agent_id: local-agent` and the discussion as `run_id`. Nobody gets its
+`submit`, their recipes, 7 jobs and 30 minutes (3 for the model, 4 for the station's own look), with `agent_id: local-agent` and the discussion as `run_id`. Nobody gets its
 token. Everything on this page about grants holds for it. So a broker with `discuss` and `submit` can let the model scan
 too: it may give the same grant to any agent.
 

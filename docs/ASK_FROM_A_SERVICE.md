@@ -99,6 +99,7 @@ jq -r '"\(.turns | length) questions"' <<<"$ANSWER"
 
 Without `operate` the agent only reads. `proposals` then lists scans that it suggests, and none of them starts. With
 `"operate": true` it may start up to 3 scans for this one question, wait for them and read them. That needs `submit`.
+With `"look": true` the station itself [looks first](DISCUSS.md#what-is-on-the-air-now) if the question is about now. Without it, it does not.
 It is off whenever a request does not have it, also if the page has its box ticked.
 
 <!-- sample, prints "scans" -->

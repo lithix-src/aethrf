@@ -53,6 +53,20 @@ type Scan struct {
 	ObservationID string `json:"observation_id,omitempty"`
 }
 
+// Where an answer comes from.
+const (
+	fromLive    = "live"
+	fromScan    = "scan"
+	fromRecords = "records"
+)
+
+// Looked says where the station looked for an answer. Detail is why it did not.
+type Looked struct {
+	From   string `json:"from"`
+	At     string `json:"at,omitempty"`
+	Detail string `json:"detail,omitempty"`
+}
+
 // Tokens are what the server counted for one answer.
 type Tokens struct {
 	In      int   `json:"in"`
@@ -75,6 +89,7 @@ type Turn struct {
 	Parts     []Part     `json:"parts"`
 	Proposals []Proposal `json:"proposals"`
 	Operate   bool       `json:"operate,omitempty"`
+	Looked    *Looked    `json:"looked,omitempty"`
 	Scans     []Scan     `json:"scans,omitempty"`
 	Tokens    *Tokens    `json:"tokens,omitempty"`
 	// Show is the visual that the model chose, as the API described it.
@@ -125,6 +140,8 @@ type document struct {
 	Sources []Source `json:"sources"`
 	Texts   []string `json:"texts"`
 	Opening int      `json:"opening"`
+	// Looks are the numbers of the sources from the newest look at what is on the air.
+	Looks []int `json:"looks,omitempty"`
 }
 
 func (d document) state() string { return d.Turns[len(d.Turns)-1].State }

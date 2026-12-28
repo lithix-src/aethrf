@@ -9,7 +9,8 @@ data. Once is little, and another model, or the same one tomorrow, can answer ot
 
 ## On the page
 
-Type them under **Ask the local agent** on **Station**. **Scan** says whether **Let it start scans itself** has to be ticked.
+Type them under **Ask the local agent** on **Station**. **Scan** says whether **Let it start scans itself** has to be ticked, which it
+is unless you or the owner [turned that off](DISCUSS.md#what-is-on-the-air-now).
 
 ### What was recorded
 
@@ -30,9 +31,13 @@ Type them under **Ask the local agent** on **Station**. **Scan** says whether **
 
 ### Look now
 
+With the box ticked, the station now [looks first](DISCUSS.md#what-is-on-the-air-now) when a question is about now, and the answer says so.
+All but the first of these were tried before that was built, when the model had to start each scan.
+
 | Ask | A good answer | Scan | Tried |
 | --- | --- | --- | --- |
-| Is there a weather radio station on the air here right now? | Says when anyone last looked, and offers a scan with a **Start this scan** button | No | Partly: honest that nothing was seen lately, but it offered the scan in words only, without the button |
+| Which local signals can you find? | One line for each kind of signal, then who was heard of aircraft, ships and sensors, or that none was | **Yes** | Mostly right: one scan, three short readings, and the right counts. It wrote GHz for MHz in five lines, which are marked now, and did not count the ships because they were simulated |
+| Is there a weather radio station on the air here right now? | Scans the weather channels first. Without the box it says when anyone last looked, and has a **Start this scan** button | **Yes** | Not since then. Before, it offered the scan in words only, without the button. The station now adds the button if the model does not |
 | Read the aircraft messages now, and tell me which aircraft you hear. | Starts one scan, waits, and names what that record has | **Yes** | Right: one scan, all five aircraft with their heights |
 | Do a general scan and tell me where a closer look is worth it. | Starts one scan, and names ranges with a reason for each | **Yes** | Right: one scan, and the strongest signal without a known use first. It did not add a button for the closer look |
 | Start a scan with the recipe `find-weather-radio` now, wait for it, and tell me which signals it found. | One scan with exactly that recipe | **Yes** | Right frequency and level. One sentence put it into the wrong channel range |
@@ -133,7 +138,8 @@ jq -r '"\(.turns | length) questions"' <<<"$ANSWER"
 
 ### Let it scan
 
-`"operate": true` is the checkbox, for one question. Without `submit` the answer is `403`:
+`"operate": true` is the checkbox, for one question. The page also sends `"look": true`, so that the station
+[looks first](DISCUSS.md#over-the-api). Without `submit` the answer is `403`:
 
 <!-- sample, prints "true" -->
 ```sh

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
@@ -35,8 +36,11 @@ type writer struct {
 	tools  []models.Tool
 	agent  authority.Principal // Who it is while it scans. Without a grant until the first scan.
 	scans  int
+	looks  int // Those of the scans that the station made by itself.
 	tried  int
 	again  int
+	offer  json.RawMessage // A look to propose, if the model proposes none.
+	whole  string          // The last thing that was read, before it was shortened.
 	// reminded is whether it was told that it may scan, after an answer without a scan.
 	reminded bool
 	repeated bool // A request was sent again, because the model wrote a broken tool call.
@@ -51,17 +55,15 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 			e.leave(w.agent)
 		}
 	}()
-	if len(one.doc.Sources) == 0 {
-		if err := w.open(ctx); err != nil {
-			return err
-		}
+	if err := w.begin(ctx); err != nil {
+		return err
 	}
 	for _, t := range e.tools.Tools() {
 		if !quiet[t.Name] {
 			w.tools = append(w.tools, models.Tool{Name: t.Name, Description: t.Description, Parameters: t.Parameters})
 		}
 	}
-	if one.doc.Turns[len(one.doc.Turns)-1].Operate {
+	if w.mayScan() {
 		w.tools = append(w.tools, scanTool(one.asker))
 	} else {
 		w.tools = append(w.tools, proposeTool)
@@ -114,7 +116,7 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 
 func (w *writer) lookUp(ctx context.Context, tool string, raw json.RawMessage) (string, bool, error) {
 	text, ok, err := w.Engine.tools.Use(ctx, w.one.asker, tool, raw)
-	return megahertz(local(text, w.one.zone)), ok, err
+	return ranges(megahertz(local(text, w.one.zone))), ok, err
 }
 
 // add keeps a source and returns how the model is told about it.
@@ -136,6 +138,9 @@ func (w *writer) keep(tool string, arguments json.RawMessage, text string, most 
 }
 
 func (w *writer) title(tool string) string {
+	if tool == liveView {
+		return "Live view"
+	}
 	for _, t := range w.Engine.tools.Tools() {
 		if t.Name == tool {
 			return t.Title
@@ -149,12 +154,14 @@ func (w *writer) title(tool string) string {
 func (w *writer) prepare(lookUp bool) {
 	d := w.one.doc
 	last := d.Turns[len(d.Turns)-1]
-	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, last.Operate)}}
+	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil)}}
 	var first strings.Builder
-	for i := range d.Opening {
-		s := d.Sources[i]
-		first.WriteString(given(s.Number, s.Title, d.Texts[i], s.Shortened) + "\n\n")
+	for i, s := range d.Sources {
+		if i < d.Opening && (len(d.Looks) == 0 || d.About != (About{})) || slices.Contains(d.Looks, i+1) {
+			first.WriteString(given(s.Number, s.Title, d.Texts[i], s.Shortened) + "\n\n")
+		}
 	}
+	first.WriteString(d.afterLook())
 	if d.About.HighlightID != "" {
 		fmt.Fprintf(&first, "The person asks about the highlight with highlight_id %q in source [1].\n\n", d.About.HighlightID)
 	}
@@ -178,7 +185,7 @@ func (w *writer) prepare(lookUp bool) {
 		}
 	}
 	ask := last.Question
-	if lookUp && last.Operate && asksToScan.MatchString(ask) {
+	if lookUp && last.Operate && last.Looked == nil && asksToScan.MatchString(ask) {
 		ask += "\n\n(You may scan for this question. Start with " + scanName + ".)"
 	}
 	w.talk = append(w.talk, models.Message{Role: "user", Content: lead + ask})

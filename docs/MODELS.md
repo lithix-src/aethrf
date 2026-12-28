@@ -7,7 +7,7 @@ slow, wrong or gone delays no observation. Back to the [README](../README.md).
 | | State |
 | --- | --- |
 | Find a server on the page, choose one of its models, and test it | **Built.** Tried with Ollama 0.40.26 and its default settings on Linux. A station in a container also found Ollama on Windows and listed its models. llama.cpp's server passed the test on Linux. LM Studio and vLLM are **not tried yet** |
-| [Ask the model](DISCUSS.md) about a record or a frequency, on the first page | **Built**. It reads, proposes, and [scans if you allow it](DISCUSS.md#let-it-scan). Research is [planned](plans/WP11.md#part-4-the-local-agent) |
+| [Ask the model](DISCUSS.md) about a record or a frequency, on the first page | **Built**. It reads, proposes, and [looks at what is on the air](DISCUSS.md#what-is-on-the-air-now) unless you turn that off. Research is [planned](plans/WP11.md#part-4-the-local-agent) |
 | Keep an answer with a record, and note which answer a scan came from | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
 
 An agent works the other way round: it brings its own model and connects *to* the station. That is
