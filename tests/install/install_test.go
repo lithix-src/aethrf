@@ -1,4 +1,4 @@
-// Package install runs install.sh against stand-ins for Docker and sudo. See scenario AC.
+// Package install runs install.sh against stand-ins for Docker and sudo. See scenario AF.
 package install
 
 import (

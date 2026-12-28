@@ -1,5 +1,5 @@
 # Runs the parts of deploy/install.ps1 against stand-ins for wsl, usbipd and winget. It needs no
-# Windows: `task install:check` runs it in a container. See scenario AC.
+# Windows: `task install:check` runs it in a container. See scenario AF.
 . "$PSScriptRoot/../../deploy/install.ps1"
 
 $script:Failed = 0

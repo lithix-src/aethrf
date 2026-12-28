@@ -1,7 +1,7 @@
 # Plan: installing with one script
 
 Back to the [README](../../README.md). How to use it: [Install](../INSTALL.md). Proven by
-[scenario AC](#ac-installing-with-one-script), one of the [acceptance scenarios](../specs/SCENARIOS.md).
+[scenario AF](#af-installing-with-one-script), one of the [acceptance scenarios](../specs/SCENARIOS.md).
 
 ## Outcome
 
@@ -30,7 +30,7 @@ station. The same file, run again, updates it.
 - A native Windows station, and macOS.
 - Starting by itself after a Windows restart. Run `install.cmd` again: it attaches the HackRF and starts the station.
 
-## AC. Installing with one script
+## AF. Installing with one script
 
 **Given** someone with a computer and a HackRF, who is no developer.
 **When** they run the install script, run it again later, or run it from another folder.
