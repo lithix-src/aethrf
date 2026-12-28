@@ -27,6 +27,7 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | AB. A general scan | WP5 | all of it; the radio is scripted |
 | Y. Connecting an agent from the page | WP5 | all of it; the agent is scripted |
 | AA. Discussing what was read | WP11 | all of it; the model is scripted |
+| AC. Installing with one script | [Install](../plans/INSTALL.md) | all of it, in `tests/install`; Docker, WSL and usbipd are scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
@@ -363,3 +364,15 @@ station works.
 - each answer says how many tokens it took and how full the model's context was, if the server counts them;
 - without a model nothing looks broken, and the first page says how to add one;
 - nobody else sees the discussion but the owner.
+
+## AC. Installing with one script
+
+**Given** someone with a computer and a HackRF, who is no developer.
+**When** they run the install script, run it again later, or run it from another folder.
+**Then**
+- it says what is missing, and installs or shares nothing that they did not agree to;
+- it ends with a link to the page of their own station, which only this computer can open;
+- run again, it updates: the records are copied first, and a build that fails leaves the old station running;
+- records and settings of an earlier station are never replaced, also not from another folder. If the settings cannot be
+  found, it stops and says what to do;
+- it says whether the HackRF works, and if not, what to do about it.
