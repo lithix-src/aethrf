@@ -18,7 +18,7 @@
 
 Lint, all Go tests with the race detector, the document samples, the check of the example configuration and all 127 page tests passed
 on Linux x86-64, 2026-12-28. The model and the radios in them are scripted. The scenario tests with the race detector were run in four
-parts: together, next to the page tests, they met Go's limit of 10 minutes on 4 processors. The number of tools in
+parts, as `task code:race` now does. The number of tools in
 `tests/scenario/o_mcp_clients_test.go` went from 20 to 21, because an agent that observes has one more tool. No other earlier test changed.
 No migration: the limits are one more entry of the station's settings.
 
