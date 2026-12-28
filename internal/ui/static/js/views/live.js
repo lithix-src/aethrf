@@ -3,6 +3,7 @@
 import { h, region, swap } from '../lib/dom.js';
 import { get } from '../lib/api.js';
 import { bandAt, channel, describe, tvChannel } from '../lib/bands.js';
+import { knownChannels } from '../lib/channels.js';
 import { db, extent, megahertz } from '../lib/format.js';
 import { forget, going, hearing, join, live, mayFinish, picturing, watching } from '../lib/live.js';
 import { stopHz } from '../lib/spectra.js';
@@ -25,8 +26,7 @@ export async function render({ again, query }) {
   const known = await get('/v1/observations', { signal_type: 'fm_broadcast', holds: 'spectrum', limit: 1 });
   const stations = (known.observations[0]?.signals || []).filter((s) => s.playable).sort((a, b) => b.level_db - a.level_db)
     .map((s) => channel(s.frequency_hz)).filter((hz, i, all) => hz && all.indexOf(hz) === i).slice(0, 14).sort((a, b) => a - b);
-  const television = await get('/v1/observations', { signal_type: 'tv_broadcast', holds: 'spectrum', limit: 1 });
-  const channels = [...new Set((television.observations[0]?.signals || []).filter((s) => s.type === 'tv_broadcast').map((s) => tvChannel(s.frequency_hz)?.middle))].filter(Boolean).sort((a, b) => a - b);
+  const channels = (await knownChannels()).sort((a, b) => a - b);
   const own = allRunning().filter((j) => j.live && mayFinish(j));
   const theirs = own.find((j) => j.id === query.get('job')) || own[0];
   if (!going() && theirs) join(theirs);

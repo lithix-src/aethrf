@@ -1,9 +1,12 @@
 package processing
 
-import "github.com/lithix-src/aetherrf/internal/bands"
+import (
+	"github.com/lithix-src/aetherrf/internal/atsc"
+	"github.com/lithix-src/aetherrf/internal/bands"
+)
 
 var television = []Step{
-	receive("one television channel"),
+	receiveAt("one television channel", atsc.RateHz, atsc.FilterHz),
 	{
 		"find", "Find the station",
 		"A television station sends a weak steady tone and a known pattern 41 times a second. The station looks for both, and learns from them how the signal came here.",

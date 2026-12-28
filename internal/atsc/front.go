@@ -122,6 +122,20 @@ type carrier struct {
 
 const pilotBlock = 256
 
+// startCarrier begins with the phase that the pilot has in x. If the loop had to find it, the first
+// milliseconds would be turned, and a field sync there would look like a clock that is wrong.
+func startCarrier(x []complex64, step float64) carrier {
+	first := append([]complex64(nil), x[:4*pilotBlock]...)
+	osc := oscillator{step: step}
+	osc.run(first)
+	var sum complex64
+	for _, v := range first {
+		sum += v
+	}
+	osc.phase = -math.Atan2(float64(imag(sum)), float64(real(sum))) / (2 * math.Pi)
+	return carrier{osc: osc}
+}
+
 // run turns x until the pilot stands still at a phase of zero.
 func (c *carrier) run(x []complex64) {
 	const (

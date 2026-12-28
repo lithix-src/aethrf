@@ -57,7 +57,7 @@ THREE WAYS TO CONNECT
 3. The station's own agent, a model the owner connected. Use it for an answer in words with sources. See C.
 
 OUTPUTS: SHOW WHAT THE STATION HAS, AND KEEP UP BY YOURSELF
-  GET /v1/outputs   {"version":"...","revision":7,"start":{...},"outputs":[...],"changes":[...]}
+  GET /v1/outputs   {"version":"...","revision":8,"start":{...},"outputs":[...],"changes":[...]}
 Each output: name (never changes its meaning), title, form (text | picture | sound | video | list, later more), shows, how (how to
 show it and what must be said with it), when (live, stored), signals, holds, needs (scopes), available and reason,
 data[] (method, path, media_type, field, tool) and page. Today: record, highlights, changes, snapshot, frequency,
@@ -70,6 +70,8 @@ station_text, answer, map, spectrum, waterfall, level, activity, pictures, messa
   station plus page: the station draws it, for a person with a login of their own there.
 - Show what a signal carries first (video, picture, sound, text), and its spectrum second. While television has no picture,
   television.no_picture says why: no_station, not_readable, not_yet, all_encrypted or not_shown. Say it where the picture would be.
+  television.too_slow: the station's computer loses samples, so the picture stops at times. Do not blame the antenna.
+  television.recording_empty: nothing is recorded yet, or the record has no video.
 - available false: it cannot make new ones now, and reason says why. Stored ones can still be read. This can change
   at any time without a new revision, so read it again before you offer something.
 - Offer in Mycelis only what is in this list, and no fixed menu. Tell your user once when something is added.

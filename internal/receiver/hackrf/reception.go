@@ -8,6 +8,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/atsc"
 	"github.com/lithix-src/aetherrf/internal/demod"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/receiver"
@@ -21,6 +22,7 @@ type reception struct {
 	req      receiver.Request // Of the first one. The radio is set as it says.
 	centerHz int64
 	channel  *channel // Only for television. All of them watch the same one.
+	chunk    int      // How many bytes 10 ms of samples have. Broadcasts get whole ones.
 	stderr   tail
 
 	mu      sync.Mutex
@@ -39,9 +41,6 @@ type reception struct {
 	more bool      // Some were passed on.
 }
 
-// chunk is how many bytes 10 ms of samples have. Broadcasts get whole ones.
-const chunk = 2 * demod.RateHz / 100
-
 // receive is Observe for a public broadcast.
 func (a *Adapter) receive(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
 	p, centerHz, err := a.newPart(ctx, req)
@@ -58,6 +57,12 @@ func (a *Adapter) receive(ctx context.Context, req receiver.Request) (evidence.E
 	case <-r.ended:
 	}
 	last := r.leave(p)
+	if t, ok := p.sink.(*television); ok {
+		if ctx.Err() != nil {
+			t.gone.Store(true)
+		}
+		defer t.Flush() // In any case, because it still works on what it got.
+	}
 	switch {
 	case ctx.Err() != nil:
 		if last {
@@ -74,7 +79,6 @@ func (a *Adapter) receive(ctx context.Context, req receiver.Request) (evidence.E
 	case !p.over():
 		return evidence.Evidence{}, alone(r.err, false) // The program ended before it.
 	}
-	p.sink.Flush()
 	said := output{r.stderr.String()}
 	if last {
 		<-r.ended
@@ -82,6 +86,7 @@ func (a *Adapter) receive(ctx context.Context, req receiver.Request) (evidence.E
 			return evidence.Evidence{}, alone(r.err, false)
 		}
 	}
+	p.sink.Flush()
 	return r.evidence(p, said, last)
 }
 
@@ -121,7 +126,11 @@ func (a *Adapter) join(ctx context.Context, p *part, centerHz int64) (*reception
 		a.mu.Lock()
 		r := a.on
 		if r == nil {
-			r = &reception{a: a, req: p.req, centerHz: centerHz, channel: p.channel, finish: make(chan struct{}), ended: make(chan struct{}), parts: []*part{p}}
+			r = &reception{a: a, req: p.req, centerHz: centerHz, channel: p.channel, chunk: 2 * demod.RateHz / 100, finish: make(chan struct{}), ended: make(chan struct{}), parts: []*part{p}}
+			if r.channel != nil {
+				r.chunk = blockBytes
+				r.channel.begin()
+			}
 			// It goes on when the one that started it leaves.
 			var own context.Context
 			own, r.cancel = context.WithCancel(context.WithoutCancel(ctx))
@@ -153,9 +162,6 @@ func (r *reception) add(p *part, centerHz int64) (bool, error) {
 	case centerHz != r.centerHz, (p.channel == nil) != (r.channel == nil), p.req.Profile.Gains() != r.req.Profile.Gains():
 		return false, alone(errors.New("the radio is set for other broadcasts"), true)
 	}
-	if t, ok := p.sink.(*television); ok {
-		t.channel = r.channel
-	}
 	r.parts = append(r.parts, p)
 	return true, nil
 }
@@ -185,6 +191,11 @@ func (r *reception) run(ctx context.Context) {
 		r.a.mu.Unlock()
 	}()
 	defer r.cancel()
+	defer func() {
+		if r.channel != nil {
+			r.channel.end()
+		}
+	}()
 	if r.out, r.err = r.start(ctx); r.err != nil {
 		if r.more {
 			r.err = &startedError{r.err}
@@ -205,9 +216,9 @@ func (r *reception) start(ctx context.Context) (output, error) {
 		return output{}, err
 	}
 	defer closed()
-	args := r.a.samplesArgs(r.serial, r.req.Profile.Gains(), hz, demod.FilterHz)
+	args := r.a.samplesArgs(r.serial, r.req.Profile.Gains(), hz, demod.RateHz, demod.FilterHz)
 	if r.channel != nil {
-		args = append(r.a.samplesArgs(r.serial, r.req.Profile.Gains(), hz, tvFilterHz), "-u", "tv")
+		args = append(r.a.samplesArgs(r.serial, r.req.Profile.Gains(), hz, atsc.RateHz, atsc.FilterHz), "-u", "tv")
 	}
 	out, err := endlessSaying(ctx, r.finish, r.finish, &r.stderr, path, read, args...)
 	if err == nil {
@@ -218,7 +229,11 @@ func (r *reception) start(ctx context.Context) (output, error) {
 
 // read passes on what the program sends, after the receiver settled.
 func (r *reception) read(from io.Reader, to io.Writer) error {
-	if _, err := io.CopyN(io.Discard, from, 2*r.a.rateHz()*int64(settle/time.Millisecond)/1000); err != nil {
+	rateHz := r.a.rateHz()
+	if r.channel != nil {
+		rateHz = atsc.RateHz
+	}
+	if _, err := io.CopyN(io.Discard, from, 2*rateHz*int64(settle/time.Millisecond)/1000); err != nil {
 		return nil //nolint:nilerr // It ended early, and its exit says why.
 	}
 	r.upTo = time.Now()
@@ -246,7 +261,7 @@ type samples struct {
 func (s samples) Write(iq []byte) (int, error) {
 	r := s.r
 	r.rest = append(r.rest, iq...)
-	whole := r.rest[:len(r.rest)/chunk*chunk]
+	whole := r.rest[:len(r.rest)/r.chunk*r.chunk]
 	if len(whole) == 0 {
 		return len(iq), nil
 	}
@@ -254,14 +269,14 @@ func (s samples) Write(iq []byte) (int, error) {
 	r.mu.Lock()
 	parts := slices.Clone(r.parts)
 	r.mu.Unlock()
-	if r.channel != nil && len(parts) > 0 {
-		r.channel.push(whole)
-	}
 	var all sync.WaitGroup
 	for _, p := range parts {
 		all.Go(func() { p.take(whole, r.upTo, !r.more) })
 	}
 	all.Wait()
+	if r.channel != nil {
+		r.channel.push(whole, viewers(parts))
+	}
 	r.upTo, r.more = now, true
 	r.rest = r.rest[:copy(r.rest, r.rest[len(whole):])]
 	return len(iq), nil

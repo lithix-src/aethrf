@@ -103,6 +103,8 @@ shared:
       received: { type: boolean, description: "False can mean that it is too weak or has another format" }
       no_picture: { type: string, enum: [no_station, not_readable, not_yet, all_encrypted, not_shown], description: Why nothing is shown. Absent while something is }
       snr_db: { type: number, description: Below about 15 nothing can be read }
+      too_slow: { type: boolean, description: "The station's computer could not keep up, so parts are missing. Neither the antenna nor the channel is the cause. Absent otherwise" }
+      recording_empty: { type: boolean, description: "Someone recorded, and no picture came meanwhile. Absent otherwise" }
       programs:
         type: array
         items:

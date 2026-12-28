@@ -30,7 +30,8 @@ var History = []Change{
 	{4, Added, []string{"pictures"}, "Pictures that the space station sends on a few announced days, live as they grow and as PNG files. Signals names the band, and only two frequencies in it have pictures."},
 	{5, Changed, []string{"video"}, "While no program is shown, no_picture in television says why: no station, one that cannot be read, or one that is closed. Show the reason where the picture would be."},
 	{6, Changed, []string{"map", "spectrum", "waterfall", "level", "activity", "messages", "sound", "station_text", "video", "pictures"}, "How to have a new one made: start in /v1/outputs has the recipes and frequencies for each class in made_by, and whether your login may."},
-	{7, Changed, []string{"sound", "video"}, "Several can be live at once, also from one radio. GET /v1/together says what fits. Each is a job with its own stream, and reception_id joins those that were received together. Let people hear one at a time."},
+	{7, Changed, []string{"video"}, "too_slow in television says that the station's computer cannot keep up, so the picture stops at times. recording_empty says that no picture came while someone recorded."},
+	{8, Changed, []string{"sound", "video"}, "Several can be live at once, also from one radio. GET /v1/together says what fits. Each is a job with its own stream, and reception_id joins those that were received together. Let people hear one at a time."},
 }
 
 // Revision is the number of the newest change.

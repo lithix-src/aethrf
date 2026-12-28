@@ -1,7 +1,9 @@
 // Finds a kind of signal by name, frequency or group, says what to expect, and opens the
 // view that suits it. Only the buttons on a kind, and the reception check, use the receiver.
 import { h, narrow, region, swap } from '../lib/dom.js';
-import { guideTo, readers, reading, reads, soundOf, tvChannel } from '../lib/bands.js';
+import { guideTo, readers, reading, reads, soundOf } from '../lib/bands.js';
+import { channelsIn } from '../lib/channels.js';
+import { spectrumOf } from '../lib/spectra.js';
 import { extent, hertz, span as time } from '../lib/format.js';
 import { get } from '../lib/api.js';
 import { speaker } from '../lib/sound.js';
@@ -25,7 +27,7 @@ export async function render(params) {
   if (params.query.has('q')) chosen.q = params.query.get('q');
   if (!params.rest[0]) return list(found, params.again);
   const entry = found.entries.find((e) => e.id === params.rest[0]);
-  return entry ? one(entry, found, params.again) : { el: h('div', {}, page('Find', 'Unknown kind of signal'), alarm('The station has no such entry.'), link('#/find', 'All kinds')) };
+  return entry ? await one(entry, found, params.again) : { el: h('div', {}, page('Find', 'Unknown kind of signal'), alarm('The station has no such entry.'), link('#/find', 'All kinds')) };
 }
 
 function list(found, again) {
@@ -75,7 +77,7 @@ function list(found, again) {
   };
 }
 
-function one(entry, found, again) {
+async function one(entry, found, again) {
   let e = entry;
   const { recipe, decoder } = e;
   let here = true;
@@ -83,6 +85,7 @@ function one(entry, found, again) {
   // After a scan only what it changes is drawn again, so that its result stays on the screen.
   const look = async () => {
     e = (await get('/v1/finder')).entries.find((other) => other.id === e.id) || e;
+    await judge();
     [reception, live].forEach((r) => r.update());
   };
   const scan = scanning(recipe, 'Scan once', look);
@@ -95,7 +98,15 @@ function one(entry, found, again) {
     else await listenTo(strongestOf(e));
   }, { tone: 'primary', mark: 'sound', before: () => { silent = false; speaker.on(); } });
   const tv = e.signal_type === 'tv_broadcast';
-  const strongestTv = () => (e.reception.strongest_hz && tvChannel(e.reception.strongest_hz) ? e.reception.strongest_hz : 0);
+  // Only a block that fills a channel is a station. One line in it is the strongest signal at times, and nothing to watch.
+  let block = 0;
+  const strongestTv = () => block;
+  const judge = async () => {
+    const id = tv && ['active', 'earlier'].includes(e.reception.state) && e.reception.observation_id;
+    const frame = id && await spectrumOf(await get(`/v1/observations/${id}`));
+    block = (frame && channelsIn(frame)[0]) || 0;
+  };
+  await judge();
   const seekTv = tv && scanning(recipe, 'Find a channel and watch it', async () => {
     await look();
     if (!here) return;
@@ -107,10 +118,10 @@ function one(entry, found, again) {
   const read = decoder && scanning(decoder, `${space ? 'Look' : `Read ${readers(decoder)}`} for ${time(reading(decoder).seconds * 1000)}`, look, { tone: space ? '' : 'primary' });
   const readLive = decoder && region({ class: 'stack' }, () => blockedLive(decoder), () => [h('div', {}, space ? lookButton(space.frequency_hz) : goLive(decoder, `Read ${readers(decoder)} live`, '')), !space && blockedLive(decoder) && h('p', { class: 'soft small' }, blockedLive(decoder))]);
   const reception = region({ class: 'stack', 'data-testid': 'reception' }, () => e.reception, () => receptionFacts(e));
-  const live = region({ class: 'stack' }, () => [strongestOf(e), e.reception.strongest_hz, silent, blockedLive(recipe), blockedListening(), blockedWatching(), trouble(), state.profiles.length], () => [
+  const live = region({ class: 'stack' }, () => [strongestOf(e), strongestTv(), silent, blockedLive(recipe), blockedListening(), blockedWatching(), trouble(), state.profiles.length], () => [
     strongestOf(e) > 0 && [h('div', { class: 'actions' }, listenButton(strongestOf(e))), listenNote()],
     tv && [strongestTv() ? h('div', { class: 'actions' }, watchButton(strongestTv())) : !blockedWatching() && seekTv, watchNote(),
-      silent && h('p', { role: 'status', 'data-testid': 'nothing-to-play' }, 'No channel stood out, so there is nothing to watch. A better place for the antenna may help.')],
+      silent && h('p', { role: 'status', 'data-testid': 'nothing-to-play' }, 'No channel stood out in this range, so there is nothing to watch. A better place for the antenna may help. Live lists the channels that arrived before.')],
     e.view === 'player' && !strongestOf(e) && [!blockedListening() && seek, listenNote(),
       silent && h('p', { role: 'status', 'data-testid': 'nothing-to-play' }, 'No station stood out, so there is nothing to play. A better place for the antenna may help.')],
     e.view !== 'player' && (blockedLive(recipe) || trouble()) && h('p', { class: 'soft small' }, blockedLive(recipe) || trouble()),

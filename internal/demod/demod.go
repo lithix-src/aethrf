@@ -65,7 +65,7 @@ func New(stationHz int64, out Sink) *Demod { return NewAt(stationHz, CenterHz(st
 func NewAt(stationHz, centerHz int64, out Sink) *Demod {
 	d := &Demod{
 		out: out, wide: bands.At(stationHz).Type == bands.FMBroadcast,
-		front: newFront(stationHz - centerHz), view: NewViewAt(stationHz, centerHz),
+		front: newFront(stationHz - centerHz), view: NewViewAt(stationHz, centerHz, RateHz),
 	}
 	if d.wide {
 		// Everything above 17 kHz goes: the pilot tone is at 19, and stereo above it.
@@ -180,26 +180,26 @@ type View struct {
 	window   [points]float64
 	buf      []complex128
 	all, now *spectrum.Bins
+	rate     int
+	bins     int
 	first    int // The transform's bin that is first in the view. Negative is below the center.
 	passed   int // Samples since the last frame.
 }
 
 const (
 	points    = 1024
-	pointHz   = RateHz / float64(points)
 	viewHz    = 5_000_000
-	viewBins  = viewHz * points / RateHz
-	frameLen  = RateHz / 10
 	perFrame  = 40 // Transforms that a frame averages.
 	falseBins = 2  // On either side of the center, where the receiver hears itself.
 )
 
-// NewView prepares the spectrum around a station, for samples that are tuned to CenterHz of it.
-func NewView(stationHz int64) *View { return NewViewAt(stationHz, CenterHz(stationHz)) }
+// NewView prepares the spectrum around a station, for RateHz samples that are tuned to CenterHz of it.
+func NewView(stationHz int64) *View { return NewViewAt(stationHz, CenterHz(stationHz), RateHz) }
 
-// NewViewAt is NewView for samples that are tuned to centerHz.
-func NewViewAt(stationHz, centerHz int64) *View {
-	v := &View{fft: newFFT(points), buf: make([]complex128, points)}
+// NewViewAt is NewView for samples that are tuned to centerHz, and for another rate.
+func NewViewAt(stationHz, centerHz int64, rate int) *View {
+	pointHz := float64(rate) / points
+	v := &View{rate: rate, bins: viewHz * points / rate, fft: newFFT(points), buf: make([]complex128, points)}
 	for k := range v.window {
 		// Divided so that a full-scale carrier is 0 dB.
 		v.window[k] = (0.5 - 0.5*math.Cos(2*math.Pi*float64(k)/points)) / (points / 2)
@@ -208,8 +208,8 @@ func NewViewAt(stationHz, centerHz int64) *View {
 	middle := max(-beside, min(beside, stationHz-centerHz))
 	v.first = int(math.Round((float64(middle) - viewHz/2) / pointHz))
 	start := centerHz + int64(math.Round((float64(v.first)-0.5)*pointHz))
-	v.all = spectrum.NewBins(start, pointHz, viewBins)
-	v.now = spectrum.NewBins(start, pointHz, viewBins)
+	v.all = spectrum.NewBins(start, pointHz, v.bins)
+	v.now = spectrum.NewBins(start, pointHz, v.bins)
 	return v
 }
 
@@ -218,7 +218,7 @@ func (v *View) Mean() (*evidence.Summary, *evidence.Spectrum) { return v.all.Pac
 
 // Add takes 10 ms of samples. ok is true when that completes a spectrum, ten times a second.
 func (v *View) Add(iq []byte) (s evidence.Spectrum, ok bool) {
-	n := len(iq) / 2
+	n, frameLen := len(iq)/2, v.rate/10
 	// A few blocks out of every frame are enough, and cost little.
 	for at := 0; at+points <= n; at += frameLen / perFrame {
 		for k := range points {
@@ -226,7 +226,7 @@ func (v *View) Add(iq []byte) (s evidence.Spectrum, ok bool) {
 			v.buf[k] = complex(float64(int8(iq[2*(at+k)]))*w, float64(int8(iq[2*(at+k)+1]))*w) //nolint:gosec // They are signed bytes.
 		}
 		v.fft.run(v.buf)
-		for b := range viewBins {
+		for b := range v.bins {
 			k := v.first + b
 			if k >= -falseBins && k <= falseBins {
 				continue
@@ -242,7 +242,7 @@ func (v *View) Add(iq []byte) (s evidence.Spectrum, ok bool) {
 	}
 	v.passed = 0
 	_, packed := v.now.Pack()
-	v.now = spectrum.NewBins(v.now.StartHz, v.now.Width, viewBins)
+	v.now = spectrum.NewBins(v.now.StartHz, v.now.Width, v.bins)
 	if packed == nil {
 		return s, false
 	}

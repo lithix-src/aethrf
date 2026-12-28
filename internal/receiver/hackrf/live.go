@@ -220,7 +220,7 @@ func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.R
 		return evidence.Evidence{}, err
 	}
 	defer closed()
-	out, err := endless(ctx, finish, heard, path, read, append(a.samplesArgs(serial, gains, hz, demod.FilterHz), use...)...)
+	out, err := endless(ctx, finish, heard, path, read, append(a.samplesArgs(serial, gains, hz, demod.RateHz, demod.FilterHz), use...)...)
 	if err == nil {
 		gains, err = a.applied(gains, out)
 	}
@@ -238,11 +238,11 @@ func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.R
 }
 
 // samplesArgs asks the program of this kind of radio for the samples around a frequency.
-func (a *Adapter) samplesArgs(serial string, g profile.Gains, hz int64, filterHz int) []string {
+func (a *Adapter) samplesArgs(serial string, g profile.Gains, hz int64, rateHz, filterHz int) []string {
 	if a.kind == radios.RTLSDR {
 		return append(tunerArgs(serial, g), "-f", strconv.FormatInt(hz, 10))
 	}
-	return append(gainArgs(serial, g), "-f", strconv.FormatInt(hz, 10), "-s", strconv.Itoa(demod.RateHz), "-b", strconv.Itoa(filterHz))
+	return append(gainArgs(serial, g), "-f", strconv.FormatInt(hz, 10), "-s", strconv.Itoa(rateHz), "-b", strconv.Itoa(filterHz))
 }
 
 // seen is the spectrum of everything that a sink got, without what this radio cannot receive.

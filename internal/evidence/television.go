@@ -24,6 +24,8 @@ type Television struct {
 	Programs    []TVProgram `json:"programs"`
 	Packets     int         `json:"packets"`
 	Damaged     int         `json:"packets_damaged"`
+	TooSlow     bool        `json:"too_slow,omitempty"`        // The computer did not keep up: live in the last 10 seconds, and in a record at any time.
+	NothingKept bool        `json:"recording_empty,omitempty"` // Someone recorded, and no picture came while they did.
 }
 
 // NoPicture is why no program is shown.

@@ -35,6 +35,7 @@ Commands:
   serve         run the station
   check-config  validate the configuration and exit
   version       print the version
+  speed         measure how fast this computer reads television, without a radio
 
 Commands for the owner, through the running station's local socket:
   sign-in       [--phone] [--url URL]
@@ -76,6 +77,8 @@ func run(args []string, out io.Writer) error {
 	case "version":
 		_, err := fmt.Fprintln(out, version)
 		return err
+	case "speed":
+		return speed(out)
 	case "help", "-h", "--help":
 		_, err := fmt.Fprint(out, usage)
 		return err

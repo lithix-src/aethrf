@@ -44,7 +44,7 @@ func (a *Adapter) newPart(ctx context.Context, req receiver.Request) (_ *part, c
 	tv := req.Profile.TV
 	c, _ := bands.TelevisionAt(tv.FrequencyHz)
 	p.channel = newChannel(c)
-	p.seconds, p.sink = tv.Seconds, newTelevision(p.channel, tv.Program, req.Stream, func() (*converter, error) {
+	p.seconds, p.sink = tv.Seconds, newTelevision(c, tv.Program, req.Stream, func() (*converter, error) {
 		return convert(ctx, tool, req.Stream.Video)
 	})
 	return p, demod.CenterHz(c.MiddleHz), nil

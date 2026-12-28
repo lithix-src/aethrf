@@ -37,6 +37,8 @@ type Receiver struct {
 	Deaf bool
 	// Shows means that it can receive television. Channels with an odd number are on the air.
 	Shows bool
+	// Behind means that its computer is too slow for television, so no picture comes.
+	Behind bool
 	// Space means that it can receive the pictures of the space station, which sends on 437.55 MHz.
 	Space bool
 	// Says, if set, is what an FM station says about itself in each second. False is nothing new.

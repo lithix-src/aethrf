@@ -66,6 +66,10 @@ func playbackTV(o journal.Observation) object {
 		return object{"available": false, "reason": "nothing_recorded", "detail": "What was asked for is encrypted, and stays closed."}
 	case t != nil && t.Missing == evidence.NotReadable:
 		return object{"available": false, "reason": "nothing_recorded", "detail": "A station is there, but it was too weak, or had too many echoes, to be read."}
+	case t != nil && t.NothingKept && t.TooSlow:
+		return object{"available": false, "reason": "nothing_recorded", "detail": "Someone recorded, but the computer could not keep up with the radio, so no picture came."}
+	case t != nil && t.NothingKept && t.Received:
+		return object{"available": false, "reason": "nothing_recorded", "detail": "Someone recorded, but no picture came in that time."}
 	case t != nil && !t.Received:
 		return object{"available": false, "reason": "nothing_recorded", "detail": "The channel could not be read, so there was nothing to record."}
 	}
