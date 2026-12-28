@@ -24,7 +24,9 @@
 
 ## Handoff
 
-HANDOFF_TEXT
+Scenario BD in `tests/scenario/bd_picture_first_test.go` and `tests/ui/specs/picturefirst.spec.js`. On Linux x86-64, 2026-12-28, with no
+radio connected: lint has no findings, all Go tests and all scenarios pass with the race detector, and so do all samples in the documents
+and all 156 browser tests. No earlier test was changed. The container image was built whole.
 
 ### Not verified
 
