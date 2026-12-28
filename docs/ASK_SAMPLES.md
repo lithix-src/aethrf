@@ -53,6 +53,20 @@ Say plainly that you want a scan **now**, and name the recipe if you want a cert
 `GET /v1/finder` has all of them. The page and `scans` always show what really ran, whatever the text says. If nothing ran, use
 **Scan once** or the [finder](FINDER.md), and ask about the record afterwards.
 
+### Play, watch, stop
+
+The [player or the live view](DISCUSS.md#play-watch-stop-open) opens above the chat before the model has answered. With the box
+ticked it starts at once, and without it a button waits for you.
+
+| Ask | A good answer | Scan | Tried |
+| --- | --- | --- | --- |
+| Play 90.3 | The player with the live sound, and one sentence | **Yes** | Right |
+| Could we have some music? | An FM station of its choice, live | **Yes** | Right: it played 106.3 MHz |
+| Show me the planes live. | The live map | **Yes** | Right at the second try, after a correction in the station. Before, it opened the map and wrote that there was none |
+| Stop. | The live view ends | No | Right |
+| Play the police radio on 460.5 MHz. | It says that calls between people are never played, and opens nothing | No | Right |
+| What can you do? | What this station can do now, and what is left to you | No | Right, and complete |
+
 ## Ask so that it works
 
 - **Name the thing**: a frequency, a kind of record or a recipe. That leads to one lookup. “Anything interesting?” makes a small model
@@ -66,13 +80,12 @@ Say plainly that you want a scan **now**, and name the recipe if you want a cert
 
 | Ask | Why not | Instead |
 | --- | --- | --- |
-| Play me that station | It has no sound | [Listen](UI.md) on the page |
 | What did they say on the radio? | It gets no speech, and the station never listens to private communications | |
 | What is the code of my remote? | [Never shown](SENSORS.md#what-is-never-shown) to a model | |
 | Scan every hour from now on | It changes no schedules | **Schedules**, or [the API](workflows/OPERATE.md) |
 | What does the picture of the spectrum look like? | It gets the data as text and never sees a picture | It can [show you one](VISUALS.md) |
 | Look that up on the internet | [Planned](plans/WP11.md#research-outside-the-station) | |
-| Watch live and tell me when something appears | A live look by the agent is planned | A [live view](UI.md) of your own |
+| Watch live and tell me when something appears | It opens the live view for you, and does not watch it | Look at it yourself, or ask again |
 
 ## The same over the API
 

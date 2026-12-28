@@ -1,7 +1,6 @@
 # Acceptance scenarios
 
-Each scenario needs an automated integration test that checks the exact evidence.
-The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP parts of WP5, WP9, WP10, WP12, WP13, parts 1 to 4 of WP11 and part 1 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
+Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, most of WP5, parts 1 to 4 of WP11 and part 1 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
 | --- | --- | --- |
@@ -40,6 +39,7 @@ The owning package writes it before the code. WP1 to WP4, WP6 to WP8, the MCP pa
 | [AI. Several radios](SCENARIOS_MORE.md#ai-several-radios) | WP14 | all of it; the radios are scripted, and two real ones were never connected |
 | [AK. What is on the air now](SCENARIOS_MORE.md#ak-what-is-on-the-air-now) | WP5 | all of it; the model and the radio are scripted |
 | [BA. A service keeps up with the outputs](SCENARIOS_MORE.md#ba-a-service-keeps-up-with-the-outputs) | WP5 | all of it; the radio and the service are scripted |
+| [BB. The local agent uses the page](SCENARIOS_MORE.md#bb-the-local-agent-uses-the-page) | WP16 | all of it; the model and the radio are scripted |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online

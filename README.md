@@ -239,6 +239,7 @@ The samples in them are run by the tests. Everything else, by subject:
 | [Work package 12 plan](docs/plans/WP12.md) | See why the page adapts to a phone the way it does, and how a phone gets in | Developers, agents |
 | [Work package 13 plan](docs/plans/WP13.md) | See why agents point at visuals and the station draws them | Developers, agents |
 | [Work package 14 plan](docs/plans/WP14.md) | See why several radios work the way they do, and what other receivers need | Developers, agents |
+| [Work package 16 plan](docs/plans/WP16.md) | See why the page does what the local agent is asked, and the model gets a list | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 8 | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |

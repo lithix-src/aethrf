@@ -58,6 +58,9 @@ When someone [lets the model scan](../DISCUSS.md#let-it-scan), the station mints
 token. Everything on this page about grants holds for it. So a broker with `discuss` and `submit` can let the model scan
 too: it may give the same grant to any agent.
 
+[Playing and going live](../DISCUSS.md#play-watch-stop-open) for someone needs no grant: the station only answers with an `action`, and the page of that
+person requests it with their login. So it works only for who may `submit` and has `live`, and the model itself never holds the receiver live.
+
 ## Permission levels
 
 A level is a name for a set of scopes, so that an owner can choose with one click or one

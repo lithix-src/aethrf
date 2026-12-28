@@ -1,0 +1,165 @@
+package discuss
+
+import (
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/lithix-src/aetherrf/internal/bands"
+)
+
+// What someone wants done on the page is found by the words, like a question about now: a small
+// model takes a minute for it, and may refuse. A question about playing, such as “what can I
+// listen to?”, is none. What is not recognized is left to the model, which has a tool for it.
+var (
+	aQuestion = regexp.MustCompile(`(?i)^\s*(what|which|who|whose|why|how|when|where|is|are|was|were|did|do|does|has|have)\b`)
+	declined  = regexp.MustCompile(`(?i)\b(don'?t|don’t|do not|never|not|without)\b`)
+
+	toStop = regexp.MustCompile(`(?i)^\s*(please\s+)?((can|could|would) you\s+)?(please\s+)?(stop|end|turn off|silence|mute)(\s+(it|this|that|the|playing|listening|live|music|sound|radio|audio|station|view|session|receiver|please|now))*\W*$`)
+	toOpen = regexp.MustCompile(`(?i)^\s*(please\s+)?((can|could|would) you\s+)?(please\s+)?(open|go to|take me to|switch to)\s+(the\s+|my\s+)?(\w+)(\s+(page|screen|tab))?(\s+please)?\W*$`)
+	toPlay = regexp.MustCompile(`(?i)\bplay\b|\blisten to\b|\btune (in )?to\b|\bput on\b|\blet (me|us) (hear|listen)\b|\b(can|could) (i|we) (please )?(hear|listen)\b|\b(want|like|love) to (hear|listen)\b`)
+	toKeep = regexp.MustCompile(`(?i)^\s*(please\s+)?((can|could|would) you\s+)?(please\s+)?record\b`)
+	saved  = regexp.MustCompile(`(?i)\b(recordings?|recorded|play ?back)\b`)
+	toLive = regexp.MustCompile(`(?i)\bgo live\b|\b(show|watch|see|read|follow|start|open)\b.*\blive\b|\blive view\b`)
+
+	thatOne  = regexp.MustCompile(`(?i)\b(that|this|it|same|again)\b`)
+	weather  = regexp.MustCompile(`(?i)\b(weather|noaa)\b`)
+	anyRadio = regexp.MustCompile(`(?i)\b(fm|radio|music|stations?|broadcast|strongest)\b`)
+	sensors  = regexp.MustCompile(`(?i)\b(sensors?|remotes?|devices?)\b`)
+	aRange   = regexp.MustCompile(`(?i)\d+(\.\d+)?( [mk]?hz)?\s*(to|and|-|–)\s*\d+(\.\d+)?\s*[mk]?hz`)
+	figureIn = regexp.MustCompile(`(?i)\b(\d{2,4}(?:\.\d{1,3})?)(\s*am\b)?`)
+)
+
+// screens are the pages that the agent can lead to, by the words for them.
+var screens = map[string]string{
+	"live": "live", "find": "find", "finder": "find", "map": "map", "history": "history", "queue": "queue", "schedule": "queue", "schedules": "queue",
+	"records": "records", "recordings": "records", "recipes": "recipes", "agents": "agents", "settings": "settings", "models": "settings/models", "health": "health",
+}
+
+// wish is what a question asks the page to do. Hz is 0 if it names no frequency.
+type wish struct {
+	do   string // One of the actions, or empty.
+	hz   int64
+	kind string // Whose messages.
+	page string
+	any  bands.Type // The strongest station of this kind.
+	last bool       // The one that was talked about.
+}
+
+func wished(q string) wish {
+	if aQuestion.MatchString(q) || declined.MatchString(q) {
+		return wish{}
+	}
+	if toStop.MatchString(q) {
+		return wish{do: actStop}
+	}
+	if m := toOpen.FindStringSubmatch(q); m != nil {
+		word := strings.ToLower(m[7])
+		// A map is a visual, which leaves the person where they are.
+		if page := screens[word]; page != "" && word != "map" && word != "live" {
+			return wish{do: actOpen, page: page}
+		}
+	}
+	switch hz := tuned(q); {
+	case toKeep.MatchString(q) && (sounds(hz) > 0 || thatOne.MatchString(q)):
+		return wish{do: keepSound, hz: hz, last: hz == 0}
+	case toPlay.MatchString(q) && saved.MatchString(q):
+		return wish{do: actRecording, hz: hz}
+	case toPlay.MatchString(q):
+		w := wish{do: actListen, hz: hz}
+		switch {
+		case hz > 0:
+		case thatOne.MatchString(q):
+			w.last = true
+		case weather.MatchString(q):
+			w.any = bands.WeatherRadio
+		case anyRadio.MatchString(q):
+			w.any = bands.FMBroadcast
+		default: // “Play a game”, or something that only the model understands.
+			return wish{}
+		}
+		return w
+	case toLive.MatchString(q):
+		return wish{do: actLive, hz: hz, kind: whose(q, hz)}
+	}
+	return wish{}
+}
+
+// whose is the kind of message that a question or a frequency is about.
+func whose(q string, hz int64) string {
+	for i, kind := range []string{bands.ReadAircraft, bands.ReadShips} {
+		if byWord[i].words.MatchString(q) {
+			return kind
+		}
+	}
+	if sensors.MatchString(q) {
+		return bands.ReadDevices
+	}
+	for _, r := range bands.Readings {
+		if hz > 0 && r.Near(hz) {
+			return r.Kind
+		}
+	}
+	return ""
+}
+
+// tuned finds a frequency in the words of a person, who says “90.3” and rarely “90.3 MHz”.
+func tuned(q string) int64 {
+	if m := at.FindStringSubmatch(q); m != nil {
+		return hertz(m[1], strings.ToLower(m[2]))
+	}
+	first := int64(0)
+	for _, m := range figureIn.FindAllStringSubmatch(q, -1) {
+		if m[2] != "" {
+			return hertz(m[1], "khz")
+		}
+		hz := hertz(m[1], "mhz")
+		if sounds(hz) > 0 {
+			return hz
+		}
+		if first == 0 && strings.Contains(m[1], ".") {
+			first = hz
+		}
+	}
+	return first
+}
+
+func hertz(digits, unit string) int64 {
+	n, _ := strconv.ParseFloat(digits, 64)
+	return int64(n*map[string]float64{"khz": 1e3, "mhz": 1e6, "ghz": 1e9}[unit] + 0.5)
+}
+
+// sounds is the channel to play for a frequency, or 0. It decides together with player.
+func sounds(hz int64) int64 {
+	if bands.Playable(hz) {
+		return hz
+	}
+	channel, _ := bands.Channel(hz)
+	return channel
+}
+
+// player is what plays the content of a frequency, or nothing. The page has one for each name.
+func player(hz int64) string {
+	if sounds(hz) > 0 {
+		return "audio"
+	}
+	return ""
+}
+
+// named is the last station of this discussion that can be played, or 0.
+func (d document) named() int64 {
+	for _, t := range slices.Backward(d.Turns) {
+		if t.Action != nil && player(t.Action.FrequencyHz) != "" {
+			return t.Action.FrequencyHz
+		}
+		for _, said := range []string{t.Question, t.text()} {
+			for _, m := range figureIn.FindAllStringSubmatch(aRange.ReplaceAllString(said, " "), -1) {
+				if hz := sounds(hertz(m[1], "mhz")); hz > 0 && strings.Contains(m[1], ".") {
+					return hz
+				}
+			}
+		}
+	}
+	return sounds(d.About.FrequencyHz)
+}

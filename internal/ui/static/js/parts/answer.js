@@ -90,19 +90,25 @@ const basis = {
   records: (l) => `From older records, without a new look. ${l.detail}`,
 };
 
-// turn draws one question of the discussion d. show puts something into the visuals.
-export function turn(d, t, show) {
+// done offers what the page can do for the answer, or did. A click does it again.
+const done = (a, act) => h('div', { class: 'actions', 'data-testid': 'action' }, a.action === 'open' ? link(a.page, a.title, 'primary', 'arrow')
+  : a.action === 'stop' ? h('span', { class: 'soft small' }, 'Stopped on this page.')
+    : [button(a.title, () => act(a), { tone: a.starts ? '' : 'primary', mark: a.player ? 'sound' : 'live' }), a.starts ? h('span', { class: 'soft small' }, 'Opened above.') : a.uses_receiver && h('span', { class: 'soft small' }, 'Uses the receiver until you stop.')]);
+
+// turn draws one question of the discussion d. show puts something into the visuals, and act does an action.
+export function turn(d, t, { show, act }) {
   const has = (kind) => t.parts.some((p) => p.kind === kind);
   const over = t.state !== 'answering';
   return h('article', { class: 'turn', 'data-testid': 'turn', 'data-state': t.state }, h('p', { class: 'asked' }, t.question),
     t.parts.length > 0 && h('p', { class: 'said', 'data-testid': 'answer' }, t.parts.map((p) => (pieces[p.kind] ? pieces[p.kind](p, d) : p.text))),
     failed(t),
+    t.action && done(t.action, act),
     t.show && h('div', { class: 'actions' }, toVisuals(t.show, show)),
     t.cut && note('', 'The answer reached its limit and ends too early. Ask for the rest, or for a shorter one.', 'warn', 'warn'),
     has('not_found') && h('p', { class: 'small soft' }, 'A marked figure is in none of the sources. The model worked it out, knows it from elsewhere or made it up.'),
     has('unknown_source') && h('p', { class: 'small soft' }, 'A crossed-out number leads nowhere: there is no such source.'),
     t.looked && h('p', { class: 'soft small', 'data-testid': 'looked' }, basis[t.looked.from](t.looked)),
-    t.operate && !t.looked && t.state === 'answered' && !t.scans?.length && h('p', { class: 'soft small', 'data-testid': 'no-scan' }, 'It started no scan for this answer, whatever it says.'),
+    t.operate && !t.looked && !t.action && t.state === 'answered' && !t.scans?.length && h('p', { class: 'soft small', 'data-testid': 'no-scan' }, 'It started no scan for this answer, whatever it says.'),
     t.scans?.length > 0 && h('ul', { class: 'list' }, t.scans.map(started)),
     t.proposals.length > 0 && h('ul', { class: 'list' }, t.proposals.map(proposal)),
     over && !t.looked_up && t.parts.length > 0 && h('p', { class: 'small soft' }, 'This model cannot look things up. It knew only what it was given at the start, so ask about one record or choose a model that uses tools.'),

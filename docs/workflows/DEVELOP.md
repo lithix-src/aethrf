@@ -106,6 +106,8 @@ An output is a form in which people take in what the station has: a text, a pict
 `internal/outputs` and `tests/docs/outputs_test.go` fail if one is missing. An operation, a tool, a value of `holds` or a line of
 the live stream that is no output goes on the list in that test, with the reason.
 
+The local agent tells people of a new output by itself, because its list of what the station can do comes from there, too.
+
 ### What to check in a kind
 
 What someone should look for goes into `internal/library/kinds/table`: width, shape, pattern, good, weak and false ones. Give

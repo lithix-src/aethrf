@@ -4,6 +4,7 @@ let ctx = null;
 let gain = null;
 let next = 0; // When the last piece ends.
 let level = 0.8;
+let wanted = false;
 
 // A little is kept in hand, so that an uneven network does not make gaps.
 const LEAD = 0.25;
@@ -12,6 +13,7 @@ const MOST = 1.5;
 export const speaker = {
   // on must be called from a click.
   on() {
+    wanted = true;
     if (!ctx) {
       ctx = new AudioContext();
       gain = new GainNode(ctx, { gain: level });
@@ -19,7 +21,15 @@ export const speaker = {
     }
     return ctx.resume();
   },
-  off() { next = 0; return ctx?.suspend(); },
+  off() { next = 0; wanted = false; return ctx?.suspend(); },
+  // unlock makes sound possible later, after a click, and plays none.
+  unlock() {
+    const before = wanted;
+    speaker.on().catch(() => {});
+    wanted = before;
+  },
+  // blocked is whether the browser waits for a click, although someone wanted sound.
+  blocked: () => wanted && !speaker.playing(),
   playing: () => ctx?.state === 'running',
   volume: () => level,
   setVolume(v) {

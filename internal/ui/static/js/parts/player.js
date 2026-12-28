@@ -7,7 +7,8 @@ import { alarm, badge, button, note } from './fields.js';
 const open = new Set(); // Addresses that hold a file in memory.
 const release = () => { for (const url of open) URL.revokeObjectURL(url); open.clear(); };
 
-export function player(r) {
+// With now, it starts by itself, if the browser allows that.
+export function player(r, { now = false } = {}) {
   const seconds = Math.round(r.seconds);
   const box = h('div', { class: 'player', 'data-testid': 'recording' });
   const play = button(`Play ${seconds} s`, async () => {
@@ -28,6 +29,7 @@ export function player(r) {
   swap(box, h('div', { class: 'setting' }, h('div', {}, h('strong', {}, hertz(r.frequency_hz)), h('p', { class: 'soft small' }, `${when(r.started_at, true)} · ${plural(seconds, 'second')} · ${bytes(r.bytes)}`)),
     r.station_heard ? badge('good', r.stereo_pilot ? 'Station heard, in stereo' : 'Station heard') : badge('warn', 'Probably only static')),
   r.state === 'expired' ? note('', 'This sound was removed because the station keeps sound for a limited time. The rest of the record is kept.') : h('div', { class: 'actions' }, play), problem);
+  if (now && r.state !== 'expired') play.click();
   return box;
 }
 

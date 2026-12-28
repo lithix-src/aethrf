@@ -84,3 +84,19 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - an output that this station cannot make now says so and why, and stored ones can still be read;
 - an agent gets the same over MCP, and reading it never uses the receiver;
 - an output that it does not know still has a name, a form and a page to link to.
+
+## BB. The local agent uses the page
+
+**Given** a person who asks the local agent on the page to play, watch, stop or open something, in everyday words.
+**When** they say “play 90.3”, “let me hear that station”, “play the last recording”, “show me the planes live” or “stop”.
+**Then**
+- the player that fits opens above the chat and starts, without waiting for the model, and the model says what was opened;
+- what uses the receiver starts by itself only if the person allowed it for this question. Otherwise a button waits for them;
+- it runs with the login of the person, who can stop it, and it ends when they leave. The model gets no new right;
+- a frequency that cannot be played opens nothing, and the reason comes from the band table;
+- without the program, the permission or a free station it says which of them is missing, and opens nothing;
+- if the browser wants a click before it plays sound, a button says so;
+- the model gets a list of what this station can and cannot do now, made from its own tables, receiver and the person's login;
+- “never transmits” is never given as a reason for not playing;
+- schedules, settings, logins, data retention and the emergency stop stay with the person: the agent can only lead there;
+- a program that does not ask for actions gets none.

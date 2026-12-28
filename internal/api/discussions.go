@@ -22,6 +22,7 @@ type questionBody struct {
 	Depth    string  `json:"depth"`
 	Operate  bool    `json:"operate"`
 	Look     bool    `json:"look"`
+	Act      bool    `json:"act"`
 	TimeZone *string `json:"time_zone"`
 }
 
@@ -41,7 +42,7 @@ func (f *fields) question(b questionBody, p authority.Principal) discuss.Ask {
 		zone, err = time.LoadLocation(*b.TimeZone)
 		f.check(err == nil && *b.TimeZone != "" && *b.TimeZone != "Local", "time_zone must be an IANA name such as America/New_York")
 	}
-	return discuss.Ask{Question: q, Depth: b.Depth, Operate: b.Operate, Look: b.Look, Zone: zone}
+	return discuss.Ask{Question: q, Depth: b.Depth, Operate: b.Operate, Look: b.Look, Act: b.Act, Zone: zone}
 }
 
 // optionalKey is the idempotency key, or "" if there is none.

@@ -217,6 +217,7 @@ Each model is one line with what decides. A click on that line shows the rest.
 
 With a model, **Ask the local agent** is on the first page, below the spectrum and the waterfall. It answers from what the station recorded, with
 sources. Asked about now, it looks first, unless the box next to the question is unticked: [Ask the local agent](DISCUSS.md#what-is-on-the-air-now).
+Ask it to “play 90.3”, “show me the planes live” or “stop”, and [the page does it](DISCUSS.md#play-watch-stop-open), above the chat.
 Settings, **Models** has the switch **Look at what is on the air** for that default. Without one there is a line that leads to the setup.
 
 An answer can put a [visual](VISUALS.md) that fits the signal above the chat, and another agent can give you a link to one, which opens on a

@@ -70,6 +70,7 @@ type answer struct {
 	model  models.State
 	zone   *time.Location
 	look   bool
+	act    bool
 	cancel context.CancelCauseFunc
 	ended  chan struct{} // Closed once the answer is kept.
 }
@@ -157,6 +158,8 @@ type Ask struct {
 	Operate bool
 	// Look makes the station look first, if the question is about now.
 	Look bool
+	// Act is whether the caller shows a page that carries out actions.
+	Act bool
 	// Key is empty, or makes sure that a request that is sent again asks only once.
 	Key string
 	// Zone is where the person is. Nil is UTC.
@@ -226,7 +229,7 @@ func (e *Engine) begin(ctx context.Context, p authority.Principal, q journal.Req
 		return View{}, err
 	}
 	living, cancel := context.WithCancelCause(e.ctx)
-	one := &answer{row: row, doc: d, asker: p, model: model, zone: cmp.Or(a.Zone, time.UTC), look: a.Look, cancel: cancel, ended: make(chan struct{})}
+	one := &answer{row: row, doc: d, asker: p, model: model, zone: cmp.Or(a.Zone, time.UTC), look: a.Look, act: a.Act, cancel: cancel, ended: make(chan struct{})}
 	e.mu.Lock()
 	if e.now != nil || e.ctx.Err() != nil {
 		e.mu.Unlock()
