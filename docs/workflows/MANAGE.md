@@ -26,7 +26,8 @@ The station needs neither, and works on when either is gone.
 | See what it did | [Queue, Records and events](#see-what-an-agent-did) | Station: **Earlier discussions**. Its scans have the agent `local-agent` |
 | Stop its scans | **Emergency stop**, or **Revoke** | **Stop**, while it answers |
 
-Only an owner can add, change and end access. `task ui` prints a link that signs you in as one. A login with `manage` may
+Only an owner can add, change and end access. `task ui` prints a link that signs you in as one, and `task phone:link` does it
+[for a phone](../PHONE.md), where all of this works too. A login with `manage` may
 choose which model of the connected server is used and test it, and nothing else here.
 
 For the samples, make an owner's login, and one for an agent. `task access:revoke -- cli_…` ends them when you are done:
@@ -123,7 +124,8 @@ Reading is not recorded, apart from **Last used**. A long history has several pa
 
 **Page:** Settings, Models has all of it, and works at once, without a file or a restart.
 
-- **Which one is used, and is it well?** The card has the model, its address and the result of the last test. A restart
+- **Which one is used, and is it well?** The card has the model, its address and the result of the last test. Open **What was
+  tested** for each check. A restart
   forgets the result, not the model. **Test again** measures anew.
 - **Choose another model** asks the server what it has now, for example after you installed one there. Your choice is tested.
 - **Use another address** is for a model that moved to another computer.
@@ -173,4 +175,5 @@ curl -s -H "$AUTH" "$AETHERRF/v1/events?limit=500" |
 | The model does not answer | **Test again** names the first problem. [What each reason means](../MODELS.md#what-the-reasons-mean) |
 | Your model scans when you did not want it to | Press **Stop** while it answers, and untick **Let it start scans itself** |
 | An agent scans too much | Revoke its login, or press **Emergency stop** first. Give it `read`, or a grant with a small `max_jobs` |
+| You lost a phone that was signed in | Revoke its login `phone-…` under Settings, **Access & agents** |
 | You lost your own way in | `task ui` on the station's computer. It works without any login |

@@ -29,7 +29,10 @@ COMPOSE_FILE=compose.yaml:compose.network.yaml
 
 Without Docker, set `network.listen: 127.0.0.1:8437`
 ([Configuration](CONFIGURATION.md#network)). From another computer, use an SSH tunnel:
-[Connecting clients](CLIENTS.md#1-open-the-port).
+[Connecting clients](CLIENTS.md#1-open-the-port). From a phone or tablet: [Use the station from a phone](PHONE.md).
+
+**Every screen size.** The page is the same on a phone, a tablet and a computer, and only its layout changes. On a narrow screen
+**Menu** opens the list of screens, and a table shows each row as a block. Tables of aircraft, ships and sensors scroll sideways.
 
 ## Find something to receive
 
@@ -138,7 +141,7 @@ covers every type.
 | Records | What is worth a look? What does each observation hold? Then its highlights, sound, signals, settings, who asked for it, and a comparison. Export as JSON |
 | Recipes | What can this station look at, how often, and what does it cost? |
 | Agents | How do I connect an agent, and which ones have a login? |
-| Settings | Local setup, how long data is kept, logins, agent grants, [models of your own](MODELS.md), RF engineer mode |
+| Settings | Local setup, how long data is kept, logins, agent grants, [models of your own](MODELS.md), [ways in for a phone](PHONE.md), RF engineer mode |
 | Station health | Behind the status at the top right: what is broken and how to fix it |
 
 The bar under the menu is on every screen. It says who has the receiver and holds **Stop
@@ -204,6 +207,7 @@ Work by an agent carries its agent and run in the bar, the queue and the record.
 The page is as complete without one. Settings, **Models** shows the [connections](MODELS.md) that there are.
 **Find my models** looks for Ollama, LM Studio or vLLM on the station's computer, for owners only. **Choose another
 model** lists what a server offers, with memory, context and what each one can do, to pick one.
+Each model is one line with what decides. A click on that line shows the rest.
 **Test connection** finds out whether a model can be used and what to do if not. Opening the page connects to nothing.
 
 With a model, **Ask the local agent** is at the top of the first page. It answers from what the station recorded, with

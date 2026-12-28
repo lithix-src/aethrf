@@ -128,7 +128,7 @@ func TestAC_AnAddressInFront(t *testing.T) {
 		t.Errorf("no credential: %d, want 401", s)
 	}
 	secret := ownerLogin(t, owner)
-	call := func(method, path, body string) *http.Response {
+	call := func(method, path, body string) io.Reader {
 		t.Helper()
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		t.Cleanup(cancel)
@@ -143,19 +143,19 @@ func TestAC_AnAddressInFront(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Cleanup(func() { _ = resp.Body.Close() })
-		return resp
+		return resp.Body
 	}
-	raw, _ := io.ReadAll(call("GET", "/", "").Body)
+	raw, _ := io.ReadAll(call("GET", "/", ""))
 	if !strings.Contains(string(raw), "<title>AetherRF</title>") {
 		t.Errorf("the page: %s", raw)
 	}
 	var job struct{ ID string }
-	if err := json.NewDecoder(call("POST", "/v1/jobs", `{"profile_id":"fm_baseline","live":true,"start_within_seconds":60}`).Body).Decode(&job); err != nil || job.ID == "" {
+	if err := json.NewDecoder(call("POST", "/v1/jobs", `{"profile_id":"fm_baseline","live":true,"start_within_seconds":60}`)).Decode(&job); err != nil || job.ID == "" {
 		t.Fatalf("no live view: %v", err)
 	}
 	eventually(t, "the live view comes through", func() bool {
 		var first struct{ Type string }
-		return json.NewDecoder(call("GET", "/v1/jobs/"+job.ID+"/live", "").Body).Decode(&first) == nil && first.Type == "status"
+		return json.NewDecoder(call("GET", "/v1/jobs/"+job.ID+"/live", "")).Decode(&first) == nil && first.Type == "status"
 	})
 	call("POST", "/v1/jobs/"+job.ID+"/cancel", "")
 }

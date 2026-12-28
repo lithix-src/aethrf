@@ -104,7 +104,7 @@ firewall() {
       "  New-NetFirewallRule -DisplayName AetherRF -Direction Inbound -Protocol TCP -LocalPort 8443 -Action Allow -Profile Private -RemoteAddress LocalSubnet" "" \
       "For a VPN of your router, add the range that it gives out: -RemoteAddress LocalSubnet,10.8.0.0/24"
   else
-    say "With ufw, and the range of your network: sudo ufw allow from 192.168.1.0/24 to any port 8443 proto tcp"
+    say "Docker opens its ports in the firewall of Linux by itself. Another firewall has to let TCP port 8443 in from your network."
   fi
 }
 

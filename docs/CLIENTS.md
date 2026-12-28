@@ -16,6 +16,7 @@ The owner's socket always works.
 | Docker, programs on the same host | Nothing if `task up` made your `.env`. Otherwise add `COMPOSE_FILE=compose.yaml:compose.network.yaml` to `.env`, then `task up`. The API is on `http://127.0.0.1:8437` |
 | Without Docker, same host | Set `network.listen: 127.0.0.1:8437` in the config |
 | From another machine | An SSH tunnel to either of the above: `ssh -L 8437:127.0.0.1:8437 station-host`. Or [TLS](CONFIGURATION.md#network) |
+| From a phone or tablet, in a browser | [Use the station from a phone](PHONE.md) |
 
 ## 2. Enroll the client
 
