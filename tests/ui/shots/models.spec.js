@@ -10,6 +10,19 @@ test('no model', async ({ page, station }) => {
   await shot(page, '50-no-model');
 });
 
+for (const [flag, name] of [['find', '49-found-model'], ['away', '48-model-not-found']]) {
+  test.describe(flag, () => {
+    test.use({ flags: [`-model=${flag}`] });
+    test('looking for Ollama', async ({ page, station }) => {
+      await open(page, station, 'settings');
+      await page.getByRole('link', { name: 'Models', exact: true }).click();
+      await page.getByRole('button', { name: 'Find my models' }).click();
+      await page.getByRole('button', { name: 'Look again' }).waitFor();
+      await shot(page, name);
+    });
+  });
+}
+
 test.describe('limited', () => {
   test.use({ flags: ['-model=limited'] });
   test('a tested model, also on a phone', async ({ page, station }) => {

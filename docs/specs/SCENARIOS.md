@@ -295,9 +295,13 @@ station works.
 **When** they configure a connection to it, look at it, or test it.
 **Then**
 - without one everything else works as before, and nothing looks broken;
+- an owner can set all of it up without a file or a restart: the station tries the usual addresses on request, and says
+  what each one answered. What is set this way survives a restart;
+- only an owner can say where the model is, never a login with `manage`, and a key is sent only to its own address;
+- nobody has to give Ollama more context: the station asks it for enough with each question;
 - the test finds the first problem, names it and says what to do: not there, no key, another model, no tools, or
   too little text at once;
-- the station connects only to the configured address, not where that one sends it, and to one on the internet
+- otherwise the station connects only to the address that was set, not where that one sends it, and to one on the internet
   only if the owner allowed it, and then encrypted;
 - the key is in no answer and not in the log, and the test sends nothing that the station recorded;
 - the server is asked for its models only on request, and someone picks one, which survives a restart;

@@ -63,6 +63,10 @@ type Control interface {
 	OfferedModels(ctx context.Context, p authority.Principal, name string) (models.List, error)
 	// Discussions answers questions with the owner's model. It never uses the receiver.
 	Discussions() *discuss.Engine
+	// SearchModels asks one address, or the usual ones of a program, and keeps nothing.
+	SearchModels(ctx context.Context, p authority.Principal, program, address string) []models.Tried
+	SetConnection(ctx context.Context, p authority.Principal, name, address, model string) (models.State, error)
+	ForgetConnection(ctx context.Context, p authority.Principal, name string) error
 	ChooseModel(ctx context.Context, p authority.Principal, name, model string) (models.State, error)
 	Hold(ctx context.Context, p authority.Principal) error
 	Release(ctx context.Context, p authority.Principal) error

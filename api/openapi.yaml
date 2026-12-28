@@ -81,6 +81,8 @@ paths:
   /v1/admin/retention: { $ref: "./paths/admin.yaml#/admin_retention" }
   /v1/admin/configuration: { $ref: "./paths/admin.yaml#/admin_configuration" }
   /v1/admin/connections: { $ref: "./paths/connections.yaml#/admin_connections" }
+  /v1/admin/connections/search: { $ref: "./paths/connections.yaml#/admin_connections_search" }
+  /v1/admin/connections/{connection_name}: { $ref: "./paths/connections.yaml#/admin_connections_connection_name" }
   /v1/admin/connections/{connection_name}/model: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_model" }
   /v1/admin/connections/{connection_name}/models: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_models" }
   /v1/admin/connections/{connection_name}/test: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_test" }

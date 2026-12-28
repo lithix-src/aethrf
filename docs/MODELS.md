@@ -6,66 +6,103 @@ slow, wrong or gone delays no observation. Back to the [README](../README.md).
 
 | | State |
 | --- | --- |
-| Set up a connection, choose a model from what the server offers, and test it | **Built.** Tried with Ollama 0.40.26 on Linux. LM Studio, vLLM, and a container on Windows are **not tried yet** |
+| Find a server on the page, choose one of its models, and test it | **Built.** Tried with Ollama 0.40.26 and its default settings on Linux. LM Studio, vLLM, and a container on Windows are **not tried yet** |
 | [Ask the model](DISCUSS.md) about a record or a frequency, on the first page | **Built**. It only reads and proposes. More is [planned](plans/WP11.md#part-4-the-local-agent) |
 | Keep an answer with a record, approve a scan that it proposes | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
 
 An agent works the other way round: it brings its own model and connects *to* the station. That is
 [Connect and run an agent](workflows/AGENTS.md), and needs nothing from this page.
 
+**In short:** open **Settings**, **Models**, press **Find my models** and pick one. Then [ask it](DISCUSS.md) on the first
+page. There is no file to edit and nothing to restart.
+
 ## 1. Prepare the server
 
-The model must support **tools**, because it looks things up while it answers, and read at least **16,000 tokens**
-at once.
+The model must support **tools**, because it looks things up while it answers, and read at least **16,000 tokens** at once.
 
-| Server | Address for step 2 | What to set there |
-| --- | --- | --- |
-| Ollama | `http://COMPUTER:11434/v1` | `OLLAMA_CONTEXT_LENGTH=16384`, because its default can be 4,096. `OLLAMA_HOST=0.0.0.0:11434` if the station runs in a container or on another computer |
-| LM Studio | `http://COMPUTER:1234/v1` | Start its server, and turn on **Serve on Local Network** for the same case. Choose the context length when loading the model |
-| vLLM | `http://COMPUTER:8000/v1` | `--enable-auto-tool-choice`, the `--tool-call-parser` for your model, and `--max-model-len 16384` or more |
+| Server | What to set there |
+| --- | --- |
+| Ollama | Normally nothing. The station asks it for 16,384 tokens of context with each question. That takes more memory than Ollama's own default, which can be 4,096 |
+| LM Studio | Start its server, under **Developer**, and choose a context length of 16,384 or more when loading the model |
+| vLLM | `--enable-auto-tool-choice`, the `--tool-call-parser` for your model, and `--max-model-len 16384` or more |
 
-- **Ollama on Windows:** open **Edit environment variables for your account**, add the two variables, then quit Ollama
-  from the taskbar and start it again. On Linux: `systemctl edit ollama.service`.
-- A server that accepts connections from the network accepts them from everyone there, usually without a key.
-  Let your firewall admit only the station's computer, or turn on a key where the server has that, as LM Studio does.
-- A larger context needs more memory.
+### If the station cannot reach it
+
+Do this only if [step 2](#2-tell-the-station) does not find the server. Programs often accept connections from their own computer only,
+and a container can count as another one.
+
+| Server | Setting |
+| --- | --- |
+| Ollama on Windows | Click Ollama near the clock, open its settings, and turn on **Expose Ollama to the network** |
+| Ollama on Linux | `OLLAMA_HOST=0.0.0.0` for its service, with `systemctl edit ollama.service` |
+| LM Studio | **Serve on Local Network** in the settings of its server |
+| vLLM | `--host 0.0.0.0` |
+
+It then accepts everyone in your network, usually without a key. Let your firewall admit only the station's computer. With
+Rancher Desktop on Windows the firewall may need a rule for the container, which [its makers
+describe](https://docs.rancherdesktop.io/faq/).
 
 ## 2. Tell the station
 
-In a container, add one line to `.env` and run `task up`. The [network port](DEPLOYMENT.md#the-network-port) has
-to be open, because the container has no network without it.
+In **Settings**, **Models**, an owner picks the program and presses **Find my models**. The station tries the addresses below at the
+same time, once, and shows what each one answered. For another computer or another port, type the address. A short form
+such as `192.168.1.20` is enough. In a container, the [network port](DEPLOYMENT.md#the-network-port) has to be open, because
+the container has no network without it.
 
+| Address | Leads to |
+| --- | --- |
+| `host.docker.internal` | The computer that runs the container, with Docker Desktop and Rancher Desktop |
+| `host.rancher-desktop.internal` | The same, with Rancher Desktop |
+| `127.0.0.1` | The station's own computer, if it runs without a container |
+| The way out of the container's or computer's network | The computer that runs the container with Docker on Linux, or Windows from WSL |
+
+The port is 11434 for Ollama, 1234 for LM Studio and 8000 for vLLM. **Not tried yet** with a container on Windows.
+
+- **Use this model** keeps the address and the model, at once and also after a restart. **Use another address** and
+  **Disconnect** change that later.
+- Only an owner can do this, and not a login with `manage`, because your records go where the address leads. Only addresses
+  in [your own network](#what-can-leave-the-station) are accepted, and without a key.
+
+Over the API, `OWNER_SECRET` is the secret of an owner. `other` stands for a program without a usual port:
+
+<!-- sample, prints "test-model" -->
 ```sh
-AETHERRF_MODEL_URL=http://host.docker.internal:11434/v1
-# AETHERRF_MODEL_KEY=only-if-the-server-wants-one
+AUTH="Authorization: Bearer $OWNER_SECRET"
+curl -s -X POST -H "$AUTH" -d '{"program":"ollama"}' $AETHERRF/v1/admin/connections/search |
+  jq -c '.tried[] | {url, state: .answer.state, reason: .answer.problem.reason, models: [.answer.models[].name]}'
+
+FOUND=$(curl -s -X POST -H "$AUTH" -d '{"program":"other","url":"model.lan:11434"}' $AETHERRF/v1/admin/connections/search | jq '.tried[0]')
+jq '{url, model: .answer.models[0].name}' <<<"$FOUND" |
+  curl -s -X PUT -H "$AUTH" -d @- $AETHERRF/v1/admin/connections/desk | jq -r .model
+
+curl -s -X DELETE -H "$AUTH" $AETHERRF/v1/admin/connections/desk   # Forget it again.
 ```
 
-You choose the model [on the page](#3-choose-a-model). To fix it here instead, add `AETHERRF_MODEL_NAME`.
+The page uses the connection with the name `model`. The API can keep up to 5. Search answers `200` also when nothing was found.
 
-**Which address?** In a container, `127.0.0.1` is the container itself.
+### Without the page
 
-| The model runs on | Use |
-| --- | --- |
-| The computer that runs the container, with Docker Desktop | `host.docker.internal` |
-| The same, with Rancher Desktop | `host.docker.internal`, which [its makers name](https://docs.rancherdesktop.io/faq/) for this. On Windows the firewall may need a rule, and that page has one. **Not tried yet** with this station. Otherwise use that computer's address in your network |
-| The same, with Docker on Linux | That computer's address in your network, or of Docker's bridge, often `172.17.0.1` |
-| Another computer in your network | Its address, such as `192.168.1.20` |
-| The computer of a station that runs without a container | `127.0.0.1` |
+For a station that nobody sets up by hand, or a server that wants a key, add the address to `.env` and run `task up`:
 
-For several models, a longer timeout or a public address, use `agent_connections` in the configuration file. The
-[configuration](CONFIGURATION.md#models-of-your-own) has every setting. The page cannot change an address or a key,
-so that a stolen login cannot send your records elsewhere.
+```sh
+AETHERRF_MODEL_URL=http://192.168.1.20:11434/v1
+# AETHERRF_MODEL_KEY=only-if-the-server-wants-one
+# AETHERRF_MODEL_NAME=to-fix-the-model-here
+```
+
+An address that an owner sets on the page takes its place, without the key, until this variable changes. For several models, a longer
+timeout or a public address, use `agent_connections` in the configuration file, which the page cannot change. The
+[configuration](CONFIGURATION.md#models-of-your-own) has every setting.
 
 ## 3. Choose a model
 
-Open **Settings**, **Models** and press **Show its models**. The station asks the server, and lists what it offers with
-those that suit best first. **Use this model** keeps your choice and tests it, which loads the model into memory.
+What the station found is listed with the models that suit best first. Later, **Choose another model** asks the server again. **Use this model** keeps your choice and tests it, which loads the model into memory.
 
 | Shown | Means |
 | --- | --- |
 | Memory in use | What it takes now, and how much of that is on the graphics card. Known **only while it is loaded**, so also after a test. LM Studio and vLLM do not report it |
 | Size on disk | Its files. As a rule it needs more memory than this, and nothing here is an estimate |
-| Context | How many [tokens](#tokens-and-context) the server gives it, and the most that it supports |
+| Context | How many [tokens](#tokens-and-context) it gets, and the most that it supports |
 | Can look things up | Whether it supports tools |
 | Technical details | Parameters, quantization, family, license and more |
 
@@ -82,7 +119,7 @@ says the context and little else.
 
 Your choice survives a restart. It ends when someone changes the model in the configuration: the latest change wins.
 Over the API, `MANAGER_SECRET` is the secret of a [login](CLIENTS.md) with `manage`, and `model` is the name of the
-connection from `.env`:
+connection from the page or `.env`:
 
 <!-- sample, prints "test-model" -->
 ```sh
@@ -113,7 +150,7 @@ About **16,000 tokens** are enough for a record. More is slower and needs more m
 | | Example |
 | --- | --- |
 | What the model supports | 40,960 |
-| What the server gives it, **which is what counts** | 4,096, until you set `OLLAMA_CONTEXT_LENGTH` |
+| What it gets, **which is what counts** | 16,384 from Ollama, because the station asks for it. From others, what you set there |
 
 If a text does not fit, a server refuses it or leaves a part out, and an answer without that part can be wrong. That is
 why the test sends a long text and looks at how much was read. Only the test and your questions use tokens. Each
@@ -153,8 +190,8 @@ Each check that did not pass has a `reason` for programs, a `detail`, and `advic
 
 | `reason` | What to do |
 | --- | --- |
-| `no_such_host` | The name in the address leads nowhere. See [which address](#2-tell-the-station) |
-| `refused` | Nothing listens there. Is the server running, is the port right, and does it accept connections from other computers? |
+| `no_such_host` | The name in the address leads nowhere. See [the addresses](#2-tell-the-station) |
+| `refused` | Nothing listens there. Is the server running, is the port right, and does it [accept connections](#if-the-station-cannot-reach-it) from other computers? |
 | `no_answer` | A firewall, a wrong address, or a model that is slower than `timeout` |
 | `public_address`, `not_encrypted` | It is outside of your network. That needs `allow_public: true` and `https` |
 | `bad_certificate` | Use the name that the certificate was made for |
@@ -163,17 +200,17 @@ Each check that did not pass has a `reason` for programs, a `detail`, and `advic
 | `no_model_chosen`, `model_missing` | [Choose one](#3-choose-a-model). `available_models` lists some of what the server has |
 | `model_elsewhere` | The server passes questions on to the internet. Choose a model that runs on your computer |
 | `tools_refused`, `no_tool_call`, `bad_arguments`, `ignored_result` | It cannot use tools well enough. Choose another or a larger model. For vLLM check the two options above |
-| `small_context` | Give it a larger context where it runs |
+| `small_context` | Give it a larger context where it runs. With Ollama, choose a model that supports more |
 | `not_reported` | The server does not say how much was read. Check the context there |
 | `no_text`, `server_error`, `interrupted` | Try again, look at the server's log, or choose another model |
 
 ## What can leave the station
 
 - Nothing that was recorded is sent until someone [asks](DISCUSS.md#what-the-model-gets).
-- It connects only to the addresses in the configuration, and never follows a redirect to another one.
+- It connects only to the address that an owner or the configuration set, to the usual ones when an owner searches, and never follows a redirect to another one.
 - An address counts as yours if it is on the same computer, in a private network, or in the range that VPNs such as
   Tailscale use (`100.64.0.0/10`). The address is checked at each connection, after its name was looked up.
-- For anything else you have to set `allow_public: true`, and then only `https` works. Your records can show which
+- For anything else you have to set `allow_public: true` in the configuration file, and then only `https` works. Your records can show which
   cars and remotes are near you, so leave it off unless you want that.
 - The key is read from an environment variable, and appears neither in the API nor in the log.
 - A server in your network can itself pass questions on, as Ollama does with cloud models. The station refuses those it
