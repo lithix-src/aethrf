@@ -52,7 +52,7 @@ tell services about it, because the tests fail.
 ## Part 2: from the list to something new
 
 Asked for by the owner on 2026-12-28: thorough documents and API updates, so that Mycelis can work with the station later. Proven by
-[scenario BE](../specs/SCENARIOS_MORE.md#be-a-service-starts-what-it-shows). User's document: [Start from a
+[scenario BF](../specs/SCENARIOS_MORE.md#bf-a-service-starts-what-it-shows). User's document: [Start from a
 service](../START_FROM_A_SERVICE.md).
 
 What came since the list was built was followed from the side of a service: live look, actions of the local agent, station text, television,

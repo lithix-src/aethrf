@@ -58,8 +58,8 @@ func plentiful(w *testkit.World) {
 
 var mycelisScopes = []string{"observe", "submit", "cancel", "live", "discuss"}
 
-// BE. The list says for each login what it may start, and how.
-func TestBE_TheListSaysHowToStart(t *testing.T) {
+// BF. The list says for each login what it may start, and how.
+func TestBF_TheListSaysHowToStart(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		plentiful(w)
 		w.Start()
@@ -102,8 +102,8 @@ func TestBE_TheListSaysHowToStart(t *testing.T) {
 	})
 }
 
-// BE. Without a radio for it, nothing is available, and the class still says what it would take.
-func TestBE_WithoutARadioForIt(t *testing.T) {
+// BF. Without a radio for it, nothing is available, and the class still says what it would take.
+func TestBF_WithoutARadioForIt(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Cfg.Duties = nil
 		w.Start()
@@ -114,8 +114,8 @@ func TestBE_WithoutARadioForIt(t *testing.T) {
 	})
 }
 
-// BE. Every end of every range that the list names can be asked for, and the frequency beyond cannot.
-func TestBE_TheRangesAreRight(t *testing.T) {
+// BF. Every end of every range that the list names can be asked for, and the frequency beyond cannot.
+func TestBF_TheRangesAreRight(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		plentiful(w)
 		w.Start()
@@ -139,8 +139,8 @@ func TestBE_TheRangesAreRight(t *testing.T) {
 	})
 }
 
-// BE. From the list to a stored output, through a grant, with nothing that the list does not say.
-func TestBE_FromTheListToTheOutput(t *testing.T) {
+// BF. From the list to a stored output, through a grant, with nothing that the list does not say.
+func TestBF_FromTheListToTheOutput(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		plentiful(w)
 		w.Start()
@@ -182,8 +182,8 @@ func TestBE_FromTheListToTheOutput(t *testing.T) {
 	})
 }
 
-// BE. An agent gets the same for one output.
-func TestBE_AnAgentGetsIt(t *testing.T) {
+// BF. An agent gets the same for one output.
+func TestBF_AnAgentGetsIt(t *testing.T) {
 	quietWith(t, plentiful, func(t *testing.T, w *testkit.World) {
 		agent := w.Agent(w.Enroll("agent", "standalone", []string{"observe", "submit"}, []string{"listen", "finder"}).Secret)
 		one := testkit.Use[startList](agent, listTool, args{"name": "sound"})
@@ -202,8 +202,8 @@ func TestBE_AnAgentGetsIt(t *testing.T) {
 	})
 }
 
-// BE. The local agent counts what a broker may pass on, and an agent with a grant does it.
-func TestBE_AnActionForABroker(t *testing.T) {
+// BF. The local agent counts what a broker may pass on, and an agent with a grant does it.
+func TestBF_AnActionForABroker(t *testing.T) {
 	s := says(fine)
 	onPage(t, s, func(w *testkit.World) {
 		broker := w.As(w.Enroll("mycelis", "broker", mycelisScopes, []string{"listen"}).Secret)
@@ -238,8 +238,8 @@ func TestBE_AnActionForABroker(t *testing.T) {
 	})
 }
 
-// BE. A broker that may not pass something on is told so, and its list does not deny what it may.
-func TestBE_WhatABrokerIsTold(t *testing.T) {
+// BF. A broker that may not pass something on is told so, and its list does not deny what it may.
+func TestBF_WhatABrokerIsTold(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "Many things."})
 	onPage(t, s, func(w *testkit.World) {
 		list := func(scopes ...string) string {

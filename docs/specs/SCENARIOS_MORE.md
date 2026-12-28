@@ -183,7 +183,7 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - schedules, settings, logins, data retention and the emergency stop stay with the person: the agent can only lead there;
 - a program that does not ask for actions gets none.
 
-## BE. A service starts what it shows
+## BF. A service starts what it shows
 
 **Given** a system of agents with one login of the kind broker, and a person there who wants to hear, watch or see something new.
 **When** it reads the list of outputs, asks the local agent, and gives an agent a grant.

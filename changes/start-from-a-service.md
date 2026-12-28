@@ -25,7 +25,7 @@ Passed on Linux x86-64, without a radio: lint, the example configuration, all Go
 all documents against the simulated station. In the full run, with everything at once on a busy computer, one television test of
 `internal/receiver/hackrf`, one sample and the time limit of half of the scenarios failed. Each passed when it ran by itself.
 
-- [Scenario BE](../docs/specs/SCENARIOS_MORE.md#be-a-service-starts-what-it-shows) is new. No earlier scenario or contract test changed.
+- [Scenario BF](../docs/specs/SCENARIOS_MORE.md#bf-a-service-starts-what-it-shows) is new. No earlier scenario or contract test changed.
 - The sample for pictures in `docs/OUTPUTS.md` could end its shell when `head` closed early. It uses `grep -m 1` now.
 - New checks: the brief lists exactly the outputs that there are, and the guide says how to start each.
 
