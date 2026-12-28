@@ -132,8 +132,9 @@ func TestAK_TextIsBounded(t *testing.T) {
 		live := tune(90_300_000, 0)
 		live.Live = true
 		j := w.Owner().Submit("listen-live", live)
+		w.Sleep(100 * time.Millisecond) // The session is there as soon as the job runs.
 		watch := w.Owner().Watch(j.ID)
-		w.Sleep(150*time.Second + 100*time.Millisecond)
+		w.Sleep(150 * time.Second)
 		testkit.Want[any](w.Owner(), 200, "POST", "/v1/jobs/"+j.ID+"/finish", "", nil)
 		w.Sleep(3 * time.Second)
 		watch.Leave()
