@@ -40,7 +40,7 @@ export function askPanel({ show }) {
   const operate = h('input', { type: 'checkbox', checked: allows(), onchange: () => { localStorage.setItem(OPERATE, operate.checked ? 'yes' : 'no'); limits.update(); } });
   const operates = () => mayScan() && operate.checked;
   const limits = region({ class: 'dim small' }, () => [operates()], () => `A model can be wrong. The records are the evidence. ${operates()
-    ? 'Asked what is on the air, it uses the live view or looks itself. It may start up to 3 scans for each question, in the usual queue. It cannot change schedules, settings or logins.' : 'It only reads, also from a live view that runs. A scan that it proposes starts when you start it.'}`);
+    ? 'It may start up to 3 scans for each question, and cannot change schedules, settings or logins.' : 'It only reads: a scan that it proposes starts when you start it.'}`);
 
   const field = h('textarea', { rows: 1, maxlength: 2000, 'aria-label': 'Your question', placeholder: 'Ask what was recorded, what a frequency is for, or how this station works', onkeydown: (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); }

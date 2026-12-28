@@ -17,8 +17,25 @@
 
 ## Upgrading
 
-Nothing to do. Programs that ask over the API scan no more than before: `look` and `operate` are off unless they send them.
+- Nothing to do. Programs that ask over the API scan no more than before: `look` and `operate` are off unless they send them.
 
 ## Handoff
 
-TODO
+Lint, `go vet`, all Go tests and scenarios with the race detector, the document samples and all 118 page tests passed on Linux
+x86-64, 2026-12-28.
+
+The owner decided that the box starts ticked. Page tests about proposals in `ask.spec.js` therefore turn the new switch off
+first, and the one about scanning also expects the station's own scan before that of the model. Their other checks are as before.
+
+qwen3.5:9b with Ollama 0.40.26, without a graphics card, on a simulated station:
+
+| Question | What happened |
+| --- | --- |
+| “What are the strongest signals right now besides wifi or fm radio station?”, asked twice | A scan of 1 MHz to 6 GHz, two closer looks at strong signals without a name, and an answer with the right figures. It took 9,000 tokens of context. Its list is not strictly in order: it named one signal of each kind |
+| “Which aircraft are near me?” | It read aircraft messages, and named all five with the right heights and speeds. It also said that only 2 of them had a position, which was wrong |
+
+Open edge cases:
+
+- Not tried with a radio, neither the look nor the live view.
+- Words decide whether a question is about now, in English only. Other languages get the older records, and the model may still scan.
+- In a simulation every scan is full of signals, so the choice of closer looks says little there.
