@@ -108,7 +108,11 @@ func (c *call) afterFinding(kept []kind, one bool, check object) {
 		}
 		if one {
 			if first.Decoder != nil && c.mayScan(first.Decoder.ID) {
-				c.suggest("aetherrf_submit_scan", newScan(first.Decoder.ID), "Read the messages once, if the records are too old for the question.")
+				why := "Read the messages once, if the records are too old for the question."
+				if first.View == "pictures" {
+					why = "Look for pictures for 10 minutes. That makes sense only during a pass on an announced day."
+				}
+				c.suggest("aetherrf_submit_scan", newScan(first.Decoder.ID), why)
 			}
 			c.suggest("aetherrf_read_library", object{"query": megahertz((first.FromHz + first.ToHz) / 2)}, "See how to receive it well, and what an empty result means.")
 			if c.mayScan(first.Recipe.ID) {

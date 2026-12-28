@@ -106,8 +106,13 @@ func found(figure, unit string, known []float64) bool {
 	}
 	near := 0.5001 * math.Pow(10, -float64(decimals))
 	factor := factors[unit]
+	// Sources give MHz. A model that copies one as GHz is a thousand times too high.
+	gigahertz := unit == "GHz"
 	for _, k := range known {
-		if math.Abs(k-n) <= near || factor > 0 && math.Abs(k/factor-n) <= near {
+		if gigahertz && math.Abs(k/1e3-n) <= near {
+			return true
+		}
+		if math.Abs(k-n) <= near && (!gigahertz || n < 300) || factor > 0 && math.Abs(k/factor-n) <= near {
 			return true
 		}
 	}

@@ -131,6 +131,13 @@ func (s *Server) reception(ctx context.Context, e finder.Entry, a journal.Antenn
 			return nil, false, err
 		}
 	}
+	came := fmt.Sprintf("Messages of %d %s were read", read.Count, about.Many)
+	if decoder.SSTV != nil {
+		if newest, read, err = s.journal.PictureLooks(ctx, decoder.SSTV.FrequencyHz, since); err != nil {
+			return nil, false, err
+		}
+		came = "Pictures were received"
+	}
 	out = object{}
 	if looked = max(looked, heard.At, newest.At); looked != 0 {
 		out["looked_at"] = journal.Stamp(looked)
@@ -145,7 +152,7 @@ func (s *Server) reception(ctx context.Context, e finder.Entry, a journal.Antenn
 	}
 	at, id, what := heard.At, heard.ObservationID, "Signals stood out in this range"
 	if read.Count > 0 && read.At >= heard.At {
-		at, id, what = read.At, read.ObservationID, fmt.Sprintf("Messages of %d %s were read", read.Count, about.Many)
+		at, id, what = read.At, read.ObservationID, came
 	}
 	out["heard_at"], out["observation_id"] = journal.Stamp(at), id
 	if id == heard.ObservationID {

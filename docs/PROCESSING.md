@@ -89,7 +89,7 @@ Everything beside the station is filtered away.
 In FM the sound is in how the frequency moves. The station measures that and gets the sound.
 
 - **Technical:** The phase from one sample to the next, then de-emphasis. The sound is mono, with 16 bits.
-- **Lost:** Stereo, and data that the station sends along.
+- **Lost:** Stereo.
 - **Can go wrong:** Interference turns into noise, and lost samples into a click. Gaps are not filled.
 - **Numbers:** Sound: 32000 samples/s
 
@@ -101,6 +101,102 @@ The station decides whether there is a broadcast or only static.
 - **Lost:** Nothing.
 - **Can go wrong:** A weak station can count as static, and a carrier without sound as a station. What is said is never examined.
 - **Numbers:** Limit for a station: 10 dB
+
+### Listen to a broadcast: 5. Read what an FM station says
+
+Many FM stations send their name, their kind of program and the song as text. The station reads it. Weather radio has none.
+
+- **Technical:** RDS: differential BPSK at 1187.5 bit/s on 57 kHz, in blocks of 16 bits with a check of 10. A letter counts after it came twice the same.
+- **Lost:** Blocks whose check is wrong. Nothing is repaired.
+- **Can go wrong:** It needs a stronger signal than sound does. The text is what the station claims, and nobody checks it.
+- **Numbers:** Sample rate: 320000 samples/s
+
+## Watch television
+
+How a television channel becomes a picture with sound. In the API: `broadcast_tv`.
+
+### Watch television: 1. Receive around one frequency
+
+The radio stays on one television channel and does not look anywhere else meanwhile.
+
+- **Technical:** aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center.
+- **Lost:** Everything outside of this range. The samples are used at once, and never stored.
+- **Can go wrong:** If USB is too slow, samples are lost. The record says how often, if the board can count it. Too much gain near a strong transmitter distorts everything.
+- **Numbers:** Sample rate: 8 million samples/s. Filter: 6 MHz. Distance from the center: 300 kHz
+
+### Watch television: 2. Find the station
+
+A television station sends a weak steady tone and a known pattern 41 times a second. The station looks for both, and learns from them how the signal came here.
+
+- **Technical:** 8VSB as in ATSC 1.0: the pilot, the segment sync and the field sync. They give the frequency, the clock and the echoes.
+- **Lost:** Stations in the newer format, ATSC 3.0.
+- **Can go wrong:** A station that is too weak, or an antenna that moves, is not found, or is lost again.
+- **Numbers:** Width of a channel: 6 MHz
+
+### Watch television: 3. Take out echoes and repair mistakes
+
+The signal comes several times, from walls and hills. The station takes the echoes out, and then uses what the sender added to find and repair mistakes.
+
+- **Technical:** An adaptive equalizer, a trellis decoder and a Reed-Solomon code, which corrects up to 10 bytes in 207.
+- **Lost:** Packets that cannot be repaired. Each may be a flaw in the picture.
+- **Can go wrong:** Below about 15 dB above the noise nothing is right. The step from a perfect picture to none is small.
+- **Numbers:** Bytes that can be corrected in a packet: 10 bytes
+
+### Watch television: 4. Choose a program
+
+One channel sends several programs. The station takes the one that was asked for, or the first one.
+
+- **Technical:** From the lists that the station sends with it: its numbers and names are what the station says about itself.
+- **Lost:** The other programs. What is encrypted is never opened.
+- **Can go wrong:** Nobody checks the names.
+
+### Watch television: 5. Make a video that a browser plays
+
+The picture is made at most 720 lines high, and picture and sound are packed again so that every browser plays them.
+
+- **Technical:** The program FFmpeg turns MPEG-2 and AC-3 into H.264 and AAC. It gets packets on its standard input, and opens no radio, no file and no network.
+- **Lost:** Detail above 720 lines, surround sound, captions and other languages.
+- **Can go wrong:** It takes a good part of a processor. If the computer is too slow, samples are lost, and the record counts them.
+- **Numbers:** Most lines: 720 lines
+
+## Receive pictures
+
+How a tone from the space station becomes a picture. In the API: `iss_sstv`.
+
+### Receive pictures: 1. Receive around one frequency
+
+The radio stays on one of the two frequencies on which the space station sends pictures and does not look anywhere else meanwhile.
+
+- **Technical:** aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center.
+- **Lost:** Everything outside of this range. The samples are used at once, and never stored.
+- **Can go wrong:** If USB is too slow, samples are lost. The record says how often, if the board can count it. Too much gain near a strong transmitter distorts everything.
+- **Numbers:** Sample rate: 8 million samples/s. Filter: 6 MHz. Distance from the center: 300 kHz
+
+### Receive pictures: 2. Follow the space station
+
+The space station flies past at 28,000 km/h, so its frequency falls while it passes. The station looks for the strongest signal all the time and follows it.
+
+- **Technical:** The peak of a Fourier transform, then a narrow filter around it and an FM discriminator.
+- **Lost:** Everything beside the signal.
+- **Can go wrong:** Another strong signal close by can be followed instead.
+- **Numbers:** Farthest from the frequency: 15 kHz
+
+### Receive pictures: 3. Find a picture
+
+A picture is sent as a tone. Before each one comes a short signal that says which kind of picture follows. If that was missed, the station finds the rhythm of the lines instead.
+
+- **Technical:** The VIS code of slow-scan television, or the 1200 Hz pulses between lines. Known are Robot 36, PD 120 and PD 180.
+- **Lost:** Speech and all other sound: it is not kept, played or sent on.
+- **Can go wrong:** A picture of another kind is not recognized.
+
+### Receive pictures: 4. Draw it line by line
+
+The pitch of the tone is the brightness: low is dark and high is bright. The colors come after it, and each line is drawn as it arrives.
+
+- **Technical:** 1500 Hz is black and 2300 Hz is white, as brightness and two color differences. When it ends, a line is fitted through all pulses and the picture is drawn again without slant.
+- **Lost:** Lines in which no signal arrived stay empty. Nothing is filled in.
+- **Can go wrong:** With a weak signal the colors have grain, and the pulses are too few to correct a slant.
+- **Numbers:** Black: 1.5 kHz. White: 2.3 kHz
 
 ## Read aircraft
 

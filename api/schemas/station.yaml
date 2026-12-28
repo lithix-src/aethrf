@@ -10,11 +10,12 @@ Health:
 Station:
   type: object
   additionalProperties: false
-  required: [station_id, mode, version, now, session, receiver, journal]
+  required: [station_id, mode, version, outputs_revision, now, session, receiver, journal]
   properties:
     station_id: { $ref: "./common.yaml#/Slug" }
     mode: { $ref: "./common.yaml#/Mode" }
     version: { type: string }
+    outputs_revision: { type: integer, minimum: 1, description: "The `revision` of `/v1/outputs`. If it is not the one that you know, read that list again" }
     now: { $ref: "./common.yaml#/Timestamp" }
     session:
       type: object
@@ -134,6 +135,29 @@ BroadcastAudio:
     seconds: { type: integer, minimum: 5, maximum: 120, description: Length of a timed recording, and the most a request may ask for }
     gains: { $ref: "#/Gains" }
 
+SpacePictures:
+  type: object
+  additionalProperties: false
+  description: >-
+    Receives the pictures of the space station, on the two frequencies that it uses for them. Never the sound there, and no
+    other frequency
+  required: [frequency_hz, seconds, gains]
+  properties:
+    frequency_hz: { type: integer, enum: [145800000, 437550000] }
+    seconds: { type: integer, minimum: 5, maximum: 900, description: Of a timed observation. A pass takes about 10 minutes }
+    gains: { $ref: "#/Gains" }
+
+BroadcastTV:
+  type: object
+  additionalProperties: false
+  description: Receives one television channel (ATSC 1.0) and shows one of its programs. Any other frequency is refused, and so is what is encrypted
+  required: [frequency_hz, seconds, gains]
+  properties:
+    frequency_hz: { type: integer, minimum: 54000000, maximum: 607999999, description: Any frequency of the channel. It is answered with the middle }
+    program: { type: integer, minimum: 1, maximum: 65535, description: "Without it, the first one" }
+    seconds: { type: integer, minimum: 5, maximum: 120, description: Length of a timed recording, and the most a request may ask for }
+    gains: { $ref: "#/Gains" }
+
 AviationADSB:
   type: object
   additionalProperties: false
@@ -173,6 +197,8 @@ Profile:
     max_duration_seconds: { type: number, exclusiveMinimum: 0 }
     spectrum_sweep: { $ref: "#/SpectrumSweep" }
     broadcast_audio: { $ref: "#/BroadcastAudio" }
+    broadcast_tv: { $ref: "#/BroadcastTV" }
+    iss_sstv: { $ref: "#/SpacePictures" }
     aviation_adsb: { $ref: "#/AviationADSB" }
     maritime_ais: { $ref: "#/MaritimeAIS" }
     ism_sensors: { $ref: "#/ISMSensors" }
@@ -188,10 +214,12 @@ ProfileRequest:
   required: [title, class, max_duration_seconds]
   properties:
     title: { type: string, minLength: 1, maxLength: 200 }
-    class: { type: string, enum: [spectrum_sweep, broadcast_audio, aviation_adsb, maritime_ais, ism_sensors] }
+    class: { type: string, enum: [spectrum_sweep, broadcast_audio, broadcast_tv, iss_sstv, aviation_adsb, maritime_ais, ism_sensors] }
     max_duration_seconds: { type: number, minimum: 1, maximum: 3600 }
     spectrum_sweep: { $ref: "#/SpectrumSweep" }
     broadcast_audio: { $ref: "#/BroadcastAudio" }
+    broadcast_tv: { $ref: "#/BroadcastTV" }
+    iss_sstv: { $ref: "#/SpacePictures" }
     aviation_adsb: { $ref: "#/AviationADSB" }
     maritime_ais: { $ref: "#/MaritimeAIS" }
     ism_sensors: { $ref: "#/ISMSensors" }
@@ -244,6 +272,7 @@ Estimate:
     bin_count: { type: integer, minimum: 1 }
     spectrum_bytes: { type: integer, minimum: 1, description: Stored per observation }
     audio_bytes: { type: integer, minimum: 1, description: Only for broadcast_audio }
+    video_bytes: { type: integer, minimum: 1, description: "Only for broadcast_tv, and about: it depends on the picture" }
     receiver_busy: { type: boolean, description: True if a scan would have to wait now }
     receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: "The radio that this is about: the one asked for, or the one that would do it now" }
     next_duty:
@@ -298,6 +327,16 @@ Retention:
       minimum: 1000000
       maximum: 1000000000000
       description: The oldest sound is removed above this. A request without it leaves it as it is
+    video_seconds:
+      type: integer
+      minimum: 1
+      maximum: 3153600000
+      description: Recorded television. A request without it leaves it as it is
+    video_max_bytes:
+      type: integer
+      minimum: 10000000
+      maximum: 1000000000000
+      description: The oldest television is removed above this. A request without it leaves it as it is
     discussions_seconds:
       type: integer
       minimum: 1

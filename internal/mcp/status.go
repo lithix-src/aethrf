@@ -18,6 +18,7 @@ type (
 		StationID string `json:"station_id"`
 		Mode      string `json:"mode"`
 		Now       string `json:"now"`
+		Outputs   int    `json:"outputs_revision"`
 		Receiver  struct {
 			State         string `json:"state"`
 			Reason        string `json:"reason"`
@@ -126,7 +127,7 @@ func status(c *call) (object, error) {
 		left = max(0, g.MaxJobs-g.JobsUsed)
 		you["scans_left"], you["access_ends_at"] = left, g.ExpiresAt
 	}
-	out := object{"station_id": st.StationID, "mode": st.Mode, "now": st.Now, "receiver": rx, "you": you, "open_jobs": c.showJobs(open)}
+	out := object{"station_id": st.StationID, "mode": st.Mode, "now": st.Now, "outputs_revision": st.Outputs, "receiver": rx, "you": you, "open_jobs": c.showJobs(open)}
 	if len(all) > 1 {
 		out["receivers"] = showRadios(all, st.Hold != nil)
 	}
@@ -211,12 +212,20 @@ func profiles(c *call) (object, error) {
 				FrequencyHz int64 `json:"frequency_hz"`
 				Seconds     int   `json:"seconds"`
 			} `json:"broadcast_audio"`
+			TV *struct {
+				FrequencyHz int64 `json:"frequency_hz"`
+				Seconds     int   `json:"seconds"`
+			} `json:"broadcast_tv"`
 			ADSB *struct {
 				Seconds int `json:"seconds"`
 			} `json:"aviation_adsb"`
 			AIS *struct {
 				Seconds int `json:"seconds"`
 			} `json:"maritime_ais"`
+			SSTV *struct {
+				FrequencyHz int64 `json:"frequency_hz"`
+				Seconds     int   `json:"seconds"`
+			} `json:"iss_sstv"`
 			ISM *struct {
 				FrequencyHz int64 `json:"frequency_hz"`
 				Seconds     int   `json:"seconds"`
@@ -253,11 +262,17 @@ func profiles(c *call) (object, error) {
 		if a := p.Audio; a != nil {
 			o["frequency_hz"], o["seconds"] = a.FrequencyHz, a.Seconds
 		}
+		if t := p.TV; t != nil {
+			o["frequency_hz"], o["seconds"] = t.FrequencyHz, t.Seconds
+		}
 		if d := p.ADSB; d != nil {
 			o["frequency_hz"], o["seconds"] = bands.AircraftMessagesHz, d.Seconds
 		}
 		if d := p.AIS; d != nil { // The lower of the two channels. The title names the system.
 			o["frequency_hz"], o["seconds"] = bands.ShipMessagesLowHz, d.Seconds
+		}
+		if d := p.SSTV; d != nil {
+			o["frequency_hz"], o["seconds"] = d.FrequencyHz, d.Seconds
 		}
 		if d := p.ISM; d != nil {
 			o["frequency_hz"], o["seconds"] = d.FrequencyHz, d.Seconds

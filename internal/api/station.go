@@ -7,6 +7,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/outputs"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -47,7 +48,7 @@ func (s *Server) station(r *http.Request) (any, error) {
 		j["state"], j["detail"] = "degraded", l.JournalDetail
 	}
 	out := object{
-		"station_id": s.cfg.StationID, "mode": s.cfg.Mode, "version": s.version, "now": journal.Stamp(l.NowMS),
+		"station_id": s.cfg.StationID, "mode": s.cfg.Mode, "version": s.version, "outputs_revision": outputs.Revision(), "now": journal.Stamp(l.NowMS),
 		"session": object{
 			"id": l.SessionID, "started_at": journal.Stamp(l.StartedMS), "last_heartbeat_at": journal.Stamp(l.HeartbeatMS),
 		},
@@ -130,6 +131,7 @@ func (s *Server) retention(r *http.Request) (any, error) {
 	return object{
 		"spectra_seconds": int64(k.Spectra / time.Second), "observations_seconds": int64(k.Observations / time.Second),
 		"events_seconds": int64(k.Events / time.Second), "audio_seconds": int64(k.Audio / time.Second), "audio_max_bytes": k.AudioMaxBytes,
+		"video_seconds": int64(k.Video / time.Second), "video_max_bytes": k.VideoMaxBytes,
 		"discussions_seconds": int64(k.Discussions / time.Second),
 	}, nil
 }

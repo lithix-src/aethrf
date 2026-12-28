@@ -21,6 +21,29 @@
     - { says: "120 kHz wide, at 137.9 MHz with 137.1 MHz in reserve", source: "https://sigidwiki.com/wiki/Low_Rate_Picture_Transmission_(LRPT)" }
     - { says: "The dB values and the times" }
 
+- id: space-station-pictures
+  title: Pictures from the space station
+  types: [amateur]
+  signals: [space-pictures-437, space-pictures-145]
+  look_for:
+    - One line at 437.55 or 145.8 MHz, up to 15 kHz wide.
+    - It stays for the whole of a picture, 36 seconds or 2 to 3 minutes, then pauses, and comes back.
+    - Its frequency sinks during a pass, by up to 20 kHz at 437.55 MHz.
+  expect: { width_hz: [0, 40000], shapes: [thin, hill] }
+  how: { recipe: find-space-pictures-437, time: "Live during a pass on an announced day, about 10 minutes.", live: true }
+  good: 15 dB or more above the noise in the middle of the pass, and a picture without holes.
+  weak: Only parts of a picture arrive.
+  false: Something that is there for longer than 12 minutes, or on another day. Radio amateurs use both ranges.
+  empty: Finding no pictures is normal. They are sent on a few days a year.
+  confused_with:
+    - { what: "A repeater or a talk of radio amateurs", tell: "It stays at one frequency, and pauses in the rhythm of speech." }
+  next: Receive the pictures. The method is receive-space-pictures.
+  needs_processing: "Nothing more. The station turns it into pictures, and into nothing else."
+  limits:
+    - { says: "437.55 MHz in 2026 and 145.8 MHz before", source: "https://www.ariss.org/upcoming-sstv-events.html" }
+    - { says: "The shift, from the speed of the space station" }
+    - { says: "The dB values and the times" }
+
 - id: weather-balloon
   title: Weather balloon
   types: [satellite]

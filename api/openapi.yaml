@@ -33,6 +33,7 @@ paths:
   /v1/receivers: { $ref: "./paths/receivers.yaml#/receivers" }
   /v1/limits: { $ref: "./paths/limits.yaml#/limits" }
   /v1/me: { $ref: "./paths/station.yaml#/me" }
+  /v1/outputs: { $ref: "./paths/outputs.yaml#/outputs" }
   /v1/capabilities: { $ref: "./paths/station.yaml#/capabilities" }
   /v1/profiles: { $ref: "./paths/station.yaml#/profiles" }
   /v1/profiles/{profile_id}/estimate: { $ref: "./paths/station.yaml#/profiles_profile_id_estimate" }
@@ -57,6 +58,8 @@ paths:
   /v1/signals: { $ref: "./paths/lookup.yaml#/signals" }
   /v1/processing: { $ref: "./paths/lookup.yaml#/processing" }
   /v1/spectra: { $ref: "./paths/evidence.yaml#/spectra" }
+  /v1/pictures/{picture_id}/file: { $ref: "./paths/live.yaml#/pictures_picture_id_file" }
+  /v1/videos/{video_id}/file: { $ref: "./paths/live.yaml#/videos_video_id_file" }
   /v1/recordings/{recording_id}/audio: { $ref: "./paths/live.yaml#/recordings_recording_id_audio" }
   /v1/bands: { $ref: "./paths/live.yaml#/bands" }
   /v1/finder: { $ref: "./paths/finder.yaml#/finder" }

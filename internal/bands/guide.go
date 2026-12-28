@@ -22,9 +22,9 @@ var guides = map[Type]Guide{
 		"Narrowband FM, 5 kHz deviation, channels every 25 kHz from 162.400 to 162.550 MHz.",
 	},
 	TVBroadcast: {
-		"Digital television. Its sound needs a TV decoder, which the station does not have.",
+		"Its sound comes with its picture: watch it. The station shows television, live and recorded, with a HackRF.",
 		"A flat block 6 MHz wide with steep sides, like a table. It does not change.",
-		"Look at its level over time in History. The station cannot show pictures or play sound.",
+		"Watch it. If nothing comes, the station may be too weak here, or send in the newer format ATSC 3.0, which the station cannot read. Its level over time in History shows whether reception is steady.",
 		"ATSC, 8VSB or OFDM. An 8VSB channel has a pilot 310 kHz above its lower edge.",
 	},
 	AircraftVoice: {

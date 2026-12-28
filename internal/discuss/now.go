@@ -47,7 +47,7 @@ var byWord = []struct {
 	{regexp.MustCompile(`(?i)\b(aircraft|(air)?planes?|flights?|ads-?b)\b`), place{id: "find-aircraft-messages", why: "The question is about aircraft.", reads: true}},
 	{regexp.MustCompile(`(?i)\b(ships?|vessels?|boats?|ais|at sea)\b`), place{id: "find-ship-messages", why: "The question is about ships.", reads: true}},
 	{regexp.MustCompile(`(?i)\b(sensors?|remotes?|thermometers?|weather stations?)\b`), place{id: "find-devices-433", why: "The question is about sensors and remotes.", reads: true}},
-	{regexp.MustCompile(`(?i)\b(weather radio|noaa)\b`), place{id: "find-weather-radio", why: "The question is about weather radio."}},
+	{regexp.MustCompile(`(?i)\b(weather radio|noaa)( (weather|radio))*( stations?)?\b`), place{id: "find-weather-radio", why: "The question is about weather radio."}},
 	{regexp.MustCompile(`(?i)\b(fm|fm radio|radio stations?)\b`), place{id: "find-fm-radio", why: "The question is about FM radio."}},
 	{regexp.MustCompile(`(?i)\b(wi-?fi|bluetooth)\b`), place{id: "find-wifi-24", why: "The question is about Wi-Fi or Bluetooth."}},
 }
@@ -66,8 +66,10 @@ func fits(q string, about About) place {
 			return place{id: profile.LookCloser, at: &around, why: "The question is about this frequency."}
 		}
 		var named []place
+		rest := q // Without the words that are used up: a weather radio station is not one for FM.
 		for _, one := range byWord {
-			if one.words.MatchString(q) {
+			if one.words.MatchString(rest) {
+				rest = one.words.ReplaceAllString(rest, " ")
 				named = append(named, one.place)
 			}
 		}

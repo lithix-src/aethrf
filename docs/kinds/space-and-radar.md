@@ -31,6 +31,35 @@ ID: `weather-satellite`. Look with `find-weather-satellites`. Live during a pass
 - 120 kHz wide, at 137.9 MHz with 137.1 MHz in reserve ([source](https://sigidwiki.com/wiki/Low_Rate_Picture_Transmission_(LRPT))).
 - The dB values and the times: our judgement.
 
+## Pictures from the space station
+
+ID: `space-station-pictures`. Look with `find-space-pictures-437`. Live during a pass on an announced day, about 10 minutes.
+
+1. One line at 437.55 or 145.8 MHz, up to 15 kHz wide.
+2. It stays for the whole of a picture, 36 seconds or 2 to 3 minutes, then pauses, and comes back.
+3. Its frequency sinks during a pass, by up to 20 kHz at 437.55 MHz.
+
+| Reading | How it looks |
+| --- | --- |
+| Good | 15 dB or more above the noise in the middle of the pass, and a picture without holes. |
+| Weak | Only parts of a picture arrive. |
+| False | Something that is there for longer than 12 minutes, or on another day. Radio amateurs use both ranges. |
+| Nothing | Finding no pictures is normal. They are sent on a few days a year. |
+
+**Confused with:**
+
+- A repeater or a talk of radio amateurs: It stays at one frequency, and pauses in the rhythm of speech.
+
+**Next:** Receive the pictures. The method is receive-space-pictures.
+
+**Would need new processing:** Nothing more. The station turns it into pictures, and into nothing else.
+
+**Where the limits come from:**
+
+- 437.55 MHz in 2026 and 145.8 MHz before ([source](https://www.ariss.org/upcoming-sstv-events.html)).
+- The shift, from the speed of the space station: our judgement.
+- The dB values and the times: our judgement.
+
 ## Weather balloon
 
 ID: `weather-balloon`. Look with `find-weather-balloons`. One scan every 10 minutes for 2 hours, from 23:00 or 11:00 UTC.

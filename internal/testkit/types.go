@@ -59,12 +59,67 @@ type Record struct {
 	Holds       []string
 	Signals     []Signal
 	Recordings  []Recording
+	Videos      []Video
+	Television  *Television
+	Pictures    *[]Picture // Nil if nobody looked for any.
 	Decoded     *Decoded
+	StationText *StationText `json:"station_text"`
 	Playback    struct {
 		Available      bool
 		Reason, Detail string
 		ListenTo       []int64 `json:"listen_to"`
 	}
+}
+
+// Picture is one that came by radio.
+type Picture struct {
+	ID            string
+	Number        int
+	Hz            int64 `json:"frequency_hz"`
+	Mode          string
+	Width, Height int
+	Seconds       float64
+	Received      int  `json:"lines_received"`
+	StartMissed   bool `json:"start_missed"`
+	Bytes         int
+}
+
+// Television is what a television channel sent.
+type Television struct {
+	Channel  int
+	Hz       int64 `json:"frequency_hz"`
+	Received bool
+	Programs []struct {
+		Number           int
+		Channel, Name    string
+		Shown, Encrypted bool
+	}
+}
+
+// Video is recorded television.
+type Video struct {
+	ID            string
+	Hz            int64 `json:"frequency_hz"`
+	Program       int
+	Seconds       float64
+	Width, Height int
+	MediaType     string `json:"media_type"`
+	State         string
+}
+
+// StationText is what an FM station said about itself.
+type StationText struct {
+	Groups    int
+	ProgramID string `json:"program_id"`
+	CallSign  string `json:"call_sign"`
+	Name      string
+	Program   string `json:"program_type"`
+	Texts     []struct {
+		Text, Title, Artist string
+		First               time.Time `json:"first_received_at"`
+		Last                time.Time `json:"last_received_at"`
+	}
+	LeftOut int `json:"texts_left_out"`
 }
 
 // Signal is a peak with what it probably is.

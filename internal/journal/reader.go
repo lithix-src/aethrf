@@ -82,7 +82,13 @@ type Observation struct {
 	Examined   bool
 	Signals    []signals.Signal
 	Recordings []Recording
+	Videos     []Video
+	Pictures   []Picture
 	Decoded    *Decoded // Nil unless it was made to read messages.
+	// StationText is what an FM station said about itself. Nil if nobody looked for any.
+	StationText *evidence.StationText
+	// Television is what a television channel sent. Nil if nobody looked for any.
+	Television *evidence.Television
 }
 
 // ObservationFilter narrows a list. Zero values do not filter. An observation is in
@@ -95,7 +101,7 @@ type ObservationFilter struct {
 	// SignalHz keeps those with a signal in [0] up to and without [1].
 	SignalHz *[2]int64
 	// Spectrum and Audio keep what still holds one.
-	Spectrum, Audio bool
+	Spectrum, Audio, Video, Pictures, StationText bool
 	// Decoded keeps what holds something that was read, of this kind.
 	Decoded string
 }
@@ -103,7 +109,7 @@ type ObservationFilter struct {
 const observationColumns = `seq, id, job_id, COALESCE(duty_id, ''), station_id, hardware_serial, receiver_id, receiver_kind, mode, profile_json,
 	lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, config_source, started_at, ended_at, recorded_at,
 	peak_db, peak_hz, median_db, spectrum_state, capture, COALESCE(averaged_sweeps, 0), dropouts, examined,
-	decoded_kind, COALESCE(decoded_messages, 0), COALESCE(decoded_count, 0), COALESCE(decoded_once, 0),
+	decoded_kind, COALESCE(decoded_messages, 0), COALESCE(decoded_count, 0), COALESCE(decoded_once, 0), station_text, television,
 	CASE decoded_kind WHEN 'devices' THEN (SELECT json_group_object(part, n) FROM
 		(SELECT json_extract(data, '$.group') AS part, COUNT(*) AS n FROM decoded_items WHERE observation_seq = seq GROUP BY part)) END`
 
@@ -112,13 +118,13 @@ func scanObservation(row interface{ Scan(...any) error }) (Observation, error) {
 	var profileJSON string
 	var peakDB, medianDB sql.NullFloat64
 	var peakHz sql.NullInt64
-	var kind, groups sql.NullString
+	var kind, groups, said, tv sql.NullString
 	var read Decoded
 	err := row.Scan(&o.Position.Seq, &o.ID, &o.JobID, &o.DutyID, &o.StationID, &o.HardwareSerial, &o.ReceiverID, &o.ReceiverKind, &o.Mode, &profileJSON,
 		&o.Gains.LNAGainDB, &o.Gains.VGAGainDB, &o.Gains.AmpEnabled, &o.Gains.BiasTeeEnabled, &o.ConfigSource,
 		&o.StartedAt, &o.EndedAt, &o.RecordedAt, &peakDB, &peakHz, &medianDB, &o.SpectrumState,
 		&o.Capture, &o.Sweeps, &o.Dropouts, &o.Examined,
-		&kind, &read.Messages, &read.Count, &read.HeardOnce, &groups)
+		&kind, &read.Messages, &read.Count, &read.HeardOnce, &said, &tv, &groups)
 	o.Position.Time = o.StartedAt
 	o.Profile = json.RawMessage(profileJSON)
 	if peakDB.Valid {
@@ -126,6 +132,12 @@ func scanObservation(row interface{ Scan(...any) error }) (Observation, error) {
 	}
 	if kind.Valid {
 		read.Kind, o.Decoded = kind.String, &read
+	}
+	if said.Valid && err == nil {
+		err = json.Unmarshal([]byte(said.String), &o.StationText)
+	}
+	if tv.Valid && err == nil {
+		err = json.Unmarshal([]byte(tv.String), &o.Television)
 	}
 	if groups.Valid && err == nil {
 		err = json.Unmarshal([]byte(groups.String), &read.Groups)
@@ -179,6 +191,15 @@ func (f ObservationFilter) where(p Page) where {
 	}
 	if f.Audio {
 		w.add("EXISTS (SELECT 1 FROM recordings WHERE observation_id = observations.id AND state = 'available')")
+	}
+	if f.Video {
+		w.add("EXISTS (SELECT 1 FROM videos WHERE observation_id = observations.id AND state = 'available')")
+	}
+	if f.Pictures {
+		w.add("EXISTS (SELECT 1 FROM pictures WHERE observation_id = observations.id)")
+	}
+	if f.StationText {
+		w.add("(json_extract(station_text, '$.name') IS NOT NULL OR json_extract(station_text, '$.program_type') IS NOT NULL OR json_array_length(station_text, '$.texts') > 0)")
 	}
 	if f.Decoded != "" {
 		w.add("decoded_kind = ? AND decoded_count > 0", f.Decoded)

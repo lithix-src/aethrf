@@ -54,7 +54,7 @@ func table() string {
 		fmt.Fprintf(&b, "| %s | %s | `%s` |\n", title, n, strings.Join(strings.Split(Join(names), ", "), "`, `"))
 	}
 	example := map[bands.Type]int64{
-		bands.FMBroadcast: 98_500_000, bands.WeatherRadio: 162_550_000, bands.AircraftPosition: bands.AircraftMessagesHz,
+		bands.FMBroadcast: 98_500_000, bands.WeatherRadio: 162_550_000, bands.TVBroadcast: 539_000_000, bands.AircraftPosition: bands.AircraftMessagesHz,
 		bands.ShipPosition: bands.ShipMessagesLowHz, bands.WirelessSensor: 433_920_000,
 	}
 	for _, k := range bands.Kinds {
@@ -64,6 +64,7 @@ func table() string {
 		}
 		row(k.Title, NatureOf(k.Type), names)
 	}
+	row("[Pictures from the space station](PICTURES.md)", Analog, Fitting(bands.PicturesHz[0]))
 	return b.String()
 }
 

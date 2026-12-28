@@ -19,6 +19,7 @@
 - Asked for local signals, the local agent named four channels of television and nothing about aircraft or ships. A few strong
   signals filled its list, and nothing told it that nobody had listened for messages.
 - It called 535 MHz VHF. It now gets the name of that part of the spectrum with each frequency.
+- A frequency that it gives in GHz instead of MHz is now marked as a figure that is in no source. Such a one looked right before.
 
 ## Changed
 
@@ -31,7 +32,7 @@
 
 ## Handoff
 
-Lint, `go vet`, all Go tests and scenarios with the race detector, the document samples and all 118 page tests passed on Linux
+Lint, `go vet`, all Go tests and scenarios with the race detector, the document samples and all 122 page tests passed on Linux
 x86-64, 2026-12-28.
 
 The owner decided that the box starts ticked. Page tests about proposals in `ask.spec.js` therefore turn the new switch off
@@ -43,9 +44,12 @@ qwen3.5:9b with Ollama 0.40.26, without a graphics card, on a simulated station:
 | --- | --- |
 | “What are the strongest signals right now besides wifi or fm radio station?”, asked twice | A scan of 1 MHz to 6 GHz, two closer looks at strong signals without a name, and an answer with the right figures. It took 9,000 tokens of context. Its list is not strictly in order: it named one signal of each kind |
 | “Which aircraft are near me?” | It read aircraft messages, and named all five with the right heights and speeds. It also said that only 2 of them had a position, which was wrong |
+| “which local signals can you find? broader bands, including radio from various sources” | A scan of 1 MHz to 6 GHz and three short readings. One line for each kind, with the right count and strongest frequency, then the aircraft and sensors. It wrote GHz instead of MHz for five frequencies, which are marked now, and dismissed the ships because they are simulated. It wrote for 18 minutes without a graphics card, beside other work |
 
 Open edge cases:
 
 - Not tried with a radio, neither the look nor the live view.
 - Words decide whether a question is about now, in English only. Other languages get the older records, and the model may still scan.
+- The three short readings and their lengths are a judgement. A ship at anchor speaks every 3 minutes, and may be missed.
+- With several radios the short readings still run one after the other.
 - In a simulation every scan is full of signals, so the choice of closer looks says little there.

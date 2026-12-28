@@ -1,0 +1,46 @@
+package outputs
+
+// Change is one step in the history of the list.
+type Change struct {
+	Revision int // Counts up from 1 without a hole.
+	What     What
+	Outputs  []string // Their names. A removed one is only here.
+	Detail   string   // What a service has to know about it.
+}
+
+// What happened to outputs.
+type What string
+
+// Kinds of change.
+const (
+	Added   What = "added"
+	Changed What = "changed"
+	Removed What = "removed"
+)
+
+// History has a new line at its end whenever a service has to do something to keep up: for a new
+// output, a new way to get one, or a rule for showing it. A released line is never edited.
+var History = []Change{
+	{1, Added, []string{
+		"record", "highlights", "changes", "snapshot", "frequency", "answer", "map", "spectrum", "waterfall", "level", "activity",
+		"messages", "sound", "signals", "coverage", "events",
+	}, "The first list. Stations without /v1/outputs have most of these too."},
+	{2, Added, []string{"station_text"}, "What FM stations say about themselves. It is in station_text of a record, and live in station_text of each status line."},
+	{3, Added, []string{"video"}, "Television with its sound, live and as an MP4 file. The names of the programs are in television of a record, and live in television of each status line."},
+	{4, Added, []string{"pictures"}, "Pictures that the space station sends on a few announced days, live as they grow and as PNG files. Signals names the band, and only two frequencies in it have pictures."},
+}
+
+// Revision is the number of the newest change.
+func Revision() int { return History[len(History)-1].Revision }
+
+// Since returns what came after a revision, oldest first. It is empty for one that is not
+// known yet, as when a station went back to an earlier version.
+func Since(revision int) []Change {
+	var out []Change
+	for _, c := range History {
+		if c.Revision > revision {
+			out = append(out, c)
+		}
+	}
+	return out
+}

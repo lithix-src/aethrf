@@ -36,6 +36,8 @@ type writer struct {
 	looks  int // Those of the scans that the station made by itself.
 	tried  int
 	again  int
+	able   able
+	did    string          // What the model is told about the action that its question led to.
 	offer  json.RawMessage // A look to propose, if the model proposes none.
 	whole  string          // The last thing that was read, before it was shortened.
 	// reminded is whether it was told that it may scan, after an answer without a scan.
@@ -64,6 +66,11 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 		w.tools = append(w.tools, w.scanTool())
 	} else {
 		w.tools = append(w.tools, proposeTool)
+	}
+	if done := one.doc.last().Action; one.act && done == nil {
+		w.tools = append(w.tools, doTool)
+	} else if done != nil && w.brief() {
+		w.tools = nil
 	}
 	e.change(one, func(_ *document, t *Turn) { t.LookedUp = true })
 	w.prepare(true)
@@ -151,7 +158,7 @@ func (w *writer) title(tool string) string {
 func (w *writer) prepare(lookUp bool) {
 	d := w.one.doc
 	last := d.Turns[len(d.Turns)-1]
-	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil)}}
+	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil) + w.able.list(w.one.act)}}
 	var first strings.Builder
 	for i, s := range d.Sources {
 		if i < d.Opening && (len(d.Looks) == 0 || d.About != (About{})) || slices.Contains(d.Looks, i+1) {
@@ -159,6 +166,9 @@ func (w *writer) prepare(lookUp bool) {
 		}
 	}
 	first.WriteString(d.afterLook())
+	if w.did != "" {
+		first.WriteString(w.did + "\n\n")
+	}
 	if d.About.HighlightID != "" {
 		fmt.Fprintf(&first, "The person asks about the highlight with highlight_id %q in source [1].\n\n", d.About.HighlightID)
 	}
@@ -271,6 +281,9 @@ func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
 	}
 	if name == proposeName {
 		return w.propose(raw), nil
+	}
+	if name == doName && w.one.act {
+		return w.do(ctx, raw)
 	}
 	if name == showName {
 		return w.show(ctx, raw)

@@ -10,6 +10,7 @@ import { alarm, badge, button, card, labelled, link, page, select } from '../par
 import { listenNow } from '../parts/golive.js';
 import { toReview } from '../parts/highlights.js';
 import { counted, kinds as read, messages, senders, tag } from '../parts/messages.js';
+import { videoPlayer } from '../parts/screen.js';
 import { player } from '../parts/player.js';
 
 const PAGE = () => (narrow() ? 12 : 25);
@@ -66,7 +67,7 @@ export async function render({ query, go }) {
       card({ class: newest || !any ? 'after' : '' }, h('div', { class: 'filters', 'data-testid': 'filters' },
         select('Known kind', [['', 'Any kind'], ...state.finds.map((e) => [e.id, e.title]).sort((a, b) => a[1].localeCompare(b[1]))], filter.find, (find) => to({ find })),
         select('Type of signal', [['', 'Any type'], ...state.plan.types.map((t) => [t.type, t.title])], filter.type, (type) => to({ type })),
-        select('Contents', [['', 'Anything'], ['audio', 'Sound you can play'], ...Object.entries(read).map(([id, k]) => [id, `${k.title} that were read`]), ['spectrum', 'A spectrum']], filter.holds, (holds) => to({ holds })),
+        select('Contents', [['', 'Anything'], ['audio', 'Sound you can play'], ['video', 'Television you can watch'], ...Object.entries(read).map(([id, k]) => [id, `${k.title} that were read`]), ['pictures', 'Pictures from space'], ['station_text', 'Text from an FM station'], ['spectrum', 'A spectrum']], filter.holds, (holds) => to({ holds })),
         state.profiles.length > 1 && select('Recipe', [['', 'All recipes'], ...state.profiles.map((p) => [p.id, p.title || p.id])], filter.recipe, (recipe) => to({ recipe })),
         several() && select('Radio', [['', 'All radios'], ...state.radios.map((r) => [r.id, r.name])], filter.radio, (radio) => to({ radio }))),
       h('p', { class: 'dim small' }, 'A type is what a signal probably is, from its frequency. Reading and playing a record never use the receiver. “Listen now” does: it plays the strongest station of a scan as it is at this moment.'), table, problem, h('div', { class: 'actions' }, older))),
@@ -77,6 +78,7 @@ export async function render({ query, go }) {
 function row(o, by, go) {
   const name = o.profile.title || profile(o.profile.id)?.title || o.profile.id;
   const heard = (o.recordings || []).find((r) => r.state === 'available');
+  const video = (o.videos || []).find((v) => v.state === 'available');
   const now = o.playback?.listen_to?.[0];
   const seen = kinds(o);
   const stop = (event) => event.stopPropagation();
@@ -85,14 +87,16 @@ function row(o, by, go) {
     h('td', {}, h('a', { href: `#/record/${o.id}` }, `${name} · ${extent(o.profile)}`), h('div', { class: 'soft small' }, what(o)), h('div', { class: 'actions tags' }, (several() || o.receiver_id !== 'main') && badge('', radioName(o.receiver_id)), o.decoded && tag(o.decoded.kind, o.decoded.groups), o.capture === 'live' && badge('data', 'Live'), o.config_source === 'manual_override' && badge('warn', 'Manual override'), by?.kind === 'agent' && badge('agent', 'Agent'), simulated() && badge('simulated', 'Simulated'))),
     h('td', {}, h('div', { class: 'tags actions' }, !o.signals ? h('span', { class: 'dim small' }, 'Not examined') : seen.length ? seen.slice(0, 3).map(([type, n]) => badge('', `${n} × ${type === 'receiver' ? 'Made by the receiver' : typeTitle(type)}`)) : h('span', { class: 'dim small' }, 'Nothing stands out'))),
     h('td', { class: 'soft' }, by ? `${by.name}${by.detail ? ` · ${by.detail}` : ''}` : 'Another caller'),
-    h('td', { onclick: heard && stop }, heard ? player(heard) : now ? h('div', { onclick: stop }, listenNow(now)) : h('span', { class: 'soft small' }, o.decoded?.count ? `See the ${read[o.decoded.kind].many}` : o.holds.includes('spectrum') ? 'See its spectrum' : 'Read its summary')));
+    h('td', { onclick: (heard || video) && stop }, video ? videoPlayer(video, o) : heard ? player(heard, o) : now ? h('div', { onclick: stop }, listenNow(now)) : h('span', { class: 'soft small' }, o.decoded?.count ? `See the ${read[o.decoded.kind].many}` : o.pictures?.length ? h('strong', {}, 'See its pictures') : o.holds.includes('spectrum') ? 'See its spectrum' : 'Read its summary')));
 }
 
 // what says in a few words what a record holds.
 function what(o) {
   const sound = o.recordings || [];
   if (o.decoded) return `${counted(o.decoded.kind, o.decoded.count, o.decoded.groups)}, from ${plural(o.decoded.messages, 'message')}`;
-  if (sound.some((r) => r.state === 'available')) return `Sound of ${Math.round(sound.reduce((sum, r) => sum + r.seconds, 0))} s, and signal strength`;
+  if (sound.some((r) => r.state === 'available')) return `Sound of ${Math.round(sound.reduce((sum, r) => sum + r.seconds, 0))} s, and signal strength${o.station_text?.name ? `. The station says “${o.station_text.name}”` : ''}`;
+  if (o.television) return (o.videos || []).some((v) => v.state === 'available') ? 'Television, and signal strength' : o.videos?.length ? 'Signal strength. Its video was removed' : 'Television channel. No video was recorded';
+  if (o.pictures) return o.pictures.length ? `${plural(o.pictures.length, 'picture')} from the space station` : 'Looked for pictures from space. None came';
   if (sound.length) return 'Signal strength. Its sound was removed';
   return o.holds.includes('spectrum') ? 'Signal strength only, no sound' : 'Summary only. Its spectrum was removed';
 }

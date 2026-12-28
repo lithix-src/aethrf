@@ -19,7 +19,7 @@ Mode:
 
 ProfileClass:
   type: string
-  enum: [spectrum_sweep, broadcast_audio, narrowband_iq, maritime_ais, ism_sensors, aviation_adsb]
+  enum: [spectrum_sweep, broadcast_audio, broadcast_tv, iss_sstv, narrowband_iq, maritime_ais, ism_sensors, aviation_adsb]
 
 ConfigSource:
   type: string
@@ -62,6 +62,7 @@ Problem:
         - cursor_unknown_journal
         - spectrum_expired
         - audio_expired
+        - video_expired
         - declined
         - budget_exhausted
         - internal

@@ -1,6 +1,9 @@
 package profile
 
-import "errors"
+import (
+	"cmp"
+	"errors"
+)
 
 // Overrides are settings of a single job. Gains and BinWidthHz replace a profile's own,
 // and need permission for that. Tune and Range pick what a broadcast_audio profile and
@@ -14,11 +17,25 @@ type Overrides struct {
 	Range *Range `json:"range,omitempty"`
 }
 
-// Tune names a public broadcast to listen to, and for how long. No Seconds means the
+// Tune names a public broadcast to listen to or to watch, and for how long. No Seconds means the
 // profile's own.
 type Tune struct {
 	FrequencyHz int64 `json:"frequency_hz"`
 	Seconds     int   `json:"seconds,omitempty"`
+	Program     int   `json:"program,omitempty"` // Of a television channel.
+}
+
+// length is how many seconds to record, of a profile that allows most.
+func (t Tune) length(live bool, most int) (int, error) {
+	switch {
+	case t.Seconds != 0 && live:
+		return 0, errors.New("tune.seconds and live do not go together: a live session has no set length")
+	case t.Seconds > most:
+		return 0, errors.New("tune.seconds is more than the profile allows")
+	case t.Seconds != 0:
+		return t.Seconds, nil
+	}
+	return most, nil
 }
 
 // Manual reports whether o changes how the radio is set up.
@@ -34,7 +51,7 @@ func (p Profile) With(o Overrides) (Profile, error) {
 	switch {
 	case p.Sweep != nil:
 		if o.Tune != nil {
-			return p, errors.New("tune is only for a broadcast_audio profile")
+			return p, errors.New("tune is only for a broadcast_audio or a broadcast_tv profile")
 		}
 		sweep := *p.Sweep
 		if o.Gains != nil {
@@ -53,26 +70,41 @@ func (p Profile) With(o Overrides) (Profile, error) {
 			audio.Gains = *o.Gains
 		}
 		if t := o.Tune; t != nil {
-			switch {
-			case t.Seconds != 0 && o.Live:
-				return p, errors.New("tune.seconds and live do not go together: a live session has no set length")
-			case t.Seconds > audio.Seconds:
-				return p, errors.New("tune.seconds is more than the profile allows")
-			case t.Seconds != 0:
-				audio.Seconds = t.Seconds
+			if t.Program != 0 {
+				return p, errors.New("tune.program is only for a broadcast_tv profile")
+			}
+			if audio.Seconds, err = t.length(o.Live, audio.Seconds); err != nil {
+				return p, err
 			}
 			audio.FrequencyHz = t.FrequencyHz
 		}
 		p.Audio = &audio
-	case p.Reading() != nil:
-		if o.Tune != nil || o.BinWidthHz != 0 {
-			return p, errors.New("tune and bin_width_hz do not apply: this profile reads messages on a fixed frequency")
+	case p.TV != nil:
+		if o.BinWidthHz != 0 {
+			return p, errors.New("bin_width_hz is only for a spectrum_sweep profile")
 		}
-		decode := *p.Reading()
+		tv := *p.TV
+		if o.Gains != nil {
+			tv.Gains = *o.Gains
+		}
+		if t := o.Tune; t != nil {
+			if tv.Seconds, err = t.length(o.Live, tv.Seconds); err != nil {
+				return p, err
+			}
+			tv.FrequencyHz, tv.Program = t.FrequencyHz, t.Program
+		}
+		p.TV = tv.Centered()
+	case p.SSTV != nil || p.Reading() != nil:
+		if o.Tune != nil || o.BinWidthHz != 0 {
+			return p, errors.New("tune and bin_width_hz do not apply: this profile reads messages or pictures on a fixed frequency")
+		}
+		decode := *cmp.Or(p.SSTV, p.Reading())
 		if o.Gains != nil {
 			decode.Gains = *o.Gains
 		}
 		switch {
+		case p.SSTV != nil:
+			p.SSTV = &decode
 		case p.ADSB != nil:
 			p.ADSB = &decode
 		case p.AIS != nil:

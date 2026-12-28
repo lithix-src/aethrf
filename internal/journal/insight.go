@@ -84,18 +84,13 @@ const recentRuns = 500
 func (r *Reader) LastRun(ctx context.Context, p profile.Profile) (time.Duration, error) {
 	var ms int64
 	var s profile.Sweep
-	seconds := 0
-	switch {
-	case p.Sweep != nil:
+	seconds := p.Seconds()
+	if p.Sweep != nil {
 		s = *p.Sweep
-	case p.Audio != nil:
-		seconds = p.Audio.Seconds
-	case p.Reading() != nil:
-		seconds = p.Reading().Seconds
 	}
 	err := r.db.QueryRowContext(ctx, `SELECT j.ended_at - j.started_at FROM
 			(SELECT * FROM observations WHERE profile_id = ? AND capture = 'scan' ORDER BY started_at DESC LIMIT ?) o JOIN jobs j ON j.id = o.job_id
-		WHERE COALESCE(json_extract(profile_json, '$.broadcast_audio.seconds'), json_extract(profile_json, '$.aviation_adsb.seconds'), json_extract(profile_json, '$.maritime_ais.seconds'),
+		WHERE COALESCE(json_extract(profile_json, '$.broadcast_audio.seconds'), json_extract(profile_json, '$.broadcast_tv.seconds'), json_extract(profile_json, '$.iss_sstv.seconds'), json_extract(profile_json, '$.aviation_adsb.seconds'), json_extract(profile_json, '$.maritime_ais.seconds'),
 				json_extract(profile_json, '$.ism_sensors.seconds'), 0) = ?
 			AND COALESCE(json_extract(profile_json, '$.spectrum_sweep.start_hz'), 0) = ? AND COALESCE(json_extract(profile_json, '$.spectrum_sweep.stop_hz'), 0) = ?
 			AND COALESCE(json_extract(profile_json, '$.spectrum_sweep.bin_width_hz'), 0) = ? AND COALESCE(json_extract(profile_json, '$.spectrum_sweep.sweeps'), 0) = ?

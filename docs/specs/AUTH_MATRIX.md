@@ -51,6 +51,7 @@ puts them there. `finder` among a client's or a grant's profiles stands for all 
 broker can pass on `finder`, or a single one of them. Owners may always use them.
 That includes `find-aircraft-messages`, `find-ship-messages` and `find-devices-…`, which [read
 messages](../DECODERS.md): whoever may use `finder` may use them, and whoever has `observe` may read what was found.
+`find-pictures-437` and `find-pictures-145` receive [pictures of the space station](../PICTURES.md), and never sound.
 `look-closer` measures how strong any range is, and nothing else. No other recipe takes a range from a caller.
 
 ## The local agent
@@ -59,6 +60,9 @@ When someone [lets the model scan](../DISCUSS.md#let-it-scan), the station mints
 `submit`, their recipes, 7 jobs and 30 minutes (3 for the model, 4 for the station's own look), with `agent_id: local-agent` and the discussion as `run_id`. Nobody gets its
 token. Everything on this page about grants holds for it. So a broker with `discuss` and `submit` can let the model scan
 too: it may give the same grant to any agent.
+
+[Playing and going live](../DISCUSS.md#play-watch-stop-open) for someone needs no grant: the station only answers with an `action`, and the page of that
+person requests it with their login. So it works only for who may `submit` and has `live`, and the model itself never holds the receiver live.
 
 ## Permission levels
 
@@ -85,8 +89,8 @@ owner names these scopes separately.
 | Operation | Tier | Owner | Broker | Agent | Standalone |
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
-| Station, its radios, limits, capabilities, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
-| Coverage, observations, spectra and their outlines, the strongest signals, frequencies and their levels, processing, the scan library, kinds of signals, snapshots, visuals, sound, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, estimates, events | observe | yes | `observe` | `observe` | `observe` |
+| Station, its radios, limits, capabilities, outputs, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
+| Coverage, observations, spectra and their outlines, the strongest signals, frequencies and their levels, processing, the scan library, kinds of signals, snapshots, visuals, sound, television, pictures, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |

@@ -3,20 +3,23 @@
 // None of them uses the receiver, except the button to listen, which says so.
 import { h, swap } from '../lib/dom.js';
 import { get } from '../lib/api.js';
-import { channel, bandAt } from '../lib/bands.js';
+import { channel, bandAt, picturesAt, tvChannel } from '../lib/bands.js';
 import { outages } from '../lib/change.js';
 import { db, megahertz, plural, when, zone } from '../lib/format.js';
-import { going, live, watch } from '../lib/live.js';
+import { going, hearing, live, picturing, watch, watching } from '../lib/live.js';
 import { located, ofRecord, recent, withLive } from '../lib/positions.js';
 import { levelAt, sameRange, snap, spectraOf, spectrumOf, stopHz } from '../lib/spectra.js';
 import { now, title } from '../lib/store.js';
 import { activity, scansOf, summary } from './activity.js';
 import { link } from './fields.js';
 import { listenButton, listenNote } from './golive.js';
+import { livePlayer } from './liveplayer.js';
 import { heardWhen } from './heardwhen.js';
 import { mapKey, markers, sender } from './markers.js';
 import { messages } from './messages.js';
+import { gallery, livePictures, lookButton } from './pictures.js';
 import { player } from './player.js';
+import { liveScreen, videoPlayer, watchButton, watchNote } from './screen.js';
 import { spectrumChart } from './spectrum.js';
 import { blind, parse } from './timeline.js';
 import { trend } from './trend.js';
@@ -60,7 +63,7 @@ async function spectrum(look, kept) {
     const { binHz } = own;
     swap(time, h('span', {}, 'Relative power · ', h('span', { class: 'exact' }, 'dB')), h('span', {}, onAir() ? 'Now' : `${when(o.started_at, true)} ${zone()}`));
     swap(line, p && [h('strong', { class: 'mono' }, `${MHZ(p.hz, binHz)} at ${db(p.db)}`), h('span', { class: 'soft' }, bandAt(p.hz).title), link(`#/look?frequency_hz=${Math.round(p.hz)}&visual=level`, 'Follow it over time', 'small', 'history'),
-      channel(p.hz) > 0 && listenButton(channel(p.hz), undefined, 'small')], toRecord(o.id));
+      channel(p.hz) > 0 && listenButton(channel(p.hz), undefined, 'small'), tvChannel(p.hz) && watchButton(p.hz, undefined, 'small')], toRecord(o.id));
     chart.redraw();
   }
   draw();
@@ -128,9 +131,40 @@ async function heard(look) {
   return { parts: [h('div', { class: 'under-chart' }, h('span', { class: 'soft small' }, `Read ${when(o.started_at, true)} to ${when(o.ended_at, true)} ${zone()}`), toRecord(o.id)), heardWhen(look.kind, list, Date.parse(o.started_at), Date.parse(o.ended_at)), h('div', { class: 'stack' }, messages(look.kind, list))] };
 }
 
+// onTheAir says that this page is listening to it now.
+export const onTheAir = (look) => !look.fixed && going() && hearing() && Boolean(look.frequency_hz) && live.status?.frequency_hz === channel(look.frequency_hz);
+
 async function sound(look) {
+  if (onTheAir(look)) {
+    const el = livePlayer();
+    return { parts: [el], close: watch((what) => { if (what === 'state') el.update(); }) };
+  }
   const o = await get(`/v1/observations/${look.observation_id}`);
-  return { parts: [(o.recordings || []).filter((r) => r.state === 'available').map(player), h('div', { class: 'actions' }, toRecord(o.id)), listenNote()], close: () => player.release() };
+  return { parts: [(o.recordings || []).filter((r) => r.state === 'available').map((r) => player(r, o)), h('div', { class: 'actions' }, look.frequency_hz && listenButton(look.frequency_hz, 'Listen live', ''), toRecord(o.id)), listenNote()], close: () => player.release() };
+}
+
+// onScreen says that this page is watching it now.
+export const onScreen = (look) => !look.fixed && going() && watching() && Boolean(look.frequency_hz) && live.status?.television?.frequency_hz === tvChannel(look.frequency_hz)?.middle;
+
+async function video(look) {
+  if (onScreen(look)) {
+    const el = liveScreen();
+    return { parts: [el], close: watch((what) => { if (what === 'state') el.update(); }) };
+  }
+  const o = await get(`/v1/observations/${look.observation_id}`);
+  return { parts: [o.videos.filter((v) => v.state === 'available').map((v) => videoPlayer(v, o)), h('div', { class: 'actions' }, look.frequency_hz && watchButton(look.frequency_hz, 'Watch live', ''), toRecord(o.id)), watchNote()], close: () => player.release() };
+}
+
+// onPictures says that this page is looking for them now.
+export const onPictures = (look) => !look.fixed && going() && picturing() && (!look.frequency_hz || live.status?.frequency_hz === picturesAt(look.frequency_hz));
+
+async function pictures(look) {
+  if (onPictures(look)) {
+    const el = livePictures();
+    return { parts: [el], close: watch((what) => { if (what === 'state') el.update(); }) };
+  }
+  const o = await get(`/v1/observations/${look.observation_id}`);
+  return { parts: [gallery(o.pictures), h('div', { class: 'actions' }, look.frequency_hz && lookButton(look.frequency_hz, 'Look for new ones', ''), toRecord(o.id))] };
 }
 
 async function map(look, kept) {
@@ -154,4 +188,4 @@ async function map(look, kept) {
   return { parts: [h('div', { class: 'map-frame' }, world.el), mapKey(wanted), line, small('What each one said about itself, at the last place it named. The map is part of the station and loads nothing from the internet.')], close() { off(); world.close(); } };
 }
 
-export const drawers = { map, spectrum, waterfall: falling, level, activity: onAndOff, messages: heard, sound };
+export const drawers = { map, spectrum, waterfall: falling, level, activity: onAndOff, messages: heard, sound, video, pictures };

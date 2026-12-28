@@ -1,6 +1,7 @@
-// Package hackrf observes with a HackRF One by running hackrf_sweep, and listens or reads
+// Package hackrf observes with a HackRF One by running hackrf_sweep, and listens, watches or reads
 // messages by running aetherrf-rx. It never transmits: apart from these, the only programs it
-// can start are hackrf_info and rtl_433, which gets samples. None of them can transmit, and their arguments are built here
+// can start are hackrf_info and rtl_433, which gets samples, and ffmpeg, which
+// gets a television program. None of them can transmit, and their arguments are built here
 // from checked numbers.
 package hackrf
 
@@ -41,9 +42,12 @@ func New(o Options) *Adapter {
 	a := &Adapter{opts: o, gate: make(gate, 1), classes: []profile.Class{profile.SpectrumSweep}}
 	// Without its program the station still scans, and says what it cannot do.
 	if _, err := a.tool(listenTool); err == nil {
-		a.classes = append(a.classes, profile.BroadcastAudio, profile.AviationADSB, profile.MaritimeAIS)
+		a.classes = append(a.classes, profile.BroadcastAudio, profile.ISSPictures, profile.AviationADSB, profile.MaritimeAIS)
 		if _, err := a.tool(sensorTool); err == nil {
 			a.classes = append(a.classes, profile.ISMSensors)
+		}
+		if _, err := a.tool(videoTool); err == nil {
+			a.classes = append(a.classes, profile.BroadcastTV)
 		}
 	}
 	return a
@@ -67,8 +71,11 @@ func (a *Adapter) tool(name string) (string, error) {
 			return "", unavailable(evidence.ReasonToolMissing, name+" is not installed. It is part of AetherRF's container image, and tools/aetherrf-rx says how to build it.")
 		}
 		pack := "hackrf"
-		if name == sensorTool {
+		switch name {
+		case sensorTool:
 			pack = "rtl-433"
+		case videoTool:
+			pack = "ffmpeg"
 		}
 		return "", unavailable(evidence.ReasonToolMissing, name+" is not installed. It is part of the package "+pack+".")
 	}
@@ -79,7 +86,7 @@ func (a *Adapter) tool(name string) (string, error) {
 func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
 	name := "hackrf_sweep"
 	switch {
-	case req.Profile.Audio != nil, req.Profile.Reading() != nil:
+	case req.Profile.Audio != nil, req.Profile.TV != nil, req.Profile.SSTV != nil, req.Profile.Reading() != nil:
 		name = listenTool
 	case req.Profile.Sweep == nil:
 		return evidence.Evidence{}, fmt.Errorf("profile %s has nothing that this receiver can do", req.Profile.ID)
@@ -98,6 +105,10 @@ func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.E
 	switch {
 	case req.Profile.Audio != nil:
 		e, err = a.listen(ctx, path, a.board, req)
+	case req.Profile.TV != nil:
+		e, err = a.watch(ctx, path, a.board, req)
+	case req.Profile.SSTV != nil:
+		e, err = a.lookForPictures(ctx, path, a.board, req)
 	case req.Profile.Reading() != nil:
 		e, err = a.read(ctx, path, a.board, req)
 	case req.Live:

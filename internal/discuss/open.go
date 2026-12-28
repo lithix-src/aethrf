@@ -17,6 +17,14 @@ func (w *writer) begin(ctx context.Context) error {
 			return err
 		}
 	}
+	now, err := w.Engine.tools.Now(ctx, w.one.asker)
+	if err != nil {
+		return err
+	}
+	w.able = able{Now: now, asker: w.one.asker}
+	if err := w.act(ctx); err != nil {
+		return err
+	}
 	if err := w.look(ctx); err != nil {
 		return err
 	}

@@ -7,7 +7,7 @@ Back to the [README](../README.md).
 | | State |
 | --- | --- |
 | Which visual fits which signal, over the API and as an agent's tool | **Built** |
-| The [local agent](DISCUSS.md) puts one above the chat | **Built.** Tested with a scripted model, **not yet with a real one** |
+| The [local agent](DISCUSS.md) puts one above the chat | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it, with simulated data |
 | Another agent gives you a link to one | **Built.** Tested with a scripted agent |
 | The model sees the picture too | **Not built.** It reads the same data as text |
 | A picture inside of another agent's own window | **Not built.** The link opens the station's page |
@@ -26,7 +26,7 @@ opening and using a visual never starts the receiver. Only buttons that say so d
 | `level` | How strong one frequency was over time, with jumps and gaps | Choose a period |
 | `activity` | In which scans one frequency was on, off, or not watched | Choose a period, click a strip for its scan |
 | `messages` | Who was heard in a record, from the first to the last message, and what each one said | Read each sender |
-| `sound` | A recording of a public broadcast | Play it, save it |
+| `sound` | A player for a public broadcast: its newest recording, or live while your page listens to it | Play, pause, move in it, save it, or press **Listen live** |
 
 - Each says **Live**, **Recorded** with its time, or **Simulated**. A map and a spectrum follow the live session that your page
   is watching. Without a fixed record, all follow new records.
@@ -46,7 +46,7 @@ nobody measured it.
 | --- | --- | --- |
 | FM radio station | analog | `spectrum`, `sound`, `waterfall`, `level`, `activity` |
 | Weather radio | analog | `spectrum`, `sound`, `waterfall`, `level`, `activity` |
-| Television | digital | `spectrum`, `level`, `waterfall`, `activity` |
+| Television | digital | `video`, `spectrum`, `level`, `waterfall`, `activity` |
 | Aircraft voice | analog | `activity`, `waterfall`, `spectrum`, `level` |
 | Aircraft navigation beacon | mixed | `spectrum`, `level`, `waterfall`, `activity` |
 | Aircraft position | digital | `map`, `messages`, `activity`, `spectrum`, `waterfall`, `level` |
@@ -63,6 +63,7 @@ nobody measured it.
 | Time signal | analog | `spectrum`, `level`, `waterfall`, `activity` |
 | Radar | analog | `activity`, `waterfall`, `spectrum`, `level` |
 | Unknown signal | unknown | `spectrum`, `waterfall`, `activity`, `level` |
+| [Pictures from the space station](PICTURES.md) | analog | `pictures`, `activity`, `waterfall`, `spectrum`, `level` |
 <!-- end of the table -->
 
 `map`, `messages` and `sound` fit only the frequencies where the station can [read messages](DECODERS.md) or
@@ -138,7 +139,7 @@ curl -s -H "$AUTH" "$AETHERRF/v1/visuals?observation_id=$OBS&visual=spectrum" | 
 | `kind` | `aircraft`, `ships` or `devices`, for a map or messages without a record |
 | `hours` | How far back a map, a level and on and off go: 1 to 168, normally 24 |
 
-The answer has no measured values. A program that draws for itself gets them from [positions](MAP.md), [levels and
+The answer has no measured values. For a program that draws for itself, [Outputs for services](OUTPUTS.md) says how for each visual. It gets them from [positions](MAP.md), [levels and
 outlines](LOOKUP.md), and [records and spectra](CLIENTS.md). In a [discussion](DISCUSS.md#over-the-api), `show` in an answer is
 the visual that the model chose, and `shows` in a source is what that source is about.
 
