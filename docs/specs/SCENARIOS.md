@@ -29,12 +29,14 @@ what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 | AE. A look that comes judged | WP5 | all of it; the spectra are made up, with noise like that of a receiver |
 | Y. Connecting an agent from the page | WP5 | all of it; the agent is scripted |
 | AA. Discussing what was read | WP11 | all of it; the model is scripted |
+| [AF. Installing with one script](../plans/INSTALL.md#af-installing-with-one-script) | [Install](../plans/INSTALL.md) | all of it, in `tests/install`; Docker, WSL and usbipd are scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
 | M. Labelled records | WP6 | all of it |
 | N. Explained changes | WP6 | all of it |
 | O. An agent over MCP | WP5 | all of it |
 | P. The finder | WP7 | all of it; the radio is scripted |
 | Q. Reading aircraft | WP9 | all of it; the radio is scripted, and the decoder reads published messages from made-up samples |
+| [AG. A service asks the local agent](SCENARIOS_MORE.md#ag-a-service-asks-the-local-agent) | WP5 | all of it; the model, the radio and the service are scripted |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online
@@ -286,7 +288,7 @@ reads the result.
 station works.
 **Then**
 - an outline of a spectrum has at most 200 points and loses no peak, and a hole in it stays a hole;
-- levels come only from scans that can be compared, the others are counted, and gaps and jumps are named;
+- levels come only from scans that can be compared, the others are counted, and gaps and jumps are named. The strongest signals come from the newest look at each frequency;
 - every frequency has an answer that says how much is known, also outside of the band table and the receiver's range;
 - the steps from the antenna to a record come with the numbers of the running program;
 - a model gets all of it with `observe`, and none of it uses the receiver.
@@ -385,10 +387,11 @@ station works.
 - the answer comes from the station's own data, each source has a number that leads to it, and a number without a
   source or a figure that is in none of them is marked;
 - the model only reads, and only what the person may read. It can propose a scan, which only a person can start;
-- only if the one who asks may scan and allowed it for this question, the model starts scans itself: a few, in the usual
-  queue, under a grant that names it, and never anything else. Stopping the answer or ending the login ends them;
+- only if the one who asks may scan and allowed it for this question, the model starts scans itself, always if asked to: a few,
+  in the usual queue, under a grant that names it, and never anything else. Stopping the answer or ending the login ends them;
 - no code of a remote reaches it, and what strangers wrote comes marked as data;
-- a model without tools still explains, and one that is slow, gone or never satisfied has an end and delays no duty;
+- a general question starts with what was heard and what is strongest, and times are those of the person who asks;
+- a model that ends without a word is asked again. One without tools still explains, and one that is slow, gone or never satisfied has an end and delays no duty;
 - what it said is kept apart from the evidence, with its model and sources, for a limited time, and goes on request;
 - each answer says how many tokens it took and how full the model's context was, if the server counts them;
 - without a model nothing looks broken, and the first page says how to add one;

@@ -3,6 +3,9 @@
 Docker is all you need: Docker Engine, or Rancher Desktop on Windows. There is no other service to install or keep running. Back to
 the [README](../README.md). On Windows, read [Windows and WSL](WINDOWS_WSL.md) first.
 
+The [install script](INSTALL.md) does the first start and updates for you. This page explains what it sets up, and how to do
+it yourself.
+
 ## Start it
 
 ```sh
@@ -15,7 +18,7 @@ or, without [Task](TASKS.md):
 docker compose up -d --build
 ```
 
-Either way the station starts again after a crash and after a reboot, as long as Docker
+`task up` also [removes what earlier versions left in Docker](#disk-space). Either way the station starts again after a crash and after a reboot, as long as Docker
 itself starts at boot (`sudo systemctl enable docker`).
 
 `task up` also creates `config/station.yaml`, your own copy of the
@@ -154,15 +157,55 @@ Read “Upgrading” in the [changelog](../CHANGELOG.md) first, and in the [note
 you run `main`. Then:
 
 ```sh
-task station:backup
-git switch main && git pull --ff-only
-task up
+task update
 ```
 
-This runs the newest state of `main`. To run a released version instead, see
+It does these steps, and stops at the first one that fails:
+
+1. Get the newest `main`. If you changed files of AetherRF, or have commits that this could lose, it says so and
+   changes nothing. Your settings in `config/` and `.env` are not part of that. If you were on a branch or a
+   version, it switches to `main`, and the branch stays. It prints what the new notes say about upgrading.
+2. Build it, while your station goes on observing. In a folder without the settings of your station, such as a
+   second clone, it stops instead of using the example.
+3. Stop the station and copy its records to `backups/`, if this is another version. If that fails, the old
+   station starts again. Copies stay until you delete them.
+4. Start the new version with your settings, and [clean up](#disk-space).
+
+If a step fails after the first, the folder already has the new files. Run `task update` again to go on. To run a released version instead, see
 [Releases](RELEASES.md#run-a-certain-version). The journal is upgraded when the station starts. An
 older version refuses to open an upgraded journal, so keep the backup until you are happy. To go
 back, [restore it](#restore-a-backup).
+
+## Disk space
+
+Every build leaves about 300 MB of build cache, and on some engines the image before it. `task up` and
+`task demo` remove that as soon as the new station answers. If it does not start, everything is still there.
+
+| Removed | Kept |
+| --- | --- |
+| Images of AetherRF without a name, which a newer build replaced | Images with a name, such as a version that you tagged or downloaded, and images in use |
+| Build cache of AetherRF that a newer build replaced | The cache of the newest build, so the next one is quick |
+| | Downloaded base images such as `golang:1.27.5-trixie`, and everything of other projects |
+| | Volumes: your records, and `backups/` |
+
+To keep the image of a version, give it a name before you update:
+
+```sh
+docker tag aetherrf:local aetherrf:v0.1.0-beta.2
+```
+
+`task update` does all of this too. If you start the station without Task, clean up yourself. `DOCKER` is for a user who may
+not use Docker directly:
+
+```sh
+sh tools/image-clean/clean.sh                         # the same as: task image:clean
+DOCKER="sudo docker" sh tools/image-clean/clean.sh
+```
+
+Docker does not record which project its build cache belongs to. The [script](../tools/image-clean/clean.sh)
+recognizes ours by the files that a step names, and leaves what it cannot tell. That includes the base image
+of an earlier version, and small copies of the source folder. `docker system df` shows what is left.
+**`docker builder prune --all` removes the cache of all projects**, and their next build takes longer.
 
 ## Without Docker
 

@@ -132,6 +132,8 @@ Reading is not recorded, apart from **Last used**. A long history has several pa
 - **Disconnect** forgets the address and the choice. Discussions stay for their 30 days. An address in `.env` comes back, so
   remove `AETHERRF_MODEL_URL` there too and run `task up`. One from the configuration file can be removed only there.
 - **Who may ask it?** Owners. For someone else, make a login [with `discuss`](../DISCUSS.md#who-may-ask-and-what-is-kept).
+- **Let Mycelis or another service ask it:** tick **It may also ask the local agent** when you make its login under Agents. [The
+  steps for the service](../ASK_FROM_A_SERVICE.md).
 - **Delete what was said:** Station, **Earlier discussions**.
 
 Over the API. This sets an address, looks at it and forgets it again. `model` is the connection that the page uses:

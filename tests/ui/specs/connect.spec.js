@@ -98,3 +98,32 @@ test('fits a phone, also with a long address in the setup', async ({ page, stati
   await expect(setup(page)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('a system can be allowed to ask the local agent, and its setup says how', async ({ page, station }) => {
+  await open(page, station, 'agents');
+  await page.getByRole('radio', { name: /^A system/ }).check();
+  await page.getByLabel('Name', { exact: true }).fill('mycelis');
+  const asks = page.getByRole('checkbox', { name: /ask the local agent/ });
+  await expect(asks).not.toBeChecked();
+  await asks.check();
+  await page.getByRole('button', { name: 'Create login' }).click();
+  const text = setup(page).getByTestId('setup-text');
+  await expect(text).toContainText('/v1/grants');
+  await expect(text).toContainText('/v1/discussions');
+  const { clients } = await station.call('GET', '/v1/admin/clients');
+  const made = clients.find((c) => c.name === 'mycelis');
+  expect(made.kind).toBe('broker');
+  expect([...made.scopes].sort()).toEqual(['cancel', 'discuss', 'observe', 'submit']);
+});
+
+test('Access & agents offers the same', async ({ page, station }) => {
+  await open(page, station);
+  await page.goto(`${station.url}/#/settings/access`);
+  await page.getByLabel('Name', { exact: true }).fill('asker');
+  await page.getByRole('radio', { name: /^Read/ }).check();
+  await page.getByRole('checkbox', { name: /ask the local agent/ }).check();
+  await page.getByRole('button', { name: 'Add login' }).click();
+  await expect(page.getByTestId('secret')).toBeVisible();
+  const { clients } = await station.call('GET', '/v1/admin/clients');
+  expect([...clients.find((c) => c.name === 'asker').scopes].sort()).toEqual(['discuss', 'observe']);
+});

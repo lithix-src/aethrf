@@ -44,7 +44,8 @@ by itself.
 | `code:` | Format, lint, test and compile the Go code | Go 1.27. The first `lint` also fetches the linter, which takes a minute or so |
 | `config:` | Create and check the station's settings | Go for `config:check` |
 | `docs:` | Write the documents that come from the code, and run the samples in them | Go 1.27, and `curl` and `jq` for samples |
-| `image:` | Build and check the container image, and test its receiving program | Docker |
+| `image:` | Build and check the container image, clean up after earlier ones, and test its receiving program | Docker |
+| `install:` | Check the [install scripts](INSTALL.md) | Docker |
 | `release:` | Join the notes, then check and publish a [version](RELEASES.md) | Git, and what `task check` needs |
 | `station:` | Start, stop, hold, watch and back up the station | Docker |
 | `access:` | List, enroll and revoke network clients | Docker, and a running station |
@@ -58,11 +59,15 @@ Tasks name what they depend on, and Task runs independent ones at the same time:
 ```
 up ──> station:up ──┬──> config:init      (skipped if the files exist)
                     ├──> image:build      (copies the config in; reuses unchanged layers)
-                    └──> usb:bus          (makes sure the USB directory exists)
+                    ├──> usb:bus          (makes sure the USB directory exists)
+                    └──> image:clean      (last: removes what earlier versions left in Docker)
+
+update ──> station:update ───> station:renew ──┬──> config:init, image:build, usb:bus
+           (gets the newest main)              └──> image:clean     (after copying the records and starting)
 
 phone:tailscale, phone:direct ──> config:init, station:up
 
-demo ──> demo:up ───> image:build
+demo ──> demo:up ───> image:build, image:clean
 demo:try-model ─────> image:build
 
 check ──┬──> code:check ──┬──> code:lint
@@ -75,6 +80,7 @@ ui:test, ui:shots ──> ui:install      (skipped if it is there)
 
 usb:check ─────> image:build, usb:bus
 image:check ───> image:build
+install:check    (runs in containers of its own)
 image:rx         (builds only the test of aetherrf-rx)
 ```
 
@@ -83,6 +89,8 @@ image:rx         (builds only the test of aetherrf-rx)
 | Task | Does |
 | --- | --- |
 | `task up`, `task down`, `task status` | Run the station |
+| `task update` | [Update the station](DEPLOYMENT.md#upgrade) to the newest `main`: get it, build it, copy the records, start it, clean up |
+| `task station:renew` | The same without getting anything: start the version that is in this folder |
 | `task ui` | Print the link that opens the [web page](UI.md) |
 | `task phone:tailscale`, `task phone:direct`, `task phone:link`, `task phone:off` | Use the station [from a phone](PHONE.md) |
 | `task demo`, `task demo:down` | Try the app, with its web page, on simulated data |
@@ -96,7 +104,9 @@ image:rx         (builds only the test of aetherrf-rx)
 | `task release:notes` | Print what is on `main` and in no version yet |
 | `task release:version` | Print the version of this copy |
 | `task image:rx` | Test the program that receives for listening and for reading messages, without a radio |
+| `task install:check` | Check the install scripts, also the one for Windows |
 | `task image:check` | Check that the image runs and holds no program that can transmit |
+| `task image:clean` | Remove the images and build cache of earlier versions, [and nothing else](DEPLOYMENT.md#disk-space). `task up` does it too |
 | `task usb:check` | Ask the HackRF who it is |
 | `task access:enroll -- --name x --kind standalone --level read` | Create a [login](CLIENTS.md) |
 | `task access:list`, `task access:revoke -- cli_…` | See the logins, and end one |

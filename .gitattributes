@@ -1,0 +1,3 @@
+# A script with the line ends of the other system does not run, whatever git is set to.
+*.sh text eol=lf
+*.cmd text eol=crlf

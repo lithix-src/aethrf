@@ -28,3 +28,28 @@ func TestACallThatWasWrittenAsText(t *testing.T) {
 		t.Errorf("no tool was offered: %+v", got)
 	}
 }
+
+// Newer Qwen models write a call with tags, sometimes as the end of what they think.
+func TestACallAtTheEndOfTheThoughts(t *testing.T) {
+	tools := []Tool{{Name: "read_number"}}
+	const call = "<tool_call>\n<function=read_number>\n<parameter=name>\nantenna\n</parameter>\n<parameter=limit>\n5\n</parameter>\n</function>\n</tool_call>"
+	const arguments = `{"limit":5,"name":"antenna"}`
+	for name, r := range map[string]Reply{
+		"in the text":   {Text: call},
+		"after a while": {Thought: "I need the number.\n" + call + "\n"},
+		"the last one":  {Thought: "First <tool_call>{}</tool_call>, then " + call},
+	} {
+		if got := written(r, tools); len(got.Calls) != 1 || got.Calls[0].Function.Arguments != arguments {
+			t.Errorf("%s: %+v", name, got)
+		}
+	}
+	for name, r := range map[string]Reply{
+		"it only thought of it": {Thought: call + "\nNo, I know enough."},
+		"it answered":           {Thought: call, Text: "The number is 7."},
+		"another tool":          {Thought: "<tool_call><function=delete_all></function></tool_call>"},
+	} {
+		if got := written(r, tools); len(got.Calls) != 0 || got.Text != r.Text {
+			t.Errorf("%s: %+v", name, got)
+		}
+	}
+}

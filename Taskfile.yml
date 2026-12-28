@@ -9,6 +9,7 @@ includes:
   demo: ./taskfiles/demo.yml
   docs: ./taskfiles/docs.yml
   image: ./taskfiles/image.yml
+  install: ./taskfiles/install.yml
   phone: ./taskfiles/phone.yml
   release: ./taskfiles/release.yml
   station: ./taskfiles/station.yml
@@ -27,6 +28,10 @@ tasks:
   up:
     desc: Build the image if needed and start the station
     cmd: { task: station:up }
+
+  update:
+    desc: Update the station to the newest main; its records and settings stay
+    cmd: { task: station:update }
 
   ui:
     desc: Print the link that opens the web page

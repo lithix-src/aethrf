@@ -70,6 +70,7 @@ type ollamaCall struct {
 type ollamaMessage struct {
 	Role     string       `json:"role"`
 	Content  string       `json:"content"`
+	Thought  string       `json:"thinking,omitempty"`
 	Calls    []ollamaCall `json:"tool_calls,omitempty"`
 	ToolName string       `json:"tool_name,omitempty"`
 	CallID   string       `json:"tool_call_id,omitempty"`
@@ -81,7 +82,7 @@ func forOllama(all []Message) []ollamaMessage {
 	out := make([]ollamaMessage, 0, len(all))
 	names := map[string]string{}
 	for _, m := range all {
-		one := ollamaMessage{Role: m.Role, Content: m.Content, CallID: m.CallID, ToolName: names[m.CallID]}
+		one := ollamaMessage{Role: m.Role, Content: m.Content, Thought: m.Thought, CallID: m.CallID, ToolName: names[m.CallID]}
 		for _, c := range m.Calls {
 			names[c.ID] = c.Function.Name
 			call := ollamaCall{ID: c.ID}
@@ -105,13 +106,18 @@ func (c *Client) chatOllama(ctx context.Context, root string, tokens int64, r Re
 	if r.MaxTokens > 0 {
 		options["num_predict"] = r.MaxTokens
 	}
+	var think *bool
+	if r.Direct {
+		think = new(bool)
+	}
 	body, err := json.Marshal(struct {
 		Model    string          `json:"model"`
 		Messages []ollamaMessage `json:"messages"`
 		Tools    []function      `json:"tools,omitempty"`
 		Stream   bool            `json:"stream"`
+		Think    *bool           `json:"think,omitempty"`
 		Options  map[string]any  `json:"options"`
-	}{c.conn.Model, forOllama(r.Messages), tools, true, options})
+	}{c.conn.Model, forOllama(r.Messages), tools, true, think, options})
 	if err != nil {
 		return Reply{}, err
 	}
@@ -127,7 +133,7 @@ func (c *Client) chatOllama(ctx context.Context, root string, tokens int64, r Re
 // readOllama puts an answer together, which comes as one piece of JSON on each line.
 func readOllama(from io.Reader, more func(string)) (Reply, error) {
 	var out Reply
-	var text strings.Builder
+	var text, thought strings.Builder
 	lines := bufio.NewScanner(from)
 	lines.Buffer(make([]byte, 0, 64<<10), longestLine)
 	done := false
@@ -150,6 +156,7 @@ func readOllama(from io.Reader, more func(string)) (Reply, error) {
 		if len(m.Error) > 0 && string(m.Error) != "null" {
 			return out, &told{problemIn(line)}
 		}
+		thought.WriteString(m.Message.Thought)
 		if text.WriteString(m.Message.Content); m.Message.Content != "" && more != nil {
 			more(m.Message.Content)
 		}
@@ -165,7 +172,7 @@ func readOllama(from io.Reader, more func(string)) (Reply, error) {
 			out.Read, out.Wrote, out.Cut = max(m.Read, 0), max(m.Wrote, 0), m.Reason == "length"
 		}
 	}
-	out.Text = text.String()
+	out.Text, out.Thought = text.String(), thought.String()
 	if err := lines.Err(); err != nil {
 		return out, err
 	}

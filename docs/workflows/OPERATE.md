@@ -5,6 +5,8 @@ Most of it is also in the [web page](../UI.md), under Settings and Station healt
 
 ## Start
 
+The [install script](../INSTALL.md) does all of this, and also updates. By hand, with [Task](../TASKS.md):
+
 1. Windows only: [hand the HackRF to WSL](../WINDOWS_WSL.md#each-time).
 2. `task usb:check` prints the board and its firmware.
 3. `task up` builds and starts the station. `task ui` prints your sign-in link.
@@ -142,16 +144,15 @@ it was. [What each fault means](../specs/HARDWARE_ADAPTER.md#receiver-interface)
 
 1. Read “Upgrading” in the [changelog](../../CHANGELOG.md), and in the [notes](../../changes/README.md) if you
    run `main`.
-2. `task station:backup` copies the journal to `backups/`.
-3. Get the new code, and start it. Choose one:
+2. Get the new version and start it. Both ways copy the journal to `backups/` first, and
+   [remove the image and build cache of the version before](../DEPLOYMENT.md#disk-space). Choose one:
 
    | You want | Run |
    | --- | --- |
-   | A [released version](../RELEASES.md#run-a-certain-version) | `git fetch --tags && git switch --detach v0.1.0-beta.2`, with the version you want |
-   | The newest state of `main` | `git switch main && git pull --ff-only` |
+   | A released version | The commands in [Run a certain version](../RELEASES.md#run-a-certain-version) |
+   | The newest state of `main` | `task update` ([what it does](../DEPLOYMENT.md#upgrade)) |
 
-   Then `task up`.
-4. `task status` shows the new `version`, and `receiver.state: ok` after the first scan.
+3. `task status` shows the new `version`, and `receiver.state: ok` after the first scan.
 
 If it went wrong, [go back](../DEPLOYMENT.md#restore-a-backup). `task down` stops the station and
 keeps its data. [Deployment](../DEPLOYMENT.md#data) says how to delete that too.

@@ -73,6 +73,30 @@ frequencies_frequency_hz_levels:
       "400": { $ref: "./shared.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }
 
+signals:
+  get:
+    operationId: listStrongestSignals
+    summary: The strongest signals of the newest look at each frequency
+    description: >-
+      Ranked by how far they are above the noise of their own record, because levels of different recipes cannot be
+      compared. At each frequency only the newest look counts, so a signal that is gone since is left out. `looked` names
+      every range that was looked at, also those in which nothing stood out. It never uses the receiver.
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP11
+    parameters:
+      - { name: from, in: query, description: 24 hours before to if absent, schema: { type: string, format: date-time } }
+      - { name: to, in: query, description: Now if absent. At most 7 days after from, schema: { type: string, format: date-time } }
+      - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+    responses:
+      "200":
+        description: The signals, strongest first
+        content:
+          application/json:
+            schema: { $ref: "../schemas/signals.yaml#/StrongestSignals" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
 processing:
   get:
     operationId: listProcessing
