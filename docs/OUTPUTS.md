@@ -6,7 +6,7 @@ itself. Back to the [README](../README.md).
 | | State |
 | --- | --- |
 | The list of outputs over the API and as an agent's tool, with what changed | **Built.** Tested with a simulated radio |
-| Television, pictures and more sound | **Planned.** They will be in the list as soon as a station has them |
+| Pictures by radio, and more sound | **Planned.** They will be in the list as soon as a station has them |
 | Mycelis reading it | **Not built here, and not tried** |
 
 Building the client with an agent? Give it [the brief](workflows/SERVICE_BRIEF.md). For questions in words, there is
