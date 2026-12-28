@@ -11,7 +11,7 @@ const value = async (station, name) => (await station.call('GET', '/v1/limits'))
 test('an owner picks a size, changes one limit, and saves both at once', async ({ page, station, traffic }) => {
   await open(page, station);
   await visit(page, station);
-  await expect(page.getByTestId('limit')).toHaveCount(15);
+  await expect(page.getByTestId('limit')).toHaveCount(16);
   const save = page.getByRole('button', { name: 'Save' });
   await expect(save).toBeDisabled();
   await page.getByRole('radio', { name: 'Large' }).check();

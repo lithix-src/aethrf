@@ -17,9 +17,17 @@
 
 ## Handoff
 
-Lint, all Go tests with the race detector, the document samples, the check of the example configuration and all 127 page tests passed
-on Linux x86-64, 2026-12-28. The model and the radios in them are scripted. The scenario tests with the race detector were run in four
-parts, as `task code:race` now does. The number of tools in
+On Linux x86-64 with 4 processors, 2026-12-28, with main up to pull request 55. The model and the radios are scripted.
+
+- Lint with 0 issues, the document samples and the example configuration passed.
+- All 373 scenario tests passed with the race detector, in four parts.
+- All other Go tests passed with the race detector but one, `TestVideoToolFails` in `internal/receiver/hackrf`. It passed without the race
+  detector, and three times alone with it. With the rest of its package it reaches the 5 seconds after which a silent radio is a
+  fault. Nothing in that package, or in what it uses, differs from main.
+- Of 151 page tests 149 passed at once. One counted the limits and was corrected. `only one thing plays at a time` waited in vain for a button in
+  the full run, and passed in 4 of 4 later runs.
+
+The number of tools in
 `tests/scenario/o_mcp_clients_test.go` went from 21 to 22, because an agent that observes has one more tool. No other earlier test changed.
 No migration: the limits are one more entry of the station's settings.
 
