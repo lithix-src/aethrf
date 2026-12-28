@@ -271,7 +271,7 @@ event.
 | `station.held`, `station.released` | Emergency stop, and its release | |
 | `retention.changed` | The owner changed the policy | the policy |
 | `recipe.saved`, `recipe.removed` | A custom recipe changed | `profile_id` |
-| `ui.changed` | The page's settings changed | `advanced_rf_controls` |
+| `ui.changed` | The page's settings changed | `advanced_rf_controls`, `agent_looks_live` |
 | `agent_access.changed` | An owner turned the [MCP endpoint](MCP.md) on or off | `mcp` |
 | `receiver.fault` | A fault began or changed, not each retry | `state`, `reason`, `detail` |
 | `receiver.recovered` | First success after a fault | `hardware_serial` |

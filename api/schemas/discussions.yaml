@@ -27,7 +27,7 @@ Look:
     Look before answering, if the question is about what is on the air now. The answer then comes from the live view, if
     one runs that the caller may see. Otherwise, with operate, the station makes a scan that fits the question, and after
     a scan of everything up to 2 closer ones. They count as scans of the model. Without operate it proposes one. A
-    question about the past, a record or how something works is answered as without it
+    question about the past or how something works uses no receiver, and one about a record also gets its snapshot
 
 TimeZone:
   type: string

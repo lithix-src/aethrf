@@ -211,7 +211,8 @@ Each model is one line with what decides. A click on that line shows the rest.
 **Test connection** finds out whether a model can be used and what to do if not. Opening the page connects to nothing.
 
 With a model, **Ask the local agent** is on the first page, below the spectrum and the waterfall. It answers from what the station recorded, with
-sources, and scans only if someone ticks that: [Ask the local agent](DISCUSS.md). Without one there is a line that leads to the setup.
+sources. Asked about now, it looks first, unless the box next to the question is unticked: [Ask the local agent](DISCUSS.md#what-is-on-the-air-now).
+Settings, **Models** has the switch **Look at what is on the air** for that default. Without one there is a line that leads to the setup.
 
 ## Not there yet
 
