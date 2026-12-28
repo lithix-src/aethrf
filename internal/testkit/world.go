@@ -66,6 +66,14 @@ func Radio(id string) profile.Profile {
 	}
 }
 
+// Watch is a recipe for television.
+func Watch(id string) profile.Profile {
+	return profile.Profile{
+		ID: id, Title: "Watch", Class: profile.BroadcastTV, MaxDuration: time.Minute,
+		TV: &profile.TV{FrequencyHz: 539_000_000, Seconds: 30, Gains: profile.Gains{LNAGainDB: profile.DefaultLNAGainDB, VGAGainDB: profile.DefaultVGAGainDB}},
+	}
+}
+
 // NewWorld prepares a live station with one duty: "fm" every minute, 5 s long.
 func NewWorld(t testing.TB) *World {
 	w := &World{T: t}
@@ -80,7 +88,7 @@ func NewWorld(t testing.TB) *World {
 		Retention: config.Retention{
 			Spectra: 30 * 24 * time.Hour, Observations: 365 * 24 * time.Hour,
 			Events: 90 * 24 * time.Hour, Interval: time.Hour,
-			Audio: 30 * 24 * time.Hour, AudioMaxBytes: config.DefaultAudioBytes, Discussions: 30 * 24 * time.Hour,
+			Audio: 30 * 24 * time.Hour, AudioMaxBytes: config.DefaultAudioBytes, Video: 30 * 24 * time.Hour, VideoMaxBytes: config.DefaultVideoBytes, Discussions: 30 * 24 * time.Hour,
 		},
 		Live:     config.Live{MaxSession: time.Hour, Unattended: 20 * time.Second},
 		Profiles: []profile.Profile{FM("fm_baseline")},

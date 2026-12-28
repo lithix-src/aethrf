@@ -46,6 +46,11 @@ type Stream interface {
 	Reception(r evidence.Reception)
 	// Said is reported with it on FM radio: what the station says about itself, if anything.
 	Said(s evidence.Said)
+	// Television is reported about once a second while a television channel is received.
+	Television(t evidence.Television)
+	// Video takes a piece of an MP4 file. The first one says what is in the video, and each of
+	// the others is about a second of it.
+	Video(piece []byte, first bool)
 }
 
 // AudioRateHz is the sample rate of all sound.

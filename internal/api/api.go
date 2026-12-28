@@ -130,6 +130,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/jobs/{job_id}/live":                           {"GET": {authority.Read, s.watch}},
 		"/v1/jobs/{job_id}/finish":                         {"POST": {authority.SteerLive, o.finish}},
 		"/v1/jobs/{job_id}/recording":                      {"PUT": {authority.SteerLive, o.setRecording}},
+		"/v1/videos/{video_id}/file":                       {"GET": {authority.Read, anyone(s.video)}},
 		"/v1/recordings/{recording_id}/audio":              {"GET": {authority.Read, anyone(s.audio)}},
 		"/v1/bands":                                        {"GET": {authority.Read, anyone(s.bandPlan)}},
 		"/v1/grants":                                       {"POST": {authority.Delegate, o.mint}},

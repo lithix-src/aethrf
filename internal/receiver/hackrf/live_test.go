@@ -24,6 +24,9 @@ type viewer struct {
 	last      evidence.Spectrum
 	pcm       []int16
 	reception evidence.Reception
+	tv        []evidence.Television
+	video     [][]byte
+	firsts    int
 	after     func(spectra int)
 }
 
@@ -51,6 +54,19 @@ func (v *viewer) Reception(r evidence.Reception) {
 }
 
 func (v *viewer) Said(evidence.Said) {}
+func (v *viewer) Television(t evidence.Television) {
+	v.mu.Lock()
+	v.tv = append(v.tv, t)
+	v.mu.Unlock()
+}
+func (v *viewer) Video(piece []byte, first bool) {
+	v.mu.Lock()
+	v.video = append(v.video, piece)
+	if first {
+		v.firsts++
+	}
+	v.mu.Unlock()
+}
 
 // live makes a session that finishes after so many spectra. 0 is never.
 func live(req receiver.Request, spectra int) (receiver.Request, *viewer) {

@@ -59,6 +59,8 @@ type Record struct {
 	Holds       []string
 	Signals     []Signal
 	Recordings  []Recording
+	Videos      []Video
+	Television  *Television
 	Decoded     *Decoded
 	StationText *StationText `json:"station_text"`
 	Playback    struct {
@@ -66,6 +68,29 @@ type Record struct {
 		Reason, Detail string
 		ListenTo       []int64 `json:"listen_to"`
 	}
+}
+
+// Television is what a television channel sent.
+type Television struct {
+	Channel  int
+	Hz       int64 `json:"frequency_hz"`
+	Received bool
+	Programs []struct {
+		Number           int
+		Channel, Name    string
+		Shown, Encrypted bool
+	}
+}
+
+// Video is recorded television.
+type Video struct {
+	ID            string
+	Hz            int64 `json:"frequency_hz"`
+	Program       int
+	Seconds       float64
+	Width, Height int
+	MediaType     string `json:"media_type"`
+	State         string
 }
 
 // StationText is what an FM station said about itself.

@@ -168,6 +168,7 @@ func (s *Station) SetRetention(ctx context.Context, p authority.Principal, keep 
 		configured := s.opts.Config.Retention
 		keep.Interval = configured.Interval
 		keep.Audio, keep.AudioMaxBytes = cmp.Or(keep.Audio, s.keep.Audio), cmp.Or(keep.AudioMaxBytes, s.keep.AudioMaxBytes)
+		keep.Video, keep.VideoMaxBytes = cmp.Or(keep.Video, s.keep.Video), cmp.Or(keep.VideoMaxBytes, s.keep.VideoMaxBytes)
 		keep.Discussions = cmp.Or(keep.Discussions, s.keep.Discussions)
 		if err := s.journal.SetRetention(disk, now, p.Attribution, configured, keep); err != nil {
 			return err

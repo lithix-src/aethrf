@@ -59,8 +59,8 @@
   confused_with:
     - { what: "A phone tower", tell: "Phone blocks are 5, 10 or 20 MHz wide, have no pilot, and begin at 617 MHz." }
     - { what: "A line of the receiver", tell: "The pilot sits 0.31 MHz above a channel edge. Look closer for the block to its right." }
-  next: Look closer at the channel to see the block and the pilot.
-  needs_processing: Which station it is, and its picture, need a television decoder.
+  next: Watch the channel. Its programs then have names, and there is a picture with sound.
+  needs_processing: Stations that send in the newer format, ATSC 3.0, need another decoder.
   limits:
     - { says: "6 MHz channels, with the pilot 309.44 kHz above the lower edge", source: "https://sigidwiki.com/wiki/ATSC_Broadcast" }
     - { says: "3.5 to 8 MHz as measured here, because noise eats the edges" }

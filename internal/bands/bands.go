@@ -38,6 +38,7 @@ type Output string
 // Outputs.
 const (
 	Audio          Output = "audio"
+	Video          Output = "video"
 	LevelsOnly     Output = "levels_only"
 	Messages       Output = "messages" // What they say, on the frequencies that have a decoder.
 	DecoderPlanned Output = "decoder_planned"
@@ -75,7 +76,7 @@ const (
 var Kinds = []Kind{
 	{FMBroadcast, "FM radio station", Audio, guides[FMBroadcast]},
 	{WeatherRadio, "Weather radio", Audio, guides[WeatherRadio]},
-	{TVBroadcast, "Television", LevelsOnly, guides[TVBroadcast]},
+	{TVBroadcast, "Television", Video, guides[TVBroadcast]},
 	{AircraftVoice, "Aircraft voice", LevelsOnly, guides[AircraftVoice]},
 	{AircraftNavigation, "Aircraft navigation beacon", LevelsOnly, guides[AircraftNavigation]},
 	{AircraftPosition, "Aircraft position", Messages, guides[AircraftPosition]},

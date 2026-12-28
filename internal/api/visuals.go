@@ -100,7 +100,10 @@ func (q *seeing) settle(id string, only visual.Name) ([]visual.Name, error) {
 			return nil, err
 		}
 	case q.hz > 0:
-		fits = visual.Fitting(q.hz)
+		var err error
+		if fits, err = q.ofFrequency(); err != nil {
+			return nil, err
+		}
 		at := visual.ReadAt(q.hz)
 		if q.kind != "" && q.kind != at {
 			return nil, invalid("messages of %s are not sent at %s MHz. Give the kind or the frequency, not both", q.kind, mhz(q.hz))
@@ -141,7 +144,7 @@ func (q *seeing) unanchored(only visual.Name) ([]visual.Name, error) {
 		q.hz = about.Hz[0]
 		return nil, nil
 	}
-	f := journal.ObservationFilter{Audio: only == visual.Sound, Spectrum: only != "" && only != visual.Sound}
+	f := journal.ObservationFilter{Audio: only == visual.Sound, Video: only == visual.Video, Spectrum: only != "" && only != visual.Sound && only != visual.Video}
 	found, _, err := q.journal.Observations(q.ctx, f, journal.Page{Limit: 1})
 	if err != nil {
 		return nil, err
@@ -154,6 +157,19 @@ func (q *seeing) unanchored(only visual.Name) ([]visual.Name, error) {
 	}
 	q.o = &found[0]
 	return nil, nil
+}
+
+// ofFrequency leaves out television if this station can neither receive it now nor has any.
+func (q *seeing) ofFrequency() ([]visual.Name, error) {
+	fits := visual.Fitting(q.hz)
+	if !slices.Contains(fits, visual.Video) || slices.Contains(q.source.Live().Classes(), profile.BroadcastTV) {
+		return fits, nil
+	}
+	_, there, err := q.recorded(q.hz)
+	if !there {
+		fits = slices.DeleteFunc(fits, func(n visual.Name) bool { return n == visual.Video })
+	}
+	return fits, err
 }
 
 // ofRecord returns what fits a record: only what a record like it can hold.
@@ -185,6 +201,10 @@ func (q *seeing) ofRecord() ([]visual.Name, error) {
 	}
 	if recipe.Audio != nil {
 		q.hz = recipe.Audio.FrequencyHz
+		return visual.Fitting(q.hz), nil
+	}
+	if recipe.TV != nil {
+		q.hz = recipe.TV.FrequencyHz
 		return visual.Fitting(q.hz), nil
 	}
 	if q.hz > 0 || to-from > wide {
@@ -228,7 +248,7 @@ func (q *seeing) of(name visual.Name) (object, error) {
 		kind = bands.At(of.Hz[0]).Type
 	case name == visual.Map:
 		kind = bands.AircraftPosition
-	case q.o != nil && name != visual.Sound:
+	case q.o != nil && name != visual.Sound && name != visual.Video:
 		if from, to := covers(*q.o, recipeOf(*q.o)); to-from <= wide {
 			kind = bands.At(q.strongest()).Type
 		}
@@ -268,6 +288,8 @@ func (q *seeing) data(name visual.Name, hz int64, out object) (missing string, e
 		return q.positions(out)
 	case visual.Messages:
 		return q.messages(hz, out)
+	case visual.Video:
+		return q.video(hz, out)
 	case visual.Sound:
 		return q.sound(hz, out)
 	case visual.Level, visual.Activity:

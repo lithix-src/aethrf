@@ -14,6 +14,8 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/receiver"
+	"github.com/lithix-src/aetherrf/internal/receiver/simulated"
+	"github.com/lithix-src/aetherrf/internal/receiver/simulated/testcard"
 )
 
 const (
@@ -40,7 +42,11 @@ func Band(startHz int64, width float64, bins int, carriers ...int64) *evidence.S
 func (r *Receiver) stream(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
 	start, p := r.Now(), req.Profile
 	out := evidence.Evidence{Mode: r.AsMode, HardwareSerial: r.connected(), StartedAt: start, AppliedGains: p.Gains()}
-	if a := p.Audio; a != nil {
+	card := testcard.New()
+	if tv := p.TV; tv != nil {
+		out.Spectrum = Band(tv.FrequencyHz-2_500_000, liveHz, 625, tv.FrequencyHz)
+		out.Dropouts = new(int)
+	} else if a := p.Audio; a != nil {
 		out.Spectrum = Band(a.FrequencyHz-2_500_000, liveHz, 625, a.FrequencyHz)
 		out.Dropouts = new(int)
 	} else {
@@ -63,12 +69,16 @@ func (r *Receiver) stream(ctx context.Context, req receiver.Request) (evidence.E
 		}
 		out.EndedAt = r.Now()
 		req.Stream.Spectrum(*out.Spectrum)
-		if p.Audio == nil {
+		switch second := n / 4; {
+		case p.TV != nil && n%4 == 0:
+			simulated.Watch(req.Stream, card, simulated.Channel(p.TV.FrequencyHz, p.TV.Program, 12_894*second), second)
+		case p.Audio != nil:
+			req.Stream.Audio(pcm)
+		case p.Sweep != nil:
 			out.Sweeps = n
 			continue
 		}
-		req.Stream.Audio(pcm)
-		if n%4 == 0 {
+		if p.Audio != nil && n%4 == 0 {
 			req.Stream.Reception(evidence.Reception{Heard: true, SNRDB: 31, StereoPilot: true})
 			if r.Says != nil {
 				if said, ok := r.Says(n / 4); ok {
@@ -76,7 +86,7 @@ func (r *Receiver) stream(ctx context.Context, req receiver.Request) (evidence.E
 				}
 			}
 		}
-		if !req.Live && time.Duration(n)*tick == time.Duration(p.Audio.Seconds)*time.Second {
+		if !req.Live && time.Duration(n)*tick == time.Duration(p.Seconds())*time.Second {
 			return out, nil
 		}
 	}
@@ -96,6 +106,9 @@ type LiveMessage struct {
 	EndsAt        time.Time `json:"ends_at"`
 	Skipped       int
 	StationText   *StationText `json:"station_text"`
+	Television    *Television
+	First         bool
+	MediaType     string `json:"media_type"`
 	Data          []byte
 	Read          int `json:"messages"`
 	Aircraft      []Aircraft

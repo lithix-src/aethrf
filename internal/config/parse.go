@@ -50,6 +50,8 @@ type file struct {
 		Interval     *duration `yaml:"interval"`
 		Audio        *duration `yaml:"audio"`
 		AudioBytes   *int64    `yaml:"audio_max_bytes"`
+		Video        *duration `yaml:"video"`
+		VideoBytes   *int64    `yaml:"video_max_bytes"`
 		Discussions  *duration `yaml:"discussions"`
 	} `yaml:"retention"`
 	Live struct {
@@ -100,6 +102,11 @@ type file struct {
 			Amp         bool  `yaml:"amp_enabled"`
 			BiasTee     bool  `yaml:"bias_tee_enabled"`
 		} `yaml:"broadcast_audio"`
+		TV *struct {
+			FrequencyHz int64 `yaml:"frequency_hz"`
+			Program     int   `yaml:"program"`
+			reading     `yaml:",inline"`
+		} `yaml:"broadcast_tv"`
 		ADSB *reading `yaml:"aviation_adsb"`
 		AIS  *reading `yaml:"maritime_ais"`
 		ISM  *struct {
@@ -202,6 +209,7 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 			Events:       time.Duration(or(r.Events, duration(90*day))),
 			Interval:     time.Duration(or(r.Interval, hour)),
 			Audio:        time.Duration(or(r.Audio, duration(DefaultAudioAge))), AudioMaxBytes: or(r.AudioBytes, DefaultAudioBytes),
+			Video: time.Duration(or(r.Video, duration(DefaultVideoAge))), VideoMaxBytes: or(r.VideoBytes, DefaultVideoBytes),
 			Discussions: time.Duration(or(r.Discussions, duration(DefaultDiscussions))),
 		},
 		Live: Live{
@@ -232,17 +240,18 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		}
 		if a := p.Audio; a != nil {
 			out.Audio = &profile.Audio{FrequencyHz: a.FrequencyHz, Seconds: or(a.Seconds, 30), Gains: gains(a.LNAGainDB, a.VGAGainDB, a.Amp, a.BiasTee)}
-			if p.MaxDuration == nil {
-				out.MaxDuration = time.Duration(out.Audio.Seconds)*time.Second + 30*time.Second
-			}
+		}
+		if t := p.TV; t != nil {
+			d := t.settings(30)
+			out.TV = profile.TV{FrequencyHz: t.FrequencyHz, Program: t.Program, Seconds: d.Seconds, Gains: d.Gains}.Centered()
 		}
 		out.ADSB, out.AIS = p.ADSB.settings(30), p.AIS.settings(120)
 		if p.ISM != nil {
 			out.ISM = p.ISM.settings(120)
 			out.ISM.FrequencyHz = p.ISM.FrequencyHz
 		}
-		if d := out.Reading(); d != nil && p.MaxDuration == nil {
-			out.MaxDuration = time.Duration(d.Seconds)*time.Second + 30*time.Second
+		if d := out.Seconds(); d > 0 && p.MaxDuration == nil {
+			out.MaxDuration = time.Duration(d)*time.Second + 30*time.Second
 		}
 		c.Profiles = append(c.Profiles, out)
 	}

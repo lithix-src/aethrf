@@ -22,6 +22,7 @@ const (
 	Activity  Name = "activity"
 	Messages  Name = "messages"
 	Sound     Name = "sound"
+	Video     Name = "video"
 )
 
 // About describes a visual.
@@ -75,6 +76,12 @@ var All = []About{
 		"Clear speech or music is a station. Even hiss is probably only static.",
 		"Play, pause, move in it and save it. Listen live starts the receiver, and only a click does that.",
 		"the station plays only FM radio and NOAA weather radio, which are broadcasts for the public",
+	},
+	{
+		Video, "Television", "A video player for a television channel: the newest recording, or live while the page watches.",
+		"A clear picture is a station that arrives well. Blocks or a picture that stands still mean that parts were lost, and that comes suddenly.",
+		"Play, pause, move in it, fill the screen and save it. Choose another program of the channel. Watch live starts the receiver, and only a click does that.",
+		"the station shows only television channels 2 to 36",
 	},
 }
 
@@ -140,7 +147,7 @@ func NatureOf(t bands.Type) Nature { return kinds[t].nature }
 func Levels(t bands.Type) []Name { return slices.Clone(kinds[t].order) }
 
 // Fitting lists what fits a frequency, best first: what it says comes before how strong it
-// is, and sound comes right after the first look.
+// is, a picture comes first, and sound comes right after the first look.
 func Fitting(hz int64) []Name {
 	out := Levels(bands.At(hz).Type)
 	if kind := ReadAt(hz); kind != "" {
@@ -148,6 +155,8 @@ func Fitting(hz int64) []Name {
 	}
 	if _, ok := bands.Channel(hz); ok {
 		out = slices.Insert(out, 1, Sound)
+	} else if _, ok := bands.TelevisionAt(hz); ok {
+		out = slices.Insert(out, 0, Video)
 	}
 	return out
 }

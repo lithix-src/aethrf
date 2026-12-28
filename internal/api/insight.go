@@ -92,6 +92,9 @@ func (s *Server) diff(r *http.Request) (any, error) {
 	}, nil
 }
 
+// usualVideo is about how many bytes a second of recorded television takes.
+const usualVideo = 400_000
+
 func (s *Server) estimate(r *http.Request) (any, error) {
 	p, live := query(r, "bin_width_hz", "from_hz", "to_hz", "receiver_id"), s.source.Live()
 	named := p.radio(live)
@@ -117,13 +120,15 @@ func (s *Server) estimate(r *http.Request) (any, error) {
 	}
 	var takes time.Duration
 	out := object{}
-	switch a := recipe.Audio; {
-	case a != nil:
-		takes = time.Duration(a.Seconds)*time.Second + spectrum.Overhead
-		out["audio_bytes"] = a.Seconds * evidence.AudioRateHz * 2
-	case recipe.Reading() != nil:
-		takes = time.Duration(recipe.Reading().Seconds)*time.Second + spectrum.Overhead
-	default:
+	if seconds := recipe.Seconds(); seconds > 0 {
+		takes = time.Duration(seconds)*time.Second + spectrum.Overhead
+		switch {
+		case recipe.Audio != nil:
+			out["audio_bytes"] = seconds * evidence.AudioRateHz * 2
+		case recipe.TV != nil:
+			out["video_bytes"] = seconds * usualVideo
+		}
+	} else {
 		plan := spectrum.PlanSweep(*recipe.Sweep)
 		takes = plan.Duration
 		out["sweeps"], out["bin_width_hz"], out["bin_count"], out["spectrum_bytes"] = recipe.Sweep.Sweeps, plan.BinWidthHz, plan.Bins, plan.Bins

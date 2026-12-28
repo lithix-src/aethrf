@@ -66,6 +66,9 @@ func signalsJSON(o journal.Observation) []object {
 				basis = basisReceived
 			}
 		}
+		if c, ok := bands.TelevisionAt(f.Hz); ok && o.Television != nil && o.Television.Received && c.MiddleHz == o.Television.FrequencyHz {
+			basis = basisReceived
+		}
 		if messages.Near(f.Hz) {
 			basis = basisDecoded
 		}
@@ -89,6 +92,9 @@ func holds(o journal.Observation) []string {
 	if slices.ContainsFunc(o.Recordings, func(r journal.Recording) bool { return !r.Expired }) {
 		out = append(out, "audio")
 	}
+	if slices.ContainsFunc(o.Videos, func(v journal.Video) bool { return !v.Expired }) {
+		out = append(out, "video")
+	}
 	if o.StationText.Any() {
 		out = append(out, "station_text")
 	}
@@ -98,8 +104,11 @@ func holds(o journal.Observation) []string {
 	return out
 }
 
-// playback says whether there is sound, and if not, why.
+// playback says whether there is sound or video, and if not, why.
 func playback(o journal.Observation, p profile.Profile) object {
+	if p.TV != nil {
+		return playbackTV(o)
+	}
 	kept := slices.DeleteFunc(slices.Clone(o.Recordings), func(r journal.Recording) bool { return r.Expired })
 	out := object{"available": len(kept) > 0}
 	switch {
@@ -117,6 +126,9 @@ func playback(o journal.Observation, p profile.Profile) object {
 	}
 	if to := listenTo(o); len(to) > 0 && len(kept) == 0 {
 		out["listen_to"] = to
+	}
+	if to := toWatch(o); len(to) > 0 {
+		out["watch"] = to
 	}
 	return out
 }
@@ -148,6 +160,9 @@ func describe(o journal.Observation, p profile.Profile) string {
 	switch {
 	case p.Audio != nil:
 		describeSound(o, p, took, say)
+		return strings.Join(out, " ")
+	case p.TV != nil:
+		describeTelevision(o, p, took, say)
 		return strings.Join(out, " ")
 	case o.Decoded != nil:
 		describeMessages(o, p, took, say)

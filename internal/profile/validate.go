@@ -34,7 +34,7 @@ const (
 	maxDeviceSeconds   = 600
 )
 
-// Limits for broadcast_audio.
+// Limits for broadcast_audio and broadcast_tv.
 const (
 	minAudioSeconds = 5
 	maxAudioSeconds = 120
@@ -69,6 +69,12 @@ func (p Profile) Validate() error {
 		} else {
 			errs = append(errs, p.Audio.validate(p.MaxDuration)...)
 		}
+	case BroadcastTV:
+		if p.TV == nil {
+			errs = append(errs, errors.New("broadcast_tv parameters are missing"))
+		} else {
+			errs = append(errs, p.TV.validate(p.MaxDuration)...)
+		}
 	case AviationADSB:
 		if p.ADSB == nil {
 			errs = append(errs, errors.New("aviation_adsb parameters are missing"))
@@ -95,7 +101,7 @@ func (p Profile) Validate() error {
 	default:
 		errs = append(errs, fmt.Errorf("unknown class %q", p.Class))
 	}
-	if p.Sweep != nil && p.Class != SpectrumSweep || p.Audio != nil && p.Class != BroadcastAudio || p.ADSB != nil && p.Class != AviationADSB || p.AIS != nil && p.Class != MaritimeAIS || p.ISM != nil && p.Class != ISMSensors {
+	if p.Sweep != nil && p.Class != SpectrumSweep || p.Audio != nil && p.Class != BroadcastAudio || p.TV != nil && p.Class != BroadcastTV || p.ADSB != nil && p.Class != AviationADSB || p.AIS != nil && p.Class != MaritimeAIS || p.ISM != nil && p.Class != ISMSensors {
 		errs = append(errs, fmt.Errorf("class %s has parameters of another class", p.Class))
 	}
 	return errors.Join(errs...)
@@ -123,6 +129,31 @@ func (a Audio) validate(limit time.Duration) []error {
 		errs = append(errs, fmt.Errorf("max_duration %v is too short for %d seconds of sound; it must be at least %v", limit, a.Seconds, need))
 	}
 	return append(errs, a.Gains.Validate()...)
+}
+
+func (t TV) validate(limit time.Duration) []error {
+	var errs []error
+	if c, ok := bands.TelevisionAt(t.FrequencyHz); !ok || c.MiddleHz != t.FrequencyHz {
+		errs = append(errs, fmt.Errorf("frequency_hz %d is not in a television channel from 2 to 36 (54 to 72, 76 to 88, 174 to 216 and 470 to 608 MHz). "+
+			"The station turns nothing else into video", t.FrequencyHz))
+	}
+	if t.Program < 0 || t.Program > 65535 {
+		errs = append(errs, fmt.Errorf("program %d is outside 1 to 65535", t.Program))
+	}
+	if t.Seconds < minAudioSeconds || t.Seconds > maxAudioSeconds {
+		errs = append(errs, fmt.Errorf("seconds %d is outside %d to %d", t.Seconds, minAudioSeconds, maxAudioSeconds))
+	} else if need := time.Duration(t.Seconds)*time.Second + TuningTime; limit < need {
+		errs = append(errs, fmt.Errorf("max_duration %v is too short for %d seconds of television; it must be at least %v", limit, t.Seconds, need))
+	}
+	return append(errs, t.Gains.Validate()...)
+}
+
+// Centered returns t with the middle of the channel, if its frequency is in one.
+func (t TV) Centered() *TV {
+	if c, ok := bands.TelevisionAt(t.FrequencyHz); ok {
+		t.FrequencyHz = c.MiddleHz
+	}
+	return &t
 }
 
 func (s Sweep) validate() []error {
@@ -162,6 +193,7 @@ type Listed struct {
 	MaxDuration float64 `json:"max_duration_seconds"`
 	Sweep       *Sweep  `json:"spectrum_sweep,omitempty"`
 	Audio       *Audio  `json:"broadcast_audio,omitempty"`
+	TV          *TV     `json:"broadcast_tv,omitempty"`
 	ADSB        *Decode `json:"aviation_adsb,omitempty"`
 	AIS         *Decode `json:"maritime_ais,omitempty"`
 	ISM         *Decode `json:"ism_sensors,omitempty"`
@@ -169,7 +201,7 @@ type Listed struct {
 
 // Listed returns the profile as the contract shows it.
 func (p Profile) Listed() Listed {
-	return Listed{p.ID, p.Title, p.Class, p.MaxDuration.Seconds(), p.Sweep, p.Audio, p.ADSB, p.AIS, p.ISM}
+	return Listed{p.ID, p.Title, p.Class, p.MaxDuration.Seconds(), p.Sweep, p.Audio, p.TV, p.ADSB, p.AIS, p.ISM}
 }
 
 // MarshalJSON writes the contract's Profile schema.
@@ -181,6 +213,6 @@ func (p *Profile) UnmarshalJSON(raw []byte) error {
 	if err := json.Unmarshal(raw, &l); err != nil {
 		return err
 	}
-	*p = Profile{l.ID, l.Title, l.Class, time.Duration(math.Round(l.MaxDuration*1000)) * time.Millisecond, l.Sweep, l.Audio, l.ADSB, l.AIS, l.ISM}
+	*p = Profile{l.ID, l.Title, l.Class, time.Duration(math.Round(l.MaxDuration*1000)) * time.Millisecond, l.Sweep, l.Audio, l.TV, l.ADSB, l.AIS, l.ISM}
 	return nil
 }
