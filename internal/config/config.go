@@ -34,6 +34,7 @@ type Config struct {
 	Duties   []Duty
 	// Connections lead from the station to other programs. None is normal.
 	Connections []Connection
+	Research    Research
 	// Library holds the owner's own methods.
 	Library []library.Method
 }
@@ -151,6 +152,7 @@ func (c Config) validate() error {
 	}
 	c.Network.validate(fail)
 	validateConnections(c.Connections, fail)
+	c.Research.validate(fail)
 	r := c.Retention
 	for _, d := range []struct {
 		name  string

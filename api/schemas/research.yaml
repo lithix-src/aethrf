@@ -1,0 +1,62 @@
+# Schemas: places on the internet that the local agent may search. Entry point: ../openapi.yaml
+ServiceID:
+  type: string
+  enum: [wikipedia, brave]
+
+Research:
+  type: object
+  additionalProperties: false
+  required: [services]
+  properties:
+    services: { type: array, minItems: 1, items: { $ref: "#/Service" } }
+
+Service:
+  type: object
+  additionalProperties: false
+  required: [id, title, url, "on", needs_token, has_token, keeps_results]
+  properties:
+    id: { $ref: "#/ServiceID" }
+    title: { type: string }
+    url: { type: string, description: The address that the station sends searches to }
+    "on": { type: boolean, description: Whether the local agent may search there. It needs a token that is set if needs_token is true }
+    needs_token: { type: boolean }
+    has_token: { type: boolean, description: The token itself is never shown }
+    keeps_results: { type: boolean, description: "Whether what was found stays in a discussion. If not, its terms do not allow that, and only the search stays" }
+
+ResearchRequest:
+  type: object
+  additionalProperties: false
+  required: [services]
+  properties:
+    services:
+      type: array
+      uniqueItems: true
+      maxItems: 2
+      items: { $ref: "#/ServiceID" }
+      description: Those that are on from now on. An empty list turns everything off
+
+Search:
+  type: object
+  additionalProperties: false
+  description: One search that left the station
+  required: [service, title, query, url, state]
+  properties:
+    service: { $ref: "#/ServiceID" }
+    title: { type: string, description: The name of the service }
+    query: { type: string, description: Exactly what was sent, in the words of the model }
+    url: { type: string, description: Where a person can search for the same }
+    state: { type: string, enum: [found, nothing, failed] }
+    detail: { type: string, description: Why it failed }
+    source: { type: integer, minimum: 1, description: The number of the source with what was found }
+
+Outside:
+  type: object
+  additionalProperties: false
+  description: >-
+    Present if the source comes from the internet and not from the station. It measured nothing here, and nobody checked it
+  required: [service, title, url, kept]
+  properties:
+    service: { $ref: "#/ServiceID" }
+    title: { type: string }
+    url: { type: string, description: Where a person can search for the same }
+    kept: { type: boolean, description: Whether the text of the source stays after the answer }

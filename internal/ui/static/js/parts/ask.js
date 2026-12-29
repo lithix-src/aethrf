@@ -41,8 +41,11 @@ export function askPanel({ show, act }) {
   const allows = () => { const kept = localStorage.getItem(OPERATE); return kept ? kept === 'yes' : Boolean(state.me.discuss?.looks_live); };
   const operate = h('input', { type: 'checkbox', checked: allows(), onchange: () => { localStorage.setItem(OPERATE, operate.checked ? 'yes' : 'no'); limits.update(); } });
   const operates = () => mayScan() && operate.checked;
-  const limits = region({ class: 'dim small' }, () => [operates()], () => `A model can be wrong. The records are the evidence. ${operates()
-    ? 'It may start up to 3 scans for each question after the station’s own look, and cannot change schedules, settings or logins.' : 'It only reads: a scan that it proposes starts when you start it.'}`);
+  const places = () => state.me.discuss?.research || [];
+  const searched = () => shown?.sources.some((s) => s.outside);
+  const limits = region({ class: 'dim small' }, () => [operates(), places().length, searched()], () => `A model can be wrong. The records are the evidence. ${operates() && searched()
+    ? 'It searched the internet in this discussion, so nothing starts by itself here. Start a new discussion for that.'
+    : operates() ? 'It may start up to 3 scans for each question after the station’s own look, and cannot change schedules, settings or logins.' : 'It only reads: a scan that it proposes starts when you start it.'}${places().length ? ` It may search ${places().join(' and ')} on the internet.` : ''}`);
 
   const field = h('textarea', { rows: 1, maxlength: 2000, 'aria-label': 'Your question', placeholder: 'Ask what was recorded, what a frequency is for, or how this station works', onkeydown: (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); }
@@ -125,7 +128,7 @@ export function askPanel({ show, act }) {
   const said = h('div', { class: 'talk', 'data-testid': 'talk', tabindex: '0', role: 'group', 'aria-label': 'The discussion', onwheel: still, ontouchmove: still, onpointerdown: still, onkeydown: still }, talk, doing, problem, chips, past);
 
   function draw() {
-    [talk, doing, controls, chips, past].forEach((r) => r.update());
+    [talk, doing, controls, chips, past, limits].forEach((r) => r.update());
     const newest = talk.querySelector('.turn:last-of-type');
     if (following && newest) said.scrollTop += newest.getBoundingClientRect().top - said.getBoundingClientRect().top;
     if (newest && !sending && !answering()) following = false;

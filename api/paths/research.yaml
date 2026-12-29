@@ -1,0 +1,39 @@
+# Operations: where on the internet the local agent may search. Entry point: ../openapi.yaml
+admin_research:
+  get:
+    operationId: getResearch
+    summary: Places on the internet that the local agent can search
+    description: >-
+      Everything is off until an owner turns it on. Reading this connects to nothing. A token is never shown, only whether there is one.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: audit
+    x-aetherrf-package: WP11
+    responses:
+      "200":
+        description: Every service that the station knows
+        content:
+          application/json:
+            schema: { $ref: "../schemas/research.yaml#/Research" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  put:
+    operationId: putResearch
+    summary: Turn searching the internet on or off, at once
+    description: >-
+      For owners only, because searches leave the station. It survives a restart, until research.services changes in the
+      configuration. 409 invalid_state if a service needs a token and none is set.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP11
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/research.yaml#/ResearchRequest" }
+    responses:
+      "200":
+        description: Saved, and in force
+        content:
+          application/json:
+            schema: { $ref: "../schemas/research.yaml#/Research" }
+      default: { $ref: "./shared.yaml#/Problem" }

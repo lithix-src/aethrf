@@ -46,6 +46,8 @@ type Control interface {
 	SetAgentAccess(ctx context.Context, p authority.Principal, on bool) error
 	// SetLimits replaces the size and the limits that differ from it. What runs keeps its own.
 	SetLimits(ctx context.Context, p authority.Principal, to limits.Settings) error
+	// SetResearch chooses where on the internet the local agent may search.
+	SetResearch(ctx context.Context, p authority.Principal, on []string) error
 	// ExpectReceiver names the only HackRF that is accepted from now on.
 	ExpectReceiver(ctx context.Context, p authority.Principal, serial string) error
 	// PutReceiver registers one more radio, or changes its name or its antenna, which stays as it

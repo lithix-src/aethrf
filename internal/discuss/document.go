@@ -94,6 +94,7 @@ type Turn struct {
 	Operate   bool             `json:"operate,omitempty"`
 	Looked    *Looked          `json:"looked,omitempty"`
 	Scans     []Scan           `json:"scans,omitempty"`
+	Searches  []Search         `json:"searches,omitempty"`
 	Tokens    *Tokens          `json:"tokens,omitempty"`
 	// Action is what the page does for the person. Nil if there is nothing to do.
 	Action *Action `json:"action,omitempty"`
@@ -112,7 +113,7 @@ func (t Turn) text() string {
 	return out.String()
 }
 
-// Source is something that the station gave the model.
+// Source is something that the station gave the model. Outside is nil for its own data.
 type Source struct {
 	Number    int             `json:"number"`
 	Title     string          `json:"title"`
@@ -121,6 +122,7 @@ type Source struct {
 	At        string          `json:"at"`
 	Shortened bool            `json:"shortened"`
 	Shows     *Shows          `json:"shows,omitempty"`
+	Outside   *Outside        `json:"outside,omitempty"`
 }
 
 // View is a whole discussion, in the form of the contract.
