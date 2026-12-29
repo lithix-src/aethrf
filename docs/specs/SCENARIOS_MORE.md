@@ -251,3 +251,17 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a recording that has nothing yet says so at once, and the record says why there is no video;
 - the channels that are offered come from all scans of the last two weeks, first those that were read before. One line in a channel is no station;
 - the owner can measure how fast the computer is without a radio.
+
+## BH. Looking outside the station
+
+**Given** a model of the owner's, and a question that the station's own data cannot answer.
+**When** the owner lets it search the internet, and someone asks.
+**Then**
+- nothing leaves before an owner turned a place on, and only an owner can. It survives a restart, and works without a token;
+- only a few words leave, never a position, a serial number, a code, the station's name or a record, and each search is shown
+  word for word, also one that failed;
+- what comes from outside is marked as such for the model and for the person, apart from what the station measured;
+- after a search nothing starts by itself in that discussion, neither a scan nor a player, also if that was allowed. It is proposed, or
+  waits for a click;
+- searches have an end, a place that asks to wait is not asked meanwhile, and a redirect is not followed;
+- a token goes only to the service it is for, and what may not be kept is not kept.

@@ -45,6 +45,8 @@ type writer struct {
 	reminded bool
 	repeated bool // A request was sent again, because the model wrote a broken tool call.
 	direct   bool // It answers without thinking first.
+	// searches are those that left the station for this answer.
+	searches int
 }
 
 // write asks the model, and gives it what it looks up, until it answers.
@@ -58,21 +60,7 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 	if err := w.begin(ctx); err != nil {
 		return err
 	}
-	for _, t := range e.tools.Tools() {
-		if !quiet[t.Name] {
-			w.tools = append(w.tools, models.Tool{Name: t.Name, Description: t.Description, Parameters: t.Parameters})
-		}
-	}
-	if w.mayScan() {
-		w.tools = append(w.tools, w.scanTool())
-	} else {
-		w.tools = append(w.tools, proposeTool)
-	}
-	if done := one.doc.last().Action; one.act && done == nil {
-		w.tools = append(w.tools, doTool)
-	} else if done != nil && w.brief() {
-		w.tools = nil
-	}
+	w.equip()
 	e.change(one, func(_ *document, t *Turn) { t.LookedUp = true })
 	w.prepare(true)
 	for request := 1; ; request++ {
@@ -119,6 +107,30 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 	}
 }
 
+// equip names the tools that the model can use from now on.
+func (w *writer) equip() {
+	w.tools = nil
+	for _, t := range w.Engine.tools.Tools() {
+		if !quiet[t.Name] {
+			w.tools = append(w.tools, models.Tool{Name: t.Name, Description: t.Description, Parameters: t.Parameters})
+		}
+	}
+	if w.mayScan() {
+		w.tools = append(w.tools, w.scanTool())
+	} else {
+		w.tools = append(w.tools, proposeTool)
+	}
+	if done := w.one.doc.last().Action; w.one.act && done == nil && !w.one.doc.fromOutside() {
+		w.tools = append(w.tools, doTool)
+	} else if done != nil && w.brief() {
+		w.tools = nil
+		return
+	}
+	if on := w.station.On(); len(on) > 0 {
+		w.tools = append(w.tools, searchTool(on))
+	}
+}
+
 func (w *writer) lookUp(ctx context.Context, tool string, raw json.RawMessage) (string, bool, error) {
 	text, ok, err := w.Engine.tools.Use(ctx, w.one.asker, tool, raw)
 	return ranges(megahertz(local(text, w.one.zone))), ok, err
@@ -130,16 +142,21 @@ func (w *writer) add(tool string, arguments json.RawMessage, text string) string
 }
 
 func (w *writer) keep(tool string, arguments json.RawMessage, text string, most int) string {
-	text, short := shorten(text, most)
-	title := w.title(tool)
-	var n int
+	return w.store(Source{Title: w.title(tool), Tool: tool, Arguments: arguments, Shows: showsOf(tool, arguments)}, text, most)
+}
+
+func (w *writer) store(s Source, text string, most int) string {
+	text, s.Shortened = shorten(text, most)
+	s.At = stamp(w.station.Now())
 	w.change(w.one, func(d *document, _ *Turn) {
-		n = len(d.Sources) + 1
-		d.Sources = append(d.Sources, Source{Number: n, Title: title, Tool: tool, Arguments: arguments, At: stamp(w.station.Now()), Shortened: short, Shows: showsOf(tool, arguments)})
-		d.Texts = append(d.Texts, text)
+		s.Number = len(d.Sources) + 1
+		d.Sources, d.Texts = append(d.Sources, s), append(d.Texts, text)
 	})
 	w.size += len(text)
-	return given(n, title, text, short)
+	if s.Outside != nil {
+		return fromAfar(s.Number, s.Title, text)
+	}
+	return given(s.Number, s.Title, text, s.Shortened)
 }
 
 func (w *writer) title(tool string) string {
@@ -159,7 +176,7 @@ func (w *writer) title(tool string) string {
 func (w *writer) prepare(lookUp bool) {
 	d := w.one.doc
 	last := d.Turns[len(d.Turns)-1]
-	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil) + w.able.list(w.one.act)}}
+	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0) + w.able.list(w.one.act)}}
 	var first strings.Builder
 	for i, s := range d.Sources {
 		if i < d.Opening && (len(d.Looks) == 0 || d.About != (About{})) || slices.Contains(d.Looks, i+1) {
@@ -193,7 +210,7 @@ func (w *writer) prepare(lookUp bool) {
 		}
 	}
 	ask := last.Question
-	if lookUp && last.Operate && last.Looked == nil && asksToScan.MatchString(ask) {
+	if lookUp && w.mayScan() && last.Looked == nil && asksToScan.MatchString(ask) {
 		ask += "\n\n(You may scan for this question. Start with " + scanName + ".)"
 	}
 	w.talk = append(w.talk, models.Message{Role: "user", Content: lead + ask})
@@ -277,21 +294,25 @@ func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
 	if !json.Valid(raw) {
 		return "The arguments of " + name + " are not valid JSON. Correct them.", nil
 	}
-	if name == scanName && w.one.doc.Turns[len(w.one.doc.Turns)-1].Operate {
+	switch {
+	case name == scanName && w.one.doc.fromOutside():
+		return "After a search on the internet only the person can start a scan. " + proposeName + " proposes one.", nil
+	case name == scanName && w.one.doc.Turns[len(w.one.doc.Turns)-1].Operate:
 		return w.scan(ctx, raw)
-	}
-	if name == proposeName {
+	case name == proposeName:
 		return w.propose(raw), nil
-	}
-	if name == doName && w.one.act {
+	case name == doName && w.one.act && !w.one.doc.fromOutside():
 		return w.do(ctx, raw)
-	}
-	if name == showName {
+	case name == showName:
 		return w.show(ctx, raw)
 	}
 	if w.full() {
 		w.lookedEnough()
 		return "You have looked up enough. Answer now with what you have.", nil
+	}
+	if name == searchName {
+		w.fresh++
+		return w.searchOutside(ctx, raw)
 	}
 	w.change(w.one, func(_ *document, t *Turn) { t.Doing = "Looking up: " + w.title(name) })
 	text, ok, err := w.lookUp(ctx, name, raw)

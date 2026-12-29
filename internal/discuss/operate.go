@@ -56,7 +56,7 @@ var asksToScan = regexp.MustCompile(`(?i)\b(re-?)?scan(ning)?\b|\bsweep\b|\b(rea
 // remind asks once for the scan that the person asked for and allowed, if there was none.
 func (w *writer) remind(got models.Reply) bool {
 	t := w.one.doc.Turns[len(w.one.doc.Turns)-1]
-	if !t.Operate || t.Looked != nil || w.reminded || w.scans > 0 || w.tools == nil || !asksToScan.MatchString(t.Question) {
+	if !w.mayScan() || t.Looked != nil || w.reminded || w.scans > 0 || w.tools == nil || !asksToScan.MatchString(t.Question) {
 		return false
 	}
 	w.reminded = true
@@ -68,11 +68,15 @@ func (w *writer) remind(got models.Reply) bool {
 // live is whether the page holds the receiver because of this question.
 func (t Turn) live() bool { return t.Action != nil && t.Action.UsesReceiver && t.Action.Starts }
 
+// mayStart is whether something that uses the receiver may start without another click. Nothing
+// from the internet may bring that about.
+func (w *writer) mayStart() bool { return w.one.doc.last().Operate && !w.one.doc.fromOutside() }
+
 // mayScan is whether the model can start another scan. While someone watches live, one would
 // only wait.
 func (w *writer) mayScan() bool {
 	t := w.one.doc.last()
-	return t.Operate && !t.live() && w.scans-w.looks < w.scansAllowed() && (t.Looked == nil || t.Looked.From != fromLive)
+	return w.mayStart() && !t.live() && w.scans-w.looks < w.scansAllowed() && (t.Looked == nil || t.Looked.From != fromLive)
 }
 
 // enough ends the lookups, so that it has to answer with what it has. A scan that it was allowed

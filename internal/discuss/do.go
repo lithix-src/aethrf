@@ -149,7 +149,7 @@ func (w *writer) do(ctx context.Context, raw json.RawMessage) (string, error) {
 
 // action finds out what the page has to do. If that is not possible, why is the reason.
 func (w *writer) action(ctx context.Context, want wish, record string) (a *Action, why string, err error) {
-	allowed := w.one.doc.last().Operate
+	allowed := w.mayStart()
 	switch want.do {
 	case actListen:
 		if want.hz == 0 {
@@ -284,7 +284,7 @@ func (w *writer) recording(ctx context.Context, want wish, record string) (*Acti
 // the live player, which has a button for it.
 func (w *writer) record(ctx context.Context, hz int64) (observationID string, done bool, err error) {
 	hz = channel(hz)
-	if id := w.able.recorder(player(hz)); id != "" && w.one.doc.last().Operate && !w.able.Held {
+	if id := w.able.recorder(player(hz)); id != "" && w.mayStart() && !w.able.Held {
 		s, none, err := w.run(ctx, id, "The person asked to record "+station(hz)+".", hz, nil)
 		if err != nil || none == "" {
 			return s.ObservationID, err == nil, err
@@ -334,6 +334,8 @@ func (w *writer) put(a *Action, why string) string {
 		return like("The page stopped what was playing or running live, as the person asked.", "It has stopped.")
 	case a.Action == actOpen:
 		return like("A button for the person was put below your answer: "+what+".", "Press "+a.Title+" below.")
+	case !a.Starts && w.one.doc.last().Operate:
+		return like("A button for the person was put below your answer: "+what+". It waits for a click, because this discussion has something from the internet in it, and then nothing starts by itself.", "Press "+a.Title+" below, and it starts above the chat.")
 	case !a.Starts:
 		return like("A button for the person was put below your answer: "+what+". It waits for a click, because they have not allowed you to start things by yourself.", "Press "+a.Title+" below, and it starts above the chat.")
 	case a.Action == actListen:

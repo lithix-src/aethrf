@@ -107,7 +107,8 @@ owner names these scopes separately.
 | Change duties, recipes, hardware defaults, the expected HackRF, [more radios](../RECEIVERS.md), the antennas, page settings, reviews | admin | yes | `manage` | no | `manage` |
 | Change retention, or the [limits](../LIMITS.md) | admin | yes | no | no | no |
 | Search for, register, list or remove a [remote of the owner](../SENSORS.md#register-a-remote-of-your-own), and see its code | admin | yes | no | no | no |
-| See [connections](../MODELS.md) to models | admin | yes | `audit` | no | `audit` |
+| Choose where the model [may search](../DISCUSS.md#let-it-search-the-internet) on the internet | admin | yes | no | no | no |
+| See [connections](../MODELS.md) to models, and where they may search | admin | yes | `audit` | no | `audit` |
 | [Search for a model server](../MODELS.md#2-tell-the-station), set or forget its address | admin | yes | no | no | no |
 | Ask a server for its models, choose one, test a connection | admin | yes | `manage` | no | `manage` |
 | Enroll or revoke a client | admin | yes | no | no | no |

@@ -188,6 +188,10 @@ Me:
             properties:
               name: { $ref: "./common.yaml#/Slug" }
               model: { type: string }
+        research:
+          type: array
+          items: { type: string }
+          description: Names of the places on the internet that the model may search. Absent if there are none
     grant:
       type: object
       additionalProperties: false

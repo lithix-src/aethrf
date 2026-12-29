@@ -33,7 +33,7 @@ var depths = map[string]string{
 	"technical": "The person knows radio. Use exact terms, give the figures, settings and processing steps that matter, and name the uncertainty.",
 }
 
-func rules(depth string, now time.Time, lookUp, operate, looked bool) string {
+func rules(depth string, now time.Time, lookUp, operate, looked, search bool) string {
 	var out strings.Builder
 	out.WriteString(`You are the local agent of AetherRF, a radio station that receives, measures, records and plays signals. You answer one person's questions about what it recorded, about frequencies, and about how the station works.
 
@@ -67,6 +67,9 @@ Rules:
 	}
 	if lookUp {
 		out.WriteString(showRule)
+	}
+	if search {
+		out.WriteString("- What a kind of signal or a term is, you can search for on the internet with " + searchName + ". Use general words only: never a position, a serial number, a code or a person. Keep what comes from there apart from what this station measured, and say which is which. After such a search you can only propose scans.\n")
 	}
 	fmt.Fprintf(&out, "\n%s\nIt is %s, or %s, where the person is. All times in the sources are in that time zone too. Say them like 17:39, with the day if it is not today, and how long ago that was.",
 		depths[depth], now.Format("15:04 on Monday, 2 January 2006"), now.Format(time.RFC3339))

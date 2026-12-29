@@ -32,6 +32,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/receiver"
+	"github.com/lithix-src/aetherrf/internal/research"
 )
 
 // Options configures a Station.
@@ -52,13 +53,14 @@ type Options struct {
 
 // Station owns the radios and the journal.
 type Station struct {
-	opts    Options
-	log     *logs.Log
-	lock    *dirLock
-	journal *journal.Journal
-	models  *models.Set
-	discuss *discuss.Engine
-	api     *api.Server
+	opts     Options
+	log      *logs.Log
+	lock     *dirLock
+	journal  *journal.Journal
+	models   *models.Set
+	discuss  *discuss.Engine
+	research *research.Set
+	api      *api.Server
 	// Other goroutines change the station only by sending a command to Run.
 	commands chan func(disk context.Context)
 	done     chan struct{}              // Closed when Run returns.
@@ -163,6 +165,11 @@ func open(ctx context.Context, opts Options, lock *dirLock, log *logs.Log) (*Sta
 		return nil, errors.Join(err, s.Close())
 	}
 	s.api = api.New(cfg, opts.Version, j.Reader(), s, s, log)
+	searchable, err := j.Reader().Research(ctx, cfg.Research.Services)
+	if err != nil {
+		return nil, errors.Join(fmt.Errorf("load research: %w", err), s.Close())
+	}
+	s.research = research.Open(cfg.Research, searchable, opts.Version, opts.Outside, s.wall)
 	client := func(c models.State) *models.Client { return models.NewClient(c.Connection, opts.Outside) }
 	s.discuss = discuss.New(talks{s}, j.Reader(), mcp.NewToolbox(s.api.HandlerAs, log), client, log)
 	return s, nil

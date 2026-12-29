@@ -201,7 +201,7 @@ Each check that did not pass has a `reason` for programs, a `detail`, and `advic
 ## What can leave the station
 
 - Nothing that was recorded is sent until someone [asks](DISCUSS.md#what-the-model-gets).
-- It connects only to the address that an owner or the configuration set, to the usual ones when an owner searches, and never follows a redirect to another one.
+- It connects only to the address that an owner or the configuration set, to the usual ones when an owner searches, and never follows a redirect to another one. Searching the internet is [a switch of its own](DISCUSS.md#let-it-search-the-internet), and off.
 - An address counts as yours if it is on the same computer, in a private network, or in the range that VPNs such as
   Tailscale use (`100.64.0.0/10`). The address is checked at each connection, after its name was looked up.
 - For anything else you have to set `allow_public: true` in the configuration file, and then only `https` works. Your records can show which

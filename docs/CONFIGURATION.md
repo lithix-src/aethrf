@@ -29,8 +29,8 @@ Durations are written like `30s`, `5m`, `36h` or `90d`.
 
 These environment variables override the file: `AETHERRF_STATION_ID`, `AETHERRF_MODE`,
 `AETHERRF_DATA_DIR`, `AETHERRF_SOCKET`, `AETHERRF_LOG_LEVEL`, `AETHERRF_LISTEN`,
-`AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`, `AETHERRF_LIMITS_SIZE`. Three more are for [other devices](#other-devices), and three
-[connect a model](#models-of-your-own). `AETHERRF_PAGE_URL` changes only the address in the link that
+`AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`, `AETHERRF_LIMITS_SIZE`, `AETHERRF_RESEARCH_CONTACT`. Three more are for [other devices](#other-devices), three
+[connect a model](#models-of-your-own), and `AETHERRF_BRAVE_TOKEN` is for [searching the internet](#searching-the-internet). `AETHERRF_PAGE_URL` changes only the address in the link that
 `aetherrf sign-in` prints. Two in `.env` or the shell are for Docker Compose, and not for the station:
 `AETHERRF_CONFIG_FILE` names the file that goes into the image, and `AETHERRF_VERSION` the version that
 it reports. `task` sets the second one.
@@ -129,6 +129,22 @@ ones. Each has these settings:
 | `recipes` | none | Profiles of this file, or of the finder, that its steps scan with. Not those saved over the API |
 | `words`, `signals`, `any_frequency` | none | More words to find it by, [finder](SIGNALS.md) entries, or that it suits any frequency |
 | `see_also`, `processing`, `tried` | none | Other methods, the [processing](PROCESSING.md) behind it, and what was tried with a radio |
+
+## Searching the internet
+
+Optional and off. An owner can turn it on [on the page](DISCUSS.md#let-it-search-the-internet), without a restart, and that holds until
+`research.services` changes here.
+
+```yaml
+research:
+  services: [wikipedia]
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `research.services` | none | Where the local agent may search: `wikipedia`, `brave` |
+| `research.contact` | none | A web or e-mail address that goes with each search. Wikipedia asks programs for one, and answers fewer searches without it. **It leaves the station** |
+| `AETHERRF_BRAVE_TOKEN` | none | Only in the environment: your [Brave Search](https://api-dashboard.search.brave.com) token. Without it Brave stays off, and nothing else changes |
 
 ## Policy
 

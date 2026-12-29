@@ -128,3 +128,7 @@ duties:
 #     type: openai_compatible
 #     url: http://192.168.1.20:11434/v1
 #     model: name-of-your-model # or leave it out, and choose one on the page
+
+# Where that model may search on the internet. An owner can also turn it on under Settings, Models. See docs/DISCUSS.md.
+# research:
+#   services: [wikipedia]

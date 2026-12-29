@@ -101,6 +101,7 @@ paths:
   /v1/admin/connections/{connection_name}/model: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_model" }
   /v1/admin/connections/{connection_name}/models: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_models" }
   /v1/admin/connections/{connection_name}/test: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_test" }
+  /v1/admin/research: { $ref: "./paths/research.yaml#/admin_research" }
   /v1/admin/clients: { $ref: "./paths/admin.yaml#/admin_clients" }
   /v1/admin/clients/{client_id}/revoke: { $ref: "./paths/admin.yaml#/admin_clients_client_id_revoke" }
   /v1/admin/hardware-defaults: { $ref: "./paths/admin.yaml#/admin_hardware_defaults" }

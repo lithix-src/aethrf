@@ -21,6 +21,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/radios"
+	"github.com/lithix-src/aetherrf/internal/research"
 )
 
 // Live is a snapshot of what the station is doing.
@@ -66,6 +67,8 @@ type Source interface {
 	Connected() ([]radios.Found, error)
 	// Connections lists the models that the owner configured. It connects to nothing.
 	Connections() []models.State
+	// Research knows where on the internet the local agent may search. The API never searches.
+	Research() *research.Set
 }
 
 // Server handles requests.
@@ -165,6 +168,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/admin/connections/{connection_name}/model":    {"PUT": {authority.ManageStation, o.chooseModel}},
 		"/v1/admin/connections/{connection_name}/models":   {"POST": {authority.ManageStation, o.askForModels}},
 		"/v1/admin/connections/{connection_name}/test":     {"POST": {authority.ManageStation, o.testConnection}},
+		"/v1/admin/research":                               {"GET": {authority.Inspect, anyone(s.searchable)}, "PUT": {authority.Administer, o.putResearch}},
 		"/v1/admin/clients":                                {"GET": {authority.Inspect, anyone(s.clients)}, "POST": {authority.Administer, o.enroll}},
 		"/v1/admin/clients/{client_id}/revoke":             {"POST": {authority.Administer, o.revokeClient}},
 		"/v1/admin/hardware-defaults":                      {"GET": {authority.Inspect, anyone(s.hardwareDefaults)}, "PUT": {authority.ManageStation, o.putHardwareDefaults}},

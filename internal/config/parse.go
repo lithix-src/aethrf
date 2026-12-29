@@ -77,7 +77,11 @@ type file struct {
 	} `yaml:"mcp"`
 	Connections []connection     `yaml:"agent_connections"`
 	Library     []library.Method `yaml:"scan_library"`
-	Policy      struct {
+	Research    struct {
+		Services []string `yaml:"services"`
+		Contact  string   `yaml:"contact"`
+	} `yaml:"research"`
+	Policy struct {
 		AllowManualOverrides bool `yaml:"allow_manual_overrides"`
 	} `yaml:"policy"`
 	UI struct {
@@ -178,7 +182,8 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		"AETHERRF_LOG_LEVEL":  &f.LogLevel,
 		"AETHERRF_LISTEN":     &f.Network.Listen,
 
-		"AETHERRF_DIRECT_LISTEN": &f.Network.DirectListen,
+		"AETHERRF_DIRECT_LISTEN":    &f.Network.DirectListen,
+		"AETHERRF_RESEARCH_CONTACT": &f.Research.Contact,
 	} {
 		if v := getenv(name); v != "" {
 			*field = v
@@ -224,10 +229,11 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 			MaxSession: time.Duration(or(f.Live.MaxSession, duration(defaultMaxSession))),
 			Unattended: time.Duration(or(f.Live.Unattended, duration(defaultUnattended))),
 		},
-		Network: Network(f.Network),
-		MCP:     MCP(f.MCP),
-		Policy:  Policy(f.Policy),
-		UI:      UI{AdvancedRFControls: f.UI.AdvancedRFControls},
+		Network:  Network(f.Network),
+		MCP:      MCP(f.MCP),
+		Policy:   Policy(f.Policy),
+		UI:       UI{AdvancedRFControls: f.UI.AdvancedRFControls},
+		Research: Research{f.Research.Services, f.Research.Contact, Secret(getenv("AETHERRF_BRAVE_TOKEN"))},
 	}
 	if c.Socket == "" {
 		c.Socket = filepath.Join(c.DataDir, "aetherrf.sock")

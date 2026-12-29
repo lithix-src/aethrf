@@ -17,6 +17,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/research"
 )
 
 // Connections implements api.Source.
@@ -121,6 +122,38 @@ func (t talks) Recipe(id string, at *profile.Range) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("there is no recipe %s, and aetherrf_list_profiles and aetherrf_find_signals name those there are", id)
+}
+
+// Research implements api.Source.
+func (s *Station) Research() *research.Set { return s.research }
+
+// SetResearch implements api.Control.
+func (s *Station) SetResearch(ctx context.Context, p authority.Principal, on []string) error {
+	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		if err := s.journal.SetResearch(disk, now, p.Attribution, s.opts.Config.Research.Services, on); err != nil {
+			return err
+		}
+		s.research.Put(on)
+		return nil
+	})
+}
+
+func (t talks) On() []research.Service { return t.research.On() }
+
+// Look sends a search, unless it holds something that must not leave the station.
+func (t talks) Look(ctx context.Context, one research.Service, query string) (sent string, found []research.Page, refusal string, err error) {
+	secret := []string{t.opts.Config.StationID}
+	for _, r := range t.Live().Radios {
+		secret = append(secret, r.Serial, r.Receiver.Serial, r.Expected, r.Found)
+	}
+	if sent, refusal = research.Allowed(query, secret); refusal != "" {
+		return "", nil, refusal, nil
+	}
+	if wait := t.research.Waits(one.ID); wait > 0 {
+		return "", nil, fmt.Sprintf("%s asked to wait for %v more.", one.Title, wait.Round(time.Second)), nil
+	}
+	found, err = t.research.Search(ctx, one, sent)
+	return sent, found, "", err
 }
 
 // OfferedModels implements api.Control. Like a test, it stays out of the station's loop.
