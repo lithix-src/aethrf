@@ -20,13 +20,13 @@ func speed(out io.Writer) error {
 		_, _ = fmt.Fprintf(out, "%-32s %.2f s for each second of television\n", name, took)
 	}
 	weak := atsctest.Way{SNR: 15}
-	clear := reading(atsctest.Way{SNR: 25}.Samples(symbols, atsc.RateHz), atsc.RateHz, 1)
-	say("A clear signal", clear)
+	good := reading(atsctest.Way{SNR: 25}.Samples(symbols, atsc.RateHz), atsc.RateHz, 1)
+	say("A clear signal", good)
 	one := reading(weak.Samples(symbols, atsc.RateHz), atsc.RateHz, 1)
 	say("A weak signal", one)
 	two := reading(weak.Samples(symbols, atsc.PairRateHz), atsc.PairRateHz, 2)
 	say("Two channels at once, both weak", two)
-	_, err := fmt.Fprintln(out, verdict(max(clear, one), two)+"\nMaking a picture comes on top of that, on other processors: about 0.6 of one for each.")
+	_, err := fmt.Fprintln(out, verdict(max(good, one), two)+"\nMaking a picture comes on top of that, on other processors: about 0.6 of one for each.")
 	return err
 }
 

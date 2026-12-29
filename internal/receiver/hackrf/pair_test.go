@@ -106,7 +106,8 @@ func TestTogether_TheRadioMovesForASecondChannel(t *testing.T) {
 	if r := got(t, first); r.err != nil || r.e.Spectrum == nil || r.e.Spectrum.StartHz < 536_000_000 || r.e.HardwareSerial != serial {
 		t.Errorf("the first ended with %+v, %v", r.e, r.err)
 	}
-	for n := v2.frames(); v2.frames() < n+3; time.Sleep(10 * time.Millisecond) { // The other channel goes on.
+	for n := v2.frames(); v2.frames() < n+3; { // The other channel goes on.
+		time.Sleep(10 * time.Millisecond)
 	}
 	close(finishThree)
 	close(finishTwo)
@@ -115,7 +116,7 @@ func TestTogether_TheRadioMovesForASecondChannel(t *testing.T) {
 			t.Errorf("the %s: %v", name, r.err)
 		}
 	}
-	if tv := v1.channel(); len(tv.Gaps) != 1 || !(tv.Gaps[0].To > tv.Gaps[0].From) {
+	if tv := v1.channel(); len(tv.Gaps) != 1 || tv.Gaps[0].To <= tv.Gaps[0].From {
 		t.Errorf("the record of the first: %+v", tv)
 	}
 	runs := ran(t, dir, listenTool)
