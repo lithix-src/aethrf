@@ -50,7 +50,8 @@ You can also [ask the local agent](DISCUSS.md#play-watch-stop-open) on the first
 - **Nothing is recorded yet** beside **Record** means that no picture came since you pressed it.
 - **Channels that arrived here before** are first those that you watched, and then the strong ones in scans of the last two weeks.
 - **Damaged packets** show as blocks in the picture. Move the antenna, not the gain, first.
-- **Several at once.** Other programs of the same channel can [play beside it](SEVERAL_BROADCASTS.md), small and without sound.
+- **Several at once.** Other programs of the same channel, and [the channel right beside it](SEVERAL_BROADCASTS.md#two-television-channels),
+  can play too, small and without sound.
 - While you watch, scheduled scans of that radio wait.
 
 In **Records**, choose **Television you can watch** under Contents to see all recordings.
@@ -188,20 +189,23 @@ curl -s $AETHERRF/mcp -H "Authorization: Bearer $TOKEN" -H "Content-Type: applic
 
 ## Is the computer fast enough?
 
-This measures it with a made-up channel, without a radio, and the station can go on meanwhile. It takes about half a minute:
+This measures it with a made-up channel, without a radio, and the station can go on meanwhile. It takes about a minute:
 
 ```sh
 task image:speed
 ```
 
 ```
-Reading a made-up television channel with 4 processors. This takes about 20 seconds.
-A clear signal  0.50 s for each second of television
-A weak signal   0.73 s for each second of television
+Reading a made-up television channel with 4 processors. This takes about a minute.
+A clear signal                   0.52 s for each second of television
+A weak signal                    0.72 s for each second of television
+Two channels at once, both weak  0.91 s for each second of television
+This computer can just read television. Other work at the same time may make the picture stop.
+Making a picture comes on top of that, on other processors: about 0.6 of one for each.
 ```
 
 This was a slow server with 2.1 GHz. Above 1 s the picture cannot go on. If it is close to that, close other programs that are busy, or watch
-on a page at a time. Up to 4 seconds of delay are made up for. After that the station leaves out about 2 seconds in one piece and goes on.
+one at a time. Up to 4 seconds of delay are made up for. After that the station leaves out about 2 seconds in one piece and goes on.
 
 How a channel becomes a picture, step by step with its numbers: [Processing](PROCESSING.md#watch-television). Why it is built
 this way: [the plan](plans/WP15.md).

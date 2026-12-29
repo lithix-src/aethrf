@@ -12,7 +12,7 @@ const shown = (one) => one.status?.television?.programs.find((p) => p.shown);
 
 function heading(one) {
   const hz = tunedTo(one);
-  if (one.tube) return [shown(one) ? named(shown(one)) : `Channel ${tvChannel(hz)?.number}`, `Channel ${tvChannel(hz)?.number}, picture without sound`];
+  if (one.tube) return [shown(one) ? named(shown(one)) : `Channel ${tvChannel(hz)?.number}`, shown(one) ? `Channel ${tvChannel(hz)?.number}, picture without sound` : 'Picture without sound'];
   return [one.status?.station_text?.name || `${mhz(hz)} MHz`, `${mhz(hz)} MHz · ${bandAt(hz).title}`];
 }
 

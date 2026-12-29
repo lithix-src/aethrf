@@ -66,14 +66,14 @@ func (v *viewer) read(t *testing.T, packets int, session <-chan ended) evidence.
 
 func TestTogether_TheRadioMovesForASecondChannel(t *testing.T) {
 	dir := install(t, fake{Info: "info-ok"})
-	symbols := atsctest.Symbols(content(312 * 21))
-	pair := atsctest.Two{SNR: 25, Outside: -40, FilterHz: atsc.PairFilterHz}.Samples(symbols, symbols, atsc.PairRateHz)
+	pair := atsctest.Twice(atsctest.Way{SNR: 25}.Samples(atsctest.Symbols(content(312*15)), atsc.PairRateHz), atsc.PairRateHz)
 	send(t, dir)
 	if err := os.WriteFile(filepath.Join(dir, onAirPair), pair, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	a := host(t, dir, nil)
 	v1, v2, v3 := &viewer{}, &viewer{}, &viewer{}
+	joined := make(chan struct{})
 	one, finishOne := watchAt(539_000_000, 538_700_000, v1)
 	first := observe(context.Background(), a, one)
 	before := v1.read(t, 1, first)
@@ -85,20 +85,29 @@ func TestTogether_TheRadioMovesForASecondChannel(t *testing.T) {
 	if tv := v2.read(t, 1, second); tv.Channel != 26 || len(tv.Gaps) != 0 {
 		t.Errorf("the second channel: %+v", tv)
 	}
-	after := v1.read(t, v1.channel().Packets+1000, first)
+	after := v1.read(t, before.Packets+1, first)
+	for len(after.Gaps) == 0 { // What it read before the move can still come.
+		after = v1.read(t, after.Packets+1, first)
+	}
 	if after.Channel != 25 || len(after.Gaps) != 1 || after.TooSlow {
 		t.Errorf("the first channel: %+v", after)
 	}
 	// Someone else on a channel that is there joins without another move.
 	three, finishThree := watchAt(539_000_000, 542_000_000, v3)
+	v3.after = func(n int) {
+		if n == 2 {
+			close(joined)
+		}
+	}
 	third := observe(context.Background(), a, three)
-	v3.read(t, 1, third)
+	until(t, joined, third)
 
 	close(finishOne)
 	if r := got(t, first); r.err != nil || r.e.Spectrum == nil || r.e.Spectrum.StartHz < 536_000_000 || r.e.HardwareSerial != serial {
 		t.Errorf("the first ended with %+v, %v", r.e, r.err)
 	}
-	v2.read(t, v2.channel().Packets+500, second)
+	for n := v2.frames(); v2.frames() < n+3; time.Sleep(10 * time.Millisecond) { // The other channel goes on.
+	}
 	close(finishThree)
 	close(finishTwo)
 	for name, c := range map[string]<-chan ended{"second": second, "third": third} {

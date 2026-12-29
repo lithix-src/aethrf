@@ -18,21 +18,47 @@ type Two struct {
 //
 //go:norace
 func (w Two) Samples(lower, upper []float32, rate float64) []byte {
-	wide := 3 * rate // Holds all four, and what folds.
+	wide := 2 * rate // Holds all four, and what folds.
 	x, u := samples(Way{SNR: w.SNR}, lower, wide), samples(Way{SNR: 90}, upper, wide)
 	const later, outer = 1555, 3111 // So that no two are the same at the same time.
 	x = x[:min(len(x), len(u))-outer]
 	gain := math.Pow(10, -w.Weaker/20)
 	out := math.Pow(10, w.Outside/20)
-	turn := int(wide / 300e3) // Samples in which 300 kHz turn once. Way is tuned so much too low.
-	by := make([]complex128, turn)
-	for i := range by {
-		by[i] = cmplx.Rect(1, 2*math.Pi*float64(i)/float64(turn))
-	}
+	by := turns(wide)
+	turn := len(by)
 	for i := range x {
-		x[i] = x[i]*by[(turn-11)*i%turn] + complex(gain, 0)*u[i]*by[9*i%turn] +
-			complex(out, 0)*(u[i+later]*by[(turn-31)*i%turn]+u[i+outer]*by[29*i%turn])
+		x[i] = x[i]*by[(turn-33)*i%turn] + complex(gain, 0)*u[i]*by[27*i%turn] +
+			complex(out, 0)*(u[i+later]*by[(turn-93)*i%turn]+u[i+outer]*by[87*i%turn])
 	}
 	lowPass(x, wide, w.FilterHz/2)
-	return thin(x, 3)
+	return thin(x, 2)
+}
+
+// turns has the values that turn a signal by 100 kHz from one sample to the next. Way is tuned
+// 300 kHz too low, so the two channels are 33 below and 27 above the border.
+//
+//go:norace
+func turns(rate float64) []complex128 {
+	by := make([]complex128, int(rate/100e3))
+	for i := range by {
+		by[i] = cmplx.Rect(1, 2*math.Pi*float64(i)/float64(len(by)))
+	}
+	return by
+}
+
+// Twice puts what Way made on both of two neighboring channels, and nothing outside of them. That is
+// much quicker than Two, for tests that need no more.
+//
+//go:norace
+func Twice(station []byte, rate float64) []byte {
+	by := turns(rate)
+	n, turn := len(station)/2, len(by)
+	x := make([]complex128, n)
+	for i := range x {
+		later := (i + n/3) % n
+		one := complex(float64(int8(station[2*i])), float64(int8(station[2*i+1])))         //nolint:gosec // They are signed bytes.
+		two := complex(float64(int8(station[2*later])), float64(int8(station[2*later+1]))) //nolint:gosec // The same.
+		x[i] = one*by[(turn-33)*i%turn] + two*by[27*i%turn]
+	}
+	return thin(x, 1)
 }
