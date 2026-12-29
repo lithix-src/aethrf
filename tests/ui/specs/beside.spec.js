@@ -123,3 +123,44 @@ for (const [name, viewport] of [['a computer', { width: 1360, height: 900 }], ['
     });
   });
 }
+
+async function watch25(page, station) {
+  await station.idle();
+  await open(page, station, 'live');
+  await page.getByLabel('Television channel').fill('25');
+  await page.getByTestId('screen-tuner').getByRole('button', { name: 'Watch' }).click();
+  await expect(page.getByTestId('watching')).toContainText('Station received');
+}
+
+test('the channel beside it, and the moment that it costs', async ({ page, station }) => {
+  await watch25(page, station);
+  const card = page.getByTestId('at-once');
+  await expect(card).toContainText('stops for about a second');
+  await expect(card.getByRole('button', { name: 'Channel 24' })).toBeVisible();
+  await card.getByRole('button', { name: 'Channel 26' }).click();
+  const other = page.getByTestId('beside');
+  await expect(other).toContainText('Channel 26');
+  await expect(page.getByTestId('watching')).toContainText('The radio was tuned anew once');
+  await expect(card).not.toContainText('Add the channel beside it'); // Two are all that fit.
+  expect((await jobs(station, 'running')).map((j) => Boolean(j.make_room)).sort()).toEqual([false, true]);
+  await card.getByRole('button', { name: /9\.2 KIDS/ }).click();
+  await expect(other).toHaveCount(2);
+  expect(await jobs(station, 'running')).toHaveLength(3);
+});
+
+test.describe('a computer that is too slow for two', () => {
+  test.use({ flags: ['-television', '-behind'] });
+  test('names the one that was added last, and stops it on request', async ({ page, station }) => {
+    await station.idle();
+    await open(page, station, 'live');
+    await page.getByLabel('Television channel').fill('25');
+    await page.getByTestId('screen-tuner').getByRole('button', { name: 'Watch' }).click();
+    const card = page.getByTestId('at-once');
+    await card.getByRole('button', { name: 'Channel 26' }).click();
+    await expect(card).toContainText('This computer cannot keep up with all of them');
+    await card.getByRole('button', { name: 'Stop Channel 26, added last' }).click();
+    await expect(page.getByTestId('beside')).toHaveCount(0);
+    await expect(card).not.toContainText('with all of them');
+    expect(await jobs(station, 'running')).toHaveLength(1);
+  });
+});

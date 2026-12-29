@@ -48,10 +48,11 @@ export function programs(tv, pick) {
   const open = tv.programs.filter((p) => !p.encrypted);
   const closed = tv.programs.length - open.length;
   const flaws = tv.packets_damaged > 0 && `${tv.packets_damaged.toLocaleString('en-US')} of ${tv.packets.toLocaleString('en-US')} packets were damaged, which can show as blocks in the picture. `;
+  const gaps = tv.interrupted && `The radio was tuned anew ${tv.interrupted.length === 1 ? 'once' : `${tv.interrupted.length} times`} to take in another channel too, so about a second is missing${tv.interrupted.length === 1 ? '' : ' each time'}. `;
   return h('div', { class: 'stack', 'data-testid': 'programs' },
     pick && open.length > 1 ? select('Program', open.map((p) => [String(p.number), name(p)]), String(shown(tv)?.number || ''), (n) => pick(Number(n)))
       : h('div', { class: 'actions tags' }, h('span', { class: 'label' }, 'Programs'), open.map((p) => badge(p.shown ? 'good' : '', name(p)))),
-    h('p', { class: 'dim small' }, flaws, closed > 0 && `${plural(closed, 'program')} encrypted, and ${closed === 1 ? 'stays' : 'stay'} closed. `, 'The names are what the station says about itself.'));
+    h('p', { class: 'dim small' }, gaps, flaws, closed > 0 && `${plural(closed, 'program')} encrypted, and ${closed === 1 ? 'stays' : 'stay'} closed. `, 'The names are what the station says about itself.'));
 }
 
 // missing says why there is no picture, and what may help: a title and some sentences.
@@ -91,7 +92,7 @@ export function liveScreen() {
   });
   const slow = region({ role: 'status' }, () => Boolean(tv()?.too_slow), () => tv()?.too_slow && note('This computer cannot keep up',
     'It gets more from the radio than it can read, so the picture stops at times. Close other programs that are busy, and other pages with this picture. If it stays, this computer is too slow for television. Everything else works.', 'warn'));
-  const list = region({}, () => { const t = tv(); return t?.received && [t.programs, t.packets_damaged > 0 && Math.floor(Date.now() / 5000)]; }, () => tv()?.received && programs(tv(), mayFinish(live.job) && ((n) => watchTelevision(tuned(), n, { stay: true }))));
+  const list = region({}, () => { const t = tv(); return t?.received && [t.programs, t.interrupted?.length, t.packets_damaged > 0 && Math.floor(Date.now() / 5000)]; }, () => tv()?.received && programs(tv(), mayFinish(live.job) && ((n) => watchTelevision(tuned(), n, { stay: true }))));
   const time = region({ class: 'onair' }, () => [live.phase, status()?.started_at], () => {
     const from = Date.parse(status()?.started_at);
     return [h('span', { class: `dot ${live.phase === 'on' ? 'busy' : 'fault'}` }), h('strong', {}, 'Live'), Boolean(from) && ticking(() => span(now() - from), { class: 'mono dim' })];

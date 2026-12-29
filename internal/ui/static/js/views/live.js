@@ -34,7 +34,7 @@ export async function render({ again, query }) {
   restore();
 
   const level = h('span', {}, '');
-  const also = playBeside(stations);
+  const also = playBeside(stations, channels);
   const air = onAir({
     chosen: () => selected.update(),
     changed(frame) {
