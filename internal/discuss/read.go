@@ -3,6 +3,7 @@ package discuss
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
@@ -97,4 +98,31 @@ func (e *Engine) Remove(ctx context.Context, p authority.Principal, id string) e
 		return wrongState(stillAnswering, "the model is still answering. Stop it first")
 	}
 	return e.station.RemoveDiscussion(ctx, id)
+}
+
+// Answer returns one answer of a discussion of p, counted from 1, with the sources that it names.
+// It is for keeping it somewhere else, so it has to have ended.
+func (e *Engine) Answer(ctx context.Context, p authority.Principal, id string, number int) (Turn, []Source, error) {
+	_, d, err := e.find(ctx, p, id)
+	if err != nil {
+		return Turn{}, nil, err
+	}
+	if number < 1 || number > len(d.Turns) {
+		return Turn{}, nil, journal.ErrNotFound
+	}
+	t := d.Turns[number-1]
+	switch t.State {
+	case Answered:
+	case Answering:
+		return t, nil, wrongState(stillAnswering, "the model is still answering")
+	default:
+		return t, nil, wrongState("", "there is no answer to keep")
+	}
+	named := []Source{}
+	for _, s := range d.Sources {
+		if slices.ContainsFunc(t.Parts, func(p Part) bool { return p.Kind == "source" && p.Source == s.Number }) {
+			named = append(named, s)
+		}
+	}
+	return t, named, nil
 }

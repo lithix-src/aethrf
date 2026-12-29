@@ -68,6 +68,9 @@ type Control interface {
 	PutReview(ctx context.Context, p authority.Principal, v journal.Review) (journal.Review, error)
 	// RemoveReviews takes back the reviews that hold for one highlight of a record.
 	RemoveReviews(ctx context.Context, p authority.Principal, observationID, highlightID string, all []journal.Review) error
+	// Interpret keeps what someone made of a record, next to it. added is false if it was kept before.
+	Interpret(ctx context.Context, p authority.Principal, v journal.Interpretation) (out journal.Interpretation, added bool, err error)
+	RemoveInterpretation(ctx context.Context, p authority.Principal, v journal.Interpretation) error
 	// TestConnection starts to find out whether a configured model can be used.
 	TestConnection(ctx context.Context, p authority.Principal, name string) (models.State, error)
 	// OfferedModels connects to the server and asks. A failure to do so is in the list.
@@ -92,6 +95,8 @@ type JobRequest struct {
 	// ReceiverID is the only radio that may do it. It is left out of the fingerprint if empty, so
 	// that keys from before there were several radios keep their meaning.
 	ReceiverID string `json:",omitempty"`
+	// InterpretationID is what recommended the scan. Naming it approves that.
+	InterpretationID string `json:",omitempty"`
 }
 
 // GrantRequest asks for a grant. Scopes and profiles are sorted.

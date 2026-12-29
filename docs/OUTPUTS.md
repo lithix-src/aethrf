@@ -73,7 +73,7 @@ An agent gets the same from `aetherrf_list_outputs`: without arguments a short l
 | [`frequency`](#frequency) | text | stored | `GET /v1/frequencies/{frequency_hz}` | `aetherrf_explain_frequency` |
 | [`station_text`](#station_text) | text | live, stored | `GET /v1/jobs/{job_id}/live` lines `status`<br>`GET /v1/observations/{observation_id}` | `aetherrf_read_observations` |
 | [`alerts`](#alerts) | text | live, stored | `GET /v1/jobs/{job_id}/live` lines `status`<br>`GET /v1/observations/{observation_id}` | `aetherrf_read_observations` |
-| [`answer`](#answer) | text | stored | `POST /v1/discussions`<br>`POST /v1/discussions/{discussion_id}/questions`<br>`GET /v1/discussions`<br>`GET /v1/discussions/{discussion_id}`<br>`GET /v1/discussions/{discussion_id}/sources/{number}` |  |
+| [`answer`](#answer) | text | stored | `POST /v1/discussions`<br>`POST /v1/discussions/{discussion_id}/questions`<br>`GET /v1/discussions`<br>`GET /v1/discussions/{discussion_id}`<br>`GET /v1/discussions/{discussion_id}/sources/{number}`<br>`GET /v1/observations/{observation_id}/interpretations` | `aetherrf_read_interpretations` |
 | [`map`](#map) | picture | live, stored | `GET /v1/jobs/{job_id}/live` lines `aircraft`<br>`GET /v1/jobs/{job_id}/live` lines `ships`<br>`GET /v1/positions` | `aetherrf_show_visual` |
 | [`spectrum`](#spectrum) | picture | live, stored | `GET /v1/jobs/{job_id}/live` lines `spectrum`<br>`GET /v1/observations/{observation_id}/spectrum/outline`<br>`GET /v1/observations/{observation_id}/spectrum` | `aetherrf_read_spectrum` |
 | [`waterfall`](#waterfall) | picture | live, stored | `GET /v1/jobs/{job_id}/live` lines `spectrum`<br>`GET /v1/spectra` | `aetherrf_show_visual` |
@@ -155,7 +155,8 @@ get "/v1/frequencies/98500000" | jq '{case, summary}'
 ### answer
 
 Words of the owner's model. `POST /v1/discussions` asks, `POST /v1/discussions/{discussion_id}/questions` asks on, `GET /v1/discussions`
-lists yours, and `/v1/discussions/{discussion_id}/sources/{number}` is what the model read. [All of it](ASK_FROM_A_SERVICE.md):
+lists yours, and `/v1/discussions/{discussion_id}/sources/{number}` is what the model read. [All of it](ASK_FROM_A_SERVICE.md).
+What was [kept with a record](INTERPRETATIONS.md) is in `GET /v1/observations/{observation_id}/interpretations`, which needs only `observe`:
 
 <!-- sample, prints "answer" -->
 ```sh

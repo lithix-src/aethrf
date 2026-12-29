@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"slices"
 	"time"
@@ -67,12 +66,20 @@ func (s *Station) Submit(ctx context.Context, p authority.Principal, key string,
 			return err
 		}
 		if replayed = id != ""; !replayed {
-			if err := s.admissible(disk, p, r); err != nil {
+			if err := s.admissible(p, r); err != nil {
 				return err
 			}
+			from, err := s.follows(disk, p, r)
+			if err != nil {
+				return err
+			}
+			declined := s.declines(p, r, now)
+			if declined == "" && s.tooDeep(p, from) {
+				declined = "follow_up_too_deep"
+			}
 			id, err = s.journal.Commission(disk, now, journal.Commission{
-				Request: q, Who: p.Attribution, ProfileID: r.ProfileID, ParentJobID: r.ParentJobID, Overrides: r.Overrides, ReceiverID: r.ReceiverID,
-				StartWithin: max(r.StartWithin, minStartWithin), Declined: s.declines(p, r, now),
+				Request: q, Who: p.Attribution, ProfileID: r.ProfileID, ParentJobID: from.parent, Depth: from.depth, InterpretationID: r.InterpretationID, Overrides: r.Overrides, ReceiverID: r.ReceiverID,
+				StartWithin: max(r.StartWithin, minStartWithin), Declined: declined,
 			})
 			if err != nil {
 				return err
@@ -86,7 +93,7 @@ func (s *Station) Submit(ctx context.Context, p authority.Principal, key string,
 }
 
 // admissible checks what the caller may ask for and whether it makes sense.
-func (s *Station) admissible(ctx context.Context, p authority.Principal, r api.JobRequest) error {
+func (s *Station) admissible(p authority.Principal, r api.JobRequest) error {
 	if !p.MayUse(r.ProfileID) {
 		return authority.Forbidden("this credential does not include profile " + r.ProfileID)
 	}
@@ -114,15 +121,6 @@ func (s *Station) admissible(ctx context.Context, p authority.Principal, r api.J
 	}
 	if r.ReceiverID != "" && s.radio(r.ReceiverID) == nil {
 		return authority.Invalid("there is no radio " + r.ReceiverID)
-	}
-	if r.ParentJobID != "" {
-		parent, err := s.journal.Reader().Job(ctx, r.ParentJobID)
-		if err != nil && !errors.Is(err, journal.ErrNotFound) {
-			return err
-		}
-		if err != nil || !p.Sees(parent.Who) {
-			return authority.Invalid("parent_job_id is not a job that this credential can see")
-		}
 	}
 	return nil
 }

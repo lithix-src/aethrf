@@ -62,6 +62,22 @@ type MCP struct {
 // Policy limits what credentials can do, whatever their scopes say.
 type Policy struct {
 	AllowManualOverrides bool
+	// FollowUps is how long a chain of follow-up scans may be. Nil is the usual depth.
+	FollowUps *int
+}
+
+// UsualFollowUps and MostFollowUps bound a chain of scans of which each led to the next.
+const (
+	UsualFollowUps = 3
+	MostFollowUps  = 10
+)
+
+// FollowUpDepth is how long a chain may be, except for owners, who decide each scan.
+func (p Policy) FollowUpDepth() int {
+	if p.FollowUps == nil {
+		return UsualFollowUps
+	}
+	return *p.FollowUps
 }
 
 // Live bounds live sessions, which would otherwise hold the receiver for ever.
@@ -153,6 +169,9 @@ func (c Config) validate() error {
 	c.Network.validate(fail)
 	validateConnections(c.Connections, fail)
 	c.Research.validate(fail)
+	if n := c.Policy.FollowUpDepth(); n < 0 || n > MostFollowUps {
+		fail("policy.follow_up_depth %d must be 0 to %d", n, MostFollowUps)
+	}
 	r := c.Retention
 	for _, d := range []struct {
 		name  string

@@ -6,6 +6,7 @@ import { megahertz, when } from '../lib/format.js';
 import { describe, intention } from '../lib/scan.js';
 import { isOwner, mayScan } from '../lib/store.js';
 import { alarm, button, link, note } from './fields.js';
+import { keeper } from './interpretations.js';
 
 // The page has a link instead of these words of the station.
 const where = ' An owner can change this under Settings, Limits.';
@@ -110,7 +111,8 @@ const done = (a, act) => h('div', { class: 'actions', 'data-testid': 'action' },
     : [button(a.title, () => act(a), { tone: a.starts ? '' : 'primary', mark: a.player ? 'sound' : 'live' }), a.starts ? h('span', { class: 'soft small' }, 'Opened above.') : a.uses_receiver && h('span', { class: 'soft small' }, 'Uses the receiver until you stop.')]);
 
 // turn draws one question of the discussion d. show puts something into the visuals, and act does an action. Either can be absent.
-export function turn(d, t, { show, act }) {
+// record is the one that the page is about, if it is, and kept is called when an answer was kept.
+export function turn(d, t, { show, act, record, kept }) {
   const has = (kind) => t.parts.some((p) => p.kind === kind);
   const over = t.state !== 'answering';
   return h('article', { class: 'turn', 'data-testid': 'turn', 'data-state': t.state }, h('p', { class: 'asked' }, t.question),
@@ -130,6 +132,7 @@ export function turn(d, t, { show, act }) {
     t.proposals.length > 0 && h('ul', { class: 'list' }, t.proposals.map(proposal)),
     over && !t.looked_up && t.parts.length > 0 && h('p', { class: 'small soft' }, 'This model cannot look things up. It knew only what it was given at the start, so ask about one record or choose a model that uses tools.'),
     over && crowded(t) && note('', 'The model’s memory for this discussion is nearly full. Start a new one, or give the model more context.', 'warn', 'warn'),
+    keeper(d, t, { record, kept }),
     over && h('p', { class: 'dim small' }, `${t.model}, ${when(t.asked_at, true)}. ${cost(t)}`));
 }
 

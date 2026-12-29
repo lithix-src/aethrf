@@ -191,8 +191,8 @@ func TestJ_AChainEnds(t *testing.T) {
 			if last = alone.Submit("chain-key-"+string(rune('0'+i)), scan); last.FollowUpDepth != i {
 				t.Errorf("depth %d: %+v", i, last)
 			}
-			w.Sleep(5 * time.Second)
 		}
+		w.Sleep(time.Minute)
 		runs := len(w.Rx.Calls())
 		scan.Parent = last.ID
 		if p := alone.Refused(422, "declined", "POST", "/v1/jobs", "chain-key-3", scan); p.Reason != "follow_up_too_deep" {

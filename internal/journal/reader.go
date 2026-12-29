@@ -310,6 +310,8 @@ type Job struct {
 	Detail        string
 	ObservationID string
 	ParentJobID   string
+	Interpreted   string // The interpretation that recommended it.
+	Depth         int    // How many jobs in a row led to it.
 	ReceiverID    string // The radio that was asked for or did it.
 	ReceptionID   string // Empty unless it was received together with others.
 	Who           authority.Attribution
@@ -317,7 +319,7 @@ type Job struct {
 }
 
 const jobColumns = `seq, id, kind, state, COALESCE(duty_id, ''), profile_id, requested_at, scheduled_for, started_at, ended_at,
-	COALESCE(reason, ''), COALESCE(detail, ''), COALESCE(observation_id, ''), COALESCE(parent_job_id, ''), COALESCE(receiver_id, ''), COALESCE(reception_id, ''), COALESCE(overrides, ''), ` + whoColumns
+	COALESCE(reason, ''), COALESCE(detail, ''), COALESCE(observation_id, ''), COALESCE(parent_job_id, ''), COALESCE(interpretation_id, ''), follow_up_depth, COALESCE(receiver_id, ''), COALESCE(reception_id, ''), COALESCE(overrides, ''), ` + whoColumns
 
 // whoColumns are the attribution columns that jobs and events share.
 const whoColumns = `COALESCE(client_id, ''), COALESCE(grant_id, ''), COALESCE(agent_id, ''), COALESCE(team_id, ''), COALESCE(run_id, '')`
@@ -326,7 +328,7 @@ func scanJob(row interface{ Scan(...any) error }) (Job, error) {
 	var j Job
 	var overrides string
 	err := row.Scan(&j.Position.Seq, &j.ID, &j.Kind, &j.State, &j.DutyID, &j.ProfileID, &j.RequestedAt,
-		&j.ScheduledFor, &j.StartedAt, &j.EndedAt, &j.Reason, &j.Detail, &j.ObservationID, &j.ParentJobID, &j.ReceiverID, &j.ReceptionID, &overrides,
+		&j.ScheduledFor, &j.StartedAt, &j.EndedAt, &j.Reason, &j.Detail, &j.ObservationID, &j.ParentJobID, &j.Interpreted, &j.Depth, &j.ReceiverID, &j.ReceptionID, &overrides,
 		&j.Who.ClientID, &j.Who.GrantID, &j.Who.AgentID, &j.Who.TeamID, &j.Who.RunID)
 	j.Position.Time = j.RequestedAt
 	if err == nil && overrides != "" {
