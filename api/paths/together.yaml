@@ -22,6 +22,10 @@ together:
         in: query
         description: The recipe that you will use. Its gains are compared with those of a radio that receives already
         schema: { $ref: "../schemas/common.yaml#/Slug" }
+      - name: make_room
+        in: query
+        description: Whether you will send make_room with the jobs. Then two television channels side by side fit
+        schema: { type: boolean, default: false }
     responses:
       "200":
         description: What would fit

@@ -89,6 +89,7 @@ type Together struct {
 		Kind, Title string
 		Channel     int
 		Fits, Joins bool
+		MakeRoom    bool `json:"make_room"`
 		Order       int
 		ReceiverID  string `json:"receiver_id"`
 		Reason      string

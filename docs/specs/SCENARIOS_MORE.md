@@ -220,7 +220,10 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - the emergency stop ends all of them, and a fault is reported once for the radio;
 - one that fails alone, such as its video, ends alone, and the radio is not blamed;
 - only what was asked for is read, and only public broadcasts;
-- asking what fits never uses the radio, and following the answer works.
+- asking what fits never uses the radio, and following the answer works;
+- two television channels side by side play together if the request says `make_room`. The radio moves only if everything on it belongs
+  to that caller, the others stop for a moment, and that gap is in every stream and record that it touched, never filled in;
+- without `make_room`, or beside the broadcast of someone else, it waits and nothing is disturbed.
 
 ## BF. A service starts what it shows
 
