@@ -198,6 +198,8 @@ type Job struct {
 	ProfileID     string    `json:"profile_id"`
 	DutyID        string    `json:"duty_id"`
 	ParentJobID   string    `json:"parent_job_id"`
+	Interpreted   string    `json:"interpretation_id"`
+	FollowUpDepth int       `json:"follow_up_depth"`
 	RequestedAt   time.Time `json:"requested_at"`
 	ScheduledFor  time.Time `json:"scheduled_for"`
 	StartedAt     time.Time `json:"started_at"`

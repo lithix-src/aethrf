@@ -345,6 +345,26 @@ lookup:
                     value: { type: number }
                     unit: { type: string }
         next_actions: *next_actions
+  - name: aetherrf_read_interpretations
+    title: Read what others made of a record
+    needs: observe
+    description: >-
+      What people, agents and the owner's model concluded about one observation, newest first, with scans that they recommend.
+      None of it is evidence: check it against the record before you repeat it, and say whose opinion it is.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [observation_id]
+      properties:
+        observation_id: { type: string, minLength: 1, maxLength: 200 }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [observation_id, interpretations, next_actions]
+      properties:
+        observation_id: { type: string }
+        interpretations: { type: array, items: *interpretation }
+        next_actions: *next_actions
   - name: aetherrf_read_limits
     title: Read the limits
     needs: observe

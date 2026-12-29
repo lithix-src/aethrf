@@ -1,0 +1,74 @@
+# Operations: what people and agents make of a record. Entry point: ../openapi.yaml
+observations_observation_id_interpretations:
+  parameters:
+    - { $ref: "./shared.yaml#/ObservationID" }
+  get:
+    operationId: listInterpretations
+    summary: What people and agents made of a record, newest first
+    description: >-
+      None of it is evidence. It is stored apart from the record and changes nothing in it, and goes when the record goes.
+      An empty list means that nobody kept anything.
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP11
+    responses:
+      "200":
+        description: All of them, at most 20
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [observation_id, interpretations]
+              properties:
+                observation_id: { type: string }
+                interpretations: { type: array, maxItems: 20, items: { $ref: "../schemas/interpretations.yaml#/Interpretation" } }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  post:
+    operationId: addInterpretation
+    summary: Keep an interpretation with a record
+    description: >-
+      Either an answer of the local agent, which the station copies from a discussion of the caller, or a text of the caller's
+      own. Everyone who may read the record can read it. The first needs the scopes observe and discuss, the second submit. It
+      can recommend scans. None starts until someone approves it with interpretation_id in POST /v1/jobs. It never uses the
+      receiver. The same again returns the one that is there.
+    tags: [evidence]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP11
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/interpretations.yaml#/InterpretationRequest" }
+    responses:
+      "200":
+        description: The caller had kept the same before
+        content:
+          application/json:
+            schema: { $ref: "../schemas/interpretations.yaml#/Interpretation" }
+      "201":
+        description: Kept
+        content:
+          application/json:
+            schema: { $ref: "../schemas/interpretations.yaml#/Interpretation" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+observations_observation_id_interpretations_interpretation_id:
+  parameters:
+    - { $ref: "./shared.yaml#/ObservationID" }
+    - { name: interpretation_id, in: path, required: true, schema: { type: string, minLength: 1 } }
+  delete:
+    operationId: removeInterpretation
+    summary: Remove an interpretation for good
+    description: Whoever kept it can, and owners. The record and the scans that followed stay.
+    tags: [evidence]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP11
+    responses:
+      "204": { description: It is gone }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

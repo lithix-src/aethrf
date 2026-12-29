@@ -51,6 +51,8 @@ paths:
   /v1/observations/{observation_id}/changes: { $ref: "./paths/changes.yaml#/observations_observation_id_changes" }
   /v1/positions: { $ref: "./paths/decoded.yaml#/positions" }
   /v1/observations/{observation_id}/highlights: { $ref: "./paths/highlights.yaml#/observations_observation_id_highlights" }
+  /v1/observations/{observation_id}/interpretations: { $ref: "./paths/interpretations.yaml#/observations_observation_id_interpretations" }
+  /v1/observations/{observation_id}/interpretations/{interpretation_id}: { $ref: "./paths/interpretations.yaml#/observations_observation_id_interpretations_interpretation_id" }
   /v1/admin/observations/{observation_id}/highlights/{highlight_id}/review: { $ref: "./paths/highlights.yaml#/admin_observations_observation_id_highlights_highlight_id_review" }
   /v1/highlights: { $ref: "./paths/highlights.yaml#/highlights" }
   /v1/observations/{observation_id}/spectrum/outline: { $ref: "./paths/lookup.yaml#/observations_observation_id_spectrum_outline" }
