@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/lithix-src/aetherrf/internal/atsc"
 	"github.com/lithix-src/aetherrf/internal/bands"
@@ -24,10 +25,12 @@ const nameless = 12_900
 type television struct {
 	to     receiver.Stream
 	wanted int // The number of a program, or 0 for the first one.
-	view   *demod.View
+	is     bands.Television
+	set    setting
+	view   *demod.View // Of the setting that is in force.
 	start  func() (*converter, error)
 
-	total   int64
+	total   int            // Blocks.
 	fresh   int            // Blocks that the channel did not get yet.
 	reading sync.WaitGroup // Counts the blocks whose packets did not come yet.
 	failed  atomic.Pointer[error]
@@ -49,11 +52,23 @@ type television struct {
 	tries  int
 }
 
-func newTelevision(c bands.Television, program int, to receiver.Stream, start func() (*converter, error)) *television {
+func newTelevision(c bands.Television, s setting, program int, to receiver.Stream, start func() (*converter, error)) *television {
 	return &television{
-		to: to, wanted: program, start: start, view: demod.NewViewAt(c.MiddleHz, demod.CenterHz(c.MiddleHz), atsc.RateHz),
+		to: to, wanted: program, start: start, is: c, set: s, view: demod.NewViewAt(c.MiddleHz, s.centerHz, s.rateHz),
 		now: evidence.Television{Channel: c.Number, FrequencyHz: c.MiddleHz, Programs: []evidence.TVProgram{}},
 	}
+}
+
+// tune starts another spectrum: what comes now has other steps. The one from before is not kept.
+func (d *television) tune(s setting) {
+	d.set, d.view = s, demod.NewViewAt(d.is.MiddleHz, s.centerHz, s.rateHz)
+}
+
+// interrupted notes when nothing came.
+func (d *television) interrupted(from, to time.Time) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	d.now.Interrupted(from, to)
 }
 
 // Write takes whole blocks. The channel gets the same ones right after it.
@@ -61,11 +76,12 @@ func (d *television) Write(iq []byte) (int, error) {
 	if err := d.failed.Load(); err != nil {
 		return 0, *err
 	}
-	for rest := iq; len(rest) >= blockBytes; rest = rest[blockBytes:] {
-		if s, ok := d.view.Add(rest[:blockBytes]); ok {
+	size := d.set.chunk()
+	for rest := iq; len(rest) >= size; rest = rest[size:] {
+		if s, ok := d.view.Add(rest[:size]); ok {
 			d.to.Spectrum(s)
 		}
-		d.total += blockBytes / 2
+		d.total++
 		d.fresh++
 		d.reading.Add(1)
 	}
@@ -191,7 +207,7 @@ func (d *television) Flush() {
 }
 
 // Seconds is how much was received.
-func (d *television) Seconds() float64 { return float64(d.total) / atsc.RateHz }
+func (d *television) Seconds() float64 { return float64(d.total) / 100 }
 
-// Spectrum returns the mean over the whole session.
+// Spectrum returns the mean over the whole session, or since the radio was tuned anew.
 func (d *television) Spectrum() (*evidence.Summary, *evidence.Spectrum) { return d.view.Mean() }

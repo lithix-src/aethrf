@@ -201,7 +201,11 @@ func (f fake) traffic(use string, stop <-chan os.Signal) int {
 	case "ism":
 		iq = pulses()
 	case "tv", "iss":
-		iq, _ = os.ReadFile(filepath.Join(f.Dir, onAir))
+		name := onAir
+		if arg("-s") == "20000000" {
+			name = onAirPair
+		}
+		iq, _ = os.ReadFile(filepath.Join(f.Dir, name))
 	case "ais":
 		var sent []aistest.Message
 		for _, m := range []string{"15RTgt0PAso;90TKcjM8h6g208CQ", "B52K>;h00Fc>jpUlNV@ikwpUoP06"} {

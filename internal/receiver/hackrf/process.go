@@ -128,15 +128,20 @@ func (o output) sweeps() int {
 
 // lost returns how often aetherrf-rx says that samples were lost, or nil if it cannot tell.
 func (o output) lost() *int {
-	m := lostSamples.FindStringSubmatch(o.stderr)
-	if m == nil {
+	// One line for each time that the radio was tuned.
+	all := lostSamples.FindAllStringSubmatch(o.stderr, -1)
+	if len(all) == 0 || len(all) != strings.Count(o.stderr, "Lost samples: ") {
 		return nil
 	}
-	n, err := strconv.Atoi(m[1])
-	if err != nil {
-		return nil
+	sum := 0
+	for _, m := range all {
+		n, err := strconv.Atoi(m[1])
+		if err != nil {
+			return nil
+		}
+		sum += n
 	}
-	return &n
+	return &sum
 }
 
 // because returns the tool's own explanation, ready to append.
