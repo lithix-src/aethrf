@@ -1,4 +1,5 @@
 // One frequency over time, the hours nobody watched, and what stands out.
+import { canAsk } from '../parts/ask.js';
 import { h, icon, swap } from '../lib/dom.js';
 import { gap } from '../lib/faults.js';
 import { change, clock, db, megahertz, plural, span, when, zone } from '../lib/format.js';
@@ -26,6 +27,7 @@ export async function render({ query }) {
   let data;
   const head = h('div', {});
   const tools = h('div', { class: 'actions' });
+  const asks = link('#/station', 'Ask about it', '', 'agent');
   const body = h('div', {});
   const graph = trend(() => ({
     from: data.from, to: data.to, points: data.found.points, gaps: data.gaps, cadence: data.cadence,
@@ -66,6 +68,8 @@ export async function render({ query }) {
     const mhz = at.hz ? megahertz(at.hz) : '';
     swap(head, page(`History / ${title(at.recipe?.id)}`, mhz ? `${mhz} MHz over time` : 'History'));
     head.firstChild.append(tools);
+    if (at.hz && canAsk()) tools.append(asks);
+    asks.href = `#/station?ask=${at.hz}`;
     later.disabled = !at.end;
     swap(pickers,
       sweeps().length > 1 && select('Recipe', sweeps().map((p) => [p.id, p.title || p.id]), at.recipe.id, (id) => move({ recipe: profile(id), hz: 0 })),

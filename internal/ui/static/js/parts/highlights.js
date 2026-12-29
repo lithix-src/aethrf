@@ -35,7 +35,7 @@ function reviewed(x, id) {
 }
 
 // highlightsCard shows them, most important first. `show.signal(hz)` and `show.sender(index)`
-// point at what a highlight is about, and return nothing if they cannot.
+// point at what a highlight is about, and `show.discuss(highlight)` asks a model about it. Each can be absent.
 export function highlightsCard(found, o, show) {
   const body = h('div', { class: 'stack' });
 
@@ -60,6 +60,7 @@ export function highlightsCard(found, o, show) {
       h('p', {}, x[depth()]), reviewed(x, o.id), known(x), problem,
       h('div', { class: 'actions' }, x.frequency_hz && show.signal && button('Show in the spectrum', () => show.signal(x.frequency_hz)),
         x.sender && show.sender && button('Show it in the list', () => show.sender(x.sender.index)),
+        show.discuss && button('Discuss it', () => show.discuss(x), { mark: 'agent' }),
         x.weight !== 'context' && mayReview() && (x.review ? button('Open it again', () => change(() => remove(path), problem)) : button('Mark as reviewed', review)), [...next])));
   }
 
