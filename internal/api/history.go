@@ -205,6 +205,7 @@ func jobJSON(j journal.Job) object {
 	set(o, "receiver_id", j.ReceiverID)
 	set(o, "reception_id", j.ReceptionID)
 	set(o, "live", j.Overrides.Live)
+	set(o, "make_room", j.Overrides.MakeRoom)
 	if j.Overrides.Tune != nil {
 		o["tune"] = j.Overrides.Tune
 	}

@@ -72,6 +72,12 @@ type Attribution struct {
 	ClientID, GrantID, AgentID, TeamID, RunID string
 }
 
+// Caller reports whether a and b were asked for by the same one: the same client and, for agents,
+// the same grant.
+func (a Attribution) Caller(b Attribution) bool {
+	return a.ClientID == b.ClientID && a.GrantID == b.GrantID
+}
+
 // Principal is an authenticated caller.
 type Principal struct {
 	Kind Kind

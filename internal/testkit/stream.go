@@ -77,6 +77,7 @@ func (r *Receiver) stream(ctx context.Context, req receiver.Request) (evidence.E
 		switch second := n / 4; {
 		case p.TV != nil && n%4 == 0:
 			tv := simulated.Channel(p.TV.FrequencyHz, p.TV.Program, 12_894*second)
+			r.interrupted(&tv, start)
 			if tv.TooSlow = r.Behind; tv.TooSlow {
 				req.Stream.Television(tv)
 				continue
@@ -106,6 +107,17 @@ func (r *Receiver) stream(ctx context.Context, req receiver.Request) (evidence.E
 		if !req.Live && time.Duration(n)*tick == time.Duration(p.Seconds())*time.Second {
 			space.End(req.Stream)
 			return out, nil
+		}
+	}
+}
+
+// interrupted adds the moves since start to what a channel says.
+func (r *Receiver) interrupted(tv *evidence.Television, start time.Time) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, at := range r.moved {
+		if at.After(start) {
+			tv.Interrupted(at, at.Add(time.Second))
 		}
 	}
 }

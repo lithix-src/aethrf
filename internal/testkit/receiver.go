@@ -57,6 +57,7 @@ type Receiver struct {
 	script func(ctx context.Context, req receiver.Request) (evidence.Evidence, error)
 	lines  func(second int) []string // See Hears.
 	calls  []Call
+	moved  []time.Time // When it was tuned anew for one more television channel. That takes a second.
 	active int
 	peak   int
 }
@@ -141,6 +142,9 @@ func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.
 		call.Audio = *req.Profile.Audio
 	}
 	r.mu.Lock()
+	if n := len(r.calls); r.active > 0 && req.Profile.TV != nil && r.calls[n-1].CenterHz != call.CenterHz {
+		r.moved = append(r.moved, call.At)
+	}
 	r.calls = append(r.calls, call)
 	r.active++
 	r.peak = max(r.peak, r.active)

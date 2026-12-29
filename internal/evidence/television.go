@@ -16,16 +16,29 @@ type TVProgram struct {
 
 // Television is what one channel sent, in the form in which the API shows it.
 type Television struct {
-	Channel     int         `json:"channel"`
-	FrequencyHz int64       `json:"frequency_hz"` // Its middle.
-	Received    bool        `json:"received"`
-	Missing     NoPicture   `json:"no_picture,omitempty"` // Empty while a program is shown.
-	SNRDB       float64     `json:"snr_db,omitempty"`
-	Programs    []TVProgram `json:"programs"`
-	Packets     int         `json:"packets"`
-	Damaged     int         `json:"packets_damaged"`
-	TooSlow     bool        `json:"too_slow,omitempty"`        // The computer did not keep up: live in the last 10 seconds, and in a record at any time.
-	NothingKept bool        `json:"recording_empty,omitempty"` // Someone recorded, and no picture came while they did.
+	Channel     int            `json:"channel"`
+	FrequencyHz int64          `json:"frequency_hz"` // Its middle.
+	Received    bool           `json:"received"`
+	Missing     NoPicture      `json:"no_picture,omitempty"` // Empty while a program is shown.
+	SNRDB       float64        `json:"snr_db,omitempty"`
+	Programs    []TVProgram    `json:"programs"`
+	Packets     int            `json:"packets"`
+	Damaged     int            `json:"packets_damaged"`
+	TooSlow     bool           `json:"too_slow,omitempty"`        // The computer did not keep up: live in the last 10 seconds, and in a record at any time.
+	NothingKept bool           `json:"recording_empty,omitempty"` // Someone recorded, and no picture came while they did.
+	Gaps        []Interruption `json:"interrupted,omitempty"`
+}
+
+// Interruption is a time in which nothing was received, because the radio was tuned anew.
+type Interruption struct {
+	From string `json:"from"` // As all times in the API.
+	To   string `json:"to"`
+}
+
+// Interrupted notes that nothing came between two moments.
+func (t *Television) Interrupted(from, to time.Time) {
+	const milliseconds = "2006-01-02T15:04:05.000Z"
+	t.Gaps = append(slices.Clone(t.Gaps), Interruption{from.UTC().Format(milliseconds), to.UTC().Format(milliseconds)})
 }
 
 // NoPicture is why no program is shown.

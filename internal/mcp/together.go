@@ -21,6 +21,7 @@ func checkTogether(c *call) (object, error) {
 	a, err := args[struct {
 		Frequencies []int64 `json:"frequencies_hz"`
 		ProfileID   string  `json:"profile_id"`
+		MakeRoom    bool    `json:"make_room"`
 	}](c)
 	if err != nil {
 		return nil, err
@@ -32,6 +33,9 @@ func checkTogether(c *call) (object, error) {
 	q := url.Values{"frequency_hz": {strings.Join(list, ",")}}
 	if a.ProfileID != "" {
 		q.Set("profile_id", a.ProfileID)
+	}
+	if a.MakeRoom {
+		q.Set("make_room", "true")
 	}
 	var out struct {
 		All        bool            `json:"all"`
