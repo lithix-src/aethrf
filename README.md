@@ -35,6 +35,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | Fault messages, such as for an unplugged or busy board | Built, and tested with the real HackRF programs but **not yet with a radio** |
 | [Live view](docs/UI.md#go-live), listening to FM and NOAA weather radio, recordings | Listening **works with a HackRF One**, as the owner reported on 2026-12-26. A live view of the spectrum alone and recordings are tested with simulated and made-up signals |
 | [What FM stations say about themselves](docs/STATION_TEXT.md): name, kind of program, song | Built, and tested with made-up signals but **not yet with a radio** |
+| [Warnings of NOAA weather radio](docs/WEATHER_ALERTS.md) as text | Built, and tested with made-up signals but **not yet with a radio** |
 | [Television](docs/TELEVISION.md) with picture and sound, live and recorded | Built, and tested from the samples to the video with made-up channels but **not yet with a radio** |
 | [Pictures from the space station](docs/PICTURES.md), line by line and in records | Built, and tested from the samples to the picture with made-up signals but **not yet with a radio** |
 | AM and shortwave radio | Not built. [Planned](docs/plans/WP15.md) |
@@ -198,6 +199,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Snapshot](docs/SNAPSHOT.md) | Read a record that is already measured, judged and ranked, and see by which rules. With samples | Everyone, agents |
 | [Kinds of signals](docs/KINDS.md) | See for 24 kinds what to check first, what good, weak and false ones look like, and what they are confused with | Everyone, agents |
 | [How the station gets its results](docs/PROCESSING.md) | Follow each step from the antenna to a record, with its numbers and what it loses | Everyone, agents |
+| [Warnings of NOAA weather radio, as text](docs/WEATHER_ALERTS.md) | See what was sent while someone listened, for which counties and until when. With samples | Everyone, agents |
 | [Listen, and read what a station sends](docs/STATION_TEXT.md) | See the name and the song of an FM station, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Watch television](docs/TELEVISION.md) | See and record a television channel, on the page, over the API or as an agent, and what it needs. With samples | Everyone, agents |
 | [Pictures from the space station](docs/PICTURES.md) | Receive the pictures that it sends on a few days a year, know when to look, and get them over the API or as an agent. With samples | Everyone, agents |

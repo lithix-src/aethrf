@@ -79,7 +79,7 @@ func (s *Station) land(ctx context.Context, r result) {
 	if f.session != nil {
 		r.evidence.Recordings, r.evidence.StationText = f.session.Recordings(), f.session.StationText()
 		r.evidence.Videos, r.evidence.Television = f.session.Videos(), f.session.Watched()
-		r.evidence.Pictures = f.session.Pictures()
+		r.evidence.Pictures, r.evidence.Alerts = f.session.Pictures(), f.session.Warnings()
 	}
 	if err := s.checkEvidence(f, r.evidence, now); err != nil {
 		s.log.Write(logs.EvidenceRejected, logs.Fields{ReceiverID: f.radio.id, JobID: f.jobID, ProfileID: f.profile.ID, Detail: err.Error()})

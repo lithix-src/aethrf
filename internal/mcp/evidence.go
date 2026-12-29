@@ -46,6 +46,7 @@ type observation struct {
 	Radio        string          `json:"receiver_id"`
 	Decoded      json.RawMessage `json:"decoded"`      // Nil unless it was made to read messages.
 	StationText  json.RawMessage `json:"station_text"` // Nil unless someone looked for it.
+	Alerts       *[]alert        `json:"alerts"`       // Nil unless someone listened for any.
 	Television   *struct {
 		Channel  int             `json:"channel"`
 		Received bool            `json:"received"`
@@ -100,6 +101,9 @@ func (o observation) show(whole bool) object {
 	}
 	if o.StationText != nil {
 		out["station_text"] = o.StationText
+	}
+	if o.Alerts != nil {
+		out["alerts"] = briefly(*o.Alerts)
 	}
 	if t := o.Television; t != nil {
 		tv := object{"channel": t.Channel, "received": t.Received, "programs": t.Programs}

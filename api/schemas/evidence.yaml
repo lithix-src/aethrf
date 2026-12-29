@@ -102,6 +102,13 @@ Observation:
     videos: { type: array, items: { $ref: "./live.yaml#/Video" } }
     television: { $ref: "./live.yaml#/Television", description: Absent if nobody looked for television }
     station_text: { $ref: "./live.yaml#/StationText" }
+    alerts:
+      type: array
+      maxItems: 100
+      items: { $ref: "./alerts.yaml#/Alert" }
+      description: >-
+        Warnings and tests that NOAA weather radio sent while someone listened, oldest first, the newest 100. Empty means that none
+        was heard then, not that there is no warning. Absent if nobody listened to weather radio
     decoded: { $ref: "./decoded.yaml#/Decoded" }
     playback: { $ref: "./live.yaml#/Playback" }
     dropouts:

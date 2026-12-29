@@ -105,6 +105,28 @@ shared:
             name: { type: string }
             shown: { type: boolean }
             encrypted: { type: boolean, description: It stays closed }
+  - &alerts
+    type: array
+    description: >-
+      Only on a record of listening to NOAA weather radio. The warnings and tests that were sent meanwhile, oldest first. Empty
+      means that none was heard then, not that there is no warning. The spoken words are not here. kind test means that nothing is
+      happening. For anyone in danger, point to official sources
+    items:
+      type: object
+      additionalProperties: false
+      required: [event, title, kind, station, areas, issued_at, until, received_at, confirmed]
+      properties:
+        event: { type: string }
+        title: { type: string }
+        kind: { type: string, enum: [warning, watch, statement, emergency, test, message] }
+        sender: { type: string }
+        station: { type: string }
+        areas: { type: array, items: { type: string }, description: "Such as Los Angeles, California" }
+        issued_at: { type: string, format: date-time }
+        until: { type: string, format: date-time }
+        received_at: { type: string, format: date-time }
+        ended_at: { type: string, format: date-time, description: The spoken message ended. The danger may not be over }
+        confirmed: { type: boolean, description: "false: heard too badly to be sure of every county and time" }
   - &station_text
     type: object
     additionalProperties: false

@@ -97,6 +97,11 @@ func (r *Receiver) stream(ctx context.Context, req receiver.Request) (evidence.E
 					req.Stream.Said(said)
 				}
 			}
+			if r.Warns != nil {
+				if news, ok := r.Warns(n / 4); ok {
+					req.Stream.Alerts(news)
+				}
+			}
 		}
 		if !req.Live && time.Duration(n)*tick == time.Duration(p.Seconds())*time.Second {
 			space.End(req.Stream)
@@ -119,6 +124,7 @@ type LiveMessage struct {
 	EndsAt        time.Time `json:"ends_at"`
 	Skipped       int
 	StationText   *StationText `json:"station_text"`
+	Alerts        *[]Alert
 	Television    *Television
 	Pictures      *int
 	Number        int

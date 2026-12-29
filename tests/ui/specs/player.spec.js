@@ -97,6 +97,24 @@ test('only one thing plays at a time', async ({ page, station }) => {
   await expect.poll(() => lock(page)).toBeNull(); // Leaving a page ends its recording.
 });
 
+test('a recording is not cut off by live sound that only just began', async ({ page, station }) => {
+  const id = await record(station);
+  let arrives;
+  const held = new Promise((done) => { arrives = done; });
+  await page.route('**/v1/jobs/*/live', async (route) => { await held; await route.continue(); });
+  await listen(page, station); // The sound is on, and the station has not said anything yet.
+  await page.evaluate((to) => { location.hash = to; }, `#/record/${id}`);
+  await ready(page, 'record');
+  const player = page.getByTestId('recording');
+  await player.getByRole('button', { name: 'Play' }).click();
+  await expect(player.getByRole('button', { name: 'Pause' })).toBeVisible();
+  arrives();
+  await page.evaluate(() => { location.hash = '#/live'; });
+  await ready(page, 'live');
+  await expect(page.getByTestId('listening')).toContainText('Station heard');
+  await expect(page.getByTestId('listening').getByRole('button', { name: 'Turn sound on' })).toBeVisible();
+});
+
 test('one link opens the player for a frequency: to listen now, then live, then the recording', async ({ page, station, traffic }) => {
   await station.idle();
   await open(page, station);

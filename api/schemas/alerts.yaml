@@ -1,0 +1,35 @@
+Alert:
+  type: object
+  additionalProperties: false
+  description: >-
+    A message that NOAA weather radio sent before a warning, or as a test (SAME). It says what and for where, not the words that
+    are spoken after it. Anyone who transmits can send one, and this station is no substitute for a warning receiver
+  required: [event, title, kind, sent_by, station, areas, issued_at, until, received_at, copies, confirmed, header]
+  properties:
+    event: { type: string, pattern: "^[A-Z0-9]{3}$", description: "Its code, such as TOR" }
+    title: { type: string, minLength: 1, description: "The name of the code, such as Tornado Warning. A code that the station does not know says so" }
+    kind:
+      type: string
+      enum: [warning, watch, statement, emergency, test, message]
+      description: >-
+        warning: it is there or about to be. watch: it may come. statement: news about it. emergency: something else that people
+        have to know now. test: nothing is happening. message: for the people who run the system
+    sent_by: { type: string, pattern: "^[A-Z]{3}$", description: Code of who had it sent }
+    sender: { type: string, description: "The name of that code, such as National Weather Service. Absent if it is not known" }
+    station: { type: string, description: "Who transmitted it, as it calls itself, such as KLOX/NWS" }
+    areas: { type: array, minItems: 1, maxItems: 31, items: { $ref: "#/Area" } }
+    issued_at: { $ref: "./common.yaml#/Timestamp" }
+    until: { $ref: "./common.yaml#/Timestamp" }
+    received_at: { $ref: "./common.yaml#/Timestamp" }
+    ended_at: { $ref: "./common.yaml#/Timestamp", description: When the end of the spoken message was received. Absent if it was not. It does not mean that the danger is over }
+    copies: { type: integer, minimum: 1, maximum: 3, description: How many of the three copies were heard }
+    confirmed: { type: boolean, description: Two copies agree in every character. Otherwise a county or a time can be wrong }
+    header: { type: string, description: The message as it was sent }
+
+Area:
+  type: object
+  additionalProperties: false
+  required: [code, title]
+  properties:
+    code: { type: string, pattern: "^[0-9]{6}$", description: "Part of a county, state and county, as weather radio numbers them" }
+    title: { type: string, minLength: 1, description: "Such as Los Angeles, California. An area that the station does not know keeps its number" }

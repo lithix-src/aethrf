@@ -156,6 +156,18 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - cancelling keeps nothing, and seeing a picture again never uses the receiver;
 - an agent is told that there are pictures and shows them to the person. It does not see them.
 
+## AV. Warnings of weather radio
+
+**Given** someone who listens to NOAA weather radio, live or for a time, or an agent that asked for it.
+**When** a warning, or the weekly test, is sent meanwhile.
+**Then**
+- it is there as text within seconds: what it is, for which counties, from whom and until when, live and in the record;
+- a test is never shown as a warning;
+- what was heard only once is marked as not confirmed, and corrected by the next copy;
+- none heard is an answer, and never means that there is no warning. A record of anything else says neither;
+- it says that the spoken words are only in the sound, and that this is no substitute for a warning receiver;
+- cancelling keeps nothing, and reading it never uses the receiver.
+
 ## BA. A service keeps up with the outputs
 
 **Given** a service that shows what the station has, and a station that gets newer.

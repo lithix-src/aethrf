@@ -12,6 +12,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/rds"
+	"github.com/lithix-src/aetherrf/internal/same"
 	"github.com/lithix-src/aetherrf/internal/spectrum"
 )
 
@@ -36,6 +37,7 @@ type Sink interface {
 	Audio(pcm []int16)
 	Reception(r evidence.Reception)
 	Said(s evidence.Said)
+	Alerts(news []evidence.HeardAlert)
 }
 
 // Demod is one listening session. It is an io.Writer for samples as a HackRF sends them:
@@ -47,7 +49,8 @@ type Demod struct {
 	front  front
 	narrow *fir // Only for a voice channel.
 	sound  *fir
-	text   *rds.Decoder // Only for an FM broadcast.
+	text   *rds.Decoder  // Only for an FM broadcast.
+	alerts *same.Decoder // Only for a voice channel.
 
 	lastI, lastQ float32
 	soft         float32 // The de-emphasis filter's memory.
@@ -56,6 +59,7 @@ type Demod struct {
 	total        int64 // Samples of sound.
 
 	i2, q2, freq, pcm []float32
+	flat              []float32 // The sound of a voice channel before it is limited.
 	ints              []int16
 }
 
@@ -70,6 +74,7 @@ func New(stationHz int64, out Sink) *Demod {
 		d.sound = lowPass(601, 16_000, wideHz, wideHz/audioHz)
 		d.text = rds.New()
 	} else {
+		d.alerts = same.New()
 		d.narrow = lowPass(301, 8_000, wideHz, wideHz/audioHz)
 		d.sound = lowPass(101, 3_800, audioHz, 1)
 	}
@@ -122,6 +127,8 @@ func (d *Demod) samples(iq []byte) {
 		d.out.Reception(r)
 		if d.wide {
 			d.out.Said(d.text.Said())
+		} else {
+			d.out.Alerts(nil) // Someone listens for them.
 		}
 	}
 	d.pcm = d.sound.real(d.freq, d.pcm[:0])
@@ -147,9 +154,17 @@ func (d *Demod) play() {
 		tau, gain = softNarrow, 2.5 // De-emphasis takes most of a voice's strength.
 	}
 	a := float32(1 - math.Exp(-1/(tau*audioHz)))
+	d.flat = d.flat[:0]
 	for _, v := range d.pcm {
 		d.soft += a * (v - d.soft)
+		d.flat = append(d.flat, d.soft)
 		d.ints = append(d.ints, int16(32767*max(-1, min(1, gain*d.soft))))
+	}
+	if !d.wide {
+		d.alerts.Add(d.flat)
+		if news := d.alerts.Heard(); len(news) > 0 {
+			d.out.Alerts(news)
+		}
 	}
 	if len(d.ints) >= packet {
 		d.Flush()

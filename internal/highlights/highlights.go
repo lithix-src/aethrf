@@ -131,7 +131,8 @@ type Record struct {
 	Signals     []signals.Signal
 	Receptions  []Reception
 	StationText *evidence.StationText // Nil if nobody looked for any.
-	Reads       bool                  // It was made to read messages.
+	Alerts      []evidence.Alert
+	Reads       bool // It was made to read messages.
 	ReadingKind string
 	Read        evidence.Decoded
 	Compared    *Comparison

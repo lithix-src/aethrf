@@ -42,6 +42,8 @@ type Receiver struct {
 	Space bool
 	// Says, if set, is what an FM station says about itself in each second. False is nothing new.
 	Says func(second int) (evidence.Said, bool)
+	// Warns, if set, is what weather radio sends in each second. False is on any other station.
+	Warns func(second int) ([]evidence.HeardAlert, bool)
 	// Reads means that it can read the messages of aircraft, ships, sensors and remotes.
 	Reads bool
 	// Tuner means that it is an RTL-SDR, with one gain.
