@@ -8,7 +8,7 @@ import { comparable, ENOUGH, levelAt, notable, sameRange, spectraOf, spectrumOf,
 import { several, shownRadio } from '../lib/radios.js';
 import { activeDuties, advanced, now, profile, simulated, state, title, waiting, working } from '../lib/store.js';
 import { badge, button, card, choice, facts, link, note, page } from '../parts/fields.js';
-import { askPanel } from '../parts/ask.js';
+import { askPanel, canAsk } from '../parts/ask.js';
 import { changesCard, changesOf } from '../parts/changes.js';
 import { about as bandAbout, place as kindAt } from '../parts/band.js';
 import { goLive, listenButton, listenNote } from '../parts/golive.js';
@@ -54,6 +54,8 @@ export async function render({ query }) {
     drawPicked();
   }
 
+  const agent = askPanel({ show, act });
+  const discuss = (hz) => agent.about({ frequency_hz: hz }, `${megahertz(hz)} MHz`);
   const selected = h('div', {});
   function drawPicked() {
     chart.redraw();
@@ -71,7 +73,8 @@ export async function render({ query }) {
       facts([['Latest level', db(picked.db)], ['Typical level', data.typical ? db(typical) : 'Not known yet'], data.typical && ['Difference', change(off), Math.abs(off) >= 6 ? 'data' : '']]),
       h('hr'), kindAt(picked.hz), channel(picked.hz) > 0 && [listenButton(channel(picked.hz)), listenNote()], tvChannel(picked.hz) && [watchButton(picked.hz), watchNote()],
       h('hr'), link(`#/history?recipe=${recipe.id}&hz=${picked.hz}&span=6h`, 'Inspect change', 'wide', 'arrow'),
-      h('p', { class: 'dim small' }, 'Opens stored history. It does not use the receiver.'));
+      h('p', { class: 'dim small' }, 'Opens stored history. It does not use the receiver.'),
+      canAsk() && button(`Ask about ${megahertz(picked.hz, data.latest.binHz)} MHz`, () => discuss(picked.hz), { tone: 'wide', mark: 'agent' }));
   }
 
   function drawSide() {
@@ -226,7 +229,6 @@ export async function render({ query }) {
     await reload();
   }
 
-  const agent = askPanel({ show, act });
   const live = region({}, () => [recipe?.id], () => recipe && goLive(recipe));
   const head = h('div', {});
   const drawHead = () => live.update() || swap(head, page(`${state.station.station_id} / ${recipe?.id || 'no recipe'}`, 'Station monitor',
@@ -243,6 +245,8 @@ export async function render({ query }) {
     link('#/history', 'View history', '', 'history'), link('#/plan', 'New observation', '', 'plus'), live));
   drawHead();
   draw();
+  const asked = Number(query.get('ask'));
+  if (asked && canAsk()) requestAnimationFrame(() => discuss(asked));
   return {
     el: h('div', {}, head, banner, h('div', { class: 'split' }, h('div', { class: 'stack' }, why, stage, agent.el, more), side)),
     update() {

@@ -14,7 +14,7 @@ none**: without one everything else works as before. Back to the [README](../REA
 | An answer that [puts the fitting visual above the chat](VISUALS.md) by itself | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it |
 | [Let it search the internet](#let-it-search-the-internet): Wikipedia without a token, Brave Search with one | **Built.** Tested with made-up answers of both, and **not yet with the real ones** |
 | Connect research tools of your own, as MCP servers | **Planned**, [part 4c](plans/WP11.md#research-outside-the-station) |
-| Ask from a record, a highlight or a frequency on the page | **Planned**, part 4d. The [API](#over-the-api) can already do it |
+| [Ask from a record, a highlight or a frequency](#about-one-thing) on the page | **Built** |
 | Keep an answer with a record | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
 
 ## On the page
@@ -101,6 +101,21 @@ it does not recognize, the model can still do with a tool of its own.
 - Only [FM radio and NOAA weather radio](BANDS.md) have sound, and only television channels have a picture. For anything else the agent gives the reason from the band table.
 - Browsers play sound only after a click. Pressing **Ask** is one. If yours wants another, the player says so and has **Turn sound on**.
 - Schedules, recipes, settings, logins, how long records are kept and the emergency stop stay with you. It can lead to their pages.
+
+### About one thing
+
+A question can be about one thing from the start. The model then gets that first, and the page offers questions that fit.
+
+| Where | How |
+| --- | --- |
+| A record | Each has its own **Ask the local agent**, under what stands out. **Earlier discussions** there are those about this record |
+| A highlight | **Discuss it**, below the highlight |
+| A frequency | Pick a signal on the first page and press **Ask about 98.5 MHz**, or open its history and press **Ask about it** |
+
+Nothing is asked until you press **Ask** or one of the questions. **About** says what the next question is about, with a button
+to take that back. Each begins a new discussion. Without a model none of this is shown.
+A record also comes with its [snapshot](SNAPSHOT.md), so that the model gets what stands out in it and where to look closer.
+To have something [played or shown live](#play-watch-stop-open), ask on the first page: a record has no player for it.
 
 ### Let it scan
 
