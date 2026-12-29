@@ -65,6 +65,7 @@ type Observation struct {
 	StationID      string
 	HardwareSerial string
 	ReceiverID     string
+	ReceptionID    string // Empty unless it was received together with others.
 	ReceiverKind   radios.Kind
 	Mode           evidence.Mode
 	Profile        json.RawMessage
@@ -98,6 +99,7 @@ type ObservationFilter struct {
 	From, To          *time.Time
 	DutyID, ProfileID string
 	ReceiverID        string
+	ReceptionID       string
 	SignalType        bands.Type
 	// SignalHz keeps those with a signal in [0] up to and without [1].
 	SignalHz *[2]int64
@@ -110,7 +112,7 @@ type ObservationFilter struct {
 const observationColumns = `seq, id, job_id, COALESCE(duty_id, ''), station_id, hardware_serial, receiver_id, receiver_kind, mode, profile_json,
 	lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, tuner_gain_tenths, config_source, started_at, ended_at, recorded_at,
 	peak_db, peak_hz, median_db, spectrum_state, capture, COALESCE(averaged_sweeps, 0), dropouts, examined,
-	decoded_kind, COALESCE(decoded_messages, 0), COALESCE(decoded_count, 0), COALESCE(decoded_once, 0), station_text, television, alerts,
+	decoded_kind, COALESCE(decoded_messages, 0), COALESCE(decoded_count, 0), COALESCE(decoded_once, 0), station_text, television, alerts, COALESCE(reception_id, ''),
 	CASE decoded_kind WHEN 'devices' THEN (SELECT json_group_object(part, n) FROM
 		(SELECT json_extract(data, '$.group') AS part, COUNT(*) AS n FROM decoded_items WHERE observation_seq = seq GROUP BY part)) END`
 
@@ -125,7 +127,7 @@ func scanObservation(row interface{ Scan(...any) error }) (Observation, error) {
 		&o.Gains.LNAGainDB, &o.Gains.VGAGainDB, &o.Gains.AmpEnabled, &o.Gains.BiasTeeEnabled, scanTuner{&o.Gains}, &o.ConfigSource,
 		&o.StartedAt, &o.EndedAt, &o.RecordedAt, &peakDB, &peakHz, &medianDB, &o.SpectrumState,
 		&o.Capture, &o.Sweeps, &o.Dropouts, &o.Examined,
-		&kind, &read.Messages, &read.Count, &read.HeardOnce, &said, &tv, &alerts, &groups)
+		&kind, &read.Messages, &read.Count, &read.HeardOnce, &said, &tv, &alerts, &o.ReceptionID, &groups)
 	o.Position.Time = o.StartedAt
 	o.Profile = json.RawMessage(profileJSON)
 	if peakDB.Valid {
@@ -183,6 +185,9 @@ func (f ObservationFilter) where(p Page) where {
 	}
 	if f.ReceiverID != "" {
 		w.add("receiver_id = ?", f.ReceiverID)
+	}
+	if f.ReceptionID != "" {
+		w.add("reception_id = ?", f.ReceptionID)
 	}
 	if f.SignalType != "" {
 		w.ofType(f.SignalType)
@@ -306,12 +311,13 @@ type Job struct {
 	ObservationID string
 	ParentJobID   string
 	ReceiverID    string // The radio that was asked for or did it.
+	ReceptionID   string // Empty unless it was received together with others.
 	Who           authority.Attribution
 	Overrides     profile.Overrides
 }
 
 const jobColumns = `seq, id, kind, state, COALESCE(duty_id, ''), profile_id, requested_at, scheduled_for, started_at, ended_at,
-	COALESCE(reason, ''), COALESCE(detail, ''), COALESCE(observation_id, ''), COALESCE(parent_job_id, ''), COALESCE(receiver_id, ''), COALESCE(overrides, ''), ` + whoColumns
+	COALESCE(reason, ''), COALESCE(detail, ''), COALESCE(observation_id, ''), COALESCE(parent_job_id, ''), COALESCE(receiver_id, ''), COALESCE(reception_id, ''), COALESCE(overrides, ''), ` + whoColumns
 
 // whoColumns are the attribution columns that jobs and events share.
 const whoColumns = `COALESCE(client_id, ''), COALESCE(grant_id, ''), COALESCE(agent_id, ''), COALESCE(team_id, ''), COALESCE(run_id, '')`
@@ -320,7 +326,7 @@ func scanJob(row interface{ Scan(...any) error }) (Job, error) {
 	var j Job
 	var overrides string
 	err := row.Scan(&j.Position.Seq, &j.ID, &j.Kind, &j.State, &j.DutyID, &j.ProfileID, &j.RequestedAt,
-		&j.ScheduledFor, &j.StartedAt, &j.EndedAt, &j.Reason, &j.Detail, &j.ObservationID, &j.ParentJobID, &j.ReceiverID, &overrides,
+		&j.ScheduledFor, &j.StartedAt, &j.EndedAt, &j.Reason, &j.Detail, &j.ObservationID, &j.ParentJobID, &j.ReceiverID, &j.ReceptionID, &overrides,
 		&j.Who.ClientID, &j.Who.GrantID, &j.Who.AgentID, &j.Who.TeamID, &j.Who.RunID)
 	j.Position.Time = j.RequestedAt
 	if err == nil && overrides != "" {

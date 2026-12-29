@@ -2,12 +2,10 @@ package hackrf
 
 import (
 	"cmp"
-	"context"
 	"slices"
 	"strconv"
 	"sync"
 	"sync/atomic"
-	"time"
 
 	"github.com/lithix-src/aetherrf/internal/atsc"
 	"github.com/lithix-src/aetherrf/internal/bands"
@@ -21,149 +19,93 @@ import (
 // That is about a second, and stations send their list every 0.4 s.
 const nameless = 12_900
 
-// television is a sink that makes a video of one program. It keeps nothing. It works in three
-// steps at the same time: taking samples in, reading packets, and making the video. So a moment
-// in which one of them takes long does not hold up the others.
+// television is a sink that makes a video of one program of a channel. It keeps nothing. Its
+// samples are counted here, and read once for everybody by the channel, which then calls packets.
 type television struct {
-	to      receiver.Stream
-	wanted  int // The number of a program, or 0 for the first one.
-	view    *demod.View
-	decoder *atsc.Decoder
-	station *mpegts.Station
-	start   func() (*converter, error)
+	to     receiver.Stream
+	wanted int // The number of a program, or 0 for the first one.
+	view   *demod.View
+	start  func() (*converter, error)
 
-	// Of the first step.
 	total   int64
-	rest    []byte // Samples that do not fill a block yet.
-	pace    pace
-	samples chan block
-	free    chan []byte // Blocks whose samples were read.
+	fresh   int            // Blocks that the channel did not get yet.
+	reading sync.WaitGroup // Counts the blocks whose packets did not come yet.
 	failed  atomic.Pointer[error]
-	ended   chan struct{}
-	flush   sync.Once
+	gone    atomic.Bool // Nobody wants its video any more.
 
-	// Of the last step.
-	ts    []byte // What the last block had in it.
-	one   []byte // Of the chosen program.
-	told  float64
-	now   evidence.Television
-	known int // Packets since the first program was found.
-
-	shown int // The number of the program that is converted now.
-	video *converter
-	tries int
+	mu     sync.Mutex // For what follows. It comes from the last step of the channel.
+	closed bool
+	blocks int64
+	from   atsc.State // What the channel had counted before this one began.
+	last   block      // Without its samples and packets.
+	count  byte
+	one    []byte // Of the chosen program.
+	told   int64  // The block at which it last said what is received.
+	slow   bool   // At some time, the computer was.
+	now    evidence.Television
+	known  int // Packets since the first program was found.
+	shown  int // The number of the program that is converted now.
+	video  *converter
+	tries  int
 }
 
-func (a *Adapter) watch(ctx context.Context, path, serial string, req receiver.Request) (evidence.Evidence, error) {
-	tool, err := a.tool(videoTool)
-	if err != nil {
-		return evidence.Evidence{}, err
+func newTelevision(c bands.Television, program int, to receiver.Stream, start func() (*converter, error)) *television {
+	return &television{
+		to: to, wanted: program, start: start, view: demod.NewViewAt(c.MiddleHz, demod.CenterHz(c.MiddleHz), atsc.RateHz),
+		now: evidence.Television{Channel: c.Number, FrequencyHz: c.MiddleHz, Programs: []evidence.TVProgram{}},
 	}
-	tv := *req.Profile.TV
-	c, _ := bands.TelevisionAt(tv.FrequencyHz)
-	d := (&television{
-		to: req.Stream, wanted: tv.Program, station: mpegts.New(),
-		view: demod.NewViewAt(c.MiddleHz, atsc.RateHz), decoder: atsc.New(atsc.RateHz, float64(c.MiddleHz-demod.CenterHz(c.MiddleHz))),
-		start: func() (*converter, error) { return convert(ctx, tool, req.Stream.Video) },
-		now:   evidence.Television{Channel: c.Number, FrequencyHz: c.MiddleHz, Programs: []evidence.TVProgram{}},
-	}).begin()
-	defer d.Flush()
-	return a.tuned(ctx, path, serial, req, demod.CenterHz(c.MiddleHz), tv.Seconds, d, "-u", "tv")
 }
 
-// block is a hundredth of a second: first its samples, and then the packets in them.
-type block struct {
-	iq, ts []byte
-	at     float64 // Seconds since the start.
-	state  atsc.State
-	slow   bool
-}
-
-const (
-	blockBytes = 2 * atsc.RateHz / 100
-	waiting    = 50 // Blocks between two steps. More of them wait in aetherrf-rx.
-)
-
-// begin starts the two later steps.
-func (d *television) begin() *television {
-	packets := make(chan block, waiting)
-	d.samples, d.free, d.ended = make(chan block, waiting), make(chan []byte, waiting+2), make(chan struct{})
-	go func() {
-		defer close(packets)
-		var last block
-		for last = range d.samples {
-			last.ts = d.decoder.Push(last.iq, nil)
-			d.free <- last.iq[:0]
-			last.iq, last.state = nil, d.decoder.State()
-			packets <- last
-		}
-		last.ts = d.decoder.Flush(nil)
-		last.state = d.decoder.State()
-		packets <- last
-	}()
-	go func() {
-		defer close(d.ended)
-		var last block
-		for last = range packets {
-			if d.failed.Load() != nil {
-				continue
-			}
-			if err := d.packets(last); err != nil {
-				d.failed.Store(&err)
-			}
-		}
-		if last.at > 0 {
-			last.slow = d.pace.ever.Load()
-			d.tell(last)
-		}
-		d.stop()
-	}()
-	return d
-}
-
-// Write takes any number of bytes.
-func (d *television) Write(p []byte) (int, error) {
-	d.rest = append(d.rest, p...)
-	at := 0
-	for ; len(d.rest)-at >= blockBytes; at += blockBytes {
-		iq := d.rest[at:][:blockBytes]
-		if s, ok := d.view.Add(iq); ok {
-			d.to.Spectrum(s)
-		}
-		d.total += blockBytes / 2
-		var to []byte
-		select {
-		case to = <-d.free:
-		default: // At most as many are made as can wait.
-		}
-		seconds := d.Seconds()
-		d.samples <- block{iq: append(to, iq...), at: seconds, slow: d.pace.slow(time.Now(), seconds)}
-	}
-	d.rest = d.rest[:copy(d.rest, d.rest[at:])]
+// Write takes whole blocks. The channel gets the same ones right after it.
+func (d *television) Write(iq []byte) (int, error) {
 	if err := d.failed.Load(); err != nil {
 		return 0, *err
 	}
-	return len(p), nil
+	for rest := iq; len(rest) >= blockBytes; rest = rest[blockBytes:] {
+		if s, ok := d.view.Add(rest[:blockBytes]); ok {
+			d.to.Spectrum(s)
+		}
+		d.total += blockBytes / 2
+		d.fresh++
+		d.reading.Add(1)
+	}
+	return len(iq), nil
 }
 
 // packets gets what one block had in it.
-func (d *television) packets(b block) error {
-	d.ts = b.ts
-	d.station.Push(d.ts)
-	err := d.play()
-	if b.at >= d.told+1 {
-		d.told = b.at
-		d.tell(b)
+func (d *television) packets(station *mpegts.Station, b block) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.closed {
+		return // Only the rest that comes at the very end, for someone who left before.
 	}
-	return err
+	if d.blocks == 0 {
+		d.from = b.before
+	}
+	if !b.rest {
+		d.blocks++
+		defer d.reading.Done()
+	}
+	d.slow = d.slow || b.slow
+	d.last = block{after: b.after, programs: b.programs, slow: b.slow}
+	if d.gone.Load() || d.failed.Load() != nil {
+		return
+	}
+	if err := d.play(station, b); err != nil {
+		d.failed.Store(&err)
+	}
+	if d.blocks >= d.told+100 {
+		d.told = d.blocks
+		d.tell(b.slow)
+	}
 }
 
 // play converts what came of the chosen program.
-func (d *television) play() error {
-	if err := d.choose(); err != nil || d.video == nil {
+func (d *television) play(station *mpegts.Station, b block) error {
+	if err := d.choose(b); err != nil || d.video == nil {
 		return err
 	}
-	d.one = d.station.Take(d.shown, d.ts, d.one[:0])
+	d.one = station.TakeFor(&d.count, d.shown, b.ts, d.one[:0])
 	if len(d.one) == 0 || d.video.write(d.one) {
 		return nil
 	}
@@ -179,16 +121,15 @@ func (d *television) play() error {
 
 // choose starts the video of the wanted program, or of the first one that can be shown, as
 // soon as it is known which that is.
-func (d *television) choose() error {
-	if d.video != nil && len(d.ts) == 0 {
+func (d *television) choose(b block) error {
+	if d.video != nil && len(b.ts) == 0 {
 		return nil
 	}
-	programs := d.station.Programs()
-	if len(programs) > 0 {
-		d.known += len(d.ts) / 188
+	if len(b.programs) > 0 {
+		d.known += len(b.ts) / 188
 	}
-	named := slices.ContainsFunc(programs, func(p mpegts.Program) bool { return p.Major > 0 }) || d.known > nameless
-	i := slices.IndexFunc(programs, func(p mpegts.Program) bool {
+	named := slices.ContainsFunc(b.programs, func(p mpegts.Program) bool { return p.Major > 0 }) || d.known > nameless
+	i := slices.IndexFunc(b.programs, func(p mpegts.Program) bool {
 		return p.Video && p.Number == cmp.Or(d.wanted, d.shown, p.Number)
 	})
 	switch {
@@ -199,7 +140,7 @@ func (d *television) choose() error {
 	case d.video != nil || d.wanted == 0 && !named:
 		return nil
 	}
-	d.shown = programs[i].Number
+	d.shown = b.programs[i].Number
 	var err error
 	d.video, err = d.start()
 	return err
@@ -213,17 +154,17 @@ func (d *television) stop() {
 }
 
 // tell reports what is received now.
-func (d *television) tell(b block) {
-	s := b.state
-	d.now.TooSlow = b.slow
-	d.now.Packets, d.now.Damaged = s.Right+s.Wrong, s.Wrong
+func (d *television) tell(slow bool) {
+	s := d.last.after
+	d.now.TooSlow = slow
+	d.now.Packets, d.now.Damaged = s.Right+s.Wrong-d.from.Right-d.from.Wrong, s.Wrong-d.from.Wrong
 	d.now.SNRDB = 0
 	if s.Locked {
 		d.now.SNRDB = float64(int(s.SNR*10)) / 10
 	}
-	d.now.Received = d.now.Received || s.Right > 0
+	d.now.Received = d.now.Received || s.Right > d.from.Right
 	d.now.Programs = []evidence.TVProgram{}
-	for _, p := range d.station.Programs() {
+	for _, p := range d.last.programs {
 		one := evidence.TVProgram{Number: p.Number, Name: p.Name, Encrypted: p.Encrypted, Shown: p.Number == d.shown}
 		if p.Major > 0 {
 			one.Channel = strconv.Itoa(p.Major) + "." + strconv.Itoa(p.Minor)
@@ -234,10 +175,19 @@ func (d *television) tell(b block) {
 	d.to.Television(d.now)
 }
 
-// Flush waits for the end of the video.
+// Flush waits for the packets of what it took, and for the end of the video.
 func (d *television) Flush() {
-	d.flush.Do(func() { close(d.samples) })
-	<-d.ended
+	d.reading.Wait()
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if d.closed {
+		return
+	}
+	d.closed = true
+	if d.blocks > 0 && !d.gone.Load() {
+		d.tell(d.slow)
+	}
+	d.stop()
 }
 
 // Seconds is how much was received.

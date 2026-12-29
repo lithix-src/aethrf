@@ -90,6 +90,22 @@ one of the three kinds of messages, television or the pictures below.
 - `task image:rx` tests it against the same stand-in for `libhackrf`. Listening with a
   HackRF One has worked ([handoff](../../HANDOFF.md#with-a-radio)). Lost samples there are unknown.
 
+### Several at once
+
+One run of `aetherrf-rx` can serve [several broadcasts](../SEVERAL_BROADCASTS.md). The station calls `Observe` for each, with the same
+`CenterHz`, also while others run.
+
+- The center is always the one of the first broadcast, 300 kHz below it, so the program opens nothing new. It ends with the last one.
+- FM and weather stations fit up to 3 MHz from the center with a HackRF and 0.9 MHz with an RTL-SDR, less half of their own width,
+  and not on the center itself. `internal/reception` decides. For television the whole filter belongs to one channel, which is
+  read once for all of its programs.
+- Each has its own start, end, sink and evidence. Samples are never kept for one that comes later.
+- `dropouts` is counted from the start of the program to its end. So it is stated only for a broadcast that was there all the time, or
+  if there were none.
+- A failure of one, such as its `ffmpeg`, is a fault with `Alone`. It ends that job, and is no fault of the radio. A fault of the radio
+  reaches all of them.
+- Only the time in which the program sends nothing counts for a stall, not what this computer needs for the samples.
+
 ## `broadcast_tv` parameters
 
 `frequency_hz` is any frequency of a television channel from 2 to 36, and becomes the middle of it. `program` chooses one of the

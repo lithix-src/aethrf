@@ -15,7 +15,12 @@ export const elapsed = (job) => ticking(() => `${span(now() - Date.parse(job.sta
 
 function headline() {
   const jobs = allRunning();
-  if (jobs.length > 1) return [h('span', { class: 'dot busy' }), h('strong', {}, `${jobs.length} receivers at work`), jobs.map((j) => h('span', {}, `${state.radios.find((r) => r.active_job_id === j.id)?.name || 'Another'}: ${title(j.profile_id)}`))];
+  // One radio can receive several broadcasts at once.
+  const alongside = (r, j) => r.receiving?.jobs.some((one) => one.job_id === j.id);
+  const lead = jobs.filter((j) => state.radios.some((r) => r.active_job_id === j.id) || !state.radios.some((r) => alongside(r, j)));
+  const together = (j) => jobs.filter((one) => state.radios.some((r) => r.active_job_id === j.id && alongside(r, one))).length;
+  const does = (j) => (together(j) > 1 ? `${together(j)} broadcasts` : title(j.profile_id));
+  if (jobs.length > 1) return [h('span', { class: 'dot busy' }), h('strong', {}, lead.length > 1 ? `${lead.length} receivers at work` : 'Receiver at work'), lead.map((j) => h('span', {}, `${state.radios.find((r) => r.active_job_id === j.id)?.name || 'Another'}: ${does(j)}`))];
   const [job] = jobs;
   if (job) {
     const w = who(job);
@@ -53,7 +58,7 @@ const hold = act(async () => {
 
 export function strip() {
   const bar = region({ class: 'strip', 'data-testid': 'authority' }, () => {
-    return [allRunning(), waiting().length, state.radios.map((r) => [r.name, r.state, r.reason, r.active_job_id]), state.station.hold, nextDuty(), state.profiles.length, state.grants.length];
+    return [allRunning(), waiting().length, state.radios.map((r) => [r.name, r.state, r.reason, r.active_job_id, r.receiving?.jobs.length]), state.station.hold, nextDuty(), state.profiles.length, state.grants.length];
   }, () => {
     const [job, more] = allRunning();
     const queued = waiting().length;

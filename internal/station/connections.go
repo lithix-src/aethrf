@@ -80,13 +80,21 @@ func (t talks) Permit(ctx context.Context, p authority.Principal, discussionID s
 
 func (t talks) Watched(ctx context.Context, p authority.Principal) (string, *live.Session, bool) {
 	for _, radio := range t.Live().Radios {
-		id := radio.ActiveJobID
-		if id == "" {
-			continue
+		all := []string{radio.ActiveJobID}
+		if radio.Receiving != nil {
+			all = all[:0]
+			for _, j := range radio.Receiving.Jobs {
+				all = append(all, j.ID)
+			}
 		}
-		session := t.Session(id)
-		if j, err := t.journal.Reader().Job(ctx, id); session != nil && err == nil && p.Sees(j.Who) {
-			return id, session, t.opts.Config.Mode == evidence.ModeSimulation
+		for _, id := range all {
+			session := t.Session(id)
+			if session == nil {
+				continue
+			}
+			if j, err := t.journal.Reader().Job(ctx, id); err == nil && p.Sees(j.Who) {
+				return id, session, t.opts.Config.Mode == evidence.ModeSimulation
+			}
 		}
 	}
 	return "", nil, false

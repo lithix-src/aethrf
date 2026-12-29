@@ -37,6 +37,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [What FM stations say about themselves](docs/STATION_TEXT.md): name, kind of program, song | Built, and tested with made-up signals but **not yet with a radio** |
 | [Warnings of NOAA weather radio](docs/WEATHER_ALERTS.md) as text | Built, and tested with made-up signals but **not yet with a radio** |
 | [Television](docs/TELEVISION.md) with picture and sound, live and recorded | Built, and tested from the samples to the video with made-up channels but **not yet with a radio** |
+| [Several broadcasts at once](docs/SEVERAL_BROADCASTS.md) from one radio: FM stations close to each other, or the programs of a television channel | Built, and tested with made-up samples but **not yet with a radio**. Two television channels are [planned](docs/plans/WP18.md) |
 | [Pictures from the space station](docs/PICTURES.md), line by line and in records | Built, and tested from the samples to the picture with made-up signals but **not yet with a radio** |
 | AM and shortwave radio | Not built. [Planned](docs/plans/WP15.md) |
 | [Finder](docs/FINDER.md): pick a known kind of signal from 1 MHz to 6 GHz, or search, and check what your antenna picks up | Reading aircraft from it **works with a HackRF One**. The reception check and the other entries are tested with made-up signals but **not yet with a radio** |
@@ -201,6 +202,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [How the station gets its results](docs/PROCESSING.md) | Follow each step from the antenna to a record, with its numbers and what it loses | Everyone, agents |
 | [Warnings of NOAA weather radio, as text](docs/WEATHER_ALERTS.md) | See what was sent while someone listened, for which counties and until when. With samples | Everyone, agents |
 | [Listen, and read what a station sends](docs/STATION_TEXT.md) | See the name and the song of an FM station, on the page, over the API or as an agent. With samples | Everyone, agents |
+| [Several broadcasts at once](docs/SEVERAL_BROADCASTS.md) | Play and record more than one at a time, and see what fits, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Watch television](docs/TELEVISION.md) | See and record a television channel, on the page, over the API or as an agent, and what it needs. With samples | Everyone, agents |
 | [Pictures from the space station](docs/PICTURES.md) | Receive the pictures that it sends on a few days a year, know when to look, and get them over the API or as an agent. With samples | Everyone, agents |
 | [Read messages](docs/DECODERS.md) | See what can be read and how it is shown, and which aircraft are near, on the page, over the API or as an agent. With samples | Everyone, agents |
@@ -257,6 +259,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Work package 15 plan](docs/plans/WP15.md) | See what each kind of signal can become, which radio it needs, and what comes next, such as weather satellites | Everyone |
 | [Work package 16 plan](docs/plans/WP16.md) | See why the page does what the local agent is asked, and the model gets a list | Developers, agents |
 | [Work package 17 plan](docs/plans/WP17.md) | See why limits are settings, which are not, and who may change them | Developers, agents |
+| [Work package 18 plan](docs/plans/WP18.md) | See how one radio could play several broadcasts at once, what was measured, and what a service gets. Not built | Everyone |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 8 | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |

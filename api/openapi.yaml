@@ -31,6 +31,7 @@ tags:
 paths:
   /v1/health: { $ref: "./paths/station.yaml#/health" }
   /v1/station: { $ref: "./paths/station.yaml#/station" }
+  /v1/together: { $ref: "./paths/together.yaml#/together" }
   /v1/receivers: { $ref: "./paths/receivers.yaml#/receivers" }
   /v1/limits: { $ref: "./paths/limits.yaml#/limits" }
   /v1/me: { $ref: "./paths/station.yaml#/me" }

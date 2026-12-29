@@ -23,6 +23,7 @@ type Call struct {
 	Live      bool
 	Expected  string // The serial that the station asked for.
 	At        time.Time
+	CenterHz  int64 // Where the station wants a broadcast received. Zero is up to the receiver.
 }
 
 // Receiver is a scripted receiver. It stands in for hardware in tests, so it can claim
@@ -132,7 +133,7 @@ func (r *Receiver) Peak() int {
 
 // Observe implements receiver.Receiver.
 func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
-	call := Call{ProfileID: req.Profile.ID, JobID: req.JobID, Live: req.Live, Expected: req.Serial, At: r.Now()}
+	call := Call{ProfileID: req.Profile.ID, JobID: req.JobID, Live: req.Live, Expected: req.Serial, At: r.Now(), CenterHz: req.CenterHz}
 	if req.Profile.Sweep != nil {
 		call.Sweep = *req.Profile.Sweep
 	}
@@ -193,4 +194,25 @@ func (r *Receiver) Healthy(ctx context.Context, req receiver.Request) (evidence.
 			OffsetDB: -110, ScaleDB: 0.5, Data: data,
 		},
 	}, nil
+}
+
+// Unplug lets later calls work until this much time has passed from now, and then disappears for all
+// of them at once.
+func (r *Receiver) Unplug(after time.Duration) {
+	at := time.Now().Add(after)
+	r.Script(func(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
+		ctx, cancel := context.WithDeadline(ctx, at)
+		defer cancel()
+		if e, err := r.Healthy(ctx, req); err == nil {
+			return e, nil
+		}
+		return evidence.Evidence{}, &evidence.Fault{Kind: evidence.HardwareFault, Reason: evidence.ReasonUSBDisconnected, Detail: "scripted"}
+	})
+}
+
+// FailAlone makes later calls return a fault that is not the radio's.
+func (r *Receiver) FailAlone(kind evidence.FaultKind, reason string) {
+	r.Script(func(context.Context, receiver.Request) (evidence.Evidence, error) {
+		return evidence.Evidence{}, &evidence.Fault{Kind: kind, Reason: reason, Detail: "scripted", Alone: true}
+	})
 }

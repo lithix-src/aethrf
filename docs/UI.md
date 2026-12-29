@@ -58,7 +58,9 @@ screen offers every recipe, and listening. One click starts, and **Stop** ends i
 - **Stop** keeps a record of the session, with everything you recorded. Changing the station
   without having recorded keeps nothing.
 
-A radio does one thing at a time. While you are live, scheduled scans wait. The page
+**At the same time** adds [more broadcasts](SEVERAL_BROADCASTS.md) that lie close to the first one. You hear one of them.
+
+Otherwise a radio does one thing at a time. While you are live, scheduled scans wait. The page
 says which, they run as soon as you stop, and scans that were skipped count as missed. The
 bar on every screen shows who is live.
 

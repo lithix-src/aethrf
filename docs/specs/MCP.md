@@ -60,6 +60,7 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_read_snapshot` | `observe` | `GET /v1/observations/{id}/snapshot` |
 | `aetherrf_show_visual` | `observe` | `GET /v1/visuals` |
 | `aetherrf_list_outputs` | `observe` | `GET /v1/outputs` |
+| `aetherrf_check_together` | `observe` | `GET /v1/together` |
 | `aetherrf_read_logs` | `observe` | `GET /v1/logs/problems`, `/v1/logs` |
 | `aetherrf_submit_scan` | `submit` | `POST /v1/jobs` |
 | `aetherrf_cancel_scan` | `cancel` | `POST /v1/jobs/{id}/cancel` |

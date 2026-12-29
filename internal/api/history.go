@@ -56,6 +56,7 @@ func observationJSON(o journal.Observation) object {
 		"description": describe(o, recipe), "holds": holds(o), "playback": playback(o, recipe),
 	}
 	set(out, "duty_id", o.DutyID)
+	set(out, "reception_id", o.ReceptionID)
 	set(out, "averaged_sweeps", o.Sweeps)
 	if o.Examined {
 		out["signals"] = signalsJSON(o)
@@ -91,9 +92,9 @@ func observationJSON(o journal.Observation) object {
 }
 
 func (s *Server) observations(r *http.Request) (any, error) {
-	p := query(r, "from", "to", "duty_id", "profile_id", "signal_type", "signal_from_hz", "signal_to_hz", "holds", "receiver_id", "limit", "page_token")
+	p := query(r, "from", "to", "duty_id", "profile_id", "signal_type", "signal_from_hz", "signal_to_hz", "holds", "receiver_id", "reception_id", "limit", "page_token")
 	f := journal.ObservationFilter{
-		From: p.time("from", false), To: p.time("to", false), DutyID: p.slug("duty_id"), ProfileID: p.slug("profile_id"), ReceiverID: p.slug("receiver_id"),
+		From: p.time("from", false), To: p.time("to", false), DutyID: p.slug("duty_id"), ProfileID: p.slug("profile_id"), ReceiverID: p.slug("receiver_id"), ReceptionID: p.values.Get("reception_id"),
 		SignalType: bands.Type(p.values.Get("signal_type")),
 	}
 	if p.values.Has("signal_type") && !f.SignalType.Valid() {
@@ -104,6 +105,9 @@ func (s *Server) observations(r *http.Request) (any, error) {
 		if f.SignalHz[0] < 0 || f.SignalHz[0] >= f.SignalHz[1] {
 			p.fail("signal_from_hz and signal_to_hz go together, and the first must be lower")
 		}
+	}
+	if p.values.Has("reception_id") && !receptionID.MatchString(f.ReceptionID) {
+		p.fail("reception_id is not valid")
 	}
 	kind := p.values.Get("holds")
 	switch _, readable := bands.ReadingOf(kind); {
@@ -199,6 +203,7 @@ func jobJSON(j journal.Job) object {
 	set(o, "observation_id", j.ObservationID)
 	set(o, "parent_job_id", j.ParentJobID)
 	set(o, "receiver_id", j.ReceiverID)
+	set(o, "reception_id", j.ReceptionID)
 	set(o, "live", j.Overrides.Live)
 	if j.Overrides.Tune != nil {
 		o["tune"] = j.Overrides.Tune

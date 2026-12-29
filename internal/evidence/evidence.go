@@ -191,6 +191,8 @@ type Fault struct {
 	Detail string
 	// Found is the serial of the wrong device, for ReasonIdentityMismatch.
 	Found string
+	// Alone means that only one of several broadcasts ended, and the radio goes on with the others.
+	Alone bool
 }
 
 func (f *Fault) Error() string {

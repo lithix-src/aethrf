@@ -8,7 +8,9 @@ import { db, extent, megahertz } from '../lib/format.js';
 import { forget, going, hearing, join, live, mayFinish, picturing, watching } from '../lib/live.js';
 import { stopHz } from '../lib/spectra.js';
 import { allRunning, canListen, profile, state, title } from '../lib/store.js';
+import { restore } from '../lib/beside.js';
 import { about, place } from '../parts/band.js';
+import { playBeside } from '../parts/beside.js';
 import { card, link, note, page } from '../parts/fields.js';
 import { blockedLive, goLive, listenButton, listenNote, listenTo, soundNote, trouble } from '../parts/golive.js';
 import { instead } from '../parts/instead.js';
@@ -29,11 +31,14 @@ export async function render({ again, query }) {
   const theirs = own.find((j) => j.id === query.get('job')) || own[0];
   if (!going() && theirs) join(theirs);
 
+  restore();
+
   const level = h('span', {}, '');
+  const also = playBeside(stations);
   const air = onAir({
     chosen: () => selected.update(),
     changed(frame) {
-      if (!frame) { mine.forEach((r) => r.update()); return; }
+      if (!frame) { mine.forEach((r) => r.update()); also.update(); return; }
       level.textContent = air.picked() ? db(air.picked().db) : '';
       range.update();
       offer.update();
@@ -78,7 +83,7 @@ export async function render({ again, query }) {
   const body = region({}, () => [going(), watching() || picturing(), live.job?.id, live.phase === 'over' && live.end, blockedLive(), trouble(), state.profiles.length], () => {
     if (!going()) return h('div', { class: 'stack' }, over(), choose());
     const seen = watching() || picturing(); // Then the picture is what matters, and the signal only explains it.
-    return h('div', { class: 'split' }, h('div', { class: 'stack' }, air.held, air.screen, air.shots, air.sound, air.said, offer,
+    return h('div', { class: 'split' }, h('div', { class: 'stack' }, air.held, air.screen, air.shots, air.sound, also, air.said, offer,
       seen ? h('details', { 'data-testid': 'its-spectrum' }, h('summary', {}, 'The signal itself: its spectrum and strength'), h('div', { class: 'stack' }, air.picture, selected, range)) : [air.picture, range]),
       h('div', { class: 'stack' }, watching() && card({}, h('h2', {}, 'Change the channel'), screenTuner(channels)), !seen && selected, card({}, h('h2', {}, hearing() ? 'Change the station' : 'Listen instead'), soundNote(0, again) || tuner()),
         (hearing() || watching() || picturing()) && card({}, h('h2', {}, 'Back to a whole band'), h('div', { class: 'actions' }, recipes.slice(0, 4).map((p) => goLive(p, p.title || p.id, ''))))));
@@ -88,7 +93,7 @@ export async function render({ again, query }) {
   const mine = [head, selected, range, offer, body];
   return {
     el: h('div', {}, head, air.bar, air.problem, body),
-    update() { air.update(); mine.forEach((r) => r.update()); },
-    close() { air.close(); if (live.phase === 'over') forget(); },
+    update() { air.update(); also.update(); mine.forEach((r) => r.update()); },
+    close() { air.close(); also.close(); if (live.phase === 'over') forget(); },
   };
 }

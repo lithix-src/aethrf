@@ -1,0 +1,74 @@
+# Schemas: broadcasts at the same time. Entry point: ../openapi.yaml
+ReceptionID:
+  type: string
+  pattern: "^rcp_[A-Za-z0-9]+$"
+  description: "The same for all broadcasts that one radio received together. Absent if there was only one"
+
+Receiving:
+  type: object
+  additionalProperties: false
+  required: [class, from_hz, to_hz, lna_gain_db, vga_gain_db, ends_by, broadcasts, jobs]
+  description: >-
+    Present while a radio receives public broadcasts that others can join. A job joins if it has the same class and the same
+    gains and its broadcast lies in the range. Samples stay in memory, and only what was asked for is read
+  properties:
+    reception_id: { $ref: "#/ReceptionID" }
+    class: { $ref: "./common.yaml#/ProfileClass" }
+    from_hz: { type: integer, minimum: 0, description: "The lowest frequency that can join. For television it is the channel, and other programs of it can join" }
+    to_hz: { type: integer, minimum: 0 }
+    lna_gain_db: { type: integer }
+    vga_gain_db: { type: integer }
+    ends_by: { $ref: "./common.yaml#/Timestamp", description: "At the latest. A job that needs longer does not join, and a live one is cut there" }
+    broadcasts: { type: integer, minimum: 1, description: "How many there are now, also those of other callers" }
+    jobs:
+      type: array
+      description: Those that the caller may see
+      items:
+        type: object
+        additionalProperties: false
+        required: [job_id, frequency_hz]
+        properties:
+          job_id: { type: string }
+          frequency_hz: { type: integer }
+          program: { type: integer, description: Of a television channel. Absent if none was chosen }
+
+Together:
+  type: object
+  additionalProperties: false
+  required: [all, broadcasts, decoders]
+  properties:
+    all: { type: boolean, description: Whether every one of them fits }
+    broadcasts:
+      type: array
+      description: In the order of the request
+      items: { $ref: "#/Broadcast" }
+    decoders:
+      type: object
+      additionalProperties: false
+      required: [limit, in_use]
+      description: "The limit decoders_at_once and how many of it are in use now. Each broadcast takes one"
+      properties:
+        limit: { type: integer, minimum: 1 }
+        in_use: { type: integer, minimum: 0 }
+
+Broadcast:
+  type: object
+  additionalProperties: false
+  required: [frequency_hz, title, fits, detail]
+  properties:
+    frequency_hz: { type: integer, minimum: 0, description: "As it was asked for, but for television the middle of the channel" }
+    kind: { type: string, enum: [sound, video], description: Absent if it cannot be played }
+    channel: { type: integer, minimum: 2, maximum: 36, description: Of television }
+    title: { type: string }
+    fits: { type: boolean }
+    order: { type: integer, minimum: 1, description: "Request them in this order. The first on a radio decides what else fits" }
+    receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: The radio that would take it. Name it in the job }
+    joins: { type: boolean, description: That radio receives already or will with an earlier one. The first is not disturbed }
+    reason:
+      type: string
+      enum: [not_a_broadcast, too_far_apart, receiver_line, other_gain, ends_soon, decoders_at_once, receiver_busy, adapter_unavailable, emergency_stop]
+      description: >-
+        Why it does not fit. too_far_apart: the radios are taken by broadcasts elsewhere in the spectrum.
+        receiver_line: it lies where the radio that receives now hears itself. It fits if it is requested first. ends_soon: the
+        radio that receives it stops in less than a minute. receiver_busy: the radios do something else
+    detail: { type: string, description: The same in words, with what would help }

@@ -54,6 +54,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/models` | Looks for a model when an owner asks, connects to the one that was set up, and tests it. The only package that connects to anything outside | Read records, use the receiver, or go to any other address |
 | `internal/ui` | The web page's files, embedded, with a strict content policy | Know anything about the station |
 | `internal/coverage` | Turn overlapping facts into one timeline; pure | Do I/O |
+| `internal/reception` | Which broadcasts one radio can receive together, and which radio takes which; pure | Know what is running |
 | `internal/profile` | Typed profiles and HackRF limits | |
 | `internal/evidence` | What a receiver may report: evidence or a fault | |
 | `internal/limits` | The [limits](LIMITS.md) that an owner can change, with ranges, the values of each size and the suggestion | Hold a limit that protects rights or safety |
@@ -66,10 +67,12 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 
 `station.Run` is a loop in a single goroutine. It owns the schedule and makes every
 journal write. Each radio works in a goroutine of its own and returns its result on a
-channel. So there is never more than one observation at a time on a radio, and two writes never race.
+channel. So there is never more than one observation at a time on a radio, except [broadcasts that it receives
+together](SEVERAL_BROADCASTS.md), and two writes never race.
 
 `radio.go` holds what the station knows of each radio, and its `flight` while it works. `line.go` puts duties and
-waiting jobs in one line, and gives the first of them for which a radio is free that radio. `receiver.Host` lists what is
+waiting jobs in one line, and gives the first of them for which a radio is free that radio. `reception.go` lets a broadcast join one
+that receives already, and `internal/receiver/hackrf/reception.go` feeds all of them from one run of its program. `receiver.Host` lists what is
 plugged in, from the files of the system, and opens a receiver for a serial. HackRFs share a gate in
 `internal/receiver/hackrf/host.go`: to find a board, the HackRF programs open every free one for a moment, so only one of
 them may look at a time.

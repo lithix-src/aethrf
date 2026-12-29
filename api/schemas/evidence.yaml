@@ -54,6 +54,7 @@ Observation:
     id: { type: string }
     job_id: { type: string }
     duty_id: { $ref: "./common.yaml#/Slug" }
+    reception_id: { $ref: "./together.yaml#/ReceptionID" }
     station_id: { $ref: "./common.yaml#/Slug" }
     hardware_serial: { type: string, minLength: 1 }
     receiver_id: { $ref: "./receivers.yaml#/ReceiverID" }

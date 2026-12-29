@@ -129,7 +129,17 @@ get "/v1/observations/$OBS" | jq '{description, recordings}'
 - **Keep the stream open.** Without a watcher from your system, the session ends after some seconds (`live_unattended_seconds`).
 - One stream to the station is enough. Pass its lines on to your own users, who then need no login here.
 - [Each output](OUTPUTS.md#messages-positions-sound-video-and-pictures-from-space) says which lines it needs. Leave out types that you do not know.
-- One radio does one thing at a time. Offer a person a way to stop, and prefer a recording of a fixed length if nobody listens now.
+- A live session holds the radio. Offer a person a way to stop, and prefer a recording of a fixed length if nobody listens now.
+
+One radio can play [several broadcasts at once](SEVERAL_BROADCASTS.md) if they lie close together. Ask first which ones fit:
+
+<!-- sample, prints "fits" -->
+```sh
+get "/v1/together?frequency_hz=98500000,97100000&profile_id=$(recipe sound)" | jq -c '{all, broadcasts: [.broadcasts[] | {frequency_hz, fits, order, receiver_id, reason}]}'
+```
+
+Then start each as above, in this order, with a job and a stream of its own. Each uses one of the grant's `max_jobs`. Their records
+have the same `reception_id`. Let people hear one at a time, and show the others small and silent.
 
 ## 5. Let the local agent find out what to start
 

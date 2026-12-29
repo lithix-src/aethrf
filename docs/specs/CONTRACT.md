@@ -313,7 +313,7 @@ declined                                 (never queued; carries a reason)
 ```
 
 Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a running job silently.
-- A radio does one observation at a time. The next is whoever has waited longest for one that is free: a duty since its slot,
+- A radio does one reception at a time: one observation, or [public broadcasts that lie close together](../SEVERAL_BROADCASTS.md). The next is whoever has waited longest for one that is free: a duty since its slot,
   a commissioned job since its request. A tie goes to the duty, in config order, and then to the job accepted first.
 - `start_within_seconds: 0` means now or not at all.
 - Queued jobs survive a restart. Their deadline does not move.

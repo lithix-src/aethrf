@@ -37,6 +37,7 @@ type Live struct {
 	UI            config.UI
 	AgentAccess   bool // Whether agents can use the MCP endpoint.
 	Limits        limits.Settings
+	Decoding      int // How many decoders are at work.
 }
 
 // Receiver is what a radio is doing.
@@ -53,6 +54,7 @@ type Receiver struct {
 	SweepsDone, SweepsTotal int
 	// StopRequested is true until a receiver that was told to stop has returned.
 	StopRequested bool
+	Receiving     *Receiving // Nil unless others can join what it does.
 }
 
 // Source provides live state. Asking for it never touches hardware.
@@ -93,7 +95,8 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/positions":                      {"GET": {authority.Read, anyone(s.positions)}},
 		"/v1/finder":                         {"GET": {authority.Read, anyone(s.finder)}},
 		"/v1/admin/antenna":                  {"PUT": {authority.ManageStation, o.putAntenna}},
-		"/v1/receivers":                      {"GET": {authority.Read, anyone(s.receivers)}},
+		"/v1/receivers":                      {"GET": {authority.Read, s.receivers}},
+		"/v1/together":                       {"GET": {authority.Read, anyone(s.together)}},
 		"/v1/admin/receivers/connected":      {"GET": {authority.Inspect, anyone(s.connectedReceivers)}},
 		"/v1/admin/receivers/{receiver_id}":  {"PUT": {authority.ManageStation, o.putRadio}, "DELETE": {authority.ManageStation, o.deleteRadio}},
 		"/v1/admin/receiver":                 {"PUT": {authority.ManageStation, o.putReceiver}},

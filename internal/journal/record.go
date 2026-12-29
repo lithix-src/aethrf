@@ -193,12 +193,12 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 				lna_gain_db, vga_gain_db, amp_enabled, bias_tee_enabled, tuner_gain_tenths, config_source, started_at, ended_at, recorded_at,
 				peak_db, peak_hz, median_db, spectrum_state, capture, averaged_sweeps, dropouts,
 				decoded_kind, decoded_messages, decoded_count, decoded_once,
-				receiver_id, receiver_kind, station_text, television, alerts)
-			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT kind FROM receivers WHERE id = ?), 'hackrf'), ?, ?, ?) RETURNING seq`,
+				receiver_id, receiver_kind, station_text, television, alerts, reception_id)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE((SELECT kind FROM receivers WHERE id = ?), 'hackrf'), ?, ?, ?, (SELECT reception_id FROM jobs WHERE id = ?)) RETURNING seq`,
 			id, jobID, null(dutyID), stationID, e.HardwareSerial, e.Mode, p.ID, string(snapshot),
 			g.LNAGainDB, g.VGAGainDB, g.AmpEnabled, g.BiasTeeEnabled, tunerGain(g), src, start, end, w.now,
 			peakDB, peakHz, medianDB, spectrum, cmp.Or(e.Capture, evidence.Scan), sweeps, e.Dropouts,
-			kind, messages, count, once, about.radio, about.radio, said, tv, alerts).Scan(&seq)
+			kind, messages, count, once, about.radio, about.radio, said, tv, alerts, jobID).Scan(&seq)
 		if err != nil {
 			return err
 		}
@@ -297,6 +297,11 @@ func (j *Journal) Fail(ctx context.Context, now, since time.Time, jobID string, 
 		}
 		return w.event("receiver.fault", about, map[string]any{"state": f.Kind, "reason": f.Reason, "detail": f.Detail})
 	})
+}
+
+// FailAlone ends one of several broadcasts that a radio receives. The radio goes on, so it has no fault.
+func (j *Journal) FailAlone(ctx context.Context, now time.Time, jobID string, f *evidence.Fault) error {
+	return j.write(ctx, now, func(w writer) error { return w.endJob(jobID, f.Reason, f.Detail) })
 }
 
 // endJob fails a job. Whoever commissioned it gets an event; a duty has its own.

@@ -30,9 +30,21 @@ shared:
       observation_id: { type: string, description: "The evidence, once the state is succeeded" }
       parent_job_id: { type: string }
       receiver_id: { type: string, description: The radio that was asked for or that does it }
+      reception_id: { type: string, description: The same for broadcasts that one radio received together }
       live: { type: boolean }
       agent_id: { type: string }
       run_id: { type: string }
+  - &receiving
+    type: object
+    additionalProperties: false
+    required: [class, from_hz, to_hz, broadcasts, ends_by]
+    description: "Present while the radio receives public broadcasts. One more of this class and in this range can join them, although the radio is not free. aetherrf_check_together says whether it fits"
+    properties:
+      class: { type: string }
+      from_hz: { type: integer }
+      to_hz: { type: integer }
+      broadcasts: { type: integer }
+      ends_by: { type: string, format: date-time }
   - &range
     type: object
     additionalProperties: false

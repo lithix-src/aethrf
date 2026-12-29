@@ -120,6 +120,26 @@ func (j *Journal) StartQueued(ctx context.Context, now time.Time, id, receiverID
 	})
 }
 
+// Join records that a waiting job is about to be received together with others that a radio receives
+// already. The first time, that gives the reception its ID, which all of them get.
+func (j *Journal) Join(ctx context.Context, now time.Time, id, receiverID, receptionID string, others []string) (string, error) {
+	if receptionID == "" {
+		receptionID = newID("rcp")
+	}
+	return receptionID, j.write(ctx, now, func(w writer) error {
+		n, err := w.changed(`UPDATE jobs SET state = 'running', started_at = ?, receiver_id = ?, reception_id = ? WHERE id = ? AND state = 'queued'`, w.now, receiverID, receptionID, id)
+		if err == nil && n == 0 {
+			err = errors.New("the job is no longer waiting")
+		}
+		for _, o := range others {
+			if err == nil {
+				err = w.exec(`UPDATE jobs SET reception_id = ? WHERE id = ?`, receptionID, o)
+			}
+		}
+		return err
+	})
+}
+
 // Expire ends a waiting job that could not start in time.
 func (j *Journal) Expire(ctx context.Context, now time.Time, id, reason string) error {
 	return j.write(ctx, now, func(w writer) error {

@@ -25,7 +25,7 @@ Receiver:
     detail: { type: string }
     since: { $ref: "./common.yaml#/Timestamp" }
     found_serial: { type: string, description: Present with device_identity_mismatch }
-    active_job_id: { type: string }
+    active_job_id: { type: string, description: "The one that began first, if the radio receives several broadcasts" }
     progress:
       type: object
       additionalProperties: false
@@ -33,7 +33,8 @@ Receiver:
       properties:
         sweeps_done: { type: integer, minimum: 0 }
         sweeps_total: { type: integer, minimum: 1 }
-    stop_requested: { type: boolean, const: true }
+    stop_requested: { type: boolean, const: true, description: "With several broadcasts, only when all of them are ending" }
+    receiving: { $ref: "./together.yaml#/Receiving" }
     classes: { type: array, items: { $ref: "./common.yaml#/ProfileClass" }, description: The kinds of observation it can make now }
     from_hz: { type: integer, minimum: 0, description: "The lowest frequency that this kind receives. A recipe that leaves the range goes to another radio, or is declined" }
     to_hz: { type: integer, minimum: 0, description: The highest one. The antenna is another matter }

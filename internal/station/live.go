@@ -91,7 +91,7 @@ func (s *Station) finishFlight(f *flight, reason string) {
 	f.finishing = reason
 	close(f.finish)
 	f.overdue = time.Now().Add(receiverGrace)
-	s.show(f.radio.id, func(r *api.Receiver) { r.StopRequested = true })
+	s.showWork(f.radio)
 }
 
 // ownLive returns a live job that the caller may steer.

@@ -90,7 +90,7 @@ owner names these scopes separately.
 | Operation | Tier | Owner | Broker | Agent | Standalone |
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
-| Station, its radios, limits, capabilities, outputs, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
+| Station, its radios, limits, capabilities, outputs, duties, profiles, [what fits together](../SEVERAL_BROADCASTS.md), who am I | observe | yes | `observe` | `observe` | `observe` |
 | Coverage, observations, spectra and their outlines, the strongest signals, frequencies and their levels, processing, the scan library, [the log](../LOGS.md#who-sees-what), kinds of signals, snapshots, visuals, sound, television, pictures, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |

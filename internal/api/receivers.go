@@ -116,7 +116,7 @@ func radioJSON(r Radio, a journal.Antenna) object {
 	return o
 }
 
-func (s *Server) receivers(r *http.Request) (any, error) {
+func (s *Server) receivers(r *http.Request, caller authority.Principal) (any, error) {
 	if p := query(r); p.err != nil {
 		return nil, p.err
 	}
@@ -126,7 +126,13 @@ func (s *Server) receivers(r *http.Request) (any, error) {
 	}
 	items := []object{}
 	for _, one := range s.source.Live().Radios {
-		items = append(items, radioJSON(one, antennas[one.ID]))
+		o := radioJSON(one, antennas[one.ID])
+		if one.Receiving != nil {
+			if o["receiving"], err = s.receivingJSON(r.Context(), caller, *one.Receiving); err != nil {
+				return nil, err
+			}
+		}
+		items = append(items, o)
 	}
 	return object{"receivers": items}, nil
 }

@@ -57,7 +57,7 @@ THREE WAYS TO CONNECT
 3. The station's own agent, a model the owner connected. Use it for an answer in words with sources. See C.
 
 OUTPUTS: SHOW WHAT THE STATION HAS, AND KEEP UP BY YOURSELF
-  GET /v1/outputs   {"version":"...","revision":8,"start":{...},"outputs":[...],"changes":[...]}
+  GET /v1/outputs   {"version":"...","revision":9,"start":{...},"outputs":[...],"changes":[...]}
 Each output: name (never changes its meaning), title, form (text | picture | sound | video | list, later more), shows, how (how to
 show it and what must be said with it), when (live, stored), signals, holds, needs (scopes), available and reason,
 data[] (method, path, media_type, field, tool) and page. Today: record, highlights, changes, snapshot, frequency,
@@ -115,10 +115,18 @@ START SOUND, TELEVISION, PICTURES AND MESSAGES (docs/START_FROM_A_SERVICE.md has
   GET /v1/videos/{id}/file (MP4), GET /v1/pictures/{id}/file (PNG).
 - Live: "live":true instead of tune.seconds, and "live" in the grant. Then the broker itself keeps GET /v1/jobs/{id}/live open (one
   JSON object per line; 409 until it is its turn), switches PUT /v1/jobs/{id}/recording {"on":true}, and ends it with
-  POST /v1/jobs/{id}/finish, which keeps the record. Without a watcher it ends after some seconds. One radio does one thing at
-  a time, so always give people a way to stop.
+  POST /v1/jobs/{id}/finish, which keeps the record. Without a watcher it ends after some seconds. A live session
+  holds the radio, so always give people a way to stop.
 - Start these only when a person asked to hear or see something. received false, station_heard false and an empty list mean
   that nothing came, never that nothing was sent. If television has no_picture, say that reason where the picture would be.
+
+SEVERAL BROADCASTS AT ONCE (public radio and television only)
+  GET /v1/together?frequency_hz=98500000,97100000&profile_id=listen   which fit now, in which order, or the reason why not
+Then POST /v1/jobs once for each, with its own Idempotency-Key and "tune":{"frequency_hz":...}, and "program" for television.
+Each counts in max_jobs of the grant.
+Each is a job, a stream (GET /v1/jobs/{id}/live) and a record of its own. reception_id is the same for those that one radio
+received together: GET /v1/observations?reception_id=... Let a person hear one at a time. Agents: aetherrf_check_together.
+Guide: docs/SEVERAL_BROADCASTS.md. 404 = an older station: play one at a time.
 
 C. ASK THE STATION'S OWN AGENT (with the broker secret, not a grant)
   POST /v1/discussions                    Idempotency-Key: run-1-question-1

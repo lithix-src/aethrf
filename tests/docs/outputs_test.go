@@ -18,6 +18,7 @@ var notOutputs = map[string]string{
 	"/v1/health":                         "whether it runs",
 	"/v1/station":                        "its state, for the program and not as a result",
 	"/v1/receivers":                      "its radios, for the program and not as a result",
+	"/v1/together":                       "whether something can be received, and nothing received",
 	"/v1/me":                             "about the login",
 	"/v1/outputs":                        "the list itself",
 	"/v1/limits":                         "how much the station may do",
@@ -43,6 +44,7 @@ var notOutputs = map[string]string{
 var notOutputTools = map[string]string{
 	"aetherrf_get_status":      "the station's state",
 	"aetherrf_list_outputs":    "the list itself",
+	"aetherrf_check_together":  "whether something can be received",
 	"aetherrf_read_limits":     "how much the station may do",
 	"aetherrf_list_profiles":   "recipes to choose from",
 	"aetherrf_estimate_scan":   "the cost of a scan",
