@@ -192,21 +192,21 @@ func TestBI_NotReachedIsSaid(t *testing.T) {
 		}
 
 		// It is there and says nothing, or something else.
-		far.Answer = func(_ http.ResponseWriter, r *http.Request) { <-r.Context().Done() }
+		far.Say(func(_ http.ResponseWriter, r *http.Request) { <-r.Context().Done() })
 		began := w.Now()
 		unreachable(t, owner, "not_reached")
 		if took := w.Now().Sub(began); took > 20*time.Second {
 			t.Errorf("it took %v", took)
 		}
 		for _, answer := range []string{"", "<html>", `[1]`, `{"a":`} {
-			far.Answer = func(out http.ResponseWriter, _ *http.Request) { _, _ = out.Write([]byte(answer)) }
+			far.Say(func(out http.ResponseWriter, _ *http.Request) { _, _ = out.Write([]byte(answer)) })
 			unreachable(t, owner, "not_understood")
 		}
-		far.Answer = func(out http.ResponseWriter, _ *http.Request) {
+		far.Say(func(out http.ResponseWriter, _ *http.Request) {
 			http.Redirect(out, &http.Request{Method: "GET", URL: &url.URL{Path: "/"}}, "https://evil.lan/", http.StatusFound)
-		}
+		})
 		unreachable(t, owner, "not_understood")
-		far.Answer = func(out http.ResponseWriter, _ *http.Request) { out.WriteHeader(500) }
+		far.Say(func(out http.ResponseWriter, _ *http.Request) { out.WriteHeader(500) })
 		unreachable(t, owner, "not_understood")
 		far.Lead("198.51.100.9")
 		w.Sleep(5 * time.Minute) // An open connection would still lead to the old place.

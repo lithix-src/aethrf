@@ -27,14 +27,14 @@ const FarHost = "cabin.lan:8443"
 type Elsewhere struct {
 	// Model is what every other address leads to, if anything.
 	*Model
-	// Station is who answers. Answer does in its place, if it is set.
+	// Station is who answers, unless Say was called.
 	Station *World
-	Answer  http.HandlerFunc
 
 	mu      sync.Mutex
 	cert    tls.Certificate
 	asked   []*http.Request
 	down    bool
+	instead http.HandlerFunc
 	address string
 	ln      *pipes
 }
@@ -60,9 +60,10 @@ func ServeElsewhere(t testing.TB, far *World) *Elsewhere {
 func (e *Elsewhere) answer(w http.ResponseWriter, r *http.Request) {
 	e.mu.Lock()
 	e.asked = append(e.asked, r.Clone(context.Background()))
+	instead := e.instead
 	e.mu.Unlock()
-	if e.Answer != nil {
-		e.Answer(w, r)
+	if instead != nil {
+		instead(w, r)
 		return
 	}
 	e.Station.st.NetworkHandler().ServeHTTP(w, r)
@@ -97,6 +98,13 @@ func (e *Elsewhere) Fingerprint() string {
 	defer e.mu.Unlock()
 	sum := sha256.Sum256(e.cert.Certificate[0])
 	return hex.EncodeToString(sum[:])
+}
+
+// Say lets somebody else answer in the place of the station.
+func (e *Elsewhere) Say(instead http.HandlerFunc) {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	e.instead = instead
 }
 
 // Unplug makes it unreachable, or reachable again.

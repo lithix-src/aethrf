@@ -17,7 +17,8 @@
 
 ## Handoff
 
-HANDOFF_RESULTS
+Lint, `go vet`, all Go tests with the race detector (452 of them in `tests/scenario`), and the page tests (182 passed) passed on Linux x86-64, 2026-12-30. The
+race detector found one race in the new test network of scenario BI. It was fixed there, and all of BI then passed three times in a row. No radio was connected.
 
 Earlier tests that changed: `tests/scenario/o_mcp_clients_test.go` counts one more tool, as with every new one.
 
