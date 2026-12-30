@@ -9,7 +9,8 @@
 
 ## Handoff
 
-HANDOFF_RUN
+The linter, the check of the configuration, the tests of the documents and the architecture, and 216 tests of the page passed on Linux
+x86-64. No Go code changed, so the tests with the race detector did not run again. No radio was connected.
 
 - New test: `tests/ui/specs/frame.spec.js`. No earlier test changed.
 

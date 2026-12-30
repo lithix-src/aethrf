@@ -11,7 +11,7 @@ import { restore } from '../lib/beside.js';
 import { about, place } from '../parts/band.js';
 import { playBeside } from '../parts/beside.js';
 import { channelList } from '../parts/channels.js';
-import { card, link, note, page } from '../parts/fields.js';
+import { block, card, link, note, page } from '../parts/fields.js';
 import { blockedListening, blockedLive, goLive, listenButton, listenNote, listenTo, soundNote, trouble } from '../parts/golive.js';
 import { instead } from '../parts/instead.js';
 import { onAir, over } from '../parts/onair.js';
