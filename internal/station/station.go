@@ -34,6 +34,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/research"
 	"github.com/lithix-src/aetherrf/internal/speech"
+	"github.com/lithix-src/aetherrf/internal/whereabouts"
 )
 
 // Options configures a Station.
@@ -64,6 +65,7 @@ type Station struct {
 	discuss  *discuss.Engine
 	research *research.Set
 	speech   *speech.Set
+	place    *whereabouts.Store
 	api      *api.Server
 	// Other goroutines change the station only by sending a command to Run.
 	commands chan func(disk context.Context)
@@ -169,6 +171,10 @@ func open(ctx context.Context, opts Options, lock *dirLock, log *logs.Log) (*Sta
 	if err := s.begin(ctx); err != nil {
 		return nil, errors.Join(err, s.Close())
 	}
+	if s.place, err = whereabouts.Open(filepath.Dir(journal.Path(cfg.DataDir, cfg.Mode))); err != nil {
+		return nil, errors.Join(fmt.Errorf("load the place: %w", err), s.Close())
+	}
+	s.forgetOldPlace(ctx)
 	s.speech = speech.New(opts.Speech, log)
 	s.api = api.New(cfg, opts.Version, j.Reader(), s, s, log)
 	searchable, err := j.Reader().Research(ctx, cfg.Research.Services)

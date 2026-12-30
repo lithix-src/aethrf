@@ -153,6 +153,8 @@ type document struct {
 	Opening int      `json:"opening"`
 	// Looks are the numbers of the sources from the newest look at what is on the air.
 	Looks []int `json:"looks,omitempty"`
+	// Around is the number of the newest source about what is around us that was read for a question.
+	Around int `json:"around,omitempty"`
 }
 
 func (d document) state() string { return d.Turns[len(d.Turns)-1].State }

@@ -110,6 +110,9 @@ func (e *Engine) Answer(ctx context.Context, p authority.Principal, id string, n
 	if number < 1 || number > len(d.Turns) {
 		return Turn{}, nil, journal.ErrNotFound
 	}
+	if d.placed(e.tools.GuidingTool().Name) {
+		return Turn{}, nil, wrongState("", "this discussion knows where the station's people are, and everyone who may read the record would read it. Write down what matters in your own words")
+	}
 	t := d.Turns[number-1]
 	switch t.State {
 	case Answered:

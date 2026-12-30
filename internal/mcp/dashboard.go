@@ -89,9 +89,14 @@ func (b *Toolbox) ArrangingTool() ReadingTool {
 // Arrange changes the first page as p, who has to have the right to. If it is refused, ok is false
 // and the text says why, in words for a model.
 func (b *Toolbox) Arrange(ctx context.Context, p authority.Principal, arguments json.RawMessage) (text string, ok bool, err error) {
+	return b.apart(ctx, p, b.arrange, arguments)
+}
+
+// apart calls a tool that is not among the others.
+func (b *Toolbox) apart(ctx context.Context, p authority.Principal, t *tool, arguments json.RawMessage) (text string, ok bool, err error) {
 	c := b.asked(ctx, p)
 	c.raw = arguments
-	out, err := c.do(b.arrange)
+	out, err := c.do(t)
 	if ctx.Err() != nil {
 		return "", false, ctx.Err()
 	}

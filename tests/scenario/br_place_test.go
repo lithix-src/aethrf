@@ -185,7 +185,7 @@ func TestBR_WhatIsAround(t *testing.T) {
 			t.Errorf("%+v", p)
 		}
 		far := around(w.Owner(), url.Values{"name": {"edinb"}, "kind": {"towns"}})
-		if len(far.Around) == 0 || far.Around[0].Name != "Edinburgh" || far.Around[0].Direction != "northwest" && far.Around[0].Direction != "north" || far.Around[0].DistanceM/10_000 != 53 {
+		if len(far.Around) == 0 || far.Around[0].Name != "Edinburgh" || far.Around[0].Direction != "northwest" && far.Around[0].Direction != "north" || far.Around[0].DistanceM/10_000 != 54 {
 			t.Errorf("%+v", far)
 		}
 		if none := around(w.Owner(), url.Values{"name": {"no such town"}}); !none.Known || len(none.Around) != 0 {

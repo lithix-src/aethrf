@@ -23,6 +23,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/research"
 	"github.com/lithix-src/aetherrf/internal/speech"
+	"github.com/lithix-src/aetherrf/internal/whereabouts"
 )
 
 // Live is a snapshot of what the station is doing.
@@ -71,6 +72,8 @@ type Source interface {
 	Connections() []models.State
 	// Speech is how the station hears and speaks. It touches no radio.
 	Speech() *speech.Set
+	// Place is where we are, if someone shared it.
+	Place() (whereabouts.Place, bool)
 	// Research knows where on the internet the local agent may search. The API never searches.
 	Research() *research.Set
 }
@@ -133,15 +136,17 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/dashboard/back":                                                    {"POST": {authority.ArrangePage, o.stepBack}},
 		"/v1/dashboard/changes":                                                 {"GET": {authority.Read, s.dashboardChanges}},
 		"/v1/situation":                                                         {"GET": {authority.Read, anyone(s.situation)}},
+		"/v1/place":                                                             {"GET": {authority.ReadPlace, anyone(s.getPlace)}, "PUT": {authority.SharePlace, o.sharePlace}, "DELETE": {authority.SharePlace, o.forgetPlace}},
+		"/v1/place/around":                                                      {"GET": {authority.ReadPlace, anyone(s.surroundings)}},
 		"/v1/visuals":                                                           {"GET": {authority.Read, anyone(s.visuals)}},
 		"/v1/library":                                                           {"GET": {authority.Read, anyone(s.methods)}},
 		"/v1/library/{method_id}":                                               {"GET": {authority.Read, anyone(s.method)}},
 		"/v1/kinds":                                                             {"GET": {authority.Read, anyone(s.kinds)}},
 		"/v1/kinds/{kind_id}":                                                   {"GET": {authority.Read, anyone(s.kind)}},
 		"/v1/observations/{observation_id}/snapshot":                            {"GET": {authority.Read, anyone(s.snapshot)}},
-		"/v1/logs":          {"GET": {authority.Read, s.logEntries}},
-		"/v1/logs/problems": {"GET": {authority.Read, s.logProblems}},
-		"/v1/highlights":    {"GET": {authority.Read, anyone(s.toReview)}},
+		"/v1/logs":                                                              {"GET": {authority.Read, s.logEntries}},
+		"/v1/logs/problems":                                                     {"GET": {authority.Read, s.logProblems}},
+		"/v1/highlights":                                                        {"GET": {authority.Read, anyone(s.toReview)}},
 		"/v1/admin/observations/{observation_id}/highlights/{highlight_id}/review": {"PUT": {authority.ManageStation, o.putReview}, "DELETE": {authority.ManageStation, o.deleteReview}},
 		"/v1/admin/devices":                                         {"GET": {authority.Administer, anyone(s.devices)}, "POST": {authority.Administer, o.registerDevice}},
 		"/v1/admin/devices/discovery":                               {"GET": {authority.Administer, o.discovery}, "POST": {authority.Administer, o.startDiscovery}, "DELETE": {authority.Administer, o.stopDiscovery}},
