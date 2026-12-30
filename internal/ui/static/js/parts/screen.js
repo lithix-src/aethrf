@@ -164,16 +164,21 @@ tube.watch(() => {
   else describe(air, false);
 });
 
-// screenTuner lets someone choose a channel: one that arrives here, or any other. It has an update().
-export function screenTuner() {
+// anyChannel is the field for a channel that no list offers.
+export function anyChannel() {
   const field = h('input', { type: 'number', min: 2, max: 36, step: 1, required: true, 'aria-label': 'Television channel', placeholder: '25' });
   const middle = (n) => (n < 5 ? 57 + 6 * (n - 2) : n < 7 ? 79 + 6 * (n - 5) : n < 14 ? 177 + 6 * (n - 7) : 473 + 6 * (n - 14)) * 1e6;
-  const list = channelList({ tv_broadcast: 'Channels that arrive here' }, { play: (hz) => watchTelevision(hz), tuned: () => (watching() ? tuned() : 0), blocked: blockedWatching, verb: 'Watch' });
-  const why = region({}, () => [blockedWatching(), mayAdd()], () => { const words = blockedWatching() || (mayAdd() && 'The first click also adds a recipe for television to the station.'); return words && h('p', { class: 'soft small' }, words); });
-  const other = region({}, () => Boolean(blockedWatching()), () => !blockedWatching() && h('div', { class: 'stack tight' }, h('p', { class: 'label' }, 'Any other channel'),
+  return region({ 'data-testid': 'any-channel' }, () => Boolean(blockedWatching()), () => !blockedWatching() && h('div', { class: 'stack tight' }, h('p', { class: 'label' }, 'Any other channel'),
     h('form', { class: 'inline', onsubmit: (event) => { event.preventDefault(); watchTelevision(middle(Number(field.value))); } }, field, h('button', { class: 'button' }, 'Watch')),
     h('p', { class: 'dim small' }, 'This is the channel on the air, 2 to 36. It is often another number than the one on a television.')));
-  const el = h('div', { class: 'stack', 'data-testid': 'screen-tuner' }, why, list, other);
-  el.update = () => { for (const part of [why, list, other]) part.update(); };
+}
+
+// screenTuner lets someone choose a channel: one that arrives here, or any other. It has an update().
+export function screenTuner() {
+  const list = channelList({ tv_broadcast: 'Channels that arrive here' }, { play: (hz) => watchTelevision(hz), tuned: () => (watching() ? tuned() : 0), blocked: blockedWatching, verb: 'Watch' });
+  const why = region({}, () => [blockedWatching(), mayAdd()], () => { const words = blockedWatching() || (mayAdd() && 'The first click also adds a recipe for television to the station.'); return words && h('p', { class: 'soft small' }, words); });
+  const parts = [why, list, anyChannel()];
+  const el = h('div', { class: 'stack', 'data-testid': 'screen-tuner' }, parts);
+  el.update = () => { for (const part of parts) part.update(); };
   return el;
 }
