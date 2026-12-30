@@ -22,9 +22,11 @@
 
 ## Handoff
 
-HANDOFF_TEXT
+All tests with the race detector, lint, the documents' samples, the page tests in a browser and the container build passed on Linux x86-64.
+No radio was connected.
 
-Page tests that pressed a fixed weather button, or read the old heading, now type the frequency, or read the new one.
+Page tests that pressed a fixed weather button, or read the old heading, now type the frequency, or read the new one. The test of the live view of a television
+band waits until the offer is drawn: it already failed now and then before this change.
 
 ### Not verified
 
