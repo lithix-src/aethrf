@@ -4,6 +4,7 @@ import { get } from '../lib/api.js';
 import { clock, hertz, plural, span, when } from '../lib/format.js';
 import { canStayAwake, isPhone, keepAwake, leave, loadMesh, mayReport, mesh, part, say, stop, takePart, usualName } from '../lib/mesh.js';
 import { isOwner, now, state } from '../lib/store.js';
+import { key } from './markers.js';
 import { alarm, badge, button, card, confirm, select, toggle } from './fields.js';
 
 const AGAIN = 15_000;
@@ -39,7 +40,7 @@ export const marks = () => (showing() && mesh.now?.places ? mesh.now.places : []
 export function found(key) {
   const p = mesh.now?.places?.find((one) => keyOf(one) === key);
   return p && [h('header', {}, h('h2', {}, 'What sources found here'), mesh.now.simulated && badge('simulated', 'Simulated')),
-    h('ul', { class: 'list' }, p.findings.map((f) => h('li', { class: 'stack' }, h('strong', {}, inWords(f.finding)), h('span', { class: 'soft small' }, `${nameOf(f.source_id)}, ${when(f.found_at)}, ${basis[f.finding.basis]}`)))),
+    h('ul', { class: 'list' }, p.findings.map((f) => h('li', {}, h('div', { class: 'stack told' }, h('strong', {}, inWords(f.finding)), h('span', { class: 'soft small' }, `${nameOf(f.source_id)}, ${when(f.found_at)}, ${basis[f.finding.basis]}`))))),
     h('p', { class: 'dim small' }, 'Somewhere in a square of about 1 km. Only the newest finding of each kind is kept.')];
 }
 
@@ -47,6 +48,9 @@ const compared = {
   agree: () => ['good', 'The station says the same'], differ: () => ['', 'The station or another source says otherwise'],
   station_did_not_look: () => ['', 'The station has not looked'], only_station: () => ['', 'Only the station looked'],
 };
+
+// meshKey explains the squares.
+export const meshKey = () => region({ class: 'map-key' }, () => [marks().map((m) => m.kind)], () => [...new Set(marks().map((m) => m.kind))].sort().map((k) => key('square', k, 'new', k === 'mesh' ? 'Something found by another source, within about 1 km' : 'No network there')));
 
 export function otherSources(changed) {
   let [wrong, asked, closed, offered, saying] = ['', 0, false, [], ''];
@@ -96,9 +100,9 @@ export function otherSources(changed) {
     if (!m.sources.length) return h('p', { class: 'soft', 'data-testid': 'no-sources' }, 'Only the station’s own radio takes part. A phone or another program can add what it finds where it is.');
     return [h('ul', { class: 'list near', 'data-testid': 'sources' }, m.sources.map((one) => h('li', {}, h('div', {}, h('strong', {}, one.name), h('div', { class: 'soft small' }, one.last_report_at ? ['Last report ', ticking(() => `${span(now() - Date.parse(one.last_report_at))} ago`)] : 'It has not reported yet')),
       h('div', { class: 'actions tags' }, one.simulated && badge('simulated', 'Simulated'), badge(...states[one.state]), (isOwner() || one.client_id === state.me?.client_id) && !(part.on && one.id === part.id) && button('Remove', end(one), { tone: 'small', 'aria-label': `Remove ${one.name}` }))))),
-    h('ul', { class: 'list', 'data-testid': 'found-kinds' }, m.kinds.filter((k) => k.sources).map((k) => h('li', { class: 'stack' }, h('strong', {}, k.title), h('span', { class: 'soft small' }, k.summary)))),
-    m.signals.length > 0 && h('ul', { class: 'list', 'data-testid': 'compared' }, m.signals.map((one) => h('li', { class: 'stack' }, h('a', { href: `#/history?hz=${one.frequency_hz}` }, one.title),
-      h('span', { class: 'soft small' }, one.sources.map((x) => `${nameOf(x.source_id)}: ${{ found: 'comes in', nothing: 'does not come in', not_looked: 'could not try' }[x.state]}`).join('. '), '.'), h('div', {}, badge(...compared[one.comparison]()))))),
+    h('ul', { class: 'list', 'data-testid': 'found-kinds' }, m.kinds.filter((k) => k.sources).map((k) => h('li', {}, h('div', { class: 'stack told' }, h('strong', {}, k.title), h('span', { class: 'soft small' }, k.summary))))),
+    m.signals.length > 0 && h('ul', { class: 'list', 'data-testid': 'compared' }, m.signals.map((one) => h('li', {}, h('div', { class: 'stack told' }, h('a', { href: `#/history?hz=${one.frequency_hz}` }, one.title),
+      h('span', { class: 'soft small' }, one.sources.map((x) => `${nameOf(x.source_id)}: ${{ found: 'comes in', nothing: 'does not come in', not_looked: 'could not try' }[x.state]}`).join('. '), '.'), h('div', {}, badge(...compared[one.comparison]())))))),
     h('p', { class: 'dim small' }, 'From the last 7 days. These are reports, and no records of this station. A difference says nothing about the reason, because each is in another place.')];
   });
   const shown = region({}, () => [Boolean(mesh.now?.places?.length)], () => mesh.now?.places?.length > 0 && toggle('Show them on the map', showing(), (on) => { localStorage.setItem(SHOW, on ? 'on' : 'off'); shownAgain(); }));

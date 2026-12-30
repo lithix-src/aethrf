@@ -12,11 +12,13 @@
 
 ## Handoff
 
-HANDOFF_CHECKS
+The linter, all tests with the race detector and all 241 tests of the page passed on Linux x86-64. No radio and no real phone was connected,
+and every location in them is a public landmark.
 
 - Scenario BT is new: `tests/scenario/bt_mesh_test.go` and `tests/ui/specs/mesh.spec.js`.
 - Earlier tests that got more to check, and lost nothing: `tests/contract/authority_test.go` knows the scope `report`, and
   `tests/docs/outputs_test.go` the new operations.
+  `o_mcp_clients_test.go` counts one tool more, 29 instead of 28, as after every new tool.
 - The journal has no new format. Reports are in the directory `mesh` beside it.
 
 ### Not verified

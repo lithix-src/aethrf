@@ -44,3 +44,5 @@
 .marks g[data-kind="mesh"] { --tone: #a5b4fc; }
 .marks g[data-kind="mesh-none"] { --tone: #fb7185; }
 .marks g[data-kind^="mesh"] path { fill-opacity: .55; }
+.map-key + .map-key:empty { display: none; }
+.told { gap: 4px; justify-items: start; }

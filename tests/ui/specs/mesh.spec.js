@@ -93,6 +93,7 @@ test('what someone receives where they are is compared with the station', async 
   await receive.getByRole('button', { name: 'It comes in' }).click();
   await expect(receive).toContainText('Reported at');
   await expect(card(page).getByTestId('compared')).toContainText('comes in');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1360);
   const [signal] = (await mesh(station)).signals;
   expect(signal).toMatchObject({ frequency_hz: 162_550_000, sources: [{ state: 'found' }] });
 });
