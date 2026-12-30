@@ -67,8 +67,8 @@ export async function render({ again, query }) {
   const offer = instead();
   const recipes = state.profiles.filter((p) => p.spectrum_sweep);
   const choose = () => h('div', { class: 'stack' }, blockedLive() && note('Cannot go live now', blockedLive(), 'warn', 'lock'), !blockedLive() && trouble() && note('The receiver had a problem', trouble(), 'warn', 'warn'),
-    card({}, h('h2', {}, 'Listen to a broadcast'), h('p', { class: 'soft' }, 'FM radio and NOAA weather radio. Nothing else can be turned into sound: calls between people are private, and the rest has no sound or needs a decoder that the station lacks.'), soundNote(0, again) || tuner()),
-    card({}, h('h2', {}, 'Watch television'), h('p', { class: 'soft' }, 'One channel, with picture and sound. It keeps the computer busy, and nothing else can use the receiver.'), channels),
+    h('div', { class: 'pair' }, card({}, h('h2', {}, 'Watch television'), h('p', { class: 'soft' }, 'With picture and sound.'), channels),
+      card({}, h('h2', {}, 'Listen to a broadcast'), h('p', { class: 'soft' }, 'FM radio and NOAA weather radio. Nothing else becomes sound.'), soundNote(0, again) || tuner())),
     card({}, h('h2', {}, 'Pictures from space'), pictureChooser()),
     card({}, h('header', {}, h('div', {}, h('h2', {}, 'See the signals of a band'), h('p', { class: 'soft' }, 'How strong each signal is, and not what is in it. Runs until you press Stop. Nothing else can use the receiver meanwhile.')), link('#/find', 'Find more kinds', '', 'search')),
       radioField(), h('ul', { class: 'list' }, recipes.map((p) => h('li', {}, h('div', {}, h('strong', {}, p.title || p.id), h('span', { class: 'soft small' }, describe(p))), h('span', { class: 'mono dim small' }, extent(p)), goLive(p))))));

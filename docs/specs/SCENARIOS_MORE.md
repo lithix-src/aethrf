@@ -262,7 +262,7 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a computer that is too slow says so while someone watches, in the record, over the API and to agents, and neither the antenna nor the
   channel is blamed;
 - a recording that has nothing yet says so at once, and the record says why there is no video;
-- the channels that are offered come from all scans of the last two weeks, first those that were read before. One line in a channel is no station;
+- the channels that are offered come from every scan that covers them, and not only from the newest one, as [scenario BP](#bp-a-short-list-of-channels-that-stays-current) says. One line in a channel is no station;
 - the owner can measure how fast the computer is without a radio.
 
 ## BH. Looking outside the station

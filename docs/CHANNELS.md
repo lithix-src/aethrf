@@ -16,10 +16,10 @@ Open **Live**. Each button is a channel that arrives here, or one that someone k
 | **All … and settings** | The rest of the list, with how each one arrives |
 | “On the air, but could not be received” | A try in the last 6 hours failed. You can still enter it |
 
-Under the buttons it says when the station last looked.
+Beside **Look now** it says when the station last looked.
 
 - **Look now** scans the bands once, which takes some seconds. While something plays on the only radio it is off, so that nothing is interrupted.
-- **Look every 30 minutes** adds that to the schedule. A look that is due while someone watches waits until they stop. For FM, the usual
+- **Look every 30 minutes**, under **All … and settings**, adds that to the schedule. Use it if the station moves. A look that is due while someone watches waits until they stop. For FM, the usual
   schedule does this already.
 - **Any other channel** goes into the field beside **Watch** or **Listen**.
 

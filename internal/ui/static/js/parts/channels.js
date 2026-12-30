@@ -54,6 +54,7 @@ export function channelList(titles, { play, tuned, blocked, verb }) {
 
   // Whoever moves around has the station look by itself.
   const unscheduled = () => all().filter((k) => k.look_with.length && !k.looks_every_seconds);
+  const schedulable = () => can('manage') && unscheduled().length > 0;
   const schedule = attempt(async () => {
     for (const id of new Set(unscheduled().flatMap((k) => k.look_with))) await replace(`/v1/admin/duties/${id}`, { profile_id: id, cadence_seconds: OFTEN });
     await Promise.all([refresh(), load()]);
@@ -64,24 +65,30 @@ export function channelList(titles, { play, tuned, blocked, verb }) {
 
   const row = (c) => {
     const name = c.kept && can('manage') && h('input', { type: 'text', maxlength: 40, value: c.name || '', placeholder: 'Name', 'aria-label': `Name of ${c.title}`, onchange: attempt(() => keep(c.frequency_hz, name.value.trim())) });
-    return h('li', { 'data-testid': 'channel', 'data-hz': c.frequency_hz }, h('div', {}, h('strong', {}, c.title, !name && c.name && ` · ${c.name}`), h('span', { class: 'soft small' }, c.seen_at ? `Last arrived ${when(c.seen_at)}` : 'Never seen here')), badge(...states[c.state]),
-      h('div', { class: 'actions' }, name, can('manage') && button(c.kept ? 'Kept ★' : 'Keep ☆', attempt(() => (c.kept ? forget(c.frequency_hz) : keep(c.frequency_hz, c.name))), { tone: 'small', 'aria-pressed': String(c.kept), 'aria-label': `Keep ${c.title} in the list` }), button(verb, () => play(c.frequency_hz), { tone: 'small', disabled: Boolean(blocked()), 'aria-label': `${verb}: ${c.title}` })));
+    return h('li', { 'data-testid': 'channel', 'data-hz': c.frequency_hz }, h('div', {}, h('strong', {}, c.title, !name && c.name && ` · ${c.name}`), h('span', { class: 'soft small' }, c.seen_at ? `Last arrived ${when(c.seen_at)}` : 'Never seen here')), 
+      h('div', { class: 'look-row' }, badge(...states[c.state]), name, can('manage') && button(c.kept ? 'Kept ★' : 'Keep ☆', attempt(() => (c.kept ? forget(c.frequency_hz) : keep(c.frequency_hz, c.name))), { tone: 'small', 'aria-pressed': String(c.kept), 'aria-label': `Keep ${c.title} in the list` }), button(verb, () => play(c.frequency_hz), { tone: 'small', disabled: Boolean(blocked()), 'aria-label': `${verb}: ${c.title}` })));
   };
 
   const section = (k) => h('div', { class: 'stack tight', 'data-testid': 'channels', 'data-type': k.type }, h('p', { class: 'label' }, titles[k.type]),
-    k.channels.length ? h('div', { class: 'signals' }, short(k).map(one)) : h('p', { class: 'soft small' }, k.looked_at ? 'None arrived in the newest looks. That does not mean that there is none.' : 'Nobody has looked yet.'),
-    k.unreadable.length > 0 && h('p', { class: 'dim small', 'data-testid': 'unreadable' }, `On the air, but could not be received in the last hours: ${k.unreadable.map((c) => digits(c.frequency_hz)).join(', ')}.`),
-    k.looked_at && h('p', { class: 'dim small' }, ticking(() => `Looked ${span(Math.max(0, now() - Date.parse(k.looked_at)))} ago`), k.looks_every_seconds ? `, and looks ${every(k.looks_every_seconds)}.` : '. Nothing looks by itself.'));
+    k.channels.length ? h('div', { class: 'signals' }, short(k).map(one)) : h('p', { class: 'soft small' }, k.looked_at ? 'None arrived in the newest looks.' : 'Nobody has looked yet.'),
+    k.unreadable.length > 0 && h('p', { class: 'dim small', 'data-testid': 'unreadable' }, `On the air, but could not be received in the last hours: ${k.unreadable.map((c) => digits(c.frequency_hz)).join(', ')}.`));
+
+  // How old the oldest part of the list is. One type that nobody looked at is said in its section.
+  const age = () => {
+    const times = all().map((k) => k.looked_at).filter(Boolean).sort();
+    return times.length > 0 && h('span', { class: 'dim small' }, ticking(() => `Looked ${span(Math.max(0, now() - Date.parse(times[0])))} ago`), !unscheduled().length && `, looks ${every(Math.max(...all().map((k) => k.looks_every_seconds)))}`);
+  };
 
   const acts = () => [tuned(), blocked(), whyNot(), outcome(), problem, unscheduled().length];
   const el = region({ class: 'stack', 'data-testid': 'channel-list' }, () => [all(), acts()], () => {
     const rows = all().flatMap((k) => k.channels);
     const why = whyNot();
     return [all().map(section),
-      h('div', { class: 'actions' }, button(looking() ? 'Looking' : 'Look now', look, { mark: 'search', tone: 'small', disabled: Boolean(why) || looking(), title: why || undefined }),
-        can('manage') && unscheduled().length > 0 && button('Look every 30 minutes', schedule, { tone: 'small' })),
+      h('div', { class: 'look-row' }, button(looking() ? 'Looking' : 'Look now', look, { mark: 'search', tone: 'small', disabled: Boolean(why) || looking(), title: why || undefined }), age()),
       why && h('p', { class: 'dim small' }, why), outcome() && h('p', { class: 'soft small', role: 'status', 'data-testid': 'looking' }, outcome()), problem && alarm(problem),
-      rows.length > 0 && h('details', { open, ontoggle: (event) => { open = event.target.open; } }, h('summary', {}, `All ${rows.length} and settings`), h('ul', { class: 'list' }, rows.map(row)))];
+      (rows.length > 0 || schedulable()) && h('details', { open, ontoggle: (event) => { open = event.target.open; } }, h('summary', {}, rows.length ? `All ${rows.length} and settings` : 'Settings'),
+        schedulable() && h('div', { class: 'look-row' }, button('Look every 30 minutes', schedule, { tone: 'small' }), h('span', { class: 'dim small' }, 'Keeps this list current by itself, for example when the station moves.')),
+        rows.length > 0 && h('ul', { class: 'list' }, rows.map(row)))];
   });
   // What the records say may wait, and what someone does may not: a button never moves away under a pointer.
   let shown = JSON.stringify(acts());
