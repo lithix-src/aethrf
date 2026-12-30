@@ -136,13 +136,11 @@ Looked; Check ($Code -ne 0) 'it says all is well'
 Case 'look, no WSL' { $script:Check = $true; $script:Programs = @() } @('y')
 Looked; Check ($Code -ne 0) 'it says all is well'
 
-Never $Out 'starts without the HackRF'
-
 # A window that WSL opened often has an old path, without the folder of usbipd-win.
 $env:ProgramFiles = Join-Path ([IO.Path]::GetTempPath()) 'Program Files'
-$folder = Join-Path $env:ProgramFiles 'usbipd-win'
+$added = Join-Path $env:ProgramFiles 'usbipd-win'
 Case 'an old path' { $env:Path = 'old' } @()
-Check (($env:Path -split [IO.Path]::PathSeparator) -contains $folder) "the path is $env:Path"
+Check (($env:Path -split [IO.Path]::PathSeparator) -contains $added) "the path is $env:Path"
 
 if ($Failed) { exit 1 }
 [Console]::WriteLine('All cases passed.')

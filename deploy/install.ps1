@@ -45,13 +45,19 @@ function Open-Window([string]$program, [string]$arguments) {
     Start-Process -FilePath $program -ArgumentList $arguments -WindowStyle Minimized
 }
 
+# What was installed lately is on the path of new programs only, and a window that WSL opened often has an
+# old one. So the folders are read again, and that of usbipd-win is added.
+function Update-Path {
+    $folders = @($env:Path, [Environment]::GetEnvironmentVariable('Path', 'Machine'), [Environment]::GetEnvironmentVariable('Path', 'User'))
+    if ($env:ProgramFiles) { $folders += Join-Path $env:ProgramFiles 'usbipd-win' }
+    $env:Path = ($folders | Where-Object { $_ }) -join [IO.Path]::PathSeparator
+}
+
 function Install-WithWinget([string]$id, [string]$name, [string]$page) {
     if (-not (Test-Program 'winget.exe')) { Halt "Install $name from $page and run this again." }
     & winget.exe install --exact --id $id
     if ($LASTEXITCODE -ne 0) { Halt "$name was not installed. You can get it from $page. Then run this again." }
-    # What was just installed is on the path of new programs only.
-    $env:Path = @($env:Path, [Environment]::GetEnvironmentVariable('Path', 'Machine'),
-        [Environment]::GetEnvironmentVariable('Path', 'User')) -join [IO.Path]::PathSeparator
+    Update-Path
 }
 
 # The distribution that holds this folder, or else the one that WSL starts normally.
@@ -112,7 +118,7 @@ function Connect-HackRF {
     if (-not (Test-Program 'usbipd.exe')) {
         Say 'Windows owns the USB ports. The free program usbipd-win can hand the HackRF to WSL. It also adds a'
         Say 'rule to the Windows firewall, for its own service.'
-        if (-not (Ask 'Install usbipd-win?')) { Say 'Then the station starts without the HackRF.'; return }
+        if (-not (Ask 'Install usbipd-win?')) { if (-not $Check) { Say 'Then the station starts without the HackRF.' }; return }
         Install-WithWinget 'dorssel.usbipd-win' 'usbipd-win' 'https://github.com/dorssel/usbipd-win/releases'
         if (-not (Test-Program 'usbipd.exe')) { Halt 'usbipd-win is installed. Start install.cmd again, so that Windows finds it.' }
     }
@@ -162,6 +168,7 @@ function Install-Station([string]$distribution, [string]$folder) {
 function Main {
     $script:Code = 1
     try {
+        Update-Path
         $folder = Split-Path -Parent $PSScriptRoot
         if ($Check) { Say 'This only looks whether everything is ready. It changes nothing.' }
         else { Say 'This installs the AetherRF station on this PC, or updates it. It asks before it changes anything.' }
