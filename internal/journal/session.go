@@ -74,7 +74,7 @@ func (j *Journal) insertSession(w writer, version string) error {
 
 // settle ends a session at a known time and leaves nothing of it open.
 func (w writer) settle(session, at int64, reason string) error {
-	cut, err := w.jobRefs(`state IN ('running', 'stopping')`)
+	cut, err := w.jobRefs(`state IN ('running', 'stopping') AND ` + unfinished)
 	if err != nil {
 		return err
 	}
@@ -128,7 +128,7 @@ func (w writer) turnBack(ms int64) error {
 	if err := w.exec(`UPDATE grants SET expires_at = expires_at - ? WHERE revoked_at IS NULL`, ms); err != nil {
 		return err
 	}
-	return w.exec(`UPDATE jobs SET start_by = start_by - ?1, waiting_since = waiting_since - ?1 WHERE state = 'queued'`, ms)
+	return w.exec(`UPDATE jobs SET start_by = start_by - ?1, waiting_since = waiting_since - ?1 WHERE state = 'queued' AND `+unfinished, ms)
 }
 
 // Regressed starts a new session after the wall clock went back by step. Rows from before

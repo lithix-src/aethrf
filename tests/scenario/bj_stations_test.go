@@ -67,8 +67,8 @@ func unreachable(t *testing.T, c testkit.Caller, reason string) {
 	}
 }
 
-// BI. What another station recorded is read there, under its name, and nothing of it is kept here.
-func TestBI_ItIsReadUnderItsName(t *testing.T) {
+// BJ. What another station recorded is read there, under its name, and nothing of it is kept here.
+func TestBJ_ItIsReadUnderItsName(t *testing.T) {
 	withCabin(t, func(w, cabin *testkit.World, _ *testkit.Elsewhere) {
 		radio(cabin)
 		job := cabin.Owner().Submit("cabin-0001", tune(98_500_000, 5))
@@ -116,8 +116,8 @@ func TestBI_ItIsReadUnderItsName(t *testing.T) {
 	}, func(_, cabin *testkit.World) { radio(cabin) })
 }
 
-// BI. Nothing can be started or changed there, and nothing else can be asked.
-func TestBI_OnlyListedReadsArePassedOn(t *testing.T) {
+// BJ. Nothing can be started or changed there, and nothing else can be asked.
+func TestBJ_OnlyListedReadsArePassedOn(t *testing.T) {
 	withCabin(t, func(w, cabin *testkit.World, far *testkit.Elsewhere) {
 		asked, owner := len(far.Asked()), w.Owner()
 		for _, path := range []string{
@@ -149,8 +149,8 @@ func TestBI_OnlyListedReadsArePassedOn(t *testing.T) {
 	})
 }
 
-// BI. What it refuses is passed on as its own answer.
-func TestBI_ItsRefusalsAreItsOwn(t *testing.T) {
+// BJ. What it refuses is passed on as its own answer.
+func TestBJ_ItsRefusalsAreItsOwn(t *testing.T) {
 	withCabin(t, func(w, _ *testkit.World, _ *testkit.Elsewhere) {
 		for _, c := range []struct {
 			status     int
@@ -170,8 +170,8 @@ func TestBI_ItsRefusalsAreItsOwn(t *testing.T) {
 	})
 }
 
-// BI. Not reached is not “nothing received”, and our own part goes on.
-func TestBI_NotReachedIsSaid(t *testing.T) {
+// BJ. Not reached is not “nothing received”, and our own part goes on.
+func TestBJ_NotReachedIsSaid(t *testing.T) {
 	withCabin(t, func(w, _ *testkit.World, far *testkit.Elsewhere) {
 		owner, last := w.Owner(), w.Now()
 		w.Sleep(time.Hour)
@@ -214,8 +214,8 @@ func TestBI_NotReachedIsSaid(t *testing.T) {
 	})
 }
 
-// BI. The login goes only to whoever has the certificate that the owner compared.
-func TestBI_AnotherCertificateGetsNothing(t *testing.T) {
+// BJ. The login goes only to whoever has the certificate that the owner compared.
+func TestBJ_AnotherCertificateGetsNothing(t *testing.T) {
 	withCabin(t, func(w, _ *testkit.World, far *testkit.Elsewhere) {
 		w.Sleep(5 * time.Minute)
 		far.Renew()
@@ -244,8 +244,8 @@ func simulation(w *testkit.World) {
 	w.Cfg.Mode, w.Rx.AsMode = evidence.ModeSimulation, evidence.ModeSimulation
 }
 
-// BI. Made-up data never stands beside real data, and a station is not another one of itself.
-func TestBI_OtherModeAndItself(t *testing.T) {
+// BJ. Made-up data never stands beside real data, and a station is not another one of itself.
+func TestBJ_OtherModeAndItself(t *testing.T) {
 	twoStations(t, func(w, _ *testkit.World, far *testkit.Elsewhere, login string) {
 		if p := w.Owner().Refused(502, "station_unreachable", "PUT", cabinAdmin, "", adding(far, login)); p.Reason != "other_mode" {
 			t.Errorf("%+v", p)

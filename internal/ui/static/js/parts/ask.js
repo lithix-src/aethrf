@@ -35,7 +35,8 @@ export const canAsk = () => mayAsk() && Boolean(state.me.discuss);
 // askPanel is for one record if it gets its ID, and then shows only what was asked about it.
 // show(look, asked) puts something into the visuals of the page, and act(action) does what the
 // agent answers with: see views/station.js. A record has neither.
-export function askPanel({ show, act, record = '' }) {
+// kept() is called when someone kept an answer with a record.
+export function askPanel({ show, act, record = '', kept }) {
   const el = h('div', { class: 'ask-panel' });
   if (!mayAsk()) return { el, about() {}, close() {} };
   if (whose !== state.me.client_id) { pages.clear(); whose = state.me.client_id; }
@@ -142,7 +143,7 @@ export function askPanel({ show, act, record = '' }) {
   }
   const subjects = region({}, () => [shown?.id, topic?.label, Boolean(topic)], subject);
 
-  const talk = region({ class: 'turns' }, () => [shown], () => shown && [shown.turns.map((t) => turn(shown, t, { show, act })), sources(shown, show)]);
+  const talk = region({ class: 'turns' }, () => [shown], () => shown && [shown.turns.map((t) => turn(shown, t, { show, act, record, kept })), sources(shown, show)]);
   const doing = region({ role: 'status', class: 'soft small' }, () => [answering() && shown.turns.at(-1).doing], () => answering() && `${shown.turns.at(-1).doing}…`);
   const controls = region({ class: 'actions' }, () => [answering(), sending, shown?.id], () => [
     answering() ? button('Stop', () => attempt(async () => { shown = await post(`${root}/${shown.id}/stop`); }), { tone: 'danger' })

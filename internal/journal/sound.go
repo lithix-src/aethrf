@@ -16,6 +16,9 @@ import (
 // ErrAudioExpired means retention removed the sound but kept the record of it.
 var ErrAudioExpired = errors.New("the sound was removed by retention")
 
+// ErrAudioDeleted means that an owner deleted the sound. The record of it is kept.
+var ErrAudioDeleted = errors.New("an owner deleted the sound")
+
 // partSize is how much sound or video one row holds.
 const partSize = 1 << 20
 
@@ -27,7 +30,8 @@ type Recording struct {
 	RateHz      int
 	Bytes       int64
 	Reception   evidence.Reception
-	Expired     bool
+	Expired     bool // Its sound is gone.
+	Deleted     bool // An owner did it, and not retention.
 }
 
 func (w writer) recording(observationID string, r evidence.Recording) error {
@@ -51,11 +55,11 @@ func (w writer) store(of medium, id string, data []byte) error {
 	return nil
 }
 
-const recordingColumns = `id, frequency_hz, started_at, rate_hz, bytes, heard, snr_db, stereo_pilot, state = 'expired'`
+const recordingColumns = `id, frequency_hz, started_at, rate_hz, bytes, heard, snr_db, stereo_pilot, state = 'expired', deleted_at IS NOT NULL`
 
 func (r *Recording) scan(row interface{ Scan(...any) error }, first ...any) error {
 	return row.Scan(append(first, &r.ID, &r.FrequencyHz, &r.StartedAt, &r.RateHz, &r.Bytes,
-		&r.Reception.Heard, &r.Reception.SNRDB, &r.Reception.StereoPilot, &r.Expired)...)
+		&r.Reception.Heard, &r.Reception.SNRDB, &r.Reception.StereoPilot, &r.Expired, &r.Deleted)...)
 }
 
 // Sound opens a recording. The reader is valid while ctx is.
@@ -63,6 +67,9 @@ func (r *Reader) Sound(ctx context.Context, id string) (Recording, io.ReadSeeker
 	var rec Recording
 	if err := rec.scan(r.db.QueryRowContext(ctx, `SELECT `+recordingColumns+` FROM recordings WHERE id = ?`, id)); err != nil {
 		return rec, nil, missing(err)
+	}
+	if rec.Deleted {
+		return rec, nil, ErrAudioDeleted
 	}
 	if rec.Expired {
 		return rec, nil, ErrAudioExpired

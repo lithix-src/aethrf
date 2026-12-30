@@ -41,13 +41,9 @@ func (s *Server) video(r *http.Request) (any, error) {
 func videosJSON(o journal.Observation) []object {
 	out := []object{}
 	for _, v := range o.Videos {
-		state := "available"
-		if v.Expired {
-			state = "expired"
-		}
 		one := object{
 			"id": v.ID, "frequency_hz": v.FrequencyHz, "started_at": journal.Stamp(v.StartedAt), "seconds": float64(v.DurationMS) / 1000,
-			"width": v.Width, "height": v.Height, "media_type": v.MediaType, "bytes": v.Bytes, "state": state,
+			"width": v.Width, "height": v.Height, "media_type": v.MediaType, "bytes": v.Bytes, "state": mediaState(v.Expired, v.Deleted),
 		}
 		set(one, "program", v.Program)
 		out = append(out, one)
@@ -60,6 +56,8 @@ func playbackTV(o journal.Observation) object {
 	switch t := o.Television; {
 	case slices.ContainsFunc(o.Videos, func(v journal.Video) bool { return !v.Expired }):
 		return object{"available": true, "detail": "This record has television that can be watched."}
+	case slices.ContainsFunc(o.Videos, func(v journal.Video) bool { return v.Deleted }):
+		return object{"available": false, "reason": "video_deleted", "detail": "An owner deleted the video. The rest of the record is kept."}
 	case len(o.Videos) > 0:
 		return object{"available": false, "reason": "video_expired", "detail": "The video was removed by retention. The rest of the record is kept."}
 	case t != nil && t.Received && onlyEncrypted(t):

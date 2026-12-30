@@ -15,7 +15,7 @@ var Paths = []string{
 	"/v1/observations", "/v1/observations/{observation_id}", "/v1/observations/{observation_id}/spectrum", "/v1/observations/{observation_id}/spectrum/outline",
 	"/v1/observations/{observation_id}/diff", "/v1/observations/{observation_id}/changes", "/v1/observations/{observation_id}/highlights",
 	"/v1/observations/{observation_id}/snapshot", "/v1/observations/{observation_id}/aircraft", "/v1/observations/{observation_id}/ships",
-	"/v1/observations/{observation_id}/devices",
+	"/v1/observations/{observation_id}/devices", "/v1/observations/{observation_id}/interpretations",
 	"/v1/positions", "/v1/highlights", "/v1/spectra", "/v1/signals", "/v1/frequencies/{frequency_hz}", "/v1/frequencies/{frequency_hz}/levels",
 	"/v1/visuals", "/v1/processing", "/v1/bands", "/v1/finder", "/v1/library", "/v1/library/{method_id}", "/v1/kinds", "/v1/kinds/{kind_id}",
 	"/v1/logs", "/v1/logs/problems", "/v1/events", "/v1/jobs", "/v1/jobs/{job_id}",

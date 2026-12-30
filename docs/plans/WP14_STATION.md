@@ -46,7 +46,7 @@ state, records, spectra, sound and its aircraft and ships on the map, always und
 
 ## Steps
 
-1. Scenario BI, `api/openapi.yaml` and `api/mcp/stations.yaml`, with two stations of the testkit that talk to each other. Done.
+1. Scenario BJ, `api/openapi.yaml` and `api/mcp/stations.yaml`, with two stations of the testkit that talk to each other. Done.
 2. The connection, `internal/stations` and the requests. Done.
 3. The page: other stations in Settings, a switch at the top, and their aircraft and ships on the map. Done.
 4. The tool for agents, the guide, and a note in `changes/`. Done.

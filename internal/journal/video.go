@@ -11,6 +11,9 @@ import (
 // ErrVideoExpired means retention removed the video but kept the record of it.
 var ErrVideoExpired = errors.New("the video was removed by retention")
 
+// ErrVideoDeleted means that an owner deleted the video. The record of it is kept.
+var ErrVideoDeleted = errors.New("an owner deleted the video")
+
 // Video is stored television, without the video itself.
 type Video struct {
 	ID            string
@@ -21,13 +24,14 @@ type Video struct {
 	Width, Height int
 	MediaType     string
 	Bytes         int64
-	Expired       bool
+	Expired       bool // The video is gone.
+	Deleted       bool // An owner did it, and not retention.
 }
 
-const videoColumns = `id, frequency_hz, program, started_at, duration_ms, width, height, media_type, bytes, state = 'expired'`
+const videoColumns = `id, frequency_hz, program, started_at, duration_ms, width, height, media_type, bytes, state = 'expired', deleted_at IS NOT NULL`
 
 func (v *Video) scan(row interface{ Scan(...any) error }, first ...any) error {
-	return row.Scan(append(first, &v.ID, &v.FrequencyHz, &v.Program, &v.StartedAt, &v.DurationMS, &v.Width, &v.Height, &v.MediaType, &v.Bytes, &v.Expired)...)
+	return row.Scan(append(first, &v.ID, &v.FrequencyHz, &v.Program, &v.StartedAt, &v.DurationMS, &v.Width, &v.Height, &v.MediaType, &v.Bytes, &v.Expired, &v.Deleted)...)
 }
 
 func (w writer) video(observationID string, v evidence.Video) error {
@@ -46,6 +50,9 @@ func (r *Reader) Video(ctx context.Context, id string) (Video, io.ReadSeeker, er
 	var v Video
 	if err := v.scan(r.db.QueryRowContext(ctx, `SELECT `+videoColumns+` FROM videos WHERE id = ?`, id)); err != nil {
 		return v, nil, missing(err)
+	}
+	if v.Deleted {
+		return v, nil, ErrVideoDeleted
 	}
 	if v.Expired {
 		return v, nil, ErrVideoExpired

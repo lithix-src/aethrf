@@ -61,6 +61,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Connecting a model of your own](docs/MODELS.md), with Ollama, LM Studio or vLLM, and testing it | Works with Ollama on Linux. A station in a container also found Ollama on Windows and its models. llama.cpp's server passed the station's test. LM Studio and vLLM are **not tried yet**. No model is needed for anything |
 | [Limits that you set](docs/LIMITS.md) for the size of your computer: what the local agent and the station may do | Works. The usual values are those from before. Tested with a scripted model, **not yet** with a real one that gets more context |
 | [Asking that model](docs/DISCUSS.md) on the first page about records and frequencies, with sources | Works. Asked about now, it [looks first](docs/DISCUSS.md#what-is-on-the-air-now), live or with a scan, unless you turn that off. [Sample questions](docs/ASK_SAMPLES.md) were tried once each with Qwen3.5 9B on simulated data. Most answers were right, and some were not. An owner can let it [search the internet](docs/DISCUSS.md#let-it-search-the-internet), which is off at first and **not tried** with the real services yet |
+| [Keeping an answer](docs/INTERPRETATIONS.md) with its record, apart from the evidence, and approving the scan that it recommends | Works. Tested with a scripted model and receiver |
 | Connections from the station to agent systems (such as Mycelis) | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
 The [handoff](HANDOFF.md#verified) says exactly what was verified on a physical HackRF.
@@ -206,6 +207,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Listen, and read what a station sends](docs/STATION_TEXT.md) | See the name and the song of an FM station, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Several broadcasts at once](docs/SEVERAL_BROADCASTS.md) | Play and record more than one at a time, and see what fits, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Watch television](docs/TELEVISION.md) | See and record a television channel, on the page, over the API or as an agent, and what it needs. With samples | Everyone, agents |
+| [Recordings](docs/RECORDINGS.md) | Find, play and save what you recorded, and delete it, on the page or over the API. With samples | Everyone, owners |
 | [Pictures from the space station](docs/PICTURES.md) | Receive the pictures that it sends on a few days a year, know when to look, and get them over the API or as an agent. With samples | Everyone, agents |
 | [Read messages](docs/DECODERS.md) | See what can be read and how it is shown, and which aircraft are near, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Read ship messages](docs/SHIPS.md) | See which ships are near, in the same ways. With samples | Everyone, agents |
@@ -216,6 +218,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Try a model](docs/MODEL_TRIAL.md) | Find out with one command how well a model answers the station's questions, on simulated data | Operators |
 | [Limits](docs/LIMITS.md) | Let a large computer do more and a small one less, and see what each limit does. With samples | Operators, agents |
 | [Ask the local agent](docs/DISCUSS.md) | Ask your model about what was recorded, check its sources, and do it from a program. With samples | Everyone, client authors |
+| [Keep what someone made of a record](docs/INTERPRETATIONS.md) | Keep an answer or a text of an agent next to its record, and approve the scan that it recommends. With samples | Everyone, client authors, agents |
 | [Sample questions](docs/ASK_SAMPLES.md) | Ask what works, know what a good answer has in it, and send the same from a program. With samples | Everyone, client authors |
 | [Ask from a service](docs/ASK_FROM_A_SERVICE.md) | Let Mycelis or another program use the local agent over the API. With samples | Client authors |
 | [Outputs for services](docs/OUTPUTS.md) | Show the station's texts, pictures, sound and lists in your own program, and notice new kinds by itself. With samples | Client authors, agents |
@@ -262,6 +265,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Work package 16 plan](docs/plans/WP16.md) | See why the page does what the local agent is asked, and the model gets a list | Developers, agents |
 | [Work package 17 plan](docs/plans/WP17.md) | See why limits are settings, which are not, and who may change them | Developers, agents |
 | [Work package 18 plan](docs/plans/WP18.md) | See how one radio could play several broadcasts at once, what was measured, and what a service gets. Parts 1 and 2 are built | Everyone |
+| [Speed plan](docs/plans/SPEED.md) | See what was measured, what became faster and why, and what was left alone | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 8 | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |

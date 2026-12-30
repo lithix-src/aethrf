@@ -49,7 +49,7 @@ in the same way. A HackRF that belongs to another registered radio is never a re
 | --- | --- | --- |
 | `spectrum_sweep` | `hackrf_sweep` | works |
 | `broadcast_audio` | `aetherrf-rx` | works |
-| `broadcast_tv` | `aetherrf-rx`, read by `internal/atsc`, and `ffmpeg` | built, not yet tried with a radio |
+| `broadcast_tv` | `aetherrf-rx`, read by `internal/atsc`, and `ffmpeg` | works for some seconds at a time; the quicker reading since is not confirmed |
 | `iss_sstv` | `aetherrf-rx`, read by `internal/sstv` | built, not yet tried with a radio |
 | `narrowband_iq` | `hackrf_transfer -r` | seam only |
 | `maritime_ais` | `aetherrf-rx`, read by `internal/ais` | built, not yet tried with a radio |

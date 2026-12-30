@@ -224,7 +224,7 @@ read:
                     recording_id: { type: string }
                     frequency_hz: { type: integer }
                     seconds: { type: number }
-                    state: { type: string, enum: [available, expired] }
+                    state: { type: string, enum: [available, expired, deleted] }
                     station_heard: { type: boolean, description: "If false, it is probably only static" }
               videos: *videos
               pictures: *pictures

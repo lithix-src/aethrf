@@ -83,7 +83,7 @@ List them. This asks none of them, and an empty list is normal:
 curl -s -H "Authorization: Bearer $TOKEN" "$AETHERRF/v1/stations" | jq '.stations | length'
 ```
 
-What follows needs a second station, so it is tested in [scenario BI](specs/SCENARIOS_MORE.md#bi-a-station-that-knows-another-one) and not as a
+What follows needs a second station, so it is tested in [scenario BJ](specs/SCENARIOS_MORE.md#bj-a-station-that-knows-another-one) and not as a
 sample. An owner adds one, with an ID that stays when its name changes:
 
 ```sh

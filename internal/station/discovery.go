@@ -132,7 +132,7 @@ func (s *Station) StartDiscovery(ctx context.Context, p authority.Principal, fre
 			return authority.WrongState("a search is under way; stop it first")
 		}
 		r := api.JobRequest{ProfileID: recipe.ID, StartWithin: searchWait, Overrides: &profile.Overrides{Live: true}}
-		if err := s.admissible(disk, p, r); err != nil {
+		if err := s.admissible(p, r); err != nil {
 			return err
 		}
 		id := "dsc_" + strings.ToLower(rand.Text())

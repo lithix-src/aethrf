@@ -204,13 +204,16 @@ func scripted(kind string, cfg *config.Config) models.Network {
 	cfg.Connections = []config.Connection{{
 		Name: "model", Type: config.OpenAICompatible, URL: "http://model.lan:11434/v1", Model: name, Level: "read", Timeout: time.Minute, Preset: true,
 	}}
-	return m
+	return besideCabin{m}
 }
 
 // agent looks at the newest record, proposes a scan and answers, with one figure and one
 // source that it made up. It thinks long about a question with the word slowly, and after
 // “Show me” it uses the tool for visuals with what follows.
 func agent(a testkit.ModelAsk) testkit.ModelSay {
+	if say, ok := askedOfCabin(a.Last()); ok {
+		return say
+	}
 	switch last := a.Last(); {
 	case len(a.Tools) == 0:
 		return testkit.ModelSay{Text: "ready"}

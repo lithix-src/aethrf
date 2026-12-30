@@ -8,8 +8,8 @@ import (
 	"github.com/lithix-src/aetherrf/internal/testkit"
 )
 
-// BI. Only an owner makes the station connect somewhere, and only in a private network.
-func TestBI_OnlyAnOwnerAddsOne(t *testing.T) {
+// BJ. Only an owner makes the station connect somewhere, and only in a private network.
+func TestBJ_OnlyAnOwnerAddsOne(t *testing.T) {
 	twoStations(t, func(w, _ *testkit.World, far *testkit.Elsewhere, login string) {
 		manager := w.As(w.Enroll("soma", "standalone", []string{"observe", "audit", "manage"}, nil).Secret)
 		manager.Refused(403, "forbidden", "PUT", cabinAdmin, "", adding(far, login))
@@ -45,8 +45,8 @@ func TestBI_OnlyAnOwnerAddsOne(t *testing.T) {
 	})
 }
 
-// BI. A login that may do more than read is not used, so that a stolen one cannot do harm.
-func TestBI_TheLoginMayOnlyRead(t *testing.T) {
+// BJ. A login that may do more than read is not used, so that a stolen one cannot do harm.
+func TestBJ_TheLoginMayOnlyRead(t *testing.T) {
 	twoStations(t, func(w, cabin *testkit.World, far *testkit.Elsewhere, login string) {
 		owner := w.Owner()
 		add := func(secret, reason string) {
@@ -77,8 +77,8 @@ func TestBI_TheLoginMayOnlyRead(t *testing.T) {
 	})
 }
 
-// BI. The login is in no answer, event or log, and the address only where an auditor looks.
-func TestBI_WhatStaysPrivate(t *testing.T) {
+// BJ. The login is in no answer, event or log, and the address only where an auditor looks.
+func TestBJ_WhatStaysPrivate(t *testing.T) {
 	twoStations(t, func(w, _ *testkit.World, far *testkit.Elsewhere, login string) {
 		owner := w.Owner()
 		testkit.Want[testkit.OtherStation](owner, 200, "PUT", cabinAdmin, "", adding(far, login))
@@ -114,8 +114,8 @@ func TestBI_WhatStaysPrivate(t *testing.T) {
 	})
 }
 
-// BI. It is kept over a restart, renamed without asking, and gone when the owner removes it.
-func TestBI_ItIsKeptAndRemoved(t *testing.T) {
+// BJ. It is kept over a restart, renamed without asking, and gone when the owner removes it.
+func TestBJ_ItIsKeptAndRemoved(t *testing.T) {
 	withCabin(t, func(w, _ *testkit.World, far *testkit.Elsewhere) {
 		w.Stop()
 		w.Start()
@@ -158,8 +158,8 @@ func TestBI_ItIsKeptAndRemoved(t *testing.T) {
 	})
 }
 
-// BI. An agent reads it with one tool, which says whose evidence it is.
-func TestBI_AnAgentReadsIt(t *testing.T) {
+// BJ. An agent reads it with one tool, which says whose evidence it is.
+func TestBJ_AnAgentReadsIt(t *testing.T) {
 	withCabin(t, func(w, cabin *testkit.World, far *testkit.Elsewhere) {
 		job := cabin.Owner().Submit("cabin-0001", fm)
 		cabin.Sleep(10 * time.Second)

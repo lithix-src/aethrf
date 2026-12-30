@@ -12,6 +12,10 @@ import (
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
+// unfinished is said beside a more exact condition, because SQLite uses the index of these few
+// jobs only for a query that has the index's own words.
+const unfinished = `state IN ('queued', 'running', 'stopping')`
+
 // ErrBudget means a grant has no jobs left.
 var ErrBudget = errors.New("the grant has no jobs left")
 
@@ -21,9 +25,12 @@ type Commission struct {
 	Who         authority.Attribution
 	ProfileID   string
 	ParentJobID string
-	Overrides   *profile.Overrides
-	ReceiverID  string // Empty if any radio may do it.
-	StartWithin time.Duration
+	// Depth is how many jobs in a row led to it, and InterpretationID what recommended it, if anything.
+	Depth            int
+	InterpretationID string
+	Overrides        *profile.Overrides
+	ReceiverID       string // Empty if any radio may do it.
+	StartWithin      time.Duration
 	// Declined says why the job is refused. If it is set, the job is recorded as
 	// declined, never queued, and uses no budget.
 	Declined string
@@ -51,9 +58,9 @@ func (j *Journal) Commission(ctx context.Context, now time.Time, c Commission) (
 			overrides = marshal(c.Overrides)
 		}
 		err := w.exec(`INSERT INTO jobs (id, kind, state, profile_id, requested_at, waiting_since, start_by, ended_at, reason, overrides,
-				receiver_id, parent_job_id, client_id, grant_id, agent_id, team_id, run_id)
-			VALUES (?, 'commissioned', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			id, state, c.ProfileID, w.now, w.now, now.Add(c.StartWithin).UnixMilli(), ended, null(c.Declined), overrides, null(c.ReceiverID), null(c.ParentJobID),
+				receiver_id, parent_job_id, follow_up_depth, interpretation_id, client_id, grant_id, agent_id, team_id, run_id)
+			VALUES (?, 'commissioned', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, state, c.ProfileID, w.now, w.now, now.Add(c.StartWithin).UnixMilli(), ended, null(c.Declined), overrides, null(c.ReceiverID), null(c.ParentJobID), c.Depth, null(c.InterpretationID),
 			c.Who.ClientID, null(c.Who.GrantID), null(c.Who.AgentID), null(c.Who.TeamID), null(c.Who.RunID))
 		if err != nil {
 			return err
@@ -88,7 +95,7 @@ func (r *Reader) Queue(ctx context.Context) ([]Queued, error) {
 			j.waiting_since, j.start_by, COALESCE(g.expires_at, 0),
 			j.grant_id IS NULL AND (j.client_id = '`+authority.SocketClientID+`' OR COALESCE(c.kind, '') = 'owner')
 		FROM jobs AS j LEFT JOIN grants AS g ON g.id = j.grant_id LEFT JOIN clients AS c ON c.id = j.client_id
-		WHERE j.state = 'queued' ORDER BY j.waiting_since, j.seq LIMIT ?`, nil, math.MaxInt32,
+		WHERE j.state = 'queued' AND j.`+unfinished+` ORDER BY j.waiting_since, j.seq LIMIT ?`, nil, math.MaxInt32,
 		func(rows *sql.Rows) (Queued, error) {
 			var q Queued
 			var overrides string
@@ -169,7 +176,7 @@ func (w writer) withdraw(reason, cond string, args ...any) error {
 	for _, step := range []struct{ from, to, event string }{
 		{"queued", "cancelled", "job.cancelled"}, {"running", "stopping", "job.stopping"},
 	} {
-		jobs, err := w.jobRefs(`state = '`+step.from+`' AND `+cond, args...)
+		jobs, err := w.jobRefs(`state = '`+step.from+`' AND `+unfinished+` AND `+cond, args...)
 		if err != nil {
 			return err
 		}

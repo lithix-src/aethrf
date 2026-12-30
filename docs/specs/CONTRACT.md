@@ -32,7 +32,7 @@ All errors are `application/problem+json` with a stable `code`. Clients branch o
 | 409 | `invalid_state` | Resource is not in a state that allows it |
 | 410 | `cursor_expired` | Events after this cursor were removed by retention |
 | 410 | `cursor_unknown_journal` | Cursor came from a different journal |
-| 410 | `audio_expired`, `video_expired` | The record is kept; retention removed its sound, or its video |
+| 410 | `audio_expired`, `video_expired`, `audio_deleted`, `video_deleted` | The record is kept; retention removed its sound or video, or an owner [deleted](../RECORDINGS.md) it |
 | 410 | `spectrum_expired` | Observation is kept; retention removed its spectrum |
 | 422 | `declined` | Understood and refused, with `reason` |
 | 429 | `budget_exhausted` | Grant has no jobs left |
@@ -76,8 +76,7 @@ Rules:
 
 ## Observations
 
-Observations are immutable. Retention may remove the per-bin spectrum first (`spectrum_state: expired`) and the
-record later.
+Observations are immutable. Retention may remove the per-bin spectrum first (`spectrum_state: expired`) and the record later.
 
 Encoding `q8_linear_v1`: one byte per bin, `power_db = offset_db + scale_db * code` for codes 0 to 254. Code 255
 means no data for that bin. Power is relative dB as reported by the receiver, not calibrated dBm.
@@ -93,8 +92,8 @@ spectra of one profile in one call, for a waterfall.
 
 `description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, `video`, `pictures`, [`station_text`](../STATION_TEXT.md), [`alerts`](../WEATHER_ALERTS.md), `aircraft`, `ships`,
 `devices`. `playback` says whether there is sound or video, and if not, why: `power_only`, `data_only`, `nothing_recorded`,
-`audio_expired` or `video_expired`. Its `listen_to` and `watch` name public broadcasts that the record shows. Asking for one is a new request.
-Reading a record never uses the receiver.
+`audio_expired`, `video_expired`, `audio_deleted` or `video_deleted`. Its `listen_to` and `watch` name public broadcasts that the record shows. Asking for one is a new request.
+Reading a record never uses the receiver. [Interpretations](../INTERPRETATIONS.md) of it are apart, and never in it.
 
 `signals` are the peaks well above the noise. Each has a `type` from the [band table](../BANDS.md) and its `basis`:
 `band_plan` is likely, from the frequency alone, `received` means that the station recognized the signal while
@@ -124,9 +123,8 @@ was read. Its `kind` is also the last part of the path that lists the senders, l
   after one press, and a sensor after one message if it is `checked`.
 - The code of a remote is never in an answer, an event or the log. `withheld` says that one was left out, and why.
 - What was read is kept as long as its observation, longer than the spectrum.
-- `GET /v1/positions` has the last position of each aircraft and ship in a period, the last hour by default, with
-  its record. Nothing is moved on. In `looked`, `records: 0` means that nobody looked, `senders: 0` that none was
-  heard, and `with_position` how many said where they were.
+- `GET /v1/positions` has the last position of each aircraft and ship in a period, the last hour by default, with its record. Nothing is
+  moved on. In `looked`, `records: 0` means that nobody looked, `senders: 0` that none was heard, and `with_position` how many said where.
 
 ### Remotes of the owner
 
@@ -187,10 +185,9 @@ begun and is not an explanation. No answer names a cause that was not recorded, 
 
 ## Highlights
 
-`GET /v1/observations/{id}/highlights` says what stands out in a record, by [fixed rules](../HIGHLIGHTS.md#the-rules)
-over what is stored. Changes in it have the words and actions of `/changes`. `sources` lead to the data. `complete:
-false` means that something needed is gone, not that nothing else stood out. A review covers the same thing in records
-of the same recipe up to 7 days away; `review.observation_id` names its own.
+`GET /v1/observations/{id}/highlights` says what stands out in a record, by [fixed rules](../HIGHLIGHTS.md#the-rules) over what is stored. Changes
+in it have the words and actions of `/changes`. `sources` lead to the data. `complete: false` means that something needed is gone, not that nothing else stood out.
+A review covers the same thing in records of the same recipe up to 7 days away; `review.observation_id` names its own.
 
 ## Looking things up
 
@@ -278,7 +275,9 @@ event.
 | `device.registered`, `device.removed`, `receiver.registered`, `receiver.removed` | Someone registered, changed or removed a remote or a [radio](../RECEIVERS.md) | `device_id` or `receiver_id`, and `name` when registered. For a radio also `kind`, and `serial` if it has one |
 | `connection.changed`, `research.changed` | Someone chose a model or its address, or an owner where the local agent [may search](../DISCUSS.md#let-it-search-the-internet) | `connection`, its name, and nothing else; or `services` |
 | `other_station.added`, `other_station.changed`, `other_station.removed` | An owner did that with [another station](#other-stations) | `other_id`, `name` |
+| `interpretation.added`, `interpretation.removed` | Someone kept or removed an [interpretation](../INTERPRETATIONS.md) of a record | `interpretation_id`, and `author` when added. Not the text |
 | `antenna.changed` | Someone named or described an antenna | `receiver_id`, `name`, and `kind`, `from_hz`, `to_hz` if known |
+| `recording.deleted` | An owner deleted recorded sound or video | `kind`: `audio` or `video`, and `recording_id` or `video_id` |
 | `highlight.reviewed`, `highlight.review_removed` | Someone marked a [highlight](#highlights), or took it back | `highlight_id`, and `kind` when reviewed. Not the note |
 | `retention.pruned` | Retention removed records | counts per kind |
 
@@ -287,7 +286,7 @@ A successful commissioned job has no event of its own: `observation.recorded` na
 An event about a commissioned job, a grant or a client carries `client_id`, `grant_id`, `agent_id`, `team_id` and `run_id` where they apply. Callers who may not see that job get the evidence and station events without these fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
 `duty.*`, `recipe.*`, `ui.changed`, `agent_access.changed`, `retention.changed`, `limits.changed`, `hardware_defaults.changed`,
-`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `other_station.*`, `highlight.*`, `station.held` and
+`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `other_station.*`, `highlight.*`, `recording.deleted`, `interpretation.*`, `station.held` and
 `station.released` carry the `client_id` of whoever caused them over the API, or `owner` for the local socket. A
 `duty.*` event without one came from the config file. A client with `audit` sees every event in full. [The log](../LOGS.md) (`/v1/logs`) is no evidence.
 
@@ -327,6 +326,7 @@ Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a 
 | `receiver_busy` | `declined` | `start_within_seconds` was 0 and no radio that may do it is free |
 | `queue_full` | `declined` | As many jobs of this caller, or in total, as the [limits](../LIMITS.md) allow, normally 16 and 64, are already waiting |
 | `emergency_stop` | `declined`, `cancelled` | The owner is holding the receiver |
+| `follow_up_too_deep` | `declined` | Too many jobs in a row [led to it](../INTERPRETATIONS.md#how-long-a-chain-may-be). Owners may go on |
 | `adapter_unavailable` | `declined` | No radio of this station, or not the named one, can run the profile's class |
 | `start_deadline_passed` | `expired` | It could not start within `start_within_seconds` |
 | `cancel_requested` | `cancelled` | Someone who may cancel it did |

@@ -166,6 +166,7 @@ var texts = []Output{
 			stored("/v1/discussions", "discussions", ""),
 			stored("/v1/discussions/{discussion_id}", "turns", ""),
 			stored("/v1/discussions/{discussion_id}/sources/{number}", "text", ""),
+			stored("/v1/observations/{observation_id}/interpretations", "interpretations", "aetherrf_read_interpretations"),
 		},
 	},
 }

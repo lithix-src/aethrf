@@ -1,6 +1,6 @@
 const { test, expect, open, ready } = require('../fixture');
 
-// Scenario BI on the page: a second station, which is the program itself with a scripted radio.
+// Scenario BJ on the page: a second station, which is the program itself with a scripted radio.
 test.use({ flags: ['-aircraft'], cabinFlags: ['-aircraft'] });
 
 const known = (station, cabin) => station.call('PUT', '/v1/admin/stations/cabin', { name: 'Cabin', address: cabin.address, fingerprint: cabin.fingerprint, login: cabin.login.secret });
@@ -131,4 +131,27 @@ test('on a phone the page fits, and the way back is there', async ({ page, stati
   expect(await fits()).toBe(true);
   await page.getByRole('button', { name: 'Back to test-station' }).click();
   await expect(page.getByTestId('away')).toHaveCount(0);
+});
+
+test.describe('with a model', () => {
+  test.use({ flags: ['-model=agent'] });
+  test('what the local agent read there never leads to a record here', async ({ page, station, cabin }) => {
+    await known(station, cabin);
+    await cabin.idle();
+    await station.idle();
+    await open(page, station);
+    await page.getByLabel('Let it start scans itself').uncheck();
+    await page.getByTestId('ask').getByRole('textbox').fill('What did Cabin record?');
+    await page.keyboard.press('Enter');
+    const turn = page.getByTestId('turn');
+    await expect(turn).toHaveAttribute('data-state', 'answered');
+    await expect(turn).toContainText('Cabin recorded FM radio');
+    // The record is at the other station, so the answer cannot be kept with one of ours.
+    await expect(page.getByTestId('keep')).toHaveCount(0);
+    await turn.getByRole('button', { name: /^Source \d/ }).click();
+    const source = page.getByRole('dialog');
+    await expect(source).toContainText('Cabin');
+    await expect(source.getByRole('link', { name: 'Open the record' })).toHaveCount(0);
+    await expect(source.getByRole('link', { name: 'Open the other stations' })).toBeVisible();
+  });
 });

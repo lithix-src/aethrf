@@ -32,7 +32,8 @@ func NewToolbox(as func(authority.Principal) http.Handler, log *logs.Log) *Toolb
 	}
 	b := &Toolbox{as: as, log: log, limits: newLimiter()}
 	for _, t := range tools {
-		if t.needs == authority.Read {
+		// Opinions, also its own from before, are no source for an answer.
+		if t.needs == authority.Read && t.def.Name != "aetherrf_read_interpretations" {
 			b.tools = append(b.tools, t)
 		}
 	}

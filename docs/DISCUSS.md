@@ -15,7 +15,7 @@ none**: without one everything else works as before. Back to the [README](../REA
 | [Let it search the internet](#let-it-search-the-internet): Wikipedia without a token, Brave Search with one | **Built.** Tested with made-up answers of both, and **not yet with the real ones** |
 | Connect research tools of your own, as MCP servers | **Planned**, [part 4c](plans/WP11.md#research-outside-the-station) |
 | [Ask from a record, a highlight or a frequency](#about-one-thing) on the page | **Built** |
-| Keep an answer with a record | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
+| [Keep an answer with its record](INTERPRETATIONS.md), and approve the scan that it recommends | **Built.** Tested with a scripted model and receiver |
 
 ## On the page
 
@@ -162,6 +162,11 @@ that up. **It is off until then**, and nothing leaves the station.
 
 **An answer is no evidence.** The marks catch invented numbers, and cannot tell whether a sentence is right. What counts
 is in the records.
+
+### Keep an answer
+
+**Keep with this record** below an answer stores a copy next to the record, marked “Not evidence”. It stays when the discussion goes, and
+everyone who may read the record can read it. [Keep what someone made of a record](INTERPRETATIONS.md) has the rest.
 
 ## What the model gets
 

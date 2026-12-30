@@ -63,6 +63,8 @@ Problem:
         - spectrum_expired
         - audio_expired
         - video_expired
+        - audio_deleted
+        - video_deleted
         - declined
         - budget_exhausted
         - internal

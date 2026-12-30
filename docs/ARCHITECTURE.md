@@ -26,6 +26,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/same` | The sound of weather radio to [warnings and tests](WEATHER_ALERTS.md); pure | Take a header for certain that was heard once |
 | `internal/rds` | The demodulated signal of an FM station to [what it says about itself](STATION_TEXT.md); pure | Repair or guess a letter |
 | `internal/atsc` | Radio samples of a television channel to [the packets that it sends](plans/WP15.md#can-a-hackrf-receive-television): finds the station, corrects echoes and errors; pure | Give out a damaged packet as a good one |
+| `internal/vector` | The few loops in which reading television spends its time, eight numbers at once [where the processor can](plans/SPEED.md); pure | Give another result than the same loop in plain Go |
 | `internal/mpegts` | Those packets to the programs of a channel, and one of them for FFmpeg: [Television](TELEVISION.md); pure. `mpegtstest` makes packets for tests | Pass on an encrypted program |
 | `internal/fmp4` | What FFmpeg writes to pieces that a browser can play from anywhere, and to a recording that starts at zero; pure | Decode or change a picture |
 | `internal/sstv` | Radio samples around a frequency of the space station to [its pictures](PICTURES.md): follows the shift from its speed, finds the start and the rhythm of the lines; pure | Fill in a line that did not arrive, or give out sound |

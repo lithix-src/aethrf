@@ -11,8 +11,8 @@ import (
 	"github.com/lithix-src/aetherrf/internal/testkit"
 )
 
-// BI. The local agent reads another station only if there is one, and says whose evidence it is.
-func TestBI_TheLocalAgentNamesTheStation(t *testing.T) {
+// BJ. The local agent reads another station only if there is one, and says whose evidence it is.
+func TestBJ_TheLocalAgentNamesTheStation(t *testing.T) {
 	const tool = "aetherrf_read_other_station"
 	testkit.Validator(t)
 	s := says(testkit.ModelSay{Text: "I know of no other."}, uses(tool, `{"other_id":"cabin","what":"observations"}`), seeks("weather near cabin.lan"), testkit.ModelSay{Text: "In the cabin one scan was made [2]."})

@@ -11,6 +11,7 @@ import { can, canWatch, now, profile, refresh, state, viewer } from '../lib/stor
 import { tube } from '../lib/tube.js';
 import { alarm, badge, button, card, note, select } from './fields.js';
 import { blockedLive, starting, trouble } from './golive.js';
+import { deleteButton, recordedNote, removed } from './keep.js';
 import { filePlayer } from './player.js';
 import { playButton, transport, volume } from './transport.js';
 
@@ -31,14 +32,15 @@ export function videoPlayer(v, o, { now: at } = {}) {
   const on = o?.television?.programs.find((p) => p.number === v.program);
   const video = h('video', { preload: 'none', playsinline: true, class: 'screen' });
   const title = on ? name(on) : titled(v.frequency_hz);
-  const { toggle, save, problem } = filePlayer(video, { path: `/v1/videos/${v.id}/file`, seconds: v.seconds, name: `${v.id}.mp4`, kind: 'an MP4 file', about: () => ({ title, artist: `Television, recorded ${when(v.started_at)}` }) });
+  const { toggle, save, problem, attempt } = filePlayer(video, { path: `/v1/videos/${v.id}/file`, seconds: v.seconds, name: `${v.id}.mp4`, kind: 'an MP4 file', about: () => ({ title, artist: `Television, recorded ${when(v.started_at)}` }) });
   video.addEventListener('click', toggle);
   video.addEventListener('dblclick', () => wide(video));
-  if (at && v.state !== 'expired') toggle();
+  const drop = deleteButton(`/v1/admin/videos/${v.id}`, 'video', attempt, () => { video.pause(); swap(body, removed('deleted', 'video')); });
+  const body = h('div', { class: 'stack' }, removed(v.state, 'video') || [video, transport(video, v.seconds, toggle, fill(video), save, drop)]);
+  if (at && v.state === 'available') toggle();
   return swap(h('div', { class: 'player', 'data-testid': 'video' }),
     h('div', { class: 'setting' }, h('div', {}, h('strong', {}, title), h('p', { class: 'soft small' }, `${titled(v.frequency_hz)} · ${when(v.started_at, true)} · ${plural(Math.round(v.seconds), 'second')} · ${bytes(v.bytes)}`)), badge('good', 'Television')),
-    v.state === 'expired' ? note('', 'This video was removed because the station keeps video for a limited time. The rest of the record is kept.')
-      : [video, transport(video, v.seconds, toggle, fill(video), save)], problem);
+    body, problem);
 }
 
 // programs lists what a channel sends. The names are what the station says about itself.
@@ -100,9 +102,10 @@ export function liveScreen() {
   const keep = region({}, () => [live.phase, status()?.recording, status()?.record_limit_reached], () => live.phase === 'on' && mayFinish(live.job)
     && button(status().recording ? 'Stop recording' : 'Record', () => record(!live.status.recording), { tone: status().recording ? 'danger' : '', mark: 'record', 'aria-pressed': String(status().recording), disabled: Boolean(status().record_limit_reached) }));
   const kept = region({}, () => [status()?.recorded_seconds, status()?.recording], () => status()?.recording && !status().recorded_seconds ? h('span', { class: 'soft small', role: 'status', 'data-testid': 'nothing-kept' }, 'Nothing is recorded yet. It starts with the next picture.') : status()?.recorded_seconds > 0 && h('span', { class: 'mono', 'data-testid': 'recorded' }, `${span(status().recorded_seconds * 1000)} recorded`));
+  const after = recordedNote();
   const quiet = region({}, () => tube.silent(), () => tube.silent() && button('Turn sound on', () => tube.loud(), { mark: 'sound', tone: 'primary' }));
   const hint = region({}, () => status()?.record_limit_reached, () => h('p', { class: 'dim small' }, status()?.record_limit_reached ? `One session keeps at most ${span(Math.round(status().recorded_seconds) * 1000)} of video. Settings, Limits has this.` : 'Pausing stops only the picture on this page. Recorded video stays on this station, and is saved when you press Stop.'));
-  const whole = card({ 'data-testid': 'watching' }, head, h('div', { class: 'screen-frame', 'data-testid': 'screen' }, picture, empty), h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, quiet, loud, keep, kept, fill(tube.el))), slow, list, hint);
+  const whole = card({ 'data-testid': 'watching' }, head, h('div', { class: 'screen-frame', 'data-testid': 'screen' }, picture, empty), h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, quiet, loud, keep, kept, fill(tube.el))), after, slow, list, hint);
   const el = region({}, () => going() && watching(), () => (going() && watching() ? whole : null));
   const drawn = el.update;
   el.update = () => {
@@ -111,7 +114,7 @@ export function liveScreen() {
     if (tube.el.parentNode !== picture) { tube.el.className = 'screen'; swap(picture, tube.el); if (tube.wants()) tube.on(); }
     picture.hidden = !shown(tv());
     main.show(tube.playing());
-    for (const part of [head, empty, slow, list, time, keep, kept, quiet, hint]) part.update();
+    for (const part of [head, after, empty, slow, list, time, keep, kept, quiet, hint]) part.update();
   };
   el.update();
   return el;

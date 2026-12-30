@@ -36,6 +36,7 @@ live:                        # a live view holds the receiver, so it ends by its
 
 policy:
   allow_manual_overrides: false # true lets clients with override_rf_params change gains
+  follow_up_depth: 3 # how many scans in a row can lead to one another without an owner, 0 to 10
 
 ui:
   advanced_rf_controls: false # true shows manual tuning in the web page, for one-off scans

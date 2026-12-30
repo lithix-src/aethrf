@@ -83,6 +83,7 @@ type file struct {
 	} `yaml:"research"`
 	Policy struct {
 		AllowManualOverrides bool `yaml:"allow_manual_overrides"`
+		FollowUps            *int `yaml:"follow_up_depth"`
 	} `yaml:"policy"`
 	UI struct {
 		AdvancedRFControls bool `yaml:"advanced_rf_controls"`

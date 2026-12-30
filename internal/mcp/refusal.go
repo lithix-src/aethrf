@@ -67,6 +67,8 @@ var advice = map[string]struct{ retry, text string }{
 	"spectrum_expired":       {no, "Retention removed the spectrum. The rest of the record is kept."},
 	"video_expired":          {no, "Retention removed the video. The rest of the record is kept."},
 	"audio_expired":          {no, "Retention removed the sound. The rest of the record is kept."},
+	"video_deleted":          {no, "An owner deleted the video. The rest of the record is kept."},
+	"audio_deleted":          {no, "An owner deleted the sound. The rest of the record is kept."},
 	"shutting_down":          {same, "The station is restarting and did nothing. Repeat the same call in a moment."},
 	"station_unreachable":    {later, "That station cannot be asked now, so nobody knows what it received. Say so. The reason tells whether its owner has to do something."},
 	"rate_limited":           {later, "Wait some seconds. Use wait_seconds instead of asking repeatedly."},

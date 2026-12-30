@@ -75,8 +75,8 @@ it, and so does any other client.
 ## Not in this part
 
 Mycelis's own side (`capability_gate.go`, `policy.yaml`, NATS events), connections *from* the
-station to agent systems and models ([plan](../specs/CONNECTIONS.md)), stored
-interpretations, and the follow-up limit of scenario J.
+station to agent systems and models ([plan](../specs/CONNECTIONS.md)). Stored
+interpretations and the follow-up limit of scenario J [came later](../INTERPRETATIONS.md).
 
 ## Verification
 

@@ -60,7 +60,12 @@ const test = base.test.extend({
   // A second station with the port for other devices, and a login there that may only read.
   cabin: async ({ cabinFlags }, use) => {
     const cabin = await boot(['-direct', '-name=cabin-1', ...cabinFlags]);
-    const { network } = await cabin.call('GET', '/v1/admin/configuration');
+    // The port makes its certificate when it opens, which can be after the first login.
+    let network;
+    await base.expect.poll(async () => {
+      ({ network } = await cabin.call('GET', '/v1/admin/configuration'));
+      return network.direct?.certificate_sha256;
+    }).toBeTruthy();
     const login = await cabin.call('POST', '/v1/admin/clients', { name: 'home', kind: 'standalone', level: 'read' });
     await use({ ...cabin, address: cabin.phone.replace('https://', ''), fingerprint: network.direct.certificate_sha256, login });
     await cabin.stop();
