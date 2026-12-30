@@ -7,17 +7,21 @@
   step back.
 - The layout `free` for agents and the API: up to eight panels, each with a `width` and a `height`. See [the
   layouts](../docs/DASHBOARD.md#the-panels).
+- `GET /v1/page` and `aetherrf_describe_page` have `free_layout`, so that an agent knows how many panels fit.
 
 ## Changed
 
 - The chat with the local agent is no longer below everything. On a computer it is at the top right, next to the panels, and stays in
   sight. On a phone or a tablet it is a bar at the bottom that opens with a tap.
+- The local agent says that something opens on the page, and no longer above the chat.
 - The selected frequency is below the chart that it was picked in, and no longer on the right.
 - Dragging replaces the small copy of the page with its lists of layouts.
 
 ## Handoff
 
-CHECKS
+The linter, all tests with the race detector and the check of the configuration passed on Linux x86-64. Of the 240 tests of the page 239
+passed in the last full run. The other one, the waterfall in `visuals.spec.js`, passed in both runs before and 6 times out of 6 afterwards.
+It clicks a chart that may still be drawing. No radio was connected.
 
 Changed page tests, because the owner asked for another place of the chat on 2026-12-30 (“at the bottom of all these windows by default”)
 and for dragging instead of lists:

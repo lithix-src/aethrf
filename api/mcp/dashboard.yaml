@@ -91,6 +91,7 @@ dashboard:
         visuals: { type: array, items: { type: object } }
         panels: { type: array, items: { type: object } }
         layouts: { type: array, items: { type: object } }
+        free_layout: { type: object }
         actions: { type: array, items: { type: object } }
         now: { type: object }
         link: { type: string, description: The address of the page }
