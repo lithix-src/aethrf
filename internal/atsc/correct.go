@@ -1,13 +1,22 @@
 package atsc
 
+import "encoding/binary"
+
 // Reed and Solomon's code: 20 extra bytes find and correct up to 10 wrong ones.
 const parity = 20
 
 var (
 	powers [512]byte // Of 2, in the field with 256 elements.
 	logs   [256]int
-	byRoot [parity][256]byte // Each byte times each root.
+	leaves [256]rest // What a byte leaves when it is divided, 20 places further on.
 )
+
+// rest is what remains of a word that is divided by the polynomial of the code: 20 bytes, the first
+// one highest. A word without errors leaves nothing.
+type rest struct {
+	a, b uint64
+	c    uint32
+}
 
 func init() {
 	v := 1
@@ -17,11 +26,31 @@ func init() {
 			v ^= 0x11d
 		}
 	}
-	for r := range byRoot {
-		for b := range 256 {
-			byRoot[r][b] = times(byte(b), powers[r])
+	// The polynomial has the first 20 powers as its roots.
+	of := [parity + 1]byte{1}
+	for r := range parity {
+		for i := r + 1; i > 0; i-- {
+			of[i] ^= times(of[i-1], powers[r])
 		}
 	}
+	for b := range leaves {
+		var by [parity]byte
+		for i := range by {
+			by[i] = times(byte(b), of[i+1])
+		}
+		leaves[b] = rest{binary.BigEndian.Uint64(by[:]), binary.BigEndian.Uint64(by[8:]), binary.BigEndian.Uint32(by[16:])}
+	}
+}
+
+// divide returns what a word leaves. Nearly every word has no errors, and this finds that out with one
+// step for each of its bytes.
+func divide(word []byte) (r rest) {
+	for _, v := range word {
+		by := &leaves[byte(r.a>>56)^v]
+		// The word is multiplied by 20 places on the way, which does not change whether anything is left.
+		r.a, r.b, r.c = (r.a<<8|r.b>>56)^by.a, (r.b<<8|uint64(r.c>>24))^by.b, r.c<<8^by.c
+	}
+	return r
 }
 
 func times(a, b byte) byte {
@@ -38,27 +67,29 @@ func over(a, b byte) byte {
 	return powers[logs[a]+255-logs[b]]
 }
 
-// syndromes are all zero for a word without errors.
-func syndromes(word []byte) (s [parity]byte, clean bool) {
-	var some byte
-	for r := range s {
+// syndromes are the values of the word at the roots, and all zero without errors.
+func syndromes(r rest) (s [parity]byte) {
+	var left [parity]byte
+	binary.BigEndian.PutUint64(left[:], r.a)
+	binary.BigEndian.PutUint64(left[8:], r.b)
+	binary.BigEndian.PutUint32(left[16:], r.c)
+	for i := range s {
 		var v byte
-		row := &byRoot[r]
-		for _, b := range word {
-			v = row[v] ^ b
+		for _, b := range left {
+			v = times(v, powers[i]) ^ b
 		}
-		s[r] = v
-		some |= v
+		s[i] = over(v, powers[parity*i%255]) // Back by the 20 places.
 	}
-	return s, some == 0
+	return s
 }
 
 // correct repairs word in place, and says whether it is right now.
 func correct(word []byte) bool {
-	s, clean := syndromes(word)
-	if clean {
+	left := divide(word)
+	if left == (rest{}) {
 		return true
 	}
+	s := syndromes(left)
 	// Berlekamp and Massey find the polynomial whose roots are the places of the errors.
 	var place, old [parity + 1]byte
 	place[0], old[0] = 1, 1
@@ -119,6 +150,5 @@ func correct(word []byte) bool {
 	if found != errors {
 		return false
 	}
-	_, clean = syndromes(word)
-	return clean
+	return divide(word) == rest{}
 }
