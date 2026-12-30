@@ -289,3 +289,18 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - the record stays with what was measured, and “deleted” is neither “expired” nor “nothing was recorded”, in the API too;
 - an event names what was deleted and by whom, and repeating the request does no harm;
 - deleting never uses the receiver.
+
+## BO. Talking with the station
+
+**Given** someone with their hands full, a microphone, and a station whose owner turned speech on.
+**When** they say what they want, listen to the answer, or do it while something plays.
+**Then**
+- what was said becomes the same question as if it had been typed, with the same login, limits and switches, and can do nothing more;
+- a short answer is heard, and the page has the whole one with its sources. A figure that no source has is not heard as a fact;
+- “play 90.3” is answered at once, by the station itself, and an action that waits for a click says so;
+- what plays is silent while the microphone is open and quiet while the station speaks, and then as before. The receiver and recordings
+  notice nothing of it;
+- the sound of a voice is in no file, record, event or log. The words are in the discussion, apart from the evidence, and go with it;
+- nobody can have the station speak a text of their own;
+- speech that is off, still starting, busy or broken is named, typing goes on, and no duty waits for it;
+- nothing here transmits, and no sound goes anywhere but to the page of the person who asked.

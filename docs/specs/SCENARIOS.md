@@ -53,6 +53,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [BG. Television that goes on](SCENARIOS_MORE.md#bg-television-that-goes-on) | WP15 | all of it; the channels are made up, and the slow computer is scripted |
 | [BH. Looking outside the station](SCENARIOS_MORE.md#bh-looking-outside-the-station) | WP11 | all of it; the model and the internet are scripted |
 | [BI. A recording that is easy to find and to delete](SCENARIOS_MORE.md#bi-a-recording-that-is-easy-to-find-and-to-delete) | WP15 | all of it; the radio is scripted |
+| [BO. Talking with the station](SCENARIOS_MORE.md#bo-talking-with-the-station) | WP20 | part 1; the speech program and the voice are scripted |
 | J. Follow-up automation | WP11 | all of it; the radio and the model are scripted |
 
 ## A. Station only online
@@ -136,8 +137,7 @@ and no network or Mycelis.
 **Given** an enrolled client that has nothing to do with Mycelis.
 **When** it runs a permitted scan and is then revoked.
 **Then**
-- the job is attributed to the client, with no run, team or agent;
-- it cannot see or cancel Mycelis jobs, and Mycelis cannot see or cancel its jobs;
+- the job is attributed to the client, with no run, team or agent; it and Mycelis cannot see or cancel each other's jobs;
 - revoking it leaves every Mycelis grant working, and the reverse.
 
 ## J. Follow-up automation
