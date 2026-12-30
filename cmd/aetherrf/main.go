@@ -19,6 +19,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/logs"
+	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/receiver/hackrf"
@@ -162,7 +163,11 @@ func serve(cfg config.Config) error {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	first, host := receiversFor(cfg.Mode)
-	return daemon.Run(ctx, station.Options{Config: cfg, Version: version, Logger: screen(level), Receiver: first, Host: host})
+	opts := station.Options{Config: cfg, Version: version, Logger: screen(level), Receiver: first, Host: host}
+	if cfg.SpeechSocket != "" {
+		opts.Speech = models.NewSpeech(cfg.SpeechSocket)
+	}
+	return daemon.Run(ctx, opts)
 }
 
 // receiversFor returns the first radio for a mode, and the computer that has the others.

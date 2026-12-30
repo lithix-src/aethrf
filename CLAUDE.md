@@ -49,6 +49,7 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   WP17 is limits that the owner sets, which is built. A new limit goes into `internal/limits`, unless it protects rights or safety.
   WP18 is several broadcasts at once from one radio: those that lie close together and two television channels side by side are built, wider pieces are planned.
   WP19 is the first page that agents arrange, which is built. A new panel goes into `internal/dashboard`, and never one for what has to stay in sight.
+  WP20 is talking with the station: part 1, press to talk, is built. Sending over a radio of the owner's own is planned as part 4, off until its setup, as `docs/plans/WP20.md` says. The HackRF never sends.
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.

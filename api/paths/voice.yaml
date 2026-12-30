@@ -1,0 +1,68 @@
+# Operations: talking with the station. Entry point: ../openapi.yaml
+voice:
+  get:
+    operationId: getVoice
+    summary: Whether this station can hear and speak, and with which voices
+    description: Asks the speech program on the station's own computer, and nothing else.
+    tags: [voice]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP20
+    responses:
+      "200":
+        description: Off is normal. The station needs no speech
+        content:
+          application/json:
+            schema: { $ref: "../schemas/voice.yaml#/Voice" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+voice_transcriptions:
+  post:
+    operationId: transcribe
+    summary: Turn what someone said into words
+    description: >-
+      The words go nowhere by themselves: ask them with POST /v1/discussions and spoken true. The sound is never kept, and
+      without a question neither are the words. 409 has a reason: voice_off, voice_busy or voice_unavailable.
+    tags: [voice]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP20
+    requestBody:
+      required: true
+      content:
+        audio/wav:
+          schema: { type: string, format: binary, description: "16-bit PCM, mono, 16,000 samples per second, up to longest_seconds of GET /v1/voice" }
+    responses:
+      "200":
+        description: What was understood
+        content:
+          application/json:
+            schema: { $ref: "../schemas/voice.yaml#/Transcription" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+discussions_discussion_id_questions_number_speech:
+  parameters:
+    - { $ref: "./shared.yaml#/DiscussionID" }
+    - { name: number, in: path, required: true, description: The first question is 1, schema: { type: integer, minimum: 1 } }
+  get:
+    operationId: speakAnswer
+    summary: One sentence of a spoken answer, as sound
+    description: >-
+      The station speaks only what is in `say` of an answer. There is no way to have it speak any other text. 409 has the
+      reasons of a transcription.
+    tags: [voice]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP20
+    parameters:
+      - { name: sentence, in: query, description: "Of `say`. The first one is 1", schema: { type: integer, minimum: 1, maximum: 10, default: 1 } }
+      - { name: voice, in: query, description: One of GET /v1/voice. The first one if absent, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+    responses:
+      "200":
+        description: 16-bit mono
+        content:
+          audio/wav:
+            schema: { type: string, format: binary }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

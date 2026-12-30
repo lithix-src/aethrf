@@ -92,10 +92,14 @@ type Turn struct {
 	Parts     []Part           `json:"parts"`
 	Proposals []Proposal       `json:"proposals"`
 	Operate   bool             `json:"operate,omitempty"`
-	Looked    *Looked          `json:"looked,omitempty"`
-	Scans     []Scan           `json:"scans,omitempty"`
-	Searches  []Search         `json:"searches,omitempty"`
-	Tokens    *Tokens          `json:"tokens,omitempty"`
+	// Spoken is a question that was spoken. Say is what is heard of its answer.
+	Spoken    bool     `json:"spoken,omitempty"`
+	ByStation bool     `json:"by_station,omitempty"`
+	Say       []string `json:"say,omitempty"`
+	Looked    *Looked  `json:"looked,omitempty"`
+	Scans     []Scan   `json:"scans,omitempty"`
+	Searches  []Search `json:"searches,omitempty"`
+	Tokens    *Tokens  `json:"tokens,omitempty"`
 	// Action is what the page does for the person. Nil if there is nothing to do.
 	Action *Action `json:"action,omitempty"`
 	// Show is the visual that the model chose, as the API described it.

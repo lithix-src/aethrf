@@ -1,0 +1,29 @@
+# Opt-in: the station hears and speaks, with a second container that has no network. `task voice:on`
+# turns it on, and `task voice:off` turns it off. See docs/VOICE.md.
+services:
+  station:
+    environment:
+      AETHERRF_SPEECH_SOCKET: /run/aetherrf-speech/speech.sock
+    volumes:
+      - speech:/run/aetherrf-speech
+
+  speech:
+    image: aetherrf-speech:local
+    build: { context: tools/aetherrf-speech }
+    restart: unless-stopped
+    network_mode: none # What is said cannot leave this computer. It shares one socket file with the station.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    # Live television and the receiver come first.
+    cpus: 2
+    cpu_shares: 512
+    mem_limit: 2g
+    volumes:
+      - speech:/run/aetherrf-speech
+    logging:
+      driver: json-file
+      options: { max-size: 1m, max-file: "2" }
+
+volumes:
+  speech:
