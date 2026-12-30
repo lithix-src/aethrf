@@ -5,7 +5,7 @@ import { bytes, clock, span, when } from '../lib/format.js';
 import { get, replace } from '../lib/api.js';
 import { intention } from '../lib/scan.js';
 import { activeDuties, can, mayScan, now, refresh, simulated, state, title, working } from '../lib/store.js';
-import { alarm, badge, button, card, confirm, facts, link, note, page } from '../parts/fields.js';
+import { alarm, block, badge, button, card, confirm, facts, link, note, page } from '../parts/fields.js';
 import { swatch } from '../parts/timeline.js';
 
 export async function render() {
@@ -36,7 +36,7 @@ export async function render() {
     return page(`${state.station.station_id} / station health`, rx.state === 'unknown' ? 'Receiver not used yet' : working() ? 'Receiver working' : fault(rx.reason).title, link('#/setup', 'Local setup', '', 'settings'));
   });
 
-  const recover = region({ class: 'card', 'data-testid': 'recover' }, () => [state.station.receiver, state.latest?.id, state.station.hold, mayScan()], () => {
+  const recover = region({ ...block('station', 'Receiver'), class: 'card', 'data-testid': 'recover' }, () => [state.station.receiver, state.latest?.id, state.station.hold, mayScan()], () => {
     const rx = state.station.receiver;
     const bad = !working();
     const f = fault(rx.reason);
@@ -51,7 +51,7 @@ export async function render() {
     h('p', { class: 'dim small' }, !mayScan() ? 'This login cannot request scans, so it cannot check the receiver.' : 'This uses the receiver for one scan.')];
   });
 
-  const sweeps = region({ class: 'card' }, () => [slots, working()], () => [h('header', {}, h('div', {}, h('h2', {}, duty ? title(duty.profile_id) : 'Standing duties'), h('p', { class: 'soft' }, duty ? slots.length === 1 ? `The latest scheduled sweep of duty ${duty.id}` : `The last ${slots.length} scheduled sweeps of duty ${duty.id}` : 'No standing duty is set.')), duty && !working() && badge('warn', 'Paused by the fault')),
+  const sweeps = region({ ...block('measured'), class: 'card' }, () => [slots, working()], () => [h('header', {}, h('div', {}, h('h2', {}, duty ? title(duty.profile_id) : 'Standing duties'), h('p', { class: 'soft' }, duty ? slots.length === 1 ? `The latest scheduled sweep of duty ${duty.id}` : `The last ${slots.length} scheduled sweeps of duty ${duty.id}` : 'No standing duty is set.')), duty && !working() && badge('warn', 'Paused by the fault')),
     slots.length > 0 && [h('div', { class: 'sweeps' }, slots.map((j) => swatch(kinds[j.state] || 'idle'))),
       h('div', { class: 'under-chart mono dim' }, h('span', {}, clock(slots[0].started_at || slots[0].requested_at)), h('span', {}, clock(slots.at(-1).started_at || slots.at(-1).requested_at))),
       h('p', { class: 'soft' }, missed(slots))]]);
@@ -65,7 +65,7 @@ export async function render() {
   });
   let latest = `${state.latest?.id}${state.station.receiver.state}`;
   return {
-    el: h('div', {}, heading, h('div', { class: 'split' }, h('div', { class: 'stack' }, sweeps, card({}, h('header', {}, h('h2', {}, 'Local services'), badge('good', 'Station online')), services)), h('div', { class: 'stack' }, recover, check))),
+    el: h('div', {}, heading, h('div', { class: 'split' }, h('div', { class: 'stack' }, sweeps, card({ is: 'station' }, h('header', {}, h('h2', {}, 'Local services'), badge('good', 'Station online')), services)), h('div', { class: 'stack' }, recover, check))),
     update() {
       [heading, recover, sweeps, services].forEach((r) => r.update());
       const next = `${state.latest?.id}${state.station.receiver.state}`;

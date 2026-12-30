@@ -31,5 +31,5 @@ export function research(services) {
     mark.update();
     box.update();
   }
-  return card({ 'data-testid': 'research' }, h('details', {}, h('summary', {}, h('h2', {}, 'Searching the internet'), mark), h('div', { class: 'stack' }, box, problem)));
+  return card({ is: 'set', 'data-testid': 'research' }, h('details', {}, h('summary', {}, h('h2', {}, 'Searching the internet'), mark), h('div', { class: 'stack' }, box, problem)));
 }

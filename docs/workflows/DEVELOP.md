@@ -93,6 +93,13 @@ Which visual fits a type, in which order, and how to read it is in `internal/vis
 
 It is an output, too.
 
+### A block on a page
+
+`card({ is: 'measured' }, …)` from `parts/fields.js` makes one. `is` is one of `measured`, `heard`, `act`, `station`, `set`, `know`,
+`agent` and `attention`, which gives its edge and the word above its heading; `is: ['heard', 'On the air']` has a word of its own. A
+`region` takes `...block('measured')`. [What the colors mean](../UI.md#find-your-way-around) is the same on every page, so no block has a
+color in its own style, and `attention` is only for what needs someone. `tests/ui/specs/frame.spec.js` finds a block without a word.
+
 ### An output
 
 An output is a form in which people take in what the station has: a text, a picture, sound or a list. Services such as Mycelis read

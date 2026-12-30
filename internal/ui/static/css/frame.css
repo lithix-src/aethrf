@@ -1,0 +1,36 @@
+/* The frame around every page. On a wide screen the menu is a column on the left, in groups, and a bar joins it at
+   the top. On a narrow one the bar is thin and css/narrow.css folds the menu. */
+.top nav a[aria-current], .top nav .screens a[aria-current] { background: var(--lime); color: #11180b; font-weight: 650; }
+.top nav a[aria-current] .dot { background: currentColor; }
+.strip-box::before { content: ''; position: absolute; top: 0; left: 0; right: 0; background: linear-gradient(90deg, var(--frame) 0 62%, transparent 0 62.5%, var(--frame-2) 0 88%, transparent 0 88.5%, var(--lime-line) 0); }
+
+@media (min-width: 1101px) {
+  body:has(> .top) { --bar: 14px; display: grid; grid-template-columns: 172px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto; width: 100%; max-width: 1840px; margin-inline: auto; padding-inline: 12px; }
+  body > .strip-box, body > .top ~ div, body > .top ~ main, body > .top ~ footer { grid-column: 2; }
+  body > .top ~ main { grid-row: 4; }
+  body > .top ~ footer { grid-row: 5; }
+  .strip-box { padding: calc(12px + var(--bar) + 4px) 0 0 30px; }
+  .strip-box::before { top: 12px; height: var(--bar); border-radius: 0 7px 7px 0; }
+  /* The inner corner, where the bar meets the column. */
+  .strip-box::after { content: ''; position: absolute; left: 0; top: calc(12px + var(--bar)); width: 24px; height: 24px; background: radial-gradient(circle at 100% 100%, transparent 23px, var(--frame) 24px); }
+  .banner { margin-left: 30px; padding-inline: 14px; border: 1px solid; border-radius: 6px; margin-top: 8px; }
+  main { padding: 14px 0 28px 30px; }
+  footer { padding-left: 30px; }
+
+  .top { grid-column: 1; grid-row: 1 / -1; position: sticky; top: 0; height: 100dvh; padding-block: 12px; flex-direction: column; align-items: stretch; gap: 4px; }
+  .top > .brand { flex: none; height: 84px; align-items: flex-end; padding: 0 0 12px 18px; border-radius: 40px 0 0 0; background: var(--frame); font-size: 19px; }
+  .top .brand img { width: 24px; height: 24px; }
+  .top nav { flex-direction: column; gap: 4px; min-height: 0; overflow: hidden auto; scrollbar-width: none; }
+  .screens { flex: 1; }
+  .screen-group { display: grid; gap: 4px; }
+  .screen-group .says { padding: 8px 0 1px 18px; color: var(--dim); }
+  .top nav a { height: clamp(30px, 5.2dvh, 42px); padding-left: 18px; background: var(--frame-2); }
+  .top nav a:not([aria-current]):hover { background: var(--frame); }
+  .top nav .screens a[aria-current] { border-radius: 0 999px 999px 0; }
+  .top nav .state a { flex: 1; }
+  .top nav .state a:not([aria-current], .fault, .simulated) { color: var(--ink); }
+  .top nav .state a.fault { white-space: normal; height: auto; min-height: 38px; padding-block: 6px; line-height: 1.3; }
+  .station-name { display: none; }
+  .top > .button.quiet { flex: none; height: 48px; justify-content: flex-start; padding-left: 18px; border: 0; border-radius: 0 0 0 40px; background: var(--frame); }
+  .top > .button.quiet:hover { color: var(--ink); }
+}

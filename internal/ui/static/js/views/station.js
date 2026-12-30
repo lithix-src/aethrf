@@ -71,7 +71,7 @@ export async function render({ query }) {
   function frequency() {
     const typical = data.typical ? levelAt(data.latest, picked.hz, data.typical) : NaN;
     const off = picked.db - typical;
-    return card({}, h('p', { class: 'label' }, 'Selected frequency'), h('p', { class: 'big' }, megahertz(picked.hz, data.latest.binHz), h('small', {}, ' MHz')),
+    return card({ is: ['measured', 'Selected frequency'] }, h('p', { class: 'big' }, megahertz(picked.hz, data.latest.binHz), h('small', {}, ' MHz')),
       facts([['Latest level', db(picked.db)], ['Typical level', data.typical ? db(typical) : 'Not known yet'], data.typical && ['Difference', change(off), Math.abs(off) >= 6 ? 'data' : '']]),
       h('hr'), kindAt(picked.hz), channel(picked.hz) > 0 && [listenButton(channel(picked.hz)), listenNote()], tvChannel(picked.hz) && [watchButton(picked.hz), watchNote()],
       h('hr'), link(`#/history?recipe=${recipe.id}&hz=${picked.hz}&span=6h`, 'Inspect change', 'wide', 'arrow'),
@@ -106,20 +106,20 @@ export async function render({ query }) {
     drawSide();
     if (!data.latest) {
       swap(more);
-      swap(visuals, card({}, h('h2', {}, 'No reading yet'), h('p', { class: 'soft' }, working()
+      swap(visuals, card({ is: 'measured' }, h('h2', {}, 'No reading yet'), h('p', { class: 'soft' }, working()
         ? 'The first sweep of this recipe will appear here as soon as it is saved.' : `${fault(state.station.receiver.reason).title}. Nothing has been measured.`),
       h('hr'), h('div', { class: 'actions' }, link('#/setup', 'Set up this station', 'primary'), link('#/health', 'Station health'))));
       return;
     }
     const older = data.rows[0];
-    swap(visuals, card({}, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, recipe.title || recipe.id), badge('', extent(recipe))),
+    swap(visuals, card({ is: 'measured' }, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, recipe.title || recipe.id), badge('', extent(recipe))),
       h('div', { class: 'keys' }, h('span', {}, h('i'), latestIsManual() ? 'Latest sweep (override)' : held?.id ? 'This record' : 'Latest sweep'), data.typical && h('span', {}, h('i', { class: 'usual' }), 'Typical level'))),
     h('div', { class: 'under-chart label' }, h('span', {}, 'Relative power · ', h('span', { class: 'exact' }, 'dB')), h('span', {}, `${when(data.latest.to, true)} ${zone()}`)), chart,
     h('div', { class: 'under-chart dim small' }, h('span', {}, data.typical ? `Typical: the middle level of ${data.reference} earlier sweeps with the same settings` : `Building a baseline: ${data.reference} of ${ENOUGH} comparable sweeps`), h('span', {}, 'Frequency (MHz)')),
     h('hr'), h('header', {}, h('div', { class: 'actions' }, h('h2', {}, 'Waterfall'), h('span', { class: 'dim' }, `${data.rows.length} stored ${data.rows.length === 1 ? 'sweep' : 'sweeps'} since ${when(older.from)}`)), legend()), map,
     h('p', { class: 'dim small' }, 'Newest sweep at the top. A labeled band is time when nothing could be measured.')));
-    swap(more, changesCard(data.changes, recipe), card({}, h('h2', {}, 'What lives here'), bandAbout(data.latest.startHz, stopHz(data.latest))),
-    card({}, h('header', {}, h('h2', {}, 'Strongest signals'), h('span', { class: 'dim small' }, 'Pick one to follow it')), signals));
+    swap(more, changesCard(data.changes, recipe), card({ is: 'know' }, h('h2', {}, 'What lives here'), bandAbout(data.latest.startHz, stopHz(data.latest))),
+    card({ is: 'measured' }, h('header', {}, h('h2', {}, 'Strongest signals'), h('span', { class: 'dim small' }, 'Pick one to follow it')), signals));
     drawPicked();
   }
 

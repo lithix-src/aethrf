@@ -18,12 +18,12 @@ export const stateOf = (c) => states[c.test?.state] || ['', 'Not tested'];
 const marks = { passed: ['good', 'check'], failed: ['warn', 'warn'], unknown: ['', 'info'], waiting: ['', 'info'], skipped: ['', 'info'] };
 const words = { waiting: 'Waiting', skipped: 'Not checked, because of the problem above', passed: 'Yes' };
 
-const none = () => card({ 'data-testid': 'no-model' }, h('header', {}, h('h2', {}, 'No model is connected'), badge('', 'Optional')),
+const none = () => card({ is: 'set', 'data-testid': 'no-model' }, h('header', {}, h('h2', {}, 'No model is connected'), badge('', 'Optional')),
   h('p', { class: 'soft' }, 'The station needs none: it observes, highlights and explains by itself. You can connect a model that you run with Ollama, LM Studio, vLLM or another server with the same API.'),
   !isOwner() && h('p', {}, 'Only an owner can say where the model is. Sign in as one to set it up.'));
 
 // folded is a card of which only the title shows until someone wants to know.
-const folded = (title, ...text) => card({}, h('details', {}, h('summary', {}, h('h2', {}, title)), h('div', { class: 'stack' }, text)));
+const folded = (title, ...text) => card({ is: 'know' }, h('details', {}, h('summary', {}, h('h2', {}, title)), h('div', { class: 'stack' }, text)));
 
 const tokens = () => folded('Tokens and context',
   h('p', { class: 'soft' }, 'A model reads and writes in tokens, which are short words or parts of words. Its context is how many it can keep in mind at once.'),
@@ -41,7 +41,7 @@ function looking() {
     } catch (err) { swap(problem, alarm(err.message)); }
     box.update();
   }, { disabled: !can('manage') }));
-  return card({ 'data-testid': 'looking' }, h('header', {}, h('h2', {}, 'Live by default')), box, problem,
+  return card({ is: 'set', 'data-testid': 'looking' }, h('header', {}, h('h2', {}, 'Live by default')), box, problem,
     h('p', { class: 'soft small' }, 'On: a question about now is answered from the live view, or from a scan that the station makes for it. Off: “Let it start scans itself” starts unticked, and scans are proposed. Each person can change that next to the question.'));
 }
 
@@ -104,7 +104,7 @@ export async function models() {
     const busy = t?.state === 'testing';
     const its = asked?.name === c.name && asked.list;
     const lead = c.model ? 'test' : 'ask';
-    return card({ 'data-testid': 'model' }, h('header', {}, h('h2', {}, c.model || 'Choose a model'), badge(...(c.model ? stateOf(c) : ['', 'None chosen']))),
+    return card({ is: ['set', 'Model'], 'data-testid': 'model' }, h('header', {}, h('h2', {}, c.model || 'Choose a model'), badge(...(c.model ? stateOf(c) : ['', 'None chosen']))),
       facts([['Address', h('span', { class: 'mono' }, c.url)], c.about && t.finished_at && ['Measured', `At the end of the test, ${when(t.finished_at, true)}`], ...(c.about ? main(c.about) : [])], { class: 'facts pairs' }),
       c.about && remarks(c.about),
       h('div', { role: 'status' }, h('p', {}, t ? t.summary : c.model ? 'Not tested since the station started.' : 'The address is set. Ask the server what it offers, and pick one.')),

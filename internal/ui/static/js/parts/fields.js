@@ -4,7 +4,11 @@ import { h, icon } from '../lib/dom.js';
 export const page = (crumb, title, ...actions) => h('header', { class: 'page' },
   h('div', {}, h('p', { class: 'crumb' }, crumb), h('h1', {}, title)), h('div', { class: 'actions' }, actions));
 
-export const card = (props, ...children) => h('section', { ...props, class: `card ${props?.class || ''}` }, children);
+// What a block is about: the word above its heading, and the color of its edge (css/parts.css).
+const says = { measured: 'Measured', heard: 'Received', act: 'You can start', station: 'Station', know: 'Good to know', set: 'Set up', agent: 'From an agent', attention: 'Needs you' };
+export const block = (is, word = says[is]) => ({ 'data-about': is, 'data-says': word });
+// card is one block of a page. `is` is one of the kinds above, or a kind and a word of its own.
+export const card = ({ is, ...props }, ...children) => h('section', { ...props, ...(is && block(...[is].flat())), class: `card ${props.class || ''}` }, children);
 export const badge = (tone, text) => h('span', { class: `badge ${tone}` }, text);
 export const link = (href, text, tone = '', mark) => h('a', { class: `button ${tone}`, href }, mark && icon(mark), text);
 export const button = (text, onclick, { tone = '', mark, ...props } = {}) => h('button', { type: 'button', class: `button ${tone}`, onclick, ...props }, mark && icon(mark), text);

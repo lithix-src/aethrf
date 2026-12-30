@@ -53,7 +53,7 @@ export function anywhereCard(check) {
   }
   if (check.observation_id) list();
 
-  const el = card({ 'data-testid': 'anywhere' }, h('h2', {}, 'Look closer, anywhere'), h('p', { class: 'soft' }, 'Also where no known kind of signal is. You see what is there and how strong it is, and not what it says.'),
+  const el = card({ is: 'act', 'data-testid': 'anywhere' }, h('h2', {}, 'Look closer, anywhere'), h('p', { class: 'soft' }, 'Also where no known kind of signal is. You see what is there and how strong it is, and not what it says.'),
     unnamed, h('hr'), h('div', { class: 'filters' }, fromField, toField), problem, run);
   return { el, update: () => run.update() };
 }
