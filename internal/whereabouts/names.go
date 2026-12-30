@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -56,7 +57,7 @@ func ReadNames(tiles fs.FS) ([]Name, error) {
 				if len(one) < 3 || json.Unmarshal(one[0], &n.Name) != nil || json.Unmarshal(one[1], &x) != nil || json.Unmarshal(one[2], &y) != nil {
 					return nil, fmt.Errorf("%s has a name that is none", file)
 				}
-				n.Latitude, n.Longitude = south+y/tile.PerDegree, west+x/tile.PerDegree
+				n.Latitude, n.Longitude = math.Round((south+y/tile.PerDegree)*1000)/1000, math.Round((west+x/tile.PerDegree)*1000)/1000
 				out = append(out, n)
 			}
 		}

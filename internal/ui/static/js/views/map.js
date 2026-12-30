@@ -6,11 +6,13 @@ import { why } from '../lib/faults.js';
 import { clock, plural, when } from '../lib/format.js';
 import { finish, forget, going, join, live, mayFinish, watch } from '../lib/live.js';
 import { located, ofRecord, recent, withLive } from '../lib/positions.js';
+import { mayKnow, us } from '../lib/us.js';
 import { allRunning, now, profile, state } from '../lib/store.js';
 import { alarm, badge, button, card, facts, link, page, select } from '../parts/fields.js';
 import { blockedLive, goLive, trouble } from '../parts/golive.js';
-import { mapKey, markers, sender } from '../parts/markers.js';
+import { mapKey, markers, ours, sender } from '../parts/markers.js';
 import { counted, kinds, messages } from '../parts/messages.js';
+import { whereWeAre } from '../parts/us.js';
 import { worldMap } from '../parts/worldmap.js';
 
 const periods = [['0.25', 'Last 15 minutes'], ['1', 'Last hour'], ['24', 'Last 24 hours'], ['168', 'Last 7 days']];
@@ -39,6 +41,8 @@ export async function render({ query, go }) {
   let closed = false;
   const places = () => (record ? found.list : withLive(found.list, kind).filter((p) => p.at >= now() - Number(hours) * 3600_000));
   const map = worldMap(record ? { view: null } : kept, (key) => { chosen = chosen === key ? '' : key; draw(); });
+  const frame = h('div', { class: 'map-frame' }, map.el);
+  const here = !record && mayKnow() && whereWeAre(map, () => frame, () => draw(), query.get('near') || '');
 
   // Why there is nothing to see. Each reason means something else.
   function reason() {
@@ -51,7 +55,7 @@ export async function render({ query, go }) {
   }
   const empty = region({ class: 'map-empty', 'data-testid': 'why-empty' }, () => places().length === 0 && reason(), () => { const [title, text] = places().length ? [] : reason(); return title && [h('strong', {}, title), h('p', { class: 'small' }, text)]; });
 
-  const selected = region({ class: 'card', 'data-testid': 'chosen' }, () => places().find((p) => p.key === chosen) || '', () => {
+  const selected = region({ class: 'card', 'data-testid': 'chosen' }, () => [places().find((p) => p.key === chosen) || '', us.place], () => {
     const p = places().find((one) => one.key === chosen);
     if (!p) return [h('h2', {}, 'Who is that?'), h('p', { class: 'soft' }, 'Click a marker to see what it said about itself.')];
     return sender(p);
@@ -89,11 +93,12 @@ export async function render({ query, go }) {
       list.length > LISTED && h('p', { class: 'soft small' }, `The newest ${LISTED} of ${list.length}. The others are on the map.`));
   }));
 
+  frame.append(empty);
   const legend = mapKey(wanted);
 
   const parts = [bar, wrong, empty, selected, looked, start, tables];
   function draw() {
-    map.show(markers(places()), chosen);
+    map.show([...ours(here && here.goal()), ...markers(places())], chosen);
     parts.forEach((r) => r.update());
   }
   async function again() {
@@ -112,11 +117,12 @@ export async function render({ query, go }) {
   return {
     el: h('div', {}, page(record ? 'Map / positions as they were sent' : 'Map / last known positions', record ? 'Positions in one record' : 'Aircraft and ships', record ? [link(`#/record/${record}`, 'The record', '', 'records'), link('#/map', 'All recent positions', '', 'map')] : link('#/records?holds=aircraft', 'Records', '', 'records')),
       bar, wrong, h('div', { class: 'split' }, card({}, !record && h('div', { class: 'filters' }, select('Show', [['', 'Aircraft and ships'], ['aircraft', 'Only aircraft'], ['ships', 'Only ships']], kind, (k) => to({ kind: k })), select('Period', periods, hours, (n) => to({ hours: n }))),
-        h('div', { class: 'map-frame' }, map.el, empty), legend, h('p', { class: 'dim small' }, 'What each one said about itself, at the last place it named. Coasts and towns are exact to about a kilometer, from Natural Earth. The map is part of the station and loads nothing from the internet.')),
-      h('div', { class: 'stack' }, selected, !record && start, looked)), tables),
+        frame, legend, h('p', { class: 'dim small' }, 'What each one said about itself, at the last place it named. Coasts and towns are exact to about a kilometer, from Natural Earth. The map is part of the station and loads nothing from the internet.')),
+      h('div', { class: 'stack' }, here && here.el, selected, !record && start, looked)), tables),
     update() {
       if (!record && state.latest?.id !== latest) { latest = state.latest?.id; again(); } else draw();
+      if (here) here.update();
     },
-    close() { closed = true; off(); map.close(); if (live.phase === 'over') forget(); },
+    close() { closed = true; if (here) here.close(); off(); map.close(); if (live.phase === 'over') forget(); },
   };
 }

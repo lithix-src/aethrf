@@ -2,12 +2,13 @@
 // radio: it draws places, and says which one was chosen.
 import { h, icon, s, swap } from '../lib/dom.js';
 import { draw } from '../lib/basemap.js';
-import { around, bound, metersPerPixel, near, widthAt, xOf, yOf } from '../lib/mercator.js';
+import { around, bound, metersPerPixel, lonOf, latOf, near, widthAt, xOf, yOf } from '../lib/mercator.js';
 
 export const shapes = {
   plane: 'M0-11 2-4 11 3v2.4L2 2.6V7.5l3 2.3V11.5L0 10.2-5 11.5V9.8L-2 7.5V2.6L-11 5.4V3L-2-4z',
   boat: 'M0-10 4.6-3V9H-4.6V-3z',
   dot: 'M-5 0A5 5 0 1 0 5 0A5 5 0 1 0-5 0',
+  us: 'M0-8A8 8 0 1 0 0 8A8 8 0 1 0 0-8M0-4.5A4.5 4.5 0 1 1 0 4.5A4.5 4.5 0 1 1 0-4.5M0-2A2 2 0 1 0 0 2A2 2 0 1 0 0-2',
   fixed: 'M0-6.5 6.5 0 0 6.5-6.5 0z',
 };
 const WORLD = { x: 0.5, y: 0.42, width: widthAt(2) };
@@ -44,7 +45,7 @@ export function worldMap(kept, pick) {
 
   function marker(key) {
     const el = s('g', { role: 'button', tabindex: 0, 'data-testid': 'marker', onclick: () => { if (!dragged) pick(key); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(key); } } },
-      s('circle', { r: 15, class: 'touch' }), s('circle', { r: 15, class: 'ring' }), s('path', {}), s('text', { x: 15, y: 4 }));
+      s('circle', { r: 15, class: 'touch' }), s('circle', { r: 15, class: 'ring' }), s('path', {}), s('circle', { r: 0, class: 'reach' }), s('text', { x: 15, y: 4 }));
     marks.append(el);
     return el;
   }
@@ -65,6 +66,8 @@ export function worldMap(kept, pick) {
       const el = shown.get(p.key);
       const [x, y] = at(p);
       el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+      const wide = p.reach ? p.reach / metersPerPixel({ y: yOf(p.lat), width: view.width }) : 0;
+      el.children[3].setAttribute('r', wide > 12 ? wide.toFixed(0) : 0);
       // A name that would cover another one is left out. Choosing its marker shows it.
       const box = [x - 12, y - 9, x + 20 + p.name.length * 7.3, y + 9];
       const free = !boxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
@@ -118,8 +121,13 @@ export function worldMap(kept, pick) {
 
   return {
     el,
+    // middle is where the middle of the map is, and how far off that may be: about a finger's width.
+    middle: () => ({ latitude: latOf(view.y), longitude: lonOf(view.x), accuracy: 20 * metersPerPixel(view) }),
+    // see brings all of them into sight.
+    see: (some) => { const next = around(some, w, hi); if (next && !some.every(visible)) move(next); },
     close: () => { sized.disconnect(); cancelAnimationFrame(asked); },
-    // show replaces the places. Each has key, kind, shape, name, label, lat, lon, turn in degrees, and fresh.
+    // show replaces the places. Each has key, kind, shape, name, label, lat, lon, turn in degrees, fresh, and
+    // reach if it may be that many meters away.
     show(next, selected) {
       [places, chosen] = [next, selected];
       const keep = new Set(next.map((p) => p.key));

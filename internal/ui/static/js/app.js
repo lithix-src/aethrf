@@ -2,6 +2,7 @@
 import { h, icon, region, swap, ticking } from './lib/dom.js';
 import { forget } from './lib/live.js';
 import { NoAnswer, signedIn, signIn, signOut, whenLoginEnds } from './lib/api.js';
+import { signedOut } from './lib/us.js';
 import { fault } from './lib/faults.js';
 import { span, zone } from './lib/format.js';
 import { broken, several } from './lib/radios.js';
@@ -98,6 +99,7 @@ async function show() {
 function leave(message) {
   stop();
   forget();
+  signedOut();
   view?.close?.();
   [view, frame] = [null, null];
   turn++;

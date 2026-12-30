@@ -2,6 +2,7 @@
 import { h, s, ticking } from '../lib/dom.js';
 import { clock, span, when } from '../lib/format.js';
 import { now, simulated } from '../lib/store.js';
+import { age, away, far, fromUs, us } from '../lib/us.js';
 import { badge, facts, link } from './fields.js';
 import { kinds, tag } from './messages.js';
 import { shapes } from './worldmap.js';
@@ -15,11 +16,18 @@ export const markers = (list) => list.map((p) => {
   return { key: p.key, kind: p.kind, lat: p.sender.latitude, lon: p.sender.longitude, name: name(p.sender), turn, shape: shape(p.sender, turn), fresh: fresh(p), label: `${name(p.sender)}, ${kinds[p.kind].title}, position from ${when(p.at, true)}` };
 });
 
+// ours is the marker for us, if someone shared where we are, and one for a place that was looked up.
+export const ours = (goal) => [
+  goal && { key: 'goal', kind: 'goal', shape: 'fixed', lat: goal.latitude, lon: goal.longitude, name: goal.name, fresh: true, label: `${goal.name}, ${away(goal.distance_m, goal.direction)}` },
+  us.place && { key: 'us', kind: 'us', shape: 'us', lat: us.place.latitude, lon: us.place.longitude, name: 'We are here', fresh: true, reach: us.place.accuracy_m, label: `We are here, within ${far(us.place.accuracy_m)}, shared ${age()} ago` },
+].filter(Boolean);
+
 // sender says who one is, and what it said about itself.
 export function sender(p) {
   const { columns, row, note } = kinds[p.kind];
   return [h('header', {}, h('h2', {}, kinds[p.kind].place.name(p.sender)), h('div', { class: 'actions tags' }, tag(p.kind), !p.record && badge('data', 'Live'), simulated() && badge('simulated', 'Simulated'))),
     h('p', { class: 'soft' }, 'Was here ', ticking(() => `${span(now() - p.at)} ago`), `, at ${clock(p.at, true)}. The map does not guess where it went.`),
+    fromUs(p.sender) && h('p', { 'data-testid': 'from-us' }, 'It was ', h('strong', {}, fromUs(p.sender)), ' of us.'),
     facts(row(p.sender).map((td, i) => [columns[i], [...td.childNodes]])),
     h('p', { class: 'dim small' }, note),
     p.record ? h('div', {}, link(`#/record/${p.record}`, 'Open the record', '', 'records')) : h('p', { class: 'dim small' }, 'From the live session. It becomes a record when you stop it.')];
