@@ -29,6 +29,8 @@ shared:
       ended_at: { type: string, format: date-time }
       observation_id: { type: string, description: "The evidence, once the state is succeeded" }
       parent_job_id: { type: string }
+      interpretation_id: { type: string, description: What recommended it }
+      follow_up_depth: { type: integer, description: How many jobs in a row led to it }
       receiver_id: { type: string, description: The radio that was asked for or that does it }
       reception_id: { type: string, description: The same for broadcasts that one radio received together }
       live: { type: boolean }
@@ -327,3 +329,30 @@ shared:
       result: { type: object, description: What the station has now }
       next_actions: *next_actions
   - &slug { type: string, pattern: "^[a-z][a-z0-9_-]{0,62}$" }
+  - &interpretation
+    type: object
+    additionalProperties: false
+    description: No evidence, whoever wrote it
+    required: [interpretation_id, author, created_at, text, follow_ups]
+    properties:
+      interpretation_id: { type: string }
+      author: { type: string, enum: [local_agent, agent, login], description: "local_agent is the owner's model. Nobody checked what an agent or a login wrote" }
+      model: { type: string }
+      question: { type: string }
+      created_at: { type: string, format: date-time }
+      text: { type: string }
+      follow_ups:
+        type: array
+        description: Scans that it recommends. aetherrf_submit_scan with interpretation_id approves one
+        items:
+          type: object
+          additionalProperties: false
+          required: [profile_id, title, why]
+          properties:
+            profile_id: { type: string }
+            title: { type: string }
+            range: { type: object }
+            why: { type: string }
+            approved: { type: object, description: The newest scan that someone approved for it }
+      agent_id: { type: string }
+      run_id: { type: string }

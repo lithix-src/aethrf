@@ -59,6 +59,7 @@ const (
 	Delegate                    // operate: mint, read and revoke grants
 	Converse                    // operate: ask the owner's model
 	Entrust                     // operate: let the owner's model scan while it answers
+	Interpret                   // operate: keep a text, or an answer of the owner's model, with a record
 	Inspect                     // admin, with audit
 	ManageStation               // admin, with manage
 	Administer                  // admin, owners only
@@ -124,6 +125,8 @@ func (p Principal) May(a Action) bool {
 	case Entrust:
 		// Also a broker, which never scans itself: it may give such a grant to any agent.
 		return p.Kind != Agent && p.Has(Submit)
+	case Interpret:
+		return p.May(SubmitJob) || p.May(Converse)
 	case Inspect:
 		return p.Has(Audit)
 	case ManageStation:

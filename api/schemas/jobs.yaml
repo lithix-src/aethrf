@@ -18,6 +18,13 @@ JobRequest:
     profile_id: { $ref: "./common.yaml#/Slug" }
     start_within_seconds: { type: integer, minimum: 0, maximum: 3600 }
     parent_job_id: { type: string, minLength: 1, maxLength: 200 }
+    interpretation_id:
+      type: string
+      minLength: 1
+      maxLength: 200
+      description: >-
+        Approves a scan that this interpretation recommends, which profile_id and range name. The station sets the parent, so
+        leave parent_job_id out, and it runs as recommended, without other settings
     gain_overrides: { $ref: "./station.yaml#/Gains" }
     bin_width_hz: { type: integer, minimum: 10000, maximum: 1000000 }
     live:
@@ -51,6 +58,8 @@ Job:
     detail: { type: string }
     observation_id: { type: string }
     parent_job_id: { type: string }
+    interpretation_id: { type: string, description: What recommended it. Present on an approved follow-up }
+    follow_up_depth: { type: integer, minimum: 1, description: "How many jobs in a row led to it: 1 for a follow-up, 2 for the follow-up of one. Absent if it follows none" }
     live: { type: boolean, const: true, description: Present on a live session }
     tune: { $ref: "./live.yaml#/Tune" }
     range: { $ref: "#/Range" }

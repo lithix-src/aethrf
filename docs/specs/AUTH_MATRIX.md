@@ -91,7 +91,7 @@ owner names these scopes separately.
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
 | Station, its radios, limits, capabilities, outputs, duties, profiles, [what fits together](../SEVERAL_BROADCASTS.md), who am I | observe | yes | `observe` | `observe` | `observe` |
-| Coverage, observations, spectra and their outlines, the strongest signals, frequencies and their levels, processing, the scan library, [the log](../LOGS.md#who-sees-what), kinds of signals, snapshots, visuals, sound, television, pictures, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, estimates, events | observe | yes | `observe` | `observe` | `observe` |
+| Coverage, observations, spectra and their outlines, the strongest signals, frequencies and their levels, processing, the scan library, [the log](../LOGS.md#who-sees-what), kinds of signals, snapshots, visuals, sound, television, pictures, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, interpretations, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |
@@ -99,6 +99,9 @@ owner names these scopes separately.
 | Go live | operate | yes | no | `submit` + `live` | `submit` + `live` |
 | [Ask a model](../DISCUSS.md), read, stop and delete discussions | operate | all | own, `observe` + `discuss` | no | own, `observe` + `discuss` |
 | [Let the model scan](../DISCUSS.md#let-it-scan) for a question | operate | yes | `observe` + `discuss` + `submit` | no | `observe` + `discuss` + `submit` |
+| Keep a text of one's own as an [interpretation](../INTERPRETATIONS.md) | operate | yes | no | `submit` | `submit` |
+| Keep an answer of the model, from an own discussion | operate | yes | `observe` + `discuss` | no | `observe` + `discuss` |
+| Remove an interpretation | operate | any | own | own | own |
 | Finish a live session, switch its recording | operate | any | own grants, `live` | own, `live` | own, `live` |
 | Cancel job | operate | any | own grants | own, `cancel` | own, `cancel` |
 | Mint or revoke grant | operate | yes | own grants | no | no |

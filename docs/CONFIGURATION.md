@@ -151,6 +151,7 @@ research:
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `policy.allow_manual_overrides` | `false` | Lets clients and agents that hold `override_rf_params` change gains or bin width for one job. The owner always can |
+| `policy.follow_up_depth` | `3` | How many scans in a row can [lead to one another](INTERPRETATIONS.md#how-long-a-chain-may-be), 0 to 10. With 0 only owners start follow-ups |
 
 ## Web page
 

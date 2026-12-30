@@ -205,6 +205,8 @@ func jobJSON(j journal.Job) object {
 	set(o, "detail", j.Detail)
 	set(o, "observation_id", j.ObservationID)
 	set(o, "parent_job_id", j.ParentJobID)
+	set(o, "interpretation_id", j.Interpreted)
+	set(o, "follow_up_depth", j.Depth)
 	set(o, "receiver_id", j.ReceiverID)
 	set(o, "reception_id", j.ReceptionID)
 	set(o, "live", j.Overrides.Live)

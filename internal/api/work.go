@@ -38,6 +38,7 @@ func (o operations) submit(r *http.Request, p authority.Principal) (any, error) 
 		} `json:"range"`
 		MakeRoom bool    `json:"make_room"`
 		Receiver *string `json:"receiver_id"`
+		Approves *string `json:"interpretation_id"`
 	}
 	if err := decode(r, &b); err != nil {
 		return nil, err
@@ -49,6 +50,9 @@ func (o operations) submit(r *http.Request, p authority.Principal) (any, error) 
 	}
 	if b.Parent != nil {
 		req.ParentJobID = f.label("parent_job_id", b.Parent)
+	}
+	if b.Approves != nil {
+		req.InterpretationID = f.label("interpretation_id", b.Approves)
 	}
 	if b.Receiver != nil {
 		req.ReceiverID = f.slug("receiver_id", b.Receiver)

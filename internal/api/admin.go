@@ -42,7 +42,7 @@ func (s *Server) configuration(r *http.Request) (any, error) {
 	return object{
 		"station_id": s.cfg.StationID, "mode": s.cfg.Mode, "log_level": s.cfg.LogLevel,
 		"heartbeat_seconds": s.cfg.Heartbeat.Seconds(), "retention_interval_seconds": s.cfg.Retention.Interval.Seconds(),
-		"network": network, "policy": object{"allow_manual_overrides": s.cfg.Policy.AllowManualOverrides},
+		"network": network, "policy": object{"allow_manual_overrides": s.cfg.Policy.AllowManualOverrides, "follow_up_depth": s.cfg.Policy.FollowUpDepth()},
 		"live": object{
 			"max_session_seconds": s.source.Live().Limits.Of(limits.LiveSession), "unattended_seconds": s.source.Live().Limits.Of(limits.LiveUnattended),
 		},

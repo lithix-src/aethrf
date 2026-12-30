@@ -21,9 +21,12 @@ type Commission struct {
 	Who         authority.Attribution
 	ProfileID   string
 	ParentJobID string
-	Overrides   *profile.Overrides
-	ReceiverID  string // Empty if any radio may do it.
-	StartWithin time.Duration
+	// Depth is how many jobs in a row led to it, and InterpretationID what recommended it, if anything.
+	Depth            int
+	InterpretationID string
+	Overrides        *profile.Overrides
+	ReceiverID       string // Empty if any radio may do it.
+	StartWithin      time.Duration
 	// Declined says why the job is refused. If it is set, the job is recorded as
 	// declined, never queued, and uses no budget.
 	Declined string
@@ -51,9 +54,9 @@ func (j *Journal) Commission(ctx context.Context, now time.Time, c Commission) (
 			overrides = marshal(c.Overrides)
 		}
 		err := w.exec(`INSERT INTO jobs (id, kind, state, profile_id, requested_at, waiting_since, start_by, ended_at, reason, overrides,
-				receiver_id, parent_job_id, client_id, grant_id, agent_id, team_id, run_id)
-			VALUES (?, 'commissioned', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-			id, state, c.ProfileID, w.now, w.now, now.Add(c.StartWithin).UnixMilli(), ended, null(c.Declined), overrides, null(c.ReceiverID), null(c.ParentJobID),
+				receiver_id, parent_job_id, follow_up_depth, interpretation_id, client_id, grant_id, agent_id, team_id, run_id)
+			VALUES (?, 'commissioned', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			id, state, c.ProfileID, w.now, w.now, now.Add(c.StartWithin).UnixMilli(), ended, null(c.Declined), overrides, null(c.ReceiverID), null(c.ParentJobID), c.Depth, null(c.InterpretationID),
 			c.Who.ClientID, null(c.Who.GrantID), null(c.Who.AgentID), null(c.Who.TeamID), null(c.Who.RunID))
 		if err != nil {
 			return err

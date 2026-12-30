@@ -52,7 +52,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [BE. Several broadcasts at once](SCENARIOS_MORE.md#be-several-broadcasts-at-once) | WP18 | all of it; the radio is scripted, and a stand-in sent made-up samples |
 | [BG. Television that goes on](SCENARIOS_MORE.md#bg-television-that-goes-on) | WP15 | all of it; the channels are made up, and the slow computer is scripted |
 | [BH. Looking outside the station](SCENARIOS_MORE.md#bh-looking-outside-the-station) | WP11 | all of it; the model and the internet are scripted |
-| J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
+| J. Follow-up automation | WP11 | all of it; the radio and the model are scripted |
 
 ## A. Station only online
 
