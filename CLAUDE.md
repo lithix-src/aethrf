@@ -48,6 +48,7 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   WP16 is what the page does when the local agent is asked.
   WP17 is limits that the owner sets, which is built. A new limit goes into `internal/limits`, unless it protects rights or safety.
   WP18 is several broadcasts at once from one radio: those that lie close together and two television channels side by side are built, wider pieces are planned.
+  WP19 is the first page that agents arrange, which is built. A new panel goes into `internal/dashboard`, and never one for what has to stay in sight.
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.

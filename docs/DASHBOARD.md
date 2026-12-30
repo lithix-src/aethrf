@@ -6,7 +6,7 @@ Mycelis. Back to the [README](../README.md).
 | | State |
 | --- | --- |
 | Views over the API and as the tool `aetherrf_set_dashboard_view` | **Built** |
-| The page shows them, and one click brings the usual page back | **Built** |
+| The page shows them, and one click brings the usual page back | **Built.** Tested in a browser with made-up signals |
 | The local agent arranges them when you ask | **Built.** Tested with a scripted model |
 | Asking for it by voice, and hearing the summary | **Not built.** Planned as a work package of its own |
 
@@ -27,8 +27,8 @@ first page. A line above the panels says who arranged them and when:
 - **Previous view** goes back one step, and **Reset view** brings the usual page back. “Previous view” and “reset the view” do the
   same in the chat, also without a model that understands it.
 - All open first pages follow, also on your phone. If you chose something on a page in the last 30 seconds, it keeps what you see
-  and offers the new view with **Show it**.
-- A login that may not arrange can still leave the view on its own page.
+  and offers the new view with **Show it**. After that it follows.
+- A login that may not arrange can still leave the view on its own page, with **Leave it on this page**.
 - **Listen live** in a tuner starts the receiver. Nothing in a view does that by itself.
 
 ## The panels
