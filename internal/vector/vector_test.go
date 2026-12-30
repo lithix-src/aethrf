@@ -25,16 +25,12 @@ func alike(t *testing.T, what string, n int, plain, fast []complex64) {
 	}
 }
 
-// both runs f in plain Go, and as this processor does it.
+// both runs f in plain Go, and as this processor does it, which is the same on an older one.
 func both(t *testing.T, f func() []complex64) (plain, fast []complex64) {
 	t.Helper()
-	if !hasWide() {
-		t.Skip("This processor runs the plain loops only.")
-	}
 	setWide(false)
-	defer setWide(true)
 	plain = f()
-	setWide(true)
+	setWide(hasWide())
 	return plain, f()
 }
 

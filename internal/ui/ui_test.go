@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-func ask(t *testing.T, path string, headers map[string]string) (*http.Response, []byte) {
+func ask(t *testing.T, path string, headers map[string]string) (status int, h http.Header, body []byte) {
 	t.Helper()
 	r := httptest.NewRequest(http.MethodGet, path, http.NoBody)
 	for k, v := range headers {
@@ -17,21 +17,17 @@ func ask(t *testing.T, path string, headers map[string]string) (*http.Response, 
 	}
 	w := httptest.NewRecorder()
 	page.ServeHTTP(w, r)
-	body, err := io.ReadAll(w.Result().Body)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return w.Result(), body
+	return w.Code, w.Header(), w.Body.Bytes()
 }
 
 var page = Handler(http.NotFoundHandler())
 
 func TestThePageTravelsSmall(t *testing.T) {
 	for _, path := range []string{"/", "/assets/js/app.js", "/assets/css/base.css", "/assets/map/world.json"} {
-		plain, whole := ask(t, path, nil)
-		small, packed := ask(t, path, map[string]string{"Accept-Encoding": "gzip, br"})
-		if plain.Header.Get("Content-Encoding") != "" || small.Header.Get("Content-Encoding") != "gzip" {
-			t.Fatalf("%s: encodings %q and %q", path, plain.Header.Get("Content-Encoding"), small.Header.Get("Content-Encoding"))
+		_, plain, whole := ask(t, path, nil)
+		_, small, packed := ask(t, path, map[string]string{"Accept-Encoding": "gzip, br"})
+		if plain.Get("Content-Encoding") != "" || small.Get("Content-Encoding") != "gzip" {
+			t.Fatalf("%s: encodings %q and %q", path, plain.Get("Content-Encoding"), small.Get("Content-Encoding"))
 		}
 		z, err := gzip.NewReader(bytes.NewReader(packed))
 		if err != nil {
@@ -42,12 +38,12 @@ func TestThePageTravelsSmall(t *testing.T) {
 			t.Errorf("%s: %d bytes became %d, and %d again: %v", path, len(whole), len(packed), len(got), err)
 		}
 		// Whatever keeps a copy must not mix the two up, and asking again costs nothing.
-		if plain.Header.Get("Vary") != "Accept-Encoding" || small.Header.Get("Vary") != "Accept-Encoding" || plain.Header.Get("ETag") == small.Header.Get("ETag") {
-			t.Errorf("%s: %v and %v", path, plain.Header, small.Header)
+		if plain.Get("Vary") != "Accept-Encoding" || small.Get("Vary") != "Accept-Encoding" || plain.Get("ETag") == small.Get("ETag") {
+			t.Errorf("%s: %v and %v", path, plain, small)
 		}
-		again, body := ask(t, path, map[string]string{"Accept-Encoding": "gzip", "If-None-Match": small.Header.Get("ETag")})
-		if again.StatusCode != http.StatusNotModified || len(body) > 0 {
-			t.Errorf("%s: %d with %d bytes, the second time", path, again.StatusCode, len(body))
+		again, _, body := ask(t, path, map[string]string{"Accept-Encoding": "gzip", "If-None-Match": small.Get("ETag")})
+		if again != http.StatusNotModified || len(body) > 0 {
+			t.Errorf("%s: %d with %d bytes, the second time", path, again, len(body))
 		}
 	}
 }
@@ -58,13 +54,13 @@ func TestSomeThingsTravelAsTheyAre(t *testing.T) {
 		"other":   {"Accept-Encoding": "br"},
 		"a part":  {"Accept-Encoding": "gzip", "Range": "bytes=0-9"},
 	} {
-		if got, _ := ask(t, "/assets/js/app.js", headers); got.Header.Get("Content-Encoding") != "" {
-			t.Errorf("%s: %v", name, got.Header)
+		if _, got, _ := ask(t, "/assets/js/app.js", headers); got.Get("Content-Encoding") != "" {
+			t.Errorf("%s: %v", name, got)
 		}
 	}
 	for path, f := range load() {
 		if f.kind == types[".woff2"] {
-			if got, _ := ask(t, prefix+path, map[string]string{"Accept-Encoding": "gzip"}); got.Header.Get("Content-Encoding") != "" {
+			if _, got, _ := ask(t, prefix+path, map[string]string{"Accept-Encoding": "gzip"}); got.Get("Content-Encoding") != "" {
 				t.Errorf("%s is packed already", path)
 			}
 		}

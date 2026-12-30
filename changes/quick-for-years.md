@@ -1,0 +1,26 @@
+# Quick for years
+
+## Changed
+
+- Reading television takes less than half of the time on a PC with AVX2 and FMA, which is nearly every one since 2013. So two channels at once
+  leave more room for the pictures and other work. Measure yours with `task image:speed`.
+- The page travels packed: 210 kB instead of 530 kB for its code and style, which a phone away from home notices.
+
+## Fixed
+
+- The page became slower with every day of records. With a year of them its start took 25 seconds, and an open page kept a
+  processor busy. Now it takes less than a tenth of a second. [What was measured](../docs/plans/SPEED.md).
+
+## Handoff
+
+HANDOFF
+
+### Not verified
+
+- Anything with a radio, and how much faster television is on the owner's computer.
+- The year of records was made up from the example configuration.
+
+### Open edge cases
+
+- A list of records of one type of signal, without a period, still reads the whole journal if there is none of it: 2.7 s after a year.
+- Processors without AVX2 and FMA, such as a Raspberry Pi, run the same loops in plain Go and gain little.
