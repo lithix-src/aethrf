@@ -58,23 +58,25 @@ type air struct {
 }
 
 func (a *air) over(w *testkit.World) {
-	w.Rx.Script(func(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
-		e, err := w.Rx.Healthy(ctx, req)
-		s := req.Profile.Sweep
-		if err != nil || s == nil {
-			return e, err
-		}
-		e.Spectrum = testkit.Band(s.StartHz, float64(s.BinWidthHz), int((s.StopHz-s.StartHz)/s.BinWidthHz), a.lines...)
-		for i := range e.Spectrum.Data {
-			hz := s.StartHz + int64(i)*s.BinWidthHz
-			for n, number := range a.tv {
-				if c, _ := bands.TelevisionChannel(number); max(hz-c.MiddleHz, c.MiddleHz-hz) < 2_700_000 {
-					e.Spectrum.Data[i] = byte(50 - n) // The first is the strongest.
-				}
+	w.Rx.Script(func(ctx context.Context, req receiver.Request) (evidence.Evidence, error) { return a.observe(w, ctx, req) })
+}
+
+func (a *air) observe(w *testkit.World, ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
+	e, err := w.Rx.Healthy(ctx, req)
+	s := req.Profile.Sweep
+	if err != nil || s == nil {
+		return e, err
+	}
+	e.Spectrum = testkit.Band(s.StartHz, float64(s.BinWidthHz), int((s.StopHz-s.StartHz)/s.BinWidthHz), a.lines...)
+	for i := range e.Spectrum.Data {
+		hz := s.StartHz + int64(i)*s.BinWidthHz
+		for n, number := range a.tv {
+			if c, _ := bands.TelevisionChannel(number); max(hz-c.MiddleHz, c.MiddleHz-hz) < 2_700_000 {
+				e.Spectrum.Data[i] = byte(50 - n) // The first is the strongest.
 			}
 		}
-		return e, nil
-	})
+	}
+	return e, nil
 }
 
 func channelsNow(w *testkit.World, query string) channelList {

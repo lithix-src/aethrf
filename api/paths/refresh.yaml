@@ -1,0 +1,84 @@
+# Operations: look again at everything that can be received here. Entry point: ../openapi.yaml
+refresh:
+  get:
+    operationId: getRefresh
+    summary: How current everything is that arrives here, what is new or unusually busy, and how a refresh is getting on
+    description: >-
+      From stored records, so it never uses the receiver. `kinds` says for television, FM, weather radio, aircraft, ships, sensors and
+      everything else when somebody last looked. `news` is what the newest looks have and the ones before had not, with both numbers. An
+      empty `news` never means that nothing is there.
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP7
+    responses:
+      "200":
+        description: How current it is
+        content:
+          application/json:
+            schema: { $ref: "../schemas/refresh.yaml#/Refresh" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  post:
+    operationId: startRefresh
+    summary: Look again at everything that can be received here
+    description: >-
+      A round of short steps, one job after the other in the name of the caller, about 3 minutes in all. A step gives way to every other
+      job and is taken again afterwards. If a round of the caller runs, or one of anybody else, it answers with that one, so it can be
+      repeated safely. One of the station's own becomes the caller's. Each step counts against `max_jobs` of a grant.
+    tags: [jobs]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP7
+    requestBody:
+      required: false
+      content:
+        application/json:
+          schema: { $ref: "../schemas/refresh.yaml#/RefreshRequest" }
+    responses:
+      "200":
+        description: A round is under way already
+        content:
+          application/json:
+            schema: { $ref: "../schemas/refresh.yaml#/Refresh" }
+      "202":
+        description: Started
+        content:
+          application/json:
+            schema: { $ref: "../schemas/refresh.yaml#/Refresh" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "422": { $ref: "./shared.yaml#/Problem" }
+      "429": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: stopRefresh
+    summary: Stop the round
+    description: >-
+      Its step in progress keeps nothing, and the others are left out. Steps that are done stay. Owners may stop any, others their own.
+      Cancelling the job of its step does the same. Nothing runs is fine, too.
+    tags: [jobs]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP7
+    responses:
+      "200":
+        description: Stopped
+        content:
+          application/json:
+            schema: { $ref: "../schemas/refresh.yaml#/Refresh" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_refresh:
+  put:
+    operationId: setRefresh
+    summary: Choose how often the station refreshes by itself
+    description: It holds at once and survives a restart, until `refresh.every` changes in the config file.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
+    x-aetherrf-package: WP7
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/refresh.yaml#/RefreshSetting" }
+    responses:
+      "204": { description: Set }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
