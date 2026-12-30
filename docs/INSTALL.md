@@ -65,7 +65,7 @@ Run the same script again. It
 3. offers to copy your records to `backups/`, which pauses observing for a moment,
 4. starts the new version with your settings, and removes what the old one left in Docker, [and nothing else](DEPLOYMENT.md#disk-space).
 
-If you have [Task](TASKS.md), `task update` does the same for a clone, without questions.
+If you have [Task](TASKS.md), `task update` does the same for a clone, without questions and [without a copy](DEPLOYMENT.md#data).
 
 With a new ZIP, unpack it into a new folder and run the script there. It takes over the settings of your station. The
 [changelog](../CHANGELOG.md) says what is new. Copies stay until you delete them, and hold your logins.

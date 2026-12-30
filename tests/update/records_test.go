@@ -44,7 +44,12 @@ func newStation(t *testing.T, files ...string) station {
 	return s
 }
 
-func (s station) backUp() (out, log string, ok bool) { return s.run("back-up.sh") }
+// backUp runs it for an owner who wants copies.
+func (s station) backUp() (out, log string, ok bool) {
+	s.t.Helper()
+	write(s.t, filepath.Join(s.folder, ".env"), "AETHERRF_COPY_RECORDS=true\n")
+	return s.run("back-up.sh")
+}
 
 func (s station) run(name string) (out, log string, ok bool) {
 	s.t.Helper()
@@ -58,6 +63,42 @@ func (s station) run(name string) (out, log string, ok bool) {
 func (s station) copies() []string {
 	found, _ := filepath.Glob(filepath.Join(s.folder, "backups", "*"))
 	return found
+}
+
+// Copies take space and time, so nobody gets one without asking. What that means is said, once it matters.
+func TestNothingIsCopiedUnlessItIsAskedFor(t *testing.T) {
+	const says = "AETHERRF_COPY_RECORDS=true"
+	for _, c := range []struct {
+		env, container string
+		wants          bool
+	}{
+		{"", "container=v1", true},
+		{"# AETHERRF_COPY_RECORDS=true\n", "container=v1", true},
+		{"AETHERRF_COPY_RECORDS=true\nAETHERRF_COPY_RECORDS=false\n", "container=v1", true},
+		{"", "container=v2", false},
+	} {
+		s := newStation(t, c.container, "running", "records=evidence")
+		write(t, filepath.Join(s.folder, ".env"), c.env)
+		out, log, ok := s.run("back-up.sh")
+		if !ok || len(s.copies()) != 0 || strings.Contains(log, "compose stop") || strings.Contains(out, says) != c.wants {
+			t.Errorf("%+v: ended with %v, copies %v: %s%s", c, ok, s.copies(), out, log)
+		}
+		if _, err := os.Stat(filepath.Join(s.folder, "backups")); err == nil {
+			t.Errorf("%+v: made the folder for copies", c)
+		}
+	}
+	s := newStation(t, "records=evidence") // After "task down".
+	if out, log, ok := s.run("back-up.sh"); !ok || len(s.copies()) != 0 || strings.Contains(log, "compose create") {
+		t.Errorf("a removed station: %s%s", out, log)
+	}
+}
+
+func TestOneUpdateCanAskForACopy(t *testing.T) {
+	t.Setenv("AETHERRF_COPY_RECORDS", "true")
+	s := newStation(t, "container=v1", "running", "records=evidence")
+	if out, _, ok := s.run("back-up.sh"); !ok || len(s.copies()) != 1 {
+		t.Errorf("copies %v: %s", s.copies(), out)
+	}
 }
 
 func TestRecordsAreCopiedBeforeAnotherVersionStarts(t *testing.T) {

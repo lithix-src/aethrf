@@ -34,7 +34,7 @@ These environment variables override the file: `AETHERRF_STATION_ID`, `AETHERRF_
 [connect a model](#models-of-your-own), and `AETHERRF_BRAVE_TOKEN` is for [searching the internet](#searching-the-internet). `AETHERRF_PAGE_URL` changes only the address in the link that
 `aetherrf sign-in` prints. Two in `.env` or the shell are for Docker Compose, and not for the station:
 `AETHERRF_CONFIG_FILE` names the file that goes into the image, and `AETHERRF_VERSION` the version that
-it reports. `task` sets the second one.
+it reports. `task` sets the second one. `AETHERRF_COPY_RECORDS=true` there has [each update copy the records](DEPLOYMENT.md#data) first.
 
 ## Simulation
 

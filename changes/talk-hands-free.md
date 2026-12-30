@@ -10,7 +10,9 @@
 
 ## Handoff
 
-HANDOFF_TEXT
+Lint, all Go tests, those with the race detector and the browser tests passed on Linux x86-64. In Chromium, with made-up voices and the real speech
+programs, a sentence between people was ignored, “Okay radio” with a question behind it was answered, and so was a question after “Okay radio” alone.
+The model was scripted, and no radio was connected. No earlier test changed.
 
 ### Not verified
 

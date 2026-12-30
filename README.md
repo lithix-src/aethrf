@@ -84,7 +84,7 @@ task status      # ask it how it is
 task ui          # print the link that opens the web page, signed in as the owner
                  # then press “Go live”, or “Find” to pick what to receive
 task phone:tailscale   # or phone:direct for home Wi-Fi: use it from your phone, docs/PHONE.md
-task update      # later: get the newest version, copy the records, and start it
+task update      # later: get the newest version and start it
 ```
 
 Without Task, `docker compose up -d --build` starts a station with the example
