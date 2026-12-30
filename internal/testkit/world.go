@@ -107,6 +107,9 @@ func (w *World) Now() time.Time { return time.Now().Add(time.Duration(w.skew.Loa
 // StepClock moves the wall clock without any time passing.
 func (w *World) StepClock(d time.Duration) { synctest.Wait(); w.skew.Add(int64(d)) }
 
+// Station is the one that runs, for a port of it that has no login.
+func (w *World) Station() *station.Station { return w.st }
+
 // Open opens the station without running it.
 func (w *World) Open() (*station.Station, error) {
 	var rx receiver.Receiver = w.Rx

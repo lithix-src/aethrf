@@ -56,6 +56,10 @@ type Network struct {
 	// with a certificate that the station makes for DirectNames.
 	DirectListen string
 	DirectNames  []string
+	// GuestListen is a port for the page that a link opens, and for nothing else. It is open only
+	// while a link is in use. GuestAddress leads to it from the internet, and encrypts.
+	GuestListen  string
+	GuestAddress string
 }
 
 // MCP is the endpoint for agents on the network port.

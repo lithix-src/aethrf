@@ -91,6 +91,12 @@ type Control interface {
 	// SharePlace says where we are, and ForgetPlace that nobody should know any more.
 	SharePlace(ctx context.Context, p authority.Principal, at whereabouts.Place) error
 	ForgetPlace(ctx context.Context, p authority.Principal) error
+	// AddPerson adds someone who may be asked where they are. It asks nobody.
+	AddPerson(ctx context.Context, p authority.Principal, name, number string) (whereabouts.Person, error)
+	RemovePerson(ctx context.Context, p authority.Principal, id string) error
+	// AskPerson makes the link that an owner sends them, and EndLink ends it.
+	AskPerson(ctx context.Context, p authority.Principal, id, from string, long time.Duration) (url string, stale time.Time, err error)
+	EndLink(ctx context.Context, p authority.Principal, id string) error
 	// TestConnection starts to find out whether a configured model can be used.
 	TestConnection(ctx context.Context, p authority.Principal, name string) (models.State, error)
 	// OfferedModels connects to the server and asks. A failure to do so is in the list.

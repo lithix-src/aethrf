@@ -66,6 +66,7 @@ type Station struct {
 	research *research.Set
 	speech   *speech.Set
 	place    *whereabouts.Store
+	people   *whereabouts.People
 	api      *api.Server
 	// Other goroutines change the station only by sending a command to Run.
 	commands chan func(disk context.Context)
@@ -173,6 +174,9 @@ func open(ctx context.Context, opts Options, lock *dirLock, log *logs.Log) (*Sta
 	}
 	if s.place, err = whereabouts.Open(filepath.Dir(journal.Path(cfg.DataDir, cfg.Mode))); err != nil {
 		return nil, errors.Join(fmt.Errorf("load the place: %w", err), s.Close())
+	}
+	if s.people, err = whereabouts.OpenPeople(filepath.Dir(journal.Path(cfg.DataDir, cfg.Mode))); err != nil {
+		return nil, errors.Join(fmt.Errorf("load the people: %w", err), s.Close())
 	}
 	s.forgetOldPlace(ctx)
 	s.speech = speech.New(opts.Speech, log)

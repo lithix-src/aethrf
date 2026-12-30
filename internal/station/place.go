@@ -48,6 +48,9 @@ func (s *Station) forgetOldPlace(ctx context.Context) {
 	if err == nil && was {
 		err = s.journal.PlaceForgotten(ctx, now, authority.Attribution{})
 	}
+	if err == nil {
+		err = s.endOldLinks(ctx)
+	}
 	if err != nil {
 		s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "forget a place that is too old", Err: err})
 	}

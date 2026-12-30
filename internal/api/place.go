@@ -19,6 +19,7 @@ import (
 
 const (
 	worstAccuracyM = 100_000
+	contacts       = "contacts"
 	// Aircraft and ships know their own position much better than anyone who uses a phone.
 	senderAccuracyM = 100
 )
@@ -88,8 +89,8 @@ func (s *Server) surroundings(r *http.Request) (any, error) {
 	limit, hours := q.integer("limit", 3, 1, 50), q.integer("hours", 1, 1, 168)
 	kind, part := q.values.Get("kind"), strings.ToLower(q.values.Get("name"))
 	senders := []string{bands.ReadAircraft, bands.ReadShips}
-	if q.values.Has("kind") && !slices.Contains(slices.Concat(whereabouts.Kinds, senders), kind) {
-		q.fail("kind must be towns, airports, ports, aircraft or ships")
+	if q.values.Has("kind") && !slices.Contains(slices.Concat(whereabouts.Kinds, senders, []string{contacts}), kind) {
+		q.fail("kind must be towns, airports, ports, contacts, aircraft or ships")
 	}
 	if q.values.Has("name") && (part == "" || len(part) > 200) {
 		q.fail("name must have 1 to 60 characters")
@@ -113,6 +114,10 @@ func (s *Server) surroundings(r *http.Request) (any, error) {
 		for _, n := range whereabouts.Nearest(all, us.Point, one, part, limit) {
 			around = append(around, from(us, one, n.Name.Name, n.Point, whereabouts.NamesAccuracyM))
 		}
+	}
+	if kind == "" || kind == contacts {
+		found := s.peopleNear(us, part)
+		around = append(around, found[:min(limit, len(found))]...)
 	}
 	for _, one := range senders {
 		if kind != "" && kind != one {
@@ -165,6 +170,5 @@ func (s *Server) sendersNear(ctx context.Context, us whereabouts.Place, kind, pa
 		}
 		out = append(out, o)
 	}
-	slices.SortStableFunc(out, func(a, b object) int { return a["distance_m"].(int) - b["distance_m"].(int) })
-	return out, looked[kind].Records, nil
+	return nearestFirst(out), looked[kind].Records, nil
 }

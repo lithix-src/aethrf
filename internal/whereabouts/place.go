@@ -87,7 +87,16 @@ func (s *Store) Set(p Place) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	f, err := os.CreateTemp(filepath.Dir(s.file), fileName+".*") // Only the station can read it.
+	if err := replace(s.file, raw); err != nil {
+		return err
+	}
+	s.now = &p
+	return nil
+}
+
+// replace writes a file whole or not at all. Only the station can read it.
+func replace(file string, raw []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(file), filepath.Base(file)+".*")
 	if err != nil {
 		return err
 	}
@@ -96,11 +105,7 @@ func (s *Store) Set(p Place) error {
 	if err = errors.Join(err, f.Sync(), f.Close()); err != nil {
 		return err
 	}
-	if err := os.Rename(f.Name(), s.file); err != nil {
-		return err
-	}
-	s.now = &p
-	return nil
+	return os.Rename(f.Name(), file)
 }
 
 // Forget removes the place, and reports whether there was one.

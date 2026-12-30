@@ -87,6 +87,8 @@ type file struct {
 		Addresses    []string `yaml:"addresses"`
 		DirectListen string   `yaml:"direct_listen"`
 		DirectNames  []string `yaml:"direct_names"`
+		GuestListen  string   `yaml:"guest_listen"`
+		GuestAddress string   `yaml:"guest_address"`
 	} `yaml:"network"`
 	MCP struct {
 		Enabled bool `yaml:"enabled"`
