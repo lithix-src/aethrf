@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -172,7 +173,8 @@ func (w *where) String() string {
 func (f ObservationFilter) where(p Page) where {
 	var w where
 	if f.From != nil {
-		w.add("ended_at > ?", f.From.UnixMilli())
+		// The second condition follows from the first. It lets SQLite start there, not at the oldest record.
+		w.add("ended_at > ? AND started_at > ?", f.From.UnixMilli(), f.From.Add(-longestSession).UnixMilli())
 	}
 	if f.To != nil {
 		w.add("started_at < ?", f.To.UnixMilli())
@@ -199,13 +201,13 @@ func (f ObservationFilter) where(p Page) where {
 		w.add("spectrum_state = 'available'")
 	}
 	if f.Audio {
-		w.add("EXISTS (SELECT 1 FROM recordings WHERE observation_id = observations.id AND state = 'available')")
+		w.add("id IN (SELECT observation_id FROM recordings WHERE state = 'available')")
 	}
 	if f.Video {
-		w.add("EXISTS (SELECT 1 FROM videos WHERE observation_id = observations.id AND state = 'available')")
+		w.add("id IN (SELECT observation_id FROM videos WHERE state = 'available')")
 	}
 	if f.Pictures {
-		w.add("EXISTS (SELECT 1 FROM pictures WHERE observation_id = observations.id)")
+		w.add("id IN (SELECT observation_id FROM pictures)")
 	}
 	if f.StationText {
 		w.add("(json_extract(station_text, '$.name') IS NOT NULL OR json_extract(station_text, '$.program_type') IS NOT NULL OR json_array_length(station_text, '$.texts') > 0)")
@@ -354,6 +356,9 @@ func (r *Reader) Jobs(ctx context.Context, caller authority.Principal, state, du
 	w.add(seen, args...)
 	if state != "" {
 		w.add("state = ?", state)
+		if slices.Contains([]string{"queued", "running", "stopping"}, state) {
+			w.add(unfinished)
+		}
 	}
 	if dutyID != "" {
 		w.add("duty_id = ?", dutyID)

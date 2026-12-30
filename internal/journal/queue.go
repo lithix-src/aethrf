@@ -12,6 +12,10 @@ import (
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
+// unfinished is said beside a more exact condition, because SQLite uses the index of these few
+// jobs only for a query that has the index's own words.
+const unfinished = `state IN ('queued', 'running', 'stopping')`
+
 // ErrBudget means a grant has no jobs left.
 var ErrBudget = errors.New("the grant has no jobs left")
 
@@ -88,7 +92,7 @@ func (r *Reader) Queue(ctx context.Context) ([]Queued, error) {
 			j.waiting_since, j.start_by, COALESCE(g.expires_at, 0),
 			j.grant_id IS NULL AND (j.client_id = '`+authority.SocketClientID+`' OR COALESCE(c.kind, '') = 'owner')
 		FROM jobs AS j LEFT JOIN grants AS g ON g.id = j.grant_id LEFT JOIN clients AS c ON c.id = j.client_id
-		WHERE j.state = 'queued' ORDER BY j.waiting_since, j.seq LIMIT ?`, nil, math.MaxInt32,
+		WHERE j.state = 'queued' AND j.`+unfinished+` ORDER BY j.waiting_since, j.seq LIMIT ?`, nil, math.MaxInt32,
 		func(rows *sql.Rows) (Queued, error) {
 			var q Queued
 			var overrides string
@@ -169,7 +173,7 @@ func (w writer) withdraw(reason, cond string, args ...any) error {
 	for _, step := range []struct{ from, to, event string }{
 		{"queued", "cancelled", "job.cancelled"}, {"running", "stopping", "job.stopping"},
 	} {
-		jobs, err := w.jobRefs(`state = '`+step.from+`' AND `+cond, args...)
+		jobs, err := w.jobRefs(`state = '`+step.from+`' AND `+unfinished+` AND `+cond, args...)
 		if err != nil {
 			return err
 		}

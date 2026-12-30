@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
@@ -113,19 +112,40 @@ type Heard struct {
 	AboveDB       float64
 }
 
-// Heard finds the newest signals in a range, among the records that count.
-func (r *Reader) Heard(ctx context.Context, since []Since, fromHz, toHz int64) (h Heard, err error) {
+// Heard finds the newest signals in each range, among the records that count. Most ranges have none,
+// so it goes through the signals once for all of them, and stops if it has found something for each.
+func (r *Reader) Heard(ctx context.Context, since []Since, ranges [][2]int64) ([]Heard, error) {
 	which, args := counts(since)
-	var seq int64
-	err = r.db.QueryRowContext(ctx, `SELECT seq, id, ended_at FROM observations WHERE `+which+`
-		AND EXISTS (SELECT 1 FROM signals WHERE observation_seq = seq AND hz >= ? AND hz < ? AND NOT `+ownLine+`)
-		ORDER BY started_at DESC, seq DESC LIMIT 1`, append(args, fromHz, toHz)...).Scan(&seq, &h.ObservationID, &h.At)
-	if errors.Is(err, sql.ErrNoRows) {
-		return h, nil
-	}
+	rows, err := r.db.QueryContext(ctx, `SELECT id, ended_at, hz, above_db FROM observations JOIN signals ON observation_seq = seq
+		WHERE `+which+` AND NOT `+ownLine+` ORDER BY started_at DESC, seq DESC`, args...)
 	if err != nil {
-		return h, err
+		return nil, err
 	}
-	return h, r.db.QueryRowContext(ctx, `SELECT COUNT(*), hz, MAX(above_db) FROM signals WHERE observation_seq = ? AND hz >= ? AND hz < ? AND NOT `+ownLine,
-		seq, fromHz, toHz).Scan(&h.N, &h.StrongestHz, &h.AboveDB)
+	defer func() { _ = rows.Close() }()
+	out, left, last := make([]Heard, len(ranges)), len(ranges), ""
+	for rows.Next() {
+		var id string
+		var at, hz int64
+		var above float64
+		if err := rows.Scan(&id, &at, &hz, &above); err != nil {
+			return nil, err
+		}
+		if id != last && left == 0 {
+			break
+		}
+		last = id
+		for i, in := range ranges {
+			h := &out[i]
+			if hz < in[0] || hz >= in[1] || h.N > 0 && h.ObservationID != id {
+				continue
+			}
+			if h.N == 0 {
+				left--
+			}
+			if h.N++; h.N == 1 || above > h.AboveDB {
+				h.ObservationID, h.At, h.StrongestHz, h.AboveDB = id, at, hz, above
+			}
+		}
+	}
+	return out, rows.Err()
 }
