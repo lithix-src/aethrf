@@ -93,6 +93,7 @@ the computer itself reaches the port. Then use Tailscale, or install Rancher Des
 | Open it like an app | Choose **Add to Home screen** in the phone's browser |
 | See what is on | Settings, **Phone** |
 | End the access of a phone, for example a lost one | Settings, **Access & agents**: **Revoke** the login `phone-…`. The others stay |
+| Let another of your stations read this one | It uses the direct port too: [Look at another station](OTHER_STATIONS.md) |
 | Turn one way off | `task phone:tailscale-off` or `task phone:direct-off` |
 | Turn both off | `task phone:off`. Then end the logins too, if nobody needs them |
 

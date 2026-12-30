@@ -130,7 +130,7 @@ It runs `hackrf_info` inside the container and prints the board and its firmware
 ## Data
 
 Observations live in the Docker volume `aetherrf_journal`. `task down` and new images
-leave it alone. `docker compose down --volumes` **deletes it**.
+leave it alone. `docker compose down --volumes` **deletes it**. A copy also holds the logins for [other stations](OTHER_STATIONS.md#how-the-login-is-protected), so keep it to yourself.
 
 ```sh
 task station:backup          # copies it to backups/, with a short pause in observing

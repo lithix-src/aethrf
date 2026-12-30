@@ -52,6 +52,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/mcp` | Tools for agents. Turns each call into requests to `internal/api` with the caller's own credential | Reach the station, the journal or the receiver, or decide who may do what |
 | `internal/discuss` | [Answers questions](DISCUSS.md) with the owner's model, from the tools of `internal/mcp` and the rights of the person who asks | Use the receiver, act on what the model says, or change evidence |
 | `internal/models` | Looks for a model when an owner asks, connects to the one that was set up, and tests it. The only package that connects to anything outside | Read records, use the receiver, or go to an address that nobody allowed |
+| `internal/stations` | Asks the owner's [other stations](OTHER_STATIONS.md) for what a list allows, through `internal/models`, and checks their logins | Keep what they answer, or start anything there |
 | `internal/research` | Searches Wikipedia or Brave for the local agent, through `internal/models`, if an owner turned that on. Refuses searches with positions, serial numbers or codes | Search without being asked, or keep anything |
 | `internal/ui` | The web page's files, embedded, with a strict content policy | Know anything about the station |
 | `internal/coverage` | Turn overlapping facts into one timeline; pure | Do I/O |

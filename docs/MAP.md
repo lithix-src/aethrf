@@ -103,6 +103,9 @@ jq -r .type positions.geojson
 **Agents** need no tool of their own: `aetherrf_read_observations` returns the positions in a record.
 The [rules for answering](DECODERS.md#as-an-agent) hold here too. A position is where someone **was**.
 
+**Another station** of yours can be on the same map: choose **Heard by, All of my stations**. Its markers carry its name, and
+if it cannot be reached the page says so: [Look at another station](OTHER_STATIONS.md).
+
 ## Not there yet
 
 Paths over time, streets, and the station's own place with distances from it. Why it was built this

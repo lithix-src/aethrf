@@ -133,6 +133,7 @@ agent of the station can see it.
 | `tool_refused`, `tool_failed` | info, error | A tool refused a call, with the code as `reason`, or failed in the station |
 | `model_ready`, `model_test_failed` | info, warn | How the test of a [model](MODELS.md#what-the-reasons-mean) ended |
 | `model_asked_again` | info | The model wrote nothing, or something that its server could not read |
+| `other_station_failed`, `other_station_ready` | warn, info | [Another station](OTHER_STATIONS.md#when-it-does-not-work) began to fail, with the `reason`, or answers again. `other_id` says which |
 | `answer_failed`, `answer_lost` | warn, error | The local agent gave no answer, or it could not be kept |
 
 `means` and `advice` of each are in the answer of `/v1/logs/problems`.

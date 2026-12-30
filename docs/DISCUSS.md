@@ -172,6 +172,7 @@ is in the records.
   status, a list of its two newest records, the newest one each in which aircraft, ships or sensors and remotes were heard, with
   who it was, and the [signals over all bands](LOOKUP.md#which-signals-are-strongest), with one line for each kind.
 - What it looks up, with the [reading tools](specs/MCP.md#tools) of every agent and **the rights of the person who asks**.
+- [Another station](OTHER_STATIONS.md) of the owner, if one was added and you ask about it. Its name stands with each source from there.
 - The [log](LOGS.md), so it can say why something failed. Without `audit` that is only a part of it.
 - For a question about a record that asks for a `look`, also its [snapshot](SNAPSHOT.md).
 - Never a code of a [remote](SENSORS.md#what-is-never-shown), a key, a login's secret or raw samples.

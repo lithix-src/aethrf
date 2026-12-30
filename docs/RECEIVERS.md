@@ -5,6 +5,8 @@ One station can use up to 8 radios at the same time, each with its own antenna. 
 The first one is a HackRF. The others can be HackRFs or [RTL-SDRs](#rtl-sdr), also one [on another computer](#on-another-computer). [Other kinds](#other-kinds-of-radio) are planned. Two real
 HackRFs and a real RTL-SDR have **not been tried** yet. All of this is tested with made-up radios.
 
+A second computer with a station of its own is something else: [Look at another station](OTHER_STATIONS.md).
+
 ## Add a radio
 
 1. Let the station make one reading with its first HackRF alone. That one is `main`, the **main radio**, and needs no setup.

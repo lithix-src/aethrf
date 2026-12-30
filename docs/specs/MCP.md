@@ -62,6 +62,7 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_list_outputs` | `observe` | `GET /v1/outputs` |
 | `aetherrf_check_together` | `observe` | `GET /v1/together` |
 | `aetherrf_read_logs` | `observe` | `GET /v1/logs/problems`, `/v1/logs` |
+| `aetherrf_read_other_station` | `observe` | `GET /v1/stations`, `/v1/stations/{id}/read`. It starts nothing [there](../OTHER_STATIONS.md) |
 | `aetherrf_submit_scan` | `submit` | `POST /v1/jobs` |
 | `aetherrf_cancel_scan` | `cancel` | `POST /v1/jobs/{id}/cancel` |
 | `aetherrf_read_settings` | `audit` | `GET /v1/admin/…` |
@@ -84,6 +85,7 @@ schedule. Every tool that needs `observe` or `audit` only reads, and says so wit
 | Marking a highlight as reviewed | An agent could hide something from people | The page, or [`…/review`](../HIGHLIGHTS.md#over-the-api) |
 | Changing how long records are kept | Only owners may, because a shorter limit deletes evidence for good | The page, or `PUT /v1/admin/retention` |
 | Registering radios | Someone has to be at the radio to connect it and its antenna | The page, or [`PUT /v1/admin/receivers/{id}`](../RECEIVERS.md) |
+| Adding another station | It needs a login of that station, and only owners may | The page, or [`PUT /v1/admin/stations/{id}`](../OTHER_STATIONS.md) |
 | Live sessions | They need an open stream | [`/v1/jobs/{id}/live`](CONTRACT.md#live-sessions), with the scope `live` |
 | Whole spectra, diffs and sound | Too big for a model, or nothing that it can hear. `aetherrf_read_spectrum` has the outline | `/v1/observations/{id}/spectrum`, `/diff`, `/v1/recordings/{id}/audio` |
 

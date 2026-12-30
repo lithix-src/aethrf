@@ -78,6 +78,9 @@ after a click. If the page says that there is only static, try a stronger statio
 **Settings, Radios** lists the station's radios and what else is plugged in, and adds or removes them. With more than one, the
 Station, Live, New observation, History and Records screens let you choose one: [Use several radios](RECEIVERS.md).
 
+**Settings, Other stations** is for a second computer with AetherRF. Once an owner added one, the station's name at the top becomes a
+choice, and the map can show what all of them heard: [Look at another station](OTHER_STATIONS.md).
+
 ## Read the messages of aircraft, ships and sensors
 
 Under **Find**, “Aircraft positions, 1090 MHz” has **Read aircraft for 30 s** and **Read aircraft

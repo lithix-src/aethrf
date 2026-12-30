@@ -14,9 +14,7 @@ matrix](AUTH_MATRIX.md), the [hardware adapter](HARDWARE_ADAPTER.md) and the [sc
 There is no unauthenticated TCP listener, on loopback or anywhere else. Only `GET /v1/health` answers without a
 credential. The TCP port and the always encrypted one for [other devices](../PHONE.md) are closed until [set](../CONFIGURATION.md#network).
 
-Every operation carries `x-aetherrf-tier` (`public`, `observe`, `operate`, `admin`) and `x-aetherrf-package`. An
-`admin` operation that an owner may delegate also names the scope in `x-aetherrf-scope`; without it, the operation
-is for owners only. Operations owned by a later package answer `501` with code `not_implemented`. Today all are built.
+Every operation carries `x-aetherrf-tier` (`public`, `observe`, `operate`, `admin`) and `x-aetherrf-package`. An `admin` operation that an owner may delegate also names the scope in `x-aetherrf-scope`; without it, the operation is for owners only. Operations owned by a later package answer `501` with code `not_implemented`. Today all are built.
 
 ## Errors
 
@@ -40,6 +38,7 @@ All errors are `application/problem+json` with a stable `code`. Clients branch o
 | 429 | `budget_exhausted` | Grant has no jobs left |
 | 500 | `internal` | Station failure |
 | 503 | `shutting_down` | The station is stopping and did not act on the request |
+| 502 | `station_unreachable` | [Another station](#other-stations) could not be asked, with `reason` |
 | 501 | `not_implemented` | Owned by a later work package. No operation is today |
 
 ## Time
@@ -48,8 +47,7 @@ RFC 3339, UTC, millisecond precision. Windows are half-open: `[from, to)`.
 
 ## Coverage
 
-`GET /v1/coverage` tiles the whole requested window with adjacent, non-overlapping segments. Nothing is left out and
-nothing is interpolated.
+`GET /v1/coverage` tiles the whole requested window with adjacent, non-overlapping segments. Nothing is left out and nothing is interpolated.
 
 | State | Meaning |
 | --- | --- |
@@ -74,8 +72,7 @@ Rules:
 - An offline gap starts at the last proof of life. After a crash that is the last heartbeat, so a gap can start up
   to one heartbeat early and never late.
 
-`freshness` on a duty is a separate fact: `never`, `fresh`, or `stale` once the last evidence is older than twice
-the cadence.
+`freshness` on a duty is a separate fact: `never`, `fresh`, or `stale` once the last evidence is older than twice the cadence.
 
 ## Observations
 
@@ -210,6 +207,11 @@ record, with the numbers of the running program. [Samples](../LOOKUP.md). `GET /
 keeps one. A test answers `202` at once. `POST …/{name}/models` asks for the list, `PUT …/{name}/model` chooses. No `GET` connects.
 `POST /v1/discussions` asks one, and `GET` follows it. With `act` a turn may have an `action`, which the caller [carries out](../DISCUSS.md#play-watch-stop-open). [What it says is no evidence](../DISCUSS.md), and has no event. A `409` has a [`reason`](../ASK_FROM_A_SERVICE.md#when-it-says-no). Only an owner turns on [searching the internet](../DISCUSS.md#let-it-search-the-internet), with `PUT /v1/admin/research`.
 
+## Other stations
+
+`GET /v1/stations` lists the [other stations](../OTHER_STATIONS.md) that an owner added, and asks none. `…/{id}/read` asks one now for a `path` of this contract that `observe` allows, and
+`…/file` for sound, video or a picture. Nothing is kept. `502` is not “nothing received”. A refusal with `from_station` came from there. `journal.id` in `GET /v1/station` is how a station recognizes itself.
+
 ## Finder
 
 `GET /v1/finder` lists known kinds of signals with a `recipe` each, best first. `q` takes words or a frequency. An
@@ -275,18 +277,17 @@ event.
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
 | `device.registered`, `device.removed`, `receiver.registered`, `receiver.removed` | Someone registered, changed or removed a remote or a [radio](../RECEIVERS.md) | `device_id` or `receiver_id`, and `name` when registered. For a radio also `kind`, and `serial` if it has one |
 | `connection.changed`, `research.changed` | Someone chose a model or its address, or an owner where the local agent [may search](../DISCUSS.md#let-it-search-the-internet) | `connection`, its name, and nothing else; or `services` |
+| `other_station.added`, `other_station.changed`, `other_station.removed` | An owner did that with [another station](#other-stations) | `other_id`, `name` |
 | `antenna.changed` | Someone named or described an antenna | `receiver_id`, `name`, and `kind`, `from_hz`, `to_hz` if known |
 | `highlight.reviewed`, `highlight.review_removed` | Someone marked a [highlight](#highlights), or took it back | `highlight_id`, and `kind` when reviewed. Not the note |
 | `retention.pruned` | Retention removed records | counts per kind |
 
 A successful commissioned job has no event of its own: `observation.recorded` names it.
 
-An event about a commissioned job, a grant or a client carries `client_id`, `grant_id`, `agent_id`, `team_id` and
-`run_id` where they apply. Callers who may not see that job get the evidence and station events without these
-fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
+An event about a commissioned job, a grant or a client carries `client_id`, `grant_id`, `agent_id`, `team_id` and `run_id` where they apply. Callers who may not see that job get the evidence and station events without these fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
 `duty.*`, `recipe.*`, `ui.changed`, `agent_access.changed`, `retention.changed`, `limits.changed`, `hardware_defaults.changed`,
-`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `highlight.*`, `station.held` and
+`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `other_station.*`, `highlight.*`, `station.held` and
 `station.released` carry the `client_id` of whoever caused them over the API, or `owner` for the local socket. A
 `duty.*` event without one came from the config file. A client with `audit` sees every event in full. [The log](../LOGS.md) (`/v1/logs`) is no evidence.
 
@@ -395,6 +396,4 @@ After an outage a duty runs once and reports how many slots it missed. It does n
 
 ## Retention and limits
 
-Only an owner may change them. `PUT /v1/admin/retention` applies from the next cleanup, and `PUT /v1/admin/limits` to the next answer and
-job. Both survive a restart, until someone changes the same in the config file: the latest change wins. Sound and video each have a limit on
-their age and one on their total size. A request without these or `discussions_seconds` keeps them. `GET /v1/limits` lists every [limit](../LIMITS.md).
+Only an owner may change them. `PUT /v1/admin/retention` applies from the next cleanup, and `PUT /v1/admin/limits` to the next answer and job. Both survive a restart, until someone changes the same in the config file: the latest change wins. Sound and video each have a limit on their age and one on their total size. A request without these or `discussions_seconds` keeps them. `GET /v1/limits` lists every [limit](../LIMITS.md).
