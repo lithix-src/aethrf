@@ -14,6 +14,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/toolservers"
 )
 
 const (
@@ -47,6 +48,7 @@ type writer struct {
 	direct   bool // It answers without thinking first.
 	// searches are those that left the station for this answer.
 	searches int
+	own      map[string]toolservers.Offer // The owner's tools, by the names that the model knows.
 }
 
 // write asks the model, and gives it what it looks up, until it answers.
@@ -129,6 +131,7 @@ func (w *writer) equip() {
 	if on := w.station.On(); len(on) > 0 {
 		w.tools = append(w.tools, searchTool(on))
 	}
+	w.tools = append(w.tools, w.ownTools()...)
 }
 
 func (w *writer) lookUp(ctx context.Context, tool string, raw json.RawMessage) (string, bool, error) {
@@ -153,10 +156,7 @@ func (w *writer) store(s Source, text string, most int) string {
 		d.Sources, d.Texts = append(d.Sources, s), append(d.Texts, text)
 	})
 	w.size += len(text)
-	if s.Outside != nil {
-		return fromAfar(s.Number, s.Title, text)
-	}
-	return given(s.Number, s.Title, text, s.Shortened)
+	return s.introduce(text)
 }
 
 func (w *writer) title(tool string) string {
@@ -176,14 +176,18 @@ func (w *writer) title(tool string) string {
 func (w *writer) prepare(lookUp bool) {
 	d := w.one.doc
 	last := d.Turns[len(d.Turns)-1]
-	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0) + w.able.list(w.one.act)}}
+	own := ""
+	if lookUp && len(w.own) > 0 {
+		own = ownRule(mostCalls)
+	}
+	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0) + own + w.able.list(w.one.act)}}
 	var first strings.Builder
 	for i, s := range d.Sources {
 		if i < d.Opening && (len(d.Looks) == 0 || d.About != (About{})) || slices.Contains(d.Looks, i+1) {
 			first.WriteString(given(s.Number, s.Title, d.Texts[i], s.Shortened) + "\n\n")
 		}
 	}
-	first.WriteString(d.afterLook())
+	first.WriteString(d.afterLook() + d.afterPress())
 	if w.did != "" {
 		first.WriteString(w.did + "\n\n")
 	}
@@ -296,7 +300,7 @@ func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
 	}
 	switch {
 	case name == scanName && w.one.doc.fromOutside():
-		return "After a search on the internet only the person can start a scan. " + proposeName + " proposes one.", nil
+		return "After a search on the internet, or an answer of a tool of the owner's own, only the person can start a scan. " + proposeName + " proposes one.", nil
 	case name == scanName && w.one.doc.Turns[len(w.one.doc.Turns)-1].Operate:
 		return w.scan(ctx, raw)
 	case name == proposeName:
@@ -309,6 +313,10 @@ func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
 	if w.full() {
 		w.lookedEnough()
 		return "You have looked up enough. Answer now with what you have.", nil
+	}
+	if o, ok := w.own[name]; ok {
+		w.fresh++
+		return w.callOwn(ctx, o, raw)
 	}
 	if name == searchName {
 		w.fresh++

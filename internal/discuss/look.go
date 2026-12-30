@@ -66,7 +66,7 @@ func (w *writer) look(ctx context.Context) error {
 		w.offer, _ = json.Marshal(map[string]any{"profile_id": p.id, "why": p.why, "range": p.at})
 		looked.Detail = "Scanning was not allowed for this question."
 		if outside {
-			looked.Detail = "After a search on the internet only a person starts scans in this discussion."
+			looked.Detail = "After a search on the internet, or an answer of a tool of the owner's own, only a person starts scans in this discussion."
 		}
 		return nil
 	}

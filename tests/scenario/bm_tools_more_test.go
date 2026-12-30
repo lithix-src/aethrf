@@ -19,6 +19,7 @@ func TestBM_WhatIsSent(t *testing.T) {
 	owning(t, s, tools, func(w *testkit.World) {
 		ready(w, nil, map[string]string{"look_book": "itself"})
 		try := func(arguments string) int {
+			w.Sleep(time.Minute) // A login may ask the station only so often.
 			before := len(tools.Uses())
 			s.again(uses(lookBook, arguments), testkit.ModelSay{Text: "No."})
 			work(w, w.Owner(), discussPath, question("What?", nil))
@@ -203,6 +204,42 @@ func TestBM_WhoseQuestions(t *testing.T) {
 		work(w, guest, discussPath, question("What?", nil))
 		if !offered(s.asks()[0], lookBook) || !slices.Equal(testkit.Want[self](guest, 200, "GET", "/v1/me", "", nil).Discuss.ToolServers, []string{"The shed"}) {
 			t.Error("it is open, and a guest cannot use it")
+		}
+	})
+}
+
+// BM. Two clicks at once send one call, and a station that stops in between knows what it does not know.
+func TestBM_OneClickIsOneCall(t *testing.T) {
+	s, tools := says(uses(lamp, `{"on":true}`), testkit.ModelSay{Text: "Press it."}), workshop()
+	tools.Tools[1].Wait = 10 * time.Second
+	owning(t, s, tools, func(w *testkit.World) {
+		ready(w, nil, map[string]string{"lamp": "ask"})
+		press := func(id string) (string, chan int) {
+			codes := make(chan int, 2)
+			for range 2 {
+				go func() {
+					code, _ := w.Owner().Call("POST", discussPath+"/"+id+"/calls/1", "", nil)
+					codes <- code
+				}()
+			}
+			time.Sleep(time.Second)
+			return testkit.Want[working](w.Owner(), 200, "GET", discussPath+"/"+id, "", nil).Turns[0].Calls[0].State, codes
+		}
+		d := work(w, w.Owner(), discussPath, question("Lamp", nil))
+		state, codes := press(d.ID)
+		if a, b := <-codes, <-codes; state != "sending" || a+b != 200+409 || len(tools.Uses()) != 1 {
+			t.Errorf("%s %d %d %+v", state, a, b, tools.Uses())
+		}
+		s.again(uses(lamp, `{"on":true}`), testkit.ModelSay{Text: "Press it."})
+		d = work(w, w.Owner(), discussPath, question("Lamp", nil))
+		_, codes = press(d.ID)
+		w.Stop()
+		<-codes
+		<-codes
+		w.Start()
+		d = testkit.Want[working](w.Owner(), 200, "GET", discussPath+"/"+d.ID, "", nil)
+		if c := d.Turns[0].Calls[0]; c.State != "unknown" || c.Detail == "" || len(tools.Uses()) != 2 {
+			t.Errorf("%+v", c)
 		}
 	})
 }

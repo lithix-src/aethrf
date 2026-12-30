@@ -41,6 +41,9 @@ func (s *Server) me(r *http.Request, p authority.Principal) (any, error) {
 			if names := s.searchNames(); len(names) > 0 {
 				ask["research"] = names
 			}
+			if names := s.toolServerNames(p); len(names) > 0 {
+				ask["tool_servers"] = names
+			}
 			out["discuss"] = ask
 		}
 	}

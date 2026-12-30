@@ -141,6 +141,19 @@ func checkAddress(text string) error {
 	return nil
 }
 
+// ToolAddress completes the address of a tool server. A path stays as it is, because some servers
+// answer /mcp/ and not /mcp.
+func ToolAddress(typed string) (string, error) {
+	typed = strings.TrimSpace(typed)
+	if typed != "" && !strings.Contains(typed, "://") {
+		typed = "http://" + typed
+	}
+	if checkAddress(typed) != nil {
+		return "", errors.New("url must look like http://192.168.1.20:9000/mcp, without a login, ? or #. A token has a field of its own")
+	}
+	return typed, nil
+}
+
 // Address completes an address that someone typed. The port is for one without any, or empty.
 func Address(typed, port string) (string, error) {
 	typed = strings.TrimSpace(typed)

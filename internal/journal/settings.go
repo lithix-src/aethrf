@@ -17,6 +17,7 @@ const (
 	keyHardwareDefaults = "hardware_defaults"
 	keyAgentAccess      = "agent_access"
 	keyResearch         = "research"
+	keyToolServers      = "tool_servers"
 )
 
 const setMetaSQL = `INSERT INTO station_meta (key, value) VALUES (?, ?) ON CONFLICT DO UPDATE SET value = excluded.value`
@@ -128,4 +129,24 @@ func (r *Reader) Research(ctx context.Context, configured []string) ([]string, e
 		return configured, err
 	}
 	return s.Setting, nil
+}
+
+// SetToolServers keeps the owner's tool servers, as JSON. what is registered, removed or tools, and
+// empty if nobody changed anything: then a look found other tools.
+func (j *Journal) SetToolServers(ctx context.Context, now time.Time, by authority.Attribution, all any, name, what string) error {
+	return j.write(ctx, now, func(w writer) error {
+		if err := w.exec(setMetaSQL, keyToolServers, marshal(all)); err != nil || what == "" {
+			return err
+		}
+		return w.event("tool_server.changed", ref{who: by}, map[string]any{"tool_server": name, "change": what})
+	})
+}
+
+// ToolServers reads them into all, which stays as it is if there are none.
+func (r *Reader) ToolServers(ctx context.Context, all any) error {
+	raw, err := text(ctx, r.db, keyToolServers)
+	if err != nil || raw == "" {
+		return err
+	}
+	return json.Unmarshal([]byte(raw), all)
 }

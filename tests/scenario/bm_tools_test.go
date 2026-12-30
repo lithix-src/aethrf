@@ -180,7 +180,9 @@ func TestBM_AnOwnerRegistersAndChooses(t *testing.T) {
 		}
 		testkit.Want[ownServers](manager, 200, "GET", toolsPath, "", nil)
 		w.As(w.Enroll("reader", "standalone", []string{"observe"}, nil).Secret).Refused(403, "forbidden", "GET", toolsPath, "", nil)
-		w.Owner().Do("DELETE", shedPath, "", nil)
+		if code, _ := w.Owner().Call("DELETE", shedPath, "", nil); code != http.StatusNoContent {
+			t.Errorf("deleting: %d", code)
+		}
 		w.Owner().Refused(404, "not_found", "POST", shedPath+"/look", "", nil)
 	})
 }
@@ -232,7 +234,7 @@ func TestBM_AClickSendsWhatWasShown(t *testing.T) {
 			t.Errorf("%+v", u)
 		}
 		s.again(testkit.ModelSay{Text: "It is on [4]."})
-		work(w, w.Owner(), discussPath+"/"+d.ID+"/questions", question("Go on", nil))
+		work(w, w.Owner(), discussPath+"/"+d.ID+"/questions", map[string]any{"question": "Go on"})
 		if got := told(s.asks()[0]); !strings.Contains(got, "The lamp is on.") {
 			t.Errorf("the model does not know: %s", got)
 		}

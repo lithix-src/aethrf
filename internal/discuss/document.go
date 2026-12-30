@@ -95,6 +95,7 @@ type Turn struct {
 	Looked    *Looked          `json:"looked,omitempty"`
 	Scans     []Scan           `json:"scans,omitempty"`
 	Searches  []Search         `json:"searches,omitempty"`
+	Calls     []OwnCall        `json:"calls,omitempty"`
 	Tokens    *Tokens          `json:"tokens,omitempty"`
 	// Action is what the page does for the person. Nil if there is nothing to do.
 	Action *Action `json:"action,omitempty"`
@@ -123,6 +124,8 @@ type Source struct {
 	Shortened bool            `json:"shortened"`
 	Shows     *Shows          `json:"shows,omitempty"`
 	Outside   *Outside        `json:"outside,omitempty"`
+	// ToolServer is nil unless it comes from a program of the owner's.
+	ToolServer *ToolServer `json:"tool_server,omitempty"`
 }
 
 // View is a whole discussion, in the form of the contract.
@@ -149,6 +152,8 @@ type document struct {
 	Opening int      `json:"opening"`
 	// Looks are the numbers of the sources from the newest look at what is on the air.
 	Looks []int `json:"looks,omitempty"`
+	// Pressed are the numbers of calls that the person sent since the model last answered.
+	Pressed []int `json:"pressed,omitempty"`
 }
 
 func (d document) state() string { return d.Turns[len(d.Turns)-1].State }

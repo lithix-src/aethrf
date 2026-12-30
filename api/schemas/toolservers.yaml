@@ -75,7 +75,9 @@ Operation:
     name: { type: string, pattern: "^[a-z0-9][a-z0-9_-]{0,39}$" }
     description: { type: string, minLength: 1, maxLength: 1000, description: For the model. What it does, when to use it, and what comes back }
     method: { type: string, enum: [GET, POST, PUT, PATCH, DELETE] }
-    path: { type: string, maxLength: 300, description: "Behind the address of the server, such as /states/{entity}. Each name in braces is a parameter" }
+    path: { type: string, maxLength: 300, description: "Behind the address of the server, such as /states/{entity}?format=json. Each name in braces is a parameter" }
+    send_as: { type: string, enum: [json, form], description: "How the parameters in body are sent. json is usual, and form is for older programs" }
+    fixed: { type: object, description: Values that are always in the body and that the model does not see }
     answer_at: { type: string, maxLength: 200, description: "A JSON Pointer to the part of a JSON answer that matters, such as /data/items" }
     parameters:
       type: array

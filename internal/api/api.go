@@ -22,6 +22,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/research"
+	"github.com/lithix-src/aetherrf/internal/toolservers"
 )
 
 // Live is a snapshot of what the station is doing.
@@ -69,6 +70,10 @@ type Source interface {
 	Connections() []models.State
 	// Research knows where on the internet the local agent may search. The API never searches.
 	Research() *research.Set
+	// ToolServers are programs of the owner's, without their tokens. UsableTools are those of
+	// their tools that the local agent has when p asks.
+	ToolServers() []toolservers.Server
+	UsableTools(p authority.Principal) []toolservers.Offer
 }
 
 // Server handles requests.
@@ -162,6 +167,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/discussions/{discussion_id}":                  {"GET": {authority.Converse, o.discussion}, "DELETE": {authority.Converse, o.deleteDiscussion}},
 		"/v1/discussions/{discussion_id}/questions":        {"POST": {authority.Converse, o.askAgain}},
 		"/v1/discussions/{discussion_id}/stop":             {"POST": {authority.Converse, o.stopAnswer}},
+		"/v1/discussions/{discussion_id}/calls/{number}":   {"POST": {authority.Converse, o.approveCall}},
 		"/v1/discussions/{discussion_id}/sources/{number}": {"GET": {authority.Converse, o.discussionSource}},
 		"/v1/admin/ui-settings":                            {"PUT": {authority.ManageStation, o.putUI}},
 		"/v1/admin/retention":                              {"GET": {authority.Inspect, anyone(s.retention)}, "PUT": {authority.Administer, o.putRetention}},
@@ -172,6 +178,10 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/admin/connections/{connection_name}/model":    {"PUT": {authority.ManageStation, o.chooseModel}},
 		"/v1/admin/connections/{connection_name}/models":   {"POST": {authority.ManageStation, o.askForModels}},
 		"/v1/admin/connections/{connection_name}/test":     {"POST": {authority.ManageStation, o.testConnection}},
+		"/v1/admin/tool-servers":                           {"GET": {authority.Inspect, anyone(s.toolServers)}},
+		"/v1/admin/tool-servers/{tool_server}":             {"PUT": {authority.Administer, o.putToolServer}, "DELETE": {authority.Administer, o.deleteToolServer}},
+		"/v1/admin/tool-servers/{tool_server}/look":        {"POST": {authority.Administer, o.lookAtToolServer}},
+		"/v1/admin/tool-servers/{tool_server}/tools":       {"PUT": {authority.Administer, o.putToolServerTools}},
 		"/v1/admin/research":                               {"GET": {authority.Inspect, anyone(s.searchable)}, "PUT": {authority.Administer, o.putResearch}},
 		"/v1/admin/clients":                                {"GET": {authority.Inspect, anyone(s.clients)}, "POST": {authority.Administer, o.enroll}},
 		"/v1/admin/clients/{client_id}/revoke":             {"POST": {authority.Administer, o.revokeClient}},

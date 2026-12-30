@@ -150,6 +150,7 @@ func (s *ToolServer) server() *sdk.Server {
 				select {
 				case <-time.After(t.Wait):
 				case <-ctx.Done():
+				case <-s.ln.done:
 				}
 				return &sdk.CallToolResult{Content: []sdk.Content{&sdk.TextContent{Text: t.Says}}, IsError: t.Fails}, nil
 			})
