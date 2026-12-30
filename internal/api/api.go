@@ -22,6 +22,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/research"
+	"github.com/lithix-src/aetherrf/internal/stations"
 )
 
 // Live is a snapshot of what the station is doing.
@@ -69,6 +70,8 @@ type Source interface {
 	Connections() []models.State
 	// Research knows where on the internet the local agent may search. The API never searches.
 	Research() *research.Set
+	// Stations are the owner's others. Only the operations for them ask one.
+	Stations() *stations.Set
 }
 
 // Server handles requests.
@@ -88,26 +91,30 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 	s := &Server{cfg: cfg, version: version, journal: r, source: src, log: log, library: library.With(cfg.Library)}
 	o := operations{s, ctl}
 	s.routes = map[string]map[string]route{
-		"/v1/health":                         {"GET": {authority.Public, anyone(s.health)}},
-		"/v1/station":                        {"GET": {authority.Read, anyone(s.station)}},
-		"/v1/capabilities":                   {"GET": {authority.Read, anyone(s.capabilities)}},
-		"/v1/outputs":                        {"GET": {authority.Read, s.outputs}},
-		"/v1/profiles":                       {"GET": {authority.Read, anyone(s.profiles)}},
-		"/v1/profiles/{profile_id}/estimate": {"GET": {authority.Read, anyone(s.estimate)}},
-		"/v1/spectra":                        {"GET": {authority.Read, anyone(s.spectra)}},
-		"/v1/positions":                      {"GET": {authority.Read, anyone(s.positions)}},
-		"/v1/finder":                         {"GET": {authority.Read, anyone(s.finder)}},
-		"/v1/admin/antenna":                  {"PUT": {authority.ManageStation, o.putAntenna}},
-		"/v1/receivers":                      {"GET": {authority.Read, s.receivers}},
-		"/v1/together":                       {"GET": {authority.Read, s.together}},
-		"/v1/admin/receivers/connected":      {"GET": {authority.Inspect, anyone(s.connectedReceivers)}},
-		"/v1/admin/receivers/{receiver_id}":  {"PUT": {authority.ManageStation, o.putRadio}, "DELETE": {authority.ManageStation, o.deleteRadio}},
-		"/v1/admin/receiver":                 {"PUT": {authority.ManageStation, o.putReceiver}},
-		"/v1/duties":                         {"GET": {authority.Read, anyone(s.duties)}},
-		"/v1/coverage":                       {"GET": {authority.Read, anyone(s.coverage)}},
-		"/v1/observations":                   {"GET": {authority.Read, anyone(s.observations)}},
-		"/v1/observations/{observation_id}":  {"GET": {authority.Read, anyone(s.observation)}},
-		"/v1/me":                             {"GET": {authority.Read, s.me}},
+		"/v1/health":                                         {"GET": {authority.Public, anyone(s.health)}},
+		"/v1/station":                                        {"GET": {authority.Read, anyone(s.station)}},
+		"/v1/capabilities":                                   {"GET": {authority.Read, anyone(s.capabilities)}},
+		"/v1/outputs":                                        {"GET": {authority.Read, s.outputs}},
+		"/v1/profiles":                                       {"GET": {authority.Read, anyone(s.profiles)}},
+		"/v1/profiles/{profile_id}/estimate":                 {"GET": {authority.Read, anyone(s.estimate)}},
+		"/v1/spectra":                                        {"GET": {authority.Read, anyone(s.spectra)}},
+		"/v1/positions":                                      {"GET": {authority.Read, anyone(s.positions)}},
+		"/v1/finder":                                         {"GET": {authority.Read, anyone(s.finder)}},
+		"/v1/admin/antenna":                                  {"PUT": {authority.ManageStation, o.putAntenna}},
+		"/v1/receivers":                                      {"GET": {authority.Read, s.receivers}},
+		"/v1/stations":                                       {"GET": {authority.Read, s.otherStations}},
+		"/v1/stations/{other_id}/read":                       {"GET": {authority.Read, anyone(s.readElsewhere)}},
+		"/v1/stations/{other_id}/file":                       {"GET": {authority.Read, anyone(s.fileElsewhere)}},
+		"/v1/admin/stations/{other_id}":                      {"PUT": {authority.Administer, o.putStation}, "DELETE": {authority.Administer, o.removeStation}},
+		"/v1/together":                                       {"GET": {authority.Read, s.together}},
+		"/v1/admin/receivers/connected":                      {"GET": {authority.Inspect, anyone(s.connectedReceivers)}},
+		"/v1/admin/receivers/{receiver_id}":                  {"PUT": {authority.ManageStation, o.putRadio}, "DELETE": {authority.ManageStation, o.deleteRadio}},
+		"/v1/admin/receiver":                                 {"PUT": {authority.ManageStation, o.putReceiver}},
+		"/v1/duties":                                         {"GET": {authority.Read, anyone(s.duties)}},
+		"/v1/coverage":                                       {"GET": {authority.Read, anyone(s.coverage)}},
+		"/v1/observations":                                   {"GET": {authority.Read, anyone(s.observations)}},
+		"/v1/observations/{observation_id}":                  {"GET": {authority.Read, anyone(s.observation)}},
+		"/v1/me":                                             {"GET": {authority.Read, s.me}},
 		"/v1/observations/{observation_id}/spectrum":         {"GET": {authority.Read, anyone(s.spectrum)}},
 		"/v1/observations/{observation_id}/diff":             {"GET": {authority.Read, anyone(s.diff)}},
 		"/v1/observations/{observation_id}/changes":          {"GET": {authority.Read, anyone(s.changes)}},
@@ -126,9 +133,9 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/kinds":                                          {"GET": {authority.Read, anyone(s.kinds)}},
 		"/v1/kinds/{kind_id}":                                {"GET": {authority.Read, anyone(s.kind)}},
 		"/v1/observations/{observation_id}/snapshot":         {"GET": {authority.Read, anyone(s.snapshot)}},
-		"/v1/logs":          {"GET": {authority.Read, s.logEntries}},
-		"/v1/logs/problems": {"GET": {authority.Read, s.logProblems}},
-		"/v1/highlights":    {"GET": {authority.Read, anyone(s.toReview)}},
+		"/v1/logs":                                           {"GET": {authority.Read, s.logEntries}},
+		"/v1/logs/problems":                                  {"GET": {authority.Read, s.logProblems}},
+		"/v1/highlights":                                     {"GET": {authority.Read, anyone(s.toReview)}},
 		"/v1/admin/observations/{observation_id}/highlights/{highlight_id}/review": {"PUT": {authority.ManageStation, o.putReview}, "DELETE": {authority.ManageStation, o.deleteReview}},
 		"/v1/admin/devices":                                {"GET": {authority.Administer, anyone(s.devices)}, "POST": {authority.Administer, o.registerDevice}},
 		"/v1/admin/devices/discovery":                      {"GET": {authority.Administer, o.discovery}, "POST": {authority.Administer, o.startDiscovery}, "DELETE": {authority.Administer, o.stopDiscovery}},

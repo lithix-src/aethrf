@@ -53,6 +53,7 @@ LogFields:
     port: { type: string, enum: [network, direct], description: "Which port, for callers with audit" }
     address: { type: string, description: For callers with audit }
     connection: { type: string, description: The name of a connection to a model, for callers with audit }
+    other_id: { type: string, description: The ID of another station, for callers with audit }
 
 LogPage:
   type: object

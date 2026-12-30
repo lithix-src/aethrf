@@ -21,7 +21,7 @@ type Shows struct {
 
 func showsOf(tool string, arguments json.RawMessage) *Shows {
 	var s Shows
-	if json.Unmarshal(arguments, &s) != nil || s.ObservationID == "" && s.ProfileID == "" && s.FrequencyHz == 0 {
+	if tool == elsewhereName || json.Unmarshal(arguments, &s) != nil || s.ObservationID == "" && s.ProfileID == "" && s.FrequencyHz == 0 {
 		return nil
 	}
 	s.Visual = ""

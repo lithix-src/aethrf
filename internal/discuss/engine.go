@@ -37,6 +37,8 @@ type Station interface {
 	Recipe(id string, at *profile.Range) (title string, err error)
 	// Permit lets the model start a few scans for p, and returns who it is while it does.
 	Permit(ctx context.Context, p authority.Principal, discussionID string, question int, within limits.Settings) (authority.Principal, error)
+	// Others are the owner's other stations.
+	Others() []Other
 	// Watched is the live session that runs now, or nil if there is none that p may see.
 	Watched(ctx context.Context, p authority.Principal) (jobID string, s *live.Session, simulated bool)
 	// Withdraw ends that, and scans that were not finished.

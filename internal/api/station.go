@@ -43,7 +43,7 @@ func (s *Server) station(r *http.Request) (any, error) {
 	rx := stateOf(first)
 	set(rx, "hardware_serial", first.Serial)
 	set(rx, "expected_serial", first.Expected)
-	j := object{"state": "ok", "size_bytes": s.journal.SizeBytes()}
+	j := object{"state": "ok", "id": s.journal.ID(), "size_bytes": s.journal.SizeBytes()}
 	if l.JournalDetail != "" {
 		j["state"], j["detail"] = "degraded", l.JournalDetail
 	}

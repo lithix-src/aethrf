@@ -111,7 +111,7 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 func (w *writer) equip() {
 	w.tools = nil
 	for _, t := range w.Engine.tools.Tools() {
-		if !quiet[t.Name] {
+		if !quiet[t.Name] && (t.Name != elsewhereName || len(w.station.Others()) > 0) {
 			w.tools = append(w.tools, models.Tool{Name: t.Name, Description: t.Description, Parameters: t.Parameters})
 		}
 	}
@@ -142,7 +142,11 @@ func (w *writer) add(tool string, arguments json.RawMessage, text string) string
 }
 
 func (w *writer) keep(tool string, arguments json.RawMessage, text string, most int) string {
-	return w.store(Source{Title: w.title(tool), Tool: tool, Arguments: arguments, Shows: showsOf(tool, arguments)}, text, most)
+	title := w.title(tool)
+	if from := fromOther(tool, arguments, w.station.Others()); from != "" {
+		title = "Another station: " + from
+	}
+	return w.store(Source{Title: title, Tool: tool, Arguments: arguments, Shows: showsOf(tool, arguments)}, text, most)
 }
 
 func (w *writer) store(s Source, text string, most int) string {
@@ -155,6 +159,9 @@ func (w *writer) store(s Source, text string, most int) string {
 	w.size += len(text)
 	if s.Outside != nil {
 		return fromAfar(s.Number, s.Title, text)
+	}
+	if from := fromOther(s.Tool, s.Arguments, w.station.Others()); from != "" {
+		return givenByOther(s.Number, from, text, s.Shortened)
 	}
 	return given(s.Number, s.Title, text, s.Shortened)
 }
@@ -177,6 +184,9 @@ func (w *writer) prepare(lookUp bool) {
 	d := w.one.doc
 	last := d.Turns[len(d.Turns)-1]
 	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0) + w.able.list(w.one.act)}}
+	if lookUp {
+		w.talk[0].Content += othersRule(w.station.Others())
+	}
 	var first strings.Builder
 	for i, s := range d.Sources {
 		if i < d.Opening && (len(d.Looks) == 0 || d.About != (About{})) || slices.Contains(d.Looks, i+1) {

@@ -19,6 +19,7 @@ type problem struct {
 	Reason       string `json:"reason,omitempty"`
 	OldestCursor string `json:"oldest_cursor,omitempty"`
 	MissedEvents int64  `json:"missed_events,omitempty"`
+	FromStation  string `json:"from_station,omitempty"` // Another one said this.
 }
 
 func (p *problem) Error() string { return p.Code + ": " + p.Detail }

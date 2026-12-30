@@ -123,6 +123,7 @@ type Fields struct {
 	Port       string `json:"port,omitempty"` // Which of the two: network or direct.
 	Address    string `json:"address,omitempty"`
 	Connection string `json:"connection,omitempty"`
+	OtherID    string `json:"other_id,omitempty"` // The name that an owner gave to another station.
 
 	// Err becomes Error.
 	Err error `json:"-"`
@@ -133,7 +134,7 @@ type Fields struct {
 
 // Public is f without what only those see who may read everything.
 func (f Fields) Public() Fields {
-	f.Error, f.ClientID, f.Path, f.Port, f.Address, f.Connection = "", "", "", "", "", ""
+	f.Error, f.ClientID, f.Path, f.Port, f.Address, f.Connection, f.OtherID = "", "", "", "", "", "", ""
 	return f
 }
 

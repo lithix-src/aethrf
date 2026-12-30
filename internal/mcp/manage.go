@@ -30,6 +30,7 @@ var work = map[string]func(*call) (object, error){
 	"aetherrf_check_together":        checkTogether,
 	"aetherrf_list_outputs":          listOutputs,
 	"aetherrf_read_snapshot":         readSnapshot,
+	"aetherrf_read_other_station":    readElsewhere,
 	"aetherrf_submit_scan":           submit,
 	"aetherrf_cancel_scan":           cancel,
 	"aetherrf_read_settings":         settings,

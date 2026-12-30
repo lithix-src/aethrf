@@ -174,6 +174,14 @@ var (
 		Means:  "The first check that failed is in doing, and why in reason.",
 		Advice: "Open Settings, Models. The test says there what to do. docs/MODELS.md lists the reasons.",
 	})
+	OtherStationReady = add(Kind{
+		Code: "other_station_ready", Part: Network, Level: Info, Seen: Auditors, Message: "Another station answers again.",
+	})
+	OtherStationFailed = add(Kind{
+		Code: "other_station_failed", Part: Network, Level: Warn, Seen: Auditors, OverBy: "other_station_ready", Message: "Another station of the owner could not be asked.",
+		Means:  "Someone looked at it, and reason says why nothing came. This station itself is not affected.",
+		Advice: "Open Settings, Other stations. docs/OTHER_STATIONS.md lists the reasons.",
+	})
 	AnswerFailed = add(Kind{
 		Code: "answer_failed", Part: Models, Level: Warn, Seen: Auditors, Message: "The local agent gave no answer.",
 		Means:  "The model or the way to it failed, for the reason in reason. Nothing of the question is in this log.",

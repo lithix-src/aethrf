@@ -102,6 +102,13 @@ func (t talks) Watched(ctx context.Context, p authority.Principal) (string, *liv
 	return "", nil, false
 }
 
+func (t talks) Others() (out []discuss.Other) {
+	for _, o := range t.elsewhere.All() {
+		out = append(out, discuss.Other{ID: o.ID, Name: o.Name})
+	}
+	return out
+}
+
 func (t talks) Withdraw(ctx context.Context, agent authority.Principal) error {
 	_, err := t.RevokeGrant(ctx, authority.SocketOwner(), agent.GrantID)
 	return err
@@ -149,6 +156,9 @@ func (t talks) Look(ctx context.Context, one research.Service, query string) (se
 		if r.Kind.Remote() {
 			secret = append(secret, radios.Host(r.Serial))
 		}
+	}
+	for _, o := range t.elsewhere.All() {
+		secret = append(secret, o.StationID, radios.Host(o.Address))
 	}
 	if sent, refusal = research.Allowed(query, secret); refusal != "" {
 		return "", nil, refusal, nil

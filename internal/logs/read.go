@@ -62,7 +62,7 @@ func (l *Log) Kept() (since time.Time, onDisk bool) {
 // subject is what an entry of a kind is about, if there can be several. One radio that works
 // again says nothing about another, and the same goes for ports and connections.
 func (e *Entry) subject() string {
-	return e.Fields.ReceiverID + "/" + e.Fields.Port + "/" + e.Fields.Connection
+	return e.Fields.ReceiverID + "/" + e.Fields.Port + "/" + e.Fields.Connection + "/" + e.Fields.OtherID
 }
 
 // Problem is every entry of one kind about the same radio, port or connection, joined.

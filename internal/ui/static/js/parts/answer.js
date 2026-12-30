@@ -14,10 +14,13 @@ const count = (n) => n.toLocaleString('en-US');
 // away leads out of the station, on a click.
 const away = (url, text) => h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text);
 
+const OTHER = 'aetherrf_read_other_station';
+
 // target is where the data of a source can be opened on the page.
 function target(s) {
   const a = s.arguments;
   if (s.outside) return away(s.outside.url, 'Search there yourself');
+  if (s.tool === OTHER) return a.other_id ? link('#/settings/stations', 'Open the other stations') : null;
   if (a.observation_id) return link(`#/record/${a.observation_id}`, 'Open the record');
   if (a.frequency_hz) return link(`#/find?q=${megahertz(a.frequency_hz)}`, `About ${megahertz(a.frequency_hz)} MHz`);
   return null;
@@ -27,6 +30,7 @@ function target(s) {
 // model's own request to the station does.
 function visual(s) {
   if (s.shows) return s.shows;
+  if (s.tool === OTHER) return null; // Its records are not here.
   const { observation_id, profile_id, frequency_hz } = s.arguments || {};
   return (observation_id || profile_id || frequency_hz) && { observation_id, profile_id, frequency_hz };
 }

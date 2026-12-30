@@ -54,6 +54,10 @@ type Control interface {
 	// is if none is given. It does not use the radio.
 	PutReceiver(ctx context.Context, p authority.Principal, r journal.Radio, antenna *finder.Antenna) error
 	RemoveReceiver(ctx context.Context, p authority.Principal, id string) error
+	// PutStation asks another station once, and keeps it if that worked. Without a login it keeps the
+	// one that it has. A change of the name alone asks nobody.
+	PutStation(ctx context.Context, p authority.Principal, next journal.OtherStation) error
+	RemoveStation(ctx context.Context, p authority.Principal, id string) error
 	SetHardwareDefaults(ctx context.Context, p authority.Principal, g profile.Gains) error
 	// SetAntenna notes which antenna is connected. Reception is judged afresh from then on.
 	SetAntenna(ctx context.Context, p authority.Principal, a finder.Antenna) error

@@ -68,6 +68,7 @@ Station:
           enum: [ok, degraded]
           description: degraded from a failed write until the same kind of write succeeds
         detail: { type: string }
+        id: { type: string, description: "Which journal this is: made up at the first start, and kept as long as the disk. A copy of it has the same one" }
         size_bytes: { type: integer, minimum: 0 }
     hold:
       type: object
