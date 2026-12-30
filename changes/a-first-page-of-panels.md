@@ -15,9 +15,11 @@
 
 ## Handoff
 
-HANDOFF_RUN
+The linter, all tests with the race detector, the check of the configuration and 205 tests of the page passed on Linux x86-64. No radio
+was connected.
 
-- Scenario BN has two more tests: `tests/scenario/bn_usual_test.go` and `tests/ui/specs/usual.spec.js`. No earlier test changed.
+- Scenario BN has two more tests: `tests/scenario/bn_usual_test.go` and `tests/ui/specs/usual.spec.js`. No earlier check changed: `bn_dashboard_test.go`
+  only reads the new field.
 
 ### Not verified
 
