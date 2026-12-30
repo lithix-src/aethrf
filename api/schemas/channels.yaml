@@ -1,0 +1,60 @@
+# Schemas: the public broadcasts that arrive here or are kept. Entry point: ../openapi.yaml
+ChannelList:
+  type: object
+  additionalProperties: false
+  required: [as_of, kinds]
+  properties:
+    as_of: { type: string, format: date-time }
+    kinds:
+      type: array
+      minItems: 1
+      maxItems: 3
+      items: { $ref: "#/ChannelKind" }
+
+ChannelKind:
+  type: object
+  additionalProperties: false
+  required: [type, title, summary, can_play, channels, more, unreadable, look_with]
+  properties:
+    type: { type: string, enum: [tv_broadcast, fm_broadcast, weather_radio] }
+    title: { type: string }
+    summary: { type: string, description: How many arrive and how fresh that is, in words }
+    can_play: { type: boolean, description: Whether a radio of this station can receive this type now }
+    looked_at: { type: string, format: date-time, description: When the newest scan or reception that counts ended. Absent if nobody looked in the last 7 days with this antenna }
+    looks_every_seconds: { type: number, description: How often a schedule looks. Absent if none does, so that the list becomes old }
+    look_with: { type: array, minItems: 1, items: { type: string }, description: The recipes that look at all of this type. A job with each renews the list }
+    channels: { type: array, description: The most useful first, items: { $ref: "#/Channel" } }
+    more: { type: integer, minimum: 0, description: How many the limit left out }
+    unreadable:
+      type: array
+      description: Something is on the air there, but it could not be received when someone tried in the last 6 hours. Not worth offering now
+      items: { $ref: "#/Channel" }
+
+Channel:
+  type: object
+  additionalProperties: false
+  required: [frequency_hz, title, kept, received, state]
+  properties:
+    frequency_hz: { type: integer, description: For tune.frequency_hz of a job }
+    channel: { type: integer, description: Of television, the number on the air. A television shows another one }
+    title: { type: string, description: "Channel 25, or 94.9 MHz" }
+    name: { type: string, description: The one that someone gave it, or what the station calls itself. Nobody checked the latter }
+    kept: { type: boolean, description: Someone wants it in the list }
+    received: { type: boolean, description: Someone watched or listened to it here in the last 7 days, and it arrived }
+    state:
+      type: string
+      enum: [here, missed, old, gone, not_checked, unreadable]
+      description: >-
+        here: in the newest look. missed: in one of the newest three, and not in the newest. old: nobody looked for a day.
+        The others are only for kept ones and for unreadable: gone: not in the newest three. not_checked: nobody looked.
+        unreadable: it could not be received when someone tried
+    above_noise_db: { type: number, description: In the newest scan that showed it }
+    seen_at: { type: string, format: date-time, description: When it last arrived }
+    observation_id: { type: string, description: The record of that }
+    receiver_id: { $ref: "./receivers.yaml#/ReceiverID" }
+
+KeepRequest:
+  type: object
+  additionalProperties: false
+  properties:
+    name: { type: string, minLength: 1, maxLength: 40, description: What people call it }

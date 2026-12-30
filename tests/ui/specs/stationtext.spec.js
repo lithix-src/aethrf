@@ -30,7 +30,8 @@ test('what an FM station says is shown live and kept in the record', async ({ pa
 test('weather radio has no text, and the page does not say that any is missing', async ({ page, station, traffic }) => {
   await station.idle();
   await open(page, station, 'live');
-  await page.getByTestId('tuner').getByRole('button', { name: '162.55' }).click();
+  await page.getByTestId('tuner').getByLabel('Frequency in MHz').fill('162.55');
+  await page.getByTestId('tuner').getByRole('button', { name: 'Listen' }).click();
   await expect(page.getByTestId('listening')).toContainText('Station heard');
   await expect(page.getByTestId('station-text')).toHaveCount(0);
 });

@@ -316,3 +316,17 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - what is spoken is the station's own summary, never the words of an agent;
 - the situation says `unknown` where nobody looked;
 - nothing of this uses the receiver or plays anything, and a page that someone is using is not changed under their hands.
+
+## BP. A short list of channels that stays current
+
+**Given** a station with a radio, which may move, get another antenna, or stay where it is.
+**When** someone wants to watch or listen, and looks at the channels that the page, the API or an agent offers.
+**Then**
+- only channels that arrive here or that someone keeps are offered, a few of them, the most useful first, and any other one can still be entered;
+- a new one appears with the next scan. One that a single scan missed stays, and says so. One that three in a row missed goes;
+- after another antenna was named, only what arrived since counts;
+- the list says when the station last looked and whether it does so regularly. Nobody looked is not “nothing there”;
+- a line in a television channel is no station, and a coarse look at everything takes nothing away;
+- a channel that is on the air and could not be read is named apart, and not offered for some hours;
+- a kept channel stays with its name, also when it does not arrive, and says that it does not. Only owners and logins with `manage` keep one;
+- the page, the API and agents have the same list. Reading it never uses the receiver, and renewing it never interrupts what someone watches.

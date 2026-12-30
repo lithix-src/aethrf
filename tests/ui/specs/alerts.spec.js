@@ -3,7 +3,8 @@ const { test, expect, open, go, ready } = require('../fixture');
 test('a warning on weather radio is shown live as text, and kept in the record', async ({ page, station, traffic }) => {
   await station.idle();
   await open(page, station, 'live');
-  await page.getByTestId('tuner').getByRole('button', { name: '162.4', exact: true }).click();
+  await page.getByTestId('tuner').getByLabel('Frequency in MHz').fill('162.4');
+  await page.getByTestId('tuner').getByRole('button', { name: 'Listen' }).click();
   const alerts = page.getByTestId('listening').getByTestId('alerts');
   const warning = alerts.getByTestId('alert').filter({ hasText: 'Severe Thunderstorm Warning' });
   await expect(warning).toContainText('Los Angeles, California');
@@ -28,7 +29,8 @@ test('a warning on weather radio is shown live as text, and kept in the record',
 test('no warning is not shown as “there is none”', async ({ page, station, traffic }) => {
   await station.idle();
   await open(page, station, 'live');
-  await page.getByTestId('tuner').getByRole('button', { name: '162.55' }).click();
+  await page.getByTestId('tuner').getByLabel('Frequency in MHz').fill('162.55');
+  await page.getByTestId('tuner').getByRole('button', { name: 'Listen' }).click();
   await expect(page.getByTestId('listening').getByTestId('alerts')).toContainText('No warning or test was sent since you started to listen');
   await expect(page.getByTestId('alert')).toHaveCount(0);
 });

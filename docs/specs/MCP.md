@@ -52,6 +52,7 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_find_signals` | `observe` | `GET /v1/finder` |
 | `aetherrf_explain_frequency` | `observe` | `GET /v1/frequencies/{hz}` |
 | `aetherrf_read_spectrum` | `observe` | `GET /v1/observations/{id}/spectrum/outline` |
+| `aetherrf_list_channels` | `observe` | `GET /v1/channels` |
 | `aetherrf_read_signals` | `observe` | `GET /v1/signals` |
 | `aetherrf_read_history` | `observe` | `GET /v1/frequencies/{hz}/levels` |
 | `aetherrf_read_processing` | `observe` | `GET /v1/processing` |
