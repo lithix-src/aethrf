@@ -55,6 +55,7 @@ screen offers every recipe, and listening. One click starts, and **Stop** ends i
 - **Watch.** Press **Watch** next to a [television](TELEVISION.md) channel, or type its number. It takes a HackRF. The screen
   comes first, and says why if it stays empty. The signal is folded up below it.
 - **Pictures.** On a few days a year the [space station](PICTURES.md) sends some, which appear line by line.
+- After **Stop recording**, **Stop, save and open it** leads to the [recording](RECORDINGS.md). Until the session ends, it has no record.
 - **Stop** keeps a record of the session, with everything you recorded. Changing the station
   without having recorded keeps nothing.
 

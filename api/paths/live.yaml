@@ -83,7 +83,7 @@ recordings_recording_id_audio:
             schema: { type: string, format: binary }
       "404": { $ref: "./shared.yaml#/Problem" }
       "410":
-        description: Removed by retention (code audio_expired)
+        description: Removed by retention (code audio_expired), or deleted by an owner (audio_deleted)
         content:
           application/problem+json:
             schema: { $ref: "../schemas/common.yaml#/Problem" }
@@ -126,10 +126,40 @@ videos_video_id_file:
             schema: { type: string, format: binary }
       "404": { $ref: "./shared.yaml#/Problem" }
       "410":
-        description: Removed by retention (code video_expired)
+        description: Removed by retention (code video_expired), or deleted by an owner (video_deleted)
         content:
           application/problem+json:
             schema: { $ref: "../schemas/common.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_recordings_recording_id:
+  parameters:
+    - { name: recording_id, in: path, required: true, schema: { type: string } }
+  delete:
+    operationId: deleteRecording
+    summary: Delete recorded sound for good; its record stays
+    description: Only an owner may. The record then has the state `deleted`. Copies that someone saved, and backups, are not touched
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP15
+    responses:
+      "204": { description: Gone; repeating the call is harmless }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_videos_video_id:
+  parameters:
+    - { name: video_id, in: path, required: true, schema: { type: string } }
+  delete:
+    operationId: deleteVideo
+    summary: Delete recorded television for good; its record stays
+    description: Only an owner may. The record then has the state `deleted`. Copies that someone saved, and backups, are not touched
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP15
+    responses:
+      "204": { description: Gone; repeating the call is harmless }
+      "404": { $ref: "./shared.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }
 
 bands:

@@ -205,6 +205,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Listen, and read what a station sends](docs/STATION_TEXT.md) | See the name and the song of an FM station, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Several broadcasts at once](docs/SEVERAL_BROADCASTS.md) | Play and record more than one at a time, and see what fits, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Watch television](docs/TELEVISION.md) | See and record a television channel, on the page, over the API or as an agent, and what it needs. With samples | Everyone, agents |
+| [Recordings](docs/RECORDINGS.md) | Find, play and save what you recorded, and delete it, on the page or over the API. With samples | Everyone, owners |
 | [Pictures from the space station](docs/PICTURES.md) | Receive the pictures that it sends on a few days a year, know when to look, and get them over the API or as an agent. With samples | Everyone, agents |
 | [Read messages](docs/DECODERS.md) | See what can be read and how it is shown, and which aircraft are near, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Read ship messages](docs/SHIPS.md) | See which ships are near, in the same ways. With samples | Everyone, agents |

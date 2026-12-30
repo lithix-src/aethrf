@@ -34,7 +34,7 @@ All errors are `application/problem+json` with a stable `code`. Clients branch o
 | 409 | `invalid_state` | Resource is not in a state that allows it |
 | 410 | `cursor_expired` | Events after this cursor were removed by retention |
 | 410 | `cursor_unknown_journal` | Cursor came from a different journal |
-| 410 | `audio_expired`, `video_expired` | The record is kept; retention removed its sound, or its video |
+| 410 | `audio_expired`, `video_expired`, `audio_deleted`, `video_deleted` | The record is kept; retention removed its sound or video, or an owner [deleted](../RECORDINGS.md) it |
 | 410 | `spectrum_expired` | Observation is kept; retention removed its spectrum |
 | 422 | `declined` | Understood and refused, with `reason` |
 | 429 | `budget_exhausted` | Grant has no jobs left |
@@ -95,7 +95,7 @@ spectra of one profile in one call, for a waterfall.
 
 `description` says it in words. `holds` lists what can still be opened: `spectrum`, `audio`, `video`, `pictures`, [`station_text`](../STATION_TEXT.md), [`alerts`](../WEATHER_ALERTS.md), `aircraft`, `ships`,
 `devices`. `playback` says whether there is sound or video, and if not, why: `power_only`, `data_only`, `nothing_recorded`,
-`audio_expired` or `video_expired`. Its `listen_to` and `watch` name public broadcasts that the record shows. Asking for one is a new request.
+`audio_expired`, `video_expired`, `audio_deleted` or `video_deleted`. Its `listen_to` and `watch` name public broadcasts that the record shows. Asking for one is a new request.
 Reading a record never uses the receiver. [Interpretations](../INTERPRETATIONS.md) of it are apart, and never in it.
 
 `signals` are the peaks well above the noise. Each has a `type` from the [band table](../BANDS.md) and its `basis`:
@@ -126,9 +126,8 @@ was read. Its `kind` is also the last part of the path that lists the senders, l
   after one press, and a sensor after one message if it is `checked`.
 - The code of a remote is never in an answer, an event or the log. `withheld` says that one was left out, and why.
 - What was read is kept as long as its observation, longer than the spectrum.
-- `GET /v1/positions` has the last position of each aircraft and ship in a period, the last hour by default, with
-  its record. Nothing is moved on. In `looked`, `records: 0` means that nobody looked, `senders: 0` that none was
-  heard, and `with_position` how many said where they were.
+- `GET /v1/positions` has the last position of each aircraft and ship in a period, the last hour by default, with its record. Nothing is
+  moved on. In `looked`, `records: 0` means that nobody looked, `senders: 0` that none was heard, and `with_position` how many said where.
 
 ### Remotes of the owner
 
@@ -275,6 +274,7 @@ event.
 | `connection.changed`, `research.changed` | Someone chose a model or its address, or an owner where the local agent [may search](../DISCUSS.md#let-it-search-the-internet) | `connection`, its name, and nothing else; or `services` |
 | `interpretation.added`, `interpretation.removed` | Someone kept or removed an [interpretation](../INTERPRETATIONS.md) of a record | `interpretation_id`, and `author` when added. Not the text |
 | `antenna.changed` | Someone named or described an antenna | `receiver_id`, `name`, and `kind`, `from_hz`, `to_hz` if known |
+| `recording.deleted` | An owner deleted recorded sound or video | `kind`: `audio` or `video`, and `recording_id` or `video_id` |
 | `highlight.reviewed`, `highlight.review_removed` | Someone marked a [highlight](#highlights), or took it back | `highlight_id`, and `kind` when reviewed. Not the note |
 | `retention.pruned` | Retention removed records | counts per kind |
 
@@ -285,7 +285,7 @@ An event about a commissioned job, a grant or a client carries `client_id`, `gra
 fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
 `duty.*`, `recipe.*`, `ui.changed`, `agent_access.changed`, `retention.changed`, `limits.changed`, `hardware_defaults.changed`,
-`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `highlight.*`, `interpretation.*`, `station.held` and
+`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `highlight.*`, `recording.deleted`, `interpretation.*`, `station.held` and
 `station.released` carry the `client_id` of whoever caused them over the API, or `owner` for the local socket. A
 `duty.*` event without one came from the config file. A client with `audit` sees every event in full. [The log](../LOGS.md) (`/v1/logs`) is no evidence.
 

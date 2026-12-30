@@ -146,6 +146,8 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/videos/{video_id}/file":                       {"GET": {authority.Read, anyone(s.video)}},
 		"/v1/pictures/{picture_id}/file":                   {"GET": {authority.Read, anyone(s.picture)}},
 		"/v1/recordings/{recording_id}/audio":              {"GET": {authority.Read, anyone(s.audio)}},
+		"/v1/admin/recordings/{recording_id}":              {"DELETE": {authority.Administer, o.deleteRecording}},
+		"/v1/admin/videos/{video_id}":                      {"DELETE": {authority.Administer, o.deleteVideo}},
 		"/v1/bands":                                        {"GET": {authority.Read, anyone(s.bandPlan)}},
 		"/v1/grants":                                       {"POST": {authority.Delegate, o.mint}},
 		"/v1/grants/{grant_id}":                            {"GET": {authority.Delegate, s.grant}},

@@ -84,6 +84,7 @@ schedule. Every tool that needs `observe` or `audit` only reads, and says so wit
 | Minting and revoking grants | The token would pass through a model | The broker uses `POST /v1/grants` |
 | Enrolling clients, emergency stop | Only owners may | The page, `task access:enroll`, `task station:hold` |
 | Marking a highlight as reviewed | An agent could hide something from people | The page, or [`…/review`](../HIGHLIGHTS.md#over-the-api) |
+| Deleting a recording | Only owners may, and it cannot be undone | The page, or [`DELETE /v1/admin/recordings/{id}`](../RECORDINGS.md#over-the-api) |
 | Changing how long records are kept | Only owners may, because a shorter limit deletes evidence for good | The page, or `PUT /v1/admin/retention` |
 | Registering radios | Someone has to be at the radio to connect it and its antenna | The page, or [`PUT /v1/admin/receivers/{id}`](../RECEIVERS.md) |
 | Live sessions | They need an open stream | [`/v1/jobs/{id}/live`](CONTRACT.md#live-sessions), with the scope `live` |

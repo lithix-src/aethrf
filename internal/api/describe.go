@@ -35,13 +35,9 @@ func mhz(hz int64) string { return strconv.FormatFloat(float64(hz)/1e6, 'f', -1,
 func recordingsJSON(o journal.Observation) []object {
 	out := []object{}
 	for _, r := range o.Recordings {
-		state := "available"
-		if r.Expired {
-			state = "expired"
-		}
 		out = append(out, object{
 			"id": r.ID, "frequency_hz": r.FrequencyHz, "started_at": journal.Stamp(r.StartedAt), "sample_rate_hz": r.RateHz, "bytes": r.Bytes,
-			"seconds": float64(r.Bytes) / 2 / float64(r.RateHz), "state": state,
+			"seconds": float64(r.Bytes) / 2 / float64(r.RateHz), "state": mediaState(r.Expired, r.Deleted),
 			"station_heard": r.Reception.Heard, "snr_db": r.Reception.SNRDB, "stereo_pilot": r.Reception.StereoPilot,
 		})
 	}
@@ -123,6 +119,8 @@ func playback(o journal.Observation, p profile.Profile) object {
 	switch {
 	case len(kept) > 0:
 		out["detail"] = "This record has sound that can be played."
+	case slices.ContainsFunc(o.Recordings, func(r journal.Recording) bool { return r.Deleted }):
+		out["reason"], out["detail"] = "audio_deleted", "An owner deleted the sound. The rest of the record is kept."
 	case len(o.Recordings) > 0:
 		out["reason"], out["detail"] = "audio_expired", "The sound was removed by retention. The rest of the record is kept."
 	case p.Audio != nil:

@@ -10,6 +10,7 @@ import { now, profile } from '../lib/store.js';
 import { speaker } from '../lib/sound.js';
 import { alerts } from './alerts.js';
 import { badge, button, card } from './fields.js';
+import { recordedNote } from './keep.js';
 import { newestOf, stationText } from './stationtext.js';
 import { playButton, volume } from './transport.js';
 
@@ -37,19 +38,20 @@ export function livePlayer() {
   const keep = region({}, () => [live.phase, status()?.recording, status()?.record_limit_reached], () => live.phase === 'on' && mayFinish(live.job)
     && button(status().recording ? 'Stop recording' : 'Record', () => record(!live.status.recording), { tone: status().recording ? 'danger' : '', mark: 'record', 'aria-pressed': String(status().recording), disabled: Boolean(status().record_limit_reached) }));
   const kept = region({}, () => status()?.recorded_seconds, () => status()?.recorded_seconds > 0 && h('span', { class: 'mono', 'data-testid': 'recorded' }, `${span(status().recorded_seconds * 1000)} recorded`));
+  const after = recordedNote();
   const click = region({}, () => speaker.blocked(), () => speaker.blocked() && h('p', { class: 'small', 'data-testid': 'needs-click', role: 'status' }, 'Your browser plays sound only after a click. Press Turn sound on.'));
   const hint = region({}, () => [speaker.playing(), status()?.record_limit_reached, status()?.station_heard], () => h('p', { class: 'dim small' },
     !speaker.playing() ? 'Press Play to hear it. The station goes on listening while the sound is off.' : status()?.record_limit_reached ? `One session keeps at most ${span(Math.round(status().recorded_seconds) * 1000)} of sound. Settings, Limits has this.`
       : status()?.station_heard === false ? 'If this should be a station, try another one or move the antenna.' : 'Recorded sound is saved when you press Stop.'));
 
-  const whole = card({ 'data-testid': 'listening' }, head, sent, warned, h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, loud, keep, kept)), click, hint);
+  const whole = card({ 'data-testid': 'listening' }, head, sent, warned, h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, loud, keep, kept)), after, click, hint);
   const el = region({}, () => going() && hearing(), () => (going() && hearing() ? whole : null));
   const drawn = el.update;
   el.update = () => {
     drawn();
     if (!going() || !hearing()) return;
     main.show(speaker.playing());
-    for (const part of [head, sent, warned, time, keep, kept, click, hint]) part.update();
+    for (const part of [head, sent, warned, time, keep, kept, after, click, hint]) part.update();
   };
   el.update();
   return el;
