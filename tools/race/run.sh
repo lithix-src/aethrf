@@ -45,10 +45,13 @@ in_parts() { # A package, and how many parts.
   cd "$1" || exit 1 # The tests read files next to them, as with "go test".
   "$work/program" -test.list . > "$work/listed" || fail "cannot list the tests of $1"
   grep -E '^(Test|Example|Fuzz)' "$work/listed" | sort > "$work/tests" # Without benchmarks, like "go test".
-  [ "$(wc -l < "$work/tests")" -ge "$2" ] || fail "$1 has hardly any test"
+  count=$(wc -l < "$work/tests")
+  [ "$count" -gt 0 ] || fail "$1 has no test"
+  parts=$2
+  [ "$count" -ge "$parts" ] || parts=$((count))
   # Four at a time. With more parts than that, none gets close to its 10 minutes.
-  for i in $(seq "$2"); do
-    part "$1" "$2" "$i" &
+  for i in $(seq "$parts"); do
+    part "$1" "$parts" "$i" &
     [ $((i % 4)) -ne 0 ] || wait
   done
   wait
