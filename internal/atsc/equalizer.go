@@ -1,5 +1,7 @@
 package atsc
 
+import "github.com/lithix-src/aetherrf/internal/vector"
+
 const (
 	block  = 1024      // Symbols that the equalizer takes at a time.
 	points = 2 * block // Its transform. Its filter is as long as a block.
@@ -81,9 +83,7 @@ func (q *equalizer) look(in, seen []complex64) {
 
 // run gives out the block that began `before` symbols earlier than the one that was seen.
 func (q *equalizer) run(seen []complex64, out []float32) {
-	for f, v := range seen {
-		q.y[f] = mul(q.w[f], v)
-	}
+	vector.Mul(q.y, q.w, seen)
 	q.real.inverse(q.y, q.line)
 	copy(out, q.line[block-before:]) // What is imaginary is not the signal.
 }
@@ -97,11 +97,7 @@ func (q *equalizer) improve(seen []complex64, wrong []float32, rate float32) {
 	if q.turns%8 == 0 {
 		q.weigh(seen)
 	}
-	by := q.by[:len(seen)]
-	for f, v := range seen {
-		d, k := mul(conj(v), q.e[f]), rate*by[f]
-		q.w[f] += complex(real(d)*k, imag(d)*k)
-	}
+	vector.Learn(q.w, seen, q.e, q.by, rate)
 	if q.turns++; q.turns%8 == 0 {
 		q.constrain()
 	}

@@ -36,15 +36,15 @@ type Levels struct {
 const mostLevels = 25_000
 
 const scansOf = ` FROM observations JOIN observation_spectra ON observation_id = id
-	WHERE capture = 'scan' AND ended_at > ? AND started_at < ? AND start_hz <= ? AND start_hz + bin_width_hz * length(data) > ?`
+	WHERE capture = 'scan' AND ended_at > ? AND started_at > ? AND started_at < ? AND start_hz <= ? AND start_hz + bin_width_hz * length(data) > ?`
 
 // LevelsOf reads one frequency from the scans in a window that were made like the newest one
 // of them. An empty profileID means any recipe.
 func (r *Reader) LevelsOf(ctx context.Context, hz, from, to int64, profileID string) (l Levels, err error) {
-	window := []any{from, to, hz, hz}
+	window := []any{from, from - longestSession.Milliseconds(), to, hz, hz}
 	args, only := window, ""
 	if profileID != "" {
-		args, only = append(args[:4:4], profileID), " AND profile_id = ?"
+		args, only = append(args[:5:5], profileID), " AND profile_id = ?"
 	}
 	var startHz, bins int64
 	var serial string

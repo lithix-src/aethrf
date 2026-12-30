@@ -139,6 +139,12 @@ are shared, and [work package 9](../plans/WP9.md#what-it-does-not-do) what is no
 
 Add the next file in `internal/journal/migrations`. Never edit one that was merged.
 
+### A question to the journal
+
+A journal can hold hundreds of thousands of records. If the page or an agent asks something often, add it to
+`internal/journal/plans_test.go`, which fails if SQLite would read a whole table for it. Usual reasons are a condition inside an `OR`,
+and a period that only limits the end of a record: say also when it can have started. [What that cost before](../plans/SPEED.md).
+
 ### A setting
 
 Add it to `internal/config` with a test, to

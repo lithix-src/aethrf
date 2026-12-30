@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"time"
 
@@ -172,7 +173,8 @@ func (w *where) String() string {
 func (f ObservationFilter) where(p Page) where {
 	var w where
 	if f.From != nil {
-		w.add("ended_at > ?", f.From.UnixMilli())
+		// The second condition follows from the first. It lets SQLite start there, not at the oldest record.
+		w.add("ended_at > ? AND started_at > ?", f.From.UnixMilli(), f.From.Add(-longestSession).UnixMilli())
 	}
 	if f.To != nil {
 		w.add("started_at < ?", f.To.UnixMilli())
@@ -199,13 +201,13 @@ func (f ObservationFilter) where(p Page) where {
 		w.add("spectrum_state = 'available'")
 	}
 	if f.Audio {
-		w.add("EXISTS (SELECT 1 FROM recordings WHERE observation_id = observations.id AND state = 'available')")
+		w.add("id IN (SELECT observation_id FROM recordings WHERE state = 'available')")
 	}
 	if f.Video {
-		w.add("EXISTS (SELECT 1 FROM videos WHERE observation_id = observations.id AND state = 'available')")
+		w.add("id IN (SELECT observation_id FROM videos WHERE state = 'available')")
 	}
 	if f.Pictures {
-		w.add("EXISTS (SELECT 1 FROM pictures WHERE observation_id = observations.id)")
+		w.add("id IN (SELECT observation_id FROM pictures)")
 	}
 	if f.StationText {
 		w.add("(json_extract(station_text, '$.name') IS NOT NULL OR json_extract(station_text, '$.program_type') IS NOT NULL OR json_array_length(station_text, '$.texts') > 0)")
@@ -356,6 +358,9 @@ func (r *Reader) Jobs(ctx context.Context, caller authority.Principal, state, du
 	w.add(seen, args...)
 	if state != "" {
 		w.add("state = ?", state)
+		if slices.Contains([]string{"queued", "running", "stopping"}, state) {
+			w.add(unfinished)
+		}
 	}
 	if dutyID != "" {
 		w.add("duty_id = ?", dutyID)
@@ -371,27 +376,4 @@ func (r *Reader) Jobs(ctx context.Context, caller authority.Principal, state, du
 func (r *Reader) Job(ctx context.Context, id string) (Job, error) {
 	j, err := scanJob(r.db.QueryRowContext(ctx, `SELECT `+jobColumns+` FROM jobs WHERE id = ?`, id))
 	return j, missing(err)
-}
-
-// Duty is one stored standing duty.
-type Duty struct {
-	ID             string
-	ProfileID      string
-	CadenceMS      int64
-	Source         string
-	State          string
-	NextDueAt      int64
-	LastObservedAt *int64
-	ReceiverID     string // The radio that someone chose. Empty means that nobody did.
-}
-
-// Duties lists every duty, active ones first.
-func (r *Reader) Duties(ctx context.Context) ([]Duty, error) {
-	out, _, err := list(ctx, r.db, `SELECT id, profile_id, cadence_ms, source, state, next_due_at, last_observed_at, COALESCE(receiver_id, '') FROM duties ORDER BY state, id LIMIT ?`,
-		nil, 1_000_000, func(rows *sql.Rows) (Duty, error) {
-			var d Duty
-			err := rows.Scan(&d.ID, &d.ProfileID, &d.CadenceMS, &d.Source, &d.State, &d.NextDueAt, &d.LastObservedAt, &d.ReceiverID)
-			return d, err
-		})
-	return out, err
 }

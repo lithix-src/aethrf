@@ -24,8 +24,8 @@ func (r *Reader) LastLooks(ctx context.Context, from, to int64) ([]LastLook, err
 			SELECT seq, started_at, start_hz, CAST(start_hz + bin_width_hz * length(data) AS INTEGER) AS stop_hz,
 				ROW_NUMBER() OVER (PARTITION BY receiver_id, profile_id, start_hz, length(data) ORDER BY started_at DESC, seq DESC) AS nth
 			FROM observations JOIN observation_spectra ON observation_id = id
-			WHERE examined = 1 AND ended_at > ? AND started_at < ?)
-		WHERE nth = 1 ORDER BY started_at DESC, seq DESC LIMIT ?`, []any{from, to}, mostLastLooks, func(rows *sql.Rows) (seq int64, err error) {
+			WHERE examined = 1 AND ended_at > ? AND started_at > ? AND started_at < ?)
+		WHERE nth = 1 ORDER BY started_at DESC, seq DESC LIMIT ?`, []any{from, from - longestSession.Milliseconds(), to}, mostLastLooks, func(rows *sql.Rows) (seq int64, err error) {
 		var s span
 		err = rows.Scan(&seq, &s.start, &s.stop)
 		spans[seq], seqs = s, append(seqs, seq)
@@ -53,8 +53,8 @@ func (r *Reader) LastLooks(ctx context.Context, from, to int64) ([]LastLook, err
 // LastReading returns the newest observation in a window that listened for messages of a kind,
 // or nil if none did.
 func (r *Reader) LastReading(ctx context.Context, kind string, from, to int64) (*Observation, error) {
-	found, _, err := list(ctx, r.db, `SELECT `+observationColumns+` FROM observations WHERE decoded_kind = ? AND ended_at > ? AND started_at < ?
-		ORDER BY started_at DESC, seq DESC LIMIT ?`, []any{kind, from, to}, 1, func(rows *sql.Rows) (Observation, error) { return scanObservation(rows) })
+	found, _, err := list(ctx, r.db, `SELECT `+observationColumns+` FROM observations WHERE decoded_kind = ? AND ended_at > ? AND started_at > ? AND started_at < ?
+		ORDER BY started_at DESC, seq DESC LIMIT ?`, []any{kind, from, from - longestSession.Milliseconds(), to}, 1, func(rows *sql.Rows) (Observation, error) { return scanObservation(rows) })
 	if err != nil || len(found) == 0 {
 		return nil, err
 	}
