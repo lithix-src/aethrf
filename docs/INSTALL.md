@@ -123,5 +123,5 @@ Add `--volumes` to also **delete all records**, for good. Docker, WSL and the ot
 `install.sh` installed, updated, moved and restored a real station on Linux x86-64 with Docker, without a radio, as root and
 through `sudo`. Started alone it got the rest from GitHub, and mistakes in the settings left the station running. A first
 installation took between 2 and 3 minutes there. The installation of Docker, and all of the Windows part, ran only against stand-ins for those programs.
-**Nobody has run `install.cmd` on a real Windows yet.** [The plan](plans/INSTALL.md) says why it works this way.
+On a real Windows PC with WSL and Rancher Desktop only `install.cmd -Check` has run, on 2026-12-30. **Nobody has installed with `install.cmd` there yet.** [The plan](plans/INSTALL.md) says why it works this way.
 Developers use [Task](TASKS.md) instead, which does the same with `task up`.
