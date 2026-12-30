@@ -23,6 +23,8 @@ import (
 type Station interface {
 	Internet
 	Connections() []models.State
+	// AgentName is what the owner calls the one who answers.
+	AgentName() string
 	Now() time.Time
 	// Keep is how long a discussion is kept after its last question.
 	Keep() time.Duration

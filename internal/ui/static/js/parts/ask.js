@@ -191,10 +191,12 @@ export function askPanel({ show, act, record = '', kept }) {
 
   const none = () => !record && h('div', { class: 'note hint', 'data-testid': 'no-agent' }, icon('info'), h('p', {}, 'You can ask a model of your own about what the station records, for example one in Ollama. The station needs none. ',
     isOwner() || can('audit') ? h('a', { href: '#/settings/models' }, 'Set one up') : 'Its owner can set one up.'));
-  const box = () => card({ is: ['act', 'Ask'], class: 'ask', 'data-testid': 'ask' }, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, 'Ask the local agent'), badge('', model)), depthChoice('Depth of the answers')),
+  const title = h('h2', {});
+  const named = () => { title.textContent = `Ask ${state.me.discuss?.agent_name || 'the local agent'}`; };
+  const box = () => card({ is: ['act', 'Your agent'], class: 'ask', 'data-testid': 'ask' }, h('header', {}, h('div', { class: 'actions' }, title, badge('', model)), depthChoice('Depth of the answers')),
     said, h('div', { class: 'compose' }, field, mic.el, controls), line,
     h('div', { class: 'under-chart' }, mayScan() && h('label', { class: 'check' }, operate, 'Let it start scans itself'), hint), limits);
-  const place = () => { swap(el, model ? box() : none()); draw(); };
+  const place = () => { named(); swap(el, model ? box() : none()); draw(); };
 
   place();
   const off = onAllow((on) => { operate.checked = on; limits.update(); });
@@ -205,6 +207,7 @@ export function askPanel({ show, act, record = '', kept }) {
     const now = state.me.discuss?.connections[0].model;
     operate.checked = allowed();
     limits.update();
+    named();
     if (now !== model) { model = now; place(); }
     if (!model) return;
     await attempt(list);
