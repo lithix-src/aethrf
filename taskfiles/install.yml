@@ -8,7 +8,7 @@ tasks:
     deps: [":image:engine"]
     vars:
       # Only these are given to the containers, so nothing of yours reaches them.
-      SHELL_FILES: install.sh deploy/install-docker.sh tests/install/testdata/docker tests/install/testdata/sudo
+      SHELL_FILES: install.sh deploy/install-docker.sh deploy/install-look.sh deploy/install-settings.sh tests/install/testdata/docker tests/install/testdata/sudo
       POWERSHELL_FILES: deploy/install.ps1 tests/install/windows.ps1
     cmds:
       - >-

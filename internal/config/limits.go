@@ -23,18 +23,15 @@ func (a *amount) UnmarshalYAML(n *yaml.Node) error {
 	}
 	var d duration
 	if err := d.UnmarshalText([]byte(n.Value)); err != nil || time.Duration(d)%time.Second != 0 {
-		return fmt.Errorf("line %d: %q must be a whole number, or whole seconds like 10m", n.Line, n.Value)
+		return wrong(n, "%q must be a whole number, or whole seconds like 10m", n.Value)
 	}
 	a.number, a.time = int64(time.Duration(d)/time.Second), true
 	return nil
 }
 
-// limitsOf reads the section limits. A size of the environment comes before that of the file.
-func limitsOf(f *file, getenv func(string) string) (limits.Settings, error) {
+// limitsOf reads the section limits.
+func limitsOf(f *file) (limits.Settings, error) {
 	s := limits.Settings{Size: limits.Size(f.Limits.Size)}
-	if v := getenv("AETHERRF_LIMITS_SIZE"); v != "" {
-		s.Size = limits.Size(v)
-	}
 	for key, a := range f.Limits.Own {
 		name := limits.Name(key)
 		if l, known := limits.Find(name); known && a.time && l.Unit != limits.Seconds {

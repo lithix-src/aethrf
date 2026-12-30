@@ -5,6 +5,7 @@ const { test, expect, open } = require('../fixture');
 async function offersItsSource(page, station, traffic) {
   const offer = page.getByTestId('license');
   await expect(offer).toBeVisible();
+  await expect(offer).toContainText('© 2026 Makeintellex, LLC');
   await expect(offer).toContainText('without warranty');
   await expect(offer.getByRole('link', { name: 'Source code' })).toHaveAttribute('href', 'https://github.com/lithix-src/aethrf');
   await expect(offer.getByRole('link', { name: 'AGPL 3.0' })).toHaveAttribute('href', 'https://www.gnu.org/licenses/agpl-3.0.html');

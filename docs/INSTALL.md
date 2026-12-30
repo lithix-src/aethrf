@@ -9,22 +9,30 @@ It asks before it changes anything, and you can run it again at any time.
   [Linux](DEPLOYMENT.md#where-it-runs). It has to be 64-bit.
 - A HackRF One and an antenna. The station also starts without them, and says that they are missing.
 - Internet during the installation and for updates.
-- The files of AetherRF, in a folder that stays. There is no ready image: your computer builds it.
+- About 6 GB of free space for the first build. There is no ready image: your computer builds it.
 
 ## Get the files
 
-| You have | Do |
-| --- | --- |
-| Git | `git clone https://github.com/lithix-src/aethrf`. The script can then fetch newer versions by itself |
-| No Git | Download [the newest ZIP](https://github.com/lithix-src/aethrf/archive/refs/heads/main.zip) and unpack all of it. Its version is shown as `dev`, and you update with a new ZIP |
+On Linux, one file is enough. The script asks, and then gets the rest into `~/aetherrf`:
 
-Both have the newest state of `main`. [Releases](RELEASES.md#run-a-certain-version) says how to run a certain version.
+```sh
+curl -fsSLO https://raw.githubusercontent.com/lithix-src/aethrf/main/install.sh
+bash install.sh
+```
+
+On Windows, download [the newest ZIP](https://github.com/lithix-src/aethrf/archive/refs/heads/main.zip) and unpack all of it into
+a folder that stays. Its version is shown as `dev`, and you update with a new ZIP.
+
+On both you can also use `git clone https://github.com/lithix-src/aethrf`. The script then fetches newer versions by itself, as it
+does for `~/aetherrf` if Git is installed. All of these have the newest state of `main`.
+[Releases](RELEASES.md#run-a-certain-version) says how to run a certain version.
 
 ## Linux
 
-In the folder of AetherRF:
+If you have the files already, in their folder:
 
 ```sh
+./install.sh --check         # only looks: Docker, space, the port, the radio, your settings
 ./install.sh
 ```
 
@@ -43,6 +51,8 @@ Run anyway, if you trust who gave it to you. The script then goes through these,
 | [usbipd-win](https://github.com/dorssel/usbipd-win) | It hands the HackRF to WSL | Keep its small window open |
 
 **After Windows restarted**, start `install.cmd` again. It hands over the HackRF and starts the station.
+`install.cmd -Check` only looks what is ready, and asks, installs and hands over nothing. In a folder inside of WSL, type
+`cmd.exe /c "$(wslpath -w install.cmd)" -Check` there.
 [Windows and WSL](WINDOWS_WSL.md) has every step by hand, and what to do when one fails.
 
 ## At the end
@@ -62,10 +72,14 @@ Run the same script again. It
 
 1. offers the newest version, if the folder is a clone on `main` without changes,
 2. builds it, while your station goes on observing,
-3. offers to copy your records to `backups/`, which pauses observing for a moment,
+3. has the new version read your settings. If there is a mistake, it says [where and what](CONFIGURATION.md#when-there-is-a-mistake), and
+   your station goes on as before,
 4. starts the new version with your settings, and removes what the old one left in Docker, [and nothing else](DEPLOYMENT.md#disk-space).
 
-If you have [Task](TASKS.md), `task update` does the same for a clone, without questions and [without a copy](DEPLOYMENT.md#data).
+It does not copy the records, because copies take space. There may be no way back to an older version then. With
+`AETHERRF_COPY_RECORDS=true` in `.env` it [copies them](DEPLOYMENT.md#data) to `backups/` first, which pauses observing for a moment.
+
+If you have [Task](TASKS.md), `task update` does the same for a clone, without questions.
 
 With a new ZIP, unpack it into a new folder and run the script there. It takes over the settings of your station. The
 [changelog](../CHANGELOG.md) says what is new. Copies stay until you delete them, and hold your logins.
@@ -78,10 +92,10 @@ With a new ZIP, unpack it into a new folder and run the script there. It takes o
 | Replaces settings or records of a station that is there | If it cannot find the settings, it stops and says so |
 | Opens the station to your network or the internet | The port is open to this computer only. You can [open a way in for your phone](PHONE.md) yourself, and an update leaves it as it is |
 | Adds you to the group `docker` without asking | It uses `sudo`. The group makes every program that you run as strong as root |
-| Runs a script from the internet | It installs signed packages of your system, or programs with `winget` |
+| Runs another script from the internet | It installs signed packages of your system, or programs with `winget` |
 
-It writes `.env`, `config/station.yaml` and `backups/` in its folder. Docker keeps the image, and the records in the volume
-`aetherrf_journal`. Edit `config/station.yaml` to change [what is watched](CONFIGURATION.md), then run the script again.
+It writes `.env`, `config/station.yaml` and, if you want copies, `backups/` in its folder. Docker keeps the image, and the records in the volume
+`aetherrf_journal`. Edit `config/station.yaml` to change [what your station watches and may do](CONFIGURATION.md), then run the script again.
 
 ## Without questions
 
@@ -92,7 +106,8 @@ For scripts of your own:
 ```
 
 This agrees to what is needed, and still opens no closed port and adds nobody to a group. It prints a link only at the
-first installation. `--no-update` does not look for a newer version. On Windows: `install.cmd -Yes -NoUpdate`.
+first installation. `--no-update` does not look for a newer version, and `--name garden` names a new station, which its records
+carry. On Windows: `install.cmd -Yes -NoUpdate -StationName garden`.
 It ends with an exit code other than 0 if the station does not run. A HackRF that is missing is no such reason.
 
 ## Remove it
@@ -106,6 +121,7 @@ Add `--volumes` to also **delete all records**, for good. Docker, WSL and the ot
 ## What was tried
 
 `install.sh` installed, updated, moved and restored a real station on Linux x86-64 with Docker, without a radio, as root and
-through `sudo`. The installation of Docker, and all of the Windows part, ran only against stand-ins for those programs.
-**Nobody has run `install.cmd` on a real Windows yet.** [The plan](plans/INSTALL.md) says why it works this way.
+through `sudo`. Started alone it got the rest from GitHub, and mistakes in the settings left the station running. A first
+installation took between 2 and 3 minutes there. The installation of Docker, and all of the Windows part, ran only against stand-ins for those programs.
+On a real Windows PC with WSL and Rancher Desktop only `install.cmd -Check` has run, on 2026-12-30. **Nobody has installed with `install.cmd` there yet.** [The plan](plans/INSTALL.md) says why it works this way.
 Developers use [Task](TASKS.md) instead, which does the same with `task up`.
