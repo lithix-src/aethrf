@@ -71,7 +71,10 @@ func (s *Server) found(ctx context.Context, l Live, since []journal.Since) (ever
 	for _, id := range refresh.Recipes() {
 		key += " " + looks[id].ObservationID
 	}
-	can := func(recipe string) bool { return slices.Contains(l.Refresh.Able, recipe) }
+	can := func(recipe string) bool {
+		p, ok := s.profile(recipe)
+		return ok && slices.ContainsFunc(l.Radios, func(r Radio) bool { return r.can(p) })
+	}
 	s.fresh.Lock()
 	defer s.fresh.Unlock()
 	if s.fresh.key != key {

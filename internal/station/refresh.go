@@ -265,11 +265,6 @@ func (s *Station) showRefresh(now time.Time) {
 			shown.NextMS = max(shown.NextMS, now.UnixMilli())
 		}
 	}
-	for _, id := range refresh.Recipes() {
-		if s.able(id) {
-			shown.Able = append(shown.Able, id)
-		}
-	}
 	s.update(func(l *liveState) { l.refresh = shown })
 }
 

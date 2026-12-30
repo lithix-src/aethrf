@@ -53,7 +53,6 @@ type Refresh struct {
 	Every  time.Duration // 0 is never.
 	NextMS int64         // When it looks by itself again, or 0.
 	Round  *refresh.Round
-	Able   []string // The recipes that a radio can run now.
 }
 
 // Receiver is what a radio is doing.
