@@ -47,6 +47,7 @@ type writer struct {
 	repeated bool // A request was sent again, because the model wrote a broken tool call.
 	direct   bool // It answers without thinking first.
 	arranged bool // The dashboard was changed for this question.
+	pictured bool // A visual was shown because its name was in the question.
 	// searches are those that left the station for this answer.
 	searches int
 	own      map[string]toolservers.Offer // The owner's tools, by the names that the model knows.
@@ -132,7 +133,7 @@ func (w *writer) equip() {
 		w.tools = nil
 		return
 	}
-	if w.arranged && w.brief() {
+	if (w.arranged || w.pictured) && w.brief() {
 		w.tools = nil
 		return
 	}
@@ -191,7 +192,7 @@ func (w *writer) prepare(lookUp bool) {
 	if lookUp && len(w.own) > 0 {
 		own = ownRule(mostCalls)
 	}
-	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0) + own + spokenRule(last) + w.able.list(w.one.act)}}
+	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0) + own + spokenRule(last) + w.able.list(w.one.act) + w.one.page.inWords()}}
 	var first strings.Builder
 	for i, s := range d.Sources {
 		if i < d.Opening && (len(d.Looks) == 0 || d.About != (About{})) || slices.Contains(d.Looks, i+1) {

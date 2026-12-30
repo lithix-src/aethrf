@@ -46,7 +46,9 @@ func TestBQ_Controls(t *testing.T) {
 			"set the volume to 30%": {Control: "volume", Volume: percent(30)}, "volume 0": {Control: "volume", Volume: percent(0)},
 			"record this": {Control: "start_recording"}, "stop recording": {Control: "stop_recording"},
 		} {
-			d := askPage(w, w.Owner(), discussPath, from(text, hearing(98_500_000, "playing")))
+			page := hearing(98_500_000, "playing")
+			page["playing"].(map[string]any)["recording"] = want.Control == "stop_recording"
+			d := askPage(w, w.Owner(), discussPath, from(text, page))
 			got := d.action()
 			if got == nil || got.Action != "control" || got.Control != want.Control || !got.Starts || got.UsesReceiver || (got.Volume == nil) != (want.Volume == nil) || got.Volume != nil && *got.Volume != *want.Volume {
 				t.Errorf("%s: %+v", text, got)
@@ -63,6 +65,9 @@ func TestBQ_Controls(t *testing.T) {
 		}
 		// It says so if there is nothing to be louder.
 		d := askPage(w, w.Owner(), discussPath, from("louder", map[string]any{"screen": "station"}))
+		if len(s.asks()) == 0 {
+			t.Fatalf("%+v", d)
+		}
 		if d.action() != nil || !strings.Contains(told(s.asks()[0]), "Nothing plays on this page") {
 			t.Errorf("%+v", d)
 		}
@@ -80,7 +85,8 @@ func TestBQ_Controls(t *testing.T) {
 func TestBQ_TheNextStation(t *testing.T) {
 	s := says(fine)
 	knowing(t, s, func(w *testkit.World) {
-		w.Rx.Script(nil)
+		(&air{lines: []int64{88_500_000, 94_900_000, 101_100_000, 105_300_000}}).over(w)
+		w.Sleep(5 * time.Minute)
 		next := func(text string, hz int64) int64 {
 			t.Helper()
 			got := askPage(w, w.Owner(), discussPath, from(text, hearing(hz, "playing"))).action()
@@ -92,7 +98,9 @@ func TestBQ_TheNextStation(t *testing.T) {
 		}
 		var all []int64
 		for _, c := range channelsNow(w, "?type=fm_broadcast&limit=50").Kinds[0].Channels {
-			all = append(all, c.Hz)
+			if slices.Contains([]string{"here", "missed", "old"}, c.State) { // The owner keeps some that do not arrive.
+				all = append(all, c.Hz)
+			}
 		}
 		slices.Sort(all)
 		if len(all) < 3 {

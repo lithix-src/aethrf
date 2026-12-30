@@ -72,6 +72,7 @@ func (r *Reader) Played(ctx context.Context, since []Since) ([]channels.Try, err
 			if !tv.Received && (brief || tv.TooSlow) {
 				continue
 			}
+			t.Programs = tv.Programs
 			t.Hz, t.Arrived, t.There, t.Name = tv.FrequencyHz, tv.Received, tv.Received || tv.Missing == evidence.NotReadable, nameOf(tv)
 			out = append(out, t)
 			continue

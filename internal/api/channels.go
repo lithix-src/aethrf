@@ -180,6 +180,13 @@ func channelJSON(k channels.Kind, c channels.Channel) object {
 		out["channel"], out["title"] = tv.Number, "Channel "+strconv.Itoa(tv.Number)
 	}
 	set(out, "name", c.Name)
+	if len(c.Programs) > 0 {
+		programs := []object{}
+		for _, p := range c.Programs {
+			programs = append(programs, object{"number": p.Number, "channel": p.Channel, "name": p.Name, "encrypted": p.Encrypted})
+		}
+		out["programs"] = programs
+	}
 	set(out, "observation_id", c.ObservationID)
 	set(out, "receiver_id", c.ReceiverID)
 	if c.AboveDB > 0 {

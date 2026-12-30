@@ -18,13 +18,14 @@ import (
 const longestWait = 20
 
 type questionBody struct {
-	Question *string `json:"question"`
-	Depth    string  `json:"depth"`
-	Operate  bool    `json:"operate"`
-	Look     bool    `json:"look"`
-	Act      bool    `json:"act"`
-	Spoken   bool    `json:"spoken"`
-	TimeZone *string `json:"time_zone"`
+	Question *string         `json:"question"`
+	Depth    string          `json:"depth"`
+	Operate  bool            `json:"operate"`
+	Look     bool            `json:"look"`
+	Act      bool            `json:"act"`
+	Spoken   bool            `json:"spoken"`
+	TimeZone *string         `json:"time_zone"`
+	Page     *discuss.OnPage `json:"page"`
 }
 
 func (f *fields) question(b questionBody, p authority.Principal) discuss.Ask {
@@ -43,7 +44,10 @@ func (f *fields) question(b questionBody, p authority.Principal) discuss.Ask {
 		zone, err = time.LoadLocation(*b.TimeZone)
 		f.check(err == nil && *b.TimeZone != "" && *b.TimeZone != "Local", "time_zone must be an IANA name such as America/New_York")
 	}
-	return discuss.Ask{Question: q, Depth: b.Depth, Operate: b.Operate, Look: b.Look, Act: b.Act, Spoken: b.Spoken, Zone: zone}
+	if err := b.Page.Check(); err != nil {
+		f.check(false, "%s", err.Error())
+	}
+	return discuss.Ask{Page: b.Page, Question: q, Depth: b.Depth, Operate: b.Operate, Look: b.Look, Act: b.Act, Spoken: b.Spoken, Zone: zone}
 }
 
 // optionalKey is the idempotency key, or "" if there is none.
