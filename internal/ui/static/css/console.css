@@ -26,3 +26,17 @@ body:has(main[data-view="station"]) .strip-box { position: sticky; top: 0; z-ind
   body:has(main[data-view="station"]) .strip-box { top: 56px; }
 }
 @media (min-width: 1001px) and (max-width: 1100px) { .side { top: calc(56px + var(--strip, 47px) + 14px); max-height: calc(100dvh - 56px - var(--strip, 47px) - 28px); } }
+
+/* The usual page: the spectrum, and next to it how things are and what is worth a look now. */
+.panels-beside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+.panels.usual > * { min-width: 0; }
+.panels.usual .panel { height: auto; }
+/* In a glance: only what needs someone is explained there. */
+.panels.usual .situation > li { padding: 8px 0; }
+.panels.usual .situation > li:not([data-state="attention"]) > div > :not(strong) { display: none; }
+.arranged-box:not(:has(> .stack > :not(:empty))) { display: none; }
+
+/* Changing it by hand: a small copy of the page. */
+.place { display: grid; gap: 10px; align-content: start; padding: 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--ground); }
+.place .actions > * { margin-top: 0; }
+.editor .actions .icon { width: 14px; height: 14px; vertical-align: -2px; }

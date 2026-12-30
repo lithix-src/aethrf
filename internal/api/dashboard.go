@@ -20,18 +20,22 @@ func (s *Server) dashboard(r *http.Request, caller authority.Principal) (any, er
 
 // shown is what the first page shows, filled in from the records as they are now.
 func (s *Server) shown(ctx context.Context, caller authority.Principal) (any, error) {
+	usual, why, err := s.usualView(ctx)
+	if err != nil {
+		return nil, err
+	}
+	_, items, err := s.described(ctx, usual)
+	if err != nil {
+		return nil, err
+	}
+	out := object{"can_go_back": false, "usual": object{"layout": usual.Shape(), "panels": items, "why": why}}
 	now, err := s.journal.Shown(ctx)
 	if err != nil || now == nil {
-		return object{"can_go_back": false}, err
+		return out, err
 	}
-	var all []panel
-	items := []object{}
-	for _, p := range now.View.Panels {
-		one, err := s.later(ctx, p)
-		if err != nil {
-			return nil, err
-		}
-		all, items = append(all, one), append(items, one.json())
+	all, items, err := s.described(ctx, *now.View)
+	if err != nil {
+		return nil, err
 	}
 	summary, err := s.inSentences(ctx, all)
 	if err != nil {
@@ -44,7 +48,20 @@ func (s *Server) shown(ctx context.Context, caller authority.Principal) (any, er
 	if caller.Sees(now.Who) {
 		setWho(view, now.Who)
 	}
-	return object{"view": view, "can_go_back": true}, nil
+	out["view"], out["can_go_back"] = view, true
+	return out, nil
+}
+
+// described fills in what the station says about each panel now.
+func (s *Server) described(ctx context.Context, v dashboard.View) (all []panel, items []object, err error) {
+	for _, p := range v.Panels {
+		one, err := s.later(ctx, p)
+		if err != nil {
+			return nil, nil, err
+		}
+		all, items = append(all, one), append(items, one.json())
+	}
+	return all, items, nil
 }
 
 func (s *Server) dashboardChanges(r *http.Request, caller authority.Principal) (any, error) {

@@ -7,6 +7,7 @@ Mycelis. Back to the [README](../README.md).
 | --- | --- |
 | Views over the API and as the tool `aetherrf_set_dashboard_view` | **Built** |
 | The page shows them, and one click brings the usual page back | **Built.** Tested in a browser with made-up signals |
+| A usual page of panels, and **Change this page** to do it by hand | **Built.** Tested in a browser with made-up signals |
 | The local agent arranges them when you ask | **Built.** Tested with a scripted model |
 | Asking for it by voice, and hearing the summary | **Not built.** Planned as a work package of its own |
 
@@ -19,7 +20,27 @@ The strip on top with who has the receiver and **Emergency stop**, the **Receive
 whether the local agent may scan, and the chat. No panel and no layout has a name for them, so no agent can hide or change them. On a
 phone the strip stays on top, and the card is below the panels.
 
-## Use it
+## The usual page
+
+While nobody arranged it, the page shows three things that the station chooses by fixed rules from its records, without a model:
+
+1. The newest scan of the first schedule, with its waterfall. You can choose another recipe above it.
+2. The [situation](#the-situation) in short. Only what needs you is explained there.
+3. What is worth a look now: the map if aircraft or ships said where they are in the last hour, else a player for the strongest
+   station that can be played, else the waterfall.
+
+## Change it by hand
+
+Press **Change this page**. A small copy of the page opens above it:
+
+- Pick a layout. One with more places gets new panels, and one with fewer leaves out the last ones.
+- Each place has a list of panels, and one of what it shows: a band, a station, a kind of traffic, or **Another frequency**.
+- **Earlier** and **Later** change the order, **Remove** takes one away, and **Add a panel** puts one there.
+- Every change shows at once, on every open first page. **Previous view** takes one back, and **Reset view** all of them.
+
+A login needs `arrange` for it, like for everything that changes the page.
+
+## Use it with words
 
 Ask the local agent, such as “Put the planes next to the FM band” or “Show me the situation board”. Or press **Situation board** on the
 first page. A line above the panels says who arranged them and when:
@@ -99,7 +120,7 @@ curl -s -X PUT -H "$AUTH" -H "Content-Type: application/json" $AETHERRF/v1/dashb
 
 | Operation | Does | Needs |
 | --- | --- | --- |
-| `GET /v1/dashboard` | What is shown. `view` is absent for the usual page | `observe` |
+| `GET /v1/dashboard` | What is shown. `view` is absent for the usual page, and `usual` has the panels of that one, with `why` for the last | `observe` |
 | `PUT /v1/dashboard/view` | Shows a view. The one that is shown already stays, with its `id` | `arrange` |
 | `POST /v1/dashboard/back` | One step back. `409` if the usual page is shown | `arrange` |
 | `DELETE /v1/dashboard/view` | The usual page, and no more steps back | `arrange` |
