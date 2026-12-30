@@ -113,7 +113,7 @@ type Slot struct {
 // whatever it still seems to do when the next one starts is over.
 func (w writer) closeLeftovers(receiverID string) error {
 	return w.exec(`UPDATE jobs SET state = CASE state WHEN 'stopping' THEN 'cancelled' ELSE 'failed' END,
-		reason = COALESCE(reason, 'journal_write_failed'), ended_at = MAX(started_at, ?) WHERE state IN ('running', 'stopping') AND receiver_id = ?`, w.now, receiverID)
+		reason = COALESCE(reason, 'journal_write_failed'), ended_at = MAX(started_at, ?) WHERE state IN ('running', 'stopping') AND `+unfinished+` AND receiver_id = ?`, w.now, receiverID)
 }
 
 // StartJob records that the receiver is about to be used for a duty, before it is.

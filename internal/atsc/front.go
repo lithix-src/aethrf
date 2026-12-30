@@ -1,10 +1,14 @@
 package atsc
 
-import "math"
+import (
+	"math"
+
+	"github.com/lithix-src/aetherrf/internal/vector"
+)
 
 const (
 	phases = 128 // Places between two samples that the filter knows.
-	reach  = 24  // Samples that make one symbol.
+	reach  = 24  // Samples that make one symbol. A multiple of 8.
 )
 
 // resampler makes symbols out of samples: it finds the value between two samples with the filter
@@ -73,15 +77,7 @@ func (r *resampler) next(x []complex64, out []complex64) bool {
 	for n := range out {
 		whole := int(at)
 		h := &r.taps[int((at-float64(whole))*phases+0.5)]
-		s := (*[reach]complex64)(x[whole-reach/2+1:])
-		var re, im, re2, im2 float32
-		for i := 0; i < reach; i += 4 {
-			re += h[i]*real(s[i]) + h[i+1]*real(s[i+1])
-			im += h[i]*imag(s[i]) + h[i+1]*imag(s[i+1])
-			re2 += h[i+2]*real(s[i+2]) + h[i+3]*real(s[i+3])
-			im2 += h[i+2]*imag(s[i+2]) + h[i+3]*imag(s[i+3])
-		}
-		out[n] = complex(re+re2, im+im2)
+		out[n] = vector.Filter(h[:], x[whole-reach/2+1:][:reach])
 		at += r.step
 	}
 	r.at = at
@@ -99,15 +95,11 @@ func turn(turns float64) complex64 {
 }
 
 func (o *oscillator) run(x []complex64) {
-	const stretch = 64 // The product is right again after so many.
+	const stretch = 256 // The product is right again after so many.
 	by := turn(o.step)
 	for len(x) > 0 {
 		n := min(stretch, len(x))
-		w := turn(o.phase)
-		for i := range x[:n] {
-			x[i] = mul(x[i], w)
-			w = mul(w, by)
-		}
+		vector.Turn(x[:n], turn(o.phase), by)
 		o.phase += o.step * float64(n)
 		o.phase -= math.Floor(o.phase)
 		x = x[n:]

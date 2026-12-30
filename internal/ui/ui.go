@@ -5,6 +5,7 @@ package ui
 
 import (
 	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"embed"
 	"encoding/hex"
@@ -12,6 +13,7 @@ import (
 	"net/http"
 	"path"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -33,6 +35,30 @@ type file struct {
 	body []byte
 	kind string
 	tag  string
+	// small returns the body for a browser that unpacks it, or nil if it is packed already. It is made
+	// when someone asks first, because nobody ever looks at most of the map.
+	small func() []byte
+}
+
+func pack(body []byte) []byte {
+	var out bytes.Buffer
+	z, _ := gzip.NewWriterLevel(&out, gzip.BestCompression) // The level is one of its own.
+	_, _ = z.Write(body)                                    // Memory takes everything.
+	_ = z.Close()
+	return out.Bytes()
+}
+
+// unpacks reports whether whoever asks can take a packed answer. A part of a file is always sent as it is.
+func unpacks(r *http.Request) bool {
+	if r.Header.Get("Range") != "" {
+		return false
+	}
+	for one := range strings.SplitSeq(r.Header.Get("Accept-Encoding"), ",") {
+		if name, how, _ := strings.Cut(one, ";"); strings.TrimSpace(name) == "gzip" {
+			return !strings.HasPrefix(strings.ReplaceAll(how, " ", ""), "q=0")
+		}
+	}
+	return false
 }
 
 // Handler serves the page at / and its files under /assets/, and leaves everything else
@@ -60,8 +86,16 @@ func Handler(next http.Handler) http.Handler {
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		// Ask every time, so that an upgraded station never runs with an old page.
 		h.Set("Cache-Control", "no-cache")
-		h.Set("ETag", f.tag)
-		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(f.body))
+		h.Set("Vary", "Accept-Encoding")
+		body, tag := f.body, f.tag
+		if unpacks(r) {
+			if small := f.small(); small != nil {
+				body, tag = small, f.tag+"-gzip"
+				h.Set("Content-Encoding", "gzip")
+			}
+		}
+		h.Set("ETag", `"`+tag+`"`)
+		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(body))
 	})
 }
 
@@ -75,7 +109,12 @@ func load() map[string]file {
 		}
 		body, err := static.ReadFile(name)
 		sum := sha256.Sum256(body)
-		out[strings.TrimPrefix(name, "static/")] = file{body, kind, `"` + hex.EncodeToString(sum[:8]) + `"`}
+		out[strings.TrimPrefix(name, "static/")] = file{body, kind, hex.EncodeToString(sum[:8]), sync.OnceValue(func() []byte {
+			if kind == types[".woff2"] {
+				return nil
+			}
+			return pack(body)
+		})}
 		return err
 	})
 	if err != nil {

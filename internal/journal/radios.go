@@ -162,14 +162,20 @@ type Since struct {
 	MS         int64
 }
 
-// counts keeps the records that any of these allows.
+// counts keeps the records that any of these allows. The earliest time comes first and by itself,
+// because SQLite looks nothing up by what stands in an OR, and would read the whole journal.
 func counts(all []Since) (cond string, args []any) {
+	first := int64(math.MaxInt64)
+	for _, s := range all {
+		first = min(first, s.MS)
+	}
 	parts := []string{}
+	args = []any{first}
 	for _, s := range all {
 		parts = append(parts, "(? IN ('', receiver_id) AND started_at >= ?)")
 		args = append(args, s.ReceiverID, s.MS)
 	}
-	return "(" + strings.Join(append(parts, "FALSE"), " OR ") + ")", args
+	return "started_at >= ? AND (" + strings.Join(append(parts, "FALSE"), " OR ") + ")", args
 }
 
 // tunerGain is nil for a radio with the gains of a HackRF.

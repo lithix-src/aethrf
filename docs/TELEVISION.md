@@ -199,14 +199,14 @@ task image:speed
 
 ```
 Reading a made-up television channel with 4 processors. This takes about a minute.
-A clear signal                   0.52 s for each second of television
-A weak signal                    0.72 s for each second of television
-Two channels at once, both weak  0.91 s for each second of television
-This computer can just read television. Other work at the same time may make the picture stop.
+A clear signal                   0.17 s for each second of television
+A weak signal                    0.26 s for each second of television
+Two channels at once, both weak  0.43 s for each second of television
+This computer reads television with room to spare, also two channels at once.
 Making a picture comes on top of that, on other processors: about 0.6 of one for each.
 ```
 
-This was a slow server with 2.1 GHz. Above 1 s the picture cannot go on. If it is close to that, close other programs that are busy, or watch
+This was a server with 2.3 GHz. A processor without AVX2 and FMA, such as a PC from before 2013 or a Raspberry Pi, takes about [twice as long](plans/SPEED.md). Above 1 s the picture cannot go on. If it is close to that, close other programs that are busy, or watch
 one at a time. Up to 4 seconds of delay are made up for. After that the station leaves out about 2 seconds in one piece and goes on.
 
 How a channel becomes a picture, step by step with its numbers: [Processing](PROCESSING.md#watch-television). Why it is built

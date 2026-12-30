@@ -79,12 +79,18 @@ func (s *Server) finder(r *http.Request) (any, error) {
 		rank int
 		out  object
 	}
-	items := []found{}
+	items, entries, ranges := []found{}, []entry{}, [][2]int64{}
 	for _, e := range s.entries() {
-		if q != "" && !e.Matches(q) {
-			continue
+		if q == "" || e.Matches(q) {
+			entries, ranges = append(entries, e), append(ranges, [2]int64{e.FromHz, e.ToHz})
 		}
-		reception, active, err := s.reception(r.Context(), e.Entry, antenna, looks, since, now)
+	}
+	heard, err := s.journal.Heard(r.Context(), since, ranges)
+	if err != nil {
+		return nil, err
+	}
+	for i, e := range entries {
+		reception, active, err := s.reception(r.Context(), e.Entry, antenna, looks, heard[i], since, now)
 		if err != nil {
 			return nil, err
 		}
@@ -111,16 +117,12 @@ func (s *Server) finder(r *http.Request) (any, error) {
 }
 
 // reception says what was received of an entry, from records alone.
-func (s *Server) reception(ctx context.Context, e finder.Entry, a journal.Antenna, looks []journal.Look, since []journal.Since, now int64) (out object, active bool, err error) {
+func (s *Server) reception(ctx context.Context, e finder.Entry, a journal.Antenna, looks []journal.Look, heard journal.Heard, since []journal.Since, now int64) (out object, active bool, err error) {
 	var looked int64
 	for _, l := range looks {
 		if l.FromHz <= e.FromHz && l.ToHz >= e.ToHz {
 			looked = max(looked, l.At)
 		}
-	}
-	heard, err := s.journal.Heard(ctx, since, e.FromHz, e.ToHz)
-	if err != nil {
-		return nil, false, err
 	}
 	// Reading its messages is a look too, and the surest one.
 	var newest, read journal.Reading
