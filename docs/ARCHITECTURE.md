@@ -60,6 +60,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/ui` | The web page's files, embedded, with a strict content policy | Know anything about the station |
 | `internal/coverage` | Turn overlapping facts into one timeline; pure | Do I/O |
 | `internal/reception` | Which broadcasts one radio can receive together, and which radio takes which; pure | Know what is running |
+| `internal/whereabouts` | The last [place that someone shared](PLACE.md), distances, directions and the names of the map | Write a place anywhere but into its own file |
 | `internal/profile` | Typed profiles and HackRF limits | |
 | `internal/evidence` | What a receiver may report: evidence or a fault | |
 | `internal/limits` | The [limits](LIMITS.md) that an owner can change, with ranges, the values of each size and the suggestion | Hold a limit that protects rights or safety |
@@ -131,6 +132,7 @@ nothing that the [authority matrix](specs/AUTH_MATRIX.md) does not allow. In `st
 degrees, in `static/map`. They are committed, so building the station needs no internet;
 `task ui:basemap` makes them anew. `lib/basemap.js` loads the parts in view and draws them on a canvas,
 `parts/worldmap.js` moves it and places the markers, and `views/map.js` decides who is on it.
+`parts/us.js` is the card that [shares where we are](PLACE.md), and `lib/us.js` rounds and sends it.
 
 `GET /v1/positions` takes the newest position of each sender from `decoded_items`. `lib/positions.js`
 adds those of the page's own live session, and drops them when it ends: then the record has them, or
@@ -242,6 +244,7 @@ rejects simulated rows in a live journal and any edit to evidence, through trigg
 <data_dir>/station.lock             one station per data directory
 <data_dir>/live/journal.db          real observations
 <data_dir>/live/log.jsonl           the log of that station, and log.1.jsonl before it
+<data_dir>/live/place.json          where we are, if someone shared it, for 24 hours at most
 <data_dir>/simulation/journal.db    simulated ones
 ```
 

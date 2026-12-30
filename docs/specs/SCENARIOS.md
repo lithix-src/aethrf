@@ -1,6 +1,6 @@
 # Acceptance scenarios
 
-Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, WP17, WP19, most of WP5, parts 1 to 4 of WP11 and parts 1 and 2 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
+Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, WP17, WP19, part 1 of WP22, most of WP5, parts 1 to 4 of WP11 and parts 1 and 2 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
 | --- | --- | --- |
@@ -56,6 +56,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [BK. Restarting a HackRF](SCENARIOS_MORE.md#bk-restarting-a-hackrf) | WP14 | all of it; the radio is scripted, and a real one was never restarted this way |
 | [BN. Agents arrange the dashboard](SCENARIOS_MORE.md#bn-agents-arrange-the-dashboard) | WP19 | all of it; the model, the agent and the radio are scripted |
 | [BO. Talking with the station](SCENARIOS_MORE.md#bo-talking-with-the-station) | WP20 | part 1; the speech program and the voice are scripted |
+| [BR. Where we are](SCENARIOS_MORE.md#br-where-we-are) | WP22 | part 1; the location and the model are made up |
 | J. Follow-up automation | WP11 | all of it; the radio and the model are scripted |
 
 ## A. Station only online
@@ -155,8 +156,7 @@ and no network or Mycelis.
 **When** they go live, watch, and finish; or close the page and forget it.
 **Then**
 - spectra arrive while the receiver works, and nothing else can use it;
-- finishing keeps one observation marked `live`; cancelling, revoking and the emergency stop
-  keep nothing;
+- finishing keeps one observation marked `live`; cancelling, revoking and the emergency stop keep nothing;
 - a session that its owner no longer watches ends by itself, and so does one at the limit;
 - duties wait, run once afterwards, and report the slots they missed.
 
