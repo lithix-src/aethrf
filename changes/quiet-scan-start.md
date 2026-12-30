@@ -11,8 +11,9 @@
 
 Each scan with a HackRF now opens it once more, to switch both off while it rests (`aetherrf-rx -d SERIAL -o`).
 `TestObserve` and `TestLiveSweepRunsUntilItIsFinished` expected `-a 0 -p 0` in the arguments of `hackrf_sweep`, and now
-expect that they are missing. Three new tests check that both are off before every scan, that nothing is measured if
-that fails, and that the sweep says it itself where `aetherrf-rx` is missing.
+expect that they are missing. Four new tests check that both are off before every scan, that nothing is measured if
+that fails, that it waits while another HackRF is being opened, and that the sweep says it itself where `aetherrf-rx` is
+missing. All tests passed with the race detector, 451 scenarios among them, and the image builds.
 
 The cause was found by reading the firmware's source. No radio was connected.
 

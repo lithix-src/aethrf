@@ -22,6 +22,11 @@ func (a *Adapter) rest(ctx context.Context, serial string, g profile.Gains) (boo
 	if err != nil {
 		return false, nil //nolint:nilerr // Scanning works without that program, and then the sweep says it.
 	}
+	leave, err := a.gate.enter(ctx)
+	if err != nil {
+		return false, err
+	}
+	defer leave()
 	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
 	defer cancel()
 	_, err = run(ctx, path, func(r io.Reader) error {

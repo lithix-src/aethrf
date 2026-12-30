@@ -84,6 +84,29 @@ func TestHost_ChecksWaitUntilABoardIsOpen(t *testing.T) {
 	<-ended
 }
 
+// Nor does it switch another board off, because it would open every free one to find it.
+func TestHost_SwitchingOffWaitsUntilABoardIsOpen(t *testing.T) {
+	dir := install(t, fake{})
+	h := computer(t, dir, nil)
+	leave, err := h.gate.enter(context.Background()) // As another board that is being opened.
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer leave()
+	soon, stop := context.WithTimeout(context.Background(), 200*time.Millisecond)
+	defer stop()
+	a := h.Open(radios.HackRF, second).(*Adapter)
+	a.board = second // It was checked before.
+	other := fm()
+	other.Serial = second
+	if _, err := a.Observe(soon, other); err == nil {
+		t.Error("it did not wait")
+	}
+	if got := ran(t, dir, listenTool); got != nil {
+		t.Errorf("ran %q while a board was being opened", got)
+	}
+}
+
 func TestHost_ListsWhatIsConnected(t *testing.T) {
 	dir := install(t, fake{})
 	h := computer(t, dir, map[string][3]string{
