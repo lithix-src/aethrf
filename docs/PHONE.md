@@ -104,6 +104,9 @@ the computer itself reaches the port. Then use Tailscale, or install Rancher Des
   time is [a setting](CONFIGURATION.md#live-view).
 - The computer has to be awake. Turn its sleep off in the energy settings if the phone should always find it.
 - For someone who should only look, make a login with less than an owner's: [Connecting clients](CLIENTS.md#2-enroll-the-client).
+- The phone keeps the files of the page, so later visits load much less, and an updated station still shows at once. With the direct
+  port browsers may keep nothing, because they do not know its certificate. [What was measured](plans/QUICK_ON_A_PHONE.md).
+- While no radio works, a page on a phone asks every 3 seconds instead of every second, which saves its battery and data.
 
 ## When it does not work
 

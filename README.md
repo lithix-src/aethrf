@@ -58,7 +58,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Highlights](docs/HIGHLIGHTS.md) in each record, with their sources, and reviews | Works. Tested with made-up signals |
 | [Looking things up](docs/LOOKUP.md): which signals are strongest, what a frequency is, how strong it was over time, the shape of a spectrum, and how each value comes about, for programs and agents | Works. Tested with made-up signals. The page does not use it yet |
 | [Visuals](docs/VISUALS.md) that an agent shows: a map for what says where it is, and charts, timelines or sound for other signals | Works. Tested with made-up signals and a scripted model, **not yet** with a real one |
-| [Arranging the dashboard](docs/DASHBOARD.md): you, the local agent or a connected agent choose one to three panels for the first page, and one click brings the usual page back | Works. Tested with made-up signals and a scripted model, **not yet** with a real one. Doing it by voice is planned |
+| [Arranging the dashboard](docs/DASHBOARD.md): drag, size and add up to eight panels on the first page, or have the local agent or a connected agent arrange them, and one click brings the usual page back | Works. Tested with made-up signals and a scripted model, **not yet** with a real one. Doing it by voice is planned |
 | [Talking about what is on the page](docs/ON_THE_PAGE.md): ask for a station by name, a picture of a signal, “louder”, or what you are looking at | Works. Tested with a scripted model and made-up signals, **not yet** with a real model or a radio. Sending is not part of it |
 | [Scan library](docs/LIBRARY.md): for each task the steps, how long to listen, and how to read the result, for agents and programs | Works. Every step is tested with a scripted radio, and each method says what was tried with a real one |
 | [Snapshot](docs/SNAPSHOT.md): what is strongest in a record, whether it looks like its [kind](docs/KINDS.md), and where to look closer, for agents, small models and programs | Works. Tested with made-up signals, **not yet with a radio**. Made from records, and by the local agent from a live view |
@@ -289,6 +289,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Work package 21 plan](docs/plans/WP21.md) | See how the local agent knows the page and the stations, and why it never guesses a name | Developers, agents |
 | [Work package 22 plan](docs/plans/WP22.md) | See how the station learns where people are only from them, and how other phones will share it | Everyone |
 | [Speed plan](docs/plans/SPEED.md) | See what was measured, what became faster and why, and what was left alone | Developers, agents |
+| [Quick on a phone, plan](docs/plans/QUICK_ON_A_PHONE.md) | See what a phone waited for, what became faster, and how an update still shows at once | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 8 | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |

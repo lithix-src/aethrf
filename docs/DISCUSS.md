@@ -13,8 +13,8 @@ none**: without one everything else works as before. Back to the [README](../REA
 | [Stations by name, “louder”, and questions about what is on the page](ON_THE_PAGE.md) | **Built.** Tested with a scripted model and receiver |
 | [Have it arrange the first page](DASHBOARD.md), and reset it | **Built.** Tested with a scripted model |
 | [Ask where we are](PLACE.md#ask-the-local-agent), and how far something or [someone](PEOPLE.md#ask-the-local-agent) is | **Built.** Tested with a scripted model |
-| Show a source in the visuals above the chat | **Built** |
-| An answer that [puts the fitting visual above the chat](VISUALS.md) by itself | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it |
+| Show a source in the visuals beside the chat | **Built** |
+| An answer that [puts the fitting visual beside the chat](VISUALS.md) by itself | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it |
 | [Let it search the internet](#let-it-search-the-internet): Wikipedia without a token, Brave Search with one | **Built.** Tested with made-up answers of both, and **not yet with the real ones** |
 | [Let it use tools of your own](TOOL_SERVERS.md): MCP servers and other programs | **Built.** Tested with made-up servers and MCP's own example server. **Not yet with a real model** |
 | [Ask from a record, a highlight or a frequency](#about-one-thing) on the page | **Built** |
@@ -33,7 +33,9 @@ In the question box, **↑** brings back earlier questions and **↓** goes forw
 press Enter to ask it. In a question of several lines the arrows move the cursor first. Of earlier discussions you get the first question,
 and all of one that you open. This browser keeps none of them: a deleted discussion takes its questions with it.
 
-The chat is a window of one size below the spectrum and the waterfall. What is said scrolls inside of it.
+The chat is a window of one size, and what is said scrolls inside of it. On a computer it is at the top right, next to the panels, and
+stays there when you scroll. On a narrow screen it is a bar at the bottom: tap it to open the chat, and **Close** makes room again. It
+also does so by itself when an answer starts a player.
 
 **Show in the visuals**, next to a source about a record, a recipe or a frequency, draws it above: the spectrum and the waterfall, or
 the [visual](VISUALS.md) that fits. A line there says so, and **Back to the latest** ends it. It never uses the receiver, and something that no stored scan covers is not drawn.
@@ -58,7 +60,7 @@ model answers, so that this works with a small model too:
 1. If a live view is open that you may see, it takes what that shows for 5 seconds, starts nothing and leaves it running.
 2. Otherwise it makes the scan that fits: messages for aircraft and ships, a closer look for a frequency such as “433.92 MHz”, the
    finder's scan for FM radio, weather radio and Wi-Fi, and from 1 MHz to 6 GHz for everything else.
-3. The [visual that fits](VISUALS.md) the new record appears above the chat, such as a map for aircraft.
+3. The [visual that fits](VISUALS.md) the new record appears on the page, such as a map for aircraft.
 4. After a scan of everything it also listens shortly for aircraft (20 s), ships (60 s) and sensors at 433.92 MHz (45 s), because a scan
    rarely meets their short messages. With the scan that takes about two and a half minutes. A question about the **strongest** or
    **unknown** signals leads to closer looks at up to two places instead.
@@ -88,7 +90,7 @@ it does not recognize, the model can still do with a tool of its own.
 
 | Say, for example | What happens |
 | --- | --- |
-| “play 90.3”, “let me hear that station”, “play the strongest FM station” | The player opens above the chat and plays the station live. **That station** is the last one in this discussion |
+| “play 90.3”, “let me hear that station”, “play the strongest FM station” | The player opens on the page and plays the station live. **That station** is the last one in this discussion |
 | “watch channel 25”, “record channel 25”, “put on the TV” | The [television](TELEVISION.md) player, or a recording in it. The number is the one on the air, 2 to 36. Without one, it takes the strongest channel of the last day |
 | “play the last recording”, “play the recording of 90.3” | The player with the recorded sound or video. It uses no receiver |
 | “record 90.3” | A timed recording, then the player. It counts as a scan |

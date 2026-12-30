@@ -38,6 +38,11 @@ func (s *Server) shown(ctx context.Context, caller authority.Principal) (any, er
 	if err != nil {
 		return nil, err
 	}
+	if now.View.Shape() == dashboard.Free {
+		for i, p := range now.View.Panels {
+			items[i]["width"], items[i]["height"] = p.Size()
+		}
+	}
 	summary, err := s.inSentences(ctx, all)
 	if err != nil {
 		return nil, err
@@ -116,6 +121,8 @@ type panelBody struct {
 	Hours       *int64          `json:"hours"`
 	From        *time.Time      `json:"from"`
 	To          *time.Time      `json:"to"`
+	Width       *int64          `json:"width"`
+	Height      *int64          `json:"height"`
 }
 
 func (f *fields) panel(b panelBody) dashboard.Panel {
@@ -141,6 +148,12 @@ func (f *fields) panel(b panelBody) dashboard.Panel {
 	}
 	if b.Hours != nil {
 		out.Hours = int(f.integer("hours", b.Hours, 1, 168))
+	}
+	if b.Width != nil {
+		out.Width = int(f.integer("width", b.Width, 3, 12))
+	}
+	if b.Height != nil {
+		out.Height = int(f.integer("height", b.Height, 2, 12))
 	}
 	return out
 }

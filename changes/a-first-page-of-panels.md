@@ -2,8 +2,8 @@
 
 ## Added
 
-- **Change this page** on the first page: pick a [layout](../docs/DASHBOARD.md#change-it-by-hand), and swap, move, add or remove panels by
-  hand, also on a phone. Until now it took the local agent or the API.
+- Panels on the first page can be swapped, moved, added and removed [by hand](../docs/DASHBOARD.md#change-it-by-hand), also on a phone. Until
+  now it took the local agent or the API.
 - `usual` in `GET /v1/dashboard`: what the page shows while nobody arranged it, and why.
 
 ## Changed

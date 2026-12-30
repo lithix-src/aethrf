@@ -77,7 +77,7 @@ station_text, answer, map, spectrum, waterfall, level, activity, pictures, alert
 - Offer in Mycelis only what is in this list, and no fixed menu. Tell your user once when something is added.
 - To pick the picture that fits one signal or record: GET /v1/visuals?frequency_hz=.. or ?observation_id=..
 - Agents get the same from aetherrf_list_outputs (name for one in full, after for what is new), and give people a link
-  from aetherrf_show_visual. With the scope arrange, aetherrf_set_dashboard_view puts one to three panels on the station's first
+  from aetherrf_show_visual. With the scope arrange, aetherrf_set_dashboard_view puts one to three panels, or up to eight with the layout free, on the station's first
   page for everyone (docs/DASHBOARD.md). Send pointers, never values, and repeat the summary that it answers with.
 - 404 for /v1/outputs: the station is older. Then use records, sound and messages as docs/CLIENTS.md shows, and say that the
   owner can update the station.

@@ -1,7 +1,7 @@
 const { test, expect, open } = require('../fixture');
 
 // The chat on the first page is a window of one size. What is said in it scrolls inside, and
-// neither it nor the page changes shape. The visuals are above it.
+// neither it nor the page changes shape. It is beside the visuals, and on a narrow screen a bar that opens.
 test.use({ flags: ['-model=agent'] });
 
 const field = (page) => page.getByRole('textbox', { name: 'Your question' });
@@ -38,6 +38,7 @@ for (const [name, size] of [['a computer', { width: 1360, height: 900 }], ['a sm
       await expect(ask(page)).toBeVisible();
       await expect(page.getByTestId('waterfall')).toBeVisible();
       await expect(page.getByRole('heading', { name: 'What changed' })).toBeVisible();
+      if (size.width <= 1100) await field(page).click();
       const before = await shape(page);
       expect(before.page).toBeLessThanOrEqual(size.width);
       expect(before.height).toBeLessThanOrEqual(size.height - 60); // Under the bar that stays, all of it is seen at once.
@@ -63,12 +64,12 @@ for (const [name, size] of [['a computer', { width: 1360, height: 900 }], ['a sm
   });
 }
 
-test('the visuals are above the chat, and what was said last is in sight', async ({ page, station }) => {
+test('the chat is beside the visuals, and what was said last is in sight', async ({ page, station }) => {
   await station.idle();
   await long(page);
   await open(page, station);
-  const bottom = async (id) => { const b = await page.getByTestId(id).boundingBox(); return b.y + b.height; };
-  expect((await ask(page).boundingBox()).y).toBeGreaterThan(await bottom('waterfall'));
+  const right = async (id) => { const b = await page.getByTestId(id).boundingBox(); return b.x + b.width; };
+  expect((await ask(page).boundingBox()).x).toBeGreaterThan(await right('waterfall'));
   await field(page).fill('What stands out?');
   await field(page).press('Enter');
   await expect(page.getByTestId('turn')).toHaveAttribute('data-state', 'answered');
@@ -98,7 +99,7 @@ async function pointing(page, look) {
   });
 }
 
-test('an answer changes the visuals above it, and never against the person', async ({ page, station, traffic }) => {
+test('an answer changes the visuals beside it, and never against the person', async ({ page, station, traffic }) => {
   await station.idle();
   const { observations } = await station.call('GET', '/v1/observations?limit=1&profile_id=local_sensors_433');
   await pointing(page, { observation_id: observations[0].id, frequency_hz: 433.9e6 });

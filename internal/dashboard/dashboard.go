@@ -1,9 +1,10 @@
-// Package dashboard defines what someone can ask the first page to show: one to three panels, each
-// with pointers to what the station has. It is pure, and knows nothing about records. There is no
+// Package dashboard defines what someone can ask the first page to show: one to eight panels in a
+// fixed layout, or up to eight of any size, each with pointers to what the station has. It is pure, and knows nothing about records. There is no
 // name for the receiver, the emergency stop or the chat, so nobody can move those.
 package dashboard
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -23,8 +24,20 @@ const (
 	Situation Name = "situation_board"
 )
 
-// MostPanels fit on a page.
-const MostPanels = 3
+// MostPanels fit into a fixed layout, and MostFree into a free one.
+const (
+	MostPanels = 3
+	MostFree   = 8
+)
+
+// Free is the layout in which each panel has a size: a width of 12 columns, and a height in rows.
+const Free = "free"
+
+// The size of a panel in a free layout if nobody says.
+const (
+	UsualWidth  = 6
+	UsualHeight = 5
+)
 
 // DefaultHours is how far back a panel goes if nobody says.
 const DefaultHours = 24
@@ -70,7 +83,7 @@ func Kinds() []Kind {
 	return out
 }
 
-// Layouts lists the layouts, and Fits how many panels one has.
+// Layouts lists the fixed layouts, and Fits how many panels one has.
 func Layouts() (names []string) {
 	for _, l := range layouts {
 		names = append(names, l.name)
@@ -100,6 +113,13 @@ type Panel struct {
 	Hours         int        `json:"hours,omitempty"`
 	From          *time.Time `json:"from,omitempty"`
 	To            *time.Time `json:"to,omitempty"`
+	Width         int        `json:"width,omitempty"`
+	Height        int        `json:"height,omitempty"`
+}
+
+// Size is how large it is in a free layout.
+func (p Panel) Size() (width, height int) {
+	return cmp.Or(p.Width, UsualWidth), cmp.Or(p.Height, UsualHeight)
 }
 
 // View is what a page shows. Layout is empty if nobody chose one.
@@ -114,6 +134,9 @@ func (v View) Shape() string {
 	if v.Layout != "" {
 		return v.Layout
 	}
+	if slices.ContainsFunc(v.Panels, Panel.sized) {
+		return Free
+	}
 	for _, l := range layouts {
 		if l.shows == len(v.Panels) {
 			return l.name
@@ -124,9 +147,16 @@ func (v View) Shape() string {
 
 // Same reports whether both look alike. Whether one is spoken does not count.
 func (v View) Same(o View) bool {
-	return v.Shape() == o.Shape() && slices.EqualFunc(v.Panels, o.Panels, Panel.same)
+	return v.Shape() == o.Shape() && slices.EqualFunc(v.Panels, o.Panels, func(a, b Panel) bool {
+		aw, ah := a.Size()
+		bw, bh := b.Size()
+		return a.same(b) && aw == bw && ah == bh
+	})
 }
 
+func (p Panel) sized() bool { return p.Width != 0 || p.Height != 0 }
+
+// same reports whether both show the same, however large.
 func (p Panel) same(o Panel) bool {
 	at := func(t *time.Time) int64 {
 		if t == nil {
@@ -138,15 +168,22 @@ func (p Panel) same(o Panel) bool {
 		return false
 	}
 	p.From, p.To, o.From, o.To = nil, nil, nil, nil
+	p.Width, p.Height, o.Width, o.Height = 0, 0, 0, 0
 	return p == o
 }
 
 // Check says what is wrong with a view, apart from what the records decide.
 func (v View) Check() error {
-	if len(v.Panels) < 1 || len(v.Panels) > MostPanels {
-		return fmt.Errorf("panels must have 1 to %d of them", MostPanels)
+	free := v.Shape() == Free
+	switch {
+	case free && (len(v.Panels) < 1 || len(v.Panels) > MostFree):
+		return fmt.Errorf("panels must have 1 to %d of them in a free layout", MostFree)
+	case !free && (len(v.Panels) < 1 || len(v.Panels) > MostPanels):
+		return fmt.Errorf("panels must have 1 to %d of them, or up to %d with the layout free", MostPanels, MostFree)
+	case !free && slices.ContainsFunc(v.Panels, Panel.sized):
+		return fmt.Errorf("width and height are only for the layout free")
 	}
-	if v.Layout != "" {
+	if v.Layout != "" && !free {
 		fits := false
 		for _, l := range layouts {
 			if l.name == v.Layout {
@@ -157,7 +194,7 @@ func (v View) Check() error {
 			}
 		}
 		if !fits {
-			return fmt.Errorf("there is no layout %q. There are single, side_by_side, stacked, main_left and columns", v.Layout)
+			return fmt.Errorf("there is no layout %q. There are single, side_by_side, stacked, main_left, columns and free", v.Layout)
 		}
 	}
 	for i, p := range v.Panels {

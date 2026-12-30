@@ -8,14 +8,16 @@ async function ask(page, question) {
   await page.getByRole('button', { name: 'Ask', exact: true }).click();
   await expect(turn(page)).toHaveAttribute('data-state', 'answered');
 }
-const above = async (page, one) => {
+const beside = async (page, one) => {
   const [player, chat] = await Promise.all([one.boundingBox(), page.getByTestId('ask').boundingBox()]);
-  expect(player.y).toBeLessThan(chat.y);
+  expect(player.x + player.width).toBeLessThanOrEqual(chat.x);
+  await expect(one).toBeInViewport();
+  await expect(page.getByTestId('ask')).toBeInViewport({ ratio: 1 });
 };
 
 test.use({ flags: ['-model=agent', '-aircraft'] });
 
-test('“play 98.5” opens the player above the chat and plays, and “stop” ends it', async ({ page, station, traffic }) => {
+test('“play 98.5” opens the player beside the chat and plays, and “stop” ends it', async ({ page, station, traffic }) => {
   await station.idle();
   await open(page, station);
   await ask(page, 'play 98.5');
@@ -24,7 +26,7 @@ test('“play 98.5” opens the player above the chat and plays, and “stop” 
   await expect(player.getByRole('button', { name: 'Sound off' })).toBeVisible(); // So it is on.
   await expect(page.getByTestId('shown')).toContainText('Listen to 98.5 MHz');
   await expect(page).toHaveURL(/station$/);
-  await above(page, player);
+  await beside(page, player);
   expect(await jobs(station)).toMatchObject([{ live: true, profile_id: 'listen', state: 'running', tune: { frequency_hz: 98500000 } }]);
 
   await ask(page, 'stop');
@@ -53,7 +55,7 @@ test('a recording is played by its player, without the receiver', async ({ page,
   const recorded = page.getByTestId('recorded-sound');
   await expect(recorded.getByTestId('recording').getByRole('button', { name: /Play|Pause/ })).toBeVisible(); // The page's own player.
   await expect.poll(() => recorded.locator('audio').evaluate((a) => !a.paused || a.ended)).toBe(true);
-  await above(page, recorded);
+  await beside(page, recorded);
   const before = (await jobs(station)).length;
   await ask(page, 'play the last recording');
   await expect(recorded.getByTestId('recording').getByRole('button', { name: /Play|Pause/ })).toBeVisible();
