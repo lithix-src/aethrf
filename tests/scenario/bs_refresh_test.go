@@ -212,7 +212,11 @@ func TestBS_ByItself(t *testing.T) {
 		// Somebody watches for longer than that.
 		j := w.Owner().Submit("live-0001", testkit.Scan{ProfileID: "listen", Live: true, StartWithin: 60})
 		n = len(w.Rx.Calls()) + 1
+		w.Sleep(time.Second)
 		watching := w.Owner().Watch(j.ID)
+		if watching.Status != 200 {
+			t.Fatalf("watching answered %d", watching.Status)
+		}
 		w.Sleep(50 * time.Minute)
 		if got := len(w.Rx.Calls()); got != n {
 			t.Errorf("%d calls while someone listened, want %d", got, n)

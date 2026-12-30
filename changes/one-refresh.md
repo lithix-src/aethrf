@@ -22,4 +22,19 @@
 
 ## Handoff
 
-HANDOFF_TEXT
+On Linux x86-64: lint, all tests with the race detector, the samples of the documents and the page tests passed, and the container image was built. No
+radio was connected. Two scenario tests failed in the full run because of the tests themselves. They were corrected and run again alone.
+
+Earlier tests that changed: the page tests of the channel list press **Refresh** instead of the removed **Look now**, and no longer add a
+schedule. The count of an agent's tools went from 27 to 29. The authority matrix has the new operations.
+
+### Not verified
+
+- Any of it with a radio: how many minutes a round really takes, how often it calls something new or busier that is not, and whether weak television channels come and go.
+- The delay when a step gives way to watching. In tests the step ends at once, and a real radio takes a moment.
+
+### Open edge cases
+
+- The look at everything counts at most 8 signals in a band. One that usually has 5 or more can never be called busier.
+- The local agent can read the refresh and not start one.
+- Between two looks nothing is known. A short burst of traffic is missed.
