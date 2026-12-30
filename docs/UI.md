@@ -4,6 +4,8 @@ What the station measured, where it was blind, and one safe way to look again. B
 [README](../README.md). It is served by the station itself: no second service, no account,
 no internet.
 
+At the bottom of every screen are the version, the [license](LICENSING.md) and a link to the source.
+
 ## Open it
 
 No radio at hand? `task demo` starts a simulated station and prints its link.
