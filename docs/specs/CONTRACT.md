@@ -197,7 +197,7 @@ A review covers the same thing in records of the same recipe up to 7 days away; 
 `levels`, `unknown` or `out_of_range`. `…/levels` has its level over time, only from scans made like the newest one
 in the window; `scans_left_out` counts the others. `gaps` names when the station could not look, and no point fills
 one in. `GET /v1/observations/{id}/spectrum/outline` is a spectrum in at most 200 points that keep the highest and lowest bin,
-and `null` is a hole. `…/snapshot` is a record [judged and ranked](../SNAPSHOT.md). `GET /v1/signals` ranks signals by level above the noise, each from the newest look, and `looked` names the ranges. `GET /v1/processing` has the steps behind each
+and `null` is a hole. `…/snapshot` is a record [judged and ranked](../SNAPSHOT.md). `GET /v1/channels` has the [broadcasts that arrive here or are kept](../CHANNELS.md). `GET /v1/signals` ranks signals by level above the noise, each from the newest look, and `looked` names the ranges. `GET /v1/processing` has the steps behind each
 record, with the numbers of the running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md), and `GET /v1/kinds` what to check in each kind. `GET /v1/visuals` names the [visuals](../VISUALS.md) that fit. `GET /v1/situation` says how things are, and `/v1/dashboard` [what the first page shows](../DASHBOARD.md), which the scope `arrange` may change. `GET /v1/outputs` lists every [form of output](../OUTPUTS.md), with what this station can make now, and in `start` [how this login has it made](../START_FROM_A_SERVICE.md). Its `revision`, also `outputs_revision` in the status, goes up when that list changes, and `after` gives what is new.
 
 ## Connections and discussions
@@ -275,7 +275,7 @@ event.
 | `interpretation.added`, `interpretation.removed` | Someone kept or removed an [interpretation](../INTERPRETATIONS.md) of a record | `interpretation_id`, and `author` when added. Not the text |
 | `antenna.changed` | Someone named or described an antenna | `receiver_id`, `name`, and `kind`, `from_hz`, `to_hz` if known |
 | `recording.deleted` | An owner deleted recorded sound or video | `kind`: `audio` or `video`, and `recording_id` or `video_id` |
-| `highlight.reviewed`, `highlight.review_removed` | Someone marked a [highlight](#highlights), or took it back | `highlight_id`, and `kind` when reviewed. Not the note |
+| `highlight.reviewed`, `highlight.review_removed`, `channel.kept`, `channel.forgotten` | Someone marked a [highlight](#highlights), or took it back; or keeps a [channel](../CHANNELS.md) in the list, or no longer | `highlight_id`, and `kind` when reviewed, not the note; or `frequency_hz`, and `name` if it has one |
 | `retention.pruned` | Retention removed records | counts per kind |
 
 A successful commissioned job has no event of its own: `observation.recorded` names it.
@@ -285,7 +285,7 @@ An event about a commissioned job, a grant or a client carries `client_id`, `gra
 fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
 `duty.*`, `recipe.*`, `ui.changed`, `agent_access.changed`, `retention.changed`, `limits.changed`, `hardware_defaults.changed`,
-`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `receiver.restarted`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `highlight.*`, `recording.deleted`, `interpretation.*`, `dashboard.changed`, `station.held` and
+`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `receiver.restarted`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `highlight.*`, `channel.*`, `recording.deleted`, `interpretation.*`, `dashboard.changed`, `station.held` and
 `station.released` carry the `client_id` of whoever caused them over the API, or `owner` for the local socket. A
 `duty.*` event without one came from the config file. A client with `audit` sees every event in full. [The log](../LOGS.md) (`/v1/logs`) is no evidence.
 

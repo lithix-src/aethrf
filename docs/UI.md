@@ -50,7 +50,7 @@ screen offers every recipe, and listening. One click starts, and **Stop** ends i
 - **See.** The line is the signal strength now, the dashed line the highest so far, and the
   picture below shows the last seconds. Click a peak to see what it probably is. This is how strong the signals are, and not what is
   in them. Over a television band, buttons above it open the channels themselves.
-- **Listen.** Press **Listen** next to a station anywhere on the page, or pick an FM station or a NOAA weather channel, or type its frequency.
+- **Listen.** Press **Listen** next to a station anywhere on the page, or pick [one that arrives here](CHANNELS.md), or type its frequency.
   **Record** keeps the sound, up to 10 minutes in one session unless the [limit](LIMITS.md) is another one. FM stations often
   [say their name and the song](STATION_TEXT.md), and
   weather radio sends [warnings as text](WEATHER_ALERTS.md).
