@@ -1,4 +1,4 @@
-// Package dashboard defines what someone can ask the first page to show: one to three panels in a
+// Package dashboard defines what someone can ask the first page to show: one to eight panels in a
 // fixed layout, or up to eight of any size, each with pointers to what the station has. It is pure, and knows nothing about records. There is no
 // name for the receiver, the emergency stop or the chat, so nobody can move those.
 package dashboard

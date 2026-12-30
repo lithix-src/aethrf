@@ -72,11 +72,12 @@ export async function render({ query }) {
   function frequency() {
     const typical = data.typical ? levelAt(data.latest, picked.hz, data.typical) : NaN;
     const off = picked.db - typical;
-    return h('section', { class: 'selected', 'data-testid': 'selected', 'aria-label': 'Selected frequency' }, h('div', {}, h('p', { class: 'says' }, 'Selected frequency'), h('p', { class: 'big' }, megahertz(picked.hz, data.latest.binHz), h('small', {}, ' MHz')), kindAt(picked.hz)),
+    return h('section', { class: 'selected', 'data-testid': 'selected', 'aria-label': 'Selected frequency' }, h('div', {}, h('p', { class: 'says' }, 'Selected frequency'), h('p', { class: 'big' }, megahertz(picked.hz, data.latest.binHz), h('small', {}, ' MHz'))),
       h('div', {}, facts([['Latest level', db(picked.db)], ['Typical level', data.typical ? db(typical) : 'Not known yet'], data.typical && ['Difference', change(off), Math.abs(off) >= 6 ? 'data' : '']])),
       h('div', {}, channel(picked.hz) > 0 && [listenButton(channel(picked.hz)), listenNote()], tvChannel(picked.hz) && [watchButton(picked.hz), watchNote()],
       link(`#/history?recipe=${recipe.id}&hz=${picked.hz}&span=6h`, 'Inspect change', 'wide', 'arrow'),
-      canAsk() && button(`Ask about ${megahertz(picked.hz, data.latest.binHz)} MHz`, () => discuss(picked.hz), { tone: 'wide', mark: 'agent' })));
+      canAsk() && button(`Ask about ${megahertz(picked.hz, data.latest.binHz)} MHz`, () => discuss(picked.hz), { tone: 'wide', mark: 'agent' })),
+      h('div', { class: 'all' }, kindAt(picked.hz)));
   }
 
   function drawSide() {

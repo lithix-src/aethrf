@@ -42,9 +42,11 @@
 }
 
 /* The selected frequency, below the chart that it was picked in. */
-.selected { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px 24px; margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: var(--ground); }
+.selected { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px 20px; margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: var(--ground); }
 .selected > div { min-width: 0; }
+.selected > .all { grid-column: 1 / -1; }
 .selected p { margin: 0; }
+.selected .button { padding-inline: 10px; white-space: normal; }
 .selected > div > * + * { margin-top: 8px; }
 .selected .says { color: var(--teal); }
 
@@ -115,4 +117,4 @@ body.holding:has([data-sized]) * { cursor: inherit !important; }
   .tools:has(.note) { flex-wrap: wrap; justify-content: flex-end; }
   .tools:has(.note) > div { flex-basis: 100%; }
 }
-@media (pointer: coarse) { .grip { width: 44px; height: 44px; top: 6px; right: 4px; } .arranges .tile .card > header { padding-right: 44px; } }
+@media (pointer: coarse) { .keys { display: none; } .grip { width: 44px; height: 44px; top: 6px; right: 4px; } .arranges .tile .card > header { padding-right: 44px; } }

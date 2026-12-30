@@ -248,18 +248,18 @@ Each model is one line with what decides. A click on that line shows the rest.
 **Test connection** finds out whether a model can be used and what to do if not. Opening the page connects to nothing.
 **Searching the internet** has a switch for each place where the local agent [may search](DISCUSS.md#let-it-search-the-internet). All are off at first, and only an owner turns them on.
 
-With a model, **Ask Maxwell**, or [the name of your agent](VOICE.md#the-name-of-your-agent), is on the first page, below the spectrum and the waterfall. It answers from what the station recorded, with
+With a model, **Ask Maxwell**, or [the name of your agent](VOICE.md#the-name-of-your-agent), is always in reach on the first page: on a computer at the top right, next to the panels, and on a narrow screen as a bar at the bottom that opens when you tap it. It answers from what the station recorded, with
 sources. Asked about now, it looks first, unless the box next to the question is unticked: [Ask the local agent](DISCUSS.md#what-is-on-the-air-now).
-Ask it to “play 90.3”, “show me the planes live” or “stop”, and [the page does it](DISCUSS.md#play-watch-stop-open), above the chat.
+Ask it to “play 90.3”, “show me the planes live” or “stop”, and [the page does it](DISCUSS.md#play-watch-stop-open).
 With [speech](VOICE.md) turned on, **Talk** next to the question takes your voice, and the answer is spoken too. Settings, **Voice** has the microphone, the speaker and the voice.
 Settings, **Models** has the switch **Look at what is on the air** for that default. Without one there is a line that leads to the setup.
 Each record has one too, and highlights and frequencies [lead to it](DISCUSS.md#about-one-thing). What you keep of its answers is on the page of the record, under [What agents made of it](INTERPRETATIONS.md).
 
 The first page opens with the band of your first schedule, the [situation](DASHBOARD.md#the-situation), and what is worth a look now: a map if
-aircraft or ships said where they are in the last hour, else a player for the strongest station. **Change this page** puts
-[other panels](DASHBOARD.md) there, and **Reset view** brings the usual page back. **Emergency stop** and the card **Receiver**, which also says what plays, stay in sight whatever is arranged.
+aircraft or ships said where they are in the last hour, else a player for the strongest station. Drag
+a panel to move it, pull its edge to size it, and take another from **Add a panel**: [arrange the dashboard](DASHBOARD.md#change-it-by-hand). **Previous view** takes a step back, and **Reset view** brings the usual page back. **Emergency stop** and the card **Receiver**, which also says what plays, stay in sight whatever is arranged.
 
-An answer can put a [visual](VISUALS.md) that fits the signal above the chat, and another agent can give you a link to one, which opens on a
+An answer can put a [visual](VISUALS.md) that fits the signal beside the chat, and another agent can give you a link to one, which opens on a
 screen of its own.
 
 ## Not there yet

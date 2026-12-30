@@ -202,7 +202,7 @@ export function askPanel({ show, act, record = '', kept }) {
     isOwner() || can('audit') ? h('a', { href: '#/settings/models' }, 'Set one up') : 'Its owner can set one up.'));
   const title = h('h2', {});
   const named = () => { title.textContent = `Ask ${state.me.discuss?.agent_name || 'the local agent'}`; };
-  const box = () => card({ is: ['act', 'Your agent'], class: 'ask', 'data-testid': 'ask' }, h('header', {}, h('div', { class: 'actions' }, title, badge('', model)), act && button('Close the chat', () => { unfold(false); el.contains(document.activeElement) && document.activeElement.blur(); }, { tone: 'small folds' }), depthChoice('Depth of the answers')),
+  const box = () => card({ is: ['act', 'Your agent'], class: 'ask', 'data-testid': 'ask' }, h('header', {}, h('div', { class: 'actions' }, title, badge('', model)), act && button('Close', () => { unfold(false); el.contains(document.activeElement) && document.activeElement.blur(); }, { tone: 'small folds', 'aria-label': 'Close the chat' }), depthChoice('Depth of the answers')),
     said, h('div', { class: 'compose', onfocusin: () => unfold() }, field, mic.el, controls), line,
     h('div', { class: 'under-chart' }, mayScan() && h('label', { class: 'check' }, operate, 'Let it start scans itself'), hint), !act && limits);
   const place = () => { named(); swap(el, model ? box() : none()); draw(); };

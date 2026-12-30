@@ -36,5 +36,11 @@ body:has(main[data-view="station"]) .strip-box { position: sticky; top: 0; z-ind
   .in-reach:not([data-open]) .ask::before, .in-reach:not([data-open]) .ask > :not(.compose) { display: none; }
   .in-reach:not([data-open]) .compose textarea { height: 48px; overflow: hidden; white-space: nowrap; }
   .in-reach:not([data-open]) .controls .button + .button { display: none; }
-  .in-reach .folds { display: inline-flex; order: 1; margin-left: auto; }
+  .in-reach .folds { display: inline-flex; position: absolute; top: 8px; right: max(12px, env(safe-area-inset-right)); margin: 0; }
+  .in-reach .ask { position: relative; }
+  .in-reach .ask > header { padding-top: 26px; }
+}
+@media (max-width: 700px) {
+  .in-reach[data-open] .compose { flex-wrap: wrap; }
+  .in-reach[data-open] .compose textarea { flex-basis: 100%; }
 }

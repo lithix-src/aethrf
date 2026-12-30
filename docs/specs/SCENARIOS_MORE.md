@@ -305,7 +305,7 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 **Given** a person with the first page open, a model of their own, and an agent that may arrange.
 **When** one of them asks for other panels, goes back, or resets the page.
 **Then**
-- one to three panels of six kinds take the place of the visuals, on every open first page, and each is filled from the station's records;
+- panels of six kinds take the place of the visuals, on every open first page, and each is filled from the station's records;
 - an agent sends only pointers. A value, a text or a pointer that a panel does not take is refused, and then nothing changes;
 - a panel that cannot fit is refused with the reason, and one without data is shown and says why it is empty;
 - the usual page has panels, too: the band of the first schedule, the situation, and what is worth a look now, by fixed rules that say why;
