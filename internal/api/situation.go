@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/bands"
@@ -139,6 +140,30 @@ func (s *Server) usualSignals(ctx context.Context, l Live) (about, error) {
 	if err != nil {
 		return out, err
 	}
+	// A comparison reads many scans, and pages ask often. Records never change, so it stays true.
+	key := ""
+	for _, o := range scans {
+		key += o.ID + " "
+	}
+	s.usual.Lock()
+	defer s.usual.Unlock()
+	if s.usual.key == key && key != "" {
+		return s.usual.about, nil
+	}
+	if out, err = s.comparedScans(ctx, scans, out); err == nil {
+		s.usual.key, s.usual.about = key, out
+	}
+	return out, err
+}
+
+// compared is the last answer about the usual signals.
+type compared struct {
+	sync.Mutex
+	key   string
+	about about
+}
+
+func (s *Server) comparedScans(ctx context.Context, scans []journal.Observation, out about) (about, error) {
 	there := 0
 	for _, o := range scans {
 		c, err := s.compare(ctx, o.ID, "")
