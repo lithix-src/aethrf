@@ -13,8 +13,9 @@ try { mine = { ...usual, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { m
 export const prefers = () => mine;
 export function prefer(change) { mine = { ...mine, ...change }; localStorage.setItem(KEY, JSON.stringify(mine)); tell(); }
 
+// voices is how many things were heard since the microphone opened, and calls how many began with the wake word.
 // phase: idle, opening, listening, writing or speaking. waiting: empty, or how handsfree.js listens beside it.
-export const voice = { phase: 'idle', waiting: '', level: 0, said: '', problem: '', about: null };
+export const voice = { phase: 'idle', waiting: '', level: 0, voices: 0, calls: 0, said: '', problem: '', about: null };
 const listeners = new Set();
 export function onVoice(f) { listeners.add(f); return () => listeners.delete(f); }
 const tell = () => { for (const f of listeners) f(); };

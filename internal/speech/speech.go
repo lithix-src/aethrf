@@ -76,9 +76,9 @@ func New(p Program, log *logs.Log) *Set {
 	return &Set{program: p, log: log, turn: make(chan struct{}, 1)}
 }
 
-// State asks the program whether it is there.
-func (s *Set) State(ctx context.Context) State {
-	out := State{State: "off", Longest: Longest, About: About{Languages: []string{}, Voices: []Voice{}}, WakeWords: wakeWords}
+// State asks the program whether it is there. name is that of the agent.
+func (s *Set) State(ctx context.Context, name string) State {
+	out := State{State: "off", Longest: Longest, About: About{Languages: []string{}, Voices: []Voice{}}, WakeWords: wakeWords(name)}
 	if s.program == nil {
 		out.Detail = "Nobody turned speech on for this station. docs/VOICE.md says how."
 		return out
@@ -128,17 +128,17 @@ func (s *Set) work(ctx context.Context, doing string, f func(ctx context.Context
 
 // Hear returns what someone said. Nothing of it is kept, and the log has no word of it.
 func (s *Set) Hear(ctx context.Context, wav []byte, seconds float64) (string, error) {
-	text, _, err := s.hear(ctx, wav, seconds, "")
+	text, _, err := s.hear(ctx, wav, seconds, "", "")
 	return text, err
 }
 
 // HearAfter returns what follows a wake word, and whether the sound begins with it. If not, it was
 // not meant for the station, and nobody learns that anything was said.
-func (s *Set) HearAfter(ctx context.Context, wav []byte, seconds float64, wake string) (text string, woken bool, err error) {
-	return s.hear(ctx, wav, seconds, wake)
+func (s *Set) HearAfter(ctx context.Context, wav []byte, seconds float64, wake, name string) (text string, woken bool, err error) {
+	return s.hear(ctx, wav, seconds, wake, name)
 }
 
-func (s *Set) hear(ctx context.Context, wav []byte, seconds float64, wake string) (text string, woken bool, err error) {
+func (s *Set) hear(ctx context.Context, wav []byte, seconds float64, wake, name string) (text string, woken bool, err error) {
 	began := time.Now()
 	err = s.work(ctx, "hearing", func(ctx context.Context) (err error) {
 		text, err = s.program.Hear(ctx, wav)
@@ -149,7 +149,7 @@ func (s *Set) hear(ctx context.Context, wav []byte, seconds float64, wake string
 	}
 	text = strings.Join(strings.Fields(text), " ")
 	if wake != "" {
-		if text, woken = after(wake, text); !woken {
+		if text, woken = after(wake, name, text); !woken {
 			return "", false, nil
 		}
 	}

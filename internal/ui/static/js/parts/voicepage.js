@@ -5,6 +5,7 @@ import { chime, learn, onVoice, prefer, prefers, voice } from '../lib/voice.js';
 import { setWay, wakeWord, way } from '../lib/handsfree.js';
 import { can, isOwner } from '../lib/store.js';
 import { badge, button, card, note, select, toggle } from './fields.js';
+import { agentName } from './agentname.js';
 import { talker, voiceLine } from './voice.js';
 
 const ways = [['press', 'When I press the button or the key'], ['word', 'When I say a wake word'], ['sound', 'As soon as I speak']];
@@ -44,22 +45,30 @@ export function voicePage() {
 
   const talk = talker({ starts() { swap(understood); }, heard(text) { swap(understood, 'Understood: ', h('strong', {}, text)); refreshed(); } });
   const line = voiceLine();
+  const calls = region({ class: 'small', role: 'status', 'data-testid': 'calls' }, () => [voice.waiting, voice.voices, wakeWord()], () => {
+    if (!voice.waiting || way().way !== 'word') return null;
+    const seldom = voice.voices > 2 && voice.calls < 0.7 * voice.voices;
+    return h('p', { class: seldom ? 'warn' : 'soft' }, voice.voices ? `Begun with “${wakeWord().title}”: ${voice.calls} of ${voice.voices}.` : `Say “${wakeWord().title}, can you hear me?” a few times. This counts how often it was understood.`,
+      seldom && ' If you said it each time, speak closer to the microphone, or choose another word.');
+  });
+  const name = agentName(learn);
   const states = { ready: ['good', 'Ready'], unavailable: ['warn', 'Not ready'], off: ['', 'Off'] };
   const box = region({ class: 'split' }, () => [voice.about?.state], () => {
     const { about } = voice;
     if (!about) return h('p', { class: 'soft' }, 'Asking the station…');
     const head = h('header', {}, h('h2', {}, 'Talk with the station'), badge(...states[about.state]));
     if (about.state === 'off') {
-      return card({ 'data-testid': 'voice-off' }, head, h('p', {}, 'You can ask the local agent with your voice, and hear short answers. It works without the internet, on the computer of the station.'),
-        isOwner() ? [h('p', {}, 'Turn it on in the folder of the station. The first time, it downloads about 500 MB.'), h('pre', { class: 'given' }, 'task voice:on')] : h('p', { class: 'soft' }, 'The owner of the station can turn it on.'));
+      return [card({ 'data-testid': 'voice-off' }, head, h('p', {}, 'You can ask the local agent with your voice, and hear short answers. It works without the internet, on the computer of the station.'),
+        isOwner() ? [h('p', {}, 'Turn it on in the folder of the station. The first time, it downloads about 500 MB.'), h('pre', { class: 'given' }, 'task voice:on')] : h('p', { class: 'soft' }, 'The owner of the station can turn it on.')), name];
     }
     return [card({}, head, about.state === 'unavailable' && note('Not ready', about.detail, 'warn', 'warn'), fields),
-      h('div', { class: 'stack' }, isOwner() || can('discuss') ? card({ 'data-testid': 'voice-test' }, h('h2', {}, 'Try it'), h('p', { class: 'soft' }, 'Say something. The station writes down what it understood, and asks nobody.'), h('div', { class: 'actions' }, talk.el, button('Play a tone', chime, { mark: 'sound' })), line, understood)
+      h('div', { class: 'stack' }, isOwner() || can('discuss') ? card({ 'data-testid': 'voice-test' }, h('h2', {}, 'Try it'), h('p', { class: 'soft' }, 'Say something. The station writes down what it understood, and asks nobody.'), h('div', { class: 'actions' }, talk.el, button('Play a tone', chime, { mark: 'sound' })), line, calls, understood)
         : note('This login cannot talk', 'Ask the owner for a login with the scope “discuss”.', '', 'lock'),
+      name,
       card({}, h('h2', {}, 'What happens to your voice'), h('p', { class: 'soft' }, 'The microphone opens only when you press. It closes when you are done, or when you press again or leave the page if it listens all the time. The sound goes to the station, becomes words there, and is forgotten. The words are a question like one that you type: the station keeps it, and asks the model that its owner chose.'),
         h('p', { class: 'soft' }, 'The radio never sends. Your voice goes to the station only.')))];
   });
-  const stop = onVoice(() => { box.update(); if (voice.about) fields.update(); line.update(); });
+  const stop = onVoice(() => { box.update(); if (voice.about) fields.update(); line.update(); calls.update(); });
   const plugged = () => refreshed();
   navigator.mediaDevices?.addEventListener?.('devicechange', plugged);
   learn();

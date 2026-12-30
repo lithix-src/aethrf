@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/speech"
 )
@@ -15,7 +16,7 @@ func (s *Server) voice(r *http.Request) (any, error) {
 	if q := query(r); q.err != nil {
 		return nil, q.err
 	}
-	return s.source.Speech().State(r.Context()), nil
+	return s.source.Speech().State(r.Context(), s.source.Live().UI.Agent()), nil
 }
 
 // transcribe keeps nothing: the sound is gone once this returns.
@@ -37,11 +38,32 @@ func (s *Server) transcribe(r *http.Request, _ authority.Principal) (any, error)
 		return nil, invalid("the sound cannot be used: %v", err)
 	}
 	if wake != "" {
-		text, woken, err := s.source.Speech().HearAfter(r.Context(), wav, seconds, wake)
+		text, woken, err := s.source.Speech().HearAfter(r.Context(), wav, seconds, wake, s.source.Live().UI.Agent())
 		return object{"text": text, "seconds": seconds, "woken": woken}, err
 	}
 	text, err := s.source.Speech().Hear(r.Context(), wav, seconds)
 	return object{"text": text, "seconds": seconds}, err
+}
+
+func (f *fields) name(name string) {
+	err := config.CheckAgentName(name)
+	f.check(err == nil, "%v", err)
+}
+
+// checkName changes nothing. Only who can set the name can use the speech program for it.
+func (s *Server) checkName(r *http.Request, _ authority.Principal) (any, error) {
+	var b struct {
+		Name *string `json:"name"`
+	}
+	if err := decode(r, &b); err != nil {
+		return nil, err
+	}
+	f := &fields{}
+	name := given(f, "name", b.Name)
+	if f.name(name); f.err != nil {
+		return nil, f.err
+	}
+	return s.source.Speech().TryName(r.Context(), name)
 }
 
 func (o operations) speakAnswer(r *http.Request, p authority.Principal) (any, error) {

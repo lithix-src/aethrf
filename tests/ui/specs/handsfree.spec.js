@@ -25,10 +25,11 @@ test.use({
 const mic = (page) => page.getByTestId('mic');
 const state = (page) => page.getByTestId('voice-state');
 const posts = (traffic, part) => traffic.requests.filter((r) => r.method === 'POST' && r.url.includes(part));
-const choose = async (page, station, way) => {
+const choose = async (page, station, way, wake = 'okay_radio') => {
   await page.goto(station.link('settings/voice'));
   await ready(page, 'settings');
   await page.getByLabel('It starts').selectOption(way);
+  if (way === 'word') await page.getByLabel(/^Wake word/).selectOption(wake);
   await page.locator('nav a[href="#/station"]').click();
   await ready(page, 'station');
 };
@@ -98,6 +99,41 @@ test.describe('the wake word alone', () => {
     const [first, second] = posts(traffic, '/voice/');
     expect(first.url).toContain('wake=');
     expect(second.url).not.toContain('wake=');
+  });
+});
+
+test.describe('the name of the agent', () => {
+  test.use({ flags: ['-model=agent', '-hears=Hey Maxwell, what stands out?'] });
+  test('begins a question, and the page shows it', async ({ page, station, traffic }) => {
+    await choose(page, station, 'word', 'name');
+    await expect(page.getByTestId('ask').getByRole('heading', { name: 'Ask Maxwell' })).toBeVisible();
+    await mic(page).click();
+    await expect(state(page)).toContainText('Waiting for “Maxwell”');
+    await expect(page.getByTestId('turn').first()).toContainText('what stands out?', { timeout: 15_000 });
+    expect(posts(traffic, '/voice/')[0].url).toContain('wake=name');
+  });
+
+  test('can be changed, is tried by the station, and by the person', async ({ page, station }) => {
+    await page.goto(station.link('settings/voice'));
+    await ready(page, 'settings');
+    const card = page.getByTestId('agent-name');
+    await expect(card.getByLabel('Name')).toHaveValue('Maxwell');
+    await card.getByRole('button', { name: 'Save and try it' }).click();
+    await expect(page.getByTestId('name-result')).toContainText('A good name', { timeout: 15_000 });
+    await card.getByLabel('Name').fill('R2-D2');
+    await card.getByRole('button', { name: 'Save and try it' }).click();
+    await expect(page.getByTestId('name-result')).toContainText('English letters');
+    await card.getByLabel('Name').fill('Igor');
+    await card.getByRole('button', { name: 'Save and try it' }).click();
+    await expect(page.getByTestId('name-result')).toContainText('often missed', { timeout: 15_000 });
+    await page.getByLabel('It starts').selectOption('word');
+    await expect(page.getByLabel(/^Wake word/)).toContainText('Igor');
+    await mic(page).click();
+    await expect(page.getByTestId('calls')).toContainText('Say “Igor, can you hear me?”');
+    await expect(page.getByTestId('calls')).toContainText('Begun with “Igor”: 0 of 1.', { timeout: 15_000 });
+    await page.locator('nav a[href="#/station"]').click();
+    await ready(page, 'station');
+    await expect(page.getByTestId('ask').getByRole('heading', { name: 'Ask Igor' })).toBeVisible();
   });
 });
 

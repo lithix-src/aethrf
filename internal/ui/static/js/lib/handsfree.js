@@ -47,7 +47,7 @@ export async function start({ starts, heard }) {
   let until = 0; // The wake word was said alone, and the question may follow.
   unlock();
   route('play-and-record');
-  set({ waiting: 'opening', problem: '' });
+  set({ waiting: 'opening', problem: '', voices: 0, calls: 0 });
 
   // Without a wake word, the page would take the radio or itself for a person.
   const listening = {
@@ -68,7 +68,9 @@ export async function start({ starts, heard }) {
       const goesOn = ended - 1000 * seconds < until; // Begun in time. It may end later.
       if (me !== turn) return;
       const { text, woken } = await post(`/v1/voice/transcriptions${word && !goesOn ? `?wake=${wakeWord().id}` : ''}`, wav);
-      if (me !== turn || (word && !goesOn && !woken)) return;
+      if (me !== turn) return;
+      if (word && !goesOn) set({ voices: voice.voices + 1, calls: voice.calls + woken });
+      if (word && !goesOn && !woken) return;
       if (woken && !text) { quiet(); until = Date.now() + PATIENCE; set({ waiting: 'now', problem: '' }); setTimeout(() => { if (me === turn && voice.waiting === 'now' && !busy) set({ waiting: how }); }, PATIENCE); chime(); return; }
       if (!text) return; // A noise.
       until = 0;

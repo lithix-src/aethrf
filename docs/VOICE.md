@@ -50,6 +50,27 @@ change no schedule, login or setting, because a question cannot. If the station 
 **What plays meanwhile** on this page is silent while you talk. While the station speaks, live radio goes to the background, and television
 and recordings are silent. Then all of it is as before. Receiving and recording do not notice.
 
+## The name of your agent
+
+The station's agent is called **Maxwell**, until you choose another name in Settings, **Voice**. The page calls it by that name, and so can you: “Maxwell,
+play ninety point three”, also after “hey” or “okay”, typed or spoken. The name is the same for everybody who uses the station. An owner can change
+it, and a login with `manage`.
+
+**Save and try it** makes the station say a new name to itself with several voices, with and without noise, and says how often it understood it. That takes up to
+20 seconds, and nobody hears it. It warns if a name is often missed, or if it is an everyday word such as “Mary” or “Play”. Real people speak
+differently, so say it yourself too: with a wake word and **Listen** under **Try it**, the page counts how often it was understood.
+
+- Choose a name of two or three syllables that nobody in the house has. It may have up to 3 words of English letters.
+- How it is spelled does not matter much: “Mark coney” counts as “Marconi”.
+- These were tried 72 times each, as `Maxwell, what is on the air?`, with made-up voices, a third of them with noise and a third as over a radio:
+
+| Name | Understood | Set off by other talk that sounds close |
+| --- | --- | --- |
+| Maxwell | 69 | by none of 20 sentences |
+| Atlas | 67 | by none |
+| Galileo | 62 | by none |
+| Marconi | 50 | by “Marco knew about it already” |
+
 ## Without a hand
 
 Settings, **Voice**, **It starts** says how the chosen microphone works. Each microphone keeps its own way.
@@ -57,13 +78,13 @@ Settings, **Voice**, **It starts** says how the chosen microphone works. Each mi
 | It starts | Good for |
 | --- | --- |
 | When I press the button or the key | Everywhere. This is how it is at first |
-| When I say a wake word: “Okay radio” or “Computer” | A desk, a kitchen, a boat. “Okay radio, what is on the air?” Or say the wake word alone, wait for the tone, and ask within 8 seconds |
+| When I say a wake word: [the name of your agent](#the-name-of-your-agent), “Okay radio” or “Computer” | A desk, a kitchen, a boat. “Maxwell, what is on the air?” Or say the wake word alone, wait for the tone, and ask within 8 seconds |
 | As soon as I speak | A headset, or a quiet room with nobody else. Every voice that is loud enough counts as a question |
 
 Then **Talk** is called **Listen**. Press it once, and the microphone stays open until you press **Stop** or leave the page. The card
 **Receiver** says so as long as it is. On a phone, the page has to stay open and the screen on.
 
-- **With a wake word** it also hears you while the radio plays or the station speaks, so “Okay radio, stop” works. Every sentence near the
+- **With a wake word** it also hears you while the radio plays or the station speaks, so “Maxwell, stop” works. Only the word that you chose counts, not all three. Every sentence near the
   microphone goes to the station to look for the word. If it does not begin with it, it is forgotten at once: neither the page nor the log
   learns that anything was said.
 - **Without one** it does not listen while this page plays or speaks, because it would take the radio for you.
@@ -180,13 +201,21 @@ If it cannot, the answer is `409` with a `reason`:
 
 `by_station` in an answer says that the station wrote it by itself, such as for “play 90.3”.
 
-A program that listens all the time adds `?wake=okay_radio` to a transcription. It then gets only what follows the wake word. If the sound does not begin
+A program that listens all the time adds `?wake=name` to a transcription. It then gets only what follows the wake word. If the sound does not begin
 with it, `woken` is false and `text` is empty, whatever was said. `wake_words` in `GET /v1/voice` lists them:
 
 <!-- sample, prints "woken" -->
 ```sh
 curl -s -H "$AUTH" $AETHERRF/v1/voice | jq -c .wake_words
-curl -s -H "$AUTH" -H "Content-Type: audio/wav" --data-binary @voice.wav "$AETHERRF/v1/voice/transcriptions?wake=okay_radio" | jq -c .
+curl -s -H "$AUTH" -H "Content-Type: audio/wav" --data-binary @voice.wav "$AETHERRF/v1/voice/transcriptions?wake=name" | jq -c .
+```
+
+An owner changes the name, and has another one tried first:
+
+<!-- sample, prints "agent_name" -->
+```sh
+curl -s -H "$AUTH" -d '{"name":"Atlas"}' $AETHERRF/v1/admin/agent-name/check | jq -c .
+curl -s -X PUT -H "$AUTH" -d '{"advanced_rf_controls":false,"agent_name":"Atlas"}' $AETHERRF/v1/admin/ui-settings | jq -c .
 ```
 
 A view whose `speak_summary` is true has `say` too, and `GET /v1/dashboard/speech?view=ID&sentence=1` is the sound of it, as long as that

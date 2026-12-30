@@ -2,7 +2,10 @@
 
 ## Added
 
-- **Hands free**: say “Okay radio” or “Computer” and what you want, or just speak. Settings, **Voice** has it for each microphone, with how loud a voice
+- **Your agent has a name**: “Maxwell”, or the one that you choose in Settings, **Voice**. The station tries a new name and warns if it is often missed. Say it
+  or type it before what you want. See [The name of your agent](../docs/VOICE.md#the-name-of-your-agent). In the API it is `agent_name` in the settings of the page
+  and in `GET /v1/me`, and `POST /v1/admin/agent-name/check` tries one.
+- **Hands free**: say the name, “Okay radio” or “Computer” and what you want, or just speak. Settings, **Voice** has it for each microphone, with how loud a voice
   has to be. The microphone opens on a press and stays open until the next one. See [Without a hand](../docs/VOICE.md#without-a-hand).
 - What people say to each other near a microphone that waits for the wake word is in no answer and no log.
 - If an agent arranges the first page and asks for it with `speak_summary`, the station reads its own summary of the view aloud.
