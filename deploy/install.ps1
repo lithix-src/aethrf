@@ -1,7 +1,7 @@
 # The Windows part of the installation. Start install.cmd, which runs this. It prepares WSL, Docker
 # and the HackRF, and then runs install.sh in WSL. It asks before it changes anything.
 # Plain ASCII, because Windows PowerShell 5.1 reads this file in the old code page. See docs/INSTALL.md.
-param([switch]$Yes, [switch]$NoUpdate, [string]$StationName)
+param([switch]$Yes, [switch]$NoUpdate, [switch]$Check, [string]$StationName)
 
 $ErrorActionPreference = 'Stop'
 $HackRF = '1d50:6089'
@@ -14,7 +14,9 @@ function Step([string]$text) { Write-Host ''; Write-Host "== $text" }
 function Halt([string[]]$lines) { throw [InstallHalt]::new($lines -join "`n") }
 
 # Only an explicit yes counts: everything that is asked here installs or shares something.
+# With -Check nobody is asked, and the answer is no.
 function Ask([string]$question) {
+    if ($Check) { Say "Without -Check this would ask: $question"; return $false }
     if ($Yes) { return $true }
     Write-Host ''
     return (Read-Host "$question [y/N]") -match '^\s*y(es)?\s*$'
@@ -106,7 +108,7 @@ function Find-HackRF {
 
 # Gives the HackRF to WSL. The station also runs without it, so a no here does not end anything.
 function Connect-HackRF {
-    Step 'Handing the HackRF to WSL'
+    Step $(if ($Check) { 'Looking for the HackRF' } else { 'Handing the HackRF to WSL' })
     if (-not (Test-Program 'usbipd.exe')) {
         Say 'Windows owns the USB ports. The free program usbipd-win can hand the HackRF to WSL. It also adds a'
         Say 'rule to the Windows firewall, for its own service.'
@@ -125,6 +127,7 @@ function Connect-HackRF {
         return
     }
     if ($device.ClientIPAddress) { Say 'WSL has the HackRF already.'; return }
+    if ($Check) { Say 'WSL does not have the HackRF. Without -Check this would hand it over.'; return }
     if (-not $device.PersistedGuid) {
         Say 'The HackRF has to be shared once, which needs an administrator. Windows remembers it.'
         if (-not (Ask 'Share it with WSL?')) { Say 'Then the station starts without the HackRF.'; return }
@@ -146,6 +149,7 @@ function Install-Station([string]$distribution, [string]$folder) {
     # wsl takes a folder of Windows, or one of its own that starts with a slash.
     if ($folder -match '^\\\\wsl(\.localhost|\$)\\[^\\]+(\\.*)$') { $folder = $Matches[2] -replace '\\', '/' }
     $arguments = @('-d', $distribution, '--cd', $folder, '--', 'bash', './install.sh')
+    if ($Check) { $arguments += '--check' }
     if ($Yes) { $arguments += '--yes' }
     if ($NoUpdate) { $arguments += '--no-update' }
     if ($StationName) { $arguments += @("--name", $StationName) }
@@ -159,9 +163,10 @@ function Main {
     $script:Code = 1
     try {
         $folder = Split-Path -Parent $PSScriptRoot
-        Say 'This installs the AetherRF station on this PC, or updates it. It asks before it changes anything.'
+        if ($Check) { Say 'This only looks whether everything is ready. It changes nothing.' }
+        else { Say 'This installs the AetherRF station on this PC, or updates it. It asks before it changes anything.' }
         $distribution = Get-Distribution $folder
-        Say "It goes into WSL, into $distribution."
+        Say "The station belongs into WSL, into $distribution."
         Confirm-Docker $distribution
         Connect-HackRF
         Install-Station $distribution $folder

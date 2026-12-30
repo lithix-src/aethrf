@@ -5,7 +5,7 @@
 - **Install with one file**: on Linux, `install.sh` alone is enough. It asks, and gets the rest into `~/aetherrf`. See
   [Install](../docs/INSTALL.md#get-the-files).
 - `install.sh --check` only looks whether Docker, the space, the port, the radio and your settings are ready. `--name garden`
-  names a new station.
+  names a new station. On Windows they are `install.cmd -Check` and `-StationName garden`.
 - **Mistakes in the settings say where and what**: all at once, each with its line, and what you probably meant. If a variable in
   `.env` is the cause, it is named. See [When there is a mistake](../docs/CONFIGURATION.md#when-there-is-a-mistake).
 - [Where a setting lives](../docs/CONFIGURATION.md#where-a-setting-lives): the settings file, `.env` or the page.
@@ -38,7 +38,7 @@ as in [the change before](../docs/DEPLOYMENT.md#data). `tests/docs/current_test.
 
 ### Not verified
 
-- Still nobody has run `install.cmd` on a real Windows. Its new option `-StationName` ran only against stand-ins.
+- Still nobody has run `install.cmd` on a real Windows. Its new options `-Check` and `-StationName` ran only against stand-ins.
 - Installing Docker with `apt`, ARM64, and downloading the archive without Git, which ran only against a stand-in.
 
 ### Known limits

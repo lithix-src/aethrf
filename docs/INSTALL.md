@@ -51,6 +51,8 @@ Run anyway, if you trust who gave it to you. The script then goes through these,
 | [usbipd-win](https://github.com/dorssel/usbipd-win) | It hands the HackRF to WSL | Keep its small window open |
 
 **After Windows restarted**, start `install.cmd` again. It hands over the HackRF and starts the station.
+`install.cmd -Check` only looks what is ready, and asks, installs and hands over nothing. In a folder inside of WSL, type
+`cmd.exe /c "$(wslpath -w install.cmd)" -Check` there.
 [Windows and WSL](WINDOWS_WSL.md) has every step by hand, and what to do when one fails.
 
 ## At the end
