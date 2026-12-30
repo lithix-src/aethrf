@@ -31,7 +31,7 @@ type meshSource struct {
 	LastReportAt          *time.Time `json:"last_report_at"`
 }
 
-type picture struct {
+type meshView struct {
 	Simulated bool
 	Radios    []struct {
 		ReceiverID    string `json:"receiver_id"`
@@ -71,8 +71,8 @@ func join(c testkit.Caller, id, name string) meshSource {
 	return testkit.Want[meshSource](c, 200, "PUT", sourcePath+id, "", map[string]any{"name": name, "kind": "phone"})
 }
 
-// at is a place in or near Greenwich. No test has a place of anyone who uses a station.
-func at(lat, lon float64) map[string]any {
+// spot is a place in or near Greenwich. No test has a place of anyone who uses a station.
+func spot(lat, lon float64) map[string]any {
 	return map[string]any{"latitude": lat, "longitude": lon, "accuracy_m": 30}
 }
 
@@ -88,8 +88,8 @@ func sends(c testkit.Caller, id string, body map[string]any) meshSource {
 	return testkit.Want[meshSource](c, 200, "POST", sourcePath+id+"/reports", "", body)
 }
 
-func meshOf(c testkit.Caller) picture {
-	return testkit.Want[picture](c, 200, "GET", meshPath, "", nil)
+func meshOf(c testkit.Caller) meshView {
+	return testkit.Want[meshView](c, 200, "GET", meshPath, "", nil)
 }
 
 func signalAt(hz int64, state string) map[string]any {
@@ -120,12 +120,12 @@ func TestBT_APhoneTakesPart(t *testing.T) {
 			t.Errorf("%+v", s)
 		}
 		calls := len(w.Rx.Calls())
-		if s := sends(phone, "pocket", report(w, at(51.4779, -0.0015), reached, towers)); s.State != "reporting" || s.Findings != 2 {
+		if s := sends(phone, "pocket", report(w, spot(51.4779, -0.0015), reached, towers)); s.State != "reporting" || s.Findings != 2 {
 			t.Errorf("%+v", s)
 		}
 		// The same square, another one without a network, and a finding without a place.
-		sends(phone, "pocket", report(w, at(51.4771, 0.0012), reached))
-		sends(phone, "pocket", report(w, at(51.5, 0.02), noWay))
+		sends(phone, "pocket", report(w, spot(51.4771, 0.0012), reached))
+		sends(phone, "pocket", report(w, spot(51.5, 0.02), noWay))
 		if s := sends(phone, "pocket", report(w, nil, map[string]any{"kind": "wifi", "state": "not_looked", "basis": "device"})); s.Findings != 4 {
 			t.Errorf("%+v, and only the newest of each kind in a place should be kept", s)
 		}
@@ -196,9 +196,9 @@ func TestBT_ForgottenAfterAWeek(t *testing.T) {
 		defer w.Stop()
 		phone := phoneOf(w, "phone")
 		join(phone, "pocket", "The phone")
-		sends(phone, "pocket", report(w, at(51.48, 0), reached))
+		sends(phone, "pocket", report(w, spot(51.48, 0), reached))
 		w.Sleep(6 * 24 * time.Hour)
-		sends(phone, "pocket", report(w, at(51.5, 0), reached))
+		sends(phone, "pocket", report(w, spot(51.5, 0), reached))
 		w.Sleep(26 * time.Hour)
 		if s := meshOf(phone).Sources; len(s) != 1 || s[0].Findings != 1 {
 			t.Fatalf("%+v", s)
@@ -224,7 +224,7 @@ func TestBT_SourcesAgreeOrDiffer(t *testing.T) {
 		defer w.Stop()
 		phone := phoneOf(w, "phone")
 		join(phone, "pocket", "The phone")
-		sends(phone, "pocket", report(w, at(51.48, 0), signalAt(90_300_000, "found"), signalAt(101_100_000, "found"), signalAt(433_920_000, "found")))
+		sends(phone, "pocket", report(w, spot(51.48, 0), signalAt(90_300_000, "found"), signalAt(101_100_000, "found"), signalAt(433_920_000, "found")))
 		compared := func() map[int64]string {
 			out := map[int64]string{}
 			for _, s := range meshOf(phone).Signals {
@@ -242,7 +242,7 @@ func TestBT_SourcesAgreeOrDiffer(t *testing.T) {
 		if got := compared(); got[90_300_000] != "agree" || got[101_100_000] != "differ" || got[433_920_000] != "station_did_not_look" {
 			t.Errorf("%v", got)
 		}
-		sends(phone, "pocket", report(w, at(51.48, 0), signalAt(101_100_000, "nothing"), signalAt(90_300_000, "not_looked")))
+		sends(phone, "pocket", report(w, spot(51.48, 0), signalAt(101_100_000, "nothing"), signalAt(90_300_000, "not_looked")))
 		if got := compared(); got[101_100_000] != "agree" || got[90_300_000] != "only_station" {
 			t.Errorf("%v", got)
 		}
@@ -254,14 +254,14 @@ func TestBT_SourcesAgreeOrDiffer(t *testing.T) {
 	})
 }
 
-// BT. Who may not know where people are gets the rest of the picture, and an agent no coordinates.
+// BT. Who may not know where people are gets the rest of the meshView, and an agent no coordinates.
 func TestBT_PlacesOnlyForWhoMayKnow(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Start()
 		defer w.Stop()
 		phone := phoneOf(w, "phone")
 		join(phone, "pocket", "The phone")
-		sends(phone, "pocket", report(w, at(51.48, 0), reached))
+		sends(phone, "pocket", report(w, spot(51.48, 0), reached))
 		reader := w.As(w.Enroll("reader", "standalone", []string{"observe"}, nil).Secret)
 		if got := meshOf(reader); got.Places != nil || got.Kinds[0].Found != 1 || got.Sources[0].ClientID != "" {
 			t.Errorf("%+v", got)

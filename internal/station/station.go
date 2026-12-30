@@ -28,6 +28,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/mcp"
+	"github.com/lithix-src/aetherrf/internal/mesh"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/radios"
@@ -68,6 +69,7 @@ type Station struct {
 	speech   *speech.Set
 	tools    *toolservers.Set
 	place    *whereabouts.Store
+	mesh     *mesh.Store
 	api      *api.Server
 	// Other goroutines change the station only by sending a command to Run.
 	commands chan func(disk context.Context)
@@ -173,10 +175,15 @@ func open(ctx context.Context, opts Options, lock *dirLock, log *logs.Log) (*Sta
 	if err := s.begin(ctx); err != nil {
 		return nil, errors.Join(err, s.Close())
 	}
-	if s.place, err = whereabouts.Open(filepath.Dir(journal.Path(cfg.DataDir, cfg.Mode))); err != nil {
+	beside := filepath.Dir(journal.Path(cfg.DataDir, cfg.Mode)) // Live and simulated stay apart here too.
+	if s.place, err = whereabouts.Open(beside); err != nil {
 		return nil, errors.Join(fmt.Errorf("load the place: %w", err), s.Close())
 	}
 	s.forgetOldPlace(ctx)
+	if s.mesh, err = mesh.Open(filepath.Join(beside, "mesh")); err != nil {
+		return nil, errors.Join(fmt.Errorf("load what other sources found: %w", err), s.Close())
+	}
+	s.forgetOldFindings(ctx)
 	s.speech = speech.New(opts.Speech, log)
 	s.api = api.New(cfg, opts.Version, j.Reader(), s, s, log)
 	searchable, err := j.Reader().Research(ctx, cfg.Research.Services)

@@ -10,6 +10,7 @@ import (
 var work = map[string]func(*call) (object, error){
 	setDashboardView:                 arrangeDashboard,
 	readSurroundings:                 surroundings,
+	"aetherrf_read_mesh":             readMesh,
 	"aetherrf_get_status":            status,
 	"aetherrf_list_profiles":         profiles,
 	"aetherrf_estimate_scan":         estimate,
