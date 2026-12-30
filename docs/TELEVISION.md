@@ -49,7 +49,7 @@ You can also [ask the local agent](DISCUSS.md#play-watch-stop-open) on the first
 - **This computer cannot keep up** means that samples were lost, so the picture stops at times. The antenna is not the cause.
   [What helps](#is-the-computer-fast-enough)
 - **Nothing is recorded yet** beside **Record** means that no picture came since you pressed it.
-- **Channels that arrived here before** are first those that you watched, and then the strong ones in scans of the last two weeks.
+- **Channels that arrive here** is [a short list](CHANNELS.md) that stays current. **Look now** renews it, and any other channel goes into the field.
 - **Damaged packets** show as blocks in the picture. Move the antenna, not the gain, first.
 - **Several at once.** Other programs of the same channel, and [the channel right beside it](SEVERAL_BROADCASTS.md#two-television-channels),
   can play too, small and without sound.

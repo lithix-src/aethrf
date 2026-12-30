@@ -40,7 +40,7 @@ test.describe('the channels that are offered', () => {
     await ready(page, 'live');
     await watch(page, '25');
     const tuner = page.getByTestId('screen-tuner');
-    await expect(tuner).toContainText('Channels that arrived here before');
-    await expect(tuner.locator('.signals button')).toHaveText(['15', '25', '33']);
+    await expect(tuner).toContainText('Channels that arrive here');
+    await expect.poll(async () => (await tuner.locator('.signals button').allInnerTexts()).map((t) => t.split('\n')[0]).sort()).toEqual(['15', '25', '33']);
   });
 });
