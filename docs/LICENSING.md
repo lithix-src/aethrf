@@ -3,6 +3,8 @@
 What you may do with AetherRF, what to do if you change it, and which parts belong to others. Back to the [README](../README.md).
 This page explains. The [license](../LICENSE) itself is what counts.
 
+Copyright (C) 2026 Makeintellex, LLC
+
 AetherRF is under the GNU Affero General Public License, version 3 only (`AGPL-3.0-only`).
 
 | You want to | You may | You have to |
@@ -24,7 +26,8 @@ source at the bottom of every screen, and on the sign-in page.
 1. Publish your version, for example as a fork.
 2. Put its address in [`internal/ui/static/js/lib/source.js`](../internal/ui/static/js/lib/source.js), and in the label
    `org.opencontainers.image.source` of the [`Dockerfile`](../Dockerfile).
-3. Build it with `task up`, and open the link at the bottom of the page.
+3. Keep the copyright line, and add one of your own for your changes.
+4. Build it with `task up`, and open the link at the bottom of the page.
 
 If others use your version only through the API or MCP, they do not see the page. Tell them the address where you give them their login.
 
