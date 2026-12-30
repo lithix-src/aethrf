@@ -17,7 +17,6 @@ import (
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
-	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/research"
 	"github.com/lithix-src/aetherrf/internal/speech"
 )
@@ -42,6 +41,8 @@ func (s *Station) Discussions() *discuss.Engine { return s.discuss }
 type talks struct{ *Station }
 
 func (t talks) Now() time.Time { return t.wall() }
+
+func (t talks) AgentName() string { return t.Live().UI.Agent() }
 
 func (t talks) Keep() time.Duration { return t.Live().Retention.Discussions }
 
@@ -144,14 +145,7 @@ func (t talks) On() []research.Service { return t.research.On() }
 
 // Look sends a search, unless it holds something that must not leave the station.
 func (t talks) Look(ctx context.Context, one research.Service, query string) (sent string, found []research.Page, refusal string, err error) {
-	secret := []string{t.opts.Config.StationID}
-	for _, r := range t.Live().Radios {
-		secret = append(secret, r.Serial, r.Receiver.Serial, r.Expected, r.Found)
-		if r.Kind.Remote() {
-			secret = append(secret, radios.Host(r.Serial))
-		}
-	}
-	if sent, refusal = research.Allowed(query, secret); refusal != "" {
+	if sent, refusal = research.Allowed(query, t.secrets()); refusal != "" {
 		return "", nil, refusal, nil
 	}
 	if wait := t.research.Waits(one.ID); wait > 0 {

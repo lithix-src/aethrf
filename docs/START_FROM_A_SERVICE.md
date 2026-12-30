@@ -161,10 +161,12 @@ jq .action <<<"$TURN"
 | `listen` | A live job with `profile_id` and `tune.frequency_hz` from `frequency_hz`. `player` is `audio` or `video` |
 | `go_live` | A live job with `profile_id`. If `kind` is there, it says whose messages or pictures come |
 | `play_recording` | Play the sound or video of the record `observation_id`. No radio is needed |
+| `control` | Do `control`, such as `louder`, with your player. Only if you sent [`page`](ON_THE_PAGE.md#from-a-program) with what plays |
 | `stop` | End the live session that you started for this person, and stop your player |
 | `open` | Link to `page` after the address of the station's page, for a person with a login there |
 
-- `starts` is true only if the question had `"operate": true`. Otherwise ask the person first. `title` is meant for the button.
+- `starts` is true only if the question had `"operate": true`. Otherwise ask the person first. `title` is meant for the button. `name` is what the station is called,
+  often in its own words, and `program` goes into `tune.program`.
 - No `action` means that there is nothing to do, or that it is not possible. The answer says why. A login without `live` gets none for
   `listen` and `go_live`.
 - With `"look": true` the station [looks by itself](DISCUSS.md#what-is-on-the-air-now) if the question is about now. That needs `operate` too, and

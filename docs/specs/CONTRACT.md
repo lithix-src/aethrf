@@ -198,13 +198,13 @@ A review covers the same thing in records of the same recipe up to 7 days away; 
 in the window; `scans_left_out` counts the others. `gaps` names when the station could not look, and no point fills
 one in. `GET /v1/observations/{id}/spectrum/outline` is a spectrum in at most 200 points that keep the highest and lowest bin,
 and `null` is a hole. `…/snapshot` is a record [judged and ranked](../SNAPSHOT.md). `GET /v1/channels` has the [broadcasts that arrive here or are kept](../CHANNELS.md). `GET /v1/refresh` says [how current everything here is](../REFRESH.md), and what is `new`, `busier` than usual or `changed`: from the newest looks alone, with both numbers, and without a cause. `GET /v1/signals` ranks signals by level above the noise, each from the newest look, and `looked` names the ranges. `GET /v1/processing` has the steps behind each
-record, with the numbers of the running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md), and `GET /v1/kinds` what to check in each kind. `GET /v1/visuals` names the [visuals](../VISUALS.md) that fit. `GET /v1/situation` says how things are, and `/v1/dashboard` [what the first page shows](../DASHBOARD.md), which the scope `arrange` may change. `GET /v1/outputs` lists every [form of output](../OUTPUTS.md), with what this station can make now, and in `start` [how this login has it made](../START_FROM_A_SERVICE.md). Its `revision`, also `outputs_revision` in the status, goes up when that list changes, and `after` gives what is new.
+record, with the numbers of the running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md), and `GET /v1/kinds` what to check in each kind. `GET /v1/visuals` names the [visuals](../VISUALS.md) that fit. `GET /v1/situation` says how things are, and `/v1/dashboard` [what the first page shows](../DASHBOARD.md), which the scope `arrange` may change. `GET /v1/page` describes [the page](../ON_THE_PAGE.md), and `page` in a question says what is on it, which is not kept. `GET /v1/outputs` lists every [form of output](../OUTPUTS.md), with what this station can make now, and in `start` [how this login has it made](../START_FROM_A_SERVICE.md). Its `revision`, also `outputs_revision` in the status, goes up when that list changes, and `after` gives what is new.
 
 ## Connections and discussions
 
 `GET /v1/admin/connections` lists the owner's [models](../MODELS.md); none is normal. `POST …/search` tries addresses, and `PUT …/{name}`
 keeps one. A test answers `202` at once. `POST …/{name}/models` asks for the list, `PUT …/{name}/model` chooses. No `GET` connects.
-`POST /v1/discussions` asks one, and `GET` follows it. With `act` a turn may have an `action`, which the caller [carries out](../DISCUSS.md#play-watch-stop-open). [What it says is no evidence](../DISCUSS.md), and has no event. A `409` has a [`reason`](../ASK_FROM_A_SERVICE.md#when-it-says-no). With `spoken` an answer has [`say`](../VOICE.md#over-the-api), which `…/questions/{number}/speech` reads aloud and nothing else. Only an owner turns on [searching the internet](../DISCUSS.md#let-it-search-the-internet), with `PUT /v1/admin/research`.
+`POST /v1/discussions` asks one, and `GET` follows it. With `act` a turn may have an `action`, which the caller [carries out](../DISCUSS.md#play-watch-stop-open). [What it says is no evidence](../DISCUSS.md), and has no event. A `409` has a [`reason`](../ASK_FROM_A_SERVICE.md#when-it-says-no). With `spoken` an answer has [`say`](../VOICE.md#over-the-api), which `…/questions/{number}/speech` reads aloud and nothing else. Only an owner turns on [searching the internet](../DISCUSS.md#let-it-search-the-internet), with `PUT /v1/admin/research`, and connects [tools of their own](../TOOL_SERVERS.md) under `/v1/admin/tool-servers`. `POST /v1/discussions/{id}/calls/{number}` sends a call that waits, once.
 
 ## Finder
 
@@ -263,7 +263,7 @@ event.
 | `station.held`, `station.released` | Emergency stop, and its release | |
 | `retention.changed`, `limits.changed` | The owner changed the policy, or the limits | the policy, or `size` and `own` |
 | `recipe.saved`, `recipe.removed` | A custom recipe changed | `profile_id` |
-| `ui.changed`, `refresh.changed`, `station.moved` | The page's settings changed; or how often the station [refreshes](../REFRESH.md) by itself; or someone said that it is at another place | `advanced_rf_controls`, `agent_looks_live`; or `every_seconds`; or `since`, and never the place |
+| `ui.changed`, `refresh.changed`, `station.moved` | The page's settings changed; or how often the station [refreshes](../REFRESH.md) by itself; or someone said that it is at another place | `advanced_rf_controls`, `agent_looks_live`, `agent_name`; or `every_seconds`; or `since`, and never the place |
 | `dashboard.changed` | Someone [arranged the first page](../DASHBOARD.md), went back or reset it. No evidence | `action`: `set`, `back` or `reset`, `view_id` and `panels` if a view is shown |
 | `agent_access.changed` | An owner turned the [MCP endpoint](MCP.md) on or off | `mcp` |
 | `receiver.fault` | A fault began or changed, not each retry | `receiver_id`, `state`, `reason`, `detail` |
@@ -272,6 +272,7 @@ event.
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
 | `device.registered`, `device.removed`, `receiver.registered`, `receiver.removed`, `receiver.restarted` | Someone registered, changed or removed a remote or a [radio](../RECEIVERS.md), or restarted a HackRF | `device_id` or `receiver_id`, and `name` when registered. For a radio also `kind`, and `serial` if it has one |
 | `connection.changed`, `research.changed` | Someone chose a model or its address, or an owner where the local agent [may search](../DISCUSS.md#let-it-search-the-internet) | `connection`, its name, and nothing else; or `services` |
+| `tool_server.changed` | An owner registered, changed or removed a [tool server](../TOOL_SERVERS.md), or chose its tools | `tool_server`, its name, and `change`: `registered`, `removed` or `tools` |
 | `interpretation.added`, `interpretation.removed` | Someone kept or removed an [interpretation](../INTERPRETATIONS.md) of a record | `interpretation_id`, and `author` when added. Not the text |
 | `antenna.changed` | Someone named or described an antenna | `receiver_id`, `name`, and `kind`, `from_hz`, `to_hz` if known |
 | `recording.deleted` | An owner deleted recorded sound or video | `kind`: `audio` or `video`, and `recording_id` or `video_id` |
@@ -285,7 +286,7 @@ An event about a commissioned job, a grant or a client carries `client_id`, `gra
 fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
 `duty.*`, `recipe.*`, `ui.changed`, `refresh.changed`, `station.moved`, `agent_access.changed`, `retention.changed`, `limits.changed`, `hardware_defaults.changed`,
-`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `receiver.restarted`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `highlight.*`, `channel.*`, `recording.deleted`, `interpretation.*`, `dashboard.changed`, `station.held` and
+`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `receiver.restarted`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `highlight.*`, `channel.*`, `recording.deleted`, `interpretation.*`, `tool_server.changed`, `dashboard.changed`, `station.held` and
 `station.released` carry the `client_id` of whoever caused them over the API, or `owner` for the local socket. A
 `duty.*` event without one came from the config file. A client with `audit` sees every event in full. [The log](../LOGS.md) (`/v1/logs`) is no evidence.
 
@@ -315,8 +316,7 @@ Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a 
 - A radio does one reception at a time: one observation, or [public broadcasts that lie close together](../SEVERAL_BROADCASTS.md). With `make_room` it is tuned anew for the television channel beside one of the same caller. `television.interrupted` has that gap. The next is whoever has waited longest for one that is free: a duty since its slot,
   a commissioned job since its request. A tie goes to the duty, in config order, and then to the job accepted first.
 - `start_within_seconds: 0` means now or not at all.
-- Queued jobs survive a restart. Their deadline does not move.
-- Jobs of another caller answer `404`, not `403`.
+- Queued jobs survive a restart. Their deadline does not move. Jobs of another caller answer `404`, not `403`.
 - Cancelling a job that is already `stopping` or `cancelled` returns it unchanged. Any other finished job answers
   `409 invalid_state`.
 

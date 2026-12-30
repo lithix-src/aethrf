@@ -54,7 +54,19 @@ func (e *engine) load(c sherpa.OfflineTtsConfig) *sherpa.OfflineTts {
 	return sherpa.NewOfflineTts(&c)
 }
 
+// hear returns the words. The model writes nothing at all if a voice begins after half a second of
+// hiss, as over a radio whose speaker waits for a breath. So it gets the voice alone then.
 func (e *engine) hear(s []float32) string {
+	text := e.words(s)
+	if text == "" {
+		if voice := loudPart(s); len(voice) > 0 {
+			text = e.words(voice)
+		}
+	}
+	return text
+}
+
+func (e *engine) words(s []float32) string {
 	stream := sherpa.NewOfflineStream(e.ear)
 	defer sherpa.DeleteOfflineStream(stream)
 	stream.AcceptWaveform(16000, level(s))

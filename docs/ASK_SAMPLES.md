@@ -9,7 +9,7 @@ data. Once is little, and another model, or the same one tomorrow, can answer ot
 
 ## On the page
 
-Type them under **Ask the local agent** on **Station**. **Scan** says whether **Let it start scans itself** has to be ticked, which it
+Type them under **Ask Maxwell** on **Station**. **Scan** says whether **Let it start scans itself** has to be ticked, which it
 is unless you or the owner [turned that off](DISCUSS.md#what-is-on-the-air-now).
 
 ### What was recorded

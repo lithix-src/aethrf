@@ -26,7 +26,7 @@ On Linux x86-64: lint, all tests with the race detector, the samples of the docu
 radio was connected. Two scenario tests failed in the full run because of the tests themselves. They were corrected and run again alone.
 
 Earlier tests that changed: the page tests of the channel list press **Refresh** instead of the removed **Look now**, and no longer add a
-schedule. The count of an agent's tools went from 27 to 29. The authority matrix has the new operations.
+schedule. The count of an agent's tools went from 28 to 30. The authority matrix has the new operations.
 
 ### Not verified
 

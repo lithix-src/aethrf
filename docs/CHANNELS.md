@@ -19,6 +19,8 @@ Open **Live**. Each button is a channel that arrives here, or one that someone k
 Below the list it says when the station last looked. [**Refresh**](REFRESH.md), at the top of the page, looks again at television, radio and everything else, and
 the station does that by itself every 30 minutes while the radio is free. **Any other channel** goes into the field beside **Watch** or **Listen**.
 
+You can also ask the local agent for a station [by its name](ON_THE_PAGE.md#connect-to-a-station). It takes the names from this list only.
+
 A new channel is there after one look. One that does not arrive any more goes after three looks without it. If the station
 moved, [say so](REFRESH.md#if-the-station-moves), and the list starts afresh at once. Naming a new antenna on **Find** does the same.
 

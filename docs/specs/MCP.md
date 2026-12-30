@@ -65,6 +65,7 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_list_outputs` | `observe` | `GET /v1/outputs` |
 | `aetherrf_check_together` | `observe` | `GET /v1/together` |
 | `aetherrf_read_logs` | `observe` | `GET /v1/logs/problems`, `/v1/logs` |
+| `aetherrf_describe_page` | `observe` | `GET /v1/page`. What the page can show and do. Not what one person looks at |
 | `aetherrf_set_dashboard_view` | `arrange` | `PUT` and `DELETE /v1/dashboard/view`, `POST /v1/dashboard/back`. It changes the first page and starts nothing |
 | `aetherrf_add_interpretation` | `submit` | `POST /v1/observations/{id}/interpretations`. It starts nothing |
 | `aetherrf_submit_scan` | `submit` | `POST /v1/jobs` |

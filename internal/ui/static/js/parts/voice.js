@@ -1,6 +1,7 @@
 // The button to talk with the station, and what it is doing now.
 import { h, icon, region, swap } from '../lib/dom.js';
 import { begin, end, learn, onVoice, prefers, quiet, voice } from '../lib/voice.js';
+import { deaf, start, stop as rest, wakeWord, way } from '../lib/handsfree.js';
 import { isOwner } from '../lib/store.js';
 import { button } from './fields.js';
 
@@ -25,6 +26,8 @@ export function talker({ starts, heard }) {
   const down = () => {
     if (pressed) return;
     pressed = true;
+    if (voice.waiting) { since = 0; quiet(); rest(); return; }
+    if (way().way !== 'press') { since = 0; start({ starts, heard }); return; }
     if (talking()) { since = 0; finish(); return; }
     if (voice.phase === 'writing') return;
     since = performance.now();
@@ -60,10 +63,11 @@ export function talker({ starts, heard }) {
     const on = talking();
     el.hidden = !voice.about || voice.about.state === 'off';
     el.disabled = voice.phase === 'writing';
-    el.setAttribute('aria-pressed', String(on));
-    el.setAttribute('aria-label', on ? 'Stop talking and ask' : 'Talk to the station');
-    el.title = `Hold it and speak, or tap it, speak and tap again${prefers().key ? `. Key: ${prefers().key}` : ''}`;
-    label.textContent = on ? 'Done' : 'Talk';
+    const free = way().way !== 'press';
+    el.setAttribute('aria-pressed', String(on || Boolean(voice.waiting)));
+    el.setAttribute('aria-label', voice.waiting ? 'Stop listening' : free ? 'Listen all the time' : on ? 'Stop talking and ask' : 'Talk to the station');
+    el.title = `${free ? 'The microphone stays open until you press again' : 'Hold it and speak, or tap it, speak and tap again'}${prefers().key ? `. Key: ${prefers().key}` : ''}`;
+    label.textContent = voice.waiting ? 'Stop' : free ? 'Listen' : on ? 'Done' : 'Talk';
     el.dataset.phase = voice.phase;
     level.style.width = `${Math.round(voice.level * 100)}%`;
   };
@@ -76,17 +80,22 @@ export function talker({ starts, heard }) {
       stop();
       document.removeEventListener('keydown', onDown);
       document.removeEventListener('keyup', onUp);
+      rest();
       if (voice.phase !== 'idle') quiet();
     },
   };
 }
 
+const waits = () => (voice.waiting === 'opening' ? 'Opening the microphone…' : voice.waiting === 'now' ? 'Yes? Say what you want.' : deaf() ? 'Not listening while something plays here. With a wake word it would.'
+  : voice.waiting === 'word' ? `Say “${wakeWord().title}” and what you want.` : 'Listening. Just speak.');
+
 // voiceLine says what the voice is doing, or what is wrong with it, in one place of one size.
 export function voiceLine() {
-  const el = region({ class: 'small voice-line', role: 'status', 'data-testid': 'voice-line' }, () => [voice.phase, voice.said, voice.problem, voice.about?.state], () => {
+  const el = region({ class: 'small voice-line', role: 'status', 'data-testid': 'voice-line' }, () => [voice.phase, voice.said, voice.problem, voice.about?.state, voice.waiting, deaf()], () => {
     if (voice.phase === 'speaking') return h('span', {}, icon('sound'), voice.said || 'Speaking…');
     if (voice.phase !== 'idle') return h('span', { class: 'soft' }, doing(), voice.phase === 'listening' && voice.problem && ` ${voice.problem}`);
     if (voice.problem) return h('span', { class: 'warn' }, problemOf());
+    if (voice.waiting) return h('span', { class: 'soft' }, waits());
     if (voice.about?.state === 'unavailable') return h('span', { class: 'soft' }, voice.about.detail);
     return null;
   });
@@ -96,10 +105,10 @@ export function voiceLine() {
 // voiceState is a row of the Receiver card. It has its place there always, once speech is on, so that nothing moves.
 export function voiceState() {
   const el = h('div', { 'data-testid': 'voice-state', class: 'voice-state' });
-  const draw = region({}, () => [voice.phase, voice.about?.state], () => {
+  const draw = region({}, () => [voice.phase, voice.about?.state, voice.waiting, deaf()], () => {
     if (!voice.about || voice.about.state === 'off') return null;
-    const now = voice.about.state === 'unavailable' && voice.phase === 'idle' ? 'Not ready' : { idle: 'Microphone closed', opening: 'Opening the microphone', listening: 'Listening to you', writing: 'Writing it down', speaking: 'Speaking' }[voice.phase];
-    return [h('div', { class: 'setting' }, h('span', {}, 'Voice'), h('span', { class: 'actions' }, h('span', { class: voice.phase === 'idle' ? 'soft' : 'data' }, now), voice.phase === 'speaking' && button('Stop', quiet, { tone: 'small', mark: 'stop' })))];
+    const now = voice.about.state === 'unavailable' && voice.phase === 'idle' ? 'Not ready' : { idle: !voice.waiting ? 'Microphone closed' : deaf() ? 'Microphone open, paused' : voice.waiting === 'word' ? `Waiting for “${wakeWord().title}”` : 'Microphone open', opening: 'Opening the microphone', listening: 'Listening to you', writing: 'Writing it down', speaking: 'Speaking' }[voice.phase];
+    return [h('div', { class: 'setting' }, h('span', {}, 'Voice'), h('span', { class: 'actions' }, h('span', { class: voice.phase === 'idle' && !voice.waiting ? 'soft' : 'data' }, now), voice.phase === 'speaking' && button('Stop', quiet, { tone: 'small', mark: 'stop' })))];
   });
   const stop = onVoice(() => draw.update());
   swap(el, draw);

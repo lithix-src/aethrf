@@ -34,6 +34,7 @@ export async function render({ query }) {
   let drawer = null;
   let held = null; // What a discussion chose to show, until someone goes back to the latest.
   let placed = null; // What is shown instead of the spectrum and the waterfall.
+  let other = {}; // Which visual that is.
   let touched = 0; // When a person last chose something here.
   let used = 0; // The same, with every click on what is shown.
 
@@ -57,7 +58,14 @@ export async function render({ query }) {
     drawPicked();
   }
 
-  const agent = askPanel({ show, act });
+  // looking is what the person sees, for the agent that they ask.
+  function looking() {
+    const at = { screen: 'station', panels: !held };
+    if (view.on() && !held) return at;
+    if (placed) return { ...at, ...other };
+    return { ...at, ...(data.latest && { visual: 'spectrum', profile_id: recipe.id }), ...(picked && { frequency_hz: Math.round(picked.hz) }), ...(held?.id && { observation_id: held.id }) };
+  }
+  const agent = askPanel({ show, act, looking });
   const discuss = (hz) => agent.about({ frequency_hz: hz }, `${megahertz(hz)} MHz`);
   const selected = h('div', {});
   function drawPicked() {
@@ -138,7 +146,9 @@ export async function render({ query }) {
   // place puts one other visual, as parts/visual.js makes them, where the spectrum and the
   // waterfall are, and brings them back without one. The chat below stays where it is, unless
   // `near` moves it up to a small player.
-  function place(visual, near = false) {
+  const pointers = ({ visual: name, frequency_hz: hz, observation_id: id, kind }) => ({ visual: name, ...(hz && { frequency_hz: hz }), ...(id && { observation_id: id }), ...(kind && { kind }) });
+  function place(visual, near = false, shows = null) {
+    other = shows ? pointers(shows) : {};
     stage.style.minHeight = visual && !near ? `${stage.offsetHeight}px` : '';
     placed?.close();
     placed = visual;
@@ -153,11 +163,11 @@ export async function render({ query }) {
   async function showOther(look, asked) {
     const found = look.page ? look : best(await visualsFor(look));
     if (!found?.ready) return void swap(why, note('Not in the visuals', found?.missing || 'Nothing is recorded yet.', 'warn', 'info'));
-    const next = await visual(found, (now) => { touched = Date.now(); shownFor(named(now)); });
+    const next = await visual(found, (now) => { touched = Date.now(); other = pointers(now); shownFor(named(now)); });
     if (asked && touched > asked) return void next.close();
     if (drawer) shut();
     held = { id: 'other' };
-    place(next);
+    place(next, false, found);
     shownFor(named(found));
     if (!asked) why.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }

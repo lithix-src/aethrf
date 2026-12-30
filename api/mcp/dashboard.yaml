@@ -66,3 +66,30 @@ dashboard:
         can_go_back: { type: boolean }
         link: { type: string, description: Where a person opens the dashboard with their own login }
         next_actions: *next_actions
+
+  - name: aetherrf_describe_page
+    title: Describe the page
+    needs: observe
+    description: >-
+      Says what the station's page can show and do, and what is on it now: its screens, visuals, dashboard panels, the words that the
+      local agent understands, and what a program uses for the same. Use it before you lead a person to something, or if they ask what
+      is on the dashboard or runs live. It never uses the receiver, and does not know what one person looks at.
+    annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false }
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        part: { type: string, enum: [now, actions, panels, screens], description: "Only this part. panels has the visuals too. Everything if absent" }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [next_actions]
+      properties:
+        screens: { type: array, items: { type: object } }
+        visuals: { type: array, items: { type: object } }
+        panels: { type: array, items: { type: object } }
+        layouts: { type: array, items: { type: object } }
+        actions: { type: array, items: { type: object } }
+        now: { type: object }
+        link: { type: string, description: The address of the page }
+        next_actions: *next_actions

@@ -300,6 +300,23 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a radio that is working is not disturbed, and one that cannot be restarted says so. During an emergency stop nothing restarts;
 - no agent can do it, and an event names who did.
 
+## BM. Tools of your own
+
+**Given** an owner with an MCP server, or another program that answers web requests, and a model.
+**When** they register it, turn on some of its tools, and ask something that needs them.
+**Then**
+- only an owner can register one, change it or turn a tool on, and nothing connects before they ask it to;
+- a tool is off until it is turned on, and then the model uses it by itself, or proposes a call that waits for a click;
+- a click sends exactly what was shown, once, and nobody else can press it. No answer means that it is not known whether it was done;
+- a tool that changed since the owner looked is off again, and the page says so;
+- general words leave, and what was recorded only where the owner allowed it. Serial numbers and codes never do;
+- the address is private unless the owner allowed another, a redirect is not followed, and a token goes only to its own address and is
+  in no answer, record or log;
+- the answer names the server and is marked as not measured here. After it nothing starts by itself in that discussion, and what was
+  recorded goes nowhere else without a click;
+- a server that is slow, broken or gone is named with the reason, the model answers without it, and no duty waits;
+- a login that is not an owner's gets such tools only if the owner opened the server to them.
+
 ## BN. Agents arrange the dashboard
 
 **Given** a person with the first page open, a model of their own, and an agent that may arrange.
@@ -334,6 +351,15 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - speech that is off, still starting, busy or broken is named, typing goes on, and no duty waits for it;
 - nothing here transmits, and no sound goes anywhere but to the page of the person who asked.
 
+Without a hand:
+- the page listens all the time only after a press, and says so as long as it does. Closing it ends that;
+- the station's agent has one name, which the page shows and the owner can change. Saying it first begins a question, however it is spelled;
+- the station finds out how well it understands a name, and says so if it is often missed or an everyday word;
+- with a wake word, only what follows it becomes a question. What people say to each other is in no answer and no log;
+- without one, any voice that is loud enough counts, and the page does not listen while it plays or speaks itself;
+- each microphone keeps its own way, and how loud a voice has to be;
+- the summary of a view is heard if whoever arranged it asked for that, once, and only on a page that was open and used.
+
 ## BP. A short list of channels that stays current
 
 **Given** a station with a radio, which may move, get another antenna, or stay where it is.
@@ -348,20 +374,21 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a kept channel stays with its name, also when it does not arrive, and says that it does not. Only owners and logins with `manage` keep one;
 - the page, the API and agents have the same list. Reading it never uses the receiver, and renewing it never interrupts what someone watches.
 
-## BS. One refresh for everything
+## BQ. Agents that know the page
 
-**Given** a station with a radio, somewhere, and people and agents who want to know what arrives there now.
-**When** someone presses Refresh, nobody does anything for a while, or the station is moved.
+**Given** a person who talks to the local agent, stations that arrive here, and an agent from elsewhere.
+**When** they ask for a station by its name or number, for a visual, for something about what is on the page, or what that is.
 **Then**
-- one request looks at every kind that a radio of the station can receive, one step after another, with the usual recipes and permissions;
-- the station does the same by itself for what is old, if no one needs the radio, until an owner turns it off. A restart, or a scan that someone
-  else made, needs no special case;
-- whoever wants to watch, listen or scan gets the radio at once. The step gives way, says so, keeps nothing and is done again;
-- a second request joins the first, and a stop, an emergency stop or the end of a permission ends the whole round;
-- a grant pays for each step, and nobody uses a recipe that is not theirs;
-- a broadcast that was in neither of the two looks before is new. Aircraft, ships, sensors or signals that are clearly more than usual are busier, with
-  both numbers. After the first looks nothing is news, and old looks bring none;
-- it is said when somebody last looked at each kind. Nobody looked is not “nothing there”, and a kind that no radio can receive is named;
-- what is busier is a number. It never gives sound, content, a cause or a sender;
-- once someone says that the station moved, only what was received since then arrives here. No place is stored or told;
-- reading any of it never uses the receiver.
+- a station opens by its name, its frequency, or its number on a television, also with “connect us to”. The names are those of the list
+  of channels, and no others;
+- a name that fits several stations or none opens nothing, and the answer says which there are;
+- what may not be heard stays closed under every name and number, and nothing here transmits;
+- “louder”, “mute”, “pause”, “full screen” and “record this” are about what plays on this page, at once, without the model, and say so if
+  nothing plays. Muting leaves the receiver as it is;
+- “next station” goes to the next one that arrives;
+- a visual that is named opens from the records, without the receiver;
+- asked what is on the page, the model gets it from the station, which looks up what the page points to. The page sends only names and
+  IDs, a name that does not exist is refused, a record that is gone is left out, and none of it is kept;
+- an agent from elsewhere reads the same description of screens, visuals, panels and actions, with what is arranged and runs live now, and
+  sees nothing of a session that it may not see;
+- nobody gets a right by any of this.

@@ -2,9 +2,12 @@
 package config
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/evidence"
@@ -102,6 +105,21 @@ type UI struct {
 	// AgentStaysOff is true if the page does not tick “Let it start scans itself” by default. It is
 	// this way round so that settings of older versions keep their meaning.
 	AgentStaysOff bool
+	// AgentName is empty if nobody chose one: see Agent.
+	AgentName string
+}
+
+// Agent is what the station's agent is called. Among 16 names, this one was understood best.
+func (u UI) Agent() string { return cmp.Or(u.AgentName, "Maxwell") }
+
+var agentName = regexp.MustCompile(`^[A-Za-z](?:[ '-]?[A-Za-z]){1,29}$`)
+
+// CheckAgentName says why the agent cannot have this name, or nothing.
+func CheckAgentName(name string) error {
+	if !agentName.MatchString(name) || len(strings.Fields(name)) > 3 {
+		return errors.New("the name of the agent must have 2 to 30 English letters, in up to 3 words, because that is what the station understands")
+	}
+	return nil
 }
 
 // Retention says how long each kind of record is kept.
@@ -182,6 +200,9 @@ func (c Config) validate() error {
 		fail("refresh.every %v must be 0s for never, or between %v and %v", e, refresh.Least, refresh.Most)
 	}
 	c.Network.validate(fail)
+	if err := CheckAgentName(c.UI.Agent()); err != nil {
+		fail("ui.agent_name: %v", err)
+	}
 	validateConnections(c.Connections, fail)
 	c.Research.validate(fail)
 	if n := c.Policy.FollowUpDepth(); n < 0 || n > MostFollowUps {

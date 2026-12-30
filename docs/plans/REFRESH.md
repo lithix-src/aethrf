@@ -1,7 +1,7 @@
 # Plan: one refresh for everything that arrives here
 
 Back to the [README](../../README.md). It continues [the short list of channels](CHANNELS.md) and the [finder](WP7.md), and is proven by
-[scenario BS](../specs/SCENARIOS_MORE.md#bs-one-refresh-for-everything). How to use it: [Refresh](../REFRESH.md).
+[scenario BS](../specs/SCENARIOS_REFRESH.md#bs-one-refresh-for-everything). How to use it: [Refresh](../REFRESH.md).
 
 The owner on 2026-12-30: “it should be easy, and backend consistently done, but still easily doable manual by the user to instantly do so in
 refreshing available signals from their current location and making those available across the spectrum of signal type (i.e. user can see more

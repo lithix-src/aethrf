@@ -47,6 +47,47 @@ var layouts = []struct {
 	shows int
 }{{"single", 1}, {"side_by_side", 2}, {"stacked", 2}, {"main_left", 3}, {"columns", 3}}
 
+// Kind says what a panel shows, and which pointers it takes.
+type Kind struct {
+	Name  Name
+	Shows string
+	Takes []string
+}
+
+// Kinds lists the panels.
+func Kinds() []Kind {
+	out := []Kind{
+		{Name: Spectrum, Shows: "The newest scan there, or one record, with the usual level or another record behind it"},
+		{Name: Waterfall, Shows: "Many scans of a band, one row each"},
+		{Name: Tuner, Shows: "A player for one station. Someone has to press Listen live"},
+		{Name: Map, Shows: "Aircraft and ships where they said they were"},
+		{Name: Context, Shows: "What lives at a frequency, and what can be done with it"},
+		{Name: Situation, Shows: "How the station and its radios are, and what needs a person"},
+	}
+	for i := range out {
+		out[i].Takes = slices.Clone(takes[out[i].Name])
+	}
+	return out
+}
+
+// Layouts lists the layouts, and Fits how many panels one has.
+func Layouts() (names []string) {
+	for _, l := range layouts {
+		names = append(names, l.name)
+	}
+	return names
+}
+
+// Fits is how many panels a layout shows.
+func Fits(layout string) int {
+	for _, l := range layouts {
+		if l.name == layout {
+			return l.shows
+		}
+	}
+	return 0
+}
+
 // Panel is one with its pointers, as it was asked for. What is empty was not given.
 type Panel struct {
 	Panel         Name       `json:"panel"`

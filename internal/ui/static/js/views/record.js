@@ -64,7 +64,7 @@ export async function render({ rest: [id] }) {
     chart && h('div', { class: 'under-chart' }, h('div', { class: 'keys' }, h('span', {}, h('i'), 'This reading'), h('span', {}, h('i', { class: 'other' }), 'Compared reading')), h('span', { class: 'dim small' }, 'Frequency (MHz)')),
     h('hr'), others.length ? select('Compare with', [['', 'Nothing'], ...others.map((b) => [b.id, `${when(b.started_at, true)}${b.capture === 'live' ? ' · live' : ''}${b.config_source === 'manual_override' ? ' · manual override' : ''}`])], '', compare) : h('p', { class: 'dim' }, o.profile.broadcast_audio || o.profile.broadcast_tv ? 'Recordings are not compared with each other.' : o.decoded ? 'Records of messages are not compared with each other.' : 'There is no earlier reading of this recipe to compare with.'), comparison);
 
-  const agent = askPanel({ record: o.id, kept: () => said.load() });
+  const agent = askPanel({ record: o.id, looking: () => ({ screen: 'record', observation_id: o.id }), kept: () => said.load() });
   // show leads from a highlight to what it is about.
   const what = contents(o, read);
   const show = {
