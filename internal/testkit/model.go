@@ -79,6 +79,8 @@ type Model struct {
 	Script func(ModelAsk) ModelSay
 	// Web is what else can be reached, if anything.
 	Web *Web
+	// Tools is a tool server of the owner's at tools.lan, or nil.
+	Tools *ToolServer
 
 	mu     sync.Mutex
 	calls  []ModelCall
@@ -107,6 +109,9 @@ func (m *Model) Lookup(_ context.Context, host string) ([]netip.Addr, error) {
 	}
 	if m.Web.knows(host) {
 		return []netip.Addr{netip.MustParseAddr(webAddress)}, nil
+	}
+	if m.Tools != nil && host == ToolsHost {
+		return []netip.Addr{netip.MustParseAddr(m.Tools.address())}, nil
 	}
 	address := m.Address
 	if m.Hosts != nil {
@@ -139,6 +144,9 @@ func (m *Model) Dial(ctx context.Context, address string) (net.Conn, error) {
 	m.mu.Unlock()
 	if m.Web != nil && address == webAddress+":443" {
 		return m.Web.ln.dial(ctx)
+	}
+	if m.Tools != nil && strings.HasPrefix(address, m.Tools.address()+":") {
+		return m.Tools.dial(ctx)
 	}
 	if m.Down || ln == nil || m.Listens != "" && m.Listens != address {
 		return nil, errors.New("connection refused")

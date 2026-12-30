@@ -4,6 +4,7 @@ import (
 	"context"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
@@ -113,8 +114,13 @@ func (a Action) coming() string {
 		return "Press " + a.Title + " on the page."
 	case a.Action == actStop:
 		return "Stopping."
+	case a.Action == actControl:
+		return map[string]string{
+			"play": "Going on.", "pause": "Paused.", "mute": "The sound is off. The station goes on receiving.", "unmute": "The sound is on.", "louder": "Louder.", "quieter": "Quieter.",
+			"full_screen": "Full screen.", "start_recording": "Recording.", "stop_recording": "The recording has stopped. It is kept when the live session ends.",
+		}[a.Control] + volumeIn(a)
 	case a.Action == actListen:
-		name := station(a.FrequencyHz)
+		name := a.called()
 		return strings.ToUpper(name[:1]) + name[1:] + ", coming up."
 	case a.Action == actLive:
 		return "The live view is opening."
@@ -122,11 +128,18 @@ func (a Action) coming() string {
 	return "Here is the recording."
 }
 
-// itself answers a spoken request that asked for an action and nothing else. A model would take
+func volumeIn(a Action) string {
+	if a.Volume == nil {
+		return ""
+	}
+	return "The volume is " + strconv.Itoa(*a.Volume) + " percent."
+}
+
+// itself answers what is only about the sound of the page, and a spoken request that asked for an action and nothing else. A model would take
 // many seconds to say the same.
 func (w *writer) itself() bool {
 	t := w.one.doc.last()
-	if !t.Spoken || t.Action == nil || !w.brief() {
+	if t.Action == nil || t.Action.Action != actControl && (!t.Spoken || !w.brief()) {
 		return false
 	}
 	w.change(w.one, func(_ *document, t *Turn) {

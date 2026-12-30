@@ -247,10 +247,12 @@ model** lists what a server offers, with memory, context and what each one can d
 Each model is one line with what decides. A click on that line shows the rest.
 **Test connection** finds out whether a model can be used and what to do if not. Opening the page connects to nothing.
 **Searching the internet** has a switch for each place where the local agent [may search](DISCUSS.md#let-it-search-the-internet). All are off at first, and only an owner turns them on.
+**Tools of your own** connects [MCP servers and other programs](TOOL_SERVERS.md), and has a choice for each of their tools. An answer shows each call, and a button for one that waits.
 
 With a model, **Ask Maxwell**, or [the name of your agent](VOICE.md#the-name-of-your-agent), is always in reach on the first page: on a computer at the top right, next to the panels, and on a narrow screen as a bar at the bottom that opens when you tap it. It answers from what the station recorded, with
 sources. Asked about now, it looks first, unless the box next to the question is unticked: [Ask the local agent](DISCUSS.md#what-is-on-the-air-now).
 Ask it to “play 90.3”, “show me the planes live” or “stop”, and [the page does it](DISCUSS.md#play-watch-stop-open).
+It knows stations by name, takes “louder” and “mute”, and [knows what you have on the page](ON_THE_PAGE.md).
 With [speech](VOICE.md) turned on, **Talk** next to the question takes your voice, and the answer is spoken too. Settings, **Voice** has the microphone, the speaker and the voice.
 Settings, **Models** has the switch **Look at what is on the air** for that default. Without one there is a line that leads to the setup.
 Each record has one too, and highlights and frequencies [lead to it](DISCUSS.md#about-one-thing). What you keep of its answers is on the page of the record, under [What agents made of it](INTERPRETATIONS.md).

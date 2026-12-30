@@ -34,6 +34,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/research"
 	"github.com/lithix-src/aetherrf/internal/speech"
+	"github.com/lithix-src/aetherrf/internal/toolservers"
 )
 
 // Options configures a Station.
@@ -64,6 +65,7 @@ type Station struct {
 	discuss  *discuss.Engine
 	research *research.Set
 	speech   *speech.Set
+	tools    *toolservers.Set
 	api      *api.Server
 	// Other goroutines change the station only by sending a command to Run.
 	commands chan func(disk context.Context)
@@ -176,6 +178,9 @@ func open(ctx context.Context, opts Options, lock *dirLock, log *logs.Log) (*Sta
 		return nil, errors.Join(fmt.Errorf("load research: %w", err), s.Close())
 	}
 	s.research = research.Open(cfg.Research, searchable, opts.Version, opts.Outside, s.wall)
+	if err := s.openTools(ctx); err != nil {
+		return nil, errors.Join(fmt.Errorf("load tool servers: %w", err), s.Close())
+	}
 	client := func(c models.State) *models.Client { return models.NewClient(c.Connection, opts.Outside) }
 	s.discuss = discuss.New(talks{s}, j.Reader(), mcp.NewToolbox(s.api.HandlerAs, log), client, log)
 	return s, nil

@@ -22,6 +22,7 @@ import (
 // Station is what a discussion needs.
 type Station interface {
 	Internet
+	Workshop
 	Connections() []models.State
 	// AgentName is what the owner calls the one who answers.
 	AgentName() string
@@ -72,6 +73,7 @@ type answer struct {
 	look   bool
 	limits limits.Settings
 	act    bool
+	page   *OnPage // What the person has in front of them. Used for this answer, and never kept.
 	cancel context.CancelCauseFunc
 	ended  chan struct{} // Closed once the answer is kept.
 }
@@ -163,6 +165,8 @@ type Ask struct {
 	Act bool
 	// Spoken asks for an answer to listen to. Leaving it out of the hash of older requests keeps them known.
 	Spoken bool `json:",omitempty"`
+	// Page is what the page of the asker shows. Nil if it did not say.
+	Page *OnPage `json:",omitempty"`
 	// Key is empty, or makes sure that a request that is sent again asks only once.
 	Key string
 	// Zone is where the person is. Nil is UTC.
@@ -232,7 +236,7 @@ func (e *Engine) begin(ctx context.Context, p authority.Principal, q journal.Req
 		return View{}, err
 	}
 	living, cancel := context.WithCancelCause(e.ctx)
-	one := &answer{row: row, doc: d, asker: p, model: model, zone: cmp.Or(a.Zone, time.UTC), look: a.Look, act: a.Act, limits: e.station.Limits(), cancel: cancel, ended: make(chan struct{})}
+	one := &answer{row: row, doc: d, asker: p, model: model, zone: cmp.Or(a.Zone, time.UTC), look: a.Look, act: a.Act, page: a.Page, limits: e.station.Limits(), cancel: cancel, ended: make(chan struct{})}
 	e.mu.Lock()
 	if e.now != nil || e.ctx.Err() != nil {
 		e.mu.Unlock()
@@ -303,6 +307,7 @@ func (e *Engine) run(ctx context.Context, one *answer) {
 			e.log.Write(logs.AnswerFailed, logs.Fields{Connection: one.model.Name, Reason: "internal", Err: err})
 			t.end(Failed, "internal", "The station could not go on.", stamp(at))
 		default:
+			d.Pressed = nil
 			t.end(Answered, "", "", stamp(at))
 		}
 	})

@@ -211,7 +211,7 @@ scan happened.
 
 **Read the highlights** of a record first: what stands out, how it is known and what does not follow
 ([passing them on](../HIGHLIGHTS.md#as-an-agent)). What is strongest and where to look closer: `aetherrf_read_snapshot` ([how](../SNAPSHOT.md)).
-A picture for the person: `aetherrf_show_visual` gives a [link](../VISUALS.md#as-an-agent), `aetherrf_set_dashboard_view` [arranges the first page](../DASHBOARD.md#as-an-agent), and `aetherrf_list_outputs` [all forms and new ones](../OUTPUTS.md).
+A picture for the person: `aetherrf_show_visual` gives a [link](../VISUALS.md#as-an-agent), `aetherrf_set_dashboard_view` [arranges the first page](../DASHBOARD.md#as-an-agent), `aetherrf_describe_page` says [what the page can do](../ON_THE_PAGE.md#from-a-program), and `aetherrf_list_outputs` [all forms and new ones](../OUTPUTS.md).
 
 <!-- sample, prints "cannot_tell" -->
 ```sh

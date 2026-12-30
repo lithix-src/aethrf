@@ -124,10 +124,10 @@ func (a able) list(act bool) string {
 	}
 	line("Measure how strong signals are, once or live, anywhere from %s to %s. %s", mhz(profile.MinHz), mhz(profile.MaxHz), scan)
 	shown, told := results()
-	line("Show above the chat, from what was recorded: %s.", strings.Join(shown, ", "))
+	line("Show on the page, from what was recorded: %s.", strings.Join(shown, ", "))
 	line("Tell from what was recorded: %s. Also how a result came about.", strings.Join(told, ", "))
 	if act {
-		line("You do these for the person with %s: play a station or a television channel, play a recording, go live, stop, open another page.", doName)
+		line("You do these for the person with %s: play a station or a television channel, play a recording, go live, stop, change the sound of what plays, open another page. Station names and numbers are those of aetherrf_list_channels, and it finds them.", doName)
 		if a.asker.May(authority.ArrangePage) {
 			line("Arrange the dashboard, which is the first page: one to three panels with a spectrum, a waterfall, a player, a map, what lives at a frequency, or the situation board. Do it if they ask to see things side by side, to have something on the page, or to focus on it.")
 		} else {

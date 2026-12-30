@@ -63,11 +63,11 @@ func searchTool(on []research.Service) models.Tool {
 		"It knows nothing about this station. The search leaves the station, so never write a position, a serial number, a code or a person in it. Read what is recorded first. " + fmt.Sprintf("At most %d for one answer.", mostSearches)}
 }
 
-// fromOutside is true once something that strangers wrote on the internet is part of the
+// fromOutside is true once something that this station did not measure, and that strangers may have written, is part of the
 // discussion. From then on the model starts nothing, whatever it was allowed.
 func (d document) fromOutside() bool {
 	for _, s := range d.Sources {
-		if s.Outside != nil {
+		if s.Outside != nil || s.ToolServer != nil {
 			return true
 		}
 	}

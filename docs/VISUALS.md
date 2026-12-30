@@ -2,7 +2,7 @@
 
 An agent, or the station's own model, can put a picture of a signal in front of you: a map for what says where it is, and
 charts, a timeline or sound for the rest. You can use it: move it, choose a time or a frequency, open the record behind it.
-To arrange several on the first page, see [Arrange the dashboard](DASHBOARD.md). Back to the [README](../README.md).
+You can [ask for one by its name](ON_THE_PAGE.md#see-a-signal). To arrange several on the first page, see [Arrange the dashboard](DASHBOARD.md). Back to the [README](../README.md).
 
 | | State |
 | --- | --- |

@@ -11,6 +11,7 @@ import { sources, turn } from './answer.js';
 import { alarm, badge, button, card, confirm, link } from './fields.js';
 import { depth, depthChoice } from './highlights.js';
 import { ready } from './players.js';
+import { playing } from './steer.js';
 import { recall } from './recall.js';
 import { how, talker, voiceLine } from './voice.js';
 import { onVoice, prefers, quiet, say, voice } from '../lib/voice.js';
@@ -39,8 +40,9 @@ export const canAsk = () => mayAsk() && Boolean(state.me.discuss);
 // askPanel is for one record if it gets its ID, and then shows only what was asked about it.
 // show(look, asked) puts something into the visuals of the page, and act(action) does what the
 // agent answers with: see views/station.js. A record has neither.
+// looking() says what the page shows, only with names and IDs: the station says what that is.
 // kept() is called when someone kept an answer with a record.
-export function askPanel({ show, act, record = '', kept }) {
+export function askPanel({ show, act, record = '', kept, looking = () => ({}) }) {
   const el = h('div', { class: `ask-panel${act ? ' in-reach' : ''}` });
   if (!mayAsk()) return { el, about() {}, close() {} };
   if (whose !== state.me.client_id) { pages.clear(); whose = state.me.client_id; }
@@ -62,10 +64,12 @@ export function askPanel({ show, act, record = '', kept }) {
   const operate = h('input', { type: 'checkbox', checked: allowed(), onchange: () => allow(operate.checked) });
   const operates = () => mayScan() && operate.checked;
   const places = () => state.me.discuss?.research || [];
+  const tools = () => state.me.discuss?.tool_servers || [];
   const searched = () => shown?.sources.some((s) => s.outside);
-  const limits = region({ class: 'dim small' }, () => [operates(), places().length, searched()], () => `A model can be wrong. The records are the evidence. ${operates() && searched()
-    ? 'It searched the internet in this discussion, so nothing starts by itself here. Start a new discussion for that.'
-    : operates() ? 'It may start up to 3 scans for each question after the station’s own look, and cannot change schedules, settings or logins.' : 'It only reads: a scan that it proposes starts when you start it.'}${places().length ? ` It may search ${places().join(' and ')} on the internet.` : ''}`);
+  const used = () => shown?.sources.some((s) => s.tool_server);
+  const limits = region({ class: 'dim small' }, () => [operates(), places().length, searched(), tools().length, used()], () => `A model can be wrong. The records are the evidence. ${operates() && (searched() || used())
+    ? `It ${searched() ? 'searched the internet' : 'used a tool of your own'} in this discussion, so nothing starts by itself here. Start a new discussion for that.`
+    : operates() ? 'It may start up to 3 scans for each question after the station’s own look, and cannot change schedules, settings or logins.' : 'It only reads: a scan that it proposes starts when you start it.'}${places().length ? ` It may search ${places().join(' and ')} on the internet.` : ''}${tools().length ? ` It may use tools of your own: ${tools().join(', ')}.` : ''}`);
 
   const field = h('textarea', { rows: 1, maxlength: 2000, 'aria-label': 'Your question', placeholder: record ? 'Ask about this record' : 'Ask what is on the air', onkeydown: (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); }
@@ -92,7 +96,7 @@ export function askPanel({ show, act, record = '', kept }) {
     draw();
     await attempt(async () => {
       const more = shown && shown.turns.length < MOST;
-      put(await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), look: true, act: Boolean(act), ...(spoken && { spoken }), ...(operates() && { operate: true }), ...(!more && topic && { about: topic.about }) }).finally(() => { sending = false; }));
+      put(await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), look: true, act: Boolean(act), page: { ...looking(), playing: playing() }, ...(spoken && { spoken }), ...(operates() && { operate: true }), ...(!more && topic && { about: topic.about }) }).finally(() => { sending = false; }));
       field.value = '';
       before.reset();
     });
@@ -170,7 +174,7 @@ export function askPanel({ show, act, record = '', kept }) {
   }
   const subjects = region({}, () => [shown?.id, topic?.label, Boolean(topic)], subject);
 
-  const talk = region({ class: 'turns' }, () => [shown, voice.about?.state], () => shown && [shown.turns.map((t) => turn(shown, t, { show: look, act: act && ((what) => { unfold(false); return act(what); }), record, kept, say: voice.about?.state === 'ready' && say })), sources(shown, look)]);
+  const talk = region({ class: 'turns' }, () => [shown, voice.about?.state], () => shown && [shown.turns.map((t) => turn(shown, t, { show: look, act: act && ((what) => { unfold(false); return act(what); }), record, kept, sent: (d) => { put(d); pages.set(record, d); following = false; draw(); }, goOn: (text) => { field.value = text; ask(); }, say: voice.about?.state === 'ready' && say })), sources(shown, look)]);
   const doing = region({ role: 'status', class: 'soft small' }, () => [answering() && shown.turns.at(-1).doing], () => answering() && `${shown.turns.at(-1).doing}…`);
   const controls = region({ class: 'actions controls' }, () => [answering(), sending, shown?.id], () => [
     answering() ? button('Stop', halt, { tone: 'danger' })
