@@ -42,7 +42,7 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   owner put WP6 before WP5: live view, listening, labels, and then explained changes. WP7 is the
   finder and the reception check. WP8 is hearing a signal from where it is shown. WP9 reads messages: aircraft first, then ships
   and sensors, before the rest of WP5. WP10 is the map of aircraft and ships. WP11 is highlights
-  and lookups, the connection to a model, asking it, letting it scan and search the internet, which are built. MCP servers for research are planned. WP12 is every screen size and the station from a phone. WP13 is visuals that an agent shows.
+  and lookups, the connection to a model, asking it, letting it scan, search the internet and use the owner's own tool servers (`docs/TOOL_SERVERS.md`), which are built. WP12 is every screen size and the station from a phone. WP13 is visuals that an agent shows.
   WP14 is several radios: HackRFs and RTL-SDRs beside them are built, also on another computer in the home network. A second station is next. WP15 is what else a signal can become: text of FM
   stations, then television, then AM.
   WP16 is what the page does when the local agent is asked.
@@ -50,6 +50,7 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   WP18 is several broadcasts at once from one radio: those that lie close together and two television channels side by side are built, wider pieces are planned.
   WP19 is the first page that agents arrange, which is built. A new panel goes into `internal/dashboard`, and never one for what has to stay in sight.
   WP20 is talking with the station: part 1, press to talk, is built. Sending over a radio of the owner's own is planned as part 4, off until its setup, as `docs/plans/WP20.md` says. The HackRF never sends.
+  WP21 is agents that know the page, which is built. A new screen, control or action goes into `internal/page`.
   WP22 is where we are, of which parts 1 and 2 are built. A place comes only from the person who is there and agreed, `internal/guest` never serves anything but their page, and goes into no log, event, record, test or picture.
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a

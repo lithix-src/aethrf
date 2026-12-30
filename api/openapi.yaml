@@ -61,8 +61,10 @@ paths:
   /v1/frequencies/{frequency_hz}/levels: { $ref: "./paths/lookup.yaml#/frequencies_frequency_hz_levels" }
   /v1/dashboard: { $ref: "./paths/dashboard.yaml#/dashboard" }
   /v1/dashboard/view: { $ref: "./paths/dashboard.yaml#/dashboard_view" }
+  /v1/dashboard/speech: { $ref: "./paths/voice.yaml#/dashboard_speech" }
   /v1/dashboard/back: { $ref: "./paths/dashboard.yaml#/dashboard_back" }
   /v1/dashboard/changes: { $ref: "./paths/dashboard.yaml#/dashboard_changes" }
+  /v1/page: { $ref: "./paths/page.yaml#/page" }
   /v1/situation: { $ref: "./paths/dashboard.yaml#/situation" }
   /v1/place: { $ref: "./paths/place.yaml#/place" }
   /v1/place/around: { $ref: "./paths/place.yaml#/place_around" }
@@ -97,6 +99,7 @@ paths:
   /v1/discussions/{discussion_id}: { $ref: "./paths/discussions.yaml#/discussions_discussion_id" }
   /v1/discussions/{discussion_id}/questions: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_questions" }
   /v1/discussions/{discussion_id}/stop: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_stop" }
+  /v1/discussions/{discussion_id}/calls/{number}: { $ref: "./paths/toolservers.yaml#/discussions_discussion_id_calls_number" }
   /v1/discussions/{discussion_id}/sources/{number}: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_sources_number" }
   /v1/discussions/{discussion_id}/questions/{number}/speech: { $ref: "./paths/voice.yaml#/discussions_discussion_id_questions_number_speech" }
   /v1/voice: { $ref: "./paths/voice.yaml#/voice" }
@@ -108,6 +111,7 @@ paths:
   /v1/admin/profiles/{profile_id}: { $ref: "./paths/admin.yaml#/admin_profiles_profile_id" }
   /v1/admin/grants: { $ref: "./paths/admin.yaml#/admin_grants" }
   /v1/admin/agent-access: { $ref: "./paths/admin.yaml#/admin_agent_access" }
+  /v1/admin/agent-name/check: { $ref: "./paths/voice.yaml#/admin_agent_name_check" }
   /v1/admin/ui-settings: { $ref: "./paths/admin.yaml#/admin_ui_settings" }
   /v1/admin/limits: { $ref: "./paths/limits.yaml#/admin_limits" }
   /v1/admin/retention: { $ref: "./paths/admin.yaml#/admin_retention" }
@@ -119,6 +123,10 @@ paths:
   /v1/admin/connections/{connection_name}/models: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_models" }
   /v1/admin/connections/{connection_name}/test: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_test" }
   /v1/admin/research: { $ref: "./paths/research.yaml#/admin_research" }
+  /v1/admin/tool-servers: { $ref: "./paths/toolservers.yaml#/admin_tool_servers" }
+  /v1/admin/tool-servers/{tool_server}: { $ref: "./paths/toolservers.yaml#/admin_tool_servers_tool_server" }
+  /v1/admin/tool-servers/{tool_server}/look: { $ref: "./paths/toolservers.yaml#/admin_tool_servers_tool_server_look" }
+  /v1/admin/tool-servers/{tool_server}/tools: { $ref: "./paths/toolservers.yaml#/admin_tool_servers_tool_server_tools" }
   /v1/admin/clients: { $ref: "./paths/admin.yaml#/admin_clients" }
   /v1/admin/clients/{client_id}/revoke: { $ref: "./paths/admin.yaml#/admin_clients_client_id_revoke" }
   /v1/admin/hardware-defaults: { $ref: "./paths/admin.yaml#/admin_hardware_defaults" }

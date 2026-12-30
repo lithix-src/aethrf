@@ -107,7 +107,8 @@ type file struct {
 		FollowUps            *int `yaml:"follow_up_depth"`
 	} `yaml:"policy"`
 	UI struct {
-		AdvancedRFControls bool `yaml:"advanced_rf_controls"`
+		AdvancedRFControls bool   `yaml:"advanced_rf_controls"`
+		AgentName          string `yaml:"agent_name"`
 	} `yaml:"ui"`
 	Profiles []struct {
 		ID          string        `yaml:"id"`
@@ -227,7 +228,7 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		Network:  Network(f.Network),
 		MCP:      MCP(f.MCP),
 		Policy:   Policy(f.Policy),
-		UI:       UI{AdvancedRFControls: f.UI.AdvancedRFControls},
+		UI:       UI{AdvancedRFControls: f.UI.AdvancedRFControls, AgentName: f.UI.AgentName},
 		Research: Research{f.Research.Services, f.Research.Contact, Secret(getenv("AETHERRF_BRAVE_TOKEN"))},
 
 		SpeechSocket: f.Speech.Socket,

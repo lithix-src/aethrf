@@ -47,7 +47,7 @@ the station's own map and records, without the internet. If it cannot know, it s
 - The model gets names, distances and directions, how exact and how old they are, and no coordinates.
 - It gets nothing if its [connection](MODELS.md) may leave your network, which only an owner can allow.
 - After that, nothing in the same discussion is [searched for on the internet](DISCUSS.md#let-it-search-the-internet), and no answer
-  of it can be [kept with a record](INTERPRETATIONS.md), where others would read it. Start a new discussion for these.
+  of it can be [kept with a record](INTERPRETATIONS.md), where others would read it. Nor is a [tool of your own](TOOL_SERVERS.md) used there. Start a new discussion for these.
 
 It knows no roads. Use **Directions** for the way there.
 

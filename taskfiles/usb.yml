@@ -5,7 +5,7 @@ version: "3"
 vars:
   # One of several HackRFs is told apart by its port, such as "task usb:attach -- 1-6".
   WHICH: '{{if .CLI_ARGS}}--busid {{.CLI_ARGS}}{{else}}--hardware-id 1d50:6089{{end}}'
-  USBIPD: '{{if eq OS "windows"}}usbipd{{else}}usbipd.exe{{end}}'
+  USBIPD: '{{if eq OS "windows"}}usbipd{{else}}bash taskfiles/usbipd.sh{{end}}'
 
 tasks:
   check:
@@ -26,27 +26,17 @@ tasks:
 
   list:
     desc: "Windows: list USB devices and whether WSL has them"
-    deps: [usbipd]
     cmd: "{{.USBIPD}} list"
 
   share:
     desc: "Windows: share the HackRF with WSL; once per PC, as administrator. With several: -- BUSID"
-    deps: [usbipd]
     cmd: "{{.USBIPD}} bind {{.WHICH}}"
 
   attach:
     desc: "Windows: attach the HackRF to WSL and again after every replug; keep it open. With several: -- BUSID"
-    deps: [usbipd]
     interactive: true
     cmd: "{{.USBIPD}} attach --wsl {{.WHICH}} --auto-attach"
 
   detach:
     desc: "Windows: give the HackRF back to Windows"
-    deps: [usbipd]
     cmd: "{{.USBIPD}} detach {{.WHICH}}"
-
-  usbipd:
-    internal: true
-    preconditions:
-      - sh: command -v {{.USBIPD}}
-        msg: usbipd was not found. It is needed only on Windows; see docs/WINDOWS_WSL.md.

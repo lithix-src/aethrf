@@ -19,6 +19,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/toolservers"
 	"github.com/lithix-src/aetherrf/internal/whereabouts"
 )
 
@@ -108,6 +109,12 @@ type Control interface {
 	SetConnection(ctx context.Context, p authority.Principal, name, address, model string) (models.State, error)
 	ForgetConnection(ctx context.Context, p authority.Principal, name string) error
 	ChooseModel(ctx context.Context, p authority.Principal, name, model string) (models.State, error)
+	// PutToolServer registers a program of the owner's, or changes it. A nil token stays as it is.
+	PutToolServer(ctx context.Context, p authority.Principal, s toolservers.Server, token *config.Secret) (toolservers.Server, error)
+	RemoveToolServer(ctx context.Context, p authority.Principal, name string) error
+	// LookAtToolServer connects to it. A failure to do so is in the answer.
+	LookAtToolServer(ctx context.Context, p authority.Principal, name string) (toolservers.Server, error)
+	ChooseTools(ctx context.Context, p authority.Principal, name string, uses map[string]string) (toolservers.Server, error)
 	Hold(ctx context.Context, p authority.Principal) error
 	Release(ctx context.Context, p authority.Principal) error
 }

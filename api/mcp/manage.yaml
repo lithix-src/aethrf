@@ -176,13 +176,14 @@ manage:
     title: Change the web page's settings
     needs: manage
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
-    description: Shows or hides manual tuning in the web page. It permits nothing.
+    description: Shows or hides manual tuning in the web page, which permits nothing. agent_name is what the station's own agent is called.
     inputSchema:
       type: object
       additionalProperties: false
       required: [advanced_rf_controls]
       properties:
         advanced_rf_controls: { type: boolean }
+        agent_name: { type: string, pattern: "^[A-Za-z](?:[ '-]?[A-Za-z]){1,29}$", description: Only if a person asked for another name }
     outputSchema: *done
 
   - name: aetherrf_set_antenna

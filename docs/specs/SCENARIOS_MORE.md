@@ -300,6 +300,23 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a radio that is working is not disturbed, and one that cannot be restarted says so. During an emergency stop nothing restarts;
 - no agent can do it, and an event names who did.
 
+## BM. Tools of your own
+
+**Given** an owner with an MCP server, or another program that answers web requests, and a model.
+**When** they register it, turn on some of its tools, and ask something that needs them.
+**Then**
+- only an owner can register one, change it or turn a tool on, and nothing connects before they ask it to;
+- a tool is off until it is turned on, and then the model uses it by itself, or proposes a call that waits for a click;
+- a click sends exactly what was shown, once, and nobody else can press it. No answer means that it is not known whether it was done;
+- a tool that changed since the owner looked is off again, and the page says so;
+- general words leave, and what was recorded only where the owner allowed it. Serial numbers and codes never do;
+- the address is private unless the owner allowed another, a redirect is not followed, and a token goes only to its own address and is
+  in no answer, record or log;
+- the answer names the server and is marked as not measured here. After it nothing starts by itself in that discussion, and what was
+  recorded goes nowhere else without a click;
+- a server that is slow, broken or gone is named with the reason, the model answers without it, and no duty waits;
+- a login that is not an owner's gets such tools only if the owner opened the server to them.
+
 ## BN. Agents arrange the dashboard
 
 **Given** a person with the first page open, a model of their own, and an agent that may arrange.
@@ -334,6 +351,15 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - speech that is off, still starting, busy or broken is named, typing goes on, and no duty waits for it;
 - nothing here transmits, and no sound goes anywhere but to the page of the person who asked.
 
+Without a hand:
+- the page listens all the time only after a press, and says so as long as it does. Closing it ends that;
+- the station's agent has one name, which the page shows and the owner can change. Saying it first begins a question, however it is spelled;
+- the station finds out how well it understands a name, and says so if it is often missed or an everyday word;
+- with a wake word, only what follows it becomes a question. What people say to each other is in no answer and no log;
+- without one, any voice that is loud enough counts, and the page does not listen while it plays or speaks itself;
+- each microphone keeps its own way, and how loud a voice has to be;
+- the summary of a view is heard if whoever arranged it asked for that, once, and only on a page that was open and used.
+
 ## BP. A short list of channels that stays current
 
 **Given** a station with a radio, which may move, get another antenna, or stay where it is.
@@ -348,32 +374,21 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a kept channel stays with its name, also when it does not arrive, and says that it does not. Only owners and logins with `manage` keep one;
 - the page, the API and agents have the same list. Reading it never uses the receiver, and renewing it never interrupts what someone watches.
 
-## BR. Where we are
+## BQ. Agents that know the page
 
-**Given** a person with the map open, a model of their own, and other logins that only read.
-**When** they share where they are, once or while the page is open, ask about it, and take it back.
+**Given** a person who talks to the local agent, stations that arrive here, and an agent from elsewhere.
+**When** they ask for a station by its name or number, for a visual, for something about what is on the page, or what that is.
 **Then**
-- the map shows us with how exact and how old that is, and what is around with its distance and direction;
-- nothing is shared before a person presses a button, and the browser rounds as they chose before anything is sent;
-- “where are we?” and “which way to …?” are answered from the station's own map, without the internet, and an agent gets no coordinates;
-- it takes the scope `locate`, which no level has. No agent and no broker can say where we are. Who may not know learns nothing, not even
-  whether it is known, except that `audit` shows who shared it and when;
-- a model that may be on the internet does not get it. After it was read, that discussion searches nothing outside, and nothing of it is
-  kept with a record;
-- the place is in no event, log, record or journal. Only the last one is kept, for at most 24 hours, and forgetting removes it at once;
-- “nobody shared it” is not “somewhere else”, and a direction that nobody can know is left out;
-- nothing of this uses the receiver.
-
-## BS. Other people's phones
-
-**Given** an owner who wants to know where someone is, and that person with a phone of their own.
-**When** the owner adds them, makes a link and sends it from their own phone, and the person agrees, says no, or stops.
-**Then**
-- adding someone finds nobody. Only the person can say where they are, after a page told them who asks, for how long and who sees it;
-- the link opens that page and nothing else of the station, for the first phone that agrees and no other one;
-- a wrong, used, stale or ended link all get the same answer;
-- the page says that it is on while it is, and **Stop** forgets the place at once. So does the end of the time, and an owner who ends the link;
-- the port for links answers only while a link is in use, and is apart from the page and the API;
-- only owners add people, see numbers and make links. Who has `locate` sees who shares, and the local agent says how far away they are;
-- names, numbers, links and places are in no event, log, record or journal, and the station keeps no address book;
-- the station sends no message, and says so.
+- a station opens by its name, its frequency, or its number on a television, also with “connect us to”. The names are those of the list
+  of channels, and no others;
+- a name that fits several stations or none opens nothing, and the answer says which there are;
+- what may not be heard stays closed under every name and number, and nothing here transmits;
+- “louder”, “mute”, “pause”, “full screen” and “record this” are about what plays on this page, at once, without the model, and say so if
+  nothing plays. Muting leaves the receiver as it is;
+- “next station” goes to the next one that arrives;
+- a visual that is named opens from the records, without the receiver;
+- asked what is on the page, the model gets it from the station, which looks up what the page points to. The page sends only names and
+  IDs, a name that does not exist is refused, a record that is gone is left out, and none of it is kept;
+- an agent from elsewhere reads the same description of screens, visuals, panels and actions, with what is arranged and runs live now, and
+  sees nothing of a session that it may not see;
+- nobody gets a right by any of this.

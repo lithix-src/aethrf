@@ -1,6 +1,6 @@
 # Acceptance scenarios
 
-Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, WP17, WP19, parts 1 and 2 of WP22, most of WP5, parts 1 to 4 of WP11 and parts 1 and 2 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
+Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, WP17, WP19, WP21, parts 1 and 2 of WP22, most of WP5, parts 1 to 4 of WP11 and parts 1 and 2 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
 | --- | --- | --- |
@@ -54,10 +54,12 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [BH. Looking outside the station](SCENARIOS_MORE.md#bh-looking-outside-the-station) | WP11 | all of it; the model and the internet are scripted |
 | [BI. A recording that is easy to find and to delete](SCENARIOS_MORE.md#bi-a-recording-that-is-easy-to-find-and-to-delete) | WP15 | all of it; the radio is scripted |
 | [BK. Restarting a HackRF](SCENARIOS_MORE.md#bk-restarting-a-hackrf) | WP14 | all of it; the radio is scripted, and a real one was never restarted this way |
+| [BM. Tools of your own](SCENARIOS_MORE.md#bm-tools-of-your-own) | WP11 | all of it; the model and the servers are scripted |
 | [BN. Agents arrange the dashboard](SCENARIOS_MORE.md#bn-agents-arrange-the-dashboard) | WP19 | all of it; the model, the agent and the radio are scripted |
-| [BO. Talking with the station](SCENARIOS_MORE.md#bo-talking-with-the-station) | WP20 | part 1; the speech program and the voice are scripted |
+| [BO. Talking with the station](SCENARIOS_MORE.md#bo-talking-with-the-station) | WP20 | parts 1 and 2; the speech program and the voice are scripted |
 | [BP. A short list of channels](SCENARIOS_MORE.md#bp-a-short-list-of-channels-that-stays-current) | WP15 | all of it; the radio is scripted |
-| [BR. Where we are](SCENARIOS_MORE.md#br-where-we-are) | WP22 | part 1; the location and the model are made up. [BS. Other people's phones](SCENARIOS_MORE.md#bs-other-peoples-phones): all of it, with a browser as the phone, and a stand-in for Tailscale |
+| [BQ. Agents that know the page](SCENARIOS_MORE.md#bq-agents-that-know-the-page) | WP21 | all of it; the model and the radio are scripted |
+| [BR. Where we are](SCENARIOS_PLACE.md#br-where-we-are) | WP22 | part 1; the location and the model are made up. [BS. Other people's phones](SCENARIOS_PLACE.md#bs-other-peoples-phones): all of it, with a browser as the phone, and a stand-in for Tailscale |
 | J. Follow-up automation | WP11 | all of it; the radio and the model are scripted |
 
 ## A. Station only online
@@ -178,8 +180,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 **Then**
 - each says in words what it is, what can be opened, and why it cannot be played;
 - each signal has a probable type with its basis, and `unknown` is one of them;
-- no signals, a spectrum that expired before it was examined, and no sound are three
-  different answers.
+- no signals, a spectrum that expired before it was examined, and no sound are three different answers.
 
 ## N. Explained changes
 
@@ -391,8 +392,7 @@ station works.
 - the model only reads, and only what the person may read. It can propose a scan, which only a person can start;
 - only if the one who asks may scan and allowed it for this question, the model starts scans itself, always if asked to: a few,
   in the usual queue, under a grant that names it, and never anything else. Stopping the answer or ending the login ends them;
-- no code of a remote reaches it, and what strangers wrote comes marked as data;
-- a general question starts with what was heard and what is strongest, and times are those of the person who asks;
+- no code of a remote reaches it, and what strangers wrote comes marked as data. A general question starts with what was heard and what is strongest, and times are those of the person who asks;
 - a model that ends without a word is asked again. One without tools still explains, and one that is slow, gone or never satisfied has an end and delays no duty;
 - what it said is kept apart from the evidence, with its model and sources, for a limited time, and goes on request;
 - each answer says how many tokens it took and how full the model's context was, if the server counts them;

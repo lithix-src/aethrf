@@ -98,3 +98,25 @@ func TestBR_NotAfterTheInternet(t *testing.T) {
 		}
 	})
 }
+
+// BR. Where we are goes to no tool of the owner's, and no such tool can lead to it being read.
+func TestBR_NotForToolsOfTheOwner(t *testing.T) {
+	s, tools := says(uses(surroundingsTool, `{}`), uses(lookBook, `{"text":"lighthouses near London"}`), testkit.ModelSay{Text: "London is near [1]."}), workshop()
+	owning(t, s, tools, func(w *testkit.World) {
+		ready(w, map[string]any{"shares": "records"}, map[string]string{"look_book": "itself"})
+		share(w.Owner(), observatory(25))
+		work(w, w.Owner(), discussPath, question("Tell me about lighthouses", nil))
+		if n := len(tools.Uses()); n != 0 {
+			t.Errorf("%d calls left the station: %+v", n, tools.Uses())
+		}
+		if asks := s.asks(); !offered(asks[0], lookBook) || offered(asks[1], lookBook) {
+			t.Error("the tool is still offered")
+		}
+		w.Sleep(time.Minute)
+		s.again(uses(lookBook, `{"text":"lighthouses"}`), uses(surroundingsTool, `{}`), testkit.ModelSay{Text: "No."})
+		work(w, w.Owner(), discussPath, question("What is a lighthouse?", nil))
+		if last := s.asks()[len(s.asks())-1]; len(tools.Uses()) != 1 || offered(last, surroundingsTool) || strings.Contains(told(last), "London") {
+			t.Errorf("%d calls, and %s", len(tools.Uses()), told(last))
+		}
+	})
+}

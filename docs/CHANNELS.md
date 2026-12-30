@@ -23,6 +23,8 @@ Beside **Look now** it says when the station last looked.
   schedule does this already.
 - **Any other channel** goes into the field beside **Watch** or **Listen**.
 
+You can also ask the local agent for a station [by its name](ON_THE_PAGE.md#connect-to-a-station). It takes the names from this list only.
+
 If the station moves, or you change the antenna, look once: new channels are there at once. One that does not arrive any more goes after
 three looks without it. To start afresh at once, name the new antenna on **Find**.
 

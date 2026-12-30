@@ -82,7 +82,7 @@ takes that away too. The [rest of the station](PHONE.md#not-from-the-internet) m
 
 “Where is Ana?”, “how far is Ana from us?” It answers if Ana shares it now and you shared [where we are](PLACE.md#share-it). The model
 gets the name, distance, direction and age, and neither coordinates nor the number. What holds for [our own
-place](PLACE.md#ask-the-local-agent) holds here too: no model that may be on the internet, and no search afterwards.
+place](PLACE.md#ask-the-local-agent) holds here too: no model that may be on the internet, and no search or [tool of your own](TOOL_SERVERS.md) afterwards.
 
 ## Over the API
 
