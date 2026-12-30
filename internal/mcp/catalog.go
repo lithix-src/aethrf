@@ -41,12 +41,12 @@ type definition struct {
 // catalog reads the contract and joins each tool with its code. An error is a mistake in
 // this program, because the contract is part of it.
 func catalog() ([]*tool, error) {
-	var doc struct{ Read, Find, Lookup, Library, Logs, Visuals, Outputs, Together, Operate, Manage []map[string]any }
+	var doc struct{ Read, Find, Lookup, Library, Logs, Visuals, Outputs, Together, Stations, Operate, Manage []map[string]any }
 	if err := yaml.Unmarshal(contract.Document(), &doc); err != nil {
 		return nil, err
 	}
 	var out []*tool
-	for _, fields := range slices.Concat(doc.Read, doc.Find, doc.Lookup, doc.Library, doc.Logs, doc.Visuals, doc.Outputs, doc.Together, doc.Operate, doc.Manage) {
+	for _, fields := range slices.Concat(doc.Read, doc.Find, doc.Lookup, doc.Library, doc.Logs, doc.Visuals, doc.Outputs, doc.Together, doc.Stations, doc.Operate, doc.Manage) {
 		raw, err := json.Marshal(fields)
 		if err != nil {
 			return nil, err

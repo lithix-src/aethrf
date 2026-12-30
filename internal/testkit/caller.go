@@ -61,6 +61,16 @@ func (c Caller) Call(method, path, key string, body any) (int, []byte) {
 	return rec.Code, rec.Body.Bytes()
 }
 
+// Part asks for some bytes of a file, such as "bytes=0-9".
+func (c Caller) Part(path, part string) *httptest.ResponseRecorder {
+	c.w.T.Helper()
+	r := httptest.NewRequest(http.MethodGet, "http://localhost"+path, nil)
+	r.Header.Set("Range", part)
+	rec := httptest.NewRecorder()
+	c.w.st.Handler().ServeHTTP(rec, r)
+	return rec
+}
+
 // Want sends a request, requires a status and decodes the answer.
 func Want[T any](c Caller, status int, method, path, key string, body any) T {
 	c.w.T.Helper()

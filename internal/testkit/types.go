@@ -282,6 +282,7 @@ type Problem struct {
 	Reason       string
 	OldestCursor string `json:"oldest_cursor"`
 	MissedEvents int64  `json:"missed_events"`
+	FromStation  string `json:"from_station"`
 }
 
 // Stamp formats a time for a query.

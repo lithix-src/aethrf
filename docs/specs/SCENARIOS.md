@@ -1,6 +1,6 @@
 # Acceptance scenarios
 
-Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, WP17, most of WP5, parts 1 to 4 of WP11 and parts 1 and 2 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
+Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP14, WP16, WP17, most of WP5 and parts 1 to 4 of WP11 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
 | --- | --- | --- |
@@ -52,6 +52,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [BE. Several broadcasts at once](SCENARIOS_MORE.md#be-several-broadcasts-at-once) | WP18 | all of it; the radio is scripted, and a stand-in sent made-up samples |
 | [BG. Television that goes on](SCENARIOS_MORE.md#bg-television-that-goes-on) | WP15 | all of it; the channels are made up, and the slow computer is scripted |
 | [BH. Looking outside the station](SCENARIOS_MORE.md#bh-looking-outside-the-station) | WP11 | all of it; the model and the internet are scripted |
+| [BI. A station that knows another one](SCENARIOS_MORE.md#bi-a-station-that-knows-another-one) | WP14 | all of it; both stations are the program itself with scripted radios, and two computers were never used |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online
@@ -377,8 +378,7 @@ station works.
 - one is an address in front of the station, such as Tailscale's. The other is an encrypted port that Wi-Fi at home and any
   private network lead to. Neither depends on a product;
 - the login never crosses a network in the clear, and the owner can compare the certificate that the station made;
-- a login is needed on every way, and only the local socket makes one for an owner. Each phone has its own;
-- every page fits every screen from 360 pixels, and everything that a computer can do can be reached with a finger;
+- a login is needed on every way, and only the local socket makes one for an owner. Each phone has its own; every page fits every screen from 360 pixels, and everything that a computer can do can be reached with a finger;
 - the discussion on the first page is a window of one size below the visuals. Whatever is said scrolls inside of it.
 
 ## AA. Discussing what was read

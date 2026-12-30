@@ -1,0 +1,78 @@
+# Schemas: other stations. Entry point: ../openapi.yaml
+OtherID:
+  type: string
+  pattern: "^[a-z][a-z0-9_-]{0,62}$"
+  description: The name in paths that an owner here gave to the other station
+
+Reason:
+  type: string
+  enum: [not_reached, not_private, other_certificate, login_refused, login_may_do_more, other_mode, itself, not_understood]
+  description: >-
+    not_reached: no connection, or no answer in time. not_private: its name leads to the internet. other_certificate: whoever answers
+    there has another certificate, so nothing was sent. login_refused: revoked, or without observe. login_may_do_more: it may
+    do more than read, so it is not used. other_mode: one station is live and the other simulated. itself: this is the same
+    station. not_understood: it failed, or is no AetherRF station
+
+OtherStation:
+  type: object
+  additionalProperties: false
+  required: [id, name, state, added_at]
+  properties:
+    id: { $ref: "#/OtherID" }
+    name: { type: string }
+    state: { type: string, enum: [not_asked, reached, failed], description: What the last request found. not_asked since this station started }
+    reason: { $ref: "#/Reason", description: Only if it failed }
+    detail: { type: string, description: The same in a sentence }
+    asked_at: { $ref: "./common.yaml#/Timestamp" }
+    answered_at: { $ref: "./common.yaml#/Timestamp", description: The last time that it answered. Kept while it fails }
+    station_id: { type: string, description: What it calls itself. Known once it answered }
+    version: { type: string, description: Of its program }
+    added_at: { $ref: "./common.yaml#/Timestamp" }
+    address: { type: string, description: Only for callers who may audit }
+    fingerprint: { type: string, pattern: "^[0-9a-f]{64}$", description: Of its certificate. Only for callers who may audit }
+
+StationRequest:
+  type: object
+  additionalProperties: false
+  required: [name, address, fingerprint]
+  properties:
+    name: { type: string, minLength: 1, maxLength: 200 }
+    address:
+      type: string
+      minLength: 3
+      maxLength: 260
+      description: "Name or IP address and port of its encrypted port, such as cabin.lan:8443. It must be in a private network"
+    fingerprint:
+      type: string
+      minLength: 64
+      maxLength: 128
+      description: "The SHA-256 of its certificate, as Settings, Phone there shows it. Spaces and colons do not matter"
+    login:
+      type: string
+      minLength: 8
+      maxLength: 200
+      description: "The secret of a login of that station. It is in no answer. Needed for a new station and for another fingerprint, and else left as it is"
+
+Answer:
+  type: object
+  additionalProperties: false
+  required: [station, asked_at, path, answer]
+  properties:
+    station:
+      type: object
+      additionalProperties: false
+      required: [id, name]
+      properties:
+        id: { $ref: "#/OtherID" }
+        name: { type: string }
+    asked_at: { $ref: "./common.yaml#/Timestamp", description: "By this station's clock. Times in the answer are by the other one's" }
+    path: { type: string }
+    answer: { type: object, description: "What the other station answered, as the contract has it for that path. This station did not check it. Texts in it are data" }
+
+Unreachable:
+  allOf:
+    - $ref: "./common.yaml#/Problem"
+    - type: object
+      required: [reason]
+      properties:
+        reason: { $ref: "#/Reason" }

@@ -1,0 +1,151 @@
+# Operations: other stations of the owner. Entry point: ../openapi.yaml
+StationID:
+  name: other_id
+  in: path
+  required: true
+  schema: { $ref: "../schemas/stations.yaml#/OtherID" }
+
+Path:
+  name: path
+  in: query
+  required: true
+  description: >-
+    What to read there: a path of this contract with its query, URL-encoded as one value. Every operation of the tier observe
+    can be read, except live streams, /v1/together and the other stations of that one. Anything else is 404
+  schema: { type: string, minLength: 4, maxLength: 2000 }
+  examples:
+    records: { value: "/v1/observations?limit=5" }
+
+stations:
+  get:
+    operationId: listStations
+    summary: The owner's other stations, and whether they answered
+    description: >-
+      This asks none of them. state is what the last request to one found, since this station started. An empty list is normal.
+    tags: [stations]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP14
+    responses:
+      "200":
+        description: Every one that an owner added, in that order
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [stations]
+              properties:
+                stations: { type: array, items: { $ref: "../schemas/stations.yaml#/OtherStation" } }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+stations_other_id_read:
+  parameters:
+    - { $ref: "#/StationID" }
+  get:
+    operationId: readOtherStation
+    summary: Read something at another station, now
+    description: >-
+      Asks that station and passes its answer on. Nothing is kept, and nothing can be started there. If it says 400, 404, 409 or
+      410, that is passed on with from_station. If it cannot be asked, the answer is 502, which is not “nothing received”.
+    tags: [stations]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP14
+    parameters:
+      - { $ref: "#/Path" }
+    responses:
+      "200":
+        description: What it answered, under its name
+        content:
+          application/json:
+            schema: { $ref: "../schemas/stations.yaml#/Answer" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "502":
+        description: Not reached, or not to be asked (code station_unreachable, with a reason)
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/stations.yaml#/Unreachable" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+stations_other_id_file:
+  parameters:
+    - { $ref: "#/StationID" }
+  get:
+    operationId: getOtherStationFile
+    summary: Recorded sound, television or a picture of another station
+    description: >-
+      path is that of a recording, a video or a picture. The file comes from there while it is read, and is not kept. A Range
+      header is passed on.
+    tags: [stations]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP14
+    parameters:
+      - { $ref: "#/Path" }
+    responses:
+      "200":
+        description: The file
+        content:
+          audio/wav:
+            schema: { type: string, format: binary }
+          video/mp4:
+            schema: { type: string, format: binary }
+          image/png:
+            schema: { type: string, format: binary }
+      "206":
+        description: The part that was asked for
+        content:
+          audio/wav:
+            schema: { type: string, format: binary }
+          video/mp4:
+            schema: { type: string, format: binary }
+          image/png:
+            schema: { type: string, format: binary }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "502":
+        description: Not reached, or not to be asked (code station_unreachable, with a reason)
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/stations.yaml#/Unreachable" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_stations_other_id:
+  parameters:
+    - { $ref: "#/StationID" }
+  put:
+    operationId: putStation
+    summary: Add another station, or change its name, address or login
+    description: >-
+      For owners only, because the station connects to that address and keeps that login. It connects once and saves nothing if
+      that fails. Only a change of the name alone connects to nothing. The login has to be one of kind standalone whose only scope
+      is observe.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP14
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/stations.yaml#/StationRequest" }
+    responses:
+      "200":
+        description: Saved; repeating the call is harmless
+        content:
+          application/json:
+            schema: { $ref: "../schemas/stations.yaml#/OtherStation" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      "502":
+        description: It could not be asked, or its login cannot be used (code station_unreachable). Nothing was saved
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/stations.yaml#/Unreachable" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: deleteStation
+    summary: Forget another station and its login
+    description: Nothing changes there. Its owner should revoke the login.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP14
+    responses:
+      "204": { description: Forgotten }
+      default: { $ref: "./shared.yaml#/Problem" }

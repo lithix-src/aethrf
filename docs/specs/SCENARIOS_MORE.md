@@ -278,3 +278,15 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
   waits for a click;
 - searches have an end, a place that asks to wait is not asked meanwhile, and a redirect is not followed;
 - a token goes only to the service it is for, and what may not be kept is not kept.
+
+## BI. A station that knows another one
+
+**Given** an owner with two stations in private networks, for example at home and in a cabin.
+**When** they add the other one, and someone or an agent reads what it recorded.
+**Then**
+- it is read there at that moment, always under its name, and nothing of it is kept here or mixed with our own records;
+- only reads are passed on, and nothing can be started, changed or listened to live there;
+- not reached, another certificate and a refused login are three different answers, and none is “nothing received”. Our own part goes on;
+- only an owner adds one, with the certificate that they compared, and a login that may do more than read is refused;
+- that login goes to nobody else, and is in no answer, event or log;
+- made-up data never stands beside real data, and a station is not another one of itself.
