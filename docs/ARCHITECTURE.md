@@ -20,7 +20,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `tools/race` | Runs every test with the race detector for [`task check`](TASKS.md), the longest packages in parts | Leave a test out without failing |
 | `tools/image-clean` | Remove the images and build cache that earlier versions [left in Docker](DEPLOYMENT.md#disk-space) | Touch volumes, named images or other projects |
 | `tools/aetherrf-rx` | A small C program that receives around one public broadcast. With `-u adsb` it receives around 1090 MHz instead, with `-u ais` around the AIS channels, with `-u ism` around six frequencies of sensors, with `-u tv` one television channel, and with `-u iss` around the two frequencies of the space station's pictures | Transmit, or tune anywhere else |
-| `tools/aetherrf-rtl` | The same for an [RTL-SDR](RECEIVERS.md#rtl-sdr), without television. It also scans, and then only power leaves it | Open a radio that has not exactly the named serial, or write to its memory |
+| `tools/aetherrf-rtl` | The same for an [RTL-SDR](RECEIVERS.md#rtl-sdr), without television. It also scans, and then only power leaves it. With `-t` it uses one [on another computer](RECEIVERS.md#on-another-computer) | Open a radio that has not exactly the named serial, look up a name, or write to a radio's memory |
 | `tools/ffmpeg` | Builds the small FFmpeg of the container, which makes the video of [television](TELEVISION.md) | Open the network or a device |
 | `internal/demod` | Radio samples to sound and a live spectrum; pure | Keep samples |
 | `internal/same` | The sound of weather radio to [warnings and tests](WEATHER_ALERTS.md); pure | Take a header for certain that was heard once |

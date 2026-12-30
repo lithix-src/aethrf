@@ -39,14 +39,18 @@ func NewRTLSDR(o Options) *Adapter {
 }
 
 // tunerArgs says which radio and which gain. The program takes the closest step that the tuner has.
-func tunerArgs(serial string, g profile.Gains) []string {
-	return []string{"-d", serial, "-g", strconv.Itoa(10 * (g.LNAGainDB + g.VGAGainDB)), "-p", flag(g.BiasTeeEnabled)}
+func (a *Adapter) tunerArgs(serial string, g profile.Gains) []string {
+	gain := []string{"-g", strconv.Itoa(10 * (g.LNAGainDB + g.VGAGainDB)), "-p", flag(g.BiasTeeEnabled && !a.kind.Remote())}
+	if a.kind.Remote() {
+		return append([]string{"-t", a.at.String()}, gain...)
+	}
+	return append([]string{"-d", serial}, gain...)
 }
 
-func tunerSweepArgs(serial string, s profile.Sweep) []string {
-	return append(tunerArgs(serial, s.Gains),
+func (a *Adapter) tunerSweepArgs(serial string, s profile.Sweep) []string {
+	return append(a.tunerArgs(serial, s.Gains),
 		"-r", fmt.Sprintf("%d:%d", s.StartHz/1_000_000, s.StopHz/1_000_000),
-		"-n", strconv.Itoa(spectrum.PlanTuner(s).FFTBins))
+		"-n", strconv.Itoa(spectrum.PlanTuner(s, false).FFTBins))
 }
 
 // tunerSweep makes one pass where a HackRF makes several sweeps.
@@ -56,7 +60,7 @@ func (a *Adapter) tunerSweep(ctx context.Context, path, serial string, s profile
 		if progress != nil {
 			progress(min(done*spectrum.SweepsPerPass, s.Sweeps))
 		}
-	}, append(tunerSweepArgs(serial, s), "-N", strconv.Itoa(passes)))
+	}, append(a.tunerSweepArgs(serial, s), "-N", strconv.Itoa(passes)))
 }
 
 var (
@@ -66,7 +70,7 @@ var (
 
 // applied returns the gains that a radio had. A HackRF does not say, so it is what it was told.
 func (a *Adapter) applied(asked profile.Gains, out output) (profile.Gains, error) {
-	if a.kind != radios.RTLSDR {
+	if !a.kind.Tuner() {
 		return asked, nil
 	}
 	if strings.Contains(out.stderr, notTuned) {
@@ -77,7 +81,7 @@ func (a *Adapter) applied(asked profile.Gains, out output) (profile.Gains, error
 		return profile.Gains{}, fmt.Errorf("it did not say which gain it used")
 	}
 	tenths, err := strconv.Atoi(m[1])
-	return profile.Gains{Tuner: true, TunerTenthsDB: tenths, BiasTeeEnabled: asked.BiasTeeEnabled}, err
+	return profile.Gains{Tuner: true, TunerTenthsDB: tenths, BiasTeeEnabled: asked.BiasTeeEnabled && !a.kind.Remote()}, err
 }
 
 // tunerCenter is where to tune for a decoder that expects a HackRF at centerHz, and how much
@@ -144,7 +148,7 @@ func (a *Adapter) diagnoseTuner(serial string, failure error, began bool) error 
 
 // widened prepares a decoder for the samples of an RTL-SDR.
 func (a *Adapter) widened(centerHz int64, d sink) (hz int64, to sink) {
-	if a.kind != radios.RTLSDR {
+	if !a.kind.Tuner() {
 		return centerHz, d
 	}
 	hz, up := tunerCenter(centerHz)
@@ -153,7 +157,7 @@ func (a *Adapter) widened(centerHz int64, d sink) (hz int64, to sink) {
 
 // shown is a request whose watchers see no more than the radio receives.
 func (a *Adapter) shown(req receiver.Request, centerHz int64) receiver.Request {
-	if a.kind == radios.RTLSDR && req.Stream != nil {
+	if a.kind.Tuner() && req.Stream != nil {
 		hz, _ := tunerCenter(centerHz)
 		req.Stream = within{req.Stream, hz - keptHz, hz + keptHz}
 	}
@@ -162,7 +166,7 @@ func (a *Adapter) shown(req receiver.Request, centerHz int64) receiver.Request {
 
 // rateHz is how many samples a radio sends in a second.
 func (a *Adapter) rateHz() int64 {
-	if a.kind == radios.RTLSDR {
+	if a.kind.Tuner() {
 		return spectrum.TunerRateHz
 	}
 	return demod.RateHz

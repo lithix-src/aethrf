@@ -12,7 +12,7 @@ and tool below exists. For another system, replace the name.
 TASK: Build a connector in Mycelis so that its agents can use AetherRF.
 
 WHAT AETHERRF IS
-A self-hosted, receive-only radio observation station (HackRF One, 1 MHz to 6 GHz, and RTL-SDRs beside it) with an HTTP API and an
+A self-hosted, receive-only radio observation station (HackRF One, 1 MHz to 6 GHz, and RTL-SDRs beside it, here or on another computer) with an HTTP API and an
 MCP endpoint. It records on its own schedule. Usually it has ONE receiver, which everyone shares through a queue.
 With several, records and jobs have a receiver_id, and GET /v1/receivers names the radios
 with their ranges. A job goes to the first free radio that can do it, so you need not choose.

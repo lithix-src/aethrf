@@ -47,7 +47,7 @@ tasks:
       - docker run --rm --network none aetherrf:rx-test
 
   rtl:
-    desc: Test the program that receives with an RTL-SDR, without a radio
+    desc: Test the program that receives with an RTL-SDR, here or on another computer, without a radio
     deps: [engine]
     cmds:
       - docker build --target rtl-test -t aetherrf:rtl-test .

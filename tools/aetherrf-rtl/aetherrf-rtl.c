@@ -7,15 +7,18 @@
  *                public broadcasts or, with -u, where aircraft, ships, sensors or the space
  *                station's pictures are.
  *
+ * With -d it opens the one on USB with that serial, and with -t the one that rtl_tcp offers at an
+ * IP address and port.
+ *
  * An RTL-SDR cannot transmit. The program writes no file, and never the memory of the radio. It
  * goes on until it has finished or gets SIGTERM. Exit code 0 means that nothing failed. */
+#include "radio.h"
+
 #include <fftw3.h>
-#include <rtl-sdr.h>
 
 #include <errno.h>
 #include <math.h>
 #include <pthread.h>
-#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,15 +26,11 @@
 #include <time.h>
 #include <unistd.h>
 
-#define RATE_HZ 2400000
-#define MHZ 1000000LL
 #define STEP_MHZ 2   /* What is used of the bandwidth. The edges fold into each other. */
 #define PARTS 12     /* Bins per 2.4 MHz are a multiple of it, so that whole ones fill a step. */
 #define DWELL 19200  /* Samples that one step measures: 8 ms. */
-#define STALE 16384  /* Bytes thrown away after tuning, which may be older than that. */
 #define FINE 960     /* Points of the transform at least. Several make one bin. */
 #define RING_BYTES (20u << 20) /* 4 seconds. */
-#define SILENCE_MS 1000        /* This long without data is a failure. */
 
 /* The same places as in aetherrf-rx: where the center may be. */
 static const struct { const char *use; long long low, high; } allowed[] = {
@@ -49,8 +48,8 @@ static const struct { const char *use; long long low, high; } allowed[] = {
 	{"ism", 914600000, 914800000},
 };
 
-static rtlsdr_dev_t *device;
-static volatile sig_atomic_t stop;
+static const struct radio *radio = &usb_radio;
+volatile sig_atomic_t stop;
 
 static void on_signal(int number)
 {
@@ -58,14 +57,14 @@ static void on_signal(int number)
 	stop = 1;
 }
 
-static long long now_ms(void)
+long long now_ms(void)
 {
 	struct timespec t;
 	clock_gettime(CLOCK_MONOTONIC, &t);
 	return t.tv_sec * 1000LL + t.tv_nsec / MHZ;
 }
 
-static int failed(const char *what, int result)
+int failed(const char *what, int result)
 {
 	if (result >= 0)
 		return 0;
@@ -73,54 +72,14 @@ static int failed(const char *what, int result)
 	return 1;
 }
 
-/* Finds the radio with exactly this serial, and opens it. The library's own search is not used,
- * because it does not notice a second one. */
-static int open_radio(const char *serial)
+int closest(const int *steps, int count, int wanted)
 {
-	char have[256] = "";
-	int found = -1, same = 0, hidden = 0, count = (int) rtlsdr_get_device_count();
-	for (int i = 0; i < count; i++) {
-		if (rtlsdr_get_device_usb_strings((uint32_t) i, NULL, NULL, have)) {
-			hidden++;
-		} else if (!strcmp(have, serial)) {
-			found = i;
-			same++;
-		}
-	}
-	if (same > 1) {
-		fprintf(stderr, "open failed: %d radios have this serial\n", same);
-		return 1;
-	}
-	if (same == 0) {
-		fprintf(stderr, hidden ? "open failed: not allowed to ask a radio for its serial\n" : "open failed: no radio has this serial\n");
-		return 1;
-	}
-	if (failed("rtlsdr_open()", rtlsdr_open(&device, (uint32_t) found)))
-		return 1;
-	/* One may have been unplugged since it was found, and then the numbers mean others. */
-	if (rtlsdr_get_usb_strings(device, NULL, NULL, have) || strcmp(have, serial)) {
-		fprintf(stderr, "open failed: no radio has this serial\n");
-		return 1;
-	}
-	return 0;
-}
-
-/* Sets the step of the tuner that is closest to what was asked for, and says which. */
-static int set_gain(int wanted)
-{
-	int steps[256], count = rtlsdr_get_tuner_gains(device, NULL);
-	if (count < 1 || count > 256)
-		return failed("rtlsdr_get_tuner_gains()", -1);
-	rtlsdr_get_tuner_gains(device, steps);
 	int best = steps[0];
 	for (int i = 1; i < count; i++)
 		if (abs(steps[i] - wanted) < abs(best - wanted))
 			best = steps[i];
-	if (failed("rtlsdr_set_tuner_gain_mode()", rtlsdr_set_tuner_gain_mode(device, 1)) ||
-		failed("rtlsdr_set_tuner_gain()", rtlsdr_set_tuner_gain(device, best)))
-		return 1;
 	fprintf(stderr, "Tuner gain: %d tenths of a dB\n", best);
-	return 0;
+	return best;
 }
 
 /* Scanning. */
@@ -176,7 +135,7 @@ static void print_row(long long low, int fft, const double *sum)
 
 static int scan(long long low, long long high, int fft, long long passes)
 {
-	static unsigned char iq[2 * DWELL], stale[STALE];
+	static unsigned char iq[2 * DWELL];
 	static double sum[2 * FINE];
 	points = (FINE + fft - 1) / fft * fft;
 	bins = fftwf_alloc_complex((size_t) points);
@@ -190,15 +149,11 @@ static int scan(long long low, long long high, int fft, long long passes)
 	while (!stop && (passes == 0 || done < passes)) {
 		long long mhz = low;
 		for (; mhz < high && !stop; mhz += STEP_MHZ) {
-			int got = 0;
-			if (failed("rtlsdr_set_center_freq()", rtlsdr_set_center_freq(device, (uint32_t) ((mhz + STEP_MHZ / 2) * MHZ))))
+			if (radio->tune((uint32_t) ((mhz + STEP_MHZ / 2) * MHZ)))
 				return 1;
-			usleep(5000);
-			if (failed("rtlsdr_read_sync()", rtlsdr_read_sync(device, stale, STALE, &got)) ||
-				failed("rtlsdr_read_sync()", rtlsdr_read_sync(device, iq, sizeof iq, &got)))
-				return 1;
-			if (got != (int) sizeof iq) {
-				fprintf(stderr, "Couldn't transfer any data: %d of %zu bytes came\n", got, sizeof iq);
+			if (radio->read(iq, sizeof iq)) {
+				if (stop)
+					break;
 				return 1;
 			}
 			measure(iq, sum);
@@ -245,13 +200,13 @@ static void on_samples(unsigned char *from, uint32_t n, void *unused)
 static void *receive(void *unused)
 {
 	(void) unused;
-	int result = rtlsdr_read_async(device, on_samples, NULL, 0, 1 << 16);
+	int result = radio->stream(on_samples);
 	pthread_mutex_lock(&lock);
 	ended = 1;
 	pthread_cond_signal(&data);
 	pthread_mutex_unlock(&lock);
-	if (!stop)
-		fprintf(stderr, "rtlsdr_read_async() failed: %d\n", result);
+	if (!stop && result < 0) /* Otherwise it was said already. */
+		failed("rtlsdr_read_async()", result);
 	return NULL;
 }
 
@@ -276,9 +231,9 @@ static int copy(void)
 		if (seen != before) {
 			before = seen;
 			last = now_ms();
-		} else if (n == 0 && (over || now_ms() - last > SILENCE_MS)) {
+		} else if (n == 0 && (over || now_ms() - last > radio->silence_ms)) {
 			if (!over)
-				fprintf(stderr, "Couldn't transfer any data for one second.\n");
+				fprintf(stderr, "Couldn't transfer any data for %d ms.\n", radio->silence_ms);
 			return !stop;
 		}
 		if (n == 0)
@@ -304,8 +259,7 @@ static int samples(long long hz)
 	ring = malloc(RING_BYTES);
 	if (!ring)
 		return failed("malloc()", -1);
-	if (failed("rtlsdr_set_center_freq()", rtlsdr_set_center_freq(device, (uint32_t) hz)) ||
-		failed("rtlsdr_reset_buffer()", rtlsdr_reset_buffer(device)))
+	if (radio->tune((uint32_t) hz) || radio->begin())
 		return 1;
 	if (pthread_create(&receiver, NULL, receive, NULL))
 		return failed("pthread_create()", -1);
@@ -318,7 +272,7 @@ static int samples(long long hz)
 		pthread_mutex_unlock(&lock);
 		if (over)
 			break;
-		rtlsdr_cancel_async(device);
+		radio->cancel();
 		usleep(10000);
 	}
 	/* What was lost on USB nobody counts. */
@@ -341,12 +295,13 @@ static int number(const char *text, char end_with, long long low, long long high
 
 int main(int argc, char **argv)
 {
-	const char *serial = NULL, *use = "", *rest = "";
+	const char *where = NULL, *use = "", *rest = "";
 	long long hz = 0, low = 0, high = 0, fft = 0, passes = 0, gain = -1000, bias = -1;
-	int opt, bad = 0;
-	while ((opt = getopt(argc, argv, "d:g:p:r:n:N:f:u:")) != -1) {
+	int opt, bad = 0, radios = 0;
+	while ((opt = getopt(argc, argv, "d:t:g:p:r:n:N:f:u:")) != -1) {
 		switch (opt) {
-		case 'd': serial = optarg; break;
+		case 'd': where = optarg; radios++; break;
+		case 't': where = optarg; radios++; radio = &net_radio; break;
 		case 'g': bad |= number(optarg, 0, -100, 2000, &gain, NULL); break;
 		case 'p': bad |= number(optarg, 0, 0, 1, &bias, NULL); break;
 		case 'r': bad |= number(optarg, ':', 24, 1765, &low, &rest) || number(rest, 0, 25, 1766, &high, NULL); break;
@@ -359,8 +314,8 @@ int main(int argc, char **argv)
 	}
 	/* Nothing has a default, so that the station always says what it wants. */
 	int scans = high && fft, fits = scans ? !hz && !*use && low < high : hz && !high && !fft && !passes;
-	if (bad || optind != argc || !serial || !*serial || gain == -1000 || bias < 0 || !fits) {
-		fprintf(stderr, "argument error\nusage: aetherrf-rtl -d SERIAL -g TENTHS_DB -p 0|1 "
+	if (bad || optind != argc || radios != 1 || !*where || gain == -1000 || bias < 0 || !fits) {
+		fprintf(stderr, "argument error\nusage: aetherrf-rtl {-d SERIAL | -t IP:PORT} -g TENTHS_DB -p 0|1 "
 			"{-r LOW_MHZ:HIGH_MHZ -n BINS [-N PASSES] | -f CENTER_HZ [-u adsb|ais|ism|iss]}\n");
 		return 2;
 	}
@@ -379,19 +334,11 @@ int main(int argc, char **argv)
 	sigaction(SIGINT, &act, NULL);
 	signal(SIGPIPE, SIG_IGN);
 
-	if (open_radio(serial)) {
-		if (device)
-			rtlsdr_close(device);
-		return 1;
-	}
-	int result = failed("rtlsdr_set_sample_rate()", rtlsdr_set_sample_rate(device, RATE_HZ)) ||
-		failed("rtlsdr_set_agc_mode()", rtlsdr_set_agc_mode(device, 0)) || set_gain((int) gain) ||
-		failed("rtlsdr_set_bias_tee()", rtlsdr_set_bias_tee(device, (int) bias));
+	int result = radio->open(where) || radio->prepare((int) gain, (int) bias);
 	if (!result && scans)
-		result = failed("rtlsdr_reset_buffer()", rtlsdr_reset_buffer(device)) || scan(low, high, (int) fft, passes);
+		result = radio->begin() || scan(low, high, (int) fft, passes);
 	else if (!result)
 		result = samples(hz);
-	rtlsdr_set_bias_tee(device, 0); /* It would stay on for whoever comes next. */
-	rtlsdr_close(device);
+	radio->close();
 	return result;
 }

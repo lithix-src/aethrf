@@ -49,6 +49,8 @@ type Receiver struct {
 	Reads bool
 	// Tuner means that it is an RTL-SDR, with one gain.
 	Tuner bool
+	// Remote means that it is one on another computer, which never supplies an antenna amplifier.
+	Remote bool
 	// Line, if set, is a frequency at which a reading of messages shows one more signal.
 	Line int64
 
@@ -86,7 +88,7 @@ func (r *Receiver) Classes() []profile.Class {
 // applied is what a radio of its kind makes of the gains of a recipe.
 func (r *Receiver) applied(g profile.Gains) profile.Gains {
 	if r.Tuner {
-		return profile.Gains{Tuner: true, TunerTenthsDB: 364, BiasTeeEnabled: g.BiasTeeEnabled}
+		return profile.Gains{Tuner: true, TunerTenthsDB: 364, BiasTeeEnabled: g.BiasTeeEnabled && !r.Remote}
 	}
 	return g
 }

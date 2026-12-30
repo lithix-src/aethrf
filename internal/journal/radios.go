@@ -20,10 +20,18 @@ import (
 type Radio struct {
 	ID      string
 	Kind    radios.Kind
-	Serial  string
+	Serial  string // Where it is, if it is on another computer.
 	Name    string
 	Antenna Antenna
 	Added   int64
+}
+
+// which names it for a message, without its address.
+func (r Radio) which() string {
+	if r.Kind.Remote() {
+		return "a radio at another address"
+	}
+	return "the radio " + r.Serial
 }
 
 const radioColumns = `id, kind, serial, name, antenna_json, added_at`
@@ -60,7 +68,7 @@ func (j *Journal) PutRadio(ctx context.Context, now time.Time, by authority.Attr
 			return err
 		}
 		if known && (old.Kind != next.Kind || old.Serial != next.Serial) {
-			return authority.WrongState(fmt.Sprintf("the ID %s belongs to the radio %s for good, so that its records stay true; choose another ID", old.ID, old.Serial))
+			return authority.WrongState(fmt.Sprintf("the ID %s belongs to %s for good, so that its records stay true; choose another ID", old.ID, old.which()))
 		}
 		var other string
 		err = w.tx.QueryRowContext(ctx, `SELECT id FROM receivers WHERE kind = ? AND serial = ? AND id <> ? AND removed_at IS NULL`, next.Kind, next.Serial, next.ID).Scan(&other)
@@ -94,7 +102,11 @@ func (j *Journal) PutRadio(ctx context.Context, now time.Time, by authority.Attr
 			return err
 		}
 		if !used || old.Name != next.Name {
-			if err := w.event("receiver.registered", about, map[string]any{"kind": next.Kind, "serial": next.Serial, "name": next.Name}); err != nil {
+			data := map[string]any{"kind": next.Kind, "name": next.Name}
+			if !next.Kind.Remote() {
+				data["serial"] = next.Serial
+			}
+			if err := w.event("receiver.registered", about, data); err != nil {
 				return err
 			}
 		}

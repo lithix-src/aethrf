@@ -142,7 +142,8 @@ func (o observation) show(whole bool) object {
 	if len(videos) > 0 {
 		out["videos"] = videos
 	}
-	out["applied_gains"], out["hardware_serial"] = o.Gains, o.Serial
+	out["applied_gains"] = o.Gains
+	set(out, "hardware_serial", o.Serial)
 	recordings := []object{}
 	for _, r := range o.Recordings {
 		recordings = append(recordings, object{

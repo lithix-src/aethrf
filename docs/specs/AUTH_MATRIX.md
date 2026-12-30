@@ -40,7 +40,7 @@ is revoked, and work for any client.
   evidence for good, and a longer one can fill the disk. `audit` can read them.
 - Only an owner changes the [limits](../LIMITS.md) of the station and the local agent. They bind the logins, so a login with `manage`
   could otherwise raise its own. Everyone with `observe` can read them.
-- Enrolling and revoking clients, agent access, the address of a model, registered remotes and their codes, and the
+- Enrolling and revoking clients, agent access, the address of a model or of a radio on another computer, registered remotes and their codes, and the
   emergency stop, stay with owners. So no client can raise its own permissions or anyone else's.
 - Each change is an event that names the client.
 
@@ -105,6 +105,8 @@ owner names these scopes separately.
 | Read a grant | operate | any | own, or any with `audit` | no | no |
 | Read retention, configuration, hardware defaults, clients, grants and the radios that are plugged in | admin | yes | `audit` | no | `audit` |
 | Change duties, recipes, hardware defaults, the expected HackRF, [more radios](../RECEIVERS.md), the antennas, page settings, reviews | admin | yes | `manage` | no | `manage` |
+| Add a [radio on another computer](../RECEIVERS.md#on-another-computer), or change it | admin | yes | no | no | no |
+| See the address of one | observe | yes | `audit` | no | `audit` |
 | Change retention, or the [limits](../LIMITS.md) | admin | yes | no | no | no |
 | Search for, register, list or remove a [remote of the owner](../SENSORS.md#register-a-remote-of-your-own), and see its code | admin | yes | no | no | no |
 | Choose where the model [may search](../DISCUSS.md#let-it-search-the-internet) on the internet | admin | yes | no | no | no |

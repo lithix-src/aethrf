@@ -49,11 +49,14 @@ func (s *Server) coverage(r *http.Request) (any, error) {
 func observationJSON(o journal.Observation) object {
 	recipe := recipeOf(o)
 	out := object{
-		"id": o.ID, "job_id": o.JobID, "station_id": o.StationID, "hardware_serial": o.HardwareSerial, "receiver_id": o.ReceiverID, "receiver_kind": o.ReceiverKind, "mode": o.Mode,
+		"id": o.ID, "job_id": o.JobID, "station_id": o.StationID, "receiver_id": o.ReceiverID, "receiver_kind": o.ReceiverKind, "mode": o.Mode,
 		"profile": o.Profile, "applied_gains": o.Gains, "config_source": o.ConfigSource,
 		"started_at": journal.Stamp(o.StartedAt), "ended_at": journal.Stamp(o.EndedAt), "recorded_at": journal.Stamp(o.RecordedAt),
 		"spectrum_state": o.SpectrumState, "capture": o.Capture,
 		"description": describe(o, recipe), "holds": holds(o), "playback": playback(o, recipe),
+	}
+	if !o.ReceiverKind.Remote() { // Then it is where the radio is, which says nothing about which one it is.
+		out["hardware_serial"] = o.HardwareSerial
 	}
 	set(out, "duty_id", o.DutyID)
 	set(out, "reception_id", o.ReceptionID)

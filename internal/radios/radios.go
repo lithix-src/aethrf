@@ -17,17 +17,27 @@ type Kind string
 const (
 	HackRF Kind = "hackrf"
 	RTLSDR Kind = "rtlsdr"
+	RTLTCP Kind = "rtl_tcp" // An RTL-SDR on another computer.
 )
 
 // Kinds lists all of them.
-var Kinds = []Kind{HackRF, RTLSDR}
+var Kinds = []Kind{HackRF, RTLSDR, RTLTCP}
 
 // Model is what people call a kind.
-func (k Kind) Model() string { return map[Kind]string{HackRF: "HackRF One", RTLSDR: "RTL-SDR"}[k] }
+func (k Kind) Model() string {
+	return map[Kind]string{HackRF: "HackRF One", RTLSDR: "RTL-SDR", RTLTCP: "RTL-SDR on another computer"}[k]
+}
+
+// Tuner says that a kind has the one gain and the bandwidth of an RTL-SDR.
+func (k Kind) Tuner() bool { return k == RTLSDR || k == RTLTCP }
+
+// Remote says that a kind is reached over the network. Its radios have an address where others have
+// a serial, and nobody can check which radio it is.
+func (k Kind) Remote() bool { return k == RTLTCP }
 
 // Range is what a kind receives at all. For an RTL-SDR it is that of the usual tuner, R820T or R828D.
 func (k Kind) Range() (low, high int64) {
-	if k == RTLSDR {
+	if k.Tuner() {
 		return 24_000_000, 1_766_000_000
 	}
 	return 1_000_000, 6_000_000_000

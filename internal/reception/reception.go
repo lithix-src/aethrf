@@ -96,7 +96,7 @@ func Around(kind radios.Kind, b Broadcast) Piece {
 		return p
 	}
 	reach := int64(reachHackRF)
-	if kind == radios.RTLSDR {
+	if kind.Tuner() {
 		reach = reachRTLSDR
 	}
 	p.FromHz, p.ToHz = p.CenterHz-reach+b.half(), p.CenterHz+reach-b.half()

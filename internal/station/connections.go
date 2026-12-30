@@ -17,6 +17,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/research"
 )
 
@@ -145,6 +146,9 @@ func (t talks) Look(ctx context.Context, one research.Service, query string) (se
 	secret := []string{t.opts.Config.StationID}
 	for _, r := range t.Live().Radios {
 		secret = append(secret, r.Serial, r.Receiver.Serial, r.Expected, r.Found)
+		if r.Kind.Remote() {
+			secret = append(secret, radios.Host(r.Serial))
+		}
 	}
 	if sent, refusal = research.Allowed(query, secret); refusal != "" {
 		return "", nil, refusal, nil

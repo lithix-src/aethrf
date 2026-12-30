@@ -40,6 +40,15 @@ func (h *Host) PlugRTLSDR(serial string) *Receiver {
 	return rx
 }
 
+// Reach puts a scripted RTL-SDR on another computer at this address.
+func (h *Host) Reach(address string) *Receiver {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	rx := &Receiver{AsMode: h.first.AsMode, Now: h.first.Now, Took: h.first.Took, Reads: h.first.Reads, Tuner: true, Remote: true, board: address}
+	h.radios[address] = rx
+	return rx
+}
+
 // PlugOther connects a radio that the station cannot use.
 func (h *Host) PlugOther(f radios.Found) {
 	h.mu.Lock()
@@ -104,6 +113,7 @@ type Together struct {
 // RadioState is a radio of the station and what it is doing.
 type RadioState struct {
 	ID, Kind, Model, Name, Serial string
+	Address                       string
 	RegisteredAt                  time.Time `json:"registered_at"`
 	State, Reason                 string
 	Found                         string `json:"found_serial"`

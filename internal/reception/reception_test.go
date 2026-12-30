@@ -35,6 +35,8 @@ func TestWhatFitsBesideTheFirst(t *testing.T) {
 		{radios.HackRF, 162_400_000, 162_550_000, ""},
 		{radios.RTLSDR, 94_900_000, 95_300_000, ""},
 		{radios.RTLSDR, 94_900_000, 95_500_000, TooFarApart},
+		{radios.RTLTCP, 94_900_000, 95_300_000, ""},
+		{radios.RTLTCP, 94_900_000, 95_500_000, TooFarApart},
 		{radios.HackRF, 539_000_000, 541_000_000, ""},
 		{radios.HackRF, 539_000_000, 545_000_000, TooFarApart},
 		{radios.HackRF, 539_000_000, 533_000_000, TooFarApart},

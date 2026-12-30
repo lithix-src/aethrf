@@ -248,7 +248,15 @@ func (j *Journal) Record(ctx context.Context, now time.Time, stationID, jobID, d
 			return err
 		}
 		if n > 0 {
-			if err := w.event("receiver.recovered", about, map[string]any{"hardware_serial": e.HardwareSerial}); err != nil {
+			data := map[string]any{}
+			var remote bool
+			if err := w.tx.QueryRowContext(ctx, `SELECT receiver_kind = ? FROM observations WHERE seq = ?`, radios.RTLTCP, seq).Scan(&remote); err != nil {
+				return err
+			}
+			if !remote { // Then it is an address, and no serial.
+				data["hardware_serial"] = e.HardwareSerial
+			}
+			if err := w.event("receiver.recovered", about, data); err != nil {
 				return err
 			}
 		}
