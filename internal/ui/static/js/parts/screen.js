@@ -20,10 +20,10 @@ const name = (p) => [p.channel, p.name].filter(Boolean).join(' ') || `Program ${
 const shown = (tv) => tv?.programs.find((p) => p.shown);
 const titled = (hz) => `Channel ${tvChannel(hz)?.number}`;
 
-function wide(video) {
-  if (document.fullscreenElement) document.exitFullscreen();
-  else if (video.requestFullscreen) video.requestFullscreen();
-  else video.webkitEnterFullscreen?.(); // An iPhone has it only for a video.
+export function wide(video) {
+  if (document.fullscreenElement) return document.exitFullscreen();
+  if (video.requestFullscreen) return video.requestFullscreen();
+  return video.webkitEnterFullscreen?.(); // An iPhone has it only for a video.
 }
 const fill = (video) => button('Full screen', () => wide(video), { mark: 'expand' });
 
@@ -33,7 +33,7 @@ export function videoPlayer(v, o, { now: at } = {}) {
   const on = o?.television?.programs.find((p) => p.number === v.program);
   const video = h('video', { preload: 'none', playsinline: true, class: 'screen' });
   const title = on ? name(on) : titled(v.frequency_hz);
-  const { toggle, save, problem, attempt } = filePlayer(video, { path: `/v1/videos/${v.id}/file`, seconds: v.seconds, name: `${v.id}.mp4`, kind: 'an MP4 file', about: () => ({ title, artist: `Television, recorded ${when(v.started_at)}` }) });
+  const { toggle, save, problem, attempt } = filePlayer(video, { path: `/v1/videos/${v.id}/file`, seconds: v.seconds, name: `${v.id}.mp4`, kind: 'an MP4 file', of: { observation_id: o?.id, frequency_hz: v.frequency_hz }, about: () => ({ title, artist: `Television, recorded ${when(v.started_at)}` }) });
   video.addEventListener('click', toggle);
   video.addEventListener('dblclick', () => wide(video));
   const drop = deleteButton(`/v1/admin/videos/${v.id}`, 'video', attempt, () => { video.pause(); swap(body, removed('deleted', 'video')); });
