@@ -8,7 +8,7 @@ Mycelis. Back to the [README](../README.md).
 | Views over the API and as the tool `aetherrf_set_dashboard_view` | **Built** |
 | The page shows them, and one click brings the usual page back | **Built.** Tested in a browser with made-up signals |
 | The local agent arranges them when you ask | **Built.** Tested with a scripted model |
-| Asking for it by voice, and hearing the summary | **Not built.** Planned as a work package of its own |
+| Asking for it [by voice](VOICE.md), and hearing the summary | **Built.** Tested in a browser with a made-up voice |
 
 **An agent points, and the page draws.** It names panels and what they are about. It cannot send a value, a text, a color or code,
 so it can choose an unhelpful view and never show a signal that is not there. Arranging never starts the receiver and plays nothing.
