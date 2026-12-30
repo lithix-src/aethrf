@@ -60,6 +60,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Connecting a model of your own](docs/MODELS.md), with Ollama, LM Studio or vLLM, and testing it | Works with Ollama on Linux. A station in a container also found Ollama on Windows and its models. llama.cpp's server passed the station's test. LM Studio and vLLM are **not tried yet**. No model is needed for anything |
 | [Limits that you set](docs/LIMITS.md) for the size of your computer: what the local agent and the station may do | Works. The usual values are those from before. Tested with a scripted model, **not yet** with a real one that gets more context |
 | [Asking that model](docs/DISCUSS.md) on the first page about records and frequencies, with sources | Works. Asked about now, it [looks first](docs/DISCUSS.md#what-is-on-the-air-now), live or with a scan, unless you turn that off. [Sample questions](docs/ASK_SAMPLES.md) were tried once each with Qwen3.5 9B on simulated data. Most answers were right, and some were not. An owner can let it [search the internet](docs/DISCUSS.md#let-it-search-the-internet), which is off at first and **not tried** with the real services yet |
+| [Talking with the station](docs/VOICE.md): ask with your voice and hear a short answer, on a phone or a computer, without the internet | Built, off until `task voice:on`. Tested in a browser with a made-up voice and the real speech programs. **Not yet tried** with a person, a phone or a headset. Hands free and radios as a microphone are [planned](docs/plans/WP20.md) |
 | [Keeping an answer](docs/INTERPRETATIONS.md) with its record, apart from the evidence, and approving the scan that it recommends | Works. Tested with a scripted model and receiver |
 | Connections from the station to agent systems (such as Mycelis) | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
@@ -216,6 +217,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Try a model](docs/MODEL_TRIAL.md) | Find out with one command how well a model answers the station's questions, on simulated data | Operators |
 | [Limits](docs/LIMITS.md) | Let a large computer do more and a small one less, and see what each limit does. With samples | Operators, agents |
 | [Ask the local agent](docs/DISCUSS.md) | Ask your model about what was recorded, check its sources, and do it from a program. With samples | Everyone, client authors |
+| [Talk with the station](docs/VOICE.md) | Turn speech on, choose a microphone and a voice, and do it from a program. With samples | Everyone, client authors |
 | [Keep what someone made of a record](docs/INTERPRETATIONS.md) | Keep an answer or a text of an agent next to its record, and approve the scan that it recommends. With samples | Everyone, client authors, agents |
 | [Sample questions](docs/ASK_SAMPLES.md) | Ask what works, know what a good answer has in it, and send the same from a program. With samples | Everyone, client authors |
 | [Ask from a service](docs/ASK_FROM_A_SERVICE.md) | Let Mycelis or another program use the local agent over the API. With samples | Client authors |

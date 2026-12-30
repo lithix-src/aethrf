@@ -22,6 +22,7 @@ checks the file, and a file with a mistake leaves the running station alone.
 | `mode` | required | `hackrf`, or [`simulation`](#simulation) for invented data. Each has its own journal |
 | `data_dir` | required | Absolute path for the journals and logs |
 | `socket` | `<data_dir>/aetherrf.sock` | The owner's API socket |
+| `speech.socket` | none | The socket of the program that [hears and speaks](VOICE.md). `AETHERRF_SPEECH_SOCKET`, which `task voice:on` sets, replaces it |
 | `log_level` | `info` | `debug`, `info`, `warn` or `error`: what is shown. [What is kept](LOGS.md#where-it-is-kept) never has less than `info` |
 | `heartbeat` | `30s` | How precisely the start of a crash is known. 1s to 10m |
 

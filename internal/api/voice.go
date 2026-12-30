@@ -45,7 +45,7 @@ func (o operations) speakAnswer(r *http.Request, p authority.Principal) (any, er
 	if err != nil {
 		return nil, journal.ErrNotFound
 	}
-	text, err := o.control.Discussions().Sentence(r.Context(), p, r.PathValue("discussion_id"), question, int(sentence))
+	text, err := o.control.Discussions().Sentence(r.Context(), p, r.PathValue("discussion_id"), question, sentence)
 	if err != nil {
 		return nil, err
 	}

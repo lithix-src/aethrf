@@ -1,7 +1,7 @@
 # Use the station from a phone
 
 The [web page](UI.md) fits every screen, and a phone can do all that a computer can: watch, go live, scan, listen, read
-records, change settings, and press the emergency stop. For the owner of the station. Back to the [README](../README.md).
+records, change settings, [talk with the station](VOICE.md), and press the emergency stop. For the owner of the station. Back to the [README](../README.md).
 
 No other device can reach a station until you open a way in. There are two. Each works without the other, and both are off at first.
 
