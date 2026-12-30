@@ -16,6 +16,7 @@ Station:
     mode: { $ref: "./common.yaml#/Mode" }
     version: { type: string }
     outputs_revision: { type: integer, minimum: 1, description: "The `revision` of `/v1/outputs`. If it is not the one that you know, read that list again" }
+    dashboard_view_id: { type: string, description: "The view that `/v1/dashboard` has now. Absent while the first page is the usual one" }
     now: { $ref: "./common.yaml#/Timestamp" }
     session:
       type: object

@@ -66,6 +66,11 @@ func (w *writer) act(ctx context.Context) error {
 	if !w.one.act {
 		return nil
 	}
+	if raw := arranging(w.one.doc.last().Question); raw != nil {
+		told, err := w.arrange(ctx, raw)
+		w.did, w.direct = told, true
+		return err
+	}
 	want := wished(w.one.doc.last().Question)
 	if want.do == "" {
 		return nil

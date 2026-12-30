@@ -109,6 +109,10 @@ func (j *Journal) Prune(ctx context.Context, now time.Time, keep config.Retentio
 		}
 		return n, w.raise("events_pruned_through", last)
 	})
+	if err != nil {
+		return err
+	}
+	err = batches("dashboard_changes", func(w writer) (int64, error) { return w.pruneArranged(cut) })
 	if err != nil || len(removed) == 0 {
 		return err
 	}

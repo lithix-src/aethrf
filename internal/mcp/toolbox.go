@@ -12,10 +12,11 @@ import (
 // Toolbox gives the station's own model the tools that agents have, without a network. It
 // also only calls the API, and only what reads.
 type Toolbox struct {
-	tools  []*tool
-	as     func(authority.Principal) http.Handler
-	log    *logs.Log
-	limits *limiter
+	tools   []*tool
+	arrange *tool // Not among the others, because it changes something.
+	as      func(authority.Principal) http.Handler
+	log     *logs.Log
+	limits  *limiter
 }
 
 // ReadingTool describes one tool to a model.
@@ -35,6 +36,9 @@ func NewToolbox(as func(authority.Principal) http.Handler, log *logs.Log) *Toolb
 		// Opinions, also its own from before, are no source for an answer.
 		if t.needs == authority.Read && t.def.Name != "aetherrf_read_interpretations" {
 			b.tools = append(b.tools, t)
+		}
+		if t.def.Name == setDashboardView {
+			b.arrange = t
 		}
 	}
 	return b

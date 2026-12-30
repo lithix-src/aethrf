@@ -89,7 +89,11 @@ func TestMCPAuthorityMatrix(t *testing.T) {
 		w.Start()
 		defer w.Stop()
 		_, broker := w.Broker("broker")
+		arranging := w.As(w.Enroll("arranging", "broker", []string{"arrange"}, []string{"fm_baseline"}).Secret)
 		grant := func(name string, scopes ...string) string {
+			if slices.Contains(scopes, "arrange") {
+				return arranging.Mint("mint-"+name, testkit.ForRun(name, scopes...)).Token
+			}
 			return broker.Mint("mint-"+name, testkit.ForRun(name, scopes...)).Token
 		}
 		every := []string{"fm_baseline"}
@@ -98,12 +102,13 @@ func TestMCPAuthorityMatrix(t *testing.T) {
 			name, token string
 			needs       []string
 		}{
-			{"owner", w.Enroll("remote", "owner", nil, nil).Secret, []string{"observe", "submit", "cancel", "audit", "manage"}},
+			{"owner", w.Enroll("remote", "owner", nil, nil).Secret, []string{"observe", "submit", "cancel", "audit", "manage", "arrange"}},
 			{"broker", enroll("agents", "broker", "observe", "submit", "cancel"), []string{"observe", "cancel"}},
 			{"managing broker", enroll("soma", "broker", "observe", "audit", "manage", "submit"), []string{"observe", "cancel", "audit", "manage"}},
 			{"standalone", enroll("alone", "standalone", "observe", "submit", "cancel"), []string{"observe", "submit", "cancel"}},
 			{"reader", grant("reader", "observe"), []string{"observe"}},
 			{"worker", grant("worker", "submit"), []string{"submit"}},
+			{"arranger", grant("arranger", "arrange"), []string{"arrange"}},
 			{"nobody", enroll("idle", "standalone"), nil},
 		} {
 			agent, want := w.Agent(c.token), names(tools, c.needs...)
