@@ -1,0 +1,150 @@
+# Schemas: tool servers of the owner. Entry point: ../openapi.yaml
+Slug: { type: string, pattern: "^[a-z0-9][a-z0-9-]{0,31}$" }
+
+Kind:
+  type: string
+  enum: [mcp, mcp_sse, http]
+  description: mcp is MCP over Streamable HTTP, mcp_sse the older HTTP with SSE, and http any program that answers web requests
+
+Shares:
+  type: string
+  enum: [words, records]
+  description: >-
+    What may be sent there. words: short general words, like a search of the internet. records: also long texts, positions and figures of
+    what was recorded. Serial numbers and codes are never sent
+
+Use:
+  type: string
+  enum: ["off", ask, itself]
+  description: "off: not at all. ask: each call waits for a click of the person who asked. itself: while the model answers"
+
+ToolServers:
+  type: object
+  additionalProperties: false
+  required: [tool_servers]
+  properties:
+    tool_servers: { type: array, maxItems: 10, items: { $ref: "#/ToolServer" } }
+
+ToolServer:
+  type: object
+  additionalProperties: false
+  required: [name, title, kind, url, has_token, allow_public, shares, everyone, tools]
+  properties:
+    name: { $ref: "#/Slug" }
+    title: { type: string }
+    kind: { $ref: "#/Kind" }
+    url: { type: string }
+    has_token: { type: boolean, description: The token itself is never shown }
+    token_header: { type: string, description: The header that carries the token. Absent if it is Authorization, with Bearer }
+    allow_public: { type: boolean, description: Whether it may be on the internet. The connection is encrypted then }
+    shares: { $ref: "#/Shares" }
+    everyone: { type: boolean, description: Whether everyone who may ask the local agent can use it, and not only owners }
+    operations: { type: array, maxItems: 20, items: { $ref: "#/Operation" }, description: Only of the kind http }
+    looked_at: { $ref: "./common.yaml#/Timestamp" }
+    problem:
+      type: object
+      additionalProperties: false
+      description: Why the newest look did not work
+      required: [reason, detail]
+      properties:
+        reason: { type: string }
+        detail: { type: string }
+        advice: { type: string }
+    left_out: { type: integer, minimum: 1, description: Tools that cannot be used, because their names or descriptions are too long or there are over 100 }
+    tools: { type: array, maxItems: 100, items: { $ref: "#/Tool" } }
+
+Tool:
+  type: object
+  additionalProperties: false
+  required: [name, title, description, parameters, use, says_it_only_reads]
+  properties:
+    name: { type: string }
+    title: { type: string }
+    description: { type: string, description: In the words of the server. The model reads it }
+    parameters: { type: object, description: A JSON Schema of its arguments }
+    use: { $ref: "#/Use" }
+    changed: { type: boolean, description: True if it was turned off because it differs from what the owner saw }
+    says_it_only_reads: { type: boolean, description: What the server claims. The station cannot check it }
+
+Operation:
+  type: object
+  additionalProperties: false
+  description: One request that a program understands
+  required: [name, description, method, path]
+  properties:
+    name: { type: string, pattern: "^[a-z0-9][a-z0-9_-]{0,39}$" }
+    description: { type: string, minLength: 1, maxLength: 1000, description: For the model. What it does, when to use it, and what comes back }
+    method: { type: string, enum: [GET, POST, PUT, PATCH, DELETE] }
+    path: { type: string, maxLength: 300, description: "Behind the address of the server, such as /states/{entity}. Each name in braces is a parameter" }
+    answer_at: { type: string, maxLength: 200, description: "A JSON Pointer to the part of a JSON answer that matters, such as /data/items" }
+    parameters:
+      type: array
+      maxItems: 12
+      items:
+        type: object
+        additionalProperties: false
+        required: [name, in, type]
+        properties:
+          name: { type: string, pattern: "^[A-Za-z_][A-Za-z0-9_.-]{0,59}$" }
+          in: { type: string, enum: [path, query, body], description: "body: a value in a JSON object" }
+          type: { type: string, enum: [string, number, integer, boolean] }
+          description: { type: string, maxLength: 300 }
+          required: { type: boolean }
+
+ToolServerRequest:
+  type: object
+  additionalProperties: false
+  required: [kind, url]
+  properties:
+    title: { type: string, minLength: 1, maxLength: 60 }
+    kind: { $ref: "#/Kind" }
+    url: { type: string, minLength: 1, maxLength: 300 }
+    token: { type: string, maxLength: 4000, description: "Without it, the one that is set stays, unless the address changes. Empty removes it" }
+    token_header: { type: string, pattern: "^[A-Za-z0-9-]{1,60}$", description: If the server wants the token in a header of its own, without Bearer }
+    allow_public: { type: boolean }
+    shares: { $ref: "#/Shares" }
+    everyone: { type: boolean }
+    operations: { type: array, minItems: 1, maxItems: 20, items: { $ref: "#/Operation" }, description: "Required of the kind http, and refused of others" }
+
+ToolsRequest:
+  type: object
+  additionalProperties: false
+  required: [tools]
+  properties:
+    tools:
+      type: array
+      maxItems: 100
+      items:
+        type: object
+        additionalProperties: false
+        required: [name, use]
+        properties:
+          name: { type: string }
+          use: { $ref: "#/Use" }
+
+Call:
+  type: object
+  additionalProperties: false
+  description: One use of a tool of the owner's
+  required: [number, server, title, tool, arguments, state]
+  properties:
+    number: { type: integer, minimum: 1, description: In this discussion }
+    server: { $ref: "#/Slug" }
+    title: { type: string, description: The name of the server for people }
+    tool: { type: string }
+    arguments: { type: object, description: Exactly what is or was sent }
+    state:
+      type: string
+      enum: [waiting, sending, done, failed, unknown]
+      description: "failed: it said no, or nothing was sent. unknown: it was sent and nothing came back, so it may have been carried out"
+    detail: { type: string, description: Why it did not work }
+    source: { type: integer, minimum: 1, description: The number of the source with what came back }
+
+From:
+  type: object
+  additionalProperties: false
+  description: Present if the source comes from a tool server of the owner's. This station measured none of it
+  required: [name, title]
+  properties:
+    name: { $ref: "#/Slug" }
+    title: { type: string }

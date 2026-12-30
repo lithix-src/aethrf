@@ -179,6 +179,11 @@ Turn:
       maxItems: 3
       description: Everything that the model searched for on the internet. Absent if it searched for nothing
       items: { $ref: "./research.yaml#/Search" }
+    calls:
+      type: array
+      maxItems: 5
+      description: What the model asked of the owner's tool servers. One that is waiting is sent only with POST /v1/discussions/{discussion_id}/calls/{number}
+      items: { $ref: "./toolservers.yaml#/Call" }
     proposals:
       type: array
       maxItems: 3
@@ -263,6 +268,7 @@ DiscussionSource:
     title: { type: string }
     tool: { type: string, description: The tool in api/mcp that gave it. search_outside and live_view are not among them. live_view is what the receiver got while someone watched it }
     outside: { $ref: "./research.yaml#/Outside" }
+    tool_server: { $ref: "./toolservers.yaml#/From" }
     arguments: { type: object, description: What it was asked. An observation_id or a frequency_hz leads to the data }
     at: { description: When it was read, $ref: "./common.yaml#/Timestamp" }
     shortened: { type: boolean, description: Whether the model got only the beginning }

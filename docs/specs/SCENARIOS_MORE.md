@@ -289,3 +289,20 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - the record stays with what was measured, and “deleted” is neither “expired” nor “nothing was recorded”, in the API too;
 - an event names what was deleted and by whom, and repeating the request does no harm;
 - deleting never uses the receiver.
+
+## BM. Tools of your own
+
+**Given** an owner with an MCP server, or another program that answers web requests, and a model.
+**When** they register it, turn on some of its tools, and ask something that needs them.
+**Then**
+- only an owner can register one, change it or turn a tool on, and nothing connects before they ask it to;
+- a tool is off until it is turned on, and then the model uses it by itself, or proposes a call that waits for a click;
+- a click sends exactly what was shown, once, and nobody else can press it. No answer means that it is not known whether it was done;
+- a tool that changed since the owner looked is off again, and the page says so;
+- general words leave, and what was recorded only where the owner allowed it. Serial numbers and codes never do;
+- the address is private unless the owner allowed another, a redirect is not followed, and a token goes only to its own address and is
+  in no answer, record or log;
+- the answer names the server and is marked as not measured here. After it nothing starts by itself in that discussion, and what was
+  recorded goes nowhere else without a click;
+- a server that is slow, broken or gone is named with the reason, the model answers without it, and no duty waits;
+- a login that is not an owner's gets such tools only if the owner opened the server to them.
