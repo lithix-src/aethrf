@@ -21,8 +21,10 @@
 
 ## Handoff
 
-Checked on 2026-12-29 in a cloud container, without a radio: lint, all packages and scenarios with the race
-detector, the document samples, the example configuration and all 175 page tests passed. The model and the radio in them are scripted.
+Checked on 2026-12-30 in a cloud container, without a radio, after main with two television channels and distant receivers was
+merged in: lint, all packages and scenarios with the race detector, the document samples, the example configuration and all 178 page
+tests. All passed, but `TestTogether_TheRadioMovesForASecondChannel` only when it ran by itself. Beside the other suites its
+computer was too slow for two channels with the race detector. This change does not touch that package.
 
 One earlier test changed: `TestO_TheOfficialClientWorks` counts the tools of a login, now 26 instead of 24, because there are two more.
 
