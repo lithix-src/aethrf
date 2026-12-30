@@ -68,6 +68,9 @@ paths:
   /v1/situation: { $ref: "./paths/dashboard.yaml#/situation" }
   /v1/place: { $ref: "./paths/place.yaml#/place" }
   /v1/place/around: { $ref: "./paths/place.yaml#/place_around" }
+  /v1/mesh: { $ref: "./paths/mesh.yaml#/mesh" }
+  /v1/mesh/sources/{source_id}: { $ref: "./paths/mesh.yaml#/mesh_source" }
+  /v1/mesh/sources/{source_id}/reports: { $ref: "./paths/mesh.yaml#/mesh_reports" }
   /v1/visuals: { $ref: "./paths/visuals.yaml#/visuals" }
   /v1/channels: { $ref: "./paths/channels.yaml#/channels" }
   /v1/signals: { $ref: "./paths/lookup.yaml#/signals" }

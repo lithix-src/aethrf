@@ -43,6 +43,8 @@ func TestAuthorityMatrix(t *testing.T) {
 			"locating agent":  w.As(w.As(w.Enroll("locating", "broker", []string{"observe", "locate"}, every).Secret).Mint("mint-locating", testkit.ForRun("locating", "locate")).Token),
 			"locator":         w.As(w.Enroll("locator", "standalone", []string{"locate"}, nil).Secret),
 			"locating broker": w.As(w.Enroll("places", "broker", []string{"locate"}, nil).Secret),
+			"reporter":        w.As(w.Enroll("reporter", "standalone", []string{"report"}, nil).Secret),
+			"reporting agent": w.As(w.As(w.Enroll("reporting", "broker", []string{"observe", "report"}, every).Secret).Mint("mint-reporting", testkit.ForRun("reporting", "report")).Token),
 			"idle standalone": w.As(w.Enroll("idle", "standalone", nil, nil).Secret),
 		}
 		owners := []string{"socket owner", "remote owner"}
@@ -71,6 +73,9 @@ func TestAuthorityMatrix(t *testing.T) {
 			"resetDashboard":       append([]string{"arranger", "arranging agent"}, owners...),
 			"getPlace":             append([]string{"locator", "locating agent", "locating broker"}, owners...),
 			"getSurroundings":      append([]string{"locator", "locating agent", "locating broker"}, owners...),
+			"joinMesh":             append([]string{"reporter", "reporting agent"}, owners...),
+			"reportFindings":       append([]string{"reporter", "reporting agent"}, owners...),
+			"leaveMesh":            append([]string{"reporter", "reporting agent"}, owners...),
 			// Where someone is has to come from a person.
 			"sharePlace":   append([]string{"locator"}, owners...),
 			"forgetPlace":  append([]string{"locator"}, owners...),
@@ -167,6 +172,8 @@ func TestRequestBodiesAreStrict(t *testing.T) {
 			{"a panel that nobody has", "PUT", "/v1/dashboard/view", "", `{"panels":[{"panel":"receiver"}]}`},
 			{"four panels", "PUT", "/v1/dashboard/view", "", `{"panels":[{"panel":"geo_map"},{"panel":"band_context"},{"panel":"spectrum_focus"},{"panel":"situation_board"}]}`},
 			{"half a place", "PUT", "/v1/place", "", `{"latitude":51.4779,"accuracy_m":10,"source":"device"}`},
+			{"a source without a kind", "PUT", "/v1/mesh/sources/x", "", `{"name":"x"}`},
+			{"a source of an unknown kind", "PUT", "/v1/mesh/sources/x", "", `{"name":"x","kind":"person"}`},
 			{"a place off the globe", "PUT", "/v1/place", "", `{"latitude":91,"longitude":0,"accuracy_m":10,"source":"device"}`},
 			{"a place from an address", "PUT", "/v1/place", "", `{"latitude":51.4779,"longitude":0,"accuracy_m":10,"source":"ip"}`},
 			{"a place with a name", "PUT", "/v1/place", "", `{"latitude":51.4779,"longitude":0,"accuracy_m":10,"source":"device","name":"x"}`},

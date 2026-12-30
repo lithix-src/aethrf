@@ -1,0 +1,88 @@
+# Operations: what other sources than the station's own radios found. Entry point: ../openapi.yaml
+mesh:
+  get:
+    operationId: getMesh
+    summary: What all sources found around here
+    description: >-
+      The station's own radios and every source that takes part, such as a phone, in one picture. For each frequency that a source
+      reported, it compares that with the station's newest look. Places are there only for who has the scope locate. It never
+      uses the receiver, and nothing in it is a record of the station.
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP23
+    parameters:
+      - name: hours
+        in: query
+        description: How far back to look
+        schema: { type: integer, minimum: 1, maximum: 168, default: 24 }
+    responses:
+      "200":
+        description: The picture
+        content:
+          application/json:
+            schema: { $ref: "../schemas/mesh.yaml#/Mesh" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+mesh_source:
+  parameters:
+    - { name: source_id, in: path, required: true, description: "A lowercase slug that the source chooses", schema: { type: string } }
+  put:
+    operationId: joinMesh
+    summary: Take part as a source, or change how it is called
+    description: >-
+      Needs the scope report, or an owner. A broker cannot do it. The login that registered a source owns it. A live station
+      refuses a simulated source, and in simulation every source is one. At most 16 sources.
+    tags: [evidence]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP23
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/mesh.yaml#/SourceRequest" }
+    responses:
+      "200":
+        description: The source
+        content:
+          application/json:
+            schema: { $ref: "../schemas/mesh.yaml#/Source" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: leaveMesh
+    summary: End a source and delete everything that it reported
+    description: The login that registered it, or an owner.
+    tags: [evidence]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP23
+    responses:
+      "204": { description: Nothing of it is left }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+mesh_reports:
+  parameters:
+    - { name: source_id, in: path, required: true, schema: { type: string } }
+  post:
+    operationId: reportFindings
+    summary: Report what a source found
+    description: >-
+      Only the login that registered the source. The station keeps the newest finding of each kind in each place, so sending the same
+      report again changes nothing. A place is moved to the middle of a square of 0.01 degrees before it is kept. There is no field for
+      a name, a number or a text about a phone, network or device, and unknown fields are refused. It never starts anything.
+    tags: [evidence]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP23
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/mesh.yaml#/Report" }
+    responses:
+      "200":
+        description: The source as it is now
+        content:
+          application/json:
+            schema: { $ref: "../schemas/mesh.yaml#/Source" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
