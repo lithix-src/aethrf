@@ -130,11 +130,19 @@ Looked; Wants $Out 'WSL does not have the HackRF'; Check ($Code -eq 1) "the code
 Case 'look, not shared' { $script:Check = $true; $script:Yes = $true; $script:State = $NotShared } @('y')
 Looked; Wants $Log 'install.sh --check'
 Case 'look, no usbipd' { $script:Check = $true; $script:Programs = @('wsl.exe', 'winget.exe') } @('y')
-Looked; Wants $Log 'install.sh --check'
+Looked; Wants $Log 'install.sh --check'; Never $Out 'starts without the HackRF'
 Case 'look, no Docker' { $script:Check = $true; $script:Docker = $false; $script:Programs = @('wsl.exe', 'winget.exe') } @('y')
 Looked; Check ($Code -ne 0) 'it says all is well'
 Case 'look, no WSL' { $script:Check = $true; $script:Programs = @() } @('y')
 Looked; Check ($Code -ne 0) 'it says all is well'
+
+Never $Out 'starts without the HackRF'
+
+# A window that WSL opened often has an old path, without the folder of usbipd-win.
+$env:ProgramFiles = Join-Path ([IO.Path]::GetTempPath()) 'Program Files'
+$folder = Join-Path $env:ProgramFiles 'usbipd-win'
+Case 'an old path' { $env:Path = 'old' } @()
+Check (($env:Path -split [IO.Path]::PathSeparator) -contains $folder) "the path is $env:Path"
 
 if ($Failed) { exit 1 }
 [Console]::WriteLine('All cases passed.')
