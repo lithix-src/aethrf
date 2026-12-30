@@ -25,6 +25,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/research"
 	"github.com/lithix-src/aetherrf/internal/speech"
+	"github.com/lithix-src/aetherrf/internal/toolservers"
 )
 
 // Live is a snapshot of what the station is doing.
@@ -75,6 +76,10 @@ type Source interface {
 	Speech() *speech.Set
 	// Research knows where on the internet the local agent may search. The API never searches.
 	Research() *research.Set
+	// ToolServers are programs of the owner's, without their tokens. UsableTools are those of
+	// their tools that the local agent has when p asks.
+	ToolServers() []toolservers.Server
+	UsableTools(p authority.Principal) []toolservers.Offer
 }
 
 // Server handles requests.
@@ -132,6 +137,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/admin/channels/{frequency_hz}":                                     {"PUT": {authority.ManageStation, o.keepChannel}, "DELETE": {authority.ManageStation, o.forgetChannel}},
 		"/v1/signals":                                                           {"GET": {authority.Read, anyone(s.strongest)}},
 		"/v1/processing":                                                        {"GET": {authority.Read, anyone(s.processing)}},
+		"/v1/page":                                                              {"GET": {authority.Read, s.page}},
 		"/v1/dashboard":                                                         {"GET": {authority.Read, s.dashboard}},
 		"/v1/dashboard/view":                                                    {"PUT": {authority.ArrangePage, o.arrange}, "DELETE": {authority.ArrangePage, o.usualPage}},
 		"/v1/dashboard/speech":                                                  {"GET": {authority.Converse, s.speakSummary}},
@@ -144,9 +150,9 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/kinds":                                                             {"GET": {authority.Read, anyone(s.kinds)}},
 		"/v1/kinds/{kind_id}":                                                   {"GET": {authority.Read, anyone(s.kind)}},
 		"/v1/observations/{observation_id}/snapshot":                            {"GET": {authority.Read, anyone(s.snapshot)}},
-		"/v1/logs":          {"GET": {authority.Read, s.logEntries}},
-		"/v1/logs/problems": {"GET": {authority.Read, s.logProblems}},
-		"/v1/highlights":    {"GET": {authority.Read, anyone(s.toReview)}},
+		"/v1/logs":                                                              {"GET": {authority.Read, s.logEntries}},
+		"/v1/logs/problems":                                                     {"GET": {authority.Read, s.logProblems}},
+		"/v1/highlights":                                                        {"GET": {authority.Read, anyone(s.toReview)}},
 		"/v1/admin/observations/{observation_id}/highlights/{highlight_id}/review": {"PUT": {authority.ManageStation, o.putReview}, "DELETE": {authority.ManageStation, o.deleteReview}},
 		"/v1/admin/devices":                                         {"GET": {authority.Administer, anyone(s.devices)}, "POST": {authority.Administer, o.registerDevice}},
 		"/v1/admin/devices/discovery":                               {"GET": {authority.Administer, o.discovery}, "POST": {authority.Administer, o.startDiscovery}, "DELETE": {authority.Administer, o.stopDiscovery}},
@@ -197,6 +203,11 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/admin/clients/{client_id}/revoke":                      {"POST": {authority.Administer, o.revokeClient}},
 		"/v1/admin/hardware-defaults":                               {"GET": {authority.Inspect, anyone(s.hardwareDefaults)}, "PUT": {authority.ManageStation, o.putHardwareDefaults}},
 		"/v1/admin/emergency-stop":                                  {"POST": {authority.Administer, o.hold}, "DELETE": {authority.Administer, o.release}},
+		"/v1/discussions/{discussion_id}/calls/{number}":            {"POST": {authority.Converse, o.approveCall}},
+		"/v1/admin/tool-servers":                                    {"GET": {authority.Inspect, anyone(s.toolServers)}},
+		"/v1/admin/tool-servers/{tool_server}":                      {"PUT": {authority.Administer, o.putToolServer}, "DELETE": {authority.Administer, o.deleteToolServer}},
+		"/v1/admin/tool-servers/{tool_server}/look":                 {"POST": {authority.Administer, o.lookAtToolServer}},
+		"/v1/admin/tool-servers/{tool_server}/tools":                {"PUT": {authority.Administer, o.putToolServerTools}},
 	}
 	return s
 }

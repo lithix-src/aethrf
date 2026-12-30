@@ -1,5 +1,5 @@
 // What the page does when the local agent answers with an action: it opens the player or the view
-// that fits, above the chat, with the login of the person. The station decides what fits
+// that fits on the page, with the login of the person. The station decides what fits
 // (see internal/discuss/do.go), and this file has one entry for each name that it uses.
 import { h, region } from '../lib/dom.js';
 import { get } from '../lib/api.js';
@@ -12,6 +12,7 @@ import { block, link } from './fields.js';
 import { blockedListening, blockedLive, listenTo } from './golive.js';
 import { onAir, over, reading } from './onair.js';
 import { player } from './player.js';
+import { steer } from './steer.js';
 import { blockedWatching, videoPlayer, watchTelevision } from './screen.js';
 import { visual, visualsFor } from './visual.js';
 
@@ -53,12 +54,13 @@ const players = {
   async video(action) {
     if (action.observation_id) return recorded(action.observation_id, 'videos', 'video', videoPlayer);
     if (blockedWatching()) throw new Error(blockedWatching());
-    await watchTelevision(action.frequency_hz, 0, { stay: true });
+    await watchTelevision(action.frequency_hz, action.program || 0, { stay: true });
     return session();
   },
 };
 
 const does = {
+  control: (action) => steer(action), // About what plays already, so nothing is placed.
   listen: (action) => players[action.player](action),
   play_recording: (action) => players[action.player](action),
   async go_live(action) {
@@ -76,7 +78,7 @@ const does = {
   },
 };
 
-// carryOut does one action. It returns what to place above the chat, or null for nothing.
+// carryOut does one action. It returns what to place on the page, or null for nothing.
 export async function carryOut(action) {
   if (!does[action.action] || (action.player && !players[action.player])) throw new Error('This page cannot do that yet. Reload it to get the version of the station.');
   return does[action.action](action);
@@ -85,6 +87,6 @@ export async function carryOut(action) {
 // ready is called from a click on Ask. A browser allows sound only after one, and the answer
 // comes later.
 export function ready(question) {
-  if (/\b(play|listen|hear|tune|put on)\b/i.test(question)) speaker.unlock();
-  if (/\b(watch|channel|tv|television)\b/i.test(question)) tube.unlock();
+  if (/\b(play|listen|hear|tune|put on|connect|hook|patch|next|previous|unmute|louder|volume|sound|record)\b/i.test(question)) speaker.unlock();
+  if (/\b(watch|channel|tv|television|connect|play|next|previous)\b/i.test(question)) tube.unlock();
 }

@@ -25,7 +25,13 @@ func (w *writer) begin(ctx context.Context) error {
 	if err := w.act(ctx); err != nil {
 		return err
 	}
+	if a := w.one.doc.last().Action; a != nil && a.Action == actControl {
+		return nil // The station answers that by itself.
+	}
 	if err := w.look(ctx); err != nil {
+		return err
+	}
+	if err := w.see(ctx); err != nil {
 		return err
 	}
 	if len(w.one.doc.Sources) == 0 {

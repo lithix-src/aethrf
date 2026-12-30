@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/lithix-src/aetherrf/internal/bands"
+	"github.com/lithix-src/aetherrf/internal/page"
 )
 
 // What someone wants done on the page is found by the words, like a question about now: a small
@@ -42,10 +43,18 @@ var (
 )
 
 // screens are the pages that the agent can lead to, by the words for them.
-var screens = map[string]string{
-	"live": "live", "find": "find", "finder": "find", "map": "map", "history": "history", "queue": "queue", "schedule": "queue", "schedules": "queue",
-	"records": "records", "recordings": "records", "recipes": "recipes", "agents": "agents", "settings": "settings", "models": "settings/models", "health": "health",
-}
+var screens = func() map[string]string {
+	out := map[string]string{"models": "settings/models"}
+	for _, s := range page.Screens {
+		if s.Of == "" && s.Name != "look" {
+			out[s.Name] = s.Name
+		}
+		for _, word := range s.Words {
+			out[word] = s.Name
+		}
+	}
+	return out
+}()
 
 // wish is what a question asks the page to do. Hz is 0 if it names no frequency.
 type wish struct {
@@ -56,6 +65,11 @@ type wish struct {
 	any  bands.Type // The strongest station of this kind.
 	last bool       // The one that was talked about.
 	why  string     // Why it is not possible, if the words already say so.
+
+	name    string // What the station is called, if it was found by that.
+	program int    // Of a television channel.
+	control string // One of page.Controls.
+	volume  *int
 }
 
 func wished(q string) wish {
@@ -164,8 +178,7 @@ func channelIn(q string) (hz int64, why string, ok bool) {
 		return 0, "", false
 	}
 	if strings.Contains(m[1], ".") {
-		return 0, "Channel " + m[1] + " is the number that a television shows. The station needs the number on the air, " + airChannels + ", which is often another one. " +
-			"The page Find shows the channels that arrive here, and the player shows both numbers.", true
+		return 0, "Channel " + m[1] + " is the number that a television shows. " + theOtherNumber, true
 	}
 	n, _ := strconv.Atoi(m[1])
 	c, ok := bands.TelevisionChannel(n)
@@ -176,6 +189,9 @@ func channelIn(q string) (hz int64, why string, ok bool) {
 }
 
 const airChannels = "2 to 36"
+
+const theOtherNumber = "The station needs the number on the air, " + airChannels + ", which is often another one. " +
+	"The page Find shows the channels that arrive here, and the player shows both numbers."
 
 // sounds is the channel to play for a frequency, or 0. It decides together with player.
 func sounds(hz int64) int64 {

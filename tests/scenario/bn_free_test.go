@@ -45,6 +45,16 @@ func TestBN_PanelsOfAnySize(t *testing.T) {
 		if d := testkit.Want[dashboard](w.Owner(), 200, "POST", backPath, "", nil); d.View == nil || d.View.ID != first.ID {
 			t.Errorf("one step back leads to %+v", d.View)
 		}
+		type guide struct {
+			Layouts []struct {
+				Name    string
+				Panels  int
+				AtLeast int `json:"at_least"`
+			}
+		}
+		if all := testkit.Want[guide](w.Owner(), 200, "GET", "/v1/page", "", nil).Layouts; all[len(all)-1].Name != "free" || all[len(all)-1].Panels != 8 || all[len(all)-1].AtLeast != 1 {
+			t.Errorf("an agent is told of the layouts %+v", all)
+		}
 		eight := panels(panel("spectrum_focus"), panel("waterfall_slice"), panel("situation_board"), panel("geo_map"), panel("geo_map", "kind", "ships"),
 			panel("band_context"), panel("live_tuner", "frequency_hz", 98_500_000), panel("live_tuner", "frequency_hz", 94_900_000))
 		eight["layout"] = "free"

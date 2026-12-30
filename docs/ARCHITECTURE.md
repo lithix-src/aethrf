@@ -42,6 +42,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/processing` | Describes the steps from the antenna to a record, with the numbers of the code itself: [the description](PROCESSING.md); pure | Process anything |
 | `internal/visual` | Which [visual](VISUALS.md) fits which kind of signal, and how to read it; pure | Draw, or know what was recorded |
 | `internal/dashboard` | The [panels and layouts](DASHBOARD.md) of the first page, and which pointers fit; pure | Know what was recorded, or have a panel for what must stay in sight |
+| `internal/page` | The [screens, controls and actions](ON_THE_PAGE.md) of the page, for the API, the tools and the local agent; pure | Draw, or know who looks at what |
 | `internal/outputs` | Every [form in which results come](OUTPUTS.md), where its data is, how to show it, and the history of the list; pure | Know what was recorded, or what the radio can do |
 | `internal/library` | [Methods](LIBRARY.md) for tasks, built in and from the configuration, checked against the tools and recipes that exist; pure | Copy settings of a recipe, or allow anything |
 | `internal/logs` | [The log](LOGS.md): every kind of entry with its meaning, what is taken out, the files, and reading them. The only package that logs | Hold evidence, or stop anything because it cannot write |
@@ -57,6 +58,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/models` | Looks for a model when an owner asks, connects to the one that was set up, and tests it. The only package that connects to anything outside | Read records, use the receiver, or go to an address that nobody allowed |
 | `internal/speech` | [Hears and speaks](VOICE.md): checks the sound, writes figures as words and back, one job at a time. `internal/models` reaches its program over a socket | Keep a sound or what was said, or speak a text that is no answer |
 | `internal/research` | Searches Wikipedia or Brave for the local agent, through `internal/models`, if an owner turned that on. Refuses searches with positions, serial numbers or codes | Search without being asked, or keep anything |
+| `internal/toolservers` | [Tools of the owner's own](TOOL_SERVERS.md) for the local agent: MCP servers and other programs, through `internal/models`. Checks what is sent, and keeps the tokens in a file of their own | Use a tool that an owner did not turn on, send a call twice, or give a token to anything but its address |
 | `internal/ui` | The web page's files, embedded, with a strict content policy, and [under the address of their version](plans/QUICK_ON_A_PHONE.md) | Know anything about the station |
 | `internal/packed` | Packs answers and files with gzip for whoever can unpack them; pure | Pack live data, sound or video |
 | `internal/coverage` | Turn overlapping facts into one timeline; pure | Do I/O |

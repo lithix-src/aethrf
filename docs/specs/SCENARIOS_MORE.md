@@ -300,6 +300,23 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a radio that is working is not disturbed, and one that cannot be restarted says so. During an emergency stop nothing restarts;
 - no agent can do it, and an event names who did.
 
+## BM. Tools of your own
+
+**Given** an owner with an MCP server, or another program that answers web requests, and a model.
+**When** they register it, turn on some of its tools, and ask something that needs them.
+**Then**
+- only an owner can register one, change it or turn a tool on, and nothing connects before they ask it to;
+- a tool is off until it is turned on, and then the model uses it by itself, or proposes a call that waits for a click;
+- a click sends exactly what was shown, once, and nobody else can press it. No answer means that it is not known whether it was done;
+- a tool that changed since the owner looked is off again, and the page says so;
+- general words leave, and what was recorded only where the owner allowed it. Serial numbers and codes never do;
+- the address is private unless the owner allowed another, a redirect is not followed, and a token goes only to its own address and is
+  in no answer, record or log;
+- the answer names the server and is marked as not measured here. After it nothing starts by itself in that discussion, and what was
+  recorded goes nowhere else without a click;
+- a server that is slow, broken or gone is named with the reason, the model answers without it, and no duty waits;
+- a login that is not an owner's gets such tools only if the owner opened the server to them.
+
 ## BN. Agents arrange the dashboard
 
 **Given** a person with the first page open, a model of their own, and an agent that may arrange.
@@ -359,3 +376,22 @@ Without a hand:
 - a channel that is on the air and could not be read is named apart, and not offered for some hours;
 - a kept channel stays with its name, also when it does not arrive, and says that it does not. Only owners and logins with `manage` keep one;
 - the page, the API and agents have the same list. Reading it never uses the receiver, and renewing it never interrupts what someone watches.
+
+## BQ. Agents that know the page
+
+**Given** a person who talks to the local agent, stations that arrive here, and an agent from elsewhere.
+**When** they ask for a station by its name or number, for a visual, for something about what is on the page, or what that is.
+**Then**
+- a station opens by its name, its frequency, or its number on a television, also with “connect us to”. The names are those of the list
+  of channels, and no others;
+- a name that fits several stations or none opens nothing, and the answer says which there are;
+- what may not be heard stays closed under every name and number, and nothing here transmits;
+- “louder”, “mute”, “pause”, “full screen” and “record this” are about what plays on this page, at once, without the model, and say so if
+  nothing plays. Muting leaves the receiver as it is;
+- “next station” goes to the next one that arrives;
+- a visual that is named opens from the records, without the receiver;
+- asked what is on the page, the model gets it from the station, which looks up what the page points to. The page sends only names and
+  IDs, a name that does not exist is refused, a record that is gone is left out, and none of it is kept;
+- an agent from elsewhere reads the same description of screens, visuals, panels and actions, with what is arranged and runs live now, and
+  sees nothing of a session that it may not see;
+- nobody gets a right by any of this.

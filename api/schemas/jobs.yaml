@@ -198,6 +198,7 @@ Me:
             properties:
               name: { $ref: "./common.yaml#/Slug" }
               model: { type: string }
+        tool_servers: { type: array, items: { type: string }, description: The owner's tool servers of which this login's questions can use a tool. Absent if there are none }
         research:
           type: array
           items: { type: string }

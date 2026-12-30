@@ -55,7 +55,7 @@ func TestO_TheOfficialClientWorks(t *testing.T) {
 	}
 	defer func() { _ = session.Close() }()
 	tools, err := session.ListTools(ctx, nil)
-	if err != nil || len(tools.Tools) != 27 || tools.Tools[0].Name != "aetherrf_get_status" {
+	if err != nil || len(tools.Tools) != 28 || tools.Tools[0].Name != "aetherrf_get_status" {
 		t.Fatalf("tools %+v, %v", tools, err)
 	}
 	out, err := session.CallTool(ctx, &sdk.CallToolParams{Name: "aetherrf_get_status", Arguments: map[string]any{}})

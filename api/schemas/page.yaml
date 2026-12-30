@@ -1,0 +1,121 @@
+# Schemas: what the station's page can show and do, and what is on it. Entry point: ../openapi.yaml
+OnPage:
+  type: object
+  additionalProperties: false
+  description: >-
+    What the person who asks has on their page now, only as names and IDs. The station says in its own words what they are, uses that for
+    this answer, and keeps none of it. Only for a page that shows the station's own. An older page leaves it out
+  properties:
+    screen: { $ref: "#/ScreenName" }
+    visual: { $ref: "./visuals.yaml#/VisualName" }
+    frequency_hz: { type: integer, minimum: 1000000, maximum: 6000000000, description: The one that is chosen or marked }
+    observation_id: { type: string, minLength: 1, maxLength: 80 }
+    profile_id: { $ref: "./common.yaml#/Slug" }
+    kind: { type: string, enum: [aircraft, ships, devices, pictures] }
+    panels: { type: boolean, description: "Whether the panels of the dashboard are shown, and not something in their place" }
+    playing:
+      type: object
+      additionalProperties: false
+      required: [player, state]
+      description: What is in the player, or was last. Absent if there is none
+      properties:
+        player: { type: string, enum: [audio, video] }
+        state: { type: string, enum: [playing, paused] }
+        live: { type: boolean }
+        recording: { type: boolean, description: Whether the live session is being recorded }
+        frequency_hz: { type: integer, minimum: 1000000, maximum: 6000000000 }
+        observation_id: { type: string, minLength: 1, maxLength: 80 }
+
+ScreenName:
+  type: string
+  enum: [station, find, live, map, history, queue, records, recipes, agents, settings, plan, health, record, setup, look]
+
+PageGuide:
+  type: object
+  additionalProperties: false
+  required: [screens, visuals, panels, layouts, actions, now]
+  properties:
+    screens:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [name, title, shows, page]
+        properties:
+          name: { $ref: "#/ScreenName" }
+          title: { type: string }
+          shows: { type: string }
+          page: { type: string, pattern: "^#/", description: "Goes after the address of the page, for someone who is signed in" }
+    visuals:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [name, title, shows]
+        properties:
+          name: { $ref: "./visuals.yaml#/VisualName" }
+          title: { type: string }
+          shows: { type: string }
+    panels:
+      type: array
+      description: What the dashboard can be made of
+      items:
+        type: object
+        additionalProperties: false
+        required: [name, shows, takes]
+        properties:
+          name: { type: string }
+          shows: { type: string }
+          takes: { type: array, items: { type: string }, description: The pointers that it accepts }
+    layouts:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [name, panels]
+        properties:
+          name: { type: string }
+          panels: { type: integer, description: How many it shows }
+          at_least: { type: integer, description: Only for a layout that also shows fewer. Then panels is the most }
+    actions:
+      type: array
+      description: What a person can ask the local agent to do on their page, in words
+      items:
+        type: object
+        additionalProperties: false
+        required: [name, does, say, uses_receiver, from_a_program]
+        properties:
+          name: { type: string }
+          does: { type: string }
+          say: { type: array, items: { type: string }, description: Words that work }
+          uses_receiver: { type: boolean }
+          from_a_program: { type: string, description: What an agent or a program uses for the same. It has no page to do it on }
+    now: { $ref: "#/PageNow" }
+
+PageNow:
+  type: object
+  additionalProperties: false
+  required: [dashboard, live]
+  description: What every open page has in common. What one person looks at on theirs is known to nobody else
+  properties:
+    dashboard:
+      type: object
+      additionalProperties: false
+      required: [usual, layout, panels]
+      properties:
+        usual: { type: boolean, description: False if someone arranged it }
+        layout: { type: string }
+        panels: { type: array, items: { type: string }, description: "What each one shows, in the words of the station" }
+    live:
+      type: array
+      description: Live sessions that the caller may see
+      items:
+        type: object
+        additionalProperties: false
+        required: [job_id, title, state]
+        properties:
+          job_id: { type: string }
+          title: { type: string }
+          state: { type: string, enum: [queued, running, stopping] }
+          frequency_hz: { type: integer }
+          receiver_id: { type: string }

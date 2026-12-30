@@ -1,0 +1,126 @@
+# Operations: tool servers of the owner, which the local agent can use. Entry point: ../openapi.yaml
+admin_tool_servers:
+  get:
+    operationId: listToolServers
+    summary: The owner's tool servers, with the tools that they had when an owner last looked
+    description: Connects to nothing. A token is never shown, only whether there is one.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: audit
+    x-aetherrf-package: WP11
+    responses:
+      "200":
+        description: Every one, by name
+        content:
+          application/json:
+            schema: { $ref: "../schemas/toolservers.yaml#/ToolServers" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_tool_servers_tool_server:
+  parameters:
+    - { $ref: "#/Name" }
+  put:
+    operationId: putToolServer
+    summary: Register a tool server, or change it
+    description: >-
+      For owners only. It connects to nothing. Of a kind that speaks MCP, POST …/look asks for the tools. Of the kind http, they are the
+      operations given here. Each tool is off until PUT …/tools turns it on. With another address, the token and all choices are forgotten.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP11
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/toolservers.yaml#/ToolServerRequest" }
+    responses:
+      "200":
+        description: Saved
+        content:
+          application/json:
+            schema: { $ref: "../schemas/toolservers.yaml#/ToolServer" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: deleteToolServer
+    summary: Forget a tool server with its token
+    description: For owners only. What it answered before stays with its discussions.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP11
+    responses:
+      "204": { description: Forgotten }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_tool_servers_tool_server_look:
+  parameters:
+    - { $ref: "#/Name" }
+  post:
+    operationId: lookAtToolServer
+    summary: Connect to a tool server and ask which tools it has
+    description: >-
+      For owners only. It uses no tool. One that is new, or that differs from before, is off. Of the kind http it only finds out whether
+      something answers at its address. If it did not work, problem says why, and nothing else changes.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP11
+    responses:
+      "200":
+        description: The server as it is known now
+        content:
+          application/json:
+            schema: { $ref: "../schemas/toolservers.yaml#/ToolServer" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_tool_servers_tool_server_tools:
+  parameters:
+    - { $ref: "#/Name" }
+  put:
+    operationId: putToolServerTools
+    summary: Choose which of its tools the local agent can use, and how
+    description: For owners only. Tools that are not named are off. 409 invalid_state if too many are on.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP11
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/toolservers.yaml#/ToolsRequest" }
+    responses:
+      "200":
+        description: Saved, and in force from the next question
+        content:
+          application/json:
+            schema: { $ref: "../schemas/toolservers.yaml#/ToolServer" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+discussions_discussion_id_calls_number:
+  parameters:
+    - { $ref: "./shared.yaml#/DiscussionID" }
+    - { name: number, in: path, required: true, schema: { type: integer, minimum: 1 } }
+  post:
+    operationId: approveCall
+    summary: Send a call that the model proposed
+    description: >-
+      Sends exactly the arguments that the call shows, once. It takes up to 25 seconds. 409 invalid_state if it was sent already, if the
+      tool was turned off or has changed, or while the model answers. A call that got no answer can have been carried out all the same.
+    tags: [discussions]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP11
+    responses:
+      "200":
+        description: The discussion, in which the call has its outcome
+        content:
+          application/json:
+            schema: { $ref: "../schemas/discussions.yaml#/Discussion" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+Name:
+  name: tool_server
+  in: path
+  required: true
+  schema: { $ref: "../schemas/toolservers.yaml#/Slug" }
