@@ -1,5 +1,7 @@
 // "Ask the local agent": questions to the model that the owner connected, on the first
-// page and on each record, also about one highlight or one frequency. It is a window of one size, and what is said scrolls inside. Opening it asks nothing. Without a model it is one line that says how to add one.
+// page and on each record, also about one highlight or one frequency. It is a window of one size, and what is
+// said scrolls inside. On the first page it is always in reach: beside the panels, or on a narrow screen as a bar
+// at the bottom that opens. Opening it asks nothing. Without a model it is one line that says how to add one.
 import { h, icon, region, swap } from '../lib/dom.js';
 import { get, post, remove } from '../lib/api.js';
 import { megahertz, when } from '../lib/format.js';
@@ -41,7 +43,7 @@ export const canAsk = () => mayAsk() && Boolean(state.me.discuss);
 // looking() says what the page shows, only with names and IDs: the station says what that is.
 // kept() is called when someone kept an answer with a record.
 export function askPanel({ show, act, record = '', kept, looking = () => ({}) }) {
-  const el = h('div', { class: 'ask-panel' });
+  const el = h('div', { class: `ask-panel${act ? ' in-reach' : ''}` });
   if (!mayAsk()) return { el, about() {}, close() {} };
   if (whose !== state.me.client_id) { pages.clear(); whose = state.me.client_id; }
   let shown = pages.get(record) || null;
@@ -54,6 +56,8 @@ export function askPanel({ show, act, record = '', kept, looking = () => ({}) })
   let sending = false;
   let asked = 0; // When someone asked here. An older discussion changes no visuals.
   let following = false; // Until the person scrolls, the newest question stays in sight.
+  // open shows all of the bar, or only the line to write in. Beside the panels it is always open.
+  const unfold = (on = true) => { if (act) el.toggleAttribute('data-open', on); };
   const answering = () => shown?.state === 'answering';
   const problem = h('div', {});
 
@@ -67,7 +71,7 @@ export function askPanel({ show, act, record = '', kept, looking = () => ({}) })
     ? `It ${searched() ? 'searched the internet' : 'used a tool of your own'} in this discussion, so nothing starts by itself here. Start a new discussion for that.`
     : operates() ? 'It may start up to 3 scans for each question after the station’s own look, and cannot change schedules, settings or logins.' : 'It only reads: a scan that it proposes starts when you start it.'}${places().length ? ` It may search ${places().join(' and ')} on the internet.` : ''}${tools().length ? ` It may use tools of your own: ${tools().join(', ')}.` : ''}`);
 
-  const field = h('textarea', { rows: 1, maxlength: 2000, 'aria-label': 'Your question', placeholder: record ? 'Ask about this record' : 'Ask what was recorded, what a frequency is for, or how this station works', onkeydown: (e) => {
+  const field = h('textarea', { rows: 1, maxlength: 2000, 'aria-label': 'Your question', placeholder: record ? 'Ask about this record' : 'Ask what is on the air', onkeydown: (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); }
   } });
 
@@ -84,6 +88,7 @@ export function askPanel({ show, act, record = '', kept, looking = () => ({}) })
     const question = field.value.trim();
     if (!question || sending || answering()) return;
     if (!spoken) quiet();
+    unfold();
     ready(question);
     sending = true;
     following = true;
@@ -111,7 +116,7 @@ export function askPanel({ show, act, record = '', kept, looking = () => ({}) })
         shown = next;
         const { show: look, action } = shown.turns.at(-1);
         // Once, and only for what was asked here.
-        if (act && asked && action?.starts && !before.action) act(action);
+        if (act && asked && action?.starts && !before.action) { act(action); unfold(false); }
         if (asked && shown.turns.at(-1).say) say(id, shown.turns.length, shown.turns.at(-1).say);
         if (show && asked && look && JSON.stringify(look) !== had) show(look, asked);
         if (!answering()) await list();
@@ -124,6 +129,7 @@ export function askPanel({ show, act, record = '', kept, looking = () => ({}) })
   let stopping = null;
   const mic = talker({
     starts() {
+      unfold();
       ready('play tv'); // Whatever is asked for, the press is the click that lets it be heard.
       stopping = answering() ? halt() : null;
     },
@@ -140,11 +146,14 @@ export function askPanel({ show, act, record = '', kept, looking = () => ({}) })
   const fresh = () => { shown = null; pages.delete(record); swap(problem); draw(); field.focus(); };
   // start is for a button elsewhere: a new discussion about one thing, which asks nothing yet.
   function start(what, label) {
-    if (answering()) { swap(problem, alarm('The model is still answering. Ask about this when it is done.')); el.scrollIntoView({ block: 'start' }); return; }
+    if (answering()) { swap(problem, alarm('The model is still answering. Ask about this when it is done.')); reach(); return; }
     topic = { about: what, label };
     fresh();
-    el.scrollIntoView({ block: 'start' });
+    reach();
   }
+  const reach = () => { if (act) unfold(); else el.scrollIntoView({ block: 'start' }); };
+  // look is for a button in the talk. What it shows is above, so the bar makes room for it.
+  const look = show && ((...what) => { unfold(false); return show(...what); });
   async function drop(id) {
     if (!(await confirm('Delete this discussion?', 'The questions and answers are deleted for good. The records that they are about stay.', 'Delete it'))) return;
     await attempt(async () => {
@@ -165,9 +174,9 @@ export function askPanel({ show, act, record = '', kept, looking = () => ({}) })
   }
   const subjects = region({}, () => [shown?.id, topic?.label, Boolean(topic)], subject);
 
-  const talk = region({ class: 'turns' }, () => [shown, voice.about?.state], () => shown && [shown.turns.map((t) => turn(shown, t, { show, act, record, kept, sent: (d) => { put(d); pages.set(record, d); following = false; draw(); }, goOn: (text) => { field.value = text; ask(); }, say: voice.about?.state === 'ready' && say })), sources(shown, show)]);
+  const talk = region({ class: 'turns' }, () => [shown, voice.about?.state], () => shown && [shown.turns.map((t) => turn(shown, t, { show: look, act: act && ((what) => { unfold(false); return act(what); }), record, kept, sent: (d) => { put(d); pages.set(record, d); following = false; draw(); }, goOn: (text) => { field.value = text; ask(); }, say: voice.about?.state === 'ready' && say })), sources(shown, look)]);
   const doing = region({ role: 'status', class: 'soft small' }, () => [answering() && shown.turns.at(-1).doing], () => answering() && `${shown.turns.at(-1).doing}…`);
-  const controls = region({ class: 'actions' }, () => [answering(), sending, shown?.id], () => [
+  const controls = region({ class: 'actions controls' }, () => [answering(), sending, shown?.id], () => [
     answering() ? button('Stop', halt, { tone: 'danger' })
       : button(sending ? 'Asking' : 'Ask', () => ask(), { tone: 'primary', disabled: sending }),
     shown && !answering() && button('New discussion', fresh)]);
@@ -180,7 +189,7 @@ export function askPanel({ show, act, record = '', kept, looking = () => ({}) })
   });
 
   const still = () => { following = false; };
-  const said = h('div', { class: 'talk', 'data-testid': 'talk', tabindex: '0', role: 'group', 'aria-label': 'The discussion', onwheel: still, ontouchmove: still, onpointerdown: still, onkeydown: still }, subjects, talk, doing, problem, chips, past);
+  const said = h('div', { class: 'talk', 'data-testid': 'talk', tabindex: '0', role: 'group', 'aria-label': 'The discussion', onwheel: still, ontouchmove: still, onpointerdown: still, onkeydown: still }, subjects, talk, doing, problem, chips, act && limits, past);
 
   function draw() {
     [subjects, talk, doing, controls, chips, past, limits].forEach((r) => r.update());
@@ -197,11 +206,18 @@ export function askPanel({ show, act, record = '', kept, looking = () => ({}) })
     isOwner() || can('audit') ? h('a', { href: '#/settings/models' }, 'Set one up') : 'Its owner can set one up.'));
   const title = h('h2', {});
   const named = () => { title.textContent = `Ask ${state.me.discuss?.agent_name || 'the local agent'}`; };
-  const box = () => card({ is: ['act', 'Your agent'], class: 'ask', 'data-testid': 'ask' }, h('header', {}, h('div', { class: 'actions' }, title, badge('', model)), depthChoice('Depth of the answers')),
-    said, h('div', { class: 'compose' }, field, mic.el, controls), line,
-    h('div', { class: 'under-chart' }, mayScan() && h('label', { class: 'check' }, operate, 'Let it start scans itself'), hint), limits);
+  const box = () => card({ is: ['act', 'Your agent'], class: 'ask', 'data-testid': 'ask' }, h('header', {}, h('div', { class: 'actions' }, title, badge('', model)), act && button('Close', () => { unfold(false); el.contains(document.activeElement) && document.activeElement.blur(); }, { tone: 'small folds', 'aria-label': 'Close the chat' }), depthChoice('Depth of the answers')),
+    said, h('div', { class: 'compose', onfocusin: () => unfold() }, field, mic.el, controls), line,
+    h('div', { class: 'under-chart' }, mayScan() && h('label', { class: 'check' }, operate, 'Let it start scans itself'), hint), !act && limits);
   const place = () => { named(); swap(el, model ? box() : none()); draw(); };
 
+  if (act) el.addEventListener('keydown', (e) => { if (e.key === 'Escape' && el.hasAttribute('data-open')) { unfold(false); document.activeElement.blur(); } });
+  // The page ends above the closed bar, however high it is.
+  const size = act && new ResizeObserver(() => {
+    if (getComputedStyle(el).position !== 'fixed') document.documentElement.style.removeProperty('--dock');
+    else if (!el.hasAttribute('data-open')) document.documentElement.style.setProperty('--dock', `${el.offsetHeight}px`);
+  });
+  if (size) size.observe(el);
   place();
   const off = onAllow((on) => { operate.checked = on; limits.update(); });
   // Someone may have chosen a model since this page was opened.
@@ -218,5 +234,5 @@ export function askPanel({ show, act, record = '', kept, looking = () => ({}) })
     const busy = earlier.find((d) => d.state === 'answering' && d.client_id === state.me.client_id);
     if (shown || busy) await open((shown || busy).id);
   })();
-  return { el, about: start, close() { here = false; clearTimeout(timer); off(); heard(); mic.close(); } };
+  return { el, about: start, close() { here = false; if (size) { size.disconnect(); document.documentElement.style.removeProperty('--dock'); } clearTimeout(timer); off(); heard(); mic.close(); } };
 }

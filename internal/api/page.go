@@ -36,6 +36,7 @@ func (s *Server) page(r *http.Request, caller authority.Principal) (any, error) 
 	for _, name := range dashboard.Layouts() {
 		layouts = append(layouts, object{"name": name, "panels": dashboard.Fits(name)})
 	}
+	layouts = append(layouts, object{"name": dashboard.Free, "panels": dashboard.MostFree, "at_least": 1})
 	for _, one := range page.Actions {
 		actions = append(actions, object{"name": one.Name, "does": one.Does, "say": one.Say, "uses_receiver": one.Uses, "from_a_program": one.Instead})
 	}

@@ -5,7 +5,7 @@ dashboard:
     title: Arrange the dashboard
     needs: arrange
     description: >-
-      Changes what the first page of the station shows, for everyone who has it open: one to three panels side by side. Use it when
+      Changes what the first page of the station shows, for everyone who has it open: one to three panels side by side, or up to eight of any size. Use it when
       someone wants to see things together, or a situation is better seen than told. You give pointers, and the page fills the panels
       from the station's records, so you add no values and no text. spectrum_focus, waterfall_slice and band_context take frequency_hz
       or observation_id. live_tuner takes frequency_hz of a broadcast, and plays only when a person clicks. geo_map takes kind.
@@ -17,11 +17,11 @@ dashboard:
       additionalProperties: false
       properties:
         action: { type: string, enum: [set, previous, reset], description: "set if absent, and then panels is needed" }
-        layout: { type: string, enum: [single, side_by_side, stacked, main_left, columns], description: "Leave it out to get what fits the number of panels" }
+        layout: { type: string, enum: [single, side_by_side, stacked, main_left, columns, free], description: "Leave it out to get what fits the number of panels. free takes up to eight, with width and height" }
         panels:
           type: array
           minItems: 1
-          maxItems: 3
+          maxItems: 8
           items:
             type: object
             additionalProperties: false
@@ -37,6 +37,8 @@ dashboard:
               hours: { type: integer, minimum: 1, maximum: 168, description: "How far back, for geo_map and waterfall_slice" }
               from: { type: string, format: date-time, description: "For waterfall_slice, with to" }
               to: { type: string, format: date-time }
+              width: { type: integer, minimum: 3, maximum: 12, description: "For free: how many of 12 columns. 6 if absent" }
+              height: { type: integer, minimum: 2, maximum: 12, description: "For free: how many rows. 5 if absent" }
         speak_summary: { type: boolean, description: "Asks the station to say aloud what it shows, in its own words" }
     outputSchema:
       type: object

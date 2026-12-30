@@ -1,5 +1,5 @@
 // Starts the page: sign-in, the frame around every screen, and which screen to show.
-import { h, icon, region, swap, ticking } from './lib/dom.js';
+import { asset, h, icon, region, swap, ticking } from './lib/dom.js';
 import { forget } from './lib/live.js';
 import { NoAnswer, signedIn, signIn, signOut, whenLoginEnds } from './lib/api.js';
 import { signedOut } from './lib/us.js';
@@ -56,7 +56,7 @@ function header() {
   list.addEventListener('click', () => unfold(false)); // Also for the screen that is shown already.
   const nav = h('nav', { 'aria-label': 'Screens' }, list,
     region({ class: 'state' }, health, () => { const [tone, text] = health(); return h('a', { href: '#/health', class: tone }, h('span', { class: `dot ${tone === 'fault' ? 'fault' : tone}` }), text); }));
-  return h('header', { class: 'top' }, h('a', { class: 'brand', href: '#/station' }, h('img', { src: '/assets/icon.svg', alt: '', width: 28, height: 28 }), 'AetherRF'), nav,
+  return h('header', { class: 'top' }, h('a', { class: 'brand', href: '#/station' }, h('img', { src: asset('icon.svg'), alt: '', width: 28, height: 28 }), 'AetherRF'), nav,
     h('span', { class: 'station-name' }, state.station.station_id), out(), opener);
 }
 
@@ -70,6 +70,22 @@ function build() {
   swap(document.body, top, bar, stale,
     simulated() && h('div', { class: 'banner simulated', 'data-testid': 'simulation' }, 'Simulation mode. Nothing here was measured by a radio. It is kept apart from real observations.'),
     main, h('footer', {}, h('span', {}, `${simulated() ? 'Simulated receiver' : state.radios[0].model} / Receive only / Stored on this station / ${state.station.version}`), license(), h('span', { class: 'mono' }, ticking(() => `${new Date(now()).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'medium', hour12: false })} ${zone()}`))));
+}
+
+// part loads a screen. If the station was updated meanwhile, what this page would load is gone, so it starts anew.
+const ANEW = 'aetherrf.anew';
+async function part(name) {
+  try {
+    const found = await import(`./views/${name}.js`);
+    sessionStorage.removeItem(ANEW);
+    return found;
+  } catch {
+    if (sessionStorage.getItem(ANEW)) throw new Error('A part of this page did not arrive.');
+    await fetch('/', { credentials: 'omit' }).catch(() => { throw new NoAnswer(); });
+    sessionStorage.setItem(ANEW, 'yes'); // Once. Then it says what is wrong.
+    location.reload();
+    return new Promise(() => {});
+  }
 }
 
 async function show() {
@@ -87,7 +103,7 @@ async function show() {
   shown = where;
   for (const a of top.querySelectorAll('nav a')) a.toggleAttribute('aria-current', a.getAttribute('href') === `#/${under[name] || name}`);
   try {
-    const { render } = await import(`./views/${name}.js`);
+    const { render } = await part(name);
     const next = await render({ rest, query, go: (hash) => { location.hash = hash; }, again: show });
     if (mine !== turn) { next.close?.(); return; }
     view = next;
@@ -111,6 +127,7 @@ function leave(message) {
 }
 
 async function enter() {
+  import(`./views/${route().name}.js`).catch(() => {}); // While the station answers. show asks again and says what is wrong.
   await start();
   build();
   await show();

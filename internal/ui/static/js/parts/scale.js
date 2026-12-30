@@ -37,13 +37,16 @@ export function gridY(values, y, width, format = (v) => String(v).replace('-', '
   ]);
 }
 
-// sized redraws a chart when its box changes width.
+// sized redraws a chart when its box changes width. Where the style sheet lets the box take the room that a
+// panel has (--fills), it draws as high as the box is, and otherwise as high as the chart always was.
 export function sized(box, draw) {
   let width = 0;
-  const redraw = () => { if (width) draw(width); };
+  let high = 0;
+  const redraw = () => { if (width) draw(width, high); };
   new ResizeObserver(([entry]) => {
     const next = Math.floor(entry.contentRect.width);
-    if (next && next !== width) { width = next; draw(width); }
+    const fills = getComputedStyle(box).getPropertyValue('--fills') ? Math.floor(entry.contentRect.height) : 0;
+    if (next && (next !== width || fills !== high)) { [width, high] = [next, fills]; draw(width, high); }
   }).observe(box);
   return redraw;
 }

@@ -75,7 +75,8 @@ PageGuide:
         required: [name, panels]
         properties:
           name: { type: string }
-          panels: { type: integer }
+          panels: { type: integer, description: How many it shows }
+          at_least: { type: integer, description: Only for a layout that also shows fewer. Then panels is the most }
     actions:
       type: array
       description: What a person can ask the local agent to do on their page, in words
