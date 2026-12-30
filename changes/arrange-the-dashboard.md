@@ -33,7 +33,8 @@ configuration check, and all 190 browser tests. The radio and the model were scr
 
 ### Not verified
 
-- Whether a real model, such as qwen3.5:9b, chooses good panels.
+- Which panels qwen3.5:9b chooses. The smaller qwen3.5:4b was asked five questions, each once, outside of a station and with its rules and
+  tools: three views fit, a question about a waterfall got a waterfall, and a plain question left the page alone.
 - Anything of it with data from a radio.
 
 ### Open edge cases
