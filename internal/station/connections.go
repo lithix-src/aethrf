@@ -43,6 +43,8 @@ type talks struct{ *Station }
 
 func (t talks) Now() time.Time { return t.wall() }
 
+func (t talks) AgentName() string { return t.Live().UI.Agent() }
+
 func (t talks) Keep() time.Duration { return t.Live().Retention.Discussions }
 
 func (t talks) PutDiscussion(ctx context.Context, q journal.Request, d journal.Discussion) error {

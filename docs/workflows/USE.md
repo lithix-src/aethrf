@@ -81,7 +81,7 @@ curl -s $AETHERRF/v1/frequencies/$HZ/levels -H "Authorization: Bearer $TOKEN" | 
 
 ## What does my own model say about it?
 
-**Page:** Station, **Ask the local agent**. It answers from the records, with sources, and starts nothing.
+**Page:** Station, **Ask Maxwell**. It answers from the records, with sources, and starts nothing.
 First [set a model up](../MODELS.md) under Settings, Models. [Ask the local agent](../DISCUSS.md) says how far to
 trust an answer, and has the samples for programs.
 

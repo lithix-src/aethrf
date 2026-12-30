@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"math"
+	"slices"
 )
 
 func samples(raw []byte) []float32 {
@@ -45,4 +46,37 @@ func encode(s []float32, rate int) []byte {
 	}
 	put(pcm)
 	return out.Bytes()
+}
+
+const (
+	frame  = 320 // 20 ms at 16 kHz.
+	margin = 8   // Frames kept on either side, because words begin and end quietly.
+)
+
+// loudPart leaves out what is much quieter than the voice before and after it. It returns nothing if
+// that is hardly anything, or everything is equally loud.
+func loudPart(s []float32) []float32 {
+	loud := make([]float64, len(s)/frame)
+	for i := range loud {
+		for _, x := range s[i*frame : (i+1)*frame] {
+			loud[i] += float64(x) * float64(x)
+		}
+	}
+	if len(loud) == 0 {
+		return nil
+	}
+	sorted := slices.Sorted(slices.Values(loud))
+	enough := sorted[len(sorted)*9/10] / 16 // A quarter as loud, in power.
+	counts := func(p float64) bool { return p > enough }
+	first := slices.IndexFunc(loud, counts)
+	slices.Reverse(loud)
+	last := slices.IndexFunc(loud, counts)
+	if first < 0 {
+		return nil
+	}
+	from, to := max(0, first-margin), len(loud)-max(0, last-margin)
+	if from+len(loud)-to < 5 {
+		return nil
+	}
+	return s[from*frame : to*frame]
 }
