@@ -57,10 +57,11 @@ func TestNoFrequentQuestionReadsTheWholeJournal(t *testing.T) {
 			_, err := r.LastReading(ctx, bands.ReadShips, from.UnixMilli(), to.UnixMilli())
 			return err
 		},
-		"records of a period":  about(ObservationFilter{From: &from, SignalType: "tv_broadcast"}),
-		"records with sound":   about(ObservationFilter{Audio: true}),
-		"records with video":   about(ObservationFilter{Video: true}),
-		"records with a photo": about(ObservationFilter{Pictures: true}),
+		"records of a period":              about(ObservationFilter{From: &from, SignalType: "tv_broadcast"}),
+		"scans that an answer recommended": func() error { _, err := r.ApprovedBy(ctx, "i"); return err },
+		"records with sound":               about(ObservationFilter{Audio: true}),
+		"records with video":               about(ObservationFilter{Video: true}),
+		"records with a photo":             about(ObservationFilter{Pictures: true}),
 		"coverage": func() error {
 			_, err := r.Coverage(ctx, from.UnixMilli(), to.UnixMilli(), to.UnixMilli(), "", "")
 			return err
