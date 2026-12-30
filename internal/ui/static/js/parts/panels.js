@@ -134,11 +134,11 @@ const makers = { spectrum_focus: spectrum, waterfall_slice: falling, geo_map: ge
 
 // panel draws one, as the station described it. Its update gets the newest description. What depends on
 // records is drawn again only when there is a new one, and the situation every ten seconds.
-export function panel(p) {
+export function panel(p, testid = 'panel') {
   let info = p;
   const body = h('div', { class: 'stack' });
   const tags = region({ class: 'tags actions' }, () => [info.ready, state.station.mode], () => [state.station.mode === 'simulation' && badge('simulated', 'Simulated'), !info.ready && badge('warn', 'Nothing yet')]);
-  const el = card({ class: 'panel', 'data-testid': 'panel', 'data-panel': p.panel, 'aria-label': p.title }, h('header', {}, h('h2', {}, p.title.charAt(0).toUpperCase() + p.title.slice(1)), tags), body);
+  const el = card({ class: 'panel', 'data-testid': testid, 'data-panel': p.panel, 'aria-label': p.title }, h('header', {}, h('h2', {}, p.title.charAt(0).toUpperCase() + p.title.slice(1)), tags), body);
   let closed = false;
   let drawn = null;
   let turn = 0;

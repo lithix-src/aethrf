@@ -5,6 +5,7 @@ import { get, post, remove, replace } from '../lib/api.js';
 import { when } from '../lib/format.js';
 import { can, isOwner, refresh, state } from '../lib/store.js';
 import { alarm, button } from './fields.js';
+import { editor } from './editor.js';
 import { panel } from './panels.js';
 
 const KEEP = 30_000; // So long nobody else takes away what a person has just chosen here.
@@ -19,14 +20,20 @@ function whom(v) {
   return mine(v) ? 'you' : client || 'another login';
 }
 
+// about is what makes two panels the same: their pointers, and not what the station says about them now.
+const about = (p) => JSON.stringify({ ...p, title: 0, ready: 0, missing: 0 });
+
 // arranged follows the station's view. busy() is when a person last chose something on the page, or
 // Infinity while something is open that must stay. changed(shown) is called when the panels come or go.
 export function arranged({ busy, changed }) {
   const bar = h('div', {});
   const grid = h('div', { class: 'panels-box' });
   const problem = h('div', {});
-  const el = h('div', { class: 'stack' }, bar, problem, grid);
+  const beside = h('div', { class: 'panels-beside' }); // What the usual page has next to the spectrum.
+  let near = [];
   const opener = mayArrange() && button('Situation board', () => act(() => replace('/v1/dashboard/view', { panels: [{ panel: 'situation_board' }] })), { mark: 'pulse' });
+  const edit = mayArrange() && editor({ view: () => (shown && { layout: shown.layout, panels: shown.panels }) || usualNow(), apply: (next) => act(() => replace('/v1/dashboard/view', next)) });
+  const el = h('div', { class: 'stack' }, bar, problem, edit?.el, grid);
   let known; // What the station shows, by its ID. Undefined until the first answer.
   let board = null; // Its answer.
   let shown = null; // The view that is drawn here.
@@ -42,10 +49,23 @@ export function arranged({ busy, changed }) {
     try { board = await work(); known = board.view?.id; left = null; waits = false; draw(); refresh().catch(() => {}); } catch (err) { swap(problem, alarm(err.message)); }
   };
 
+  // The large panel of the usual page is the page's own spectrum, which someone may have moved to another recipe.
+  const usualNow = () => board && { layout: board.usual.layout, panels: board.usual.panels };
+
   function clear() {
     parts.forEach((p) => p.close());
     parts = [];
     swap(grid);
+  }
+
+  // drawUsual keeps a panel for as long as the station wants that kind, so that a player does not change its
+  // station by itself with every scan.
+  function drawUsual() {
+    const wanted = shown ? [] : board.usual.panels.slice(1);
+    if (wanted.map((p) => p.panel + (p.kind || '')).join() === near.map((p) => p.is).join()) return;
+    near.forEach((p) => p.close());
+    near = wanted.map((p) => Object.assign(panel(p, 'usual-panel'), { is: p.panel + (p.kind || '') }));
+    swap(beside, near.map((p) => p.el));
   }
 
   function draw() {
@@ -53,9 +73,11 @@ export function arranged({ busy, changed }) {
     if (left && left !== v?.id) left = null;
     const next = left ? null : v;
     if (next?.id !== shown?.id) {
-      clear();
-      if (next) {
-        parts = next.panels.map(panel);
+      const before = parts;
+      parts = next ? next.panels.map((p) => before.find((one) => one.is === about(p)) || Object.assign(panel(p), { is: about(p) })) : [];
+      before.filter((one) => !parts.includes(one)).forEach((one) => one.close());
+      if (!next) swap(grid);
+      else {
         swap(grid, h('div', { class: 'panels', 'data-layout': next.layout }, parts.map((p) => p.el)));
       }
       shown = next;
@@ -65,6 +87,8 @@ export function arranged({ busy, changed }) {
     else swap(bar, v && h('div', { class: 'note shown', 'data-testid': 'arranged', role: 'status' }, icon('agent'), h('p', {}, `Arranged by ${whom(v)}, ${when(v.set_at)}`), h('div', { class: 'actions' }, mayArrange()
       ? [board.can_go_back && button('Previous view', () => act(() => post('/v1/dashboard/back')), { tone: 'small' }), button('Reset view', () => act(() => remove('/v1/dashboard/view')), { tone: 'small' })]
       : button('Leave it on this page', () => { left = v.id; draw(); }, { tone: 'small' }))));
+    drawUsual();
+    edit?.update();
     if (opener) opener.hidden = v?.panels.length === 1 && v.panels[0].panel === 'situation_board' && !left;
   }
 
@@ -77,7 +101,7 @@ export function arranged({ busy, changed }) {
     if (closed || asking || state.silentSince) return;
     if (waits && Date.now() - busy() >= KEEP) { waits = false; draw(); }
     const news = record !== state.latest?.id;
-    if (id === known && board && !(news && shown)) return;
+    if (id === known && board && !news) return;
     asking = true;
     try {
       const [next, { changes }] = await Promise.all([get('/v1/dashboard'), get('/v1/dashboard/changes', { limit: 1 })]);
@@ -95,13 +119,14 @@ export function arranged({ busy, changed }) {
   }
 
   return {
-    el, opener,
+    el, opener, beside, changer: edit?.opener,
     on: () => Boolean(shown),
     start: () => follow(true),
     update() {
       follow();
       parts.forEach((p, i) => p.update(shown?.id === board.view?.id ? board.view?.panels[i] : undefined));
+      near.forEach((p) => p.update());
     },
-    close() { closed = true; clear(); },
+    close() { closed = true; clear(); near.forEach((p) => p.close()); },
   };
 }
