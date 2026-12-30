@@ -33,7 +33,7 @@ ScreenName:
 PageGuide:
   type: object
   additionalProperties: false
-  required: [screens, visuals, panels, layouts, actions, now]
+  required: [screens, visuals, panels, layouts, free_layout, actions, now]
   properties:
     screens:
       type: array
@@ -75,8 +75,17 @@ PageGuide:
         required: [name, panels]
         properties:
           name: { type: string }
-          panels: { type: integer, description: How many it shows }
-          at_least: { type: integer, description: Only for a layout that also shows fewer. Then panels is the most }
+          panels: { type: integer }
+    free_layout:
+      type: object
+      additionalProperties: false
+      required: [name, most_panels, columns, most_rows]
+      description: The layout in which each panel has a width in columns and a height in rows
+      properties:
+        name: { type: string }
+        most_panels: { type: integer }
+        columns: { type: integer }
+        most_rows: { type: integer }
     actions:
       type: array
       description: What a person can ask the local agent to do on their page, in words
