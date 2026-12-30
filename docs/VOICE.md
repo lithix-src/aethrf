@@ -210,7 +210,13 @@ curl -s -H "$AUTH" $AETHERRF/v1/voice | jq -c .wake_words
 curl -s -H "$AUTH" -H "Content-Type: audio/wav" --data-binary @voice.wav "$AETHERRF/v1/voice/transcriptions?wake=name" | jq -c .
 ```
 
-An owner changes the name, and has another one tried first. `OWNER_SECRET` is [the secret of an owner](CLIENTS.md):
+An owner, or a login with `manage`, changes the name and has another one tried first:
+
+<!-- login, sets OWNER_SECRET -->
+```sh
+task access:enroll -- --name me --kind owner   # prints the secret once
+export OWNER_SECRET=<secret from the enroll step>
+```
 
 <!-- sample, prints "agent_name" -->
 ```sh
