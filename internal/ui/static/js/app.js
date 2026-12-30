@@ -1,16 +1,19 @@
 // Starts the page: sign-in, the frame around every screen, and which screen to show.
 import { h, icon, region, swap, ticking } from './lib/dom.js';
 import { forget } from './lib/live.js';
-import { NoAnswer, signedIn, signIn, signOut, whenLoginEnds } from './lib/api.js';
+import { away, NoAnswer, signedIn, signIn, signOut, visit, whenLoginEnds } from './lib/api.js';
 import { fault } from './lib/faults.js';
 import { span, zone } from './lib/format.js';
 import { broken, several } from './lib/radios.js';
 import { now, simulated, start, state, stop, subscribe } from './lib/store.js';
 import { alarm, button } from './parts/fields.js';
+import { banner, chooser } from './parts/stations.js';
 import { strip } from './parts/strip.js';
 import { signInPage } from './views/signin.js';
 
 const menu = [['station', 'Station', 'pulse'], ['find', 'Find', 'search'], ['live', 'Live', 'live'], ['map', 'Map', 'map'], ['history', 'History', 'history'], ['queue', 'Queue', 'queue'], ['records', 'Records', 'records'], ['recipes', 'Recipes', 'recipes'], ['agents', 'Agents', 'agent'], ['settings', 'Settings', 'settings']];
+// What another station cannot be asked for from here.
+const onlyHere = ['live', 'agents'];
 const under = { plan: 'station', health: 'health', record: 'records', setup: 'settings', look: 'station' };
 const names = [...menu.map(([name]) => name), 'plan', 'health', 'record', 'setup', 'look'];
 
@@ -45,26 +48,26 @@ function health() {
 function header() {
   const out = () => button('Sign out', () => { signOut(); leave(); }, { tone: 'quiet' });
   // On a narrow screen the list of screens is folded into a button.
-  const list = h('div', { class: 'screens', id: 'screens' }, menu.map(([name, text, mark]) => h('a', { href: `#/${name}` }, icon(mark), text)), out());
+  const list = h('div', { class: 'screens', id: 'screens' }, menu.filter(([name]) => !away() || !onlyHere.includes(name)).map(([name, text, mark]) => h('a', { href: `#/${name}` }, icon(mark), text)), out());
   const opener = button('Menu', () => unfold(!list.classList.contains('open')), { tone: 'menu-button', mark: 'queue', 'aria-expanded': 'false', 'aria-controls': 'screens' });
   unfold = (open) => { list.classList.toggle('open', open); opener.setAttribute('aria-expanded', String(open)); };
   list.addEventListener('click', () => unfold(false)); // Also for the screen that is shown already.
   const nav = h('nav', { 'aria-label': 'Screens' }, list,
     region({ class: 'state' }, health, () => { const [tone, text] = health(); return h('a', { href: '#/health', class: tone }, h('span', { class: `dot ${tone === 'fault' ? 'fault' : tone}` }), text); }));
   return h('header', { class: 'top' }, h('a', { class: 'brand', href: '#/station' }, h('img', { src: '/assets/icon.svg', alt: '', width: 28, height: 28 }), 'AetherRF'), nav,
-    h('span', { class: 'station-name' }, state.station.station_id), out(), opener);
+    chooser(), out(), opener);
 }
 
 function build() {
   const bar = strip();
   const main = h('main', { tabindex: '-1' });
   const stale = region({}, () => state.silentSince !== 0, () => state.silentSince !== 0 && h('div', { class: 'banner fault', 'data-testid': 'stale', role: 'alert' },
-    'The station does not answer. This is what it said ', ticking(() => span(Date.now() - state.silentSince)), ' ago, not what is happening now. Trying again.'));
+    away() ? `${away().name} cannot be read now. ${state.silence} ` : 'The station does not answer. ', 'This is what it said ', ticking(() => span(Date.now() - state.silentSince)), ' ago, not what is happening now. Trying again.'));
   const top = header();
   frame = { bar, main, stale, top };
-  swap(document.body, top, bar, stale,
+  swap(document.body, top, banner(), bar, stale,
     simulated() && h('div', { class: 'banner simulated', 'data-testid': 'simulation' }, 'Simulation mode. Nothing here was measured by a radio. It is kept apart from real observations.'),
-    main, h('footer', {}, h('span', {}, `${simulated() ? 'Simulated receiver' : state.radios[0].model} / Receive only / Stored on this station / ${state.station.version}`), h('span', { class: 'mono' }, ticking(() => `${new Date(now()).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'medium', hour12: false })} ${zone()}`))));
+    main, h('footer', {}, h('span', {}, `${simulated() ? 'Simulated receiver' : state.radios[0].model} / Receive only / Stored on ${away()?.name || 'this station'} / ${state.station.version}`), h('span', { class: 'mono' }, ticking(() => `${new Date(now()).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'medium', hour12: false })} ${zone()}`))));
 }
 
 async function show() {
@@ -105,7 +108,11 @@ function leave(message) {
 }
 
 async function enter() {
-  await start();
+  try { await start(); } catch (err) {
+    // The list of the other stations says why this one cannot be shown.
+    if (away() && signedIn()) { visit(null, '#/settings/stations'); return; }
+    throw err;
+  }
   build();
   await show();
 }
@@ -115,6 +122,7 @@ subscribe(() => {
   frame.bar.update();
   frame.stale.update();
   frame.top.querySelector('.state').update();
+  frame.top.querySelector('.which').update();
   view?.update?.();
 });
 addEventListener('keydown', (e) => { if (e.key === 'Escape') unfold(false); });

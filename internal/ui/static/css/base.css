@@ -39,6 +39,8 @@ main:focus { outline: none; }
 .top nav a.fault { color: var(--amber-ink); }
 .top nav a.simulated { color: var(--purple-ink); }
 .station-name { padding: 7px 12px; border: 1px solid var(--line-2); border-radius: 6px; white-space: nowrap; }
+select.station-name { min-height: 0; width: auto; max-width: 190px; padding-right: 28px; }
+.banner.away { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; background: #0e2a33; color: #bdeaf3; border-color: #2b6b7c; }
 .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--lime); flex: none; }
 .dot.fault { background: var(--amber); }
 .dot.simulated { background: var(--purple); }
@@ -82,5 +84,5 @@ footer { display: flex; justify-content: space-between; gap: 16px; border-top: 1
 }
 @media (max-width: 1180px) {
   .top nav a { padding: 0 9px; }
-  .station-name { display: none; }
+  .which { display: none; }
 }

@@ -5,7 +5,8 @@ import { reads } from '../lib/bands.js';
 import { why } from '../lib/faults.js';
 import { clock, plural, when } from '../lib/format.js';
 import { finish, forget, going, join, live, mayFinish, watch } from '../lib/live.js';
-import { located, ofRecord, recent, withLive } from '../lib/positions.js';
+import { elsewhere, located, ofRecord, recent, withLive } from '../lib/positions.js';
+import { away } from '../lib/api.js';
 import { allRunning, now, profile, state } from '../lib/store.js';
 import { alarm, badge, button, card, facts, link, page, select } from '../parts/fields.js';
 import { blockedLive, goLive, trouble } from '../parts/golive.js';
@@ -24,7 +25,9 @@ export async function render({ query, go }) {
   const record = query.get('record') || '';
   const kind = located.includes(query.get('kind')) ? query.get('kind') : '';
   const hours = periods.some(([value]) => value === query.get('hours')) ? query.get('hours') : '1';
-  const to = (change) => go(`/map?${new URLSearchParams(Object.entries({ kind, hours, ...change }).filter(([, v]) => v))}`);
+  const others = record || away() ? [] : state.others;
+  const all = query.get('from') === 'all' && others.length > 0;
+  const to = (change) => go(`/map?${new URLSearchParams(Object.entries({ kind, hours, from: all && 'all', ...change }).filter(([, v]) => v))}`);
   const wanted = kind ? [kind] : located;
   const reading = () => going() && located.includes(reads(profile(live.job?.profile_id)));
   const load = () => (record ? ofRecord(record) : recent(Number(hours), kind, now()));
@@ -33,16 +36,18 @@ export async function render({ query, go }) {
   if (!record && !going() && theirs) join(theirs);
 
   let found = await load();
+  let far = []; // What the other stations heard, once they answered.
+  let asked = 0;
   let latest = state.latest?.id;
   let chosen = '';
   let problem = '';
   let closed = false;
-  const places = () => (record ? found.list : withLive(found.list, kind).filter((p) => p.at >= now() - Number(hours) * 3600_000));
+  const places = () => (record ? found.list : [...withLive(found.list, kind), ...far.flatMap((o) => o.list)].filter((p) => p.at >= now() - Number(hours) * 3600_000));
   const map = worldMap(record ? { view: null } : kept, (key) => { chosen = chosen === key ? '' : key; draw(); });
 
   // Why there is nothing to see. Each reason means something else.
   function reason() {
-    const some = wanted.map((k) => [k, found.looked[k]]).filter(([, l]) => l);
+    const some = [found, ...far].flatMap((f) => wanted.map((k) => [k, f.looked[k]])).filter(([, l]) => l);
     const sum = (field) => some.reduce((n, [, l]) => n + l[field], 0);
     if (!record && reading() && (!kind || reads(profile(live.job.profile_id)) === kind)) return ['Reading now, and no position yet', kinds[reads(profile(live.job.profile_id))].hint];
     if (!sum('records')) return record ? ['No positions in this record', 'It was not made to read the messages of aircraft or ships.'] : [`Nobody has looked for ${wanted.join(' or ')} in this period`, 'So the station does not know whether any were there. Read them live, or choose a longer period.'];
@@ -58,11 +63,12 @@ export async function render({ query, go }) {
   });
 
   const unplaced = () => both(wanted.map((k) => found.looked[k] && found.looked[k].senders > found.looked[k].with_position && word(k, found.looked[k].senders - found.looked[k].with_position)));
-  const looked = region({ class: 'card' }, () => [found.looked, found.omitted], () => [h('h2', {}, 'What this is from'),
+  const looked = region({ class: 'card' }, () => [found.looked, found.omitted, asked > 0, far.map((o) => [o.name, o.looked, o.problem])], () => [h('h2', {}, 'What this is from'),
     facts(wanted.filter((k) => found.looked[k] || !record).map((k) => {
       const l = found.looked[k];
       return [kinds[k].title, l?.records ? [plural(l.records, 'record'), h('div', { class: 'dim small' }, `the last at ${when(l.last_ended_at)}`)] : 'Nobody looked', l?.records ? '' : 'warn'];
     })),
+    all && [h('hr'), far.length ? facts(far.flatMap((o) => (o.problem ? [[o.name, o.problem, 'warn']] : wanted.map((k) => [`${kinds[k].title}, ${o.name}`, o.looked[k]?.records ? `${o.looked[k].with_position} of ${o.looked[k].senders} gave a position` : 'Nobody looked', o.looked[k]?.records ? '' : 'warn']))), { 'data-testid': 'others-looked' }) : h('p', { class: 'soft small' }, 'Asking the other stations.')],
     unplaced() && h('p', { class: 'soft small', 'data-testid': 'unplaced' }, `Not on the map: ${unplaced()} heard without a position.`),
     found.omitted > 0 && h('p', { class: 'soft small' }, `Only the newest positions are shown. ${found.omitted} more are in the records.`),
     h('p', { class: 'dim small' }, 'Sensors and remotes send no position, so they are never here.')]);
@@ -83,11 +89,11 @@ export async function render({ query, go }) {
   const wrong = region({}, () => [problem, live.problem], () => (problem || live.problem) && alarm(problem || live.problem));
 
   let open = false; // The tables are drawn anew while live, and must not fold up what someone reads.
-  const tables = region({ class: 'stack after', onclick: (e) => { if (e.target.closest('[data-testid="meaning"] summary')) open = !open; } }, () => places().map((p) => p.sender), () => wanted.map((k) => {
-    const list = places().filter((p) => p.kind === k).map((p) => p.sender);
-    return list.length > 0 && card({}, h('header', {}, h('h2', {}, `${kinds[k].title} on the map`), badge('good', String(list.length))), messages(k, list.slice(0, LISTED), { open }),
+  const tables = region({ class: 'stack after', onclick: (e) => { if (e.target.closest('[data-testid="meaning"] summary')) open = !open; } }, () => places().map((p) => [p.by?.id, p.sender]), () => [null, ...far].flatMap((o) => wanted.map((k) => {
+    const list = places().filter((p) => p.kind === k && p.by?.id === o?.id).map((p) => p.sender);
+    return list.length > 0 && card({}, h('header', {}, h('h2', {}, `${kinds[k].title} on the map${o ? `, heard by ${o.name}` : ''}`), badge('good', String(list.length))), messages(k, list.slice(0, LISTED), { open }),
       list.length > LISTED && h('p', { class: 'soft small' }, `The newest ${LISTED} of ${list.length}. The others are on the map.`));
-  }));
+  })));
 
   const legend = mapKey(wanted);
 
@@ -100,6 +106,14 @@ export async function render({ query, go }) {
     try { const next = await load(); problem = ''; found = next; } catch (err) { problem = err.message; }
     if (!closed) draw();
   }
+  // The others may be slow or away, so the map does not wait for them.
+  async function askOthers() {
+    asked = Date.now();
+    const next = await elsewhere(others.map(({ id, name }) => ({ id, name })), Number(hours), kind, now());
+    if (closed) return;
+    far = next;
+    draw();
+  }
   let before = live.phase;
   const off = record ? () => {} : watch((what) => {
     if (what !== 'state') return;
@@ -109,12 +123,14 @@ export async function render({ query, go }) {
     if (ended) again(); else draw();
   });
   draw();
+  if (all) askOthers();
   return {
     el: h('div', {}, page(record ? 'Map / positions as they were sent' : 'Map / last known positions', record ? 'Positions in one record' : 'Aircraft and ships', record ? [link(`#/record/${record}`, 'The record', '', 'records'), link('#/map', 'All recent positions', '', 'map')] : link('#/records?holds=aircraft', 'Records', '', 'records')),
-      bar, wrong, h('div', { class: 'split' }, card({}, !record && h('div', { class: 'filters' }, select('Show', [['', 'Aircraft and ships'], ['aircraft', 'Only aircraft'], ['ships', 'Only ships']], kind, (k) => to({ kind: k })), select('Period', periods, hours, (n) => to({ hours: n }))),
+      bar, wrong, h('div', { class: 'split' }, card({}, !record && h('div', { class: 'filters' }, select('Show', [['', 'Aircraft and ships'], ['aircraft', 'Only aircraft'], ['ships', 'Only ships']], kind, (k) => to({ kind: k })), select('Period', periods, hours, (n) => to({ hours: n })), others.length > 0 && select('Heard by', [['', 'This station'], ['all', 'All of my stations']], all ? 'all' : '', (from) => to({ from }))),
         h('div', { class: 'map-frame' }, map.el, empty), legend, h('p', { class: 'dim small' }, 'What each one said about itself, at the last place it named. Coasts and towns are exact to about a kilometer, from Natural Earth. The map is part of the station and loads nothing from the internet.')),
-      h('div', { class: 'stack' }, selected, !record && start, looked)), tables),
+      h('div', { class: 'stack' }, selected, !record && !away() && start, looked)), tables),
     update() {
+      if (all && Date.now() - asked > 30_000) askOthers();
       if (!record && state.latest?.id !== latest) { latest = state.latest?.id; again(); } else draw();
     },
     close() { closed = true; off(); map.close(); if (live.phase === 'over') forget(); },

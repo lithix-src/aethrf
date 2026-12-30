@@ -1,10 +1,10 @@
 // What the page knows about the station right now. It asks again every second, only with
 // reads. Views never poll by themselves.
-import { get, NoAnswer, Refused } from './api.js';
+import { away, get, home, NoAnswer, Refused } from './api.js';
 
 export const state = {
   me: null, station: null, radios: [], duties: [], profiles: [], jobs: [], latest: null, classes: [], levels: [],
-  plan: { bands: [], types: [] }, finds: [], config: null, clients: [], grants: [], silentSince: 0,
+  plan: { bands: [], types: [] }, finds: [], config: null, clients: [], grants: [], others: [], silentSince: 0, silence: '',
 };
 
 let skew = 0;
@@ -50,8 +50,8 @@ const quietly = (promise, fallback) => promise.catch((err) => {
 });
 
 async function slow() {
-  const [duties, profiles, latest] = await Promise.all([get('/v1/duties'), get('/v1/profiles'), get('/v1/observations', { limit: 1 })]);
-  Object.assign(state, { duties: duties.duties, profiles: profiles.profiles, latest: latest.observations[0] || null });
+  const [others, duties, profiles, latest] = await Promise.all([home('/v1/stations'), get('/v1/duties'), get('/v1/profiles'), get('/v1/observations', { limit: 1 })]);
+  Object.assign(state, { others: others.stations, duties: duties.duties, profiles: profiles.profiles, latest: latest.observations[0] || null });
   if (!can('audit')) return;
   const [config, clients, grants] = await Promise.all([get('/v1/admin/configuration'), get('/v1/admin/clients'), get('/v1/admin/grants')]);
   Object.assign(state, { config, clients: clients.clients, grants: grants.grants });
@@ -83,8 +83,8 @@ async function poll(mine) {
     if (round++ % 4 === 0 || active !== working()) await slow();
     state.silentSince = 0;
   } catch (err) {
-    if (err instanceof NoAnswer) state.silentSince ||= Date.now();
-    else if (!(err instanceof Refused)) throw err;
+    // Another station may also have been removed here in the meantime, which is a refusal.
+    if (err instanceof NoAnswer || away()) { state.silentSince ||= Date.now(); state.silence = err.message; } else if (!(err instanceof Refused)) throw err;
   }
   if (mine !== generation) return;
   notify();

@@ -1,6 +1,6 @@
 // Where aircraft and ships were: from records, and from the live session of this page while
 // it lasts. A position is only ever what a sender said, with the time at which it said it.
-import { get } from './api.js';
+import { get, there } from './api.js';
 import { live, watch } from './live.js';
 
 const one = { aircraft: 'aircraft', ships: 'ship' };
@@ -20,10 +20,20 @@ watch((what) => {
   if (live.phase !== 'over' && located.includes(live.read?.kind)) for (const s of live.read.list.filter(placed)) session.set(idOf(live.read.kind, s), place(live.read.kind, s, null));
 });
 
+const since = (hours, now) => new Date(now - hours * 3600_000).toISOString();
 export async function recent(hours, kind, now) {
-  const answer = await get('/v1/positions', { from: new Date(now - hours * 3600_000).toISOString(), kind });
+  const answer = await get('/v1/positions', { from: since(hours, now), kind });
   return { looked: answer.looked, omitted: answer.omitted, list: answer.positions.map((p) => place(p.kind, p[one[p.kind]], p.observation_id)) };
 }
+
+// elsewhere asks the owner's other stations for the same. Each place says which one heard it, and
+// is not joined with the same sender of another station. One that does not answer says why.
+export const elsewhere = (others, hours, kind, now) => Promise.all(others.map(async (o) => {
+  try {
+    const answer = await there(o.id, '/v1/positions', { from: since(hours, now), kind });
+    return { ...o, looked: answer.looked, list: answer.positions.map((p) => { const at = place(p.kind, p[one[p.kind]], p.observation_id); return { ...at, key: `${o.id}/${at.key}`, by: o }; }) };
+  } catch (err) { return { ...o, looked: {}, list: [], problem: err.message }; }
+}));
 
 // ofRecord returns the places in one record, in the same form.
 export async function ofRecord(id) {

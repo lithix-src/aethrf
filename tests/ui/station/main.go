@@ -64,6 +64,7 @@ func run() error {
 	stick := flag.Bool("stick", false, "plug in a made-up RTL-SDR")
 	far := flag.Bool("far", false, "put a made-up RTL-SDR on another computer, 192.168.1.20:1234")
 	direct := flag.Bool("direct", false, "also open the encrypted port for other devices")
+	name := flag.String("name", "test-station", "what the station calls itself")
 	flag.Parse()
 	dir, err := os.MkdirTemp("", "aetherrf-ui-")
 	if err != nil {
@@ -76,7 +77,7 @@ func run() error {
 	}
 	day := 24 * time.Hour
 	cfg := config.Config{
-		StationID: "test-station", Mode: evidence.Mode(*mode), DataDir: dir, Socket: filepath.Join(dir, "s.sock"),
+		StationID: *name, Mode: evidence.Mode(*mode), DataDir: dir, Socket: filepath.Join(dir, "s.sock"),
 		LogLevel: "error", Heartbeat: 5 * time.Second, Network: config.Network{Listen: addr},
 		Retention: config.Retention{Spectra: 90 * day, Observations: 365 * day, Events: 90 * day, Interval: time.Hour, Audio: 30 * day, AudioMaxBytes: 1_000_000_000, Video: 30 * day, VideoMaxBytes: config.DefaultVideoBytes, Discussions: 30 * day},
 		Live:      config.Live{MaxSession: time.Hour, Unattended: *unattended},

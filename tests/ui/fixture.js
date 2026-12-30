@@ -57,6 +57,15 @@ const test = base.test.extend({
     await use(station);
     await station.stop();
   },
+  // A second station with the port for other devices, and a login there that may only read.
+  cabin: async ({ cabinFlags }, use) => {
+    const cabin = await boot(['-direct', '-name=cabin-1', ...cabinFlags]);
+    const { network } = await cabin.call('GET', '/v1/admin/configuration');
+    const login = await cabin.call('POST', '/v1/admin/clients', { name: 'home', kind: 'standalone', level: 'read' });
+    await use({ ...cabin, address: cabin.phone.replace('https://', ''), fingerprint: network.direct.certificate_sha256, login });
+    await cabin.stop();
+  },
+  cabinFlags: [[], { option: true }],
   // Every request the page makes, and every error it logs.
   traffic: async ({ page }, use) => {
     const seen = { requests: [], errors: [] };

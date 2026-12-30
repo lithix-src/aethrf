@@ -15,8 +15,26 @@ export class Refused extends Error {
 
 // NoAnswer means that nobody knows whether the station got the request.
 export class NoAnswer extends Error {
-  constructor() { super('The station does not answer.'); }
+  constructor(text = 'The station does not answer.') { super(text); }
 }
+
+// One of the owner's other stations can be looked at instead of this one, in this tab. Then
+// every read goes through this station, which has the login for it. Nothing can be changed there.
+const AWAY = 'aetherrf.elsewhere';
+let place = JSON.parse(sessionStorage.getItem(AWAY) || 'null');
+export const away = () => place; // { id, name, home: the name of this station }, or null.
+
+// visit shows another station, and nobody shows this one again. The page starts anew, so that
+// nothing of the one stays on the screen of the other.
+export function visit(to, hash = '#/station') {
+  if (to) sessionStorage.setItem(AWAY, JSON.stringify(to)); else sessionStorage.removeItem(AWAY);
+  history.replaceState(null, '', `/${hash}`);
+  location.reload();
+}
+
+const through = (path, kind) => (place ? `/v1/stations/${place.id}/${kind}?${new URLSearchParams({ path })}` : path);
+const readOnly = () => new Refused(403, { code: 'forbidden', detail: `This is ${place.name}. From here it can only be read.` });
+const unreachable = (err) => (err.code === 'station_unreachable' ? new NoAnswer(err.message) : err);
 
 export const signedIn = () => secret !== '';
 export const whenLoginEnds = (f) => { onEnd = f; };
@@ -30,6 +48,7 @@ export function signIn(value, keep) {
 export function signOut() {
   secret = '';
   sessionStorage.removeItem(KEY);
+  sessionStorage.removeItem(AWAY);
   localStorage.removeItem(KEY);
 }
 
@@ -47,6 +66,7 @@ async function begin(path, signal) {
 // lines calls take with each JSON line of an answer that goes on. It returns when the
 // station ends it, and throws NoAnswer if the connection breaks.
 export async function lines(path, signal, take) {
+  if (place) throw readOnly();
   const reader = (await begin(path, signal)).body.pipeThrough(new TextDecoderStream()).getReader();
   let rest = '';
   for (;;) {
@@ -61,7 +81,7 @@ export async function lines(path, signal, take) {
 
 // blob fetches a file, such as recorded sound, which a plain link could not sign in for.
 export const blob = async (path) => {
-  const response = await begin(path, AbortSignal.timeout(300_000));
+  const response = await begin(through(path, 'file'), AbortSignal.timeout(300_000)).catch((err) => { throw unreachable(err); });
   try { return await response.blob(); } catch { throw new NoAnswer(); }
 };
 
@@ -84,13 +104,23 @@ async function send(method, path, body, key) {
   throw new Refused(response.status, problem);
 }
 
-export const get = (path, query) => {
+const asked = (path, query) => {
   const q = new URLSearchParams(Object.entries(query || {}).filter(([, v]) => v !== undefined && v !== ''));
-  return send('GET', q.size ? `${path}?${q}` : path);
+  return q.size ? `${path}?${q}` : path;
 };
-export const post = (path, body, key) => send('POST', path, body, key);
-export const replace = (path, body) => send('PUT', path, body);
-export const remove = (path) => send('DELETE', path);
+// home always asks this station, whichever one is shown.
+export const home = (path, query) => send('GET', asked(path, query));
+export const there = async (id, path, query) => {
+  try { return (await home(`/v1/stations/${id}/read`, { path: asked(path, query) })).answer; } catch (err) { throw unreachable(err); }
+};
+export const get = (path, query) => (place ? there(place.id, path, query) : home(path, query));
+const change = (method) => async (path, body, key) => {
+  if (place) throw readOnly();
+  return send(method, path, body, key);
+};
+export const post = change('POST');
+export const replace = change('PUT');
+export const remove = change('DELETE');
 
 export const newKey = () => `ui-${[...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
 

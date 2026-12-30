@@ -8,6 +8,7 @@ import { limitsPage } from '../parts/limits.js';
 import { loadModels, models } from '../parts/models.js';
 import { phone } from '../parts/phone.js';
 import { radiosPage } from '../parts/radios.js';
+import { stationsPage } from '../parts/stations.js';
 import { remotes } from '../parts/remotes.js';
 import { alarm, badge, card, confirm, facts, link, note, page, select, toggle } from '../parts/fields.js';
 
@@ -17,7 +18,7 @@ const terms = [7, 30, 90, 180, 365, 730].map((d) => [String(d * day), d === 365 
 const sizes = [100e6, 500e6, 1e9, 5e9, 10e9, 20e9].map((n) => [String(n), n >= 1e9 ? `${n / 1e9} GB` : bytes(n)]);
 
 function tabs(now) {
-  const places = [['settings', 'General'], ['settings/access', 'Access & agents'], ['settings/models', 'Models'], ['settings/limits', 'Limits'], ['settings/radios', 'Radios'], ['settings/remotes', 'My remotes'], ['settings/phone', 'Phone'], ['setup', 'Local setup']];
+  const places = [['settings', 'General'], ['settings/access', 'Access & agents'], ['settings/models', 'Models'], ['settings/limits', 'Limits'], ['settings/radios', 'Radios'], ['settings/stations', 'Other stations'], ['settings/remotes', 'My remotes'], ['settings/phone', 'Phone'], ['setup', 'Local setup']];
   const el = h('div', { class: 'tabs', role: 'navigation', 'aria-label': 'Settings' }, places.map(([to, text]) => h('a', { href: `#/${to}`, 'aria-current': to === now && 'page' }, text)));
   // On a phone the row is wider than the screen.
   requestAnimationFrame(() => { const at = el.querySelector('[aria-current]'); if (at) el.scrollLeft = at.offsetLeft - el.offsetLeft - 60; });
@@ -64,7 +65,7 @@ function retentionCard(keep) {
     !isOwner() && h('p', { class: 'dim small' }, 'Only the owner can change this.'), problem);
 }
 
-const parts = { access: 'Access & agents', models: 'Models', limits: 'Limits', radios: 'Radios', remotes: 'My remotes', phone: 'Use it on a phone' };
+const parts = { access: 'Access & agents', models: 'Models', limits: 'Limits', radios: 'Radios', stations: 'Other stations', remotes: 'My remotes', phone: 'Use it on a phone' };
 
 export async function render({ rest, query }) {
   const part = parts[rest[0]] ? `settings/${rest[0]}` : 'settings';
@@ -75,6 +76,10 @@ export async function render({ rest, query }) {
   }
   if (rest[0] === 'radios') {
     const view = await radiosPage();
+    return { el: h('div', {}, head, tabs(part), view.el), update: view.update };
+  }
+  if (rest[0] === 'stations') {
+    const view = stationsPage();
     return { el: h('div', {}, head, tabs(part), view.el), update: view.update };
   }
   if (rest[0] === 'limits') return { el: h('div', {}, head, tabs(part), await limitsPage()) };
