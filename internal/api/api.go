@@ -126,6 +126,8 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/observations/{observation_id}/spectrum/outline":                    {"GET": {authority.Read, anyone(s.outline)}},
 		"/v1/frequencies/{frequency_hz}":                                        {"GET": {authority.Read, anyone(s.explain)}},
 		"/v1/frequencies/{frequency_hz}/levels":                                 {"GET": {authority.Read, anyone(s.levels)}},
+		"/v1/channels":                                                          {"GET": {authority.Read, anyone(s.channels)}},
+		"/v1/admin/channels/{frequency_hz}":                                     {"PUT": {authority.ManageStation, o.keepChannel}, "DELETE": {authority.ManageStation, o.forgetChannel}},
 		"/v1/signals":                                                           {"GET": {authority.Read, anyone(s.strongest)}},
 		"/v1/processing":                                                        {"GET": {authority.Read, anyone(s.processing)}},
 		"/v1/dashboard":                                                         {"GET": {authority.Read, s.dashboard}},

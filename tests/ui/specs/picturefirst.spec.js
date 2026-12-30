@@ -42,7 +42,7 @@ test.describe('television', () => {
     const offer = page.getByTestId('instead');
     await expect(offer).toContainText('This view shows how strong the signals are');
     await expect(offer).toContainText('Watch a channel');
-    expect(await above(offer, page.getByTestId('live-view'))).toBe(true);
+    await expect.poll(() => above(offer, page.getByTestId('live-view')).catch(() => 'being drawn')).toBe(true);
     await offer.getByRole('button', { name: /^Watch channel \d+$/ }).first().click();
     await expect(page.getByTestId('watching').getByTestId('live-video')).toBeVisible();
   });

@@ -262,7 +262,7 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a computer that is too slow says so while someone watches, in the record, over the API and to agents, and neither the antenna nor the
   channel is blamed;
 - a recording that has nothing yet says so at once, and the record says why there is no video;
-- the channels that are offered come from all scans of the last two weeks, first those that were read before. One line in a channel is no station;
+- the channels that are offered come from every scan that covers them, and not only from the newest one, as [scenario BP](#bp-a-short-list-of-channels-that-stays-current) says. One line in a channel is no station;
 - the owner can measure how fast the computer is without a radio.
 
 ## BH. Looking outside the station
@@ -308,6 +308,8 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - one to three panels of six kinds take the place of the visuals, on every open first page, and each is filled from the station's records;
 - an agent sends only pointers. A value, a text or a pointer that a panel does not take is refused, and then nothing changes;
 - a panel that cannot fit is refused with the reason, and one without data is shown and says why it is empty;
+- the usual page has panels, too: the band of the first schedule, the situation, and what is worth a look now, by fixed rules that say why;
+- a person can do all of it by hand, also on a phone: choose a layout, and swap, add or remove a panel;
 - the strip with the emergency stop, the receiver, what plays, whether the agent may scan, and the chat stay, whatever is asked for;
 - it takes the scope `arrange`, which no level has. The local agent has it only if the person who asks has it;
 - going back shows the view before, and a reset the usual page. Both work in words without a model that understands them, and a restart
@@ -340,3 +342,17 @@ Without a hand:
 - without one, any voice that is loud enough counts, and the page does not listen while it plays or speaks itself;
 - each microphone keeps its own way, and how loud a voice has to be;
 - the summary of a view is heard if whoever arranged it asked for that, once, and only on a page that was open and used.
+
+## BP. A short list of channels that stays current
+
+**Given** a station with a radio, which may move, get another antenna, or stay where it is.
+**When** someone wants to watch or listen, and looks at the channels that the page, the API or an agent offers.
+**Then**
+- only channels that arrive here or that someone keeps are offered, a few of them, the most useful first, and any other one can still be entered;
+- a new one appears with the next scan. One that a single scan missed stays, and says so. One that three in a row missed goes;
+- after another antenna was named, only what arrived since counts;
+- the list says when the station last looked and whether it does so regularly. Nobody looked is not “nothing there”;
+- a line in a television channel is no station, and a coarse look at everything takes nothing away;
+- a channel that is on the air and could not be read is named apart, and not offered for some hours;
+- a kept channel stays with its name, also when it does not arrive, and says that it does not. Only owners and logins with `manage` keep one;
+- the page, the API and agents have the same list. Reading it never uses the receiver, and renewing it never interrupts what someone watches.
