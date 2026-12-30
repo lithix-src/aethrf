@@ -209,17 +209,37 @@ static int is_television(long long hz, long long rate)
 static int usage(void)
 {
 	fprintf(stderr, "argument error\nusage: aetherrf-rx -d SERIAL -f CENTER_HZ -s RATE_HZ -b FILTER_HZ "
-		"-l LNA_DB -g VGA_DB -a 0|1 -p 0|1 [-u adsb|ais|ism|tv|iss]\n");
+		"-l LNA_DB -g VGA_DB -a 0|1 -p 0|1 [-u adsb|ais|ism|tv|iss]\n"
+		"       aetherrf-rx -d SERIAL -o\n");
 	return 2;
+}
+
+/* Switches the amplifier and the supply of the antenna off while the board rests, and receives
+ * nothing. The station does that before a scan, because hackrf_sweep does it while it sweeps. */
+static int switch_off(const char *serial)
+{
+	hackrf_device *device = NULL;
+	if (must("hackrf_init()", hackrf_init()))
+		return 1;
+	int failed = must("hackrf_open()", hackrf_open_by_serial(serial, &device));
+	if (!failed) {
+		failed = must("hackrf_set_amp_enable()", hackrf_set_amp_enable(device, 0)) ||
+			must("hackrf_set_antenna_enable()", hackrf_set_antenna_enable(device, 0));
+		failed |= must("hackrf_close()", hackrf_close(device));
+	}
+	hackrf_exit();
+	if (!failed)
+		fprintf(stderr, "The amplifier and the antenna's supply are off.\n");
+	return failed;
 }
 
 int main(int argc, char **argv)
 {
 	const char *serial = NULL;
 	long long hz = 0, rate = 0, filter = 0, lna = -1, vga = -1, amp = -1, bias = -1;
-	int opt, bad = 0;
+	int opt, bad = 0, off = 0;
 	const char *use = NULL;
-	while ((opt = getopt(argc, argv, "d:f:s:b:l:g:a:p:u:")) != -1) {
+	while ((opt = getopt(argc, argv, "d:f:s:b:l:g:a:p:u:o")) != -1) {
 		switch (opt) {
 		case 'd': serial = optarg; break;
 		case 'f': bad |= number(optarg, 1000000, 6000000000LL, &hz); break;
@@ -229,12 +249,15 @@ int main(int argc, char **argv)
 		case 'g': bad |= number(optarg, 0, 62, &vga); break;
 		case 'a': bad |= number(optarg, 0, 1, &amp); break;
 		case 'p': bad |= number(optarg, 0, 1, &bias); break;
+		case 'o': off = 1; break;
 		case 'u':
 			use = optarg;
 			break;
 		default: bad = 1;
 		}
 	}
+	if (off) /* Only with a serial, and with nothing else. */
+		return bad || argc != 4 || !serial ? usage() : switch_off(serial);
 	/* Nothing has a default, so that the station always says what it wants. */
 	if (bad || optind != argc || !serial || !hz || !rate || !filter || lna < 0 || vga < 0 || amp < 0 || bias < 0)
 		return usage();
