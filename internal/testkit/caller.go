@@ -27,11 +27,13 @@ func (w *World) As(token string) Caller { return Caller{w: w, network: true, tok
 // else becomes JSON.
 func (c Caller) Call(method, path, key string, body any) (int, []byte) {
 	c.w.T.Helper()
-	var raw []byte
+	raw, kind := []byte(nil), "application/json"
 	switch b := body.(type) {
 	case nil:
 	case string:
 		raw = []byte(b)
+	case WAV:
+		raw, kind = b, "audio/wav"
 	default:
 		var err error
 		if raw, err = json.Marshal(b); err != nil {
@@ -41,7 +43,7 @@ func (c Caller) Call(method, path, key string, body any) (int, []byte) {
 	build := func() *http.Request {
 		req := httptest.NewRequest(method, "http://localhost"+path, bytes.NewReader(raw))
 		if raw != nil {
-			req.Header.Set("Content-Type", "application/json")
+			req.Header.Set("Content-Type", kind)
 		}
 		if key != "" {
 			req.Header.Set("Idempotency-Key", key)

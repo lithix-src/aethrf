@@ -25,6 +25,7 @@ tags:
   - name: library
   - name: logs
   - name: discussions
+  - name: voice
   - name: grants
   - name: admin
 
@@ -88,6 +89,9 @@ paths:
   /v1/discussions/{discussion_id}/questions: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_questions" }
   /v1/discussions/{discussion_id}/stop: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_stop" }
   /v1/discussions/{discussion_id}/sources/{number}: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_sources_number" }
+  /v1/discussions/{discussion_id}/questions/{number}/speech: { $ref: "./paths/voice.yaml#/discussions_discussion_id_questions_number_speech" }
+  /v1/voice: { $ref: "./paths/voice.yaml#/voice" }
+  /v1/voice/transcriptions: { $ref: "./paths/voice.yaml#/voice_transcriptions" }
   /v1/grants: { $ref: "./paths/work.yaml#/grants" }
   /v1/grants/{grant_id}: { $ref: "./paths/work.yaml#/grants_grant_id" }
   /v1/grants/{grant_id}/revoke: { $ref: "./paths/work.yaml#/grants_grant_id_revoke" }

@@ -55,6 +55,8 @@ func TestAuthorityMatrix(t *testing.T) {
 			"getDiscussion": append([]string{"discusser"}, owners...), "deleteDiscussion": append([]string{"discusser"}, owners...),
 			"askAgain": append([]string{"discusser"}, owners...), "stopAnswer": append([]string{"discusser"}, owners...),
 			"getDiscussionSource":  append([]string{"discusser"}, owners...),
+			"transcribe":           append([]string{"discusser"}, owners...),
+			"speakAnswer":          append([]string{"discusser"}, owners...),
 			"addInterpretation":    append([]string{"working agent", "standalone", "discusser"}, owners...),
 			"removeInterpretation": append([]string{"working agent", "standalone", "discusser"}, owners...),
 			"finishJob":            append([]string{"broker", "standalone"}, owners...),
