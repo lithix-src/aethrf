@@ -1,24 +1,24 @@
 // Talking with the station: what the microphone hears becomes a question, and the sentences of the
 // answer become sound, all on the station's computer. One conversation for the whole page. Nothing
-// here opens the microphone except a press.
+// here opens the microphone except a press. handsfree.js keeps it open.
 import { blob, get, post, Refused } from './api.js';
 import { hush } from './hush.js';
 import { listen, unable } from './mic.js';
 
 const KEY = 'aetherrf.voice';
-const usual = { key: 'F8', aloud: true, check: false, microphone: '', speaker: '', voice: '' };
+const usual = { key: 'F8', aloud: true, check: false, microphone: '', speaker: '', voice: '', wake: '', ways: {}, notices: true };
 let mine;
 try { mine = { ...usual, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { mine = { ...usual }; }
 // prefers is what this browser remembers. It stays here, because each device has its own microphone.
 export const prefers = () => mine;
 export function prefer(change) { mine = { ...mine, ...change }; localStorage.setItem(KEY, JSON.stringify(mine)); tell(); }
 
-// phase: idle, opening, listening, writing or speaking.
-export const voice = { phase: 'idle', level: 0, said: '', problem: '', about: null };
+// phase: idle, opening, listening, writing or speaking. waiting: empty, or how handsfree.js listens beside it.
+export const voice = { phase: 'idle', waiting: '', level: 0, said: '', problem: '', about: null };
 const listeners = new Set();
 export function onVoice(f) { listeners.add(f); return () => listeners.delete(f); }
 const tell = () => { for (const f of listeners) f(); };
-const set = (change) => { Object.assign(voice, change); tell(); };
+export const set = (change) => { Object.assign(voice, change); tell(); };
 
 // ask the station whether it can. Off is normal.
 export async function learn() {
@@ -27,7 +27,7 @@ export async function learn() {
 }
 
 let out = null; // Its own, so that a voice can come from another speaker than a broadcast.
-function unlock() {
+export function unlock() {
   out ||= new AudioContext();
   out.resume().catch(() => {});
 }
@@ -35,7 +35,7 @@ async function toSpeaker() {
   if (!out.setSinkId || out.sinkId === mine.speaker) return;
   await out.setSinkId(mine.speaker).catch(() => out.setSinkId('').catch(() => {})); // It was unplugged.
 }
-const route = (type) => { if (navigator.audioSession) navigator.audioSession.type = type; };
+export const route = (type) => { if (navigator.audioSession) navigator.audioSession.type = type; };
 
 let turn = 0; // Each press and each answer is a new one, and what belongs to an older one is dropped.
 let mic = null;
@@ -49,7 +49,7 @@ export function quiet() {
   node?.stop();
   node = null;
   hush('');
-  route('auto');
+  route(voice.waiting ? 'play-and-record' : 'auto');
   set({ phase: 'idle', level: 0, said: '' });
 }
 
@@ -88,7 +88,7 @@ export async function end() {
   mic = null;
   set({ phase: 'writing', level: 0 });
   hush('');
-  route('auto');
+  route(voice.waiting ? 'play-and-record' : 'auto');
   try {
     const { wav, seconds, loudest } = await got.end();
     if (me !== turn) return '';
@@ -107,17 +107,27 @@ export async function end() {
   }
 }
 
-// say plays the sentences of an answer, one after the other. The next one is fetched while one plays.
-export async function say(discussion, number, sentences) {
+// say plays the sentences of an answer.
+export const say = (discussion, number, sentences) => speak(`/v1/discussions/${discussion}/questions/${number}/speech`, {}, sentences);
+
+// announce plays the summary of a view, unless something else is going on or nobody has used the page.
+export function announce(view) {
+  if (!view.say || !mine.notices || voice.about?.state !== 'ready' || voice.phase !== 'idle' || voice.waiting === 'now') return;
+  if (document.hidden || navigator.userActivation?.hasBeenActive === false) return;
+  speak('/v1/dashboard/speech', { view: view.id }, view.say);
+}
+
+// speak plays sentences, one after the other. The next one is fetched while one plays.
+async function speak(path, query, sentences) {
   quiet();
   const me = turn;
   unlock();
   hush('voice');
-  route('playback');
+  route(voice.waiting ? 'play-and-record' : 'playback');
   set({ phase: 'speaking', problem: '' });
   const fetched = async (i) => {
-    const q = new URLSearchParams({ sentence: i + 1, ...(voice.about?.voices.some((v) => v.id === mine.voice) && { voice: mine.voice }) });
-    return out.decodeAudioData(await (await blob(`/v1/discussions/${discussion}/questions/${number}/speech?${q}`)).arrayBuffer());
+    const q = new URLSearchParams({ ...query, sentence: i + 1, ...(voice.about?.voices.some((v) => v.id === mine.voice) && { voice: mine.voice }) });
+    return out.decodeAudioData(await (await blob(`${path}?${q}`)).arrayBuffer());
   };
   try {
     await toSpeaker();

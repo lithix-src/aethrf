@@ -3,6 +3,7 @@
 import { h, icon, swap } from '../lib/dom.js';
 import { get, post, remove, replace } from '../lib/api.js';
 import { when } from '../lib/format.js';
+import { announce } from '../lib/voice.js';
 import { can, isOwner, refresh, state } from '../lib/store.js';
 import { alarm, button } from './fields.js';
 import { panel } from './panels.js';
@@ -48,7 +49,7 @@ export function arranged({ busy, changed }) {
     swap(grid);
   }
 
-  function draw() {
+  function draw(opening = false) {
     const v = board.view;
     if (left && left !== v?.id) left = null;
     const next = left ? null : v;
@@ -60,6 +61,8 @@ export function arranged({ busy, changed }) {
       }
       shown = next;
       changed(Boolean(next));
+      // An answer of the local agent is heard by itself.
+      if (next && !opening && next.by !== 'local_agent') announce(next);
     }
     if (left) offer(v, 'A view is arranged on this station.');
     else swap(bar, v && h('div', { class: 'note shown', 'data-testid': 'arranged', role: 'status' }, icon('agent'), h('p', {}, `Arranged by ${whom(v)}, ${when(v.set_at)}`), h('div', { class: 'actions' }, mayArrange()
@@ -89,7 +92,7 @@ export function arranged({ busy, changed }) {
       if (!opening && other && !(changes[0] && mine(changes[0])) && Date.now() - busy() < KEEP) {
         waits = true;
         offer(next.view, next.view ? `${whom(next.view).replace(/^./, (c) => c.toUpperCase())} arranged another view.` : 'The usual page was brought back.');
-      } else if (!waits) draw();
+      } else if (!waits) draw(opening);
       else if (!other) return;
     } catch { /* Asked again with the next round. */ } finally { asking = false; }
   }

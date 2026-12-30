@@ -2,10 +2,17 @@
 import { h, region, swap } from '../lib/dom.js';
 import { devices } from '../lib/mic.js';
 import { chime, learn, onVoice, prefer, prefers, voice } from '../lib/voice.js';
+import { setWay, wakeWord, way } from '../lib/handsfree.js';
 import { can, isOwner } from '../lib/store.js';
 import { badge, button, card, note, select, toggle } from './fields.js';
 import { talker, voiceLine } from './voice.js';
 
+const ways = [['press', 'When I press the button or the key'], ['word', 'When I say a wake word'], ['sound', 'As soon as I speak']];
+const about = {
+  word: 'Press Listen once. The microphone then stays open, and the station acts only on what follows the wake word. Everything else is forgotten at once.',
+  sound: 'Press Listen once. The microphone then stays open, and every voice near it counts as a question. For a quiet room, a headset or a radio.',
+};
+const senses = [['low', 'Only loud'], ['normal', 'Normal'], ['high', 'Also quiet']];
 const keys = [['F8', 'F8'], ['F9', 'F9'], ['Pause', 'Pause'], ['', 'None']];
 
 export function voicePage() {
@@ -22,11 +29,16 @@ export function voicePage() {
   const fields = region({ class: 'stack' }, () => [list, voice.about, prefers()], () => voice.about && [
     pick('Microphone', 'microphones', prefers().microphone, 'The usual one of this device'),
     !named() && h('p', { class: 'dim small' }, 'The browser names the microphones after you used one here once.'),
+    select('It starts', ways, way().way, (one) => setWay({ way: one })),
+    about[way().way] && h('p', { class: 'dim small', 'data-testid': 'its-way' }, about[way().way]),
+    way().way === 'word' && select('Wake word', voice.about.wake_words.map((w) => [w.id, w.title]), wakeWord().id, (wake) => prefer({ wake })),
+    way().way !== 'press' && select('Voices that count', senses, way().sense, (sense) => setWay({ sense })),
     'setSinkId' in AudioContext.prototype ? pick('Speaker for the voice', 'speakers', prefers().speaker, 'The usual one of this device')
       : h('p', { class: 'dim small' }, 'In this browser, the voice comes from the speaker that the device uses for everything.'),
     select('Voice', voice.about.voices.map((v) => [v.id, v.title]), prefers().voice || voice.about.voices[0]?.id, (id) => prefer({ voice: id })),
     select('Key to talk', keys, prefers().key, (key) => prefer({ key })),
     toggle('Speak the answers', prefers().aloud, (aloud) => prefer({ aloud })),
+    toggle('Read aloud what a view shows, if an agent asks for it', prefers().notices, (notices) => prefer({ notices })),
     toggle('Let me check the words before they are asked', prefers().check, (check) => prefer({ check })),
     h('p', { class: 'dim small' }, 'This browser remembers these, so that each device has its own.')]);
 
@@ -44,7 +56,7 @@ export function voicePage() {
     return [card({}, head, about.state === 'unavailable' && note('Not ready', about.detail, 'warn', 'warn'), fields),
       h('div', { class: 'stack' }, isOwner() || can('discuss') ? card({ 'data-testid': 'voice-test' }, h('h2', {}, 'Try it'), h('p', { class: 'soft' }, 'Say something. The station writes down what it understood, and asks nobody.'), h('div', { class: 'actions' }, talk.el, button('Play a tone', chime, { mark: 'sound' })), line, understood)
         : note('This login cannot talk', 'Ask the owner for a login with the scope “discuss”.', '', 'lock'),
-      card({}, h('h2', {}, 'What happens to your voice'), h('p', { class: 'soft' }, 'The microphone is open only from your press to the end of it. The sound goes to the station, becomes words there, and is forgotten. The words are a question like one that you type: the station keeps it, and asks the model that its owner chose.'),
+      card({}, h('h2', {}, 'What happens to your voice'), h('p', { class: 'soft' }, 'The microphone opens only when you press. It closes when you are done, or when you press again or leave the page if it listens all the time. The sound goes to the station, becomes words there, and is forgotten. The words are a question like one that you type: the station keeps it, and asks the model that its owner chose.'),
         h('p', { class: 'soft' }, 'The radio never sends. Your voice goes to the station only.')))];
   });
   const stop = onVoice(() => { box.update(); if (voice.about) fields.update(); line.update(); });
