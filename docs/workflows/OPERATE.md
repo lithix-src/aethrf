@@ -22,7 +22,7 @@ them on in a recipe.
 | How often | Do |
 | --- | --- |
 | Sometimes | Look at Station health, or `task status`. `error` or `unavailable` says why, and what to do |
-| Before an upgrade | `task station:backup` |
+| When you want to keep the records whatever happens | `task station:backup`. Nothing copies them [by itself](../DEPLOYMENT.md#data) |
 | When access changes | `task access:list`, and `task access:revoke -- cli_…` for logins that nobody uses. The page shows under Agents when each was last used |
 
 To watch from a script, give it a login that can only read:
@@ -149,8 +149,8 @@ it was. [What each fault means](../specs/HARDWARE_ADAPTER.md#receiver-interface)
 
 1. Read “Upgrading” in the [changelog](../../CHANGELOG.md), and in the [notes](../../changes/README.md) if you
    run `main`.
-2. Get the new version and start it. Both ways copy the journal to `backups/` first, and
-   [remove the image and build cache of the version before](../DEPLOYMENT.md#disk-space). Choose one:
+2. Get the new version and start it. The records stay where they are, and are copied first only
+   [if you asked for it](../DEPLOYMENT.md#data). Both ways [remove the image and build cache of the version before](../DEPLOYMENT.md#disk-space). Choose one:
 
    | You want | Run |
    | --- | --- |
@@ -159,5 +159,5 @@ it was. [What each fault means](../specs/HARDWARE_ADAPTER.md#receiver-interface)
 
 3. `task status` shows the new `version`, and `receiver.state: ok` after the first scan.
 
-If it went wrong, [go back](../DEPLOYMENT.md#restore-a-backup). `task down` stops the station and
+If it went wrong and you have a copy, [go back](../DEPLOYMENT.md#restore-a-backup). `task down` stops the station and
 keeps its data. [Deployment](../DEPLOYMENT.md#data) says how to delete that too.
