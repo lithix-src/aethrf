@@ -66,3 +66,12 @@ Connected:
     usable: { type: boolean, description: "Whether it can be registered, or already is" }
     detail: { type: string, description: Why it cannot be used }
     receiver_id: { $ref: "#/ReceiverID", description: Present if it is registered }
+
+Restarted:
+  type: object
+  additionalProperties: false
+  required: [came_back]
+  properties:
+    came_back: { type: boolean, description: "Whether the station can use it again. That does not say that it receives something" }
+    reason: { type: string, description: "Why it cannot, as in the state of a receiver" }
+    detail: { type: string, description: What to do }

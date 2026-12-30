@@ -289,3 +289,13 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - the record stays with what was measured, and “deleted” is neither “expired” nor “nothing was recorded”, in the API too;
 - an event names what was deleted and by whom, and repeating the request does no harm;
 - deleting never uses the receiver.
+
+## BK. Restarting a HackRF
+
+**Given** a HackRF that receives nothing any more, and nobody near it.
+**When** an owner, or a login with `manage`, restarts it.
+**Then**
+- only that board restarts, and jobs and duties wait until it is back;
+- the answer says whether it came back, and if not, what to do;
+- a radio that is working is not disturbed, and one that cannot be restarted says so. During an emergency stop nothing restarts;
+- no agent can do it, and an event names who did.

@@ -194,3 +194,10 @@ func (s scanTuner) Scan(v any) error {
 	s.g.Tuner, s.g.TunerTenthsDB = ok, int(n)
 	return nil
 }
+
+// RestartedRadio notes that someone restarted a radio.
+func (j *Journal) RestartedRadio(ctx context.Context, now time.Time, by authority.Attribution, id string) error {
+	return j.write(ctx, now, func(w writer) error {
+		return w.event("receiver.restarted", ref{who: by, radio: id}, map[string]any{})
+	})
+}
