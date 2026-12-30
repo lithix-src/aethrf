@@ -308,6 +308,8 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - one to three panels of six kinds take the place of the visuals, on every open first page, and each is filled from the station's records;
 - an agent sends only pointers. A value, a text or a pointer that a panel does not take is refused, and then nothing changes;
 - a panel that cannot fit is refused with the reason, and one without data is shown and says why it is empty;
+- the usual page has panels, too: the band of the first schedule, the situation, and what is worth a look now, by fixed rules that say why;
+- a person can do all of it by hand, also on a phone: choose a layout, and swap, add or remove a panel;
 - the strip with the emergency stop, the receiver, what plays, whether the agent may scan, and the chat stay, whatever is asked for;
 - it takes the scope `arrange`, which no level has. The local agent has it only if the person who asks has it;
 - going back shows the view before, and a reset the usual page. Both work in words without a model that understands them, and a restart

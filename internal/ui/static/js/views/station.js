@@ -219,17 +219,18 @@ export async function render({ query }) {
 
   // An arranged view stands in place of the usual one. What a discussion shows for a moment comes before both.
   const view = arranged({ busy: () => (drawer ? Infinity : Math.max(touched, used)), changed: () => { touched = 0; used = 0; if (held) { held = null; place(null); swap(why); } drawHead(); settle(); drawSide(); } });
-  const panels = h('div', {}, view.el);
+  const panels = h('div', { class: 'arranged-box' }, view.el);
+  const usualPage = h('div', { class: 'panels-box' }, h('div', { class: 'panels usual', 'data-layout': 'main_left' }, stage, view.beside));
   function settle() {
     const other = view.on() && !held;
-    [stage.hidden, more.hidden, panels.hidden] = [other, other || Boolean(placed), Boolean(held)];
+    [usualPage.hidden, more.hidden, panels.hidden] = [other, other || Boolean(placed), Boolean(held)];
   }
-  for (const what of ['pointerdown', 'keydown']) [stage, more, panels].forEach((el) => el.addEventListener(what, () => { used = Date.now(); }));
+  for (const what of ['pointerdown', 'keydown']) [usualPage, more, panels].forEach((el) => el.addEventListener(what, () => { used = Date.now(); }));
 
   const live = region({}, () => [recipe?.id], () => recipe && goLive(recipe));
   const head = h('div', {});
   const drawHead = () => live.update() || swap(head, page(`${state.station.station_id} / ${recipe?.id || 'no recipe'}`, 'Station monitor',
-    view.opener, !view.on() && duties.length > 1 && choice('Recipe shown', duties.map((d) => ({ value: d.profile_id, label: title(d.profile_id) })), recipe.id, async (id) => {
+    view.changer, view.opener, !view.on() && duties.length > 1 && choice('Recipe shown', duties.map((d) => ({ value: d.profile_id, label: title(d.profile_id) })), recipe.id, async (id) => {
       touched = Date.now();
       [recipe, first, picked, held] = [profile(id), profile(id), null, null];
       place(null);
@@ -242,11 +243,11 @@ export async function render({ query }) {
     link('#/history', 'View history', '', 'history'), link('#/plan', 'New observation', '', 'plus'), live));
   drawHead();
   draw();
-  if (state.station.dashboard_view_id) await view.start(); // So that the usual page does not flash up.
+  await view.start(); // So that the usual page does not flash up before another view.
   const asked = Number(query.get('ask'));
   if (asked && canAsk()) requestAnimationFrame(() => discuss(asked));
   return {
-    el: h('div', {}, head, banner, h('div', { class: 'split' }, h('div', { class: 'stack' }, why, panels, stage, agent.el, more), side)),
+    el: h('div', {}, head, banner, h('div', { class: 'split' }, h('div', { class: 'stack' }, why, panels, usualPage, agent.el, more), side)),
     update() {
       receivers.update();
       view.update();

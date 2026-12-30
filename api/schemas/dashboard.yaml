@@ -84,10 +84,24 @@ View:
 Dashboard:
   type: object
   additionalProperties: false
-  required: [can_go_back]
+  required: [can_go_back, usual]
   properties:
     view: { $ref: "#/View", description: "Absent while the usual page is shown" }
+    usual: { $ref: "#/UsualView" }
     can_go_back: { type: boolean, description: "Whether there is a step to go back, also to the usual page" }
+
+UsualView:
+  type: object
+  additionalProperties: false
+  required: [layout, panels, why]
+  description: >-
+    What the page shows while nobody arranged it, chosen by fixed rules from the records: the band of the first schedule, the
+    situation, and what is worth a look now. The last one is the map if someone said where they are in the last hour, else a
+    player for the strongest station with sound, else the waterfall
+  properties:
+    layout: { $ref: "#/Layout" }
+    panels: { type: array, minItems: 3, maxItems: 3, items: { $ref: "#/Panel" } }
+    why: { type: string, description: Why the last panel is there }
 
 DashboardChange:
   type: object
