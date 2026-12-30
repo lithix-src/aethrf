@@ -86,7 +86,7 @@ export function playBeside() {
       near().length > 0 && h('div', { class: 'signals' }, near().map((hz) => h('button', { type: 'button', disabled: beside.asking, onclick: () => add(hz) }, mhz(hz)))),
       h('form', { class: 'inline', onsubmit: (event) => { event.preventDefault(); const hz = Math.round(Number(field.value) * 1e6); add(channel(hz) || hz); } }, field, h('button', { class: 'button', disabled: beside.asking }, 'Add'))];
   });
-  const whole = card({ 'data-testid': 'at-once' }, h('h2', {}, 'At the same time'),
+  const whole = card({ is: 'act', 'data-testid': 'at-once' }, h('h2', {}, 'At the same time'),
     h('p', { class: 'soft small' }, 'The radio takes in more than one broadcast. Others near this one can play too, each with a record of its own. You hear one at a time.'), list, slow, words, more);
   const el = region({}, () => going() && (hearing() || watching()), () => (going() && (hearing() || watching()) ? whole : null));
   const redraw = el.update;

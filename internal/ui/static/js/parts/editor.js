@@ -96,7 +96,7 @@ export function editor({ view, apply }) {
     const at = inside().indexOf(document.activeElement);
     if (!v) return void swap(el);
     const panels = v.panels.map(pointers);
-    swap(el, card({ class: 'editor', 'data-testid': 'editor' }, h('header', {}, h('h2', {}, 'Change this page'), button('Done', () => opener.click(), { tone: 'small primary' })),
+    swap(el, card({ is: ['act', 'Choose'], class: 'editor', 'data-testid': 'editor' }, h('header', {}, h('h2', {}, 'Change this page'), button('Done', () => opener.click(), { tone: 'small primary' })),
       choice('Layout', LAYOUTS.map(([value, label]) => ({ value, label })), v.layout, lay, { class: 'choice wrap' }),
       h('div', { class: 'panels-box' }, h('div', { class: 'panels places', 'data-layout': v.layout }, v.panels.map((p, i) => place(p, i, panels, v.layout)))),
       h('div', { class: 'actions' }, panels.length < MOST && button('Add a panel', () => send([...panels, added(panels)]), { tone: 'small', mark: 'plus' }),

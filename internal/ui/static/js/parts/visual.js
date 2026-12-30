@@ -74,7 +74,7 @@ export async function visual(look, moved = () => {}) {
     swap(problem);
     drawAge();
     const timed = look.hours && (periods.some(([v]) => v === String(look.hours)) ? periods : [[String(look.hours), `Last ${look.hours} hours`], ...periods]);
-    swap(el, card({}, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, look.title), look.frequency_hz ? badge('', hertz(look.frequency_hz)) : null, look.kind && look.visual !== 'sound' ? badge('good', kinds[look.kind].title) : null), age),
+    swap(el, card({ is: ['measured', 'Shown for you'] }, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, look.title), look.frequency_hz ? badge('', hertz(look.frequency_hz)) : null, look.kind && look.visual !== 'sound' ? badge('good', kinds[look.kind].title) : null), age),
       h('p', { class: 'soft small' }, natures[look.nature] && badge('', natures[look.nature]), ['map', 'messages'].includes(look.visual) ? ` ${look.shows}` : ` ${look.signal}, likely from the frequency alone. ${look.shows}`),
       h('div', { class: 'actions looks' }, fits.length > 1 && choice('Shown as', fits.map((v) => ({ value: v.visual, label: v.title })), look.visual, (name) => change({ visual: name })),
         timed && select('Period', timed, String(look.hours), (n) => change({ hours: n }))),

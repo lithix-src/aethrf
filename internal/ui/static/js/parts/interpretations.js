@@ -77,7 +77,7 @@ export function interpretationsCard(record, found, plan) {
     try { draw(await interpretationsOf(record)); swap(problem); } catch (err) { swap(problem, alarm(err.message)); }
   }
   draw(found);
-  const el = card({ class: 'agent', 'data-testid': 'interpretation' }, h('header', {}, h('h2', {}, 'What agents made of it'), badge('agent', 'Not evidence')),
+  const el = card({ is: 'agent', class: 'agent', 'data-testid': 'interpretation' }, h('header', {}, h('h2', {}, 'What agents made of it'), badge('agent', 'Not evidence')),
     body, problem, h('hr'), h('div', { class: 'setting' }, h('span', { class: 'soft' }, 'You decide if a closer look is worth the receiver’s time.'), link(plan, 'Plan follow-up')));
   return { el, load };
 }

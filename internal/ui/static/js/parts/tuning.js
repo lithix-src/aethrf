@@ -6,7 +6,7 @@ import { get, replace } from '../lib/api.js';
 import { can, isOwner, mayScan, mayWork, refresh, state } from '../lib/store.js';
 import { gainWords, onRadio, outOfReach } from '../lib/radios.js';
 import { intention } from '../lib/scan.js';
-import { alarm, ask, badge, button, choice, facts, note, toggle } from './fields.js';
+import { alarm, block, ask, badge, button, choice, facts, note, toggle } from './fields.js';
 import { radioField } from './radios.js';
 
 const rates = [2, 4, 8, 10, 20];
@@ -119,7 +119,7 @@ export function tuning(recipe, { close, dirty: onDirty }) {
       can('manage') && button('Save as custom recipe', save), button('Reset', () => { set = start(); draw(); changed(); }, { disabled: same() })),
   ]);
   draw();
-  const el = h('section', { class: 'card drawer stack', 'data-testid': 'tuning', 'aria-label': 'Advanced hardware tuning' },
+  const el = h('section', { ...block('act', 'For one scan'), class: 'card drawer stack', 'data-testid': 'tuning', 'aria-label': 'Advanced hardware tuning' },
     h('header', {}, h('div', {}, h('h2', {}, 'Advanced Hardware Tuning'), h('p', { class: 'dim small' }, `One scan of ${recipe.title || recipe.id}. Its recipe stays as it is.`)), button('Close', close, { tone: 'quiet' })),
     facts([['Manual settings', refused() ? badge('warn', 'Not allowed now') : badge('good', 'Allowed')]]), radioField(() => { estimate(); foot.update(); }), body, foot, applied);
   return { el, dirty: () => !same(), update: () => foot.update(), close: () => { asked++; } };

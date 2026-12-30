@@ -38,7 +38,7 @@ function advancedCard() {
     facts([['Manual settings by other logins', state.config.policy.allow_manual_overrides ? 'Allowed by the station' : 'Refused by the station']]),
     h('p', { class: 'dim small' }, 'This switch shows and hides controls. What other logins may do is decided on the station, by policy.allow_manual_overrides in its configuration file. The owner may always.')];
   });
-  return { el: card({}, h('header', {}, h('h2', {}, 'RF engineer mode')), box, problem), update: () => box.update() };
+  return { el: card({ is: 'set' }, h('header', {}, h('h2', {}, 'RF engineer mode')), box, problem), update: () => box.update() };
 }
 
 function retentionCard(keep) {
@@ -61,7 +61,7 @@ function retentionCard(keep) {
   };
   const fields = () => [field('spectra_seconds', 'Full spectra'), field('observations_seconds', 'Observations and coverage'), field('events_seconds', 'Event log'), current.audio_seconds && field('audio_seconds', 'Recorded sound'), current.audio_max_bytes && size('audio_max_bytes', 'Space for recorded sound'), current.video_seconds && field('video_seconds', 'Recorded television'), current.video_max_bytes && size('video_max_bytes', 'Space for recorded television'), current.discussions_seconds && field('discussions_seconds', 'Questions to a model')];
   const form = h('div', { class: 'stack' }, fields());
-  return card({ 'data-testid': 'retention' }, h('h2', {}, 'How long data is kept'), h('p', { class: 'soft' }, 'Removed time shows as “Nothing known”, never as quiet.'), form,
+  return card({ is: 'set', 'data-testid': 'retention' }, h('h2', {}, 'How long data is kept'), h('p', { class: 'soft' }, 'Removed time shows as “Nothing known”, never as quiet.'), form,
     !isOwner() && h('p', { class: 'dim small' }, 'Only the owner can change this.'), problem);
 }
 
@@ -100,13 +100,13 @@ export async function render({ rest, query }) {
   const c = state.config;
   return {
     el: h('div', {}, head, tabs(part), h('div', { class: 'split' }, h('div', { class: 'stack' }, rf.el, retentionCard(keep)),
-      h('div', { class: 'stack' }, card({}, h('h2', {}, 'This station'), h('hr'), facts([
+      h('div', { class: 'stack' }, card({ is: 'station' }, h('h2', {}, 'This station'), h('hr'), facts([
         ['Name', c.station_id], ['Version', state.station.version], ['Radios', h('a', { href: '#/settings/radios' }, state.radios.length === 1 ? simulated() ? 'Simulated' : 'HackRF One' : String(state.radios.length))], ['Direction', 'Receive only'],
         ['Network', c.network.open ? c.network.listen : 'Closed'], ['Encryption', c.network.tls ? 'TLS' : 'None: use it on this computer only', c.network.tls ? '' : 'warn'],
         c.live && ['A live view ends', `after ${span(c.live.max_session_seconds * 1000)}, or ${span(c.live.unattended_seconds * 1000)} after its page is closed`],
         ['Gain for new recipes', `LNA ${defaults.lna_gain_db} dB, VGA ${defaults.vga_gain_db} dB`],
       ]), h('hr'), h('p', { class: 'dim small' }, 'Name, network and policy are set in the configuration file. ', h('a', { href: '#/settings/limits' }, 'Change the limits'))),
-      card({}, h('h2', {}, 'Agents'), h('p', { class: 'soft' }, 'The station works alone. Give agent systems and programs a login if you want to.'), h('hr'), link('#/agents', 'Connect an agent', 'wide', 'agent'))))),
+      card({ is: 'set' }, h('h2', {}, 'Agents'), h('p', { class: 'soft' }, 'The station works alone. Give agent systems and programs a login if you want to.'), h('hr'), link('#/agents', 'Connect an agent', 'wide', 'agent'))))),
     update: () => rf.update(),
   };
 }
