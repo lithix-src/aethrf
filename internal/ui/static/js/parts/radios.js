@@ -60,7 +60,7 @@ export async function radiosPage() {
   };
   const again = (r) => r.kind === 'hackrf' && !simulated() && can('manage')
     && button(restarting === r.id ? 'Restarting…' : 'Restart HackRF', restart(r), { tone: 'quiet', disabled: restarting !== '' || isBusy(r) || !!state.station.hold, title: 'If it receives only noise. Nothing has to be unplugged' });
-  const one = (r) => card({ 'data-testid': 'one-radio', 'data-id': r.id }, h('header', {}, h('h3', {}, r.name), stateBadge(r)), facts([
+  const one = (r) => card({ is: ['station', 'Radio'], 'data-testid': 'one-radio', 'data-id': r.id }, h('header', {}, h('h3', {}, r.name), stateBadge(r)), facts([
     ['Kind', r.model], ['Receives', rangeOf(r)], r.serial && ['Serial', h('span', { class: 'mono' }, r.serial)], r.address && ['Address', h('span', { class: 'mono' }, r.address)], ['Antenna', r.antenna.assumed ? `${r.antenna.name}, assumed` : r.antenna.name], ['ID in records', h('span', { class: 'mono' }, r.id)],
   ]), isBroken(r) && note(fault(r.reason, r.kind).short, r.detail || fault(r.reason, r.kind).fix, 'warn', 'warn'),
   r.id === 'main' ? h('p', { class: 'dim small' }, 'The first radio of the station. It cannot be removed, only replaced by another one: see Station health. Its antenna is set under Find.')
@@ -89,7 +89,7 @@ export async function radiosPage() {
   });
   function elsewhere() {
     const address = h('input', { type: 'text', required: true, maxlength: 250, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: '192.168.1.20:1234' });
-    return card({ 'data-testid': 'elsewhere' }, h('header', {}, h('h2', {}, 'On another computer')),
+    return card({ is: 'set', 'data-testid': 'elsewhere' }, h('header', {}, h('h2', {}, 'On another computer')),
       h('p', { class: 'soft' }, 'An RTL-SDR on another computer of your home network, such as a Raspberry Pi near the antenna. There, rtl_tcp has to run.'),
       add({ kind: 'rtl_tcp' }, () => ({ address: address.value.trim() }), h('label', { class: 'field' }, h('span', {}, 'Its IP address or name, and the port'), address)),
       h('details', {}, h('summary', {}, 'What to know'), h('p', { class: 'soft' }, 'Start it there with: rtl_tcp -a 192.168.1.20, with the address of that computer. Everyone in your network can then use that radio, because rtl_tcp has no login. Never make it reachable from the internet.'),
@@ -98,10 +98,10 @@ export async function radiosPage() {
 
   return {
     el: h('div', { class: 'split' }, h('div', { class: 'stack' }, list), h('div', { class: 'stack' }, problem,
-      card({}, h('header', {}, h('h2', {}, 'Add a radio'), button('Look again', () => act(async () => {}), { mark: 'search' })),
+      card({ is: 'set' }, h('header', {}, h('h2', {}, 'Add a radio'), button('Look again', () => act(async () => {}), { mark: 'search' })),
         h('p', { class: 'soft' }, 'Radios work at the same time, each with its own antenna. Looking only asks the computer what is plugged in, and uses no radio.'), plugged),
       isOwner() && !simulated() && elsewhere(),
-      card({}, h('details', {}, h('summary', {}, 'Which one does a scan use?'), h('p', { class: 'soft' }, 'The first free one that can do it, the main radio before others. Where you start a scan, you can choose one. Each record names its radio.'),
+      card({ is: 'know' }, h('details', {}, h('summary', {}, 'Which one does a scan use?'), h('p', { class: 'soft' }, 'The first free one that can do it, the main radio before others. Where you start a scan, you can choose one. Each record names its radio.'),
         h('p', { class: 'soft' }, 'Two radios on one USB 2 hub may lose samples. Give each its own port, on another controller if possible.'))), link('#/health', 'Station health', '', 'pulse'))),
     update: () => list.update(),
   };

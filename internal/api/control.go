@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/channels"
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/dashboard"
 	"github.com/lithix-src/aetherrf/internal/discuss"
@@ -68,6 +69,9 @@ type Control interface {
 	// RegisterDevice keeps the remote that a discovery found, with its code.
 	RegisterDevice(ctx context.Context, p authority.Principal, discoveryID, name string) (journal.Device, error)
 	RemoveDevice(ctx context.Context, p authority.Principal, deviceID string) error
+	// KeepChannel keeps a broadcast in the list of channels, and ForgetChannel no longer.
+	KeepChannel(ctx context.Context, p authority.Principal, c channels.Kept) error
+	ForgetChannel(ctx context.Context, p authority.Principal, hz int64) error
 	// PutReview keeps that someone looked at a highlight. It never changes the record.
 	PutReview(ctx context.Context, p authority.Principal, v journal.Review) (journal.Review, error)
 	// RemoveReviews takes back the reviews that hold for one highlight of a record.

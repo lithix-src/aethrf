@@ -27,7 +27,7 @@ export function over() {
   const e = live.end;
   if (!e) return null;
   const kept = e.observation_id;
-  return card({ 'data-testid': 'live-over' }, h('div', { class: 'setting' }, h('div', {}, h('h2', {}, kept ? 'Live view ended and saved' : 'Live view ended'), h('p', { class: 'soft' }, e.reason ? why(e.reason) : 'Nothing was kept.', isFault(e.reason) && ` ${fault(e.reason).fix} Then try again.`)),
+  return card({ is: ['station', 'Finished'], 'data-testid': 'live-over' }, h('div', { class: 'setting' }, h('div', {}, h('h2', {}, kept ? 'Live view ended and saved' : 'Live view ended'), h('p', { class: 'soft' }, e.reason ? why(e.reason) : 'Nothing was kept.', isFault(e.reason) && ` ${fault(e.reason).fix} Then try again.`)),
     kept && link(`#/record/${kept}`, 'Open the record', 'primary', 'records')));
 }
 
@@ -68,11 +68,11 @@ export function onAir({ chosen = () => {}, changed = () => {} } = {}) {
 
   let explained = false; // The list is drawn anew every second, and must not fold up what someone reads.
   const said = region({}, () => [reading(), live.read], () => reading() && h('div', { onclick: (event) => { if (event.target.matches('summary')) explained = !explained; } },
-    card({}, h('header', {}, h('h2', {}, kinds[reading()].live), live.read && badge(live.read.list.length ? 'good' : '', plural(live.read.messages, 'message'))),
+    card({ is: ['heard', 'On the air'] }, h('header', {}, h('h2', {}, kinds[reading()].live), live.read && badge(live.read.list.length ? 'good' : '', plural(live.read.messages, 'message'))),
       live.read?.list.some((one) => one.latitude !== undefined) && h('div', {}, link('#/map', 'Show on the map', '', 'map')),
       live.read?.list.length ? messages(live.read.kind, live.read.list, { open: explained }) : h('p', { class: 'soft' }, kinds[reading()].hint))));
 
-  const picture = card({ 'data-testid': 'live-view' }, h('header', {}, h('h2', {}, 'Right now'), h('div', { class: 'keys' }, h('span', {}, h('i'), 'Now'), h('span', {}, h('i', { class: 'usual' }), 'Highest so far'))), chart,
+  const picture = card({ is: ['measured', 'Live'], 'data-testid': 'live-view' }, h('header', {}, h('h2', {}, 'Right now'), h('div', { class: 'keys' }, h('span', {}, h('i'), 'Now'), h('span', {}, h('i', { class: 'usual' }), 'Highest so far'))), chart,
     h('div', { class: 'under-chart dim small' }, h('span', {}, 'Relative power, dB'), h('span', {}, 'Frequency (MHz)')), h('hr'), h('header', {}, h('h2', {}, 'The last seconds'), legend()), map.el, h('hr'), h('p', { class: 'label' }, 'Strongest now'), signals);
 
   const update = () => [bar, problem, held, screen, shots, sound, said].forEach((r) => r.update());

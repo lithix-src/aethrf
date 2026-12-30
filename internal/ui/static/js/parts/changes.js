@@ -47,4 +47,4 @@ export function list(found, recipe) {
     known.length > 0 && h('details', { open: !open.length && known.length <= MOST, 'data-testid': 'explained' }, h('summary', {}, plural(known.length, 'explained change')), rows(known))];
 }
 
-export const changesCard = (found, recipe) => found && card({ 'data-testid': 'changes' }, h('h2', {}, 'What changed'), list(found, recipe));
+export const changesCard = (found, recipe) => found && card({ is: 'measured', 'data-testid': 'changes' }, h('h2', {}, 'What changed'), list(found, recipe));

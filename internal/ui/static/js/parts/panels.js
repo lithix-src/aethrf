@@ -22,6 +22,8 @@ import { legend, waterfall } from './waterfall.js';
 const HOUR = 3600_000;
 const ROWS = 48;
 const small = (...text) => h('p', { class: 'dim small' }, text);
+// What each panel is about, as the first page groups its blocks.
+const blocks = { spectrum_focus: 'measured', waterfall_slice: 'measured', live_tuner: ['heard', 'On the air'], geo_map: ['heard', 'Nearby'], band_context: 'know', situation_board: ['station', 'How things are'] };
 const toRecord = (id) => link(`#/record/${id}`, 'Open the record', 'small', 'records');
 const middle = (p) => p.frequency_hz || (p.from_hz ? Math.round((p.from_hz + p.to_hz) / 2) : undefined);
 
@@ -138,7 +140,7 @@ export function panel(p, testid = 'panel') {
   let info = p;
   const body = h('div', { class: 'stack' });
   const tags = region({ class: 'tags actions' }, () => [info.ready, state.station.mode], () => [state.station.mode === 'simulation' && badge('simulated', 'Simulated'), !info.ready && badge('warn', 'Nothing yet')]);
-  const el = card({ class: 'panel', 'data-testid': testid, 'data-panel': p.panel, 'aria-label': p.title }, h('header', {}, h('h2', {}, p.title.charAt(0).toUpperCase() + p.title.slice(1)), tags), body);
+  const el = card({ is: blocks[p.panel], class: 'panel', 'data-testid': testid, 'data-panel': p.panel, 'aria-label': p.title }, h('header', {}, h('h2', {}, p.title.charAt(0).toUpperCase() + p.title.slice(1)), tags), body);
   let closed = false;
   let drawn = null;
   let turn = 0;

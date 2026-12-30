@@ -3,6 +3,7 @@
 import { h, region, swap } from '../lib/dom.js';
 import { bandAt, channel, tvChannel } from '../lib/bands.js';
 import { add, beside, hear, MOST, onBeside, others, receiving, stop, tunedTo } from '../lib/beside.js';
+import { arriving } from '../lib/known.js';
 import { going, hearing, live, mayFinish, watching } from '../lib/live.js';
 import { alarm, badge, button, card, note } from './fields.js';
 
@@ -47,12 +48,12 @@ function small(one) {
 // behind returns the one that was added last if the computer cannot keep up with all of them.
 const behind = () => others().length > 0 && [live, ...others()].some((one) => one.status?.television?.too_slow) && others().at(-1);
 
-// playBeside returns an element with update() and close(). stations and channels are frequencies that scans saw.
-export function playBeside(stations, channels = []) {
+// playBeside returns an element with update() and close().
+export function playBeside() {
   const playing = () => [tunedTo(live), ...others().map(tunedTo)];
   const list = h('ul', { class: 'besides' });
   const words = region({}, () => [beside.problem, beside.ended], () => [beside.problem && alarm(beside.problem), beside.ended && h('p', { class: 'soft small', role: 'status' }, beside.ended)]);
-  const near = () => { const r = receiving(); return r && !watching() ? stations.filter((hz) => hz >= r.from_hz && hz <= r.to_hz && !playing().includes(hz)) : []; };
+  const near = () => { const r = receiving(); return r && !watching() ? arriving('fm_broadcast', 'weather_radio').filter((hz) => hz >= r.from_hz && hz <= r.to_hz && !playing().includes(hz)) : []; };
   const screens = () => (watching() ? [live, ...others().filter((one) => one.tube)] : []);
   const watched = () => [...new Set(screens().map(tunedTo))].sort((a, b) => a - b);
   // Each channel once, with its programs that nobody watches here.
@@ -76,7 +77,7 @@ export function playBeside(stations, channels = []) {
       return [programs().length > 0 && [h('p', { class: 'label' }, several ? 'Add another program of these channels' : 'Add another program of this channel'),
         h('div', { class: 'signals' }, programs().map((p) => h('button', { type: 'button', disabled: beside.asking, onclick: () => add(p.hz, p.number) }, several ? `${p.text} (channel ${tvChannel(p.hz).number})` : p.text)))],
       neighbors().length > 0 && [h('p', { class: 'label' }, 'Add the channel beside it'),
-        h('div', { class: 'signals' }, neighbors().map((hz) => h('button', { type: 'button', disabled: beside.asking, onclick: () => add(hz, 0, true) }, `Channel ${tvChannel(hz).number}${channels.includes(hz) ? ', seen in a scan' : ''}`))),
+        h('div', { class: 'signals' }, neighbors().map((hz) => h('button', { type: 'button', disabled: beside.asking, onclick: () => add(hz, 0, true) }, `Channel ${tvChannel(hz).number}${arriving('tv_broadcast').includes(hz) ? ', arrives here' : ''}`))),
         h('p', { class: 'dim small' }, 'The radio is then tuned between the two. What plays now stops for about a second.')]];
     }
     const [from, to] = range();
@@ -85,7 +86,7 @@ export function playBeside(stations, channels = []) {
       near().length > 0 && h('div', { class: 'signals' }, near().map((hz) => h('button', { type: 'button', disabled: beside.asking, onclick: () => add(hz) }, mhz(hz)))),
       h('form', { class: 'inline', onsubmit: (event) => { event.preventDefault(); const hz = Math.round(Number(field.value) * 1e6); add(channel(hz) || hz); } }, field, h('button', { class: 'button', disabled: beside.asking }, 'Add'))];
   });
-  const whole = card({ 'data-testid': 'at-once' }, h('h2', {}, 'At the same time'),
+  const whole = card({ is: 'act', 'data-testid': 'at-once' }, h('h2', {}, 'At the same time'),
     h('p', { class: 'soft small' }, 'The radio takes in more than one broadcast. Others near this one can play too, each with a record of its own. You hear one at a time.'), list, slow, words, more);
   const el = region({}, () => going() && (hearing() || watching()), () => (going() && (hearing() || watching()) ? whole : null));
   const redraw = el.update;

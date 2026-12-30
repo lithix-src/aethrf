@@ -4,6 +4,8 @@ What the station measured, where it was blind, and one safe way to look again. B
 [README](../README.md). It is served by the station itself: no second service, no account,
 no internet.
 
+At the bottom of every screen are the version, the [license](LICENSING.md) and a link to the source.
+
 ## Open it
 
 No radio at hand? `task demo` starts a simulated station and prints its link.
@@ -34,6 +36,22 @@ Without Docker, set `network.listen: 127.0.0.1:8437`
 **Every screen size.** The page is the same on a phone, a tablet and a computer, and only its layout changes. On a narrow screen
 **Menu** opens the list of screens, and a table shows each row as a block. Tables of aircraft, ships and sensors scroll sideways.
 
+## Find your way around
+
+The menu has three groups: **Now** is what there is at this moment, **Kept** is what the station remembers, and **Set up** is how it
+works. The bar on top says who has the receiver, and has the **Emergency stop**. It stays in sight on the first page.
+
+Every block has a word above its heading and an edge that say what it is about. A color means the same on every page:
+
+| Edge | The block is about |
+| --- | --- |
+| Teal | What the radio measured |
+| Blue | What was received: aircraft, ships, sound, television, kinds of signals |
+| Lime | What you can start or choose. Nothing in it uses the receiver before you press its button |
+| Amber | Something that needs you |
+| Gray | The station itself, its settings, and good to know |
+| Purple | What an agent wrote. It is no evidence |
+
 ## Find something to receive
 
 **Find** lists known kinds of signals, from FM radio to weather balloons. Search by name or
@@ -48,7 +66,7 @@ screen offers every recipe, and listening. One click starts, and **Stop** ends i
 - **See.** The line is the signal strength now, the dashed line the highest so far, and the
   picture below shows the last seconds. Click a peak to see what it probably is. This is how strong the signals are, and not what is
   in them. Over a television band, buttons above it open the channels themselves.
-- **Listen.** Press **Listen** next to a station anywhere on the page, or pick an FM station or a NOAA weather channel, or type its frequency.
+- **Listen.** Press **Listen** next to a station anywhere on the page, or pick [one that arrives here](CHANNELS.md), or type its frequency.
   **Record** keeps the sound, up to 10 minutes in one session unless the [limit](LIMITS.md) is another one. FM stations often
   [say their name and the song](STATION_TEXT.md), and
   weather radio sends [warnings as text](WEATHER_ALERTS.md).

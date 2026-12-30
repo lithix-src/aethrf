@@ -60,6 +60,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/ui` | The web page's files, embedded, with a strict content policy | Know anything about the station |
 | `internal/coverage` | Turn overlapping facts into one timeline; pure | Do I/O |
 | `internal/reception` | Which broadcasts one radio can receive together, and which radio takes which; pure | Know what is running |
+| `internal/channels` | Which public broadcasts [arrive here](CHANNELS.md), from the newest scans and what was watched or heard; pure | Read the journal, or use a radio |
 | `internal/profile` | Typed profiles and HackRF limits | |
 | `internal/evidence` | What a receiver may report: evidence or a fault | |
 | `internal/limits` | The [limits](LIMITS.md) that an owner can change, with ranges, the values of each size and the suggestion | Hold a limit that protects rights or safety |
@@ -121,6 +122,9 @@ nothing that the [authority matrix](specs/AUTH_MATRIX.md) does not allow. In `st
 | `lib` | API calls, the shared state, and working out what is typical. No page elements |
 | `parts` | What several screens use: charts, the map, tables of messages, highlights and changes, the player and the Listen buttons, the bar that shows who has the receiver, the tuning drawer |
 | `views` | One file per screen, loaded when it is opened |
+
+In `static/css`, `base.css` has the colors and letters, `frame.css` the frame with the menu, `parts.css` the blocks and what is in
+them, and `narrow.css`, the last one, what a phone changes.
 
 `lib/store.js` polls once a second, with reads. Only `lib/scan.js` starts a scan and only
 `lib/live.js` starts a live session, with one idempotency key per intention.

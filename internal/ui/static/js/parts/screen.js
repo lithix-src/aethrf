@@ -9,6 +9,7 @@ import { describe, gone, plays, televised } from '../lib/nowplaying.js';
 import { onRadio, radioName, several } from '../lib/radios.js';
 import { can, canWatch, now, profile, refresh, state, viewer } from '../lib/store.js';
 import { tube } from '../lib/tube.js';
+import { channelList } from './channels.js';
 import { alarm, badge, button, card, note, select } from './fields.js';
 import { blockedLive, starting, trouble } from './golive.js';
 import { deleteButton, recordedNote, removed } from './keep.js';
@@ -105,7 +106,7 @@ export function liveScreen() {
   const after = recordedNote();
   const quiet = region({}, () => tube.silent(), () => tube.silent() && button('Turn sound on', () => tube.loud(), { mark: 'sound', tone: 'primary' }));
   const hint = region({}, () => status()?.record_limit_reached, () => h('p', { class: 'dim small' }, status()?.record_limit_reached ? `One session keeps at most ${span(Math.round(status().recorded_seconds) * 1000)} of video. Settings, Limits has this.` : 'Pausing stops only the picture on this page. Recorded video stays on this station, and is saved when you press Stop.'));
-  const whole = card({ 'data-testid': 'watching' }, head, h('div', { class: 'screen-frame', 'data-testid': 'screen' }, picture, empty), h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, quiet, loud, keep, kept, fill(tube.el))), after, slow, list, hint);
+  const whole = card({ is: ['heard', 'On the air'], 'data-testid': 'watching' }, head, h('div', { class: 'screen-frame', 'data-testid': 'screen' }, picture, empty), h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, quiet, loud, keep, kept, fill(tube.el))), after, slow, list, hint);
   const el = region({}, () => going() && watching(), () => (going() && watching() ? whole : null));
   const drawn = el.update;
   el.update = () => {
@@ -163,14 +164,21 @@ tube.watch(() => {
   else describe(air, false);
 });
 
-// screenTuner lets someone choose a channel. seen are the ones that arrived before.
-export function screenTuner(seen) {
+// anyChannel is the field for a channel that no list offers.
+export function anyChannel() {
   const field = h('input', { type: 'number', min: 2, max: 36, step: 1, required: true, 'aria-label': 'Television channel', placeholder: '25' });
   const middle = (n) => (n < 5 ? 57 + 6 * (n - 2) : n < 7 ? 79 + 6 * (n - 5) : n < 14 ? 177 + 6 * (n - 7) : 473 + 6 * (n - 14)) * 1e6;
-  const go = (hz) => h('button', { type: 'button', 'aria-pressed': String(watching() && tuned() === hz), onclick: () => watchTelevision(hz) }, String(tvChannel(hz).number));
-  const problem = blockedWatching() || (mayAdd() && 'The first click also adds a recipe for television to the station.');
-  return h('div', { class: 'stack', 'data-testid': 'screen-tuner' }, problem && h('p', { class: 'soft small' }, problem), !blockedWatching() && [
-    seen.length > 0 && [h('p', { class: 'label' }, 'Channels that arrived here before'), h('div', { class: 'signals' }, seen.map(go))],
+  return region({ 'data-testid': 'any-channel' }, () => Boolean(blockedWatching()), () => !blockedWatching() && h('div', { class: 'stack tight' }, h('p', { class: 'label' }, 'Any other channel'),
     h('form', { class: 'inline', onsubmit: (event) => { event.preventDefault(); watchTelevision(middle(Number(field.value))); } }, field, h('button', { class: 'button' }, 'Watch')),
-    h('p', { class: 'dim small' }, 'This is the channel on the air, 2 to 36. It is often another number than the one on a television: “Find” shows which ones arrive here.')]);
+    h('p', { class: 'dim small' }, 'This is the channel on the air, 2 to 36. It is often another number than the one on a television.')));
+}
+
+// screenTuner lets someone choose a channel: one that arrives here, or any other. It has an update().
+export function screenTuner() {
+  const list = channelList({ tv_broadcast: 'Channels that arrive here' }, { play: (hz) => watchTelevision(hz), tuned: () => (watching() ? tuned() : 0), blocked: blockedWatching, verb: 'Watch' });
+  const why = region({}, () => [blockedWatching(), mayAdd()], () => { const words = blockedWatching() || (mayAdd() && 'The first click also adds a recipe for television to the station.'); return words && h('p', { class: 'soft small' }, words); });
+  const parts = [why, list, anyChannel()];
+  const el = h('div', { class: 'stack', 'data-testid': 'screen-tuner' }, parts);
+  el.update = () => { for (const part of parts) part.update(); };
+  return el;
 }
