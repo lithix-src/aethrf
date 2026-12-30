@@ -64,7 +64,7 @@ up ──> station:up ──┬──> config:init      (skipped if the files ex
                     └──> image:clean      (last: removes what earlier versions left in Docker)
 
 update ──> station:update ───> station:renew ──┬──> config:init, image:build, usb:bus
-           (gets the newest main)              └──> image:clean     (after copying the records and starting)
+           (gets the newest main)              └──> image:clean     (after starting; copies the records if .env says so)
 
 phone:tailscale, phone:direct ──> config:init, station:up
 
@@ -90,7 +90,7 @@ image:rx         (builds only the test of aetherrf-rx)
 | Task | Does |
 | --- | --- |
 | `task up`, `task down`, `task status` | Run the station |
-| `task update` | [Update the station](DEPLOYMENT.md#upgrade) to the newest `main`: get it, build it, copy the records, start it, clean up |
+| `task update` | [Update the station](DEPLOYMENT.md#upgrade) to the newest `main`: get it, build it, start it, clean up |
 | `task station:renew` | The same without getting anything: start the version that is in this folder |
 | `task ui` | Print the link that opens the [web page](UI.md) |
 | `task phone:tailscale`, `task phone:direct`, `task phone:link`, `task phone:off` | Use the station [from a phone](PHONE.md) |

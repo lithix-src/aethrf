@@ -136,6 +136,16 @@ leave it alone. `docker compose down --volumes` **deletes it**.
 task station:backup          # copies it to backups/, with a short pause in observing
 ```
 
+Nothing makes a copy by itself, because copies take as much space as the records and stay until you delete
+them. With this line in `.env`, `task update` and `task station:renew` make one before they start another version:
+
+```sh
+AETHERRF_COPY_RECORDS=true
+```
+
+Turn it on once other people rely on the station. It also works for one update: `AETHERRF_COPY_RECORDS=true task update`.
+To see and delete old copies, use `du -sh backups/*` and `rm -r backups/20261226-120000`.
+
 The pause appears in the timeline as `station_offline`, like any other.
 
 ### Restore a backup
@@ -170,14 +180,14 @@ It does these steps, and stops at the first one that fails:
    version, it switches to `main`, and the branch stays. It prints what the new notes say about upgrading.
 2. Build it, while your station goes on observing. In a folder without the settings of your station, such as a
    second clone, it stops instead of using the example.
-3. Stop the station and copy its records to `backups/`, if this is another version. If that fails, the old
-   station starts again. Copies stay until you delete them.
+3. Copy the records to `backups/`, only if [you asked for that](#data) and this is another version. If the copy
+   fails, the old station goes on.
 4. Start the new version with your settings, and [clean up](#disk-space).
 
 If a step fails after the first, the folder already has the new files. Run `task update` again to go on. To run a released version instead, see
 [Releases](RELEASES.md#run-a-certain-version). The journal is upgraded when the station starts. An
-older version refuses to open an upgraded journal, so keep the backup until you are happy. To go
-back, [restore it](#restore-a-backup).
+older version refuses to open an upgraded journal, so **without a copy there is no way back** after such an update.
+With one, [restore it](#restore-a-backup).
 
 ## Disk space
 
