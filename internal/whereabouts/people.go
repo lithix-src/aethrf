@@ -17,8 +17,9 @@ import (
 
 const (
 	peopleFile = "people.json"
-	// MostPeople and LinkLifetime protect others, so they are no limits that can be raised.
-	MostPeople   = 50
+	// MostPeople protects others, so it is no limit that can be raised.
+	MostPeople = 50
+	// LinkLifetime is how long a link waits for a yes, for the same reason.
 	LinkLifetime = 24 * time.Hour
 )
 

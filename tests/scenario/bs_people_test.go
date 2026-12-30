@@ -82,7 +82,7 @@ func withPeople(t *testing.T, f func(w *testkit.World, phone guestPhone)) {
 }
 
 // link adds someone and returns their ID and the secret of a link for them.
-func link(w *testkit.World, owner testkit.Caller, name string) (id, secret string) {
+func link(_ *testkit.World, owner testkit.Caller, name string) (id, secret string) {
 	id = testkit.Want[person](owner, 201, "POST", adminPeople, "", map[string]any{"name": name, "number": "+1 555 0100"}).ID
 	return id, linkFor(owner, id)
 }
