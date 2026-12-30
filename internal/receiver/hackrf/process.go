@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 )
@@ -23,20 +24,20 @@ type output struct{ stderr string }
 // run starts one program, passes its standard output to read, and waits for its end. The
 // program is gone when run returns.
 func run(ctx context.Context, path string, read func(io.Reader) error, args ...string) (output, error) {
-	return runUntil(ctx, nil, path, read, args...)
+	return runUntil(ctx, nil, &tail{}, path, read, args...)
 }
 
 // runUntil is run for a program without an end of its own. Closing finish asks it to stop,
-// and what it still has to say is read. If ctx ends, that is thrown away.
-func runUntil(ctx context.Context, finish <-chan struct{}, path string, read func(io.Reader) error, args ...string) (output, error) {
+// and what it still has to say is read. If ctx ends, that is thrown away. What it says about itself
+// goes to stderr, where it can be read at any time.
+func runUntil(ctx context.Context, finish <-chan struct{}, stderr *tail, path string, read func(io.Reader) error, args ...string) (output, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, path, args...)
 	cmd.Env = []string{"TZ=UTC"} // hackrf_sweep prints local time without saying which.
 	cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
 	cmd.WaitDelay = stopGrace
-	var stderr tail
-	cmd.Stderr = &stderr
+	cmd.Stderr = stderr
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		return output{}, err
@@ -83,11 +84,16 @@ func runUntil(ctx context.Context, finish <-chan struct{}, path string, read fun
 }
 
 // tail keeps the last few kilobytes that are written to it.
-type tail struct{ buf []byte }
+type tail struct {
+	mu  sync.Mutex
+	buf []byte
+}
 
 const tailSize = 8 << 10
 
 func (t *tail) Write(p []byte) (int, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	t.buf = append(t.buf, p...)
 	if extra := len(t.buf) - tailSize; extra > 0 {
 		t.buf = append(t.buf[:0], t.buf[extra:]...)
@@ -95,7 +101,11 @@ func (t *tail) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func (t *tail) String() string { return string(t.buf) }
+func (t *tail) String() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return string(t.buf)
+}
 
 var (
 	totalSweeps = regexp.MustCompile(`(?m)^Total sweeps: (\d+) in `)
@@ -118,15 +128,20 @@ func (o output) sweeps() int {
 
 // lost returns how often aetherrf-rx says that samples were lost, or nil if it cannot tell.
 func (o output) lost() *int {
-	m := lostSamples.FindStringSubmatch(o.stderr)
-	if m == nil {
+	// One line for each time that the radio was tuned.
+	all := lostSamples.FindAllStringSubmatch(o.stderr, -1)
+	if len(all) == 0 || len(all) != strings.Count(o.stderr, "Lost samples: ") {
 		return nil
 	}
-	n, err := strconv.Atoi(m[1])
-	if err != nil {
-		return nil
+	sum := 0
+	for _, m := range all {
+		n, err := strconv.Atoi(m[1])
+		if err != nil {
+			return nil
+		}
+		sum += n
 	}
-	return &n
+	return &sum
 }
 
 // because returns the tool's own explanation, ready to append.

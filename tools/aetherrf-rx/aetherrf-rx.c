@@ -43,7 +43,8 @@ static const struct { const char *name, *who; long long low, high; } uses[] = {
 	{"iss", "the space station sends its pictures", 437200000, 437300000},
 };
 /* With -u tv it is 300 kHz below the middle of one of the television channels 2 to 36, which
- * are 6 MHz wide. These are where the first channel of each block begins, and the last ends. */
+ * are 6 MHz wide. At 20 MS/s it is the border between two of them, so that both are received, and
+ * nothing else. These are where the first channel of each block begins, and the last ends. */
 static const struct { long long low, high; } television[] = {
 	{54000000, 72000000},
 	{76000000, 88000000},
@@ -53,12 +54,16 @@ static const struct { long long low, high; } television[] = {
 
 #define USES (sizeof uses / sizeof *uses)
 
-#define RING_BYTES (64u << 20) /* 4 seconds at 8 MS/s. */
+#define PAIR_RATE 20000000     /* For two television channels side by side. */
+#define RING_SECONDS 4
 #define SILENCE_MS 1000        /* This long without data is a failure. */
 
 static unsigned char *ring;
+static size_t ring_bytes;
 static size_t head, used; /* Where to read, and how much there is. */
 static unsigned lost;     /* Transfers that found the ring full. */
+static int in_one_piece;  /* Whoever reads needs a long part without a hole more than a short hole. */
+static int full;          /* With that: nothing is taken until half of the ring is free. */
 static unsigned long long arrived;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t data = PTHREAD_COND_INITIALIZER;
@@ -75,11 +80,15 @@ static int on_samples(hackrf_transfer *t)
 	size_t n = (size_t) t->valid_length;
 	pthread_mutex_lock(&lock);
 	arrived += n;
-	if (RING_BYTES - used < n) {
+	if (ring_bytes - used < n)
+		full = 1;
+	else if (!in_one_piece || used < ring_bytes / 2)
+		full = 0;
+	if (full) {
 		lost++;
 	} else {
-		size_t tail = (head + used) % RING_BYTES;
-		size_t first = n < RING_BYTES - tail ? n : RING_BYTES - tail;
+		size_t tail = (head + used) % ring_bytes;
+		size_t first = n < ring_bytes - tail ? n : ring_bytes - tail;
 		memcpy(ring + tail, t->buffer, first);
 		memcpy(ring, t->buffer + first, n - first);
 		used += n;
@@ -109,7 +118,7 @@ static size_t next_piece(unsigned long long *seen)
 	pthread_mutex_lock(&lock);
 	if (used == 0)
 		pthread_cond_timedwait(&data, &lock, &until);
-	size_t n = used < RING_BYTES - head ? used : RING_BYTES - head;
+	size_t n = used < ring_bytes - head ? used : ring_bytes - head;
 	*seen = arrived;
 	pthread_mutex_unlock(&lock);
 	return n < 262144 ? n : 262144;
@@ -145,7 +154,7 @@ static int copy(hackrf_device *device)
 			return 1;
 		}
 		pthread_mutex_lock(&lock);
-		head = (head + (size_t) wrote) % RING_BYTES;
+		head = (head + (size_t) wrote) % ring_bytes;
 		used -= (size_t) wrote;
 		pthread_mutex_unlock(&lock);
 	}
@@ -182,8 +191,15 @@ static int number(const char *text, long long low, long long high, long long *ou
 	return errno || end == text || *end || *out < low || *out > high;
 }
 
-static int is_television(long long hz)
+/* The rate says whether one channel is wanted, or two. */
+static int is_television(long long hz, long long rate)
 {
+	if (rate == PAIR_RATE) {
+		for (size_t i = 0; i < sizeof television / sizeof *television; i++)
+			if (hz > television[i].low && hz < television[i].high)
+				return (hz - television[i].low) % 6000000 == 0;
+		return 0;
+	}
 	for (size_t i = 0; i < sizeof television / sizeof *television; i++)
 		if (hz > television[i].low && hz < television[i].high)
 			return (hz + 300000 - television[i].low) % 6000000 == 3000000;
@@ -231,11 +247,13 @@ int main(int argc, char **argv)
 		open |= hz >= uses[i].low && hz <= uses[i].high;
 	}
 	if (use && !strcmp(use, "tv")) {
-		if (!is_television(hz)) {
-			fprintf(stderr, "argument error: %lld Hz is not where a television channel is received\n", hz);
+		if (!is_television(hz, rate)) {
+			fprintf(stderr, "argument error: %lld Hz is not where %s received\n", hz,
+				rate == PAIR_RATE ? "two television channels are" : "a television channel is");
 			return 2;
 		}
 		who = "television";
+		in_one_piece = 1; /* Every hole makes the decoder look for the station again. */
 		open = 1;
 	}
 	if (use && !who)
@@ -258,7 +276,8 @@ int main(int argc, char **argv)
 	sigaction(SIGINT, &act, NULL);
 	signal(SIGPIPE, SIG_IGN);
 
-	ring = malloc(RING_BYTES);
+	ring_bytes = (size_t) rate * 2 * RING_SECONDS;
+	ring = malloc(ring_bytes);
 	if (!ring) {
 		fprintf(stderr, "malloc failed: no memory\n");
 		return 1;

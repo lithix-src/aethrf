@@ -1,0 +1,38 @@
+# The GitHub CLI, with a login for each account that agents on one computer use. No task reads
+# or changes ~/.config/gh. See docs/workflows/GITHUB.md.
+version: "3"
+
+vars:
+  GH_PROFILE: '{{.GH_PROFILE | default "aethrf"}}'
+  # Empty means $HOME/.config/gh-profiles.
+  GH_PROFILES_DIR: '{{.GH_PROFILES_DIR | default ""}}'
+  RUN: GH_PROFILE={{shellQuote .GH_PROFILE}} GH_PROFILES_DIR={{shellQuote .GH_PROFILES_DIR}} sh taskfiles/gh.sh
+
+tasks:
+  login:
+    desc: "Sign a profile in to GitHub: task gh:login, or task gh:login GH_PROFILE=name"
+    silent: true
+    interactive: true
+    cmd: "{{.RUN}} login {{.CLI_ARGS}}"
+
+  status:
+    desc: Show the profile in use, its folder, and who is signed in
+    silent: true
+    cmd: "{{.RUN}} status"
+
+  list:
+    desc: List the profiles on this computer
+    silent: true
+    cmd: "{{.RUN}} list"
+
+  run:
+    desc: "Run any GitHub CLI command with the profile: task gh:run -- pr list --state open"
+    silent: true
+    interactive: true
+    cmd: "{{.RUN}} run {{.CLI_ARGS}}"
+
+  pr-create:
+    desc: "Open a pull request with the profile: task gh:pr-create -- --base main --title X --body Y"
+    silent: true
+    interactive: true
+    cmd: "{{.RUN}} pr-create {{.CLI_ARGS}}"

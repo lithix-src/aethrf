@@ -1,6 +1,6 @@
 # Acceptance scenarios
 
-Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, most of WP5, parts 1 to 4 of WP11 and parts 1 and 2 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
+Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, WP17, most of WP5, parts 1 to 4 of WP11 and parts 1 and 2 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
 | --- | --- | --- |
@@ -27,10 +27,10 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [AE. A look that comes judged](SCENARIOS_MORE.md#ae-a-look-that-comes-judged) | WP5 | all of it; the spectra are made up, with noise like that of a receiver |
 | Y. Connecting an agent from the page | WP5 | all of it; the agent is scripted |
 | AA. Discussing what was read | WP11 | all of it; the model is scripted |
+| [AD. Reading the log](SCENARIOS_MORE.md#ad-reading-the-log) | WP5 | all of it; the radio and the model are scripted |
 | [AF. Installing with one script](../plans/INSTALL.md#af-installing-with-one-script) | [Install](../plans/INSTALL.md) | all of it, in `tests/install`; Docker, WSL and usbipd are scripted |
 | T. Registering a remote | WP9 | all of it, in the same way |
-| M. Labelled records | WP6 | all of it |
-| N. Explained changes | WP6 | all of it |
+| M. Labelled records, and N. Explained changes | WP6 | all of it |
 | O. An agent over MCP | WP5 | all of it |
 | P. The finder | WP7 | all of it; the radio is scripted |
 | Q. Reading aircraft | WP9 | all of it; the radio is scripted, and the decoder reads published messages from made-up samples |
@@ -40,11 +40,18 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [AJ. An RTL-SDR beside a HackRF](SCENARIOS_MORE.md#aj-an-rtl-sdr-beside-a-hackrf) | WP14 | all of it; the radio is scripted, its program ran with a stand-in for the library, and a real one was never connected |
 | [BC. A receiver on another computer](SCENARIOS_MORE.md#bc-a-receiver-on-another-computer) | WP14 | all of it; the radio is scripted, its program ran with a made-up `rtl_tcp`, and a real one was never used |
 | [AK. What is on the air now](SCENARIOS_MORE.md#ak-what-is-on-the-air-now) | WP5 | all of it; the model and the radio are scripted |
+| [AQ. Limits that the owner sets](SCENARIOS_MORE.md#aq-limits-that-the-owner-sets) | WP17 | all of it; the model and the radio are scripted |
 | [AS. What an FM station says about itself](SCENARIOS_MORE.md#as-what-an-fm-station-says-about-itself) | WP15 | all of it; the signal is made up |
 | [AT. Watching television](SCENARIOS_MORE.md#at-watching-television) | WP15 | all of it; the video is a made-up test card |
 | [AU. Pictures from the space station](SCENARIOS_MORE.md#au-pictures-from-the-space-station) | WP15 | all of it; the pictures are made up |
+| [AV. Warnings of weather radio](SCENARIOS_MORE.md#av-warnings-of-weather-radio) | WP15 | all of it; the signal is made up |
 | [BA. A service keeps up with the outputs](SCENARIOS_MORE.md#ba-a-service-keeps-up-with-the-outputs) | WP5 | all of it; the radio and the service are scripted |
+| [BF. A service starts what it shows](SCENARIOS_MORE.md#bf-a-service-starts-what-it-shows) | WP5 | all of it; the radio, the model and the service are scripted |
 | [BB. The local agent uses the page](SCENARIOS_MORE.md#bb-the-local-agent-uses-the-page) | WP16 | all of it; the model and the radio are scripted |
+| [BD. The picture before the signal](SCENARIOS_MORE.md#bd-the-picture-before-the-signal) | WP15 | all of it; the channels and pictures are made up |
+| [BE. Several broadcasts at once](SCENARIOS_MORE.md#be-several-broadcasts-at-once) | WP18 | all of it; the radio is scripted, and a stand-in sent made-up samples |
+| [BG. Television that goes on](SCENARIOS_MORE.md#bg-television-that-goes-on) | WP15 | all of it; the channels are made up, and the slow computer is scripted |
+| [BH. Looking outside the station](SCENARIOS_MORE.md#bh-looking-outside-the-station) | WP11 | all of it; the model and the internet are scripted |
 | J. Follow-up automation | WP5 | the page keeps evidence and interpretation apart; nothing is stored yet |
 
 ## A. Station only online

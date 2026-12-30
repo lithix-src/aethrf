@@ -9,6 +9,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/finder"
+	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/mcp"
 	"github.com/lithix-src/aetherrf/internal/profile"
@@ -61,9 +62,12 @@ func (w *writer) look(ctx context.Context) error {
 		return err
 	}
 	p := fits(t.Question, w.one.doc.About)
-	if !t.Operate {
+	if outside := w.one.doc.fromOutside(); !t.Operate || outside {
 		w.offer, _ = json.Marshal(map[string]any{"profile_id": p.id, "why": p.why, "range": p.at})
 		looked.Detail = "Scanning was not allowed for this question."
+		if outside {
+			looked.Detail = "After a search on the internet only a person starts scans in this discussion."
+		}
 		return nil
 	}
 	s, none, err := w.plan(ctx, p.id, p.why, p.at)
@@ -155,6 +159,10 @@ func (w *writer) follow(ctx context.Context, text string) error {
 
 // plan starts a scan of the station's own, which does not count as one of the model's.
 func (w *writer) plan(ctx context.Context, id, why string, at *profile.Range) (mcp.Scan, string, error) {
+	if w.looks >= w.one.limits.Count(limits.Looks) {
+		w.reached(limits.Looks, "The station takes at most %d looks for one question, and left out the others.")
+		return mcp.Scan{}, "The station has taken all the looks that it may for one question.", nil
+	}
 	s, none, err := w.run(ctx, id, why, 0, at)
 	w.looks = w.scans
 	return s, none, err

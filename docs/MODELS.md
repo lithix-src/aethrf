@@ -20,7 +20,7 @@ page, for example one of these [questions](ASK_SAMPLES.md). There is no file to 
 
 The model must support **tools**, because it looks things up while it answers, and read at least **16,000 tokens** at once.
 
-With Ollama there is normally nothing to set. The station asks it for 16,384 tokens of context with each question, which takes
+With Ollama there is normally nothing to set. The station asks it for 16,384 tokens of context with each question, or for what you [set](LIMITS.md), which takes
 more memory than Ollama's own default. LM Studio, vLLM and others are told when they load the model.
 **[Set up a model server](MODEL_SERVERS.md)** has the commands and settings for each, two requests that check it without the
 station, and [what to do](MODEL_SERVERS.md#when-they-do-not-find-each-other) if the station cannot reach it.
@@ -144,7 +144,7 @@ About **16,000 tokens** are enough for a record. More is slower and needs more m
 | | Example |
 | --- | --- |
 | What the model supports | 40,960 |
-| What it gets, **which is what counts** | 16,384 from Ollama, because the station asks for it. From others, what you set there |
+| What it gets, **which is what counts** | 16,384 from Ollama, because the station asks for it. You can [ask for more](LIMITS.md). From others, what you set there |
 
 If a text does not fit, a server refuses it or leaves a part out, and an answer without that part can be wrong. That is
 why the test sends a long text and looks at how much was read. Only the test and your questions use tokens. Each
@@ -201,7 +201,7 @@ Each check that did not pass has a `reason` for programs, a `detail`, and `advic
 ## What can leave the station
 
 - Nothing that was recorded is sent until someone [asks](DISCUSS.md#what-the-model-gets).
-- It connects only to the address that an owner or the configuration set, to the usual ones when an owner searches, and never follows a redirect to another one.
+- It connects only to the address that an owner or the configuration set, to the usual ones when an owner searches, and never follows a redirect to another one. Searching the internet is [a switch of its own](DISCUSS.md#let-it-search-the-internet), and off.
 - An address counts as yours if it is on the same computer, in a private network, or in the range that VPNs such as
   Tailscale use (`100.64.0.0/10`). The address is checked at each connection, after its name was looked up.
 - For anything else you have to set `allow_public: true` in the configuration file, and then only `https` works. Your records can show which

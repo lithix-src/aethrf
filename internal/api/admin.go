@@ -9,6 +9,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/devicecert"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -43,7 +44,7 @@ func (s *Server) configuration(r *http.Request) (any, error) {
 		"heartbeat_seconds": s.cfg.Heartbeat.Seconds(), "retention_interval_seconds": s.cfg.Retention.Interval.Seconds(),
 		"network": network, "policy": object{"allow_manual_overrides": s.cfg.Policy.AllowManualOverrides},
 		"live": object{
-			"max_session_seconds": int64(s.cfg.Live.MaxSession / time.Second), "unattended_seconds": int64(s.cfg.Live.Unattended / time.Second),
+			"max_session_seconds": s.source.Live().Limits.Of(limits.LiveSession), "unattended_seconds": s.source.Live().Limits.Of(limits.LiveUnattended),
 		},
 		"ui": uiJSON(s.source.Live().UI),
 	}, nil

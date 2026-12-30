@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/lithix-src/aetherrf/internal/limits"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
 )
 
@@ -12,7 +14,10 @@ import (
 // and, where that can be asked for, without thinking. The reason is mostly in what it thought.
 func (w *writer) insist(got models.Reply) {
 	w.again++
-	w.log.Warn("the model wrote no answer, and is asked again", "model", w.one.model.Model, "time", w.again, "at_limit", got.Cut, "thought_characters", len(got.Thought))
+	w.log.Write(logs.ModelAskedAgain, logs.Fields{
+		Connection: w.one.model.Name, Reason: "no_text", Count: w.again,
+		Detail: fmt.Sprintf("It thought %d characters. Cut off at its limit: %t.", len(got.Thought), got.Cut),
+	})
 	more := " If a source is still missing, use a tool."
 	if w.again == mostAgain || got.Cut {
 		w.again, w.tools, w.direct, more = mostAgain, nil, got.Thought != "", ""
@@ -24,10 +29,10 @@ func (w *writer) insist(got models.Reply) {
 }
 
 // silence says why there is no answer, as far as the server tells.
-func silence(got models.Reply) string {
+func silence(got models.Reply, most int) string {
 	switch {
 	case got.Cut && got.Thought != "":
-		return fmt.Sprintf("The model spent all %d tokens of its answer on thinking, also when it was asked again.", mostWords)
+		return fmt.Sprintf("The model spent all %d tokens of its answer on thinking, also when it was asked again.", most)
 	case got.Thought != "":
 		return "The model only thought and wrote no answer, also when it was asked again."
 	}
@@ -42,9 +47,10 @@ func garbled(err error) bool {
 }
 
 func (w *writer) finish(got models.Reply) error {
+	w.cutShort(got)
 	text := tidy(got.Text)
 	if text == "" {
-		return &models.Failure{Reason: "no_text", Detail: silence(got)}
+		return &models.Failure{Reason: "no_text", Detail: silence(got, w.one.limits.Count(limits.ReplyTokens))}
 	}
 	if w.offer != nil && len(w.one.doc.Turns[len(w.one.doc.Turns)-1].Proposals) == 0 {
 		w.propose(w.offer)

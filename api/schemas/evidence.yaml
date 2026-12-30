@@ -53,6 +53,7 @@ Observation:
     id: { type: string }
     job_id: { type: string }
     duty_id: { $ref: "./common.yaml#/Slug" }
+    reception_id: { $ref: "./together.yaml#/ReceptionID" }
     station_id: { $ref: "./common.yaml#/Slug" }
     hardware_serial: { type: string, minLength: 1, description: Absent if nobody can say which radio it was. See receiver_kind rtl_tcp }
     receiver_id: { $ref: "./receivers.yaml#/ReceiverID" }
@@ -101,6 +102,13 @@ Observation:
     videos: { type: array, items: { $ref: "./live.yaml#/Video" } }
     television: { $ref: "./live.yaml#/Television", description: Absent if nobody looked for television }
     station_text: { $ref: "./live.yaml#/StationText" }
+    alerts:
+      type: array
+      maxItems: 100
+      items: { $ref: "./alerts.yaml#/Alert" }
+      description: >-
+        Warnings and tests that NOAA weather radio sent while someone listened, oldest first, the newest 100. Empty means that none
+        was heard then, not that there is no warning. Absent if nobody listened to weather radio
     decoded: { $ref: "./decoded.yaml#/Decoded" }
     playback: { $ref: "./live.yaml#/Playback" }
     dropouts:

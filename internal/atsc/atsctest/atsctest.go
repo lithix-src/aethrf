@@ -29,6 +29,8 @@ func Packets(n int) []byte {
 
 // Symbols turns packets into what is sent, from the start of a field on. Each value is one of
 // the eight levels.
+//
+//go:norace
 func Symbols(ts []byte) []float32 {
 	var bytes []byte
 	state := uint16(0xf180)
@@ -69,6 +71,8 @@ func Symbols(ts []byte) []float32 {
 
 // noise is the sequence that makes the data look random. Its register is the one drawn in the
 // standard, with X1 in the lowest bit.
+//
+//go:norace
 func noise(state *uint16) (b byte) {
 	for bit, x := range []int{1, 3, 4, 7, 11, 12, 13, 14} {
 		b |= byte(*state>>(x-1)&1) << bit
@@ -82,6 +86,8 @@ func noise(state *uint16) (b byte) {
 }
 
 // protect appends the 20 bytes that correct errors.
+//
+//go:norace
 func protect(word []byte) []byte {
 	generator := []byte{1}
 	root := byte(1)
@@ -103,6 +109,7 @@ func protect(word []byte) []byte {
 	return append(append([]byte{}, word...), rest[len(word):]...)
 }
 
+//go:norace
 func product(a, b byte) (p byte) {
 	for ; b != 0; b >>= 1 {
 		if b&1 == 1 {
@@ -119,6 +126,8 @@ func product(a, b byte) (p byte) {
 
 // deal gives the bytes of a field to twelve coders, two bits at a time. The first of twelve
 // goes to the coder that is first in the segment.
+//
+//go:norace
 func deal(field []byte) (out [12][]byte) {
 	for i, b := range field {
 		first := i / 12 * 4 / 69 % 3 * 4
@@ -131,6 +140,7 @@ func deal(field []byte) (out [12][]byte) {
 // coder is one of the twelve. It mixes in the last upper bit, and adds a third one.
 type coder struct{ upper, first, second byte }
 
+//go:norace
 func (c *coder) send(two byte) float32 {
 	c.upper ^= two >> 1
 	level := c.upper<<2 | two&1<<1 | c.second
@@ -179,6 +189,8 @@ type Way struct {
 
 // Samples returns 8 bits each, real and imaginary in turn, as a HackRF gives them that is tuned
 // 300 kHz too low.
+//
+//go:norace
 func (w Way) Samples(symbols []float32, rate float64) []byte {
 	const reach = 24
 	step := symbolRate / (rate * (1 + w.PPM*1e-6))
@@ -222,7 +234,8 @@ func (w Way) Samples(symbols []float32, rate float64) []byte {
 	clip := func(v float64) byte { return byte(int8(math.Round(min(max(v, -128), 127)))) }
 	for i, v := range out {
 		v += complex(rng.NormFloat64()*noise, rng.NormFloat64()*noise)
-		v *= cmplx.Rect(level, 2*math.Pi*math.Mod(pilot*float64(i)/rate, 1))
+		turns := pilot * float64(i) / rate
+		v *= cmplx.Rect(level, 2*math.Pi*(turns-math.Trunc(turns)))
 		iq = append(iq, clip(real(v)+3), clip(imag(v)+2)) // The receiver adds a constant.
 	}
 	return iq

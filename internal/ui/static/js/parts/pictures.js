@@ -7,7 +7,7 @@ import { picturesAt } from '../lib/bands.js';
 import { bytes, plural, span, when } from '../lib/format.js';
 import { going, live, picturing, start } from '../lib/live.js';
 import { onRadio, radioName, several } from '../lib/radios.js';
-import { mayUse, now, state } from '../lib/store.js';
+import { mayUse, now, profile, state } from '../lib/store.js';
 import { alarm, badge, button, card, note } from './fields.js';
 import { blockedLive, starting } from './golive.js';
 
@@ -81,9 +81,14 @@ export function livePictures() {
       h('p', { class: 'big' }, !newest() ? 'No picture yet' : newest().about.done ? plural(status()?.pictures || 1, 'picture') : `Receiving picture ${newest().about.number}`)),
     status()?.station_heard ? badge('good', 'Something is being sent') : badge('', 'Nothing on the air')));
   const frame = h('div', { class: 'shot' });
+  // The place of the picture is there from the first moment, and says why it is empty.
+  const at = () => mhz(status()?.frequency_hz || profile(live.job?.profile_id)?.iss_sstv?.frequency_hz || NOW_USED);
+  const empty = region({}, () => [Boolean(newest()), live.phase === 'on', status()?.station_heard, at()], () => !newest() && h('div', { class: 'blank shot', role: 'status', 'data-testid': 'no-picture' },
+    h('strong', {}, live.phase !== 'on' ? 'Waiting for the receiver' : status()?.station_heard ? `Something is being sent on ${at()}, but no picture yet` : `Nothing is being sent on ${at()} right now`),
+    h('p', {}, 'A picture appears here line by line as soon as one arrives. One takes between 36 seconds and 3 minutes.'), passes()));
   const progress = region({}, () => newest() && JSON.stringify(newest().about), () => {
     const p = newest()?.about;
-    if (!p) return h('p', { class: 'soft', role: 'status' }, 'The picture appears here line by line as soon as one arrives. One takes between 36 seconds and 3 minutes.');
+    if (!p) return null;
     return h('p', { class: 'soft small', 'data-testid': 'progress' }, `${p.mode} · since ${when(p.started_at, true)} · ${p.done ? missing(p) || 'All of it arrived.' : `${p.lines_received} of ${p.height} lines`}`);
   });
   const earlier = region({ class: 'gallery small' }, () => album.all().map((s) => s.about.number), () => album.all().slice(1).map((s) => h('figure', {}, h('div', { class: 'shot' }, s.canvas), h('figcaption', { class: 'dim small' }, `Picture ${s.about.number}`))));
@@ -91,13 +96,13 @@ export function livePictures() {
     const from = Date.parse(status()?.started_at);
     return [h('span', { class: `dot ${live.phase === 'on' ? 'busy' : 'fault'}` }), h('strong', {}, 'Live'), Boolean(from) && ticking(() => span(now() - from), { class: 'mono dim' })];
   });
-  const whole = card({ 'data-testid': 'live-pictures' }, head, frame, progress, time, earlier, h('p', { class: 'dim small' }, 'Keep this page open: the station stops looking soon after nobody watches. Every picture is kept in the record when you press Stop, also one that is only half there.'));
+  const whole = card({ 'data-testid': 'live-pictures' }, head, frame, empty, progress, time, earlier, h('p', { class: 'dim small' }, 'Keep this page open: the station stops looking soon after nobody watches. Every picture is kept in the record when you press Stop, also one that is only half there.'));
   const el = region({}, () => going() && picturing(), () => (going() && picturing() ? whole : null));
   const drawn = el.update;
   el.update = () => {
     drawn();
     if (!going() || !picturing()) return;
-    for (const part of [head, progress, earlier, time]) part.update();
+    for (const part of [head, empty, progress, earlier, time]) part.update();
     const shot = newest();
     frame.hidden = !shot;
     if (shot && shot.canvas.parentNode !== frame) swap(frame, shot.canvas);

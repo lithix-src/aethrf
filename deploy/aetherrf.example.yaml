@@ -22,6 +22,10 @@ live:                        # a live view holds the receiver, so it ends by its
   max_session: 1h            # after this long at most
   unattended: 20s            # after its page was closed
 
+# Lets a large computer do more and a small one less: small, normal or large. See docs/LIMITS.md.
+# limits:
+#   size: large
+
 # No network port is open unless you uncomment this. See docs/CLIENTS.md.
 # network:
 #   listen: 127.0.0.1:8437
@@ -124,3 +128,7 @@ duties:
 #     type: openai_compatible
 #     url: http://192.168.1.20:11434/v1
 #     model: name-of-your-model # or leave it out, and choose one on the page
+
+# Where that model may search on the internet. An owner can also turn it on under Settings, Models. See docs/DISCUSS.md.
+# research:
+#   services: [wikipedia]

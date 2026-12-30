@@ -100,3 +100,32 @@ func TestRemote_SaysWhatIsWrong(t *testing.T) {
 		})
 	}
 }
+
+func TestRemote_TwoStationsFromOneConnection(t *testing.T) {
+	a, dir := far(t, fake{}, "192.168.1.9")
+	v1, some := nth(3)
+	one, finishOne := liveAt(98_500_000, v1)
+	one.Serial = pi
+	first := observe(context.Background(), a, one)
+	until(t, some, first)
+	v2, more := nth(3)
+	two, finishTwo := liveAt(98_900_000, v2)
+	two.Serial = pi
+	second := observe(context.Background(), a, two)
+	until(t, more, second)
+	close(finishOne)
+	r1 := got(t, first)
+	close(finishTwo)
+	for i, r := range []ended{r1, got(t, second)} {
+		if r.err != nil || r.e.HardwareSerial != pi || !r.e.AppliedGains.Tuner {
+			t.Fatalf("%d: %+v, %v", i, r.e.AppliedGains, r.err)
+		}
+		if s := r.e.Spectrum; s.StartHz < 97_300_000 || s.StartHz+int64(float64(len(s.Data))*s.BinWidthHz) > 99_100_000 {
+			t.Errorf("%d: the spectrum begins at %d with %d bins", i, s.StartHz, len(s.Data))
+		}
+	}
+	// rtl_tcp serves one program at a time, so there may be only one.
+	if got := ran(t, dir, tunerTool); len(got) != 1 || !strings.Contains(got[0], "-t 192.168.1.9:1234 ") {
+		t.Errorf("%q", got)
+	}
+}

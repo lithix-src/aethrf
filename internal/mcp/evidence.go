@@ -46,9 +46,13 @@ type observation struct {
 	Radio        string          `json:"receiver_id"`
 	Decoded      json.RawMessage `json:"decoded"`      // Nil unless it was made to read messages.
 	StationText  json.RawMessage `json:"station_text"` // Nil unless someone looked for it.
+	Alerts       *[]alert        `json:"alerts"`       // Nil unless someone listened for any.
 	Television   *struct {
 		Channel  int             `json:"channel"`
 		Received bool            `json:"received"`
+		Missing  string          `json:"no_picture"`
+		TooSlow  bool            `json:"too_slow"`
+		Empty    bool            `json:"recording_empty"`
 		SNR      *float64        `json:"snr_db"`
 		Programs json.RawMessage `json:"programs"`
 	} `json:"television"` // Nil unless someone looked for it.
@@ -98,8 +102,20 @@ func (o observation) show(whole bool) object {
 	if o.StationText != nil {
 		out["station_text"] = o.StationText
 	}
+	if o.Alerts != nil {
+		out["alerts"] = briefly(*o.Alerts)
+	}
 	if t := o.Television; t != nil {
 		tv := object{"channel": t.Channel, "received": t.Received, "programs": t.Programs}
+		if t.Missing != "" {
+			tv["no_picture"] = t.Missing
+		}
+		if t.TooSlow {
+			tv["too_slow"] = true
+		}
+		if t.Empty {
+			tv["recording_empty"] = true
+		}
 		if t.SNR != nil {
 			tv["snr_db"] = *t.SNR
 		}

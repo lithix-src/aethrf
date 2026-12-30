@@ -5,6 +5,8 @@
 - **An RTL-SDR on another computer of your home network**, such as a Raspberry Pi near the antenna. It runs `rtl_tcp` there, and an owner adds its
   address under **Settings, Radios**. It scans, plays and reads like an RTL-SDR on this computer. See
   [On another computer](../docs/RECEIVERS.md#on-another-computer).
+- Several FM stations that lie close together play at once from it, as from an RTL-SDR here. Its name and address never go into a search on the
+  internet.
 - The kind `rtl_tcp` in `PUT /v1/admin/receivers/{id}`, with `address` in place of `serial`. Only an owner can add one, and only in a private network.
 - The reasons `source_unreachable`, `address_not_private` and `network_too_slow` when the network fails. The other radios go on.
 

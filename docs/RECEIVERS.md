@@ -25,7 +25,8 @@ With one radio the page looks as before. With more, these things are new:
 | Records | The name of the radio, and a filter for it |
 | History | One radio at a time, because two antennas do not receive alike |
 
-Your browser watches one live view at a time. A second one, that nobody watches, [ends by itself](UI.md#go-live).
+Your browser shows one live view, and [other broadcasts beside it](SEVERAL_BROADCASTS.md), also from another radio. One that nobody
+watches [ends by itself](UI.md#go-live).
 
 ## Which radio does a scan
 
@@ -118,7 +119,7 @@ curl -s -X PUT -H "Authorization: Bearer $OWNER_SECRET" "$AETHERRF/v1/admin/rece
 - It serves one program at a time. If another one has it, the station says that it is in use.
 - Give that computer a fixed address in your router. Names ending in `.local` often do not work in a container.
 - The supply for an antenna amplifier stays off, also if a recipe asks for it.
-- The address is shown only to owners and logins with `audit`.
+- The address is shown only to owners and logins with `audit`, and is never part of a search on the internet.
 
 [How it works](plans/WP14_NETWORK.md).
 

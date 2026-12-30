@@ -3,6 +3,8 @@ package hackrf
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -54,7 +56,8 @@ func (v *viewer) Reception(r evidence.Reception) {
 	v.reception = r
 }
 
-func (v *viewer) Said(evidence.Said) {}
+func (v *viewer) Said(evidence.Said)           {}
+func (v *viewer) Alerts([]evidence.HeardAlert) {}
 func (v *viewer) Television(t evidence.Television) {
 	v.mu.Lock()
 	v.tv = append(v.tv, t)
@@ -194,6 +197,29 @@ func TestLiveFailures(t *testing.T) {
 				t.Errorf("a failed session returned evidence %+v", e)
 			}
 		})
+	}
+}
+
+// A computer that is slow with what it got is not a radio that measures nothing.
+func TestASlowReaderIsNotASilentRadio(t *testing.T) {
+	dir := install(t, fake{Info: "info-ok"})
+	finish, enough := make(chan struct{}), make(chan struct{})
+	close(finish)
+	_, err := endless(context.Background(), finish, enough, filepath.Join(dir, listenTool), func(from io.Reader) error {
+		piece := make([]byte, 1<<10)
+		if _, err := io.ReadFull(from, piece); err != nil {
+			return err
+		}
+		time.Sleep(stalledAfter + time.Second/2)
+		if _, err := io.ReadFull(from, piece); err != nil {
+			return fmt.Errorf("the program was stopped meanwhile: %w", err)
+		}
+		close(enough)
+		_, _ = io.Copy(io.Discard, from)
+		return nil
+	}, "-u", "adsb")
+	if err != nil {
+		t.Error(err)
 	}
 }
 

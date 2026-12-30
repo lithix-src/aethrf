@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -11,6 +12,8 @@ import (
 	"github.com/lithix-src/aetherrf/internal/discuss"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/limits"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -41,6 +44,10 @@ type Control interface {
 	SetUI(ctx context.Context, p authority.Principal, ui config.UI) error
 	// SetAgentAccess turns the MCP endpoint on or off.
 	SetAgentAccess(ctx context.Context, p authority.Principal, on bool) error
+	// SetLimits replaces the size and the limits that differ from it. What runs keeps its own.
+	SetLimits(ctx context.Context, p authority.Principal, to limits.Settings) error
+	// SetResearch chooses where on the internet the local agent may search.
+	SetResearch(ctx context.Context, p authority.Principal, on []string) error
 	// ExpectReceiver names the only HackRF that is accepted from now on.
 	ExpectReceiver(ctx context.Context, p authority.Principal, serial string) error
 	// PutReceiver registers one more radio, or changes its name or its antenna, which stays as it
@@ -100,12 +107,16 @@ type GrantRequest struct {
 func (s *Server) bearer(r *http.Request) (authority.Principal, error) {
 	scheme, secret, _ := strings.Cut(r.Header.Get("Authorization"), " ")
 	if !strings.EqualFold(scheme, "Bearer") || secret == "" {
+		s.log.Write(logs.LoginRefused, logs.Fields{Path: r.Pattern, Reason: "no_login"})
 		return authority.Principal{}, journal.ErrUnauthenticated
 	}
 	now := s.source.Live().NowMS
 	p, err := s.journal.Authenticate(r.Context(), authority.Hash(secret), now)
 	if err == nil && p.Kind != authority.Agent {
 		s.used.note(p.ClientID, now)
+	}
+	if errors.Is(err, journal.ErrUnauthenticated) {
+		s.log.Write(logs.LoginRefused, logs.Fields{Path: r.Pattern, Reason: "not_valid"})
 	}
 	return p, err
 }

@@ -29,7 +29,7 @@ is revoked, and work for any client.
 
 | Scope | Allows |
 | --- | --- |
-| `audit` | Read everything: with `observe`, every caller's jobs and events with who did what. Also clients, grants, retention, connections and configuration. Never a secret |
+| `audit` | Read everything: with `observe`, every caller's jobs, events and log entries with who did what. Also clients, grants, retention, connections and configuration. Never a secret |
 | `manage` | Change standing duties, recipes, hardware defaults, the expected HackRF, more radios, the antennas and the page's settings. Review highlights, choose and test models |
 
 - Neither can be put in a grant, so a managing client cannot pass them to its agents.
@@ -37,7 +37,9 @@ is revoked, and work for any client.
 - `manage` is a lot of trust. A duty may use any profile, whatever the client's own list
   says.
 - Only an owner changes how long records are kept, in either direction: a shorter limit deletes
-  evidence for good, and a longer one can fill the disk. `audit` can read the limits.
+  evidence for good, and a longer one can fill the disk. `audit` can read them.
+- Only an owner changes the [limits](../LIMITS.md) of the station and the local agent. They bind the logins, so a login with `manage`
+  could otherwise raise its own. Everyone with `observe` can read them.
 - Enrolling and revoking clients, agent access, the address of a model or of a radio on another computer, registered remotes and their codes, and the
   emergency stop, stay with owners. So no client can raise its own permissions or anyone else's.
 - Each change is an event that names the client.
@@ -60,7 +62,8 @@ token. Everything on this page about grants holds for it. So a broker with `disc
 too: it may give the same grant to any agent.
 
 [Playing and going live](../DISCUSS.md#play-watch-stop-open) for someone needs no grant: the station only answers with an `action`, and the page of that
-person requests it with their login. So it works only for who may `submit` and has `live`, and the model itself never holds the receiver live.
+person requests it with their login. So it works only for who holds `submit` and `live`, and the model itself never holds the receiver live. A
+broker with both gets the `action` too, and [an agent with its grant](../START_FROM_A_SERVICE.md#5-let-the-local-agent-find-out-what-to-start) carries it out.
 
 ## Permission levels
 
@@ -87,15 +90,16 @@ owner names these scopes separately.
 | Operation | Tier | Owner | Broker | Agent | Standalone |
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
-| Station, its radios, capabilities, outputs, duties, profiles, who am I | observe | yes | `observe` | `observe` | `observe` |
-| Coverage, observations, spectra and their outlines, the strongest signals, frequencies and their levels, processing, the scan library, kinds of signals, snapshots, visuals, sound, television, pictures, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, estimates, events | observe | yes | `observe` | `observe` | `observe` |
+| Station, its radios, limits, capabilities, outputs, duties, profiles, [what fits together](../SEVERAL_BROADCASTS.md), who am I | observe | yes | `observe` | `observe` | `observe` |
+| Coverage, observations, spectra and their outlines, the strongest signals, frequencies and their levels, processing, the scan library, [the log](../LOGS.md#who-sees-what), kinds of signals, snapshots, visuals, sound, television, pictures, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |
+| Have a radio tuned anew with [`make_room`](../SEVERAL_BROADCASTS.md#two-television-channels) | operate | own only | no | own grant, `submit` | own, `submit` |
 | Go live | operate | yes | no | `submit` + `live` | `submit` + `live` |
 | [Ask a model](../DISCUSS.md), read, stop and delete discussions | operate | all | own, `observe` + `discuss` | no | own, `observe` + `discuss` |
 | [Let the model scan](../DISCUSS.md#let-it-scan) for a question | operate | yes | `observe` + `discuss` + `submit` | no | `observe` + `discuss` + `submit` |
-| Finish a live session, switch its recording | operate | any | no | own, `live` | own, `live` |
+| Finish a live session, switch its recording | operate | any | own grants, `live` | own, `live` | own, `live` |
 | Cancel job | operate | any | own grants | own, `cancel` | own, `cancel` |
 | Mint or revoke grant | operate | yes | own grants | no | no |
 | Read a grant | operate | any | own, or any with `audit` | no | no |
@@ -103,9 +107,10 @@ owner names these scopes separately.
 | Change duties, recipes, hardware defaults, the expected HackRF, [more radios](../RECEIVERS.md), the antennas, page settings, reviews | admin | yes | `manage` | no | `manage` |
 | Add a [radio on another computer](../RECEIVERS.md#on-another-computer), or change it | admin | yes | no | no | no |
 | See the address of one | observe | yes | `audit` | no | `audit` |
-| Change retention | admin | yes | no | no | no |
+| Change retention, or the [limits](../LIMITS.md) | admin | yes | no | no | no |
 | Search for, register, list or remove a [remote of the owner](../SENSORS.md#register-a-remote-of-your-own), and see its code | admin | yes | no | no | no |
-| See [connections](../MODELS.md) to models | admin | yes | `audit` | no | `audit` |
+| Choose where the model [may search](../DISCUSS.md#let-it-search-the-internet) on the internet | admin | yes | no | no | no |
+| See [connections](../MODELS.md) to models, and where they may search | admin | yes | `audit` | no | `audit` |
 | [Search for a model server](../MODELS.md#2-tell-the-station), set or forget its address | admin | yes | no | no | no |
 | Ask a server for its models, choose one, test a connection | admin | yes | `manage` | no | `manage` |
 | Enroll or revoke a client | admin | yes | no | no | no |

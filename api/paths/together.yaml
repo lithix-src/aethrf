@@ -1,0 +1,36 @@
+# Operations: which broadcasts can run at the same time. Entry point: ../openapi.yaml
+together:
+  get:
+    operationId: checkTogether
+    summary: Whether several broadcasts can run at the same time now
+    description: >-
+      Looks at what the radios do and never uses one. It promises nothing: someone else may be quicker. To follow it, request one job
+      for each broadcast that fits, in the order that order gives and with its receiver_id. Name a television channel twice for
+      two of its programs.
+    tags: [jobs]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP18
+    parameters:
+      - name: frequency_hz
+        in: query
+        required: true
+        description: One to 16 frequencies with a comma between them. For television any frequency of the channel
+        style: form
+        explode: false
+        schema: { type: array, minItems: 1, maxItems: 16, items: { type: integer, minimum: 0, maximum: 1000000000000 } }
+      - name: profile_id
+        in: query
+        description: The recipe that you will use. Its gains are compared with those of a radio that receives already
+        schema: { $ref: "../schemas/common.yaml#/Slug" }
+      - name: make_room
+        in: query
+        description: Whether you will send make_room with the jobs. Then two television channels side by side fit
+        schema: { type: boolean, default: false }
+    responses:
+      "200":
+        description: What would fit
+        content:
+          application/json:
+            schema: { $ref: "../schemas/together.yaml#/Together" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

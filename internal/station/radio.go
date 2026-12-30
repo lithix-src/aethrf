@@ -16,13 +16,15 @@ import (
 	"github.com/lithix-src/aetherrf/internal/receiver"
 )
 
-// radio is one of the station's receivers. It does one thing at a time.
+// radio is one of the station's receivers. It does one thing at a time, which can be to receive
+// several broadcasts that lie close together.
 type radio struct {
-	id     string
-	kind   radios.Kind
-	serial string // The only one that is accepted. Empty for main until one has worked.
-	rx     receiver.Receiver
-	flight *flight
+	id      string
+	kind    radios.Kind
+	serial  string // The only one that is accepted. Empty for main until one has worked.
+	rx      receiver.Receiver
+	flights []*flight // The one that began first is the first.
+	on      *shared   // Nil unless others can join.
 	// settledAt is when it can be used again after it hung.
 	settledAt time.Time
 }
@@ -32,7 +34,7 @@ func (r *radio) can(p profile.Profile) bool {
 }
 
 // free says whether it can start something now.
-func (r *radio) free() bool { return r.flight == nil && !time.Now().Before(r.settledAt) }
+func (r *radio) free() bool { return len(r.flights) == 0 && !time.Now().Before(r.settledAt) }
 
 // others are the serials of the other radios.
 func (s *Station) others(r *radio) []string {
@@ -77,9 +79,7 @@ func (s *Station) candidates(receiverID string, p profile.Profile) []*radio {
 func (s *Station) flights() []*flight {
 	var out []*flight
 	for _, r := range s.radios {
-		if r.flight != nil {
-			out = append(out, r.flight)
-		}
+		out = append(out, r.flights...)
 	}
 	return out
 }
@@ -220,7 +220,7 @@ func (s *Station) RemoveReceiver(ctx context.Context, p authority.Principal, id 
 		if r == nil {
 			return journal.ErrNotFound
 		}
-		if r.flight != nil {
+		if len(r.flights) > 0 {
 			return authority.WrongState("this radio is working; let it finish, or stop it first")
 		}
 		if i := slices.IndexFunc(s.duties, func(d *duty) bool { return d.ReceiverID == id }); i >= 0 {

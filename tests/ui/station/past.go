@@ -27,6 +27,9 @@ var signals = []carrier{
 	{433.9, 0.12, -57, 99}, {434.4, 0.06, -63, 99},
 }
 
+// channels are the middles of the television channels on the air, 15, 25 and 33, in MHz.
+var channels []float64
+
 // jumping lets one carrier fall for two hours, three times, and once for two sweeps.
 var jumping bool
 
@@ -51,6 +54,11 @@ func measure(mode evidence.Mode, sw profile.Sweep, at time.Time, age, took time.
 			if age.Hours() <= s.sinceHours {
 				off := (mhz - s.mhz) / s.width
 				db = max(db, s.db-fallen(s, age)-6*off*off+rng.NormFloat64())
+			}
+		}
+		for i, middle := range channels {
+			if math.Abs(mhz-middle) < 2.7 {
+				db = max(db, -50-4*float64(i)+rng.NormFloat64())
 			}
 		}
 		code := min(254, max(0, math.Round((db+gain-offset)/scale)))

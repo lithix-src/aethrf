@@ -83,7 +83,7 @@ func (w *writer) judged(ctx context.Context, id string) error {
 	raw, _ := json.Marshal(map[string]any{"observation_id": id})
 	text, ok, err := w.lookUp(ctx, tool, raw)
 	if ok && err == nil {
-		w.keep(tool, raw, text, mostHeard)
+		w.keep(tool, raw, text, w.most.heard)
 	}
 	return err
 }
@@ -108,7 +108,7 @@ func (w *writer) heard(ctx context.Context) error {
 			return err
 		}
 		if ok {
-			w.keep(tool, raw, text, mostHeard)
+			w.keep(tool, raw, text, w.most.heard)
 		}
 	}
 	return nil

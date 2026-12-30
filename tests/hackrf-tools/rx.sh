@@ -56,12 +56,20 @@ done
 try ok 5 2 "not in a public broadcast band" $args -f 433620000
 # Television is one position for each channel, and nothing between channels or beside them.
 for hz in 56700000 68700000 78700000 84700000 176700000 212700000 472700000 538700000 604700000; do
-	try ok 1 0 "Lost samples: 3 times" $args -u tv -f $hz
+	try ok 1 0 "Lost samples: 3 times" $args -s 12000000 -b 7000000 -u tv -f $hz
 done
 for hz in 53700000 57000000 73700000 74700000 90700000 162250000 218700000 466700000 539000000 541700000 610700000 851000000; do
 	try ok 5 2 "not where a television channel is received" $args -u tv -f $hz
 done
 try ok 5 2 "not in a public broadcast band" $args -f 538700000
+# At 20 MS/s it is the border between two channels, and nothing else: not one channel, not the edge of a block, and not 4 and 5.
+for hz in 60000000 82000000 180000000 476000000 542000000 602000000; do
+	try ok 1 0 "Lost samples: 3 times" $args -s 20000000 -b 14000000 -u tv -f $hz
+	try ok 5 2 "not where a television channel is received" $args -s 12000000 -b 7000000 -u tv -f $hz
+done
+for hz in 538700000 539000000 541700000 54000000 72000000 76000000 88000000 174000000 216000000 470000000 608000000 614000000; do
+	try ok 5 2 "not where two television channels are received" $args -s 20000000 -b 14000000 -u tv -f $hz
+done
 # The space station's pictures are two positions, and the rest of amateur radio stays closed.
 for hz in 145500000 437250000; do
 	try ok 1 0 "Lost samples: 3 times" $args -u iss -f $hz

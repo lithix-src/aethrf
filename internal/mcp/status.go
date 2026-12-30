@@ -114,6 +114,7 @@ func status(c *call) (object, error) {
 	set(rx, "reason", st.Receiver.Reason)
 	set(rx, "detail", st.Receiver.Detail)
 	set(rx, "job_id", holder.jobID)
+	set(rx, "receiving", all[0].Receiving)
 	mayScan := []string{}
 	if c.who.May(authority.SubmitJob) {
 		mayScan = append(mayScan, who.Profiles...)
@@ -178,6 +179,7 @@ func (c *call) afterStatus(st station, all []radio, open []job, mayScan []string
 	c.suggest("aetherrf_read_observations", nil, "See what was measured last. This never uses the radio.")
 	switch {
 	case allBroken(all):
+		c.suggest("aetherrf_read_logs", nil, "See what went wrong, and what to do about it.")
 		c.suggest("aetherrf_read_coverage", nil, "See since when the station has not been watching.")
 	case st.Hold != nil || left == 0 || len(mayScan) == 0:
 	case c.mayScan(finder.Check) && slices.Equal(mayScan, []string{finder.All}):

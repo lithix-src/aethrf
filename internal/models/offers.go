@@ -51,6 +51,9 @@ type Offered struct {
 	Memory       int64    `json:"memory_bytes,omitempty"`
 	Graphics     *int64   `json:"graphics_memory_bytes,omitempty"`
 	Unloads      string   `json:"unloads_at,omitempty"`
+	// given is the context of an Ollama model before the station asks for its own. Nil is another
+	// server, which the station cannot ask for one.
+	given *int64
 }
 
 // List is what a server offers, or the problem that kept it from saying so.
@@ -139,7 +142,8 @@ func (c *Client) describe(ctx context.Context, plain []listed) (string, []Offere
 	}
 	for i := range out {
 		if server == Ollama && !out[i].Elsewhere && (out[i].ContextMax > 0 || out[i].Context > 0) {
-			out[i].Context = out[i].wanted() // The station asks for this much with each question.
+			given := out[i].Context
+			out[i].given, out[i].Context = &given, out[i].wanted(c.conn.Context) // The station asks for this much with each question.
 		}
 		c.judge(server, &out[i])
 	}
@@ -173,11 +177,15 @@ func (c *Client) judge(server string, m *Offered) {
 	case !*m.UsesTools:
 		say(Limited, "It cannot look things up. It gets only what the station gives it at the start.")
 	}
+	enough := int64(EnoughContext)
+	if set := int64(c.conn.Context); set > 0 {
+		enough = min(enough, set) // The station then sends less, too.
+	}
 	switch {
-	case m.ContextMax > 0 && m.ContextMax < EnoughContext:
-		say(Limited, "It can keep only "+thousands(m.ContextMax)+" tokens in mind. Discussing a record needs about "+thousands(EnoughContext)+".")
-	case m.Context > 0 && m.Context < EnoughContext:
-		say(Limited, "It gets only "+thousands(m.Context)+" tokens of context, and discussing a record needs about "+thousands(EnoughContext)+". "+larger[server])
+	case m.ContextMax > 0 && m.ContextMax < enough:
+		say(Limited, "It can keep only "+thousands(m.ContextMax)+" tokens in mind. Discussing a record needs about "+thousands(enough)+".")
+	case m.Context > 0 && m.Context < enough:
+		say(Limited, "It gets only "+thousands(m.Context)+" tokens of context, and discussing a record needs about "+thousands(enough)+". "+larger[server])
 	case m.Context == 0:
 		say(Unknown, "The server does not say yet how much context it gives this model. The test finds out whether it is enough.")
 	}

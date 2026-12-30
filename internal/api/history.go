@@ -59,6 +59,7 @@ func observationJSON(o journal.Observation) object {
 		out["hardware_serial"] = o.HardwareSerial
 	}
 	set(out, "duty_id", o.DutyID)
+	set(out, "reception_id", o.ReceptionID)
 	set(out, "averaged_sweeps", o.Sweeps)
 	if o.Examined {
 		out["signals"] = signalsJSON(o)
@@ -78,6 +79,9 @@ func observationJSON(o journal.Observation) object {
 	if o.StationText != nil {
 		out["station_text"] = o.StationText
 	}
+	if o.Alerts != nil {
+		out["alerts"] = o.Alerts
+	}
 	if o.Decoded != nil {
 		out["decoded"] = o.Decoded
 	}
@@ -91,9 +95,9 @@ func observationJSON(o journal.Observation) object {
 }
 
 func (s *Server) observations(r *http.Request) (any, error) {
-	p := query(r, "from", "to", "duty_id", "profile_id", "signal_type", "signal_from_hz", "signal_to_hz", "holds", "receiver_id", "limit", "page_token")
+	p := query(r, "from", "to", "duty_id", "profile_id", "signal_type", "signal_from_hz", "signal_to_hz", "holds", "receiver_id", "reception_id", "limit", "page_token")
 	f := journal.ObservationFilter{
-		From: p.time("from", false), To: p.time("to", false), DutyID: p.slug("duty_id"), ProfileID: p.slug("profile_id"), ReceiverID: p.slug("receiver_id"),
+		From: p.time("from", false), To: p.time("to", false), DutyID: p.slug("duty_id"), ProfileID: p.slug("profile_id"), ReceiverID: p.slug("receiver_id"), ReceptionID: p.values.Get("reception_id"),
 		SignalType: bands.Type(p.values.Get("signal_type")),
 	}
 	if p.values.Has("signal_type") && !f.SignalType.Valid() {
@@ -104,6 +108,9 @@ func (s *Server) observations(r *http.Request) (any, error) {
 		if f.SignalHz[0] < 0 || f.SignalHz[0] >= f.SignalHz[1] {
 			p.fail("signal_from_hz and signal_to_hz go together, and the first must be lower")
 		}
+	}
+	if p.values.Has("reception_id") && !receptionID.MatchString(f.ReceptionID) {
+		p.fail("reception_id is not valid")
 	}
 	kind := p.values.Get("holds")
 	switch _, readable := bands.ReadingOf(kind); {
@@ -117,10 +124,12 @@ func (s *Server) observations(r *http.Request) (any, error) {
 		f.Pictures = true
 	case kind == "station_text":
 		f.StationText = true
+	case kind == "alerts":
+		f.Alerts = true
 	case readable:
 		f.Decoded = kind
 	case p.values.Has("holds"):
-		p.fail("holds must be spectrum, audio, video, pictures, station_text, aircraft, ships or devices")
+		p.fail("holds must be spectrum, audio, video, pictures, station_text, alerts, aircraft, ships or devices")
 	}
 	page := p.page()
 	if p.err != nil {
@@ -197,7 +206,9 @@ func jobJSON(j journal.Job) object {
 	set(o, "observation_id", j.ObservationID)
 	set(o, "parent_job_id", j.ParentJobID)
 	set(o, "receiver_id", j.ReceiverID)
+	set(o, "reception_id", j.ReceptionID)
 	set(o, "live", j.Overrides.Live)
+	set(o, "make_room", j.Overrides.MakeRoom)
 	if j.Overrides.Tune != nil {
 		o["tune"] = j.Overrides.Tune
 	}

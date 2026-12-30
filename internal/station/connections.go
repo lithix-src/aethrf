@@ -13,9 +13,12 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
+	"github.com/lithix-src/aetherrf/internal/research"
 )
 
 // Connections implements api.Source.
@@ -55,7 +58,7 @@ func (t talks) StillValid(ctx context.Context, p authority.Principal) error {
 
 // Permit mints an ordinary grant, so that queue, budget, record of who did it, revocation and
 // the emergency stop hold for the station's own model as for every agent.
-func (t talks) Permit(ctx context.Context, p authority.Principal, discussionID string, question int) (authority.Principal, error) {
+func (t talks) Permit(ctx context.Context, p authority.Principal, discussionID string, question int, within limits.Settings) (authority.Principal, error) {
 	var recipes []string
 	for _, all := range [][]profile.Profile{t.opts.Config.Profiles, t.Live().Recipes} {
 		for _, one := range all {
@@ -72,20 +75,28 @@ func (t talks) Permit(ctx context.Context, p authority.Principal, discussionID s
 	slices.Sort(recipes)
 	g, _, err := t.Mint(ctx, p, fmt.Sprintf("%s-%d", discussionID, question), api.GrantRequest{
 		AgentID: discuss.LocalAgent, TeamID: t.opts.Config.StationID, RunID: discussionID, Scopes: []authority.Scope{authority.Observe, authority.Submit},
-		Profiles: slices.Compact(recipes), TTL: discuss.PermitTime, MaxJobs: discuss.MostScans + discuss.MostLooks,
+		Profiles: slices.Compact(recipes), TTL: within.Time(limits.AnswerSeconds), MaxJobs: within.Of(limits.Scans) + within.Of(limits.Looks),
 	})
 	return authority.Principal{Kind: authority.Agent, Attribution: g.Who, Scopes: g.Scopes, Profiles: g.Profiles}, err
 }
 
 func (t talks) Watched(ctx context.Context, p authority.Principal) (string, *live.Session, bool) {
 	for _, radio := range t.Live().Radios {
-		id := radio.ActiveJobID
-		if id == "" {
-			continue
+		all := []string{radio.ActiveJobID}
+		if radio.Receiving != nil {
+			all = all[:0]
+			for _, j := range radio.Receiving.Jobs {
+				all = append(all, j.ID)
+			}
 		}
-		session := t.Session(id)
-		if j, err := t.journal.Reader().Job(ctx, id); session != nil && err == nil && p.Sees(j.Who) {
-			return id, session, t.opts.Config.Mode == evidence.ModeSimulation
+		for _, id := range all {
+			session := t.Session(id)
+			if session == nil {
+				continue
+			}
+			if j, err := t.journal.Reader().Job(ctx, id); err == nil && p.Sees(j.Who) {
+				return id, session, t.opts.Config.Mode == evidence.ModeSimulation
+			}
 		}
 	}
 	return "", nil, false
@@ -112,6 +123,41 @@ func (t talks) Recipe(id string, at *profile.Range) (string, error) {
 		}
 	}
 	return "", fmt.Errorf("there is no recipe %s, and aetherrf_list_profiles and aetherrf_find_signals name those there are", id)
+}
+
+// Research implements api.Source.
+func (s *Station) Research() *research.Set { return s.research }
+
+// SetResearch implements api.Control.
+func (s *Station) SetResearch(ctx context.Context, p authority.Principal, on []string) error {
+	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		if err := s.journal.SetResearch(disk, now, p.Attribution, s.opts.Config.Research.Services, on); err != nil {
+			return err
+		}
+		s.research.Put(on)
+		return nil
+	})
+}
+
+func (t talks) On() []research.Service { return t.research.On() }
+
+// Look sends a search, unless it holds something that must not leave the station.
+func (t talks) Look(ctx context.Context, one research.Service, query string) (sent string, found []research.Page, refusal string, err error) {
+	secret := []string{t.opts.Config.StationID}
+	for _, r := range t.Live().Radios {
+		secret = append(secret, r.Serial, r.Receiver.Serial, r.Expected, r.Found)
+		if r.Kind.Remote() {
+			secret = append(secret, radios.Host(r.Serial))
+		}
+	}
+	if sent, refusal = research.Allowed(query, secret); refusal != "" {
+		return "", nil, refusal, nil
+	}
+	if wait := t.research.Waits(one.ID); wait > 0 {
+		return "", nil, fmt.Sprintf("%s asked to wait for %v more.", one.Title, wait.Round(time.Second)), nil
+	}
+	found, err = t.research.Search(ctx, one, sent)
+	return sent, found, "", err
 }
 
 // OfferedModels implements api.Control. Like a test, it stays out of the station's loop.

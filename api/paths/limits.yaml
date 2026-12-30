@@ -1,0 +1,42 @@
+# Operations: how much the station and the local agent may do. Entry point: ../openapi.yaml
+limits:
+  get:
+    operationId: getLimits
+    summary: The limits in force, with their defaults and what each one does
+    description: >-
+      A service can adapt to them, for example by asking shorter questions. Reading them measures nothing on the radio.
+      `suggestion` is there only for owners and logins with `audit`, because it names the owner's computer and model.
+    tags: [station]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP17
+    responses:
+      "200":
+        description: The limits in force
+        content:
+          application/json:
+            schema: { $ref: "../schemas/limits.yaml#/Limits" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_limits:
+  put:
+    operationId: putLimits
+    summary: Choose a size, and change single limits. Replaces what was chosen before
+    description: >-
+      In force at once: an answer that is being written and an observation that runs keep the limits with which they
+      began. Holds until the limits in the configuration file change. Only an owner may do this.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP17
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/limits.yaml#/LimitsChange" }
+    responses:
+      "200":
+        description: Saved, and in force
+        content:
+          application/json:
+            schema: { $ref: "../schemas/limits.yaml#/Limits" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

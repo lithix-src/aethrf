@@ -10,12 +10,15 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/daemon"
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/receiver/hackrf"
@@ -32,12 +35,14 @@ Commands:
   serve         run the station
   check-config  validate the configuration and exit
   version       print the version
+  speed         measure how fast this computer reads television, without a radio
 
 Commands for the owner, through the running station's local socket:
   sign-in       [--phone] [--url URL]
                 print a link that opens the web page, signed in as the owner; with --phone
                 for another device, with a code to scan
   status        how the station is
+  problems      what went wrong in the last 24 hours, and what to do about it
   health        exit 0 if the station answers (for health checks)
   clients       list everyone who can log in over the network
   enroll        --name NAME --kind broker|standalone|owner [--level read|operate|manage|full]
@@ -53,7 +58,12 @@ The config file defaults to $AETHERRF_CONFIG, then /etc/aetherrf/aetherrf.yaml.
 
 func main() {
 	if err := run(os.Args[1:], os.Stdout); err != nil {
-		fmt.Fprintln(os.Stderr, "aetherrf:", err)
+		if len(os.Args) > 1 && os.Args[1] == "serve" {
+			// The same form as everything else that the station logs.
+			logs.Open(screen(slog.LevelInfo), "", time.Now).Write(logs.StationFailed, logs.Fields{Err: err})
+		} else {
+			fmt.Fprintln(os.Stderr, "aetherrf:", err)
+		}
 		os.Exit(1)
 	}
 }
@@ -67,6 +77,8 @@ func run(args []string, out io.Writer) error {
 	case "version":
 		_, err := fmt.Fprintln(out, version)
 		return err
+	case "speed":
+		return speed(out)
 	case "help", "-h", "--help":
 		_, err := fmt.Fprint(out, usage)
 		return err
@@ -136,16 +148,21 @@ func defaultConfig() string {
 	return "/etc/aetherrf/aetherrf.yaml"
 }
 
+func screen(level slog.Level) *slog.Logger {
+	return slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
+}
+
 func serve(cfg config.Config) error {
 	var level slog.Level
 	if err := level.UnmarshalText([]byte(cfg.LogLevel)); err != nil {
 		return err
 	}
-	log := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: level}))
+	// Without it a crash is only on the screen. That is no reason not to start.
+	_ = logs.CatchCrash(filepath.Dir(journal.Path(cfg.DataDir, cfg.Mode)))
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	first, host := receiversFor(cfg.Mode)
-	return daemon.Run(ctx, station.Options{Config: cfg, Version: version, Logger: log, Receiver: first, Host: host})
+	return daemon.Run(ctx, station.Options{Config: cfg, Version: version, Logger: screen(level), Receiver: first, Host: host})
 }
 
 // receiversFor returns the first radio for a mode, and the computer that has the others.

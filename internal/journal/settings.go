@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
@@ -15,6 +16,7 @@ const (
 	keyExpectedSerial   = "expected_serial"
 	keyHardwareDefaults = "hardware_defaults"
 	keyAgentAccess      = "agent_access"
+	keyResearch         = "research"
 )
 
 const setMetaSQL = `INSERT INTO station_meta (key, value) VALUES (?, ?) ON CONFLICT DO UPDATE SET value = excluded.value`
@@ -97,6 +99,32 @@ func (r *Reader) AgentAccess(ctx context.Context, configured bool) (bool, error)
 	}
 	var s storedAccess
 	if err := json.Unmarshal([]byte(raw), &s); err != nil || s.Configured != configured {
+		return configured, err
+	}
+	return s.Setting, nil
+}
+
+// storedResearch is like storedAccess.
+type storedResearch struct{ Configured, Setting []string }
+
+// SetResearch chooses where on the internet the local agent may search, whatever the config says.
+func (j *Journal) SetResearch(ctx context.Context, now time.Time, by authority.Attribution, configured, setting []string) error {
+	return j.write(ctx, now, func(w writer) error {
+		if err := w.exec(setMetaSQL, keyResearch, marshal(storedResearch{configured, setting})); err != nil {
+			return err
+		}
+		return w.event("research.changed", ref{who: by}, map[string]any{"services": setting})
+	})
+}
+
+// Research returns where the local agent may search, given what the config says.
+func (r *Reader) Research(ctx context.Context, configured []string) ([]string, error) {
+	raw, err := text(ctx, r.db, keyResearch)
+	if err != nil || raw == "" {
+		return configured, err
+	}
+	var s storedResearch
+	if err := json.Unmarshal([]byte(raw), &s); err != nil || !slices.Equal(s.Configured, configured) {
 		return configured, err
 	}
 	return s.Setting, nil

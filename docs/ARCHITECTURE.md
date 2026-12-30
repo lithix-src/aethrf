@@ -17,11 +17,13 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `tools/basemap`, `tools/notes` | Make the page's map, and check and join the [notes](../changes/README.md) of changes | Be part of the station |
 | `tools/model-trial` | Try a [model](MODEL_TRIAL.md) with questions whose answers are known, on a simulated station of its own | Touch the real station or its journal |
 | `tools/update` | The steps of [`task update`](DEPLOYMENT.md#upgrade) that need care: getting the newest `main`, and copying the records | Discard your changes, or delete records |
+| `tools/race` | Runs every test with the race detector for [`task check`](TASKS.md), the longest packages in parts | Leave a test out without failing |
 | `tools/image-clean` | Remove the images and build cache that earlier versions [left in Docker](DEPLOYMENT.md#disk-space) | Touch volumes, named images or other projects |
 | `tools/aetherrf-rx` | A small C program that receives around one public broadcast. With `-u adsb` it receives around 1090 MHz instead, with `-u ais` around the AIS channels, with `-u ism` around six frequencies of sensors, with `-u tv` one television channel, and with `-u iss` around the two frequencies of the space station's pictures | Transmit, or tune anywhere else |
 | `tools/aetherrf-rtl` | The same for an [RTL-SDR](RECEIVERS.md#rtl-sdr), without television. It also scans, and then only power leaves it. With `-t` it uses one [on another computer](RECEIVERS.md#on-another-computer) | Open a radio that has not exactly the named serial, look up a name, or write to a radio's memory |
 | `tools/ffmpeg` | Builds the small FFmpeg of the container, which makes the video of [television](TELEVISION.md) | Open the network or a device |
 | `internal/demod` | Radio samples to sound and a live spectrum; pure | Keep samples |
+| `internal/same` | The sound of weather radio to [warnings and tests](WEATHER_ALERTS.md); pure | Take a header for certain that was heard once |
 | `internal/rds` | The demodulated signal of an FM station to [what it says about itself](STATION_TEXT.md); pure | Repair or guess a letter |
 | `internal/atsc` | Radio samples of a television channel to [the packets that it sends](plans/WP15.md#can-a-hackrf-receive-television): finds the station, corrects echoes and errors; pure | Give out a damaged packet as a good one |
 | `internal/mpegts` | Those packets to the programs of a channel, and one of them for FFmpeg: [Television](TELEVISION.md); pure. `mpegtstest` makes packets for tests | Pass on an encrypted program |
@@ -39,6 +41,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/visual` | Which [visual](VISUALS.md) fits which kind of signal, and how to read it; pure | Draw, or know what was recorded |
 | `internal/outputs` | Every [form in which results come](OUTPUTS.md), where its data is, how to show it, and the history of the list; pure | Know what was recorded, or what the radio can do |
 | `internal/library` | [Methods](LIBRARY.md) for tasks, built in and from the configuration, checked against the tools and recipes that exist; pure | Copy settings of a recipe, or allow anything |
+| `internal/logs` | [The log](LOGS.md): every kind of entry with its meaning, what is taken out, the files, and reading them. The only package that logs | Hold evidence, or stop anything because it cannot write |
 | `internal/library/kinds` | What to check in each [kind of signal](KINDS.md), with sources; pure | State a limit without its source, unless it is marked as judgement |
 | `internal/snapshot` | Measures, judges and ranks the signals in one or more spectra: [the snapshot](SNAPSHOT.md); pure | Do I/O, or say who transmits |
 | `internal/live` | Hands live data to whoever watches, and keeps recordings until a session ends | Wait for a watcher |
@@ -48,11 +51,14 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/api` | The HTTP contract. Reads use `Reader` and a status snapshot; changes go through `Control` | Import the receiver or station |
 | `internal/mcp` | Tools for agents. Turns each call into requests to `internal/api` with the caller's own credential | Reach the station, the journal or the receiver, or decide who may do what |
 | `internal/discuss` | [Answers questions](DISCUSS.md) with the owner's model, from the tools of `internal/mcp` and the rights of the person who asks | Use the receiver, act on what the model says, or change evidence |
-| `internal/models` | Looks for a model when an owner asks, connects to the one that was set up, and tests it. The only package that connects to anything outside | Read records, use the receiver, or go to any other address |
+| `internal/models` | Looks for a model when an owner asks, connects to the one that was set up, and tests it. The only package that connects to anything outside | Read records, use the receiver, or go to an address that nobody allowed |
+| `internal/research` | Searches Wikipedia or Brave for the local agent, through `internal/models`, if an owner turned that on. Refuses searches with positions, serial numbers or codes | Search without being asked, or keep anything |
 | `internal/ui` | The web page's files, embedded, with a strict content policy | Know anything about the station |
 | `internal/coverage` | Turn overlapping facts into one timeline; pure | Do I/O |
+| `internal/reception` | Which broadcasts one radio can receive together, and which radio takes which; pure | Know what is running |
 | `internal/profile` | Typed profiles and HackRF limits | |
 | `internal/evidence` | What a receiver may report: evidence or a fault | |
+| `internal/limits` | The [limits](LIMITS.md) that an owner can change, with ranges, the values of each size and the suggestion | Hold a limit that protects rights or safety |
 | `internal/config` | Strict configuration | |
 | `internal/testkit` | A scripted receiver and a test station with a fake clock | Reach the binary |
 
@@ -62,10 +68,12 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 
 `station.Run` is a loop in a single goroutine. It owns the schedule and makes every
 journal write. Each radio works in a goroutine of its own and returns its result on a
-channel. So there is never more than one observation at a time on a radio, and two writes never race.
+channel. So there is never more than one observation at a time on a radio, except [broadcasts that it receives
+together](SEVERAL_BROADCASTS.md), and two writes never race.
 
 `radio.go` holds what the station knows of each radio, and its `flight` while it works. `line.go` puts duties and
-waiting jobs in one line, and gives the first of them for which a radio is free that radio. `receiver.Host` lists what is
+waiting jobs in one line, and gives the first of them for which a radio is free that radio. `reception.go` lets a broadcast join one
+that receives already, and `internal/receiver/hackrf/reception.go` feeds all of them from one run of its program. `receiver.Host` lists what is
 plugged in, from the files of the system, and opens a receiver for a serial. HackRFs share a gate in
 `internal/receiver/hackrf/host.go`: to find a board, the HackRF programs open every free one for a moment, so only one of
 them may look at a time.
@@ -229,8 +237,12 @@ rejects simulated rows in a live journal and any edit to evidence, through trigg
 ```
 <data_dir>/station.lock             one station per data directory
 <data_dir>/live/journal.db          real observations
+<data_dir>/live/log.jsonl           the log of that station, and log.1.jsonl before it
 <data_dir>/simulation/journal.db    simulated ones
 ```
+
+The log is apart from it, in files that are not flushed for each line. So it still works when the database does not, and may
+miss the last moment before a power cut. [What it holds](LOGS.md).
 
 ## Changing the schema
 

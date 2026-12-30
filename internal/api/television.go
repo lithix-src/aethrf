@@ -64,6 +64,12 @@ func playbackTV(o journal.Observation) object {
 		return object{"available": false, "reason": "video_expired", "detail": "The video was removed by retention. The rest of the record is kept."}
 	case t != nil && t.Received && onlyEncrypted(t):
 		return object{"available": false, "reason": "nothing_recorded", "detail": "What was asked for is encrypted, and stays closed."}
+	case t != nil && t.Missing == evidence.NotReadable:
+		return object{"available": false, "reason": "nothing_recorded", "detail": "A station is there, but it was too weak, or had too many echoes, to be read."}
+	case t != nil && t.NothingKept && t.TooSlow:
+		return object{"available": false, "reason": "nothing_recorded", "detail": "Someone recorded, but the computer could not keep up with the radio, so no picture came."}
+	case t != nil && t.NothingKept && t.Received:
+		return object{"available": false, "reason": "nothing_recorded", "detail": "Someone recorded, but no picture came in that time."}
 	case t != nil && !t.Received:
 		return object{"available": false, "reason": "nothing_recorded", "detail": "The channel could not be read, so there was nothing to record."}
 	}
@@ -113,6 +119,10 @@ func describeTelevision(o journal.Observation, p profile.Profile, took time.Dura
 	if t == nil {
 		return
 	}
+	if t.Missing == evidence.NotReadable {
+		say("A station is there, but it was too weak, or had too many echoes, to be read.")
+		return
+	}
 	if !t.Received {
 		say("Nothing could be read. The station may be too weak here, or send in another format, such as ATSC 3.0. That does not mean that there is none.")
 		return
@@ -125,6 +135,13 @@ func describeTelevision(o journal.Observation, p profile.Profile, took time.Dura
 	}
 	if onlyEncrypted(t) {
 		say("What was asked for is encrypted, and stays closed.")
+	}
+	switch n := len(t.Gaps); n {
+	case 0:
+	case 1:
+		say("The radio was tuned anew to take in the channel beside it too, so a moment is missing.")
+	default:
+		say("The radio was tuned anew %d times to take in a channel beside it too, so %d moments are missing.", n, n)
 	}
 	if t.Damaged > 0 {
 		say("%d of %d packets were damaged, so the picture has flaws.", t.Damaged, t.Packets)

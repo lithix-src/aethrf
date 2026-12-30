@@ -104,7 +104,7 @@ func TestBC_TheAddressStaysPrivate(t *testing.T) {
 		owner.Submit("scan-0002", on("pi"))
 		w.Sleep(10 * time.Second)
 		reader := w.As(w.Enroll("reader", "standalone", []string{"observe"}, nil).Secret)
-		for _, path := range []string{"/v1/receivers", "/v1/station", "/v1/events?limit=500", "/v1/observations", "/v1/jobs"} {
+		for _, path := range []string{"/v1/receivers", "/v1/station", "/v1/events?limit=500", "/v1/observations", "/v1/jobs", "/v1/logs", "/v1/logs/problems"} {
 			code, body := reader.Call("GET", path, "", nil)
 			if code != 200 || strings.Contains(string(body), "pi.lan") {
 				t.Errorf("%s: %d, %s", path, code, body)
@@ -179,6 +179,48 @@ func TestBC_AnAgentReadsItsRecords(t *testing.T) {
 		out := testkit.Use[map[string]any](agent, "aetherrf_read_observations", map[string]any{"observation_id": w.Owner().Job(j.ID).ObservationID})
 		if raw, _ := json.Marshal(out); strings.Contains(string(raw), "pi.lan") || strings.Contains(string(raw), "hardware_serial") {
 			t.Errorf("%s", raw)
+		}
+	})
+}
+
+// BC. Two stations that lie close together play from one connection, and television never does.
+func TestBC_TwoStationsAtOnce(t *testing.T) {
+	world(t, func(w *testkit.World) {
+		both(w)
+		w.Rx.Deaf, w.Rx.Shows = true, false // Only the far one can listen.
+		w.Host.Reach(pi)
+		w.Start()
+		defer w.Stop()
+		owner := w.Owner()
+		owner.Submit("first-0001", fm)
+		w.Sleep(10 * time.Second)
+		testkit.Want[any](owner, 200, "PUT", "/v1/admin/receivers/pi", "", remote(pi, "On the roof"))
+		one, two := owner.Submit("hear-0001", hearLive(94_900_000)), owner.Submit("hear-0002", hearLive(95_300_000))
+		apart := owner.Submit("hear-0003", hearLive(96_100_000))
+		follow(w, owner, one.ID)
+		follow(w, owner, two.ID)
+		w.Sleep(5 * time.Second)
+		running(t, w, one, two)
+		if j := owner.Job(apart.ID); j.State != "queued" {
+			t.Errorf("1.2 MHz away: %s", j.State)
+		}
+		if got := together(owner, "frequency_hz=539000000").Broadcasts[0]; got.Reason != "adapter_unavailable" {
+			t.Errorf("television: %+v", got)
+		}
+	})
+}
+
+// BC. The local agent never writes its name or address into a search on the internet.
+func TestBC_NoSearchNamesIt(t *testing.T) {
+	web := theWeb()
+	asks := says(seeks("what is pi.lan"), seeks("who is 192.168.1.9"), testkit.ModelSay{Text: "No."})
+	researching(t, asks, web, "", []string{"wikipedia"}, func(w *testkit.World) {
+		for id, address := range map[string]string{"pi": pi, "shed": "192.168.1.9:1234"} {
+			testkit.Want[testkit.RadioState](w.Owner(), 200, "PUT", "/v1/admin/receivers/"+id, "", remote(address, id))
+		}
+		research(w, question("What is near?", nil))
+		if len(web.Calls()) != 0 {
+			t.Errorf("sent %+v", web.Calls())
 		}
 	})
 }

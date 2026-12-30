@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -77,21 +78,24 @@ type Tokens struct {
 
 // Turn is one question with its answer, in the form of the contract.
 type Turn struct {
-	Question  string     `json:"question"`
-	Depth     string     `json:"depth"`
-	State     string     `json:"state"`
-	Model     string     `json:"model"`
-	AskedAt   string     `json:"asked_at"`
-	EndedAt   string     `json:"ended_at,omitempty"`
-	Doing     string     `json:"doing,omitempty"`
-	LookedUp  bool       `json:"looked_up"`
-	Cut       bool       `json:"cut,omitempty"`
-	Parts     []Part     `json:"parts"`
-	Proposals []Proposal `json:"proposals"`
-	Operate   bool       `json:"operate,omitempty"`
-	Looked    *Looked    `json:"looked,omitempty"`
-	Scans     []Scan     `json:"scans,omitempty"`
-	Tokens    *Tokens    `json:"tokens,omitempty"`
+	Question string `json:"question"`
+	Depth    string `json:"depth"`
+	State    string `json:"state"`
+	Model    string `json:"model"`
+	AskedAt  string `json:"asked_at"`
+	EndedAt  string `json:"ended_at,omitempty"`
+	Doing    string `json:"doing,omitempty"`
+	LookedUp bool   `json:"looked_up"`
+	Cut      bool   `json:"cut,omitempty"`
+	// Limits are those that kept something out of the answer.
+	Limits    []limits.Reached `json:"limits_reached,omitempty"`
+	Parts     []Part           `json:"parts"`
+	Proposals []Proposal       `json:"proposals"`
+	Operate   bool             `json:"operate,omitempty"`
+	Looked    *Looked          `json:"looked,omitempty"`
+	Scans     []Scan           `json:"scans,omitempty"`
+	Searches  []Search         `json:"searches,omitempty"`
+	Tokens    *Tokens          `json:"tokens,omitempty"`
 	// Action is what the page does for the person. Nil if there is nothing to do.
 	Action *Action `json:"action,omitempty"`
 	// Show is the visual that the model chose, as the API described it.
@@ -109,7 +113,7 @@ func (t Turn) text() string {
 	return out.String()
 }
 
-// Source is something that the station gave the model.
+// Source is something that the station gave the model. Outside is nil for its own data.
 type Source struct {
 	Number    int             `json:"number"`
 	Title     string          `json:"title"`
@@ -118,6 +122,7 @@ type Source struct {
 	At        string          `json:"at"`
 	Shortened bool            `json:"shortened"`
 	Shows     *Shows          `json:"shows,omitempty"`
+	Outside   *Outside        `json:"outside,omitempty"`
 }
 
 // View is a whole discussion, in the form of the contract.

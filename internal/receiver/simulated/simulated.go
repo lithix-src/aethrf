@@ -82,9 +82,11 @@ const channelHz = 200_000
 
 // carrier says whether a channel is on the air. The same channel always gets the same
 // numbers.
+// Weather radio is always on the air.
 func carrier(channel float64) (fixed *rand.Rand, on bool) {
 	fixed = rand.New(rand.NewPCG(uint64(channel), 1))
-	return fixed, fixed.IntN(6) == 0
+	on = fixed.IntN(6) == 0
+	return fixed, on || channel == math.Floor(weatherHz/channelHz)
 }
 
 // level invents the power of one bin: noise, and carriers that keep their place and drift

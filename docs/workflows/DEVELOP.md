@@ -14,7 +14,7 @@ git clone https://github.com/lithix-src/aethrf && cd aethrf
 task check
 ```
 
-Without Task, run the command that the task in `taskfiles/` names.
+Without Task, run the command that the task in `taskfiles/` names. The tests with the race detector are `sh tools/race/run.sh`.
 
 ## The way of a change
 
@@ -32,7 +32,7 @@ Without Task, run the command that the task in `taskfiles/` names.
    notice, what was verified and how, and what was not. Leave the changelog and the handoff alone:
    they get it when a [version](../RELEASES.md#publish-one) is made.
 8. **Pull request** to `main`, and nothing in it that belongs to another change. Say what was run,
-   and what was not.
+   and what was not. On your own computer use `task gh:pr-create -- …`, never bare `gh`: [GitHub profiles](GITHUB.md).
 9. **Delete the branch** once it is merged.
 
 While you work, run only what you touched:
@@ -103,6 +103,9 @@ An output is a form in which people take in what the station has: a text, a pict
 2. Add a line to `History` in `history.go`, with the next number and what a service has to know.
 3. Run `task docs:bands`, and write a section with a sample in [the guide](../OUTPUTS.md).
 
+4. Name it in [the brief](SERVICE_BRIEF.md), and if it has a class of its own, say in [Start from a service](../START_FROM_A_SERVICE.md#3-start-one-and-read-it)
+   what its job needs.
+
 `internal/outputs` and `tests/docs/outputs_test.go` fail if one is missing. An operation, a tool, a value of `holds` or a line of
 the live stream that is no output goes on the list in that test, with the reason.
 
@@ -140,6 +143,13 @@ Add the next file in `internal/journal/migrations`. Never edit one that was merg
 
 Add it to `internal/config` with a test, to
 [the example](../../deploy/aetherrf.example.yaml) and to [Configuration](../CONFIGURATION.md).
+
+### An entry in the log
+
+Add its kind to `internal/logs/kinds.go`, with what it means and what to do if it is a problem, and to [the
+list](../LOGS.md#every-code). Write it with `s.log.Write(logs.YourKind, logs.Fields{…})`. Every problem that someone may ask about gets one.
+There is no other way to log, and a new field goes into `logs.Fields` and the contract. Never put in what a caller sent,
+or what a server or a model said.
 
 ### A chore
 

@@ -16,6 +16,7 @@ what a person gets on the first page: answers with sources, proposed scans, and 
 | --- | --- |
 | A service that wants an answer in words, from the model that the owner connected | This page |
 | Agents with a model of their own, which read and scan by themselves | [MCP](workflows/AGENTS.md), or the [API](CLIENTS.md) |
+| A service that wants to start sound, television, pictures or a scan | [Start from a service](START_FROM_A_SERVICE.md) |
 
 To show records, pictures and sound, and to notice new kinds of them: [Outputs for services](OUTPUTS.md). A system can do all of it
 with one login. What the local agent says is no evidence: read the records that its sources name
@@ -69,6 +70,8 @@ jq '.turns[-1] | {state, model, answer: ([.parts[].text] | add), proposals}' <<<
 
 - `wait_seconds` is at most 20. The answer comes as soon as the model is done, or then with the state `answering`. Ask again
   until it has another state. A small model may take minutes, and 30 minutes end every answer.
+- These and the numbers below are the usual [limits](LIMITS.md) of a station. Its owner can change them, and `GET /v1/limits` tells
+  what holds now. If one cut the answer short, the turn has `limits_reached` with its name.
 - To show the text while it is written, read without `wait_seconds` every second: `parts` grows, and `doing` says what happens.
 - `about` in the first question names a record, a highlight or a frequency. [Asking](DISCUSS.md#over-the-api) has all fields.
 - Keep the discussion's `id` with your own run. The station knows only which login asked, and shows every discussion of a
@@ -86,7 +89,7 @@ jq -c '.sources[] | {number, tool, arguments}' <<<"$ANSWER"
 curl -s -H "$AUTH" $AETHERRF/v1/discussions/$ID/sources/1 | jq -r .text | head -c 300
 ```
 
-Up to 20 questions belong to one discussion, and the model knows the earlier ones:
+Normally up to 20 questions belong to one discussion, and the model knows the earlier ones:
 
 <!-- sample, prints "2 questions" -->
 ```sh
@@ -99,8 +102,9 @@ jq -r '"\(.turns | length) questions"' <<<"$ANSWER"
 
 Without `operate` the agent only reads. `proposals` then lists scans that it suggests, and none of them starts. With
 `"operate": true` it may start up to 3 scans for this one question, wait for them and read them. That needs `submit`.
-With `"look": true` the station itself [looks first](DISCUSS.md#what-is-on-the-air-now) if the question is about now. Without it, it does not. `act` is for programs with a page that can [play and go live](DISCUSS.md#play-watch-stop-open).
-It is off whenever a request does not have it, also if the page has its box ticked.
+With `"look": true` the station itself [looks first](DISCUSS.md#what-is-on-the-air-now) if the question is about now. Without it, it does not. With `"act": true` the answer to “play 98.5” has an `action`, which [your
+system carries out](START_FROM_A_SERVICE.md#5-let-the-local-agent-find-out-what-to-start), also as a broker.
+All three are off whenever a request does not have them, also if the page has its box ticked.
 
 <!-- sample, prints "scans" -->
 ```sh
@@ -134,7 +138,7 @@ Decide by the status, the `code` and the `reason`, and never by the text in `det
 | --- | --- | --- |
 | `409 invalid_state` | `model_busy` | Yes, after some seconds and with the same key. It answers one question at a time, for everyone |
 | `409 invalid_state` | `no_model` | Only when the owner has chosen a model, or without `connection` |
-| `409 invalid_state` | `discussion_full` | No. Start another discussion |
+| `409 invalid_state` | `discussion_full` | No, it has all the questions that the limit allows. Start another discussion |
 | `409 invalid_state` | `still_answering` | Wait for the answer or stop it, then delete |
 | `409 idempotency_conflict` | | No. This key was used for something else |
 | `403 forbidden` | | No. The login lacks `discuss`, or `submit` for `operate` |

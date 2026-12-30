@@ -11,7 +11,36 @@ import (
 var short = []string{"name", "title", "form", "shows", "available", "reason"}
 
 // full are the parts of one output.
-var full = append(slices.Clone(short), "how", "when", "signals", "page", "data")
+var full = append(slices.Clone(short), "how", "when", "signals", "page", "data", "made_by")
+
+// mostRecipes keeps the answer short: dozens of recipes measure levels.
+const mostRecipes = 10
+
+type classStart struct {
+	Class     string   `json:"class"`
+	Available bool     `json:"available"`
+	Profiles  []string `json:"profiles"`
+	Total     int      `json:"profiles_total"`
+	Tune      object   `json:"tune,omitempty"`
+}
+
+// startWith picks the classes that make one output, from those of the station.
+func startWith(output object, all []classStart) []classStart {
+	var out []classStart
+	made, _ := output["made_by"].([]any)
+	delete(output, "made_by") // The same is in what this returns.
+	for _, m := range made {
+		by, _ := m.(map[string]any)
+		for _, c := range all {
+			if c.Class == by["class"] {
+				c.Total = len(c.Profiles)
+				c.Profiles = c.Profiles[:min(c.Total, mostRecipes)]
+				out = append(out, c)
+			}
+		}
+	}
+	return out
+}
 
 func listOutputs(c *call) (object, error) {
 	a, err := args[struct {
@@ -30,6 +59,10 @@ func listOutputs(c *call) (object, error) {
 		Revision int      `json:"revision"`
 		Outputs  []object `json:"outputs"`
 		Changes  []object `json:"changes"`
+		Start    struct {
+			Once, Live string
+			Classes    []classStart
+		} `json:"start"`
 	}
 	if err := c.get("/v1/outputs", q, &list); err != nil {
 		return nil, err
@@ -56,6 +89,11 @@ func listOutputs(c *call) (object, error) {
 		return nil, &refusal{Code: "not_found", Detail: "there is no output " + a.Name + ". There are: " + strings.Join(names, ", ")}
 	}
 	out := object{"version": list.Version, "revision": list.Revision, "outputs": items}
+	if a.Name != "" {
+		if classes := startWith(items[0], list.Start.Classes); len(classes) > 0 {
+			out["start"] = object{"once": list.Start.Once, "live": list.Start.Live, "classes": classes}
+		}
+	}
 	if a.After != nil {
 		out["changes"] = list.Changes
 	}

@@ -18,7 +18,7 @@ Operate:
   default: false
   description: >-
     Lets the model start scans by itself while it answers this question, up to 3, with the recipes that the caller may
-    use. Without it the model only proposes. Needs submit, otherwise 403. Nothing else is allowed by it
+    use. Without it the model only proposes, and also after it searched the internet in the same discussion. Needs submit, otherwise 403. Nothing else is allowed by it
 
 Look:
   type: boolean
@@ -136,6 +136,11 @@ Turn:
         used: { type: integer, minimum: 0, description: "Of its context at the end: what the last request had, and its answer" }
         context: { type: integer, minimum: 1, description: "How many fit at once, as far as a test of the connection found out" }
     cut: { type: boolean, const: true, description: The answer reached its limit and ends too early }
+    limits_reached:
+      type: array
+      minItems: 1
+      description: Limits that cut this answer short or kept the model from something. Absent if there were none
+      items: { $ref: "./limits.yaml#/LimitReached" }
     parts:
       type: array
       description: The answer in pieces. Their texts together are the whole. While it is answering they are not checked yet
@@ -155,7 +160,7 @@ Turn:
         detail: { type: string, description: "Why there was no look, or what could not be listened for" }
     scans:
       type: array
-      maxItems: 7
+      maxItems: 14
       description: Scans that the model or, with look, the station for it started, with the agent local-agent and this discussion as their run. Absent if there are none
       items:
         type: object
@@ -169,6 +174,11 @@ Turn:
           state: { type: string, description: Of the job, when the model last looked. GET /v1/jobs has the present one }
           reason: { type: string, description: Why there is no observation. As on the job }
           observation_id: { type: string }
+    searches:
+      type: array
+      maxItems: 3
+      description: Everything that the model searched for on the internet. Absent if it searched for nothing
+      items: { $ref: "./research.yaml#/Search" }
     proposals:
       type: array
       maxItems: 3
@@ -251,7 +261,8 @@ DiscussionSource:
   properties:
     number: { type: integer, minimum: 1 }
     title: { type: string }
-    tool: { type: string, description: The tool in api/mcp that gave it. live_view is what the receiver got while someone watched it }
+    tool: { type: string, description: The tool in api/mcp that gave it. search_outside and live_view are not among them. live_view is what the receiver got while someone watched it }
+    outside: { $ref: "./research.yaml#/Outside" }
     arguments: { type: object, description: What it was asked. An observation_id or a frequency_hz leads to the data }
     at: { description: When it was read, $ref: "./common.yaml#/Timestamp" }
     shortened: { type: boolean, description: Whether the model got only the beginning }
@@ -273,4 +284,4 @@ SourceText:
   properties:
     number: { type: integer, minimum: 1 }
     title: { type: string }
-    text: { type: string, description: Exactly what the model got }
+    text: { type: string, description: Exactly what the model got. If the terms of an outside service do not allow keeping that, a sentence that says so }

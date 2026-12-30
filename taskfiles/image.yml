@@ -34,6 +34,11 @@ tasks:
       # One that is there and lacks a library would pass the line above.
       - docker run --rm --network none --read-only --cap-drop ALL --entrypoint ffmpeg aetherrf:local -version
 
+  speed:
+    desc: Measure how fast this computer reads television, without a radio and without stopping the station
+    deps: [engine]
+    cmd: docker run --rm --network none --read-only --cap-drop ALL aetherrf:local speed
+
   rx:
     desc: Test the program that receives for listening and for reading messages, without a radio
     deps: [engine]

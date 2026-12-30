@@ -77,7 +77,8 @@ type Reply struct {
 // written by the station, except for a short text of the server in quotes.
 type Failure struct {
 	Reason, Detail string
-	Status         int // Of the HTTP answer, if there was one.
+	Status         int    // Of the HTTP answer, if there was one.
+	Wait           string // What it says about when to ask again.
 }
 
 func (f *Failure) Error() string { return f.Reason + ": " + f.Detail }

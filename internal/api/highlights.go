@@ -58,7 +58,7 @@ func reviewJSON(v journal.Review) object {
 func (s *Server) recordOf(ctx context.Context, o journal.Observation) (highlights.Record, error) {
 	r := highlights.Record{
 		ID: o.ID, Recipe: recipeOf(o), Simulated: o.Mode == evidence.ModeSimulation, Manual: o.ConfigSource == evidence.ManualOverride,
-		Gains: o.Gains, Dropouts: o.Dropouts, Examined: o.Examined, Expired: o.SpectrumState != "available", Signals: o.Signals, StationText: o.StationText,
+		Gains: o.Gains, Dropouts: o.Dropouts, Examined: o.Examined, Expired: o.SpectrumState != "available", Signals: o.Signals, StationText: o.StationText, Alerts: o.Alerts,
 	}
 	for _, one := range o.Recordings {
 		r.Receptions = append(r.Receptions, highlights.Reception{FrequencyHz: one.FrequencyHz, Reception: one.Reception})

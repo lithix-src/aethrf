@@ -45,6 +45,7 @@ name, port and journal and cannot reach USB.
 
 ```sh
 task status                  # or: docker compose exec station aetherrf status
+task station:problems        # what went wrong lately, and what to do
 task station:logs            # or: docker compose logs -f station
 ```
 

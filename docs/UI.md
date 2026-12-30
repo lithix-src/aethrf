@@ -46,16 +46,22 @@ frequency, see what your antenna picks up now, and look, listen or go live with 
 screen offers every recipe, and listening. One click starts, and **Stop** ends it.
 
 - **See.** The line is the signal strength now, the dashed line the highest so far, and the
-  picture below shows the last seconds. Click a peak to see what it probably is.
+  picture below shows the last seconds. Click a peak to see what it probably is. This is how strong the signals are, and not what is
+  in them. Over a television band, buttons above it open the channels themselves.
 - **Listen.** Press **Listen** next to a station anywhere on the page, or pick an FM station or a NOAA weather channel, or type its frequency.
-  **Record** keeps the sound, up to 10 minutes in one session. FM stations often
-  [say their name and the song](STATION_TEXT.md).
-- **Watch.** Press **Watch** next to a [television](TELEVISION.md) channel, or type its number. It takes a HackRF.
+  **Record** keeps the sound, up to 10 minutes in one session unless the [limit](LIMITS.md) is another one. FM stations often
+  [say their name and the song](STATION_TEXT.md), and
+  weather radio sends [warnings as text](WEATHER_ALERTS.md).
+- **Watch.** Press **Watch** next to a [television](TELEVISION.md) channel, or type its number. It takes a HackRF. The screen
+  comes first, and says why if it stays empty. The signal is folded up below it.
 - **Pictures.** On a few days a year the [space station](PICTURES.md) sends some, which appear line by line.
 - **Stop** keeps a record of the session, with everything you recorded. Changing the station
   without having recorded keeps nothing.
 
-A radio does one thing at a time. While you are live, scheduled scans wait. The page
+**At the same time** adds [more broadcasts](SEVERAL_BROADCASTS.md) that lie close to the first one. You hear one of them. For a second television channel the
+radio moves, and the first picture stops for about a second.
+
+Otherwise a radio does one thing at a time. While you are live, scheduled scans wait. The page
 says which, they run as soon as you stop, and scans that were skipped count as missed. The
 bar on every screen shows who is live.
 
@@ -152,7 +158,7 @@ covers every type.
 | Records | What is worth a look? What does each observation hold? Then its highlights, sound, signals, settings, who asked for it, and a comparison. Export as JSON |
 | Recipes | What can this station look at, how often, and what does it cost? |
 | Agents | How do I connect an agent, and which ones have a login? |
-| Settings | Local setup, how long data is kept, logins, agent grants, [models of your own](MODELS.md), [ways in for a phone](PHONE.md), RF engineer mode |
+| Settings | Local setup, how long data is kept, [limits](LIMITS.md) for the size of your computer, logins, agent grants, [models of your own](MODELS.md), [ways in for a phone](PHONE.md), RF engineer mode |
 | Station health | Behind the status at the top right: what is broken and how to fix it |
 
 The bar under the menu is on every screen. It says who has the receiver and holds **Stop
@@ -220,11 +226,13 @@ The page is as complete without one. Settings, **Models** shows the [connections
 model** lists what a server offers, with memory, context and what each one can do, to pick one.
 Each model is one line with what decides. A click on that line shows the rest.
 **Test connection** finds out whether a model can be used and what to do if not. Opening the page connects to nothing.
+**Searching the internet** has a switch for each place where the local agent [may search](DISCUSS.md#let-it-search-the-internet). All are off at first, and only an owner turns them on.
 
 With a model, **Ask the local agent** is on the first page, below the spectrum and the waterfall. It answers from what the station recorded, with
 sources. Asked about now, it looks first, unless the box next to the question is unticked: [Ask the local agent](DISCUSS.md#what-is-on-the-air-now).
 Ask it to “play 90.3”, “show me the planes live” or “stop”, and [the page does it](DISCUSS.md#play-watch-stop-open), above the chat.
 Settings, **Models** has the switch **Look at what is on the air** for that default. Without one there is a line that leads to the setup.
+Each record has one too, and highlights and frequencies [lead to it](DISCUSS.md#about-one-thing).
 
 An answer can put a [visual](VISUALS.md) that fits the signal above the chat, and another agent can give you a link to one, which opens on a
 screen of its own.

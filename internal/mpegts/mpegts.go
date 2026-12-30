@@ -199,7 +199,11 @@ func plain(s string) string {
 
 // Take appends the packets of one program to out, with a list of programs that has no other.
 // Damaged and encrypted packets stay behind.
-func (s *Station) Take(number int, ts, out []byte) []byte {
+func (s *Station) Take(number int, ts, out []byte) []byte { return s.TakeFor(&s.next, number, ts, out) }
+
+// TakeFor is Take for one of several who want programs of the same station. Each has a count of its
+// own, which TakeFor moves on. It changes nothing else, so all of them can call it at once.
+func (s *Station) TakeFor(count *byte, number int, ts, out []byte) []byte {
 	p := s.programs[number]
 	if p == nil || p.picture.pid == 0 {
 		return out
@@ -212,7 +216,7 @@ func (s *Station) Take(number int, ts, out []byte) []byte {
 		switch pid := pidOf(one); pid {
 		case 0:
 			if one[1]&0x40 != 0 {
-				out = s.only(p, out)
+				out = s.only(count, p, out)
 			}
 		case p.table, p.clock, p.picture.pid, p.sound.pid:
 			out = append(out, one...)
@@ -222,12 +226,12 @@ func (s *Station) Take(number int, ts, out []byte) []byte {
 }
 
 // only appends a list of programs with one entry.
-func (s *Station) only(p *program, out []byte) []byte {
+func (s *Station) only(count *byte, p *program, out []byte) []byte {
 	from := len(out)
 	table := []byte{0, 0xb0, 13, s.id[0], s.id[1], 0xc1, 0, 0, byte(p.Number >> 8), byte(p.Number), 0xe0 | byte(p.table>>8), byte(p.table)}
 	sum := checksum(table)
-	out = append(out, 0x47, 0x40, 0, 0x10|s.next&15, 0)
-	s.next++
+	out = append(out, 0x47, 0x40, 0, 0x10|*count&15, 0)
+	*count++
 	out = append(append(out, table...), byte(sum>>24), byte(sum>>16), byte(sum>>8), byte(sum))
 	for len(out)-from < packetSize {
 		out = append(out, 0xff)

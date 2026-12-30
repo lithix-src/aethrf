@@ -345,3 +345,32 @@ lookup:
                     value: { type: number }
                     unit: { type: string }
         next_actions: *next_actions
+  - name: aetherrf_read_limits
+    title: Read the limits
+    needs: observe
+    description: >-
+      How much this station and its own local agent may do: how long a live view or a recording can last, how many scans can
+      wait, and how much the local agent may look up, scan and write for one question. Use it to plan work that fits, or to
+      explain why something ended early. Only the owner can change them, on the page under Settings, Limits.
+    inputSchema: { type: object, additionalProperties: false, properties: {} }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [size, limits, next_actions]
+      properties:
+        size: { type: string, enum: [small, normal, large] }
+        limits:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [name, group, title, about, unit, value, default]
+            properties:
+              name: { type: string }
+              group: { type: string, enum: [agent, station], description: "agent is the station's own local agent, not you" }
+              title: { type: string }
+              about: { type: string }
+              unit: { type: string, enum: [count, seconds, tokens] }
+              value: { type: integer, description: In force now }
+              default: { type: integer }
+        next_actions: *next_actions

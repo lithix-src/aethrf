@@ -48,10 +48,24 @@ export function programs(tv, pick) {
   const open = tv.programs.filter((p) => !p.encrypted);
   const closed = tv.programs.length - open.length;
   const flaws = tv.packets_damaged > 0 && `${tv.packets_damaged.toLocaleString('en-US')} of ${tv.packets.toLocaleString('en-US')} packets were damaged, which can show as blocks in the picture. `;
+  const gaps = tv.interrupted && `The radio was tuned anew ${tv.interrupted.length === 1 ? 'once' : `${tv.interrupted.length} times`} to take in another channel too, so about a second is missing${tv.interrupted.length === 1 ? '' : ' each time'}. `;
   return h('div', { class: 'stack', 'data-testid': 'programs' },
     pick && open.length > 1 ? select('Program', open.map((p) => [String(p.number), name(p)]), String(shown(tv)?.number || ''), (n) => pick(Number(n)))
       : h('div', { class: 'actions tags' }, h('span', { class: 'label' }, 'Programs'), open.map((p) => badge(p.shown ? 'good' : '', name(p)))),
-    h('p', { class: 'dim small' }, flaws, closed > 0 && `${plural(closed, 'program')} encrypted, and ${closed === 1 ? 'stays' : 'stay'} closed. `, 'The names are what the station says about itself.'));
+    h('p', { class: 'dim small' }, gaps, flaws, closed > 0 && `${plural(closed, 'program')} encrypted, and ${closed === 1 ? 'stays' : 'stay'} closed. `, 'The names are what the station says about itself.'));
+}
+
+// missing says why there is no picture, and what may help: a title and some sentences.
+function missing(tv, hz) {
+  const number = tvChannel(hz)?.number;
+  if (live.phase !== 'on') return ['Waiting for the receiver', ''];
+  if (!tv) return [`Looking for channel ${number}`, 'The picture comes a few seconds after the station is found.'];
+  return {
+    no_station: [`No television station arrives on channel ${number}`, 'Nothing could be read on this channel. Perhaps nobody sends here, it does not reach your antenna, or it uses the newer format ATSC 3.0, which the station cannot show. That does not mean that there is none.', 'Try another channel, or put the antenna at a window.'],
+    not_readable: [`Channel ${number} arrives, but not well enough for a picture`, 'It is too weak, or too many echoes come with it. Television needs a clean signal: it is there completely or not at all.', 'Move the antenna a little at a time, best at a window and away from electronics. The picture appears here by itself.'],
+    all_encrypted: [`Channel ${number} is encrypted`, 'The station closed all its programs. They stay closed.', 'Try another channel.'],
+    not_shown: ['This program cannot be shown', 'It is encrypted, or the station stopped sending it.', 'Choose another program below.'],
+  }[tv.no_picture] || ['Station found', 'The picture is about to start.'];
 }
 
 const tuned = () => live.status?.television?.frequency_hz || live.job?.tune?.frequency_hz || profile(live.job?.profile_id)?.broadcast_tv?.frequency_hz;
@@ -62,24 +76,33 @@ export function liveScreen() {
   const tv = () => status()?.television;
   const main = playButton(() => (tube.playing() ? tube.off() : tube.on()), { play: 'Play', pause: 'Pause' });
   const loud = volume((v) => { tube.el.volume = v; if (tube.silent()) tube.loud(); });
-  const head = region({}, () => [tuned(), live.job?.receiver_id, shown(tv()), tv()?.received], () => {
+  const head = region({}, () => [tuned(), live.job?.receiver_id, shown(tv()), tv()?.received, tv()?.no_picture], () => {
     const on = shown(tv());
     return h('div', { class: 'setting' }, h('div', {}, h('p', { class: 'label' }, `${titled(tuned())} · ${tuned() / 1e6} MHz`), h('p', { class: 'big' }, on ? name(on) : 'Television'), several() && live.job?.receiver_id && h('p', { class: 'soft small' }, `From ${radioName(live.job.receiver_id)}`)),
-      !tv() ? badge('', 'Looking for the station') : tv().received ? badge('good', 'Station received') : badge('warn', 'Nothing received'));
+      !tv() ? badge('', 'Looking for the station') : tv().received ? badge('good', 'Station received') : badge('warn', tv().no_picture === 'not_readable' ? 'Too weak to read' : 'Nothing received'));
   });
-  const picture = h('div', { class: 'screen-frame' });
-  const wait = region({}, () => [Boolean(shown(tv())), tv()?.received, tube.problem()], () => (tube.problem() ? alarm(tube.problem()) : !shown(tv()) && h('p', { class: 'soft', role: 'status' }, tv() && !tv().received ? '' : 'The picture comes a few seconds after the station is found.')));
-  const list = region({}, () => { const t = tv(); return t && [t.received, t.programs, t.packets_damaged > 0 && Math.floor(Date.now() / 5000)]; }, () => programs(tv(), mayFinish(live.job) && ((n) => watchTelevision(tuned(), n, { stay: true }))));
+  // The place of the picture is there from the first moment, and says why it is empty.
+  const drawing = () => Boolean(shown(tv())) && tube.el.readyState >= 2;
+  const picture = h('div', { class: 'screen-video' });
+  const empty = region({ class: 'blank', role: 'status' }, () => [live.phase === 'on', drawing(), Boolean(tv()), tv()?.no_picture, tuned(), tube.problem()], () => {
+    if (tube.problem()) return alarm(tube.problem());
+    if (drawing()) return null;
+    const [title, why, help] = missing(tv(), tuned());
+    return [h('strong', {}, title), why && h('p', {}, why), help && h('p', {}, help)];
+  });
+  const slow = region({ role: 'status' }, () => Boolean(tv()?.too_slow), () => tv()?.too_slow && note('This computer cannot keep up',
+    'It gets more from the radio than it can read, so the picture stops at times. Close other programs that are busy, and other pages with this picture. If it stays, this computer is too slow for television. Everything else works.', 'warn'));
+  const list = region({}, () => { const t = tv(); return t?.received && [t.programs, t.interrupted?.length, t.packets_damaged > 0 && Math.floor(Date.now() / 5000)]; }, () => tv()?.received && programs(tv(), mayFinish(live.job) && ((n) => watchTelevision(tuned(), n, { stay: true }))));
   const time = region({ class: 'onair' }, () => [live.phase, status()?.started_at], () => {
     const from = Date.parse(status()?.started_at);
     return [h('span', { class: `dot ${live.phase === 'on' ? 'busy' : 'fault'}` }), h('strong', {}, 'Live'), Boolean(from) && ticking(() => span(now() - from), { class: 'mono dim' })];
   });
   const keep = region({}, () => [live.phase, status()?.recording, status()?.record_limit_reached], () => live.phase === 'on' && mayFinish(live.job)
     && button(status().recording ? 'Stop recording' : 'Record', () => record(!live.status.recording), { tone: status().recording ? 'danger' : '', mark: 'record', 'aria-pressed': String(status().recording), disabled: Boolean(status().record_limit_reached) }));
-  const kept = region({}, () => status()?.recorded_seconds, () => status()?.recorded_seconds > 0 && h('span', { class: 'mono', 'data-testid': 'recorded' }, `${span(status().recorded_seconds * 1000)} recorded`));
+  const kept = region({}, () => [status()?.recorded_seconds, status()?.recording], () => status()?.recording && !status().recorded_seconds ? h('span', { class: 'soft small', role: 'status', 'data-testid': 'nothing-kept' }, 'Nothing is recorded yet. It starts with the next picture.') : status()?.recorded_seconds > 0 && h('span', { class: 'mono', 'data-testid': 'recorded' }, `${span(status().recorded_seconds * 1000)} recorded`));
   const quiet = region({}, () => tube.silent(), () => tube.silent() && button('Turn sound on', () => tube.loud(), { mark: 'sound', tone: 'primary' }));
-  const hint = region({}, () => status()?.record_limit_reached, () => h('p', { class: 'dim small' }, status()?.record_limit_reached ? 'One session keeps at most 5 minutes of video.' : 'Pausing stops only the picture on this page. Recorded video stays on this station, and is saved when you press Stop.'));
-  const whole = card({ 'data-testid': 'watching' }, head, picture, wait, h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, quiet, loud, keep, kept, fill(tube.el))), list, hint);
+  const hint = region({}, () => status()?.record_limit_reached, () => h('p', { class: 'dim small' }, status()?.record_limit_reached ? `One session keeps at most ${span(Math.round(status().recorded_seconds) * 1000)} of video. Settings, Limits has this.` : 'Pausing stops only the picture on this page. Recorded video stays on this station, and is saved when you press Stop.'));
+  const whole = card({ 'data-testid': 'watching' }, head, h('div', { class: 'screen-frame', 'data-testid': 'screen' }, picture, empty), h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, quiet, loud, keep, kept, fill(tube.el))), slow, list, hint);
   const el = region({}, () => going() && watching(), () => (going() && watching() ? whole : null));
   const drawn = el.update;
   el.update = () => {
@@ -88,7 +111,7 @@ export function liveScreen() {
     if (tube.el.parentNode !== picture) { tube.el.className = 'screen'; swap(picture, tube.el); if (tube.wants()) tube.on(); }
     picture.hidden = !shown(tv());
     main.show(tube.playing());
-    for (const part of [head, wait, list, time, keep, kept, quiet, hint]) part.update();
+    for (const part of [head, empty, slow, list, time, keep, kept, quiet, hint]) part.update();
   };
   el.update();
   return el;
@@ -137,14 +160,14 @@ tube.watch(() => {
   else describe(air, false);
 });
 
-// screenTuner lets someone choose a channel. seen are the ones that a scan showed.
+// screenTuner lets someone choose a channel. seen are the ones that arrived before.
 export function screenTuner(seen) {
   const field = h('input', { type: 'number', min: 2, max: 36, step: 1, required: true, 'aria-label': 'Television channel', placeholder: '25' });
   const middle = (n) => (n < 5 ? 57 + 6 * (n - 2) : n < 7 ? 79 + 6 * (n - 5) : n < 14 ? 177 + 6 * (n - 7) : 473 + 6 * (n - 14)) * 1e6;
   const go = (hz) => h('button', { type: 'button', 'aria-pressed': String(watching() && tuned() === hz), onclick: () => watchTelevision(hz) }, String(tvChannel(hz).number));
   const problem = blockedWatching() || (mayAdd() && 'The first click also adds a recipe for television to the station.');
   return h('div', { class: 'stack', 'data-testid': 'screen-tuner' }, problem && h('p', { class: 'soft small' }, problem), !blockedWatching() && [
-    seen.length > 0 && [h('p', { class: 'label' }, 'Channels seen in the last scan'), h('div', { class: 'signals' }, seen.map(go))],
+    seen.length > 0 && [h('p', { class: 'label' }, 'Channels that arrived here before'), h('div', { class: 'signals' }, seen.map(go))],
     h('form', { class: 'inline', onsubmit: (event) => { event.preventDefault(); watchTelevision(middle(Number(field.value))); } }, field, h('button', { class: 'button' }, 'Watch')),
     h('p', { class: 'dim small' }, 'This is the channel on the air, 2 to 36. It is often another number than the one on a television: “Find” shows which ones arrive here.')]);
 }

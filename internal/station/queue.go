@@ -10,6 +10,8 @@ import (
 	"github.com/lithix-src/aetherrf/internal/api"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/limits"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 )
@@ -58,14 +60,14 @@ func (s *Station) reload(ctx context.Context) {
 	s.stale = true
 	queue, err := s.journal.Reader().Queue(ctx)
 	if err != nil {
-		s.log.Error("could not read the queue", "err", err)
+		s.log.Write(logs.JournalReadFailed, logs.Fields{Doing: "read the queue", Err: err})
 		return
 	}
 	s.queue = queue
 	s.stale = false
 	for _, f := range s.flights() {
 		if err := s.recheck(ctx, f); err != nil {
-			s.log.Error("could not read what a running job may still do", "job", f.jobID, "err", err)
+			s.log.Write(logs.JournalReadFailed, logs.Fields{Doing: "read what a running job may still do", JobID: f.jobID, Err: err})
 			s.stale = true
 		}
 	}
@@ -100,7 +102,7 @@ func (s *Station) stopFlight(f *flight, reason string) {
 		f.stopping = reason
 		f.cancel()
 		f.overdue = time.Now().Add(receiverGrace)
-		s.show(f.radio.id, func(r *api.Receiver) { r.StopRequested = true })
+		s.showWork(f.radio)
 	}
 }
 
@@ -124,10 +126,11 @@ func (s *Station) expire(ctx context.Context) {
 			end = s.journal.Withdraw
 		}
 		if err := end(ctx, now, q.ID, why); err != nil {
-			s.log.Error("could not expire a job, will retry", "job", q.ID, "err", err)
+			s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "end a job that waited too long", JobID: q.ID, Err: err})
 			s.retryAt = time.Now().Add(writeRetry)
 			break
 		}
+		s.log.Write(logs.JobExpired, logs.Fields{JobID: q.ID, ProfileID: q.ProfileID, Reason: why})
 		changed = true
 	}
 	if changed {
@@ -152,15 +155,16 @@ func (s *Station) startDue(ctx, disk context.Context) {
 // startNext starts the first in line that has a free radio. Who waits for a busy one holds up
 // nobody behind them. It returns false if there is nobody.
 func (s *Station) startNext(ctx, disk context.Context, now time.Time) bool {
+	free := s.space()
 	for _, w := range s.line(now) {
-		r := pick(w.radios, nil)
-		if r == nil {
+		at, ok := free.give(w)
+		if !ok {
 			continue
 		}
 		if w.duty != nil {
-			s.startDuty(ctx, disk, now, r, w.duty)
+			s.startDuty(ctx, disk, now, at.radio, w.duty)
 		} else {
-			s.startJob(ctx, disk, now, r, w.job)
+			s.startJob(ctx, disk, now, at, w.job)
 		}
 		return true
 	}
@@ -191,13 +195,13 @@ func (s *Station) startDuty(ctx, disk context.Context, now time.Time, r *radio, 
 }
 
 // startJob starts a waiting job, or cancels it if the config changed while it waited.
-func (s *Station) startJob(ctx, disk context.Context, now time.Time, r *radio, q journal.Queued) {
+func (s *Station) startJob(ctx, disk context.Context, now time.Time, at place, q journal.Queued) {
 	p, source, why := s.recipe(q)
 	var err error
 	if why != "" {
 		err = s.journal.Withdraw(disk, now, q.ID, why)
 	} else {
-		err = s.journal.StartQueued(disk, now, q.ID, r.id)
+		err = s.startTogether(disk, now, q.ID, at)
 	}
 	if err != nil {
 		s.evidenceWritten(fmt.Errorf("start job: %w", err))
@@ -209,7 +213,7 @@ func (s *Station) startJob(ctx, disk context.Context, now time.Time, r *radio, q
 		return
 	}
 	s.launch(ctx, now, &flight{
-		radio: r, jobID: q.ID, profile: p, source: source, live: q.Overrides != nil && q.Overrides.Live, expires: q.Expires, grantID: q.Who.GrantID,
+		radio: at.radio, most: at.left, jobID: q.ID, profile: p, source: source, live: q.Overrides != nil && q.Overrides.Live, expires: q.Expires, grantID: q.Who.GrantID, who: q.Who,
 	})
 }
 
@@ -243,7 +247,10 @@ func (s *Station) launch(ctx context.Context, now time.Time, f *flight) {
 	allowed := f.limit
 	if f.live {
 		// It ends by being asked to, at the limit or at a shutdown, so that nothing is lost.
-		f.limit, f.finish = s.opts.Config.Live.MaxSession, make(chan struct{})
+		f.limit, f.finish = s.Limits().Time(limits.LiveSession), make(chan struct{})
+		if f.most > 0 {
+			f.limit = min(f.limit, f.most)
+		}
 		if s.search != nil && s.search.jobID == f.jobID {
 			f.limit, f.search = min(f.limit, searchTime), s.search
 		}
@@ -252,13 +259,12 @@ func (s *Station) launch(ctx context.Context, now time.Time, f *flight) {
 	f.overdue = f.mono.Add(allowed + receiverGrace)
 	attempt, cancel := context.WithTimeout(ctx, allowed)
 	f.cancel = cancel
-	f.radio.flight = f
-	s.show(f.radio.id, func(r *api.Receiver) {
-		r.ActiveJobID, r.SweepsDone = f.jobID, 0
-		if f.profile.Sweep != nil && !f.live {
-			r.SweepsTotal = f.profile.Sweep.Sweeps
-		}
-	})
+	s.share(f)
+	f.radio.flights = append(slices.Clone(f.radio.flights), f)
+	s.showWork(f.radio)
+	if f.profile.Sweep != nil && !f.live {
+		s.show(f.radio.id, func(r *api.Receiver) { r.SweepsDone, r.SweepsTotal = 0, f.profile.Sweep.Sweeps })
+	}
 	s.openSession(f)
 	req := receiver.Request{JobID: f.jobID, Profile: f.profile, Serial: f.radio.serial, Others: s.others(f.radio), Live: f.live, Finish: f.finish, Registered: s.mine, Progress: func(done int) {
 		s.show(f.radio.id, func(r *api.Receiver) {
@@ -267,6 +273,10 @@ func (s *Station) launch(ctx context.Context, now time.Time, f *flight) {
 			}
 		})
 	}}
+	f.since = f.started
+	if on := f.radio.on; on != nil {
+		req.CenterHz, f.since = on.piece.CenterHz, on.began
+	}
 	if f.session != nil {
 		req.Stream, req.Decoded = f.session, f.session.Decoded
 	}

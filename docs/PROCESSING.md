@@ -122,7 +122,7 @@ The radio stays on one television channel and does not look anywhere else meanwh
 - **Technical:** aetherrf-rx samples at a fixed rate behind a filter. It tunes a little lower than wanted, because a HackRF hears a false signal at its own center. An RTL-SDR samples slower, with aetherrf-rtl, and its samples are then brought to the same rate, with 1.8 MHz of it filled.
 - **Lost:** Everything outside of this range. The samples are used at once, and never stored.
 - **Can go wrong:** If USB is too slow, samples are lost. The record says how often, if the board can count it. Too much gain near a strong transmitter distorts everything.
-- **Numbers:** Sample rate: 8 million samples/s. Filter: 6 MHz. Distance from the center: 300 kHz
+- **Numbers:** Sample rate: 12 million samples/s. Filter: 7 MHz. Distance from the center: 300 kHz
 
 ### Watch television: 2. Find the station
 

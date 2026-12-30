@@ -7,7 +7,6 @@ package api
 
 import (
 	"encoding/json"
-	"log/slog"
 	"net/http"
 	"strings"
 
@@ -16,10 +15,13 @@ import (
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/library"
+	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/live"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/radios"
+	"github.com/lithix-src/aetherrf/internal/research"
 )
 
 // Live is a snapshot of what the station is doing.
@@ -35,6 +37,8 @@ type Live struct {
 	Recipes       []profile.Profile // Custom ones only.
 	UI            config.UI
 	AgentAccess   bool // Whether agents can use the MCP endpoint.
+	Limits        limits.Settings
+	Decoding      int // How many decoders are at work.
 }
 
 // Receiver is what a radio is doing.
@@ -51,6 +55,7 @@ type Receiver struct {
 	SweepsDone, SweepsTotal int
 	// StopRequested is true until a receiver that was told to stop has returned.
 	StopRequested bool
+	Receiving     *Receiving // Nil unless others can join what it does.
 }
 
 // Source provides live state. Asking for it never touches hardware.
@@ -62,6 +67,8 @@ type Source interface {
 	Connected() ([]radios.Found, error)
 	// Connections lists the models that the owner configured. It connects to nothing.
 	Connections() []models.State
+	// Research knows where on the internet the local agent may search. The API never searches.
+	Research() *research.Set
 }
 
 // Server handles requests.
@@ -70,21 +77,21 @@ type Server struct {
 	version string
 	journal *journal.Reader
 	source  Source
-	log     *slog.Logger
+	log     *logs.Log
 	library library.Library
 	routes  map[string]map[string]route
 	used    lastUse
 }
 
 // New returns a server for the whole contract.
-func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl Control, log *slog.Logger) *Server {
+func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl Control, log *logs.Log) *Server {
 	s := &Server{cfg: cfg, version: version, journal: r, source: src, log: log, library: library.With(cfg.Library)}
 	o := operations{s, ctl}
 	s.routes = map[string]map[string]route{
 		"/v1/health":                         {"GET": {authority.Public, anyone(s.health)}},
 		"/v1/station":                        {"GET": {authority.Read, anyone(s.station)}},
 		"/v1/capabilities":                   {"GET": {authority.Read, anyone(s.capabilities)}},
-		"/v1/outputs":                        {"GET": {authority.Read, anyone(s.outputs)}},
+		"/v1/outputs":                        {"GET": {authority.Read, s.outputs}},
 		"/v1/profiles":                       {"GET": {authority.Read, anyone(s.profiles)}},
 		"/v1/profiles/{profile_id}/estimate": {"GET": {authority.Read, anyone(s.estimate)}},
 		"/v1/spectra":                        {"GET": {authority.Read, anyone(s.spectra)}},
@@ -92,6 +99,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/finder":                         {"GET": {authority.Read, anyone(s.finder)}},
 		"/v1/admin/antenna":                  {"PUT": {authority.ManageStation, o.putAntenna}},
 		"/v1/receivers":                      {"GET": {authority.Read, s.receivers}},
+		"/v1/together":                       {"GET": {authority.Read, s.together}},
 		"/v1/admin/receivers/connected":      {"GET": {authority.Inspect, anyone(s.connectedReceivers)}},
 		"/v1/admin/receivers/{receiver_id}":  {"PUT": {authority.ManageStation, o.putRadio}, "DELETE": {authority.ManageStation, o.deleteRadio}},
 		"/v1/admin/receiver":                 {"PUT": {authority.ManageStation, o.putReceiver}},
@@ -118,7 +126,9 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/kinds":                                          {"GET": {authority.Read, anyone(s.kinds)}},
 		"/v1/kinds/{kind_id}":                                {"GET": {authority.Read, anyone(s.kind)}},
 		"/v1/observations/{observation_id}/snapshot":         {"GET": {authority.Read, anyone(s.snapshot)}},
-		"/v1/highlights":                                     {"GET": {authority.Read, anyone(s.toReview)}},
+		"/v1/logs":          {"GET": {authority.Read, s.logEntries}},
+		"/v1/logs/problems": {"GET": {authority.Read, s.logProblems}},
+		"/v1/highlights":    {"GET": {authority.Read, anyone(s.toReview)}},
 		"/v1/admin/observations/{observation_id}/highlights/{highlight_id}/review": {"PUT": {authority.ManageStation, o.putReview}, "DELETE": {authority.ManageStation, o.deleteReview}},
 		"/v1/admin/devices":                                {"GET": {authority.Administer, anyone(s.devices)}, "POST": {authority.Administer, o.registerDevice}},
 		"/v1/admin/devices/discovery":                      {"GET": {authority.Administer, o.discovery}, "POST": {authority.Administer, o.startDiscovery}, "DELETE": {authority.Administer, o.stopDiscovery}},
@@ -141,6 +151,8 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/admin/duties/{duty_id}":                       {"PUT": {authority.ManageStation, o.putDuty}, "DELETE": {authority.ManageStation, o.deleteDuty}},
 		"/v1/admin/profiles/{profile_id}":                  {"PUT": {authority.ManageStation, o.putProfile}, "DELETE": {authority.ManageStation, o.deleteProfile}},
 		"/v1/admin/grants":                                 {"GET": {authority.Inspect, anyone(s.grants)}},
+		"/v1/limits":                                       {"GET": {authority.Read, s.limits}},
+		"/v1/admin/limits":                                 {"PUT": {authority.Administer, o.putLimits}},
 		"/v1/admin/agent-access":                           {"PUT": {authority.Administer, o.putAgentAccess}},
 		"/v1/discussions":                                  {"GET": {authority.Converse, o.discussions}, "POST": {authority.Converse, o.startDiscussion}},
 		"/v1/discussions/{discussion_id}":                  {"GET": {authority.Converse, o.discussion}, "DELETE": {authority.Converse, o.deleteDiscussion}},
@@ -156,6 +168,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/admin/connections/{connection_name}/model":    {"PUT": {authority.ManageStation, o.chooseModel}},
 		"/v1/admin/connections/{connection_name}/models":   {"POST": {authority.ManageStation, o.askForModels}},
 		"/v1/admin/connections/{connection_name}/test":     {"POST": {authority.ManageStation, o.testConnection}},
+		"/v1/admin/research":                               {"GET": {authority.Inspect, anyone(s.searchable)}, "PUT": {authority.Administer, o.putResearch}},
 		"/v1/admin/clients":                                {"GET": {authority.Inspect, anyone(s.clients)}, "POST": {authority.Administer, o.enroll}},
 		"/v1/admin/clients/{client_id}/revoke":             {"POST": {authority.Administer, o.revokeClient}},
 		"/v1/admin/hardware-defaults":                      {"GET": {authority.Inspect, anyone(s.hardwareDefaults)}, "PUT": {authority.ManageStation, o.putHardwareDefaults}},
@@ -282,13 +295,13 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, status int, conten
 	}
 	body, err := json.Marshal(v)
 	if err != nil {
-		s.log.Error("encode response", "path", r.URL.Path, "err", err)
+		s.log.Write(logs.RequestFailed, logs.Fields{Path: r.Pattern, Err: err})
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", contentType)
 	w.WriteHeader(status)
 	if _, err := w.Write(body); err != nil {
-		s.log.Debug("client went away", "path", r.URL.Path, "err", err)
+		s.log.Write(logs.ClientGone, logs.Fields{Path: r.Pattern, Err: err})
 	}
 }

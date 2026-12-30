@@ -80,10 +80,11 @@ Someone wants to listen to FM or NOAA weather radio, or to know whether a statio
 | --- | --- | --- |
 | station_heard is true | A station was recognized, not only static. | Tell the person that the record can be played on the page. |
 | The record has station_text with a name or texts | The station sent them about itself. A stranger wrote them, and nobody checked them. | Say what the station calls itself, and that this is its own claim. |
+| The record of weather radio has alerts | Warnings or tests that were sent meanwhile. The kind test means that nothing is happening. An empty list only means that none was sent while the station listened. | Name the title, the areas and until. Say if confirmed is false, and point to weather.gov or local officials for what holds now. |
 | station_heard is false | Probably only static. | Try the next channel, then a better place for the antenna. |
 | The error is about the frequency | Only FM radio and NOAA weather radio can become sound, for everyone. | Do not try others. Say why. |
 
-- **Cannot tell:** What was said or played, beyond what station_text says. You get no sound, so never describe it.
+- **Cannot tell:** What was said or played, beyond what station_text and alerts say. You get no sound, so never describe it.
 - **Tried with a radio:** partly. Listening from the page worked with a HackRF One on 2026-12-26. A recording that an agent requested is untried.
 - **See also:** `list-fm-stations`, `check-reception`
 
@@ -109,7 +110,8 @@ Someone wants to watch television, or to know which programs a channel has. ID: 
 | You see | It means | Then |
 | --- | --- | --- |
 | received is true, and videos has an entry | The channel was read, and the person can watch it. | Name the programs with the numbers that a television shows, and say that the names are the station's own claim. |
-| received is false, and snr_db is below 15 or absent | Too weak, too many echoes, or another format such as ATSC 3.0. It does not mean that there is no television. | Try the next strongest channel, then a better place for the antenna. |
+| no_picture is not_readable | A station is there, too weak or with too many echoes. | Ask for a better place for the antenna, then try the next strongest channel. |
+| no_picture is no_station | Nothing arrives that can be read. It can still be ATSC 3.0. It does not mean that there is no television. | Try the next strongest channel, then a better place for the antenna. |
 | A program has encrypted | It stays closed, for everyone. | Choose another program. Do not look for a way around it. |
 | The error is adapter_unavailable | No radio of this station can do it, or the program for the picture is missing. | Say so. Nothing else that you can ask for helps. |
 

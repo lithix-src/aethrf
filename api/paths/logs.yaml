@@ -1,0 +1,55 @@
+# Operations: what the station logged, for finding out why something failed. Entry point: ../openapi.yaml
+logs:
+  get:
+    operationId: listLogEntries
+    summary: The station's log, newest first
+    description: >-
+      Every part of the station writes entries of the same form: when, how bad, which part, a stable code, and named fields.
+      docs/LOGS.md lists the codes. Secrets, codes of remotes, serial numbers and places are taken out before an entry is
+      kept. It never uses the receiver.
+    tags: [logs]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP5
+    parameters:
+      - { name: from, in: query, schema: { $ref: "../schemas/common.yaml#/Timestamp" } }
+      - { name: to, in: query, schema: { $ref: "../schemas/common.yaml#/Timestamp" } }
+      - name: level
+        in: query
+        description: This level and worse
+        schema: { $ref: "../schemas/logs.yaml#/Level" }
+      - { name: part, in: query, schema: { $ref: "../schemas/logs.yaml#/Part" } }
+      - { name: code, in: query, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+      - { name: job_id, in: query, schema: { type: string, minLength: 1, maxLength: 64 } }
+      - { $ref: "./shared.yaml#/Limit" }
+      - { $ref: "./shared.yaml#/PageToken" }
+    responses:
+      "200":
+        description: One page
+        content:
+          application/json:
+            schema: { $ref: "../schemas/logs.yaml#/LogPage" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+logs_problems:
+  get:
+    operationId: listLogProblems
+    summary: What went wrong lately, each kind of problem once
+    description: >-
+      The warnings and errors of a period, the last 24 hours by default, joined by their code, with what each means and what to
+      do about it. The one that happened last comes first. An entry says what happened then. GET /v1/station says how the
+      station is now.
+    tags: [logs]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP5
+    parameters:
+      - { name: from, in: query, schema: { $ref: "../schemas/common.yaml#/Timestamp" } }
+      - { name: to, in: query, schema: { $ref: "../schemas/common.yaml#/Timestamp" } }
+    responses:
+      "200":
+        description: The problems. An empty list means that none was logged and kept
+        content:
+          application/json:
+            schema: { $ref: "../schemas/logs.yaml#/LogProblems" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

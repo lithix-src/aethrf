@@ -40,3 +40,12 @@ func Address(s string) (string, bool) {
 	}
 	return net.JoinHostPort(host, strconv.FormatUint(n, 10)), true
 }
+
+// Host returns the part of an Address that names a computer, or "" if that is a single word, such
+// as attic, which people also use for other things.
+func Host(address string) string {
+	if host, _, err := net.SplitHostPort(address); err == nil && strings.ContainsAny(host, ".:") {
+		return host
+	}
+	return ""
+}

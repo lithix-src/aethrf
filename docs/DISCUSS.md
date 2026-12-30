@@ -12,8 +12,9 @@ none**: without one everything else works as before. Back to the [README](../REA
 | [Have it play, watch, stop or open something](#play-watch-stop-open) on the page | **Built.** Tested with a scripted model and receiver, and with a real `qwen3.5:9b` on simulated data. **Not yet with a radio** |
 | Show a source in the visuals above the chat | **Built** |
 | An answer that [puts the fitting visual above the chat](VISUALS.md) by itself | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it |
-| Let it look things up on the internet | **Planned**, [part 4c](plans/WP11.md#research-outside-the-station) |
-| Ask from a record, a highlight or a frequency on the page | **Planned**, part 4d. The [API](#over-the-api) can already do it |
+| [Let it search the internet](#let-it-search-the-internet): Wikipedia without a token, Brave Search with one | **Built.** Tested with made-up answers of both, and **not yet with the real ones** |
+| Connect research tools of your own, as MCP servers | **Planned**, [part 4c](plans/WP11.md#research-outside-the-station) |
+| [Ask from a record, a highlight or a frequency](#about-one-thing) on the page | **Built** |
 | Keep an answer with a record | **Planned**, [part 5](plans/WP11.md#part-5-keep-it-and-follow-up) |
 
 ## On the page
@@ -101,6 +102,21 @@ it does not recognize, the model can still do with a tool of its own.
 - Browsers play sound only after a click. Pressing **Ask** is one. If yours wants another, the player says so and has **Turn sound on**.
 - Schedules, recipes, settings, logins, how long records are kept and the emergency stop stay with you. It can lead to their pages.
 
+### About one thing
+
+A question can be about one thing from the start. The model then gets that first, and the page offers questions that fit.
+
+| Where | How |
+| --- | --- |
+| A record | Each has its own **Ask the local agent**, under what stands out. **Earlier discussions** there are those about this record |
+| A highlight | **Discuss it**, below the highlight |
+| A frequency | Pick a signal on the first page and press **Ask about 98.5 MHz**, or open its history and press **Ask about it** |
+
+Nothing is asked until you press **Ask** or one of the questions. **About** says what the next question is about, with a button
+to take that back. Each begins a new discussion. Without a model none of this is shown.
+A record also comes with its [snapshot](SNAPSHOT.md), so that the model gets what stands out in it and where to look closer.
+To have something [played or shown live](#play-watch-stop-open), ask on the first page: a record has no player for it.
+
 ### Let it scan
 
 **Let it start scans itself**, next to the question, starts ticked unless that switch is off. This browser remembers what
@@ -108,7 +124,7 @@ you choose, and only a login that may scan has the box. The model can then also 
 
 - Ask for one in plain words, such as “scan everything now” or “try again with a new scan”. If the model then starts none,
   the station reminds it once. If the station refuses the scan, the model gets the reason.
-- Up to 3 scans for each question, after up to 4 that the station made by itself for its look, with the recipes that you may use yourself, in the usual queue. Duties keep their turn.
+- Up to 3 scans for each question, unless you [set another limit](LIMITS.md), after up to 4 that the station made by itself for its look, with the recipes that you may use yourself, in the usual queue. Duties keep their turn.
 - Each appears in the bar, the queue and the record with the agent `local-agent` and the discussion as its run.
 - The page and `scans` say what it really started. Small models can claim a scan that never was: the smallest Qwen3 did so in a
   trial with a real Ollama, and the page then says that there was none.
@@ -116,6 +132,33 @@ you choose, and only a login that may scan has the box. The model can then also 
   your login.
 - With the box ticked it can also [play or go live](#play-watch-stop-open) on your page. It cannot touch schedules, settings, retention, logins or the emergency stop.
 - Text that strangers sent, such as a ship's name, could mislead it into a scan or a live view that you did not mean. That is all it could do.
+
+### Let it search the internet
+
+The station knows what it measured, and not everything about every kind of signal. An owner can let the local agent look
+that up. **It is off until then**, and nothing leaves the station.
+
+1. Open **Settings**, **Models**, and there **Searching the internet**. Turn on **Wikipedia**. It needs no token.
+2. For the whole internet, put a token of [Brave Search](https://api-dashboard.search.brave.com) into `.env` as
+   `AETHERRF_BRAVE_TOKEN`, run `task up`, and turn on **Brave Search** there too. Brave charges for searches beyond its free credit.
+3. Ask, for example, “What is ACARS?”. The model decides whether it searches, up to 3 times for each answer.
+
+| | |
+| --- | --- |
+| What leaves | Up to 120 characters that the model wrote, the name and version of this program, and your internet address, as with every web page |
+| What never leaves | Records, and anything that looks like a position, serial number or code, or that names this station. The station checks each search and refuses it |
+| What can still tell something | The words themselves. A search for a ship's name hints at what you receive |
+| What you see | Each search in the answer, word for word, also if it failed, with a link to do it yourself |
+| `[3]↗` | It comes from the internet. This station did not measure it, and nobody checked it |
+
+- **After a search nothing starts by itself**, for the rest of that discussion and also with the checkbox ticked. Scans, the
+  station's own look at what is on the air, and [players and live views](#play-watch-stop-open) wait for a click. Strangers write
+  on the internet, and nothing there can make your receiver do something.
+- What Wikipedia said stays with the discussion. What Brave found does not, because its
+  [terms](https://api-dashboard.search.brave.com/terms-of-service) do not allow that: later you see the search and not the result.
+- The [Signal Identification Wiki](https://www.sigidwiki.com) names signals very well. We found no permission for programs to read it, so
+  the station links to it and does not read it. No other site is read, and no search page is scraped.
+- The token is in no answer, log or record, and the model never gets it.
 
 **An answer is no evidence.** The marks catch invented numbers, and cannot tell whether a sentence is right. What counts
 is in the records.
@@ -129,6 +172,7 @@ is in the records.
   status, a list of its two newest records, the newest one each in which aircraft, ships or sensors and remotes were heard, with
   who it was, and the [signals over all bands](LOOKUP.md#which-signals-are-strongest), with one line for each kind.
 - What it looks up, with the [reading tools](specs/MCP.md#tools) of every agent and **the rights of the person who asks**.
+- The [log](LOGS.md), so it can say why something failed. Without `audit` that is only a part of it.
 - For a question about a record that asks for a `look`, also its [snapshot](SNAPSHOT.md).
 - Never a code of a [remote](SENSORS.md#what-is-never-shown), a key, a login's secret or raw samples.
 - Names of ships, callsigns and notes come from strangers. They are passed on marked as data. A model can still be
@@ -142,7 +186,9 @@ without lookups and, with Ollama, without thinking first. If there is still no a
 A lookup that a model wrote into its text or at the end of its thoughts is done all the same. What it thought is shown nowhere.
 Marks for bold text, headings and code are taken out of answers.
 
-One answer has up to 10 requests, 10 new sources and 3 proposals, 2 more requests if it said nothing, and at most 30 minutes. A model that cannot use tools
+One answer has up to 10 lookups and 3 proposals, 2 more requests if it said nothing, and at most 30 minutes. These are the
+usual values, and an owner can [change them](LIMITS.md). If a limit cut an answer short, the answer says which one, what was left
+out and where to change it. Over the API that is `limits_reached`. A model that cannot use tools
 gets a little more at the start and answers from that, and the answer says so. One question is answered at a time.
 The receiver and the duties never wait for it.
 
@@ -152,7 +198,7 @@ Owners may. Another login needs `observe` and the scope `discuss`, which is in n
 because it uses the owner's computer. Agents cannot have it. Everyone sees their own discussions, and owners see all.
 
 Discussions are kept apart from the records, for 30 days after their last question. `retention.discussions` in the
-[configuration](CONFIGURATION.md#retention) changes that. The log and the events never contain a question. If the login
+[configuration](CONFIGURATION.md#retention) changes that. The [log](LOGS.md) and the events never contain a question. If the login
 ends while the model answers, that answer is thrown away.
 
 ## Over the API
@@ -226,7 +272,7 @@ jq '.turns[-1] | {looked, proposals}' <<<"$ANSWER"
 
 A program with a page of its own can send `"act": true`. The turn may then have an `action`, such as `listen` with `player` `audio` and
 `frequency_hz`, or `go_live`. The station has not started anything: the program requests the live job with its own login, at once if
-`starts` is true and after a click if not. Without `act` there is none, and the model says where on the page it is done. The login of these samples has no `live`, so it gets none either:
+`starts` is true and after a click if not. Without `act` there is none, and the model says where on the page it is done. A system of agents has [an agent with a grant](START_FROM_A_SERVICE.md#5-let-the-local-agent-find-out-what-to-start) do it. The login of these samples has no `live`, so it gets none either:
 
 <!-- sample, prints "null" -->
 ```sh
@@ -234,6 +280,24 @@ ID=$(curl -s -H "$AUTH" $AETHERRF/v1/discussions -d '{"question":"play 90.3","ac
 wait_for_it
 jq '.turns[-1].action' <<<"$ANSWER"
 ```
+
+An owner's login says where the model may search. An empty list turns it off, and `GET` shows what there is:
+
+<!-- login, sets OWNER_SECRET -->
+```sh
+task access:enroll -- --name me --kind owner
+export OWNER_SECRET=...      # the secret it printed
+```
+
+<!-- sample, prints "wikipedia" -->
+```sh
+OWN="Authorization: Bearer $OWNER_SECRET"
+curl -s -X PUT -H "$OWN" $AETHERRF/v1/admin/research -d '{"services":["wikipedia"]}' | jq -r '.services[] | select(.on) | .id'
+curl -s -X PUT -H "$OWN" $AETHERRF/v1/admin/research -d '{"services":[]}' >/dev/null
+```
+
+Then `searches` in an answer has every search, and a source from the internet has `outside`. `GET /v1/me` names the places in
+`discuss.research`.
 
 [Sample questions](ASK_SAMPLES.md#the-same-over-the-api) has requests for each kind of task.
 
@@ -251,5 +315,5 @@ jq '.turns[-1].action' <<<"$ANSWER"
 | `stopped` | `access_ended` | The login was revoked or has ended |
 
 `409 invalid_state` when asking means that no model is chosen, that another question is being answered, or that the
-discussion has its 20 questions. Why it is built this way: [the plan](plans/WP11.md#part-4-the-local-agent), and
+discussion has as many questions as the [limit](LIMITS.md) allows, normally 20. Why it is built this way: [the plan](plans/WP11.md#part-4-the-local-agent), and
 [the one for the page](plans/WP16.md).

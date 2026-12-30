@@ -44,6 +44,7 @@ by itself.
 | `code:` | Format, lint, test and compile the Go code | Go 1.27. The first `lint` also fetches the linter, which takes a minute or so |
 | `config:` | Create and check the station's settings | Go for `config:check` |
 | `docs:` | Write the documents that come from the code, and run the samples in them | Go 1.27, and `curl` and `jq` for samples |
+| `gh:` | Use GitHub with [a login of its own for each account](workflows/GITHUB.md) | The GitHub CLI |
 | `image:` | Build and check the container image, clean up after earlier ones, and test its receiving program | Docker |
 | `install:` | Check the [install scripts](INSTALL.md) | Docker |
 | `release:` | Join the notes, then check and publish a [version](RELEASES.md) | Git, and what `task check` needs |
@@ -96,6 +97,7 @@ image:rx         (builds only the test of aetherrf-rx)
 | `task demo`, `task demo:down` | Try the app, with its web page, on simulated data |
 | `task demo:try-model -- --model qwen3.5:9b` | [Try a model](MODEL_TRIAL.md) of yours with the station's questions, on simulated data |
 | `task check` | Everything that must pass before a change is done |
+| `task code:race` | All tests with the race detector. The scenarios and the tests of the radio run in parts at once, because one after the other they reach the 10 minutes that Go gives a package |
 | `task ui:test` | The browser tests. Also run them after a change to the page or the API |
 | `task ui:basemap` | Make the [map](MAP.md) of the page anew, from the internet. Only after a change to `tools/basemap` |
 | `task code:test -- -run TestG ./tests/scenario` | Pass options through to `go test` |
@@ -104,6 +106,10 @@ image:rx         (builds only the test of aetherrf-rx)
 | `task docs:samples` | Run the samples in [the documents](workflows/DEVELOP.md#documents-and-samples) |
 | `task release:notes` | Print what is on `main` and in no version yet |
 | `task release:version` | Print the version of this copy |
+| `task gh:login`, `task gh:status`, `task gh:list` | Sign a [GitHub profile](workflows/GITHUB.md) in, see who it is, and see them all |
+| `task gh:run -- pr list --state open` | Run any GitHub CLI command with the profile |
+| `task gh:pr-create -- --base main --title "..." --body "..."` | Open a pull request with the profile |
+| `task image:speed` | Measure how fast this computer reads television, without a radio and without stopping the station |
 | `task image:rx` | Test the program that receives for listening and for reading messages, without a radio |
 | `task install:check` | Check the install scripts, also the one for Windows |
 | `task image:check` | Check that the image runs and holds no program that can transmit |
@@ -112,6 +118,7 @@ image:rx         (builds only the test of aetherrf-rx)
 | `task access:enroll -- --name x --kind standalone --level read` | Create a [login](CLIENTS.md) |
 | `task access:list`, `task access:revoke -- cli_…` | See the logins, and end one |
 | `task station:backup` | [Copy the journal](DEPLOYMENT.md#data) to `backups/` |
+| `task station:problems` | What [went wrong](LOGS.md) in the last 24 hours, and what to do |
 | `task station:logs` | Follow the station's log |
 | `task station:hold`, `task station:release` | Emergency stop, and its end |
 

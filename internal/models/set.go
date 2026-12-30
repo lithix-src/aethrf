@@ -2,12 +2,13 @@ package models
 
 import (
 	"context"
-	"log/slog"
 	"slices"
 	"sync"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/limits"
+	"github.com/lithix-src/aetherrf/internal/logs"
 )
 
 // State is a connection and its last test, which is nil if there was none.
@@ -26,19 +27,20 @@ type State struct {
 type Set struct {
 	network Network
 	now     func() time.Time
-	log     *slog.Logger
+	log     *logs.Log
 	ctx     context.Context //nolint:containedctx // The life of the set, which outlives every request.
 	stop    context.CancelFunc
 	running sync.WaitGroup
 
-	mu    sync.Mutex
-	all   []State
-	ended bool
+	mu     sync.Mutex
+	limits limits.Settings
+	all    []State
+	ended  bool
 }
 
 // Open connects to nothing until someone asks for it. Moved has the connections that an owner
 // set, and chosen the models that someone chose, by the name of their connection.
-func Open(all, moved []config.Connection, chosen map[string]string, n Network, now func() time.Time, log *slog.Logger) *Set {
+func Open(all, moved []config.Connection, chosen map[string]string, n Network, now func() time.Time, log *logs.Log) *Set {
 	s := &Set{network: n, now: now, log: log}
 	s.ctx, s.stop = context.WithCancel(context.Background())
 	for _, c := range all {
@@ -63,11 +65,41 @@ func (s *Set) Close() {
 	s.running.Wait()
 }
 
+// Limit sets what holds from the next request on. The set began with the usual limits.
+func (s *Set) Limit(to limits.Settings) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.limits = to
+}
+
+// limited returns a connection as the limits have it. What only the configuration can say stays.
+// The caller holds the lock.
+func (s *Set) limited(c State) State {
+	if c.UsualTimeout {
+		c.Timeout = s.limits.Time(limits.ReplySeconds)
+	}
+	if tokens := s.limits.Count(limits.Context); tokens != usualContext {
+		c.Context = tokens
+	}
+	if c.Test != nil && c.Test.About != nil && c.Test.About.given != nil {
+		// A test from before the limit changed. The next question gets the new context.
+		test, about := *c.Test, *c.Test.About
+		about.Context = *about.given
+		about.Context = about.wanted(c.Context)
+		test.About, c.Test = &about, &test
+	}
+	return c
+}
+
 // All returns every connection.
 func (s *Set) All() []State {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return slices.Clone(s.all)
+	out := slices.Clone(s.all)
+	for i, c := range out {
+		out[i] = s.limited(c)
+	}
+	return out
 }
 
 func (s *Set) find(name string) int {
@@ -82,7 +114,7 @@ func (s *Set) Offers(ctx context.Context, name string) (List, bool) {
 		s.mu.Unlock()
 		return List{Asked: s.now(), Problem: &Failure{Reason: "interrupted", Detail: "The station is stopping."}}, i >= 0
 	}
-	conn := s.all[i].Connection
+	conn := s.limited(s.all[i]).Connection
 	s.running.Add(1)
 	s.mu.Unlock()
 	defer s.running.Done()
@@ -103,7 +135,7 @@ func (s *Set) Choose(name, model string) (State, bool) {
 	c := &s.all[i]
 	s.end(i)
 	c.Model, c.Chosen, c.Test, c.stop = model, true, nil, nil
-	return *c, true
+	return s.limited(*c), true
 }
 
 // Test starts a test, unless one is running. It returns false if there is no such connection.
@@ -115,13 +147,13 @@ func (s *Set) Test(name string) (State, bool) {
 		return State{}, false
 	}
 	if c := s.all[i]; s.ended || c.Test != nil && c.Test.State == Testing {
-		return c, true
+		return s.limited(c), true
 	}
 	ctx, stop := context.WithCancel(s.ctx)
 	t := newTest(s.now())
 	s.show(i, *t)
 	s.all[i].stop = stop
-	client := NewClient(s.all[i].Connection, s.network)
+	client := NewClient(s.limited(s.all[i]).Connection, s.network)
 	s.running.Go(func() {
 		defer stop()
 		client.run(ctx, t, func() {
@@ -133,16 +165,27 @@ func (s *Set) Test(name string) (State, bool) {
 			}
 			if t.State != Testing {
 				t.End = s.now()
-				s.log.Info("tested a connection", "name", name, "result", t.State)
+				s.note(name, *t)
 			}
 			s.show(i, *t)
 		})
 	})
-	return s.all[i], true
+	return s.limited(s.all[i]), true
 }
 
 // show publishes a copy, because the test goes on. The caller holds the lock.
 func (s *Set) show(i int, t Test) {
 	t.Checks = slices.Clone(t.Checks)
 	s.all[i].Test = &t
+}
+
+// note logs how a test ended. What the server said is not logged, because it is not ours.
+func (s *Set) note(name string, t Test) {
+	for _, c := range t.Checks {
+		if c.State == Failed {
+			s.log.Write(logs.ModelTestFailed, logs.Fields{Connection: name, Doing: c.Title, Reason: c.Reason})
+			return
+		}
+	}
+	s.log.Write(logs.ModelReady, logs.Fields{Connection: name, State: t.State})
 }

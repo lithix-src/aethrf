@@ -18,8 +18,10 @@ var notOutputs = map[string]string{
 	"/v1/health":                         "whether it runs",
 	"/v1/station":                        "its state, for the program and not as a result",
 	"/v1/receivers":                      "its radios, for the program and not as a result",
+	"/v1/together":                       "whether something can be received, and nothing received",
 	"/v1/me":                             "about the login",
 	"/v1/outputs":                        "the list itself",
+	"/v1/limits":                         "how much the station may do",
 	"/v1/capabilities":                   "what recipes and levels exist",
 	"/v1/profiles":                       "recipes to choose from",
 	"/v1/profiles/{profile_id}/estimate": "the cost of a scan",
@@ -28,6 +30,8 @@ var notOutputs = map[string]string{
 	"/v1/jobs/{job_id}":                  "work, whose result is a record",
 	"/v1/grants/{grant_id}":              "about access",
 	"/v1/visuals":                        "picks among outputs",
+	"/v1/logs":                           "what failed, and no result",
+	"/v1/logs/problems":                  "what failed, and no result",
 	"/v1/processing":                     "knowledge about the station, the same everywhere",
 	"/v1/bands":                          "a table of knowledge, the same everywhere",
 	"/v1/finder":                         "a table to choose from",
@@ -40,11 +44,14 @@ var notOutputs = map[string]string{
 var notOutputTools = map[string]string{
 	"aetherrf_get_status":      "the station's state",
 	"aetherrf_list_outputs":    "the list itself",
+	"aetherrf_check_together":  "whether something can be received",
+	"aetherrf_read_limits":     "how much the station may do",
 	"aetherrf_list_profiles":   "recipes to choose from",
 	"aetherrf_estimate_scan":   "the cost of a scan",
 	"aetherrf_read_jobs":       "work, whose result is a record",
 	"aetherrf_read_bands":      "a table of knowledge",
 	"aetherrf_find_signals":    "a table to choose from",
+	"aetherrf_read_logs":       "what failed, and no result",
 	"aetherrf_read_processing": "knowledge about the station",
 	"aetherrf_read_library":    "instructions for tasks",
 }
@@ -235,9 +242,26 @@ func TestTheBriefNamesWhatIsThere(t *testing.T) {
 			t.Errorf("the brief names the tool %s, which is not there", name)
 		}
 	}
+	_, today, _ := strings.Cut(brief, "Today: ")
+	today, _, _ = strings.Cut(today, ".")
+	if named := strings.Fields(strings.ReplaceAll(today, ",", " ")); !slices.Equal(slices.Sorted(slices.Values(named)), slices.Sorted(slices.Values(outputs.Names()))) {
+		t.Errorf("the brief lists %v, and there are %v", named, outputs.Names())
+	}
 	for _, must := range []string{"GET /v1/outputs", "outputs_revision", "aetherrf_list_outputs"} {
 		if !strings.Contains(brief, must) {
 			t.Errorf("the brief does not say %s", must)
+		}
+	}
+}
+
+// Whoever adds a class says what a job for it needs.
+func TestTheGuideSaysHowToStartEachOutput(t *testing.T) {
+	guide := text(t, "docs/START_FROM_A_SERVICE.md")
+	_, table, _ := strings.Cut(guide, "| Output | Job")
+	table, _, _ = strings.Cut(table, "\n\n")
+	for _, o := range outputs.All {
+		if o.Classes != nil && !strings.Contains(table, "`"+o.Name+"`") {
+			t.Errorf("docs/START_FROM_A_SERVICE.md does not say how to start %s", o.Name)
 		}
 	}
 }

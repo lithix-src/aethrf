@@ -73,6 +73,43 @@ func (h *Host) Open(_ radios.Kind, serial string) receiver.Receiver {
 	return receiver.Unavailable{StationMode: h.first.AsMode}
 }
 
+// Receiving is what a radio takes in for one or more broadcasts.
+type Receiving struct {
+	ReceptionID string `json:"reception_id"`
+	Class       string
+	FromHz      int64     `json:"from_hz"`
+	ToHz        int64     `json:"to_hz"`
+	LNA         int       `json:"lna_gain_db"`
+	VGA         int       `json:"vga_gain_db"`
+	EndsBy      time.Time `json:"ends_by"`
+	Broadcasts  int
+	Jobs        []struct {
+		JobID   string `json:"job_id"`
+		Hz      int64  `json:"frequency_hz"`
+		Program int
+	}
+}
+
+// Together is what the station says about broadcasts that someone wants at once.
+type Together struct {
+	All        bool
+	Broadcasts []struct {
+		Hz          int64 `json:"frequency_hz"`
+		Kind, Title string
+		Channel     int
+		Fits, Joins bool
+		MakeRoom    bool `json:"make_room"`
+		Order       int
+		ReceiverID  string `json:"receiver_id"`
+		Reason      string
+		Detail      string
+	}
+	Decoders struct {
+		Limit int
+		InUse int `json:"in_use"`
+	}
+}
+
 // RadioState is a radio of the station and what it is doing.
 type RadioState struct {
 	ID, Kind, Model, Name, Serial string
@@ -85,6 +122,7 @@ type RadioState struct {
 	FromHz                        int64  `json:"from_hz"`
 	ToHz                          int64  `json:"to_hz"`
 	Classes                       []string
+	Receiving                     *Receiving
 	Antenna                       struct {
 		Name    string
 		Assumed bool

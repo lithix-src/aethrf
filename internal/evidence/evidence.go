@@ -98,6 +98,16 @@ func (t *StationText) Any() bool {
 	return t != nil && (t.Name != "" || t.ProgramType != "" || len(t.Texts) > 0)
 }
 
+// HeardAlert is what is known about one message of weather radio at one moment. A later one with
+// the same number replaces it. Ended alone means that nothing else is new.
+type HeardAlert struct {
+	Number    int
+	Header    string
+	Copies    int
+	Confirmed bool // Two copies agree in every character.
+	Ended     bool
+}
+
 // EnoughMessages is how many an aircraft or a ship must send to be listed. One alone can be a
 // wrong one that passed its checksum by chance.
 const EnoughMessages = 2
@@ -142,6 +152,8 @@ type Evidence struct {
 	Television *Television
 	// StationText is nil if nobody looked for any.
 	StationText *StationText
+	// Alerts is nil if nobody listened for any.
+	Alerts []Alert
 	// Decoded is what was read, for a profile that reads messages. Nil for any other.
 	Decoded *Decoded
 }
@@ -183,6 +195,8 @@ type Fault struct {
 	Detail string
 	// Found is the serial of the wrong device, for ReasonIdentityMismatch.
 	Found string
+	// Alone means that only one of several broadcasts ended, and the radio goes on with the others.
+	Alone bool
 }
 
 func (f *Fault) Error() string {

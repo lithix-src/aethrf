@@ -35,6 +35,7 @@ type Observation struct {
 	HardwareSerial string `json:"hardware_serial"`
 	ReceiverID     string `json:"receiver_id"`
 	ReceiverKind   string `json:"receiver_kind"`
+	ReceptionID    string `json:"reception_id"`
 	Mode           string
 	Profile        struct{ ID string }
 	AppliedGains   struct {
@@ -64,6 +65,7 @@ type Record struct {
 	Pictures    *[]Picture // Nil if nobody looked for any.
 	Decoded     *Decoded
 	StationText *StationText `json:"station_text"`
+	Alerts      *[]Alert     // Nil if nobody listened for any.
 	Playback    struct {
 		Available      bool
 		Reason, Detail string
@@ -89,12 +91,19 @@ type Television struct {
 	Channel  int
 	Hz       int64 `json:"frequency_hz"`
 	Received bool
+	Missing  string `json:"no_picture"`
+	TooSlow  bool   `json:"too_slow"`
+	Empty    bool   `json:"recording_empty"`
+	Gaps     []Gap  `json:"interrupted"`
 	Programs []struct {
 		Number           int
 		Channel, Name    string
 		Shown, Encrypted bool
 	}
 }
+
+// Gap is a time in which a channel was not received.
+type Gap struct{ From, To time.Time }
 
 // Video is recorded television.
 type Video struct {
@@ -199,7 +208,9 @@ type Job struct {
 	EndedAt       time.Time `json:"ended_at"`
 	ObservationID string    `json:"observation_id"`
 	ReceiverID    string    `json:"receiver_id"`
+	ReceptionID   string    `json:"reception_id"`
 	Live          bool
+	MakeRoom      bool `json:"make_room"`
 	Range         *struct {
 		FromHz int64 `json:"from_hz"`
 		ToHz   int64 `json:"to_hz"`

@@ -3,6 +3,19 @@
 The second part of the [scenarios](SCENARIOS.md), with the same rules. The table there says what is proven. Back to the
 [README](../../README.md).
 
+## AD. Reading the log
+
+**Given** a person, an agent or the owner's model that wants to know why something failed.
+**When** the receiver, a scan, a login, the journal, the model or the station itself fails, and they read the log.
+**Then**
+- every entry has the same form and a code with its meaning, and each kind of problem is there once, with what to do;
+- it says when a problem was over, for each radio by itself, and what the log cannot know: the time before it, and what the caller may not see;
+- no secret, code, serial number or place is in it, in no answer, on no disk and on no screen;
+- without `audit` nobody learns of the logins and jobs of others from it;
+- it survives restarts, power cuts and crashes, and a crash is named at the next start;
+- a log that cannot be written stops nothing, and a flood of one entry pushes out no other;
+- reading it never uses the receiver and never writes to the journal, and an answer is short enough for a small model.
+
 ## AE. A look that comes judged
 
 **Given** a scan or live look of anything from one band to the whole spectrum, and a small model that has to explain it.
@@ -86,6 +99,22 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a question about the past or about how something works uses the receiver for nothing;
 - a program that does not ask for a look gets none, and the switch of the page allows nothing by itself.
 
+## AQ. Limits that the owner sets
+
+**Given** a station on a large or a small computer, and an owner who wants it to do more or less.
+**When** they choose a size, change a single limit, or leave everything as it is.
+**Then**
+- without a change every limit is what it was before limits were settings;
+- each limit has its value, its default, its range, its value in each size, and a sentence that says what it does;
+- only an owner changes them, on the page, over the API or in the configuration file, and the latest change wins. Everyone who
+  may observe sees them, and so do agents;
+- a value outside of its range, an unknown name, and values that do not fit together are refused, and nothing changes;
+- a change holds after a restart, applies to the next answer and the next observation, and changes nothing that runs;
+- an answer that met a limit names it, with what was left out and where to change it;
+- the station suggests a size from what it can measure, with its reasons, only to who may see the configuration. It changes
+  nothing by itself;
+- no limit gives a login more rights, plays another signal or touches the emergency stop.
+
 ## AS. What an FM station says about itself
 
 **Given** someone who listens to an FM station, once or live, or an agent that does.
@@ -127,6 +156,18 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - cancelling keeps nothing, and seeing a picture again never uses the receiver;
 - an agent is told that there are pictures and shows them to the person. It does not see them.
 
+## AV. Warnings of weather radio
+
+**Given** someone who listens to NOAA weather radio, live or for a time, or an agent that asked for it.
+**When** a warning, or the weekly test, is sent meanwhile.
+**Then**
+- it is there as text within seconds: what it is, for which counties, from whom and until when, live and in the record;
+- a test is never shown as a warning;
+- what was heard only once is marked as not confirmed, and corrected by the next copy;
+- none heard is an answer, and never means that there is no warning. A record of anything else says neither;
+- it says that the spoken words are only in the sound, and that this is no substitute for a warning receiver;
+- cancelling keeps nothing, and reading it never uses the receiver.
+
 ## BA. A service keeps up with the outputs
 
 **Given** a service that shows what the station has, and a station that gets newer.
@@ -166,3 +207,74 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - samples from before the radio was tuned are never taken for the new frequency;
 - a source that is gone, busy or too slow is no broken radio, each has its own reason, and the other radios go on;
 - the supply for an antenna amplifier stays off, whatever a recipe says.
+
+## BD. The picture before the signal
+
+**Given** someone who wants to see a channel, or the photos from space, and not how strong a signal is.
+**When** they press Watch or Look live, and there is a picture, or none.
+**Then**
+- the place of the picture comes first and is large from the first moment, and the spectrum is folded up below it;
+- without a picture, that place says why in plain words and what to do: no station, one that cannot be read, or one that is encrypted;
+- it goes on trying, and the picture appears there as soon as it can;
+- a view that shows only levels is not called watching, and over a television band it offers the channels themselves;
+- the API and agents get the same reason, and “no station” never means that there is none;
+- a link to something that this station cannot receive says what it takes.
+
+## BE. Several broadcasts at once
+
+**Given** a station with one radio, and someone who watches or hears a broadcast.
+**When** they add another one, stop one, or a service does the same over the API.
+**Then**
+- if both lie in what the radio takes in, both play, and the radio was started once;
+- each has its own stream, recording, record and end, and stopping one leaves the other;
+- if it does not fit it waits, the station says why and what would help, and the first one is not disturbed;
+- nobody sees or stops the broadcasts of someone else, and a revoked login ends only its own;
+- a duty that waits already starts no later than without the added one;
+- the emergency stop ends all of them, and a fault is reported once for the radio;
+- one that fails alone, such as its video, ends alone, and the radio is not blamed;
+- only what was asked for is read, and only public broadcasts;
+- asking what fits never uses the radio, and following the answer works;
+- two television channels side by side play together if the request says `make_room`. The radio moves only if everything on it belongs
+  to that caller, the others stop for a moment, and that gap is in every stream and record that it touched, never filled in;
+- without `make_room`, or beside the broadcast of someone else, it waits and nothing is disturbed.
+
+## BF. A service starts what it shows
+
+**Given** a system of agents with one login of the kind broker, and a person there who wants to hear, watch or see something new.
+**When** it reads the list of outputs, asks the local agent, and gives an agent a grant.
+**Then**
+- the list names the recipes that make each output, the frequencies that can be chosen, and whether this login may start one
+  itself, through a grant, or not at all;
+- what the list says is what happens: a job made from it is accepted, records what was asked, and the stored output is where the
+  list says it is;
+- a station without a recipe or a radio for something says so, and offers no recipe that would be refused;
+- the local agent tells a broker what it can have done. With `act` it gets the action, and an agent with a grant carries it out;
+- the broker follows the live session of its agent, records in it and ends it;
+- nothing of this lets a broker use the receiver itself, or gives anyone a new right.
+
+## BG. Television that goes on
+
+**Given** someone who watches a channel for longer than a few seconds, on a fast computer or a slow one.
+**When** the computer keeps up with the radio, falls behind for a moment, or is too slow.
+**Then**
+- the picture goes on, from whichever moment they began and also after the station was gone for a moment;
+- falling behind costs one gap, after which the picture goes on. It never makes the station get lost again and again;
+- a computer that is too slow says so while someone watches, in the record, over the API and to agents, and neither the antenna nor the
+  channel is blamed;
+- a recording that has nothing yet says so at once, and the record says why there is no video;
+- the channels that are offered come from all scans of the last two weeks, first those that were read before. One line in a channel is no station;
+- the owner can measure how fast the computer is without a radio.
+
+## BH. Looking outside the station
+
+**Given** a model of the owner's, and a question that the station's own data cannot answer.
+**When** the owner lets it search the internet, and someone asks.
+**Then**
+- nothing leaves before an owner turned a place on, and only an owner can. It survives a restart, and works without a token;
+- only a few words leave, never a position, a serial number, a code, the station's name or a record, and each search is shown
+  word for word, also one that failed;
+- what comes from outside is marked as such for the model and for the person, apart from what the station measured;
+- after a search nothing starts by itself in that discussion, neither a scan nor a player, also if that was allowed. It is proposed, or
+  waits for a click;
+- searches have an end, a place that asks to wait is not asked meanwhile, and a redirect is not followed;
+- a token goes only to the service it is for, and what may not be kept is not kept.

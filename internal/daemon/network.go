@@ -4,7 +4,6 @@ import (
 	"context"
 	"crypto/tls"
 	"errors"
-	"log/slog"
 	"net"
 	"net/http"
 	"net/netip"
@@ -12,6 +11,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/devicecert"
+	"github.com/lithix-src/aetherrf/internal/logs"
 )
 
 // How long to wait before trying again to open a port that did not open.
@@ -26,19 +26,19 @@ type opener func(ctx context.Context) (net.Listener, error)
 // serveNetwork keeps an optional port open until ctx ends. Its failures are logged and
 // retried, never returned: an address that is not there yet must not stop the station
 // from observing, and the owner's socket works without it.
-func serveNetwork(ctx context.Context, name string, open opener, h http.Handler, log *slog.Logger) {
+func serveNetwork(ctx context.Context, port string, open opener, h http.Handler, log *logs.Log) {
 	retry := firstRetry
 	for ctx.Err() == nil {
 		ln, err := open(ctx)
 		if err == nil {
-			log.Info(name+" is open", "address", ln.Addr().String())
+			log.Write(logs.PortOpen, logs.Fields{Port: port, Address: ln.Addr().String()})
 			retry = firstRetry
 			err = serveUntil(ctx, newServer(h, log), ln)
 		}
 		if ctx.Err() != nil {
 			return
 		}
-		log.Error(name+" is not available, will retry", "retry_in", retry, "err", err)
+		log.Write(logs.PortFailed, logs.Fields{Port: port, RetrySeconds: retry.Seconds(), Err: err})
 		select {
 		case <-ctx.Done():
 		case <-time.After(retry):
@@ -93,11 +93,11 @@ func privateOnly(h http.Handler) http.Handler {
 	})
 }
 
-func newServer(h http.Handler, log *slog.Logger) *http.Server {
+func newServer(h http.Handler, log *logs.Log) *http.Server {
 	return &http.Server{
 		Handler: h, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second,
 		WriteTimeout: 30 * time.Second, IdleTimeout: 2 * time.Minute, MaxHeaderBytes: 16 << 10,
-		ErrorLog: slog.NewLogLogger(log.Handler(), slog.LevelDebug),
+		ErrorLog: log.Lines(logs.ConnectionTrouble),
 	}
 }
 

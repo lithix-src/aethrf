@@ -23,6 +23,7 @@ tags:
   - name: live
   - name: finder
   - name: library
+  - name: logs
   - name: discussions
   - name: grants
   - name: admin
@@ -30,7 +31,9 @@ tags:
 paths:
   /v1/health: { $ref: "./paths/station.yaml#/health" }
   /v1/station: { $ref: "./paths/station.yaml#/station" }
+  /v1/together: { $ref: "./paths/together.yaml#/together" }
   /v1/receivers: { $ref: "./paths/receivers.yaml#/receivers" }
+  /v1/limits: { $ref: "./paths/limits.yaml#/limits" }
   /v1/me: { $ref: "./paths/station.yaml#/me" }
   /v1/outputs: { $ref: "./paths/outputs.yaml#/outputs" }
   /v1/capabilities: { $ref: "./paths/station.yaml#/capabilities" }
@@ -64,6 +67,8 @@ paths:
   /v1/finder: { $ref: "./paths/finder.yaml#/finder" }
   /v1/library: { $ref: "./paths/library.yaml#/library" }
   /v1/library/{method_id}: { $ref: "./paths/library.yaml#/library_method_id" }
+  /v1/logs: { $ref: "./paths/logs.yaml#/logs" }
+  /v1/logs/problems: { $ref: "./paths/logs.yaml#/logs_problems" }
   /v1/kinds: { $ref: "./paths/kinds.yaml#/kinds" }
   /v1/kinds/{kind_id}: { $ref: "./paths/kinds.yaml#/kinds_kind_id" }
   /v1/observations/{observation_id}/snapshot: { $ref: "./paths/kinds.yaml#/observations_observation_id_snapshot" }
@@ -87,6 +92,7 @@ paths:
   /v1/admin/grants: { $ref: "./paths/admin.yaml#/admin_grants" }
   /v1/admin/agent-access: { $ref: "./paths/admin.yaml#/admin_agent_access" }
   /v1/admin/ui-settings: { $ref: "./paths/admin.yaml#/admin_ui_settings" }
+  /v1/admin/limits: { $ref: "./paths/limits.yaml#/admin_limits" }
   /v1/admin/retention: { $ref: "./paths/admin.yaml#/admin_retention" }
   /v1/admin/configuration: { $ref: "./paths/admin.yaml#/admin_configuration" }
   /v1/admin/connections: { $ref: "./paths/connections.yaml#/admin_connections" }
@@ -95,6 +101,7 @@ paths:
   /v1/admin/connections/{connection_name}/model: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_model" }
   /v1/admin/connections/{connection_name}/models: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_models" }
   /v1/admin/connections/{connection_name}/test: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_test" }
+  /v1/admin/research: { $ref: "./paths/research.yaml#/admin_research" }
   /v1/admin/clients: { $ref: "./paths/admin.yaml#/admin_clients" }
   /v1/admin/clients/{client_id}/revoke: { $ref: "./paths/admin.yaml#/admin_clients_client_id_revoke" }
   /v1/admin/hardware-defaults: { $ref: "./paths/admin.yaml#/admin_hardware_defaults" }

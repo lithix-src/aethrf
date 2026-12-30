@@ -13,6 +13,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/ais"
 	"github.com/lithix-src/aetherrf/internal/demod"
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/spectrum"
 )
@@ -31,6 +32,11 @@ var errStalled = errors.New("it measured nothing for 5 seconds")
 // closed, but not before there is something to keep. If the program ends without being told,
 // something is wrong, whatever its exit code says.
 func endless(ctx context.Context, finish, enough <-chan struct{}, path string, read func(io.Reader) error, args ...string) (output, error) {
+	return endlessSaying(ctx, finish, enough, &tail{}, path, read, args...)
+}
+
+// endlessSaying is endless for a caller who needs to know what the program says while it runs.
+func endlessSaying(ctx context.Context, finish, enough <-chan struct{}, stderr *tail, path string, read func(io.Reader) error, args ...string) (output, error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	stop := make(chan struct{})
@@ -46,11 +52,13 @@ func endless(ctx context.Context, finish, enough <-chan struct{}, path string, r
 	}()
 	idle := time.AfterFunc(stalledAfter, func() { cancel(errStalled) })
 	defer idle.Stop()
-	out, err := runUntil(ctx, stop, path, func(from io.Reader) error {
+	out, err := runUntil(ctx, stop, stderr, path, func(from io.Reader) error {
 		return read(readerFunc(func(p []byte) (int, error) {
-			n, err := from.Read(p)
+			// Only waiting for the program counts. What we do with its samples can take long on a
+			// slow computer, and that is not the radio's fault.
 			idle.Reset(stalledAfter)
-			return n, err
+			defer idle.Stop()
+			return from.Read(p)
 		}))
 	}, args...)
 	if errors.Is(context.Cause(ctx), errStalled) {
@@ -100,14 +108,6 @@ type sink interface {
 	Seconds() float64
 	Flush()
 	Spectrum() (*evidence.Summary, *evidence.Spectrum)
-}
-
-// listen turns the samples around one station into sound. Nothing but the sound and the
-// spectrum leaves this function.
-func (a *Adapter) listen(ctx context.Context, path, serial string, req receiver.Request) (evidence.Evidence, error) {
-	s := *req.Profile.Audio
-	req = a.shown(req, demod.CenterHz(s.FrequencyHz))
-	return a.tuned(ctx, path, serial, req, demod.CenterHz(s.FrequencyHz), s.Seconds, demod.New(s.FrequencyHz, req.Stream))
 }
 
 // decoder is a sink that reads messages.
@@ -219,15 +219,7 @@ func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.R
 		return evidence.Evidence{}, err
 	}
 	defer closed()
-	filterHz := demod.FilterHz
-	if req.Profile.TV != nil {
-		filterHz = tvFilterHz
-	}
-	args := append(gainArgs(serial, gains), "-f", strconv.FormatInt(hz, 10), "-s", strconv.Itoa(demod.RateHz), "-b", strconv.Itoa(filterHz))
-	if a.kind.Tuner() {
-		args = append(a.tunerArgs(serial, gains), "-f", strconv.FormatInt(hz, 10))
-	}
-	out, err := endless(ctx, finish, heard, path, read, append(args, use...)...)
+	out, err := endless(ctx, finish, heard, path, read, append(a.samplesArgs(serial, gains, hz, demod.RateHz, demod.FilterHz), use...)...)
 	if err == nil {
 		gains, err = a.applied(gains, out)
 	}
@@ -237,13 +229,27 @@ func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.R
 		}
 		return evidence.Evidence{}, err
 	}
-	summary, packed := d.Spectrum()
-	if a.kind.Tuner() && packed != nil {
-		part := spectrum.Cut(*packed, hz-keptHz, hz+keptHz)
-		summary, packed = spectrum.Summarize(part.StartHz, part.BinWidthHz, spectrum.Decode(part.OffsetDB, part.ScaleDB, part.Data)), &part
-	}
+	summary, packed := a.seen(d, hz)
 	return evidence.Evidence{
 		Mode: evidence.ModeHackRF, HardwareSerial: serial, AppliedGains: gains, Dropouts: out.lost(),
 		StartedAt: began, EndedAt: ended, Summary: summary, Spectrum: packed,
 	}, nil
+}
+
+// samplesArgs asks the program of this kind of radio for the samples around a frequency.
+func (a *Adapter) samplesArgs(serial string, g profile.Gains, hz int64, rateHz, filterHz int) []string {
+	if a.kind.Tuner() {
+		return append(a.tunerArgs(serial, g), "-f", strconv.FormatInt(hz, 10))
+	}
+	return append(gainArgs(serial, g), "-f", strconv.FormatInt(hz, 10), "-s", strconv.Itoa(rateHz), "-b", strconv.Itoa(filterHz))
+}
+
+// seen is the spectrum of everything that a sink got, without what this radio cannot receive.
+func (a *Adapter) seen(d sink, centerHz int64) (*evidence.Summary, *evidence.Spectrum) {
+	summary, packed := d.Spectrum()
+	if !a.kind.Tuner() || packed == nil {
+		return summary, packed
+	}
+	part := spectrum.Cut(*packed, centerHz-keptHz, centerHz+keptHz)
+	return spectrum.Summarize(part.StartHz, part.BinWidthHz, spectrum.Decode(part.OffsetDB, part.ScaleDB, part.Data)), &part
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
@@ -151,7 +152,7 @@ func (s *Station) loadAPIDuties(ctx context.Context, now time.Time) error {
 		}
 		c := configDuty(d)
 		if why := s.checkDuty(c); why != nil {
-			s.log.Warn("retiring a duty that no longer fits the config", "duty", d.ID, "err", why)
+			s.log.Write(logs.DutyRetired, logs.Fields{DutyID: d.ID, ProfileID: d.ProfileID, Detail: why.Error()})
 			if err := s.journal.RetireDuty(ctx, now, authority.Attribution{}, c); err != nil {
 				return err
 			}
@@ -221,7 +222,7 @@ func (s *Station) Hold(ctx context.Context, p authority.Principal) error {
 		if !s.held {
 			s.held = true
 			s.update(func(l *liveState) { l.heldSinceMS = now.UnixMilli() })
-			s.log.Warn("emergency stop: every radio is held")
+			s.log.Write(logs.ReceiverHeld, logs.Fields{})
 		}
 		since, err := s.journal.Hold(disk, now, p.Attribution)
 		if err != nil {
@@ -241,7 +242,7 @@ func (s *Station) Release(ctx context.Context, p authority.Principal) error {
 		if s.held {
 			s.held, s.heldUntil = false, now
 			s.update(func(l *liveState) { l.heldSinceMS = 0 })
-			s.log.Info("emergency stop released")
+			s.log.Write(logs.ReceiverReleased, logs.Fields{})
 		}
 		return nil
 	})

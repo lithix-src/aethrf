@@ -8,6 +8,7 @@ import '../lib/nowplaying.js';
 import { radioName, several } from '../lib/radios.js';
 import { now, profile } from '../lib/store.js';
 import { speaker } from '../lib/sound.js';
+import { alerts } from './alerts.js';
 import { badge, button, card } from './fields.js';
 import { newestOf, stationText } from './stationtext.js';
 import { playButton, volume } from './transport.js';
@@ -28,6 +29,7 @@ export function livePlayer() {
       heard === undefined ? badge('', 'Listening for a station') : heard ? badge('good', status().stereo_pilot ? 'Station heard, in stereo' : 'Station heard') : badge('warn', 'Probably only static'));
   });
   const sent = region({}, () => { const t = status()?.station_text; return t && [t.name, t.program_type, t.call_sign, newestOf(t)]; }, () => stationText(status()?.station_text, { live: true }));
+  const warned = region({}, () => status()?.alerts, () => alerts(status()?.alerts, { live: true }));
   const time = region({ class: 'onair' }, () => [live.phase, status()?.started_at], () => {
     const from = Date.parse(status()?.started_at);
     return [h('span', { class: `dot ${live.phase === 'on' ? 'busy' : 'fault'}` }), h('strong', {}, 'Live'), Boolean(from) && ticking(() => span(now() - from), { class: 'mono dim' })];
@@ -37,17 +39,17 @@ export function livePlayer() {
   const kept = region({}, () => status()?.recorded_seconds, () => status()?.recorded_seconds > 0 && h('span', { class: 'mono', 'data-testid': 'recorded' }, `${span(status().recorded_seconds * 1000)} recorded`));
   const click = region({}, () => speaker.blocked(), () => speaker.blocked() && h('p', { class: 'small', 'data-testid': 'needs-click', role: 'status' }, 'Your browser plays sound only after a click. Press Turn sound on.'));
   const hint = region({}, () => [speaker.playing(), status()?.record_limit_reached, status()?.station_heard], () => h('p', { class: 'dim small' },
-    !speaker.playing() ? 'Press Play to hear it. The station goes on listening while the sound is off.' : status()?.record_limit_reached ? 'One session keeps at most 10 minutes of sound.'
+    !speaker.playing() ? 'Press Play to hear it. The station goes on listening while the sound is off.' : status()?.record_limit_reached ? `One session keeps at most ${span(Math.round(status().recorded_seconds) * 1000)} of sound. Settings, Limits has this.`
       : status()?.station_heard === false ? 'If this should be a station, try another one or move the antenna.' : 'Recorded sound is saved when you press Stop.'));
 
-  const whole = card({ 'data-testid': 'listening' }, head, sent, h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, loud, keep, kept)), click, hint);
+  const whole = card({ 'data-testid': 'listening' }, head, sent, warned, h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, loud, keep, kept)), click, hint);
   const el = region({}, () => going() && hearing(), () => (going() && hearing() ? whole : null));
   const drawn = el.update;
   el.update = () => {
     drawn();
     if (!going() || !hearing()) return;
     main.show(speaker.playing());
-    for (const part of [head, sent, time, keep, kept, click, hint]) part.update();
+    for (const part of [head, sent, warned, time, keep, kept, click, hint]) part.update();
   };
   el.update();
   return el;

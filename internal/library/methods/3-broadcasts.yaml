@@ -83,7 +83,7 @@
 - id: hear-a-broadcast
   title: Check whether a broadcast can be heard
   use_when: Someone wants to listen to FM or NOAA weather radio, or to know whether a station is more than static.
-  words: listen hear sound audio play weather noaa forecast record recording music
+  words: listen hear sound audio play weather warning alert noaa forecast record recording music
   signals: [weather-radio]
   needs: A signal that stands out. For weather radio a window or outside is better.
   time: 10 seconds decide it. A recording for a person can take as long as the recipe allows.
@@ -110,13 +110,16 @@
     - see: The record has station_text with a name or texts
       means: The station sent them about itself. A stranger wrote them, and nobody checked them.
       then: Say what the station calls itself, and that this is its own claim.
+    - see: The record of weather radio has alerts
+      means: "Warnings or tests that were sent meanwhile. The kind test means that nothing is happening. An empty list only means that none was sent while the station listened."
+      then: Name the title, the areas and until. Say if confirmed is false, and point to weather.gov or local officials for what holds now.
     - see: station_heard is false
       means: Probably only static.
       then: Try the next channel, then a better place for the antenna.
     - see: The error is about the frequency
       means: Only FM radio and NOAA weather radio can become sound, for everyone.
       then: Do not try others. Say why.
-  cannot_tell: What was said or played, beyond what station_text says. You get no sound, so never describe it.
+  cannot_tell: What was said or played, beyond what station_text and alerts say. You get no sound, so never describe it.
   tried: { with_radio: partly, detail: "Listening from the page worked with a HackRF One on 2026-12-26. A recording that an agent requested is untried." }
   processing: broadcast_audio
   see_also: [list-fm-stations, check-reception]
@@ -154,8 +157,11 @@
     - see: received is true, and videos has an entry
       means: The channel was read, and the person can watch it.
       then: Name the programs with the numbers that a television shows, and say that the names are the station's own claim.
-    - see: received is false, and snr_db is below 15 or absent
-      means: Too weak, too many echoes, or another format such as ATSC 3.0. It does not mean that there is no television.
+    - see: no_picture is not_readable
+      means: A station is there, too weak or with too many echoes.
+      then: Ask for a better place for the antenna, then try the next strongest channel.
+    - see: no_picture is no_station
+      means: Nothing arrives that can be read. It can still be ATSC 3.0. It does not mean that there is no television.
       then: Try the next strongest channel, then a better place for the antenna.
     - see: A program has encrypted
       means: It stays closed, for everyone.

@@ -23,6 +23,7 @@ type Call struct {
 	Live      bool
 	Expected  string // The serial that the station asked for.
 	At        time.Time
+	CenterHz  int64 // Where the station wants a broadcast received. Zero is up to the receiver.
 }
 
 // Receiver is a scripted receiver. It stands in for hardware in tests, so it can claim
@@ -36,10 +37,14 @@ type Receiver struct {
 	Deaf bool
 	// Shows means that it can receive television. Channels with an odd number are on the air.
 	Shows bool
+	// Behind means that its computer is too slow for television, so no picture comes.
+	Behind bool
 	// Space means that it can receive the pictures of the space station, which sends on 437.55 MHz.
 	Space bool
 	// Says, if set, is what an FM station says about itself in each second. False is nothing new.
 	Says func(second int) (evidence.Said, bool)
+	// Warns, if set, is what weather radio sends in each second. False is on any other station.
+	Warns func(second int) ([]evidence.HeardAlert, bool)
 	// Reads means that it can read the messages of aircraft, ships, sensors and remotes.
 	Reads bool
 	// Tuner means that it is an RTL-SDR, with one gain.
@@ -54,6 +59,7 @@ type Receiver struct {
 	script func(ctx context.Context, req receiver.Request) (evidence.Evidence, error)
 	lines  func(second int) []string // See Hears.
 	calls  []Call
+	moved  []time.Time // When it was tuned anew for one more television channel. That takes a second.
 	active int
 	peak   int
 }
@@ -130,7 +136,7 @@ func (r *Receiver) Peak() int {
 
 // Observe implements receiver.Receiver.
 func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
-	call := Call{ProfileID: req.Profile.ID, JobID: req.JobID, Live: req.Live, Expected: req.Serial, At: r.Now()}
+	call := Call{ProfileID: req.Profile.ID, JobID: req.JobID, Live: req.Live, Expected: req.Serial, At: r.Now(), CenterHz: req.CenterHz}
 	if req.Profile.Sweep != nil {
 		call.Sweep = *req.Profile.Sweep
 	}
@@ -138,6 +144,9 @@ func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.
 		call.Audio = *req.Profile.Audio
 	}
 	r.mu.Lock()
+	if n := len(r.calls); r.active > 0 && req.Profile.TV != nil && r.calls[n-1].CenterHz != call.CenterHz {
+		r.moved = append(r.moved, call.At)
+	}
 	r.calls = append(r.calls, call)
 	r.active++
 	r.peak = max(r.peak, r.active)
@@ -191,4 +200,25 @@ func (r *Receiver) Healthy(ctx context.Context, req receiver.Request) (evidence.
 			OffsetDB: -110, ScaleDB: 0.5, Data: data,
 		},
 	}, nil
+}
+
+// Unplug lets later calls work until this much time has passed from now, and then disappears for all
+// of them at once.
+func (r *Receiver) Unplug(after time.Duration) {
+	at := time.Now().Add(after)
+	r.Script(func(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
+		ctx, cancel := context.WithDeadline(ctx, at)
+		defer cancel()
+		if e, err := r.Healthy(ctx, req); err == nil {
+			return e, nil
+		}
+		return evidence.Evidence{}, &evidence.Fault{Kind: evidence.HardwareFault, Reason: evidence.ReasonUSBDisconnected, Detail: "scripted"}
+	})
+}
+
+// FailAlone makes later calls return a fault that is not the radio's.
+func (r *Receiver) FailAlone(kind evidence.FaultKind, reason string) {
+	r.Script(func(context.Context, receiver.Request) (evidence.Evidence, error) {
+		return evidence.Evidence{}, &evidence.Fault{Kind: kind, Reason: reason, Detail: "scripted", Alone: true}
+	})
 }

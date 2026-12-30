@@ -136,7 +136,10 @@ Run `task status`, or open Station health. Look up `receiver.reason`:
 | `firmware_too_old` | [Update it](../WINDOWS_WSL.md#update-old-firmware) |
 | `tool_missing`, `adapter_unavailable` | Run `task up` to build the image again. Without Docker, install the program that `detail` names |
 | `source_unreachable`, `network_too_slow`, `address_not_private` | Only of a radio [on another computer](../RECEIVERS.md#on-another-computer): check `rtl_tcp` there, and the network |
-| Any other | Read `detail`, then `task station:logs`. Unplug the board and plug it in again |
+| Any other | Read `detail`, then `task station:problems`. Unplug the board and plug it in again |
+
+For anything else, such as a missing record, a login or the model, `task station:problems` lists what went wrong in the last 24 hours
+with what to do. Your agents and the local agent can [read the same](../LOGS.md).
 
 The station keeps trying, so it needs no restart afterwards. The timeline shows the gap as what
 it was. [What each fault means](../specs/HARDWARE_ADAPTER.md#receiver-interface).

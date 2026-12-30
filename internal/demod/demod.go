@@ -9,9 +9,11 @@ package demod
 import (
 	"math"
 
+	"github.com/lithix-src/aetherrf/internal/atsc"
 	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/rds"
+	"github.com/lithix-src/aetherrf/internal/same"
 	"github.com/lithix-src/aetherrf/internal/spectrum"
 )
 
@@ -21,10 +23,9 @@ const (
 	FilterHz = 6_000_000 // The widest that keeps what lies outside from folding back in.
 	offsetHz = 300_000
 
-	firstHz = RateHz / 5       // 1.6 MHz.
-	wideHz  = firstHz / 5      // 320 kHz: one FM station. It is also rds.RateHz.
-	audioHz = wideHz / 10      // 32 kHz.
-	turn    = RateHz / 100_000 // Samples in which the station turns a whole number of times.
+	firstHz = RateHz / 5  // 1.6 MHz.
+	wideHz  = firstHz / 5 // 320 kHz: one FM station. It is also rds.RateHz.
+	audioHz = wideHz / 10 // 32 kHz.
 )
 
 // CenterHz is where to tune to receive a station.
@@ -36,6 +37,7 @@ type Sink interface {
 	Audio(pcm []int16)
 	Reception(r evidence.Reception)
 	Said(s evidence.Said)
+	Alerts(news []evidence.HeardAlert)
 }
 
 // Demod is one listening session. It is an io.Writer for samples as a HackRF sends them:
@@ -47,7 +49,8 @@ type Demod struct {
 	front  front
 	narrow *fir // Only for a voice channel.
 	sound  *fir
-	text   *rds.Decoder // Only for an FM broadcast.
+	text   *rds.Decoder  // Only for an FM broadcast.
+	alerts *same.Decoder // Only for a voice channel.
 
 	lastI, lastQ float32
 	soft         float32 // The de-emphasis filter's memory.
@@ -56,20 +59,25 @@ type Demod struct {
 	total        int64 // Samples of sound.
 
 	i2, q2, freq, pcm []float32
+	flat              []float32 // The sound of a voice channel before it is limited.
 	ints              []int16
 }
 
-// New prepares to listen to a station.
-func New(stationHz int64, out Sink) *Demod {
+// New prepares to listen to a station, for samples that are tuned to CenterHz of it.
+func New(stationHz int64, out Sink) *Demod { return NewAt(stationHz, CenterHz(stationHz), out) }
+
+// NewAt is New for samples that are tuned to centerHz. It may be anywhere within half of FilterHz.
+func NewAt(stationHz, centerHz int64, out Sink) *Demod {
 	d := &Demod{
 		out: out, wide: bands.At(stationHz).Type == bands.FMBroadcast,
-		front: newFront(), view: NewView(stationHz),
+		front: newFront(stationHz - centerHz), view: NewViewAt(stationHz, centerHz, RateHz),
 	}
 	if d.wide {
 		// Everything above 17 kHz goes: the pilot tone is at 19, and stereo above it.
 		d.sound = lowPass(601, 16_000, wideHz, wideHz/audioHz)
 		d.text = rds.New()
 	} else {
+		d.alerts = same.New()
 		d.narrow = lowPass(301, 8_000, wideHz, wideHz/audioHz)
 		d.sound = lowPass(101, 3_800, audioHz, 1)
 	}
@@ -122,6 +130,8 @@ func (d *Demod) samples(iq []byte) {
 		d.out.Reception(r)
 		if d.wide {
 			d.out.Said(d.text.Said())
+		} else {
+			d.out.Alerts(nil) // Someone listens for them.
 		}
 	}
 	d.pcm = d.sound.real(d.freq, d.pcm[:0])
@@ -147,9 +157,17 @@ func (d *Demod) play() {
 		tau, gain = softNarrow, 2.5 // De-emphasis takes most of a voice's strength.
 	}
 	a := float32(1 - math.Exp(-1/(tau*audioHz)))
+	d.flat = d.flat[:0]
 	for _, v := range d.pcm {
 		d.soft += a * (v - d.soft)
+		d.flat = append(d.flat, d.soft)
 		d.ints = append(d.ints, int16(32767*max(-1, min(1, gain*d.soft))))
+	}
+	if !d.wide {
+		d.alerts.Add(d.flat)
+		if news := d.alerts.Heard(); len(news) > 0 {
+			d.out.Alerts(news)
+		}
 	}
 	if len(d.ints) >= packet {
 		d.Flush()
@@ -172,37 +190,45 @@ func (d *Demod) Seconds() float64 { return float64(d.total) / audioHz }
 // Spectrum returns the mean over the whole session.
 func (d *Demod) Spectrum() (*evidence.Summary, *evidence.Spectrum) { return d.view.Mean() }
 
-// View makes the live spectrum: 5 MHz around the station.
+// View makes the live spectrum: 5 MHz around the station, or beside it if the filter ends there.
 type View struct {
 	fft      fft
 	window   [points]float64
 	buf      []complex128
 	all, now *spectrum.Bins
+	rate     int
+	bins     int
 	first    int // The transform's bin that is first in the view. Negative is below the center.
 	passed   int // Samples since the last frame.
 }
 
 const (
 	points    = 1024
-	pointHz   = RateHz / float64(points)
 	viewHz    = 5_000_000
-	viewBins  = viewHz * points / RateHz
-	frameLen  = RateHz / 10
 	perFrame  = 40 // Transforms that a frame averages.
 	falseBins = 2  // On either side of the center, where the receiver hears itself.
 )
 
-// NewView prepares the spectrum around a station, for samples that are tuned to CenterHz of it.
-func NewView(stationHz int64) *View {
-	v := &View{fft: newFFT(points), buf: make([]complex128, points)}
+// NewView prepares the spectrum around a station, for RateHz samples that are tuned to CenterHz of it.
+func NewView(stationHz int64) *View { return NewViewAt(stationHz, CenterHz(stationHz), RateHz) }
+
+// NewViewAt is NewView for samples that are tuned to centerHz, and for another rate.
+func NewViewAt(stationHz, centerHz int64, rate int) *View {
+	pointHz := float64(rate) / points
+	v := &View{rate: rate, bins: viewHz * points / rate, fft: newFFT(points), buf: make([]complex128, points)}
 	for k := range v.window {
 		// Divided so that a full-scale carrier is 0 dB.
 		v.window[k] = (0.5 - 0.5*math.Cos(2*math.Pi*float64(k)/points)) / (points / 2)
 	}
-	v.first = int(math.Round((offsetHz - viewHz/2) / pointHz))
-	start := CenterHz(stationHz) + int64(math.Round((float64(v.first)-0.5)*pointHz))
-	v.all = spectrum.NewBins(start, pointHz, viewBins)
-	v.now = spectrum.NewBins(start, pointHz, viewBins)
+	beside := int64(FilterHz-viewHz) / 2 // How far its middle can lie from the center.
+	if rate > atsc.RateHz {
+		beside = (atsc.PairFilterHz - viewHz) / 2
+	}
+	middle := max(-beside, min(beside, stationHz-centerHz))
+	v.first = int(math.Round((float64(middle) - viewHz/2) / pointHz))
+	start := centerHz + int64(math.Round((float64(v.first)-0.5)*pointHz))
+	v.all = spectrum.NewBins(start, pointHz, v.bins)
+	v.now = spectrum.NewBins(start, pointHz, v.bins)
 	return v
 }
 
@@ -211,7 +237,7 @@ func (v *View) Mean() (*evidence.Summary, *evidence.Spectrum) { return v.all.Pac
 
 // Add takes 10 ms of samples. ok is true when that completes a spectrum, ten times a second.
 func (v *View) Add(iq []byte) (s evidence.Spectrum, ok bool) {
-	n := len(iq) / 2
+	n, frameLen := len(iq)/2, v.rate/10
 	// A few blocks out of every frame are enough, and cost little.
 	for at := 0; at+points <= n; at += frameLen / perFrame {
 		for k := range points {
@@ -219,7 +245,7 @@ func (v *View) Add(iq []byte) (s evidence.Spectrum, ok bool) {
 			v.buf[k] = complex(float64(int8(iq[2*(at+k)]))*w, float64(int8(iq[2*(at+k)+1]))*w) //nolint:gosec // They are signed bytes.
 		}
 		v.fft.run(v.buf)
-		for b := range viewBins {
+		for b := range v.bins {
 			k := v.first + b
 			if k >= -falseBins && k <= falseBins {
 				continue
@@ -235,7 +261,7 @@ func (v *View) Add(iq []byte) (s evidence.Spectrum, ok bool) {
 	}
 	v.passed = 0
 	_, packed := v.now.Pack()
-	v.now = spectrum.NewBins(v.now.StartHz, v.now.Width, viewBins)
+	v.now = spectrum.NewBins(v.now.StartHz, v.now.Width, v.bins)
 	if packed == nil {
 		return s, false
 	}

@@ -20,17 +20,17 @@ checks the file, and a file with a mistake leaves the running station alone.
 | --- | --- | --- |
 | `station_id` | required | Lowercase name stamped on every observation |
 | `mode` | required | `hackrf`, or [`simulation`](#simulation) for invented data. Each has its own journal |
-| `data_dir` | required | Absolute path for the journals |
+| `data_dir` | required | Absolute path for the journals and logs |
 | `socket` | `<data_dir>/aetherrf.sock` | The owner's API socket |
-| `log_level` | `info` | `debug`, `info`, `warn` or `error` |
+| `log_level` | `info` | `debug`, `info`, `warn` or `error`: what is shown. [What is kept](LOGS.md#where-it-is-kept) never has less than `info` |
 | `heartbeat` | `30s` | How precisely the start of a crash is known. 1s to 10m |
 
 Durations are written like `30s`, `5m`, `36h` or `90d`.
 
 These environment variables override the file: `AETHERRF_STATION_ID`, `AETHERRF_MODE`,
 `AETHERRF_DATA_DIR`, `AETHERRF_SOCKET`, `AETHERRF_LOG_LEVEL`, `AETHERRF_LISTEN`,
-`AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`. Three more are for [other devices](#other-devices), and three
-[connect a model](#models-of-your-own). `AETHERRF_PAGE_URL` changes only the address in the link that
+`AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`, `AETHERRF_LIMITS_SIZE`, `AETHERRF_RESEARCH_CONTACT`. Three more are for [other devices](#other-devices), three
+[connect a model](#models-of-your-own), and `AETHERRF_BRAVE_TOKEN` is for [searching the internet](#searching-the-internet). `AETHERRF_PAGE_URL` changes only the address in the link that
 `aetherrf sign-in` prints. Two in `.env` or the shell are for Docker Compose, and not for the station:
 `AETHERRF_CONFIG_FILE` names the file that goes into the image, and `AETHERRF_VERSION` the version that
 it reports. `task` sets the second one.
@@ -110,7 +110,7 @@ agent_connections:
 | `key_env` | none | The **name** of the environment variable that holds the key, never the key. Compose passes on only `AETHERRF_MODEL_KEY` |
 | `level` | `read` | What the model may do. Only `read` is accepted |
 | `allow_public` | `false` | Accepts a server outside of this computer and private networks, with `https` only |
-| `timeout` | `2m` | The longest that one answer may take. 10s to 30m |
+| `timeout` | `reply_seconds` of the [limits](#limits), normally 2 minutes | The longest that one reply may take. 10s to 30m |
 
 A mistake here is an error like any other. A server that is not there, or a key that is not set, is not: the station
 runs, and the connection's test says what is wrong.
@@ -130,6 +130,22 @@ ones. Each has these settings:
 | `words`, `signals`, `any_frequency` | none | More words to find it by, [finder](SIGNALS.md) entries, or that it suits any frequency |
 | `see_also`, `processing`, `tried` | none | Other methods, the [processing](PROCESSING.md) behind it, and what was tried with a radio |
 
+## Searching the internet
+
+Optional and off. An owner can turn it on [on the page](DISCUSS.md#let-it-search-the-internet), without a restart, and that holds until
+`research.services` changes here.
+
+```yaml
+research:
+  services: [wikipedia]
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `research.services` | none | Where the local agent may search: `wikipedia`, `brave` |
+| `research.contact` | none | A web or e-mail address that goes with each search. Wikipedia asks programs for one, and answers fewer searches without it. **It leaves the station** |
+| `AETHERRF_BRAVE_TOKEN` | none | Only in the environment: your [Brave Search](https://api-dashboard.search.brave.com) token. Without it Brave stays off, and nothing else changes |
+
 ## Policy
 
 | Setting | Default | Meaning |
@@ -145,6 +161,24 @@ ones. Each has these settings:
 It can also be switched in the page. That lasts until you next edit it here: the latest
 change wins.
 
+## Limits
+
+How much the station and its local agent may do. [Limits](LIMITS.md) lists all of them with what they do, their usual
+values and what is allowed. None is needed here.
+
+```yaml
+limits:
+  size: large
+  scans_per_question: 8
+```
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `limits.size` | `normal` | `small`, `normal` or `large`: a set of values for a computer of that size. `AETHERRF_LIMITS_SIZE` comes before it |
+| `limits.` and the [name of a limit](LIMITS.md#all-limits) | that of the size | One limit that differs. Seconds can be written as `10m` |
+
+An owner can also change them on the page. That lasts until you next edit them here: the latest change wins.
+
 ## Live view
 
 A [live view](UI.md#go-live) uses the receiver until someone stops it. These limits end one
@@ -155,7 +189,8 @@ that was forgotten.
 | `live.max_session` | `1h` | The longest a live view can run |
 | `live.unattended` | `20s` | How long it goes on after its page was closed or lost its connection |
 
-What was measured until then is kept.
+What was measured until then is kept. They are the limits `live_session_seconds` and `live_unattended_seconds` under their older
+names. Set each of them in one place only.
 
 ## Retention
 

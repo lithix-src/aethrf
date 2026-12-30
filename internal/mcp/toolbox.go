@@ -3,10 +3,10 @@ package mcp
 import (
 	"context"
 	"encoding/json"
-	"log/slog"
 	"net/http"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/logs"
 )
 
 // Toolbox gives the station's own model the tools that agents have, without a network. It
@@ -14,7 +14,7 @@ import (
 type Toolbox struct {
 	tools  []*tool
 	as     func(authority.Principal) http.Handler
-	log    *slog.Logger
+	log    *logs.Log
 	limits *limiter
 }
 
@@ -25,7 +25,7 @@ type ReadingTool struct {
 }
 
 // NewToolbox needs the API as a certain caller sees it.
-func NewToolbox(as func(authority.Principal) http.Handler, log *slog.Logger) *Toolbox {
+func NewToolbox(as func(authority.Principal) http.Handler, log *logs.Log) *Toolbox {
 	tools, err := catalog()
 	if err != nil {
 		panic("api/mcp: " + err.Error()) // The files are part of the binary.
@@ -81,9 +81,7 @@ func (b *Toolbox) Use(ctx context.Context, p authority.Principal, name string, a
 		}
 		if err != nil {
 			r := asRefusal(err)
-			if r.Code == "internal" {
-				b.log.Error("tool failed", "tool", name, "err", err)
-			}
+			c.server.note(p, t, r, err)
 			r.advise()
 			return "The arguments or the request were refused: " + r.Detail + " " + r.Advice, false, nil
 		}
