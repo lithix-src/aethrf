@@ -123,8 +123,8 @@ export function worldMap(kept, pick) {
     el,
     // middle is where the middle of the map is, and how far off that may be: about a finger's width.
     middle: () => ({ latitude: latOf(view.y), longitude: lonOf(view.x), accuracy: 20 * metersPerPixel(view) }),
-    // see brings all of them into sight.
-    see: (some) => { const next = around(some, w, hi); if (next && !some.every(visible)) move(next); },
+    // see fills the map with all of them, or only brings a single one into sight.
+    see: (some) => { const next = around(some, w, hi); if (next && (some.length > 1 || !some.every(visible))) move(next); },
     close: () => { sized.disconnect(); cancelAnimationFrame(asked); },
     // show replaces the places. Each has key, kind, shape, name, label, lat, lon, turn in degrees, fresh, and
     // reach if it may be that many meters away.

@@ -18,8 +18,8 @@ export const markers = (list) => list.map((p) => {
 
 // ours is the marker for us, if someone shared where we are, and one for a place that was looked up.
 export const ours = (goal) => [
-  goal && { key: 'goal', kind: 'goal', shape: 'fixed', lat: goal.latitude, lon: goal.longitude, name: goal.name, fresh: true, label: `${goal.name}, ${away(goal.distance_m, goal.direction)}` },
   us.place && { key: 'us', kind: 'us', shape: 'us', lat: us.place.latitude, lon: us.place.longitude, name: 'We are here', fresh: true, reach: us.place.accuracy_m, label: `We are here, within ${far(us.place.accuracy_m)}, shared ${age()} ago` },
+  goal && { key: 'goal', kind: 'goal', shape: 'fixed', lat: goal.latitude, lon: goal.longitude, name: goal.name, fresh: true, label: `${goal.name}, ${away(goal.distance_m, goal.direction)}` },
 ].filter(Boolean);
 
 // sender says who one is, and what it said about itself.

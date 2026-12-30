@@ -81,6 +81,7 @@ test('distances to a place that was asked for, and to an aircraft', async ({ pag
   await page.goto(`${station.url}/#/map?near=Edinburgh`);
   await expect(card(page).getByTestId('around')).toContainText('540 km (336 miles) north');
   await expect(page.getByTestId('map').getByRole('button', { name: /^Edinburgh/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Show all' }).click();
   await page.getByTestId('map').getByRole('button', { name: /KLM1023/ }).click();
   await expect(page.getByTestId('from-us')).toContainText(/km \(.* miles\)/);
   await card(page).getByLabel('How far is it to').fill('Atlantis');
