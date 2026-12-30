@@ -57,6 +57,7 @@ func (s *Server) station(r *http.Request) (any, error) {
 	if l.HeldSinceMS != 0 {
 		out["hold"] = object{"since": journal.Stamp(l.HeldSinceMS)}
 	}
+	set(out, "dashboard_view_id", l.DashboardView)
 	return out, nil
 }
 

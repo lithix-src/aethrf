@@ -38,11 +38,13 @@ func TestAuthorityMatrix(t *testing.T) {
 			"auditor":         w.As(w.Enroll("auditor", "standalone", []string{"audit"}, nil).Secret),
 			"manager":         w.As(w.Enroll("manager", "broker", []string{"manage"}, nil).Secret),
 			"discusser":       w.As(w.Enroll("discusser", "standalone", []string{"observe", "discuss"}, nil).Secret),
+			"arranger":        w.As(w.Enroll("arranger", "broker", []string{"arrange"}, nil).Secret),
+			"arranging agent": w.As(w.As(w.Enroll("arranging", "broker", []string{"observe", "arrange"}, every).Secret).Mint("mint-arranging", testkit.ForRun("arranging", "arrange")).Token),
 			"idle standalone": w.As(w.Enroll("idle", "standalone", nil, nil).Secret),
 		}
 		owners := []string{"socket owner", "remote owner"}
 		observers := append([]string{"broker", "observing agent", "standalone", "discusser"}, owners...)
-		brokers := append([]string{"broker", "blind broker", "manager"}, owners...)
+		brokers := append([]string{"broker", "blind broker", "manager", "arranger"}, owners...)
 		delegated := map[string]string{"audit": "auditor", "manage": "manager"}
 		operate := map[string][]string{
 			"submitJob":   append([]string{"working agent", "standalone"}, owners...),
@@ -57,6 +59,9 @@ func TestAuthorityMatrix(t *testing.T) {
 			"getDiscussionSource":  append([]string{"discusser"}, owners...),
 			"addInterpretation":    append([]string{"working agent", "standalone", "discusser"}, owners...),
 			"removeInterpretation": append([]string{"working agent", "standalone", "discusser"}, owners...),
+			"setDashboardView":     append([]string{"arranger", "arranging agent"}, owners...),
+			"goBackOnDashboard":    append([]string{"arranger", "arranging agent"}, owners...),
+			"resetDashboard":       append([]string{"arranger", "arranging agent"}, owners...),
 			"finishJob":            append([]string{"broker", "standalone"}, owners...),
 			"setRecording":         append([]string{"broker", "standalone"}, owners...),
 		}
@@ -146,6 +151,9 @@ func TestRequestBodiesAreStrict(t *testing.T) {
 			{"fast duty", "PUT", "/v1/admin/duties/x", "", `{"profile_id":"fm_baseline","cadence_seconds":0}`},
 			{"bad duty ID", "PUT", "/v1/admin/duties/X", "", `{"profile_id":"fm_baseline","cadence_seconds":60}`},
 			{"zero retention", "PUT", "/v1/admin/retention", "", `{"spectra_seconds":0,"observations_seconds":1,"events_seconds":1}`},
+			{"a panel with a text", "PUT", "/v1/dashboard/view", "", `{"panels":[{"panel":"geo_map","title":"x"}]}`},
+			{"a panel that nobody has", "PUT", "/v1/dashboard/view", "", `{"panels":[{"panel":"receiver"}]}`},
+			{"four panels", "PUT", "/v1/dashboard/view", "", `{"panels":[{"panel":"geo_map"},{"panel":"band_context"},{"panel":"spectrum_focus"},{"panel":"situation_board"}]}`},
 			{"no model", "PUT", "/v1/admin/connections/x/model", "", `{"name":""}`},
 			{"a model elsewhere", "PUT", "/v1/admin/connections/x/model", "", `{"name":"m","url":"http://203.0.113.9/v1"}`},
 		} {

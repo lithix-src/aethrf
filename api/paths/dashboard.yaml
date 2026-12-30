@@ -1,0 +1,113 @@
+# Operations: what the first page shows, and how things are. Entry point: ../openapi.yaml
+dashboard:
+  get:
+    operationId: getDashboard
+    summary: What the first page shows
+    description: >-
+      The station has one dashboard, and every open first page follows it. Without a view that is the usual page.
+      `dashboard_view_id` in the status changes with it, so a page need not ask here again and again.
+    tags: [station]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP19
+    responses:
+      "200":
+        description: The dashboard
+        content:
+          application/json:
+            schema: { $ref: "../schemas/dashboard.yaml#/Dashboard" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+dashboard_view:
+  put:
+    operationId: setDashboardView
+    summary: Arrange the first page
+    description: >-
+      Needs the scope arrange, or an owner. One to three panels with pointers. The page draws them from the station's own data, so
+      nothing here adds a value or a word. It never uses the receiver and never plays anything. A panel that cannot fit is refused with
+      the reason, and then nothing changes. One without data is shown and says why it is empty. The view that is shown already is
+      returned as it is.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP19
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/dashboard.yaml#/ViewRequest" }
+    responses:
+      "200":
+        description: The dashboard with the new view
+        content:
+          application/json:
+            schema: { $ref: "../schemas/dashboard.yaml#/Dashboard" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: resetDashboard
+    summary: Show the usual page again
+    description: Needs the scope arrange, or an owner. It forgets the steps to go back, and the list of changes keeps them. Repeating it changes nothing.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP19
+    responses:
+      "200":
+        description: The dashboard without a view
+        content:
+          application/json:
+            schema: { $ref: "../schemas/dashboard.yaml#/Dashboard" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+dashboard_back:
+  post:
+    operationId: goBackOnDashboard
+    summary: Show the view before this one
+    description: Needs the scope arrange, or an owner. Before the first view comes the usual page. `409` if that is shown already.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP19
+    responses:
+      "200":
+        description: The dashboard one step before
+        content:
+          application/json:
+            schema: { $ref: "../schemas/dashboard.yaml#/Dashboard" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+dashboard_changes:
+  get:
+    operationId: listDashboardChanges
+    summary: Who arranged the first page, and how, newest first
+    description: Kept as long as events. It is no evidence, and apart from the records.
+    tags: [station]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP19
+    parameters:
+      - { $ref: "./shared.yaml#/Limit" }
+      - { $ref: "./shared.yaml#/PageToken" }
+    responses:
+      "200":
+        description: The changes
+        content:
+          application/json:
+            schema: { $ref: "../schemas/dashboard.yaml#/DashboardChanges" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+situation:
+  get:
+    operationId: getSituation
+    summary: How things are, in five lines
+    description: >-
+      From the records and the state of the station. It never uses the receiver. What nobody looked at is `unknown`, and never
+      `good`.
+    tags: [station]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP19
+    responses:
+      "200":
+        description: The situation
+        content:
+          application/json:
+            schema: { $ref: "../schemas/dashboard.yaml#/Situation" }
+      default: { $ref: "./shared.yaml#/Problem" }

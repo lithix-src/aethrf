@@ -59,6 +59,9 @@ func TestNoFrequentQuestionReadsTheWholeJournal(t *testing.T) {
 		},
 		"records of a period":              about(ObservationFilter{From: &from, SignalType: "tv_broadcast"}),
 		"scans that an answer recommended": func() error { _, err := r.ApprovedBy(ctx, "i"); return err },
+		"what the first page shows":        func() error { _, err := r.Shown(ctx); return err },
+		"warnings":                         func() error { _, err := r.Warned(ctx, from.UnixMilli(), 20); return err },
+		"the newest scans of duties":       func() error { _, err := r.LastScans(ctx, from.UnixMilli()); return err },
 		"records with sound":               about(ObservationFilter{Audio: true}),
 		"records with video":               about(ObservationFilter{Video: true}),
 		"records with a photo":             about(ObservationFilter{Pictures: true}),
@@ -92,7 +95,7 @@ func TestNoFrequentQuestionReadsTheWholeJournal(t *testing.T) {
 }
 
 // whole is how SQLite says that it reads all of a table that grows, in any order.
-var whole = regexp.MustCompile(`^SCAN (observations|jobs|j|signals|observation_spectra|coverage_intervals|events|decoded_items)\b`)
+var whole = regexp.MustCompile(`^SCAN (observations|jobs|j|signals|observation_spectra|dashboard_changes|coverage_intervals|events|decoded_items)\b`)
 
 func steps(t *testing.T, db *sql.DB, q query) []string {
 	t.Helper()

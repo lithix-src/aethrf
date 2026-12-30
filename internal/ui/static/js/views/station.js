@@ -1,13 +1,14 @@
 // What the radio measured last, the sweeps before it, and one selected frequency.
-import { h, icon, region, swap, ticking } from '../lib/dom.js';
+import { h, icon, region, swap } from '../lib/dom.js';
 import { fault } from '../lib/faults.js';
-import { change, db, every, extent, megahertz, span, tail, when, zone } from '../lib/format.js';
+import { change, db, extent, megahertz, when, zone } from '../lib/format.js';
 import { get, Refused } from '../lib/api.js';
 import { channel, tvChannel } from '../lib/bands.js';
 import { comparable, ENOUGH, levelAt, notable, sameRange, spectraOf, spectrumOf, stopHz, strongest, usual, snap } from '../lib/spectra.js';
-import { several, shownRadio } from '../lib/radios.js';
-import { activeDuties, advanced, now, profile, simulated, state, title, waiting, working } from '../lib/store.js';
+import { shownRadio } from '../lib/radios.js';
+import { activeDuties, advanced, profile, state, title, working } from '../lib/store.js';
 import { badge, button, card, choice, facts, link, note, page } from '../parts/fields.js';
+import { arranged } from '../parts/arranged.js';
 import { askPanel, canAsk } from '../parts/ask.js';
 import { changesCard, changesOf } from '../parts/changes.js';
 import { about as bandAbout, place as kindAt } from '../parts/band.js';
@@ -16,7 +17,7 @@ import { carryOut } from '../parts/players.js';
 import { watchButton, watchNote } from '../parts/screen.js';
 import { spectrumChart } from '../parts/spectrum.js';
 import { blind, parse } from '../parts/timeline.js';
-import { radioField, radioList } from '../parts/radios.js';
+import { rail } from '../parts/rail.js';
 import { tuning } from '../parts/tuning.js';
 import { best, named, visual, visualsFor } from '../parts/visual.js';
 import { legend, waterfall } from '../parts/waterfall.js';
@@ -33,6 +34,7 @@ export async function render({ query }) {
   let held = null; // What a discussion chose to show, until someone goes back to the latest.
   let placed = null; // What is shown instead of the spectrum and the waterfall.
   let touched = 0; // When a person last chose something here.
+  let used = 0; // The same, with every click on what is shown.
 
   const chart = spectrumChart(() => ({
     spectrum: data.latest, picked,
@@ -45,7 +47,7 @@ export async function render({ query }) {
   const stage = h('div', { class: 'stack', 'data-testid': 'stage' }, visuals);
   const more = h('div', { class: 'stack' });
   const why = h('div', {});
-  const side = h('div', { class: 'stack' });
+  const side = h('div', { class: 'stack side' });
 
   function pick(peak) {
     if (Number.isNaN(peak.db)) return;
@@ -78,23 +80,9 @@ export async function render({ query }) {
   }
 
   function drawSide() {
-    if (drawer) return swap(side, drawer.el);
-    return swap(side, receivers, !placed && selected);
+    return swap(side, drawer?.el, receivers.el, !drawer && !placed && !view.on() && selected);
   }
-  const duty = () => activeDuties().find((d) => d.profile_id === recipe?.id);
-  const about = region({}, () => [several() ? state.radios : state.station.receiver, state.station.hold, duty(), waiting().length], () => {
-    const rx = state.station.receiver;
-    const mine = duty();
-    const tone = state.station.hold ? ['bad', 'Held'] : !working() ? ['warn', fault(rx.reason).title] : rx.active_job_id ? ['data', 'Scanning'] : rx.state === 'unknown' ? ['', 'Not used yet'] : ['good', 'Monitoring'];
-    const one = !several();
-    return [h('header', {}, h('h2', {}, one ? 'Receiver' : 'Receivers'), one && badge(...tone)), radioList(), facts([
-      one && ['Device', simulated() ? 'Simulated' : 'HackRF One'], ...(simulated() || !one ? [] : [['Serial ending', tail(rx.hardware_serial || rx.expected_serial)]]),
-      ['Standing duty', mine ? mine.id : 'None'], mine && ['Sweeps', every(mine.cadence_seconds)],
-      ['Last reading', data.latest ? ticking(() => `${span(now() - data.latest.to)} ago`) : 'None yet', mine?.freshness === 'stale' ? 'warn' : ''],
-      mine && ['Next sweep', when(mine.next_due_at, true)],
-    ])];
-  });
-  const receivers = card({}, about, several() && [h('hr'), radioField(() => reload()), h('p', { class: 'dim small' }, 'The charts show this radio, or the main one. Buttons on this page use it too.')]);
+  const receivers = rail({ recipe: () => recipe, last: () => data.latest?.to, chosen: () => reload() });
 
   function tune() {
     if (drawer) return shut();
@@ -153,12 +141,12 @@ export async function render({ query }) {
     stage.style.minHeight = visual && !near ? `${stage.offsetHeight}px` : '';
     placed?.close();
     placed = visual;
-    more.hidden = Boolean(visual); // It is about the spectrum that is not shown now.
     swap(stage, visual ? visual.el : visuals);
+    settle(); // What is below is about the spectrum that is not shown now.
     drawSide();
   }
   const shownFor = (text) => swap(why, h('div', { class: 'note shown', 'data-testid': 'shown', role: 'status' }, icon('agent'), h('p', {}, `Shown for the discussion: ${text}`),
-    button('Back to the latest', back, { tone: 'small' })));
+    button(view.on() ? 'Back to the panels' : 'Back to the latest', back, { tone: 'small' })));
 
   // place another visual than the spectrum and the waterfall of a recipe, if the station has data for it.
   async function showOther(look, asked) {
@@ -229,10 +217,19 @@ export async function render({ query }) {
     await reload();
   }
 
+  // An arranged view stands in place of the usual one. What a discussion shows for a moment comes before both.
+  const view = arranged({ busy: () => (drawer ? Infinity : Math.max(touched, used)), changed: () => { touched = 0; used = 0; if (held) { held = null; place(null); swap(why); } drawHead(); settle(); drawSide(); } });
+  const panels = h('div', {}, view.el);
+  function settle() {
+    const other = view.on() && !held;
+    [stage.hidden, more.hidden, panels.hidden] = [other, other || Boolean(placed), Boolean(held)];
+  }
+  for (const what of ['pointerdown', 'keydown']) [stage, more, panels].forEach((el) => el.addEventListener(what, () => { used = Date.now(); }));
+
   const live = region({}, () => [recipe?.id], () => recipe && goLive(recipe));
   const head = h('div', {});
   const drawHead = () => live.update() || swap(head, page(`${state.station.station_id} / ${recipe?.id || 'no recipe'}`, 'Station monitor',
-    duties.length > 1 && choice('Recipe shown', duties.map((d) => ({ value: d.profile_id, label: title(d.profile_id) })), recipe.id, async (id) => {
+    view.opener, !view.on() && duties.length > 1 && choice('Recipe shown', duties.map((d) => ({ value: d.profile_id, label: title(d.profile_id) })), recipe.id, async (id) => {
       touched = Date.now();
       [recipe, first, picked, held] = [profile(id), profile(id), null, null];
       place(null);
@@ -245,12 +242,14 @@ export async function render({ query }) {
     link('#/history', 'View history', '', 'history'), link('#/plan', 'New observation', '', 'plus'), live));
   drawHead();
   draw();
+  if (state.station.dashboard_view_id) await view.start(); // So that the usual page does not flash up.
   const asked = Number(query.get('ask'));
   if (asked && canAsk()) requestAnimationFrame(() => discuss(asked));
   return {
-    el: h('div', {}, head, banner, h('div', { class: 'split' }, h('div', { class: 'stack' }, why, stage, agent.el, more), side)),
+    el: h('div', {}, head, banner, h('div', { class: 'split' }, h('div', { class: 'stack' }, why, panels, stage, agent.el, more), side)),
     update() {
-      about.update();
+      receivers.update();
+      view.update();
       drawer?.update();
       placed?.update();
       if (!busy && !held?.id && !state.silentSince && seen !== state.latest?.id) {
@@ -258,7 +257,7 @@ export async function render({ query }) {
         reload().catch(() => { seen = null; });
       }
     },
-    close() { drawer?.close(); placed?.close(); agent.close(); },
+    close() { drawer?.close(); placed?.close(); agent.close(); receivers.close(); view.close(); },
   };
 }
 

@@ -45,6 +45,7 @@ type writer struct {
 	reminded bool
 	repeated bool // A request was sent again, because the model wrote a broken tool call.
 	direct   bool // It answers without thinking first.
+	arranged bool // The dashboard was changed for this question.
 	// searches are those that left the station for this answer.
 	searches int
 }
@@ -125,6 +126,13 @@ func (w *writer) equip() {
 	} else if done != nil && w.brief() {
 		w.tools = nil
 		return
+	}
+	if w.arranged && w.brief() {
+		w.tools = nil
+		return
+	}
+	if w.mayArrange() {
+		w.tools = append(w.tools, w.arrangingTool())
 	}
 	if on := w.station.On(); len(on) > 0 {
 		w.tools = append(w.tools, searchTool(on))
@@ -303,6 +311,8 @@ func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
 		return w.propose(raw), nil
 	case name == doName && w.one.act && !w.one.doc.fromOutside():
 		return w.do(ctx, raw)
+	case name == w.arrangingTool().Name && w.mayArrange():
+		return w.arrange(ctx, raw)
 	case name == showName:
 		return w.show(ctx, raw)
 	}

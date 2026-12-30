@@ -37,12 +37,14 @@ const (
 	Manage Scope = "manage"
 	// Discuss allows asking the owner's model. No level includes it, and no grant carries it.
 	Discuss Scope = "discuss"
+	// Arrange allows changing what the first page shows. No level includes it.
+	Arrange Scope = "arrange"
 )
 
 // GrantScopes are the scopes a grant can carry, and ClientScopes those an enrolled
 // client can.
 var (
-	GrantScopes  = []Scope{Observe, Submit, Cancel, OverrideRFParams, Live}
+	GrantScopes  = []Scope{Observe, Submit, Cancel, OverrideRFParams, Live, Arrange}
 	ClientScopes = append([]Scope{Audit, Manage, Discuss}, GrantScopes...)
 )
 
@@ -60,6 +62,7 @@ const (
 	Converse                    // operate: ask the owner's model
 	Entrust                     // operate: let the owner's model scan while it answers
 	Interpret                   // operate: keep a text, or an answer of the owner's model, with a record
+	ArrangePage                 // operate: change what the first page shows
 	Inspect                     // admin, with audit
 	ManageStation               // admin, with manage
 	Administer                  // admin, owners only
@@ -127,6 +130,8 @@ func (p Principal) May(a Action) bool {
 		return p.Kind != Agent && p.Has(Submit)
 	case Interpret:
 		return p.May(SubmitJob) || p.May(Converse)
+	case ArrangePage:
+		return p.Has(Arrange)
 	case Inspect:
 		return p.Has(Audit)
 	case ManageStation:
@@ -144,6 +149,15 @@ func (p Principal) Reading() Principal {
 		scopes = append(scopes, Audit)
 	}
 	return Principal{Kind: Standalone, Attribution: p.Attribution, Scopes: scopes, Profiles: p.Profiles, Local: p.Local}
+}
+
+// Arranging is p with the right to change the first page, which the caller has checked, and no other
+// that changes anything. It is for the owner's model while it answers p.
+func (p Principal) Arranging(agent, run string) Principal {
+	out := p.Reading()
+	out.Scopes = append(out.Scopes, Arrange)
+	out.AgentID, out.RunID = agent, run
+	return out
 }
 
 // SeesAll reports whether p may know about everyone's work.
