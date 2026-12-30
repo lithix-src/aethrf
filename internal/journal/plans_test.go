@@ -60,6 +60,8 @@ func TestNoFrequentQuestionReadsTheWholeJournal(t *testing.T) {
 		"records of a period":              about(ObservationFilter{From: &from, SignalType: "tv_broadcast"}),
 		"scans that an answer recommended": func() error { _, err := r.ApprovedBy(ctx, "i"); return err },
 		"what the first page shows":        func() error { _, err := r.Shown(ctx); return err },
+		"scans of broadcasts":              func() error { _, err := r.Scans(ctx, since, [][2]int64{{470e6, 608e6}}); return err },
+		"what was played":                  func() error { _, err := r.Played(ctx, since); return err },
 		"warnings":                         func() error { _, err := r.Warned(ctx, from.UnixMilli(), 20); return err },
 		"the newest scans of duties":       func() error { _, err := r.LastScans(ctx, from.UnixMilli()); return err },
 		"records with sound":               about(ObservationFilter{Audio: true}),

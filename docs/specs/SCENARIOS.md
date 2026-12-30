@@ -57,12 +57,12 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [BM. Tools of your own](SCENARIOS_MORE.md#bm-tools-of-your-own) | WP11 | all of it; the model and the servers are scripted |
 | [BN. Agents arrange the dashboard](SCENARIOS_MORE.md#bn-agents-arrange-the-dashboard) | WP19 | all of it; the model, the agent and the radio are scripted |
 | [BO. Talking with the station](SCENARIOS_MORE.md#bo-talking-with-the-station) | WP20 | part 1; the speech program and the voice are scripted |
+| [BP. A short list of channels](SCENARIOS_MORE.md#bp-a-short-list-of-channels-that-stays-current) | WP15 | all of it; the radio is scripted |
 | J. Follow-up automation | WP11 | all of it; the radio and the model are scripted |
 
 ## A. Station only online
 
-**Given** a station with a standing duty that was observing and then lost power,
-and no network or Mycelis.
+**Given** a station with a standing duty that was observing and then lost power, and no network or Mycelis.
 **When** it starts again.
 **Then**
 - the interrupted job is `interrupted` and has no observation;

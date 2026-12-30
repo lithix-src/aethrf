@@ -262,7 +262,7 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a computer that is too slow says so while someone watches, in the record, over the API and to agents, and neither the antenna nor the
   channel is blamed;
 - a recording that has nothing yet says so at once, and the record says why there is no video;
-- the channels that are offered come from all scans of the last two weeks, first those that were read before. One line in a channel is no station;
+- the channels that are offered come from every scan that covers them, and not only from the newest one, as [scenario BP](#bp-a-short-list-of-channels-that-stays-current) says. One line in a channel is no station;
 - the owner can measure how fast the computer is without a radio.
 
 ## BH. Looking outside the station
@@ -350,3 +350,17 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - nobody can have the station speak a text of their own;
 - speech that is off, still starting, busy or broken is named, typing goes on, and no duty waits for it;
 - nothing here transmits, and no sound goes anywhere but to the page of the person who asked.
+
+## BP. A short list of channels that stays current
+
+**Given** a station with a radio, which may move, get another antenna, or stay where it is.
+**When** someone wants to watch or listen, and looks at the channels that the page, the API or an agent offers.
+**Then**
+- only channels that arrive here or that someone keeps are offered, a few of them, the most useful first, and any other one can still be entered;
+- a new one appears with the next scan. One that a single scan missed stays, and says so. One that three in a row missed goes;
+- after another antenna was named, only what arrived since counts;
+- the list says when the station last looked and whether it does so regularly. Nobody looked is not “nothing there”;
+- a line in a television channel is no station, and a coarse look at everything takes nothing away;
+- a channel that is on the air and could not be read is named apart, and not offered for some hours;
+- a kept channel stays with its name, also when it does not arrive, and says that it does not. Only owners and logins with `manage` keep one;
+- the page, the API and agents have the same list. Reading it never uses the receiver, and renewing it never interrupts what someone watches.
