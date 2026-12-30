@@ -98,6 +98,13 @@ try ok 5 2 "argument error" -o
 try ok 5 2 "argument error" $args -o
 try ok 5 2 "argument error" -d $serial -o -f 98200000
 
+# It can restart one board, and does nothing else then.
+try ok 5 0 "The HackRF restarts" -d $serial -r
+[ -s "$work/out" ] && { echo "FAIL: it sent samples"; wrong=1; }
+try busy 5 1 "hackrf_open() failed: " -d $serial -r
+try ok 5 2 "argument error" -r
+try ok 5 2 "argument error" -d $serial -o -r
+
 # It cannot transmit, because it does not know how to.
 if nm -D --undefined-only "$rx" | grep -E 'start_tx|spiflash|hackrf_set_txvga|cpld|fopen|creat|exec|system'; then
 	echo "FAIL: it can do what it must not"

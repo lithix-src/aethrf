@@ -94,3 +94,31 @@ admin_receivers_receiver_id:
       "204": { description: Removed }
       "409": { $ref: "./shared.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }
+
+admin_receivers_receiver_id_restart:
+  parameters:
+    - { $ref: "#/ReceiverID" }
+  post:
+    operationId: restartReceiver
+    summary: Restart a HackRF, as if it was unplugged and plugged in again
+    description: >-
+      For a board that receives nothing any more. Works for main too. Jobs and duties wait meanwhile. The answer comes when the board
+      is back, and at most after 15 seconds. Repeating the call restarts it again.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
+    x-aetherrf-package: WP14
+    responses:
+      "200":
+        description: It was told to restart, and this is what became of it
+        content:
+          application/json:
+            schema: { $ref: "../schemas/receivers.yaml#/Restarted" }
+      "409":
+        description: >-
+          Nothing was done (code invalid_state), because the radio is working, the owner holds the receiver, its serial is not known
+          yet, or it is no real HackRF of this computer
+        content:
+          application/problem+json:
+            schema: { $ref: "../schemas/common.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

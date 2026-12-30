@@ -85,6 +85,8 @@ int hackrf_set_lna_gain(hackrf_device *d, uint32_t v) { (void) d; (void) v; retu
 int hackrf_set_amp_enable(hackrf_device *d, uint8_t v) { (void) d; (void) v; return HACKRF_SUCCESS; }
 int hackrf_set_antenna_enable(hackrf_device *d, uint8_t v) { (void) d; (void) v; return HACKRF_SUCCESS; }
 
+int hackrf_reset(hackrf_device *d) { (void) d; return HACKRF_SUCCESS; }
+
 int hackrf_init_sweep(hackrf_device *d, const uint16_t *list, int ranges, uint32_t bytes, uint32_t step, uint32_t offset, enum sweep_style style) {
 	(void) d; (void) ranges; (void) bytes; (void) step; (void) offset; (void) style;
 	memcpy(range, list, sizeof range);
