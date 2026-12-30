@@ -109,6 +109,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/together":                                      {"GET": {authority.Read, s.together}},
 		"/v1/admin/receivers/connected":                     {"GET": {authority.Inspect, anyone(s.connectedReceivers)}},
 		"/v1/admin/receivers/{receiver_id}":                 {"PUT": {authority.ManageStation, o.putRadio}, "DELETE": {authority.ManageStation, o.deleteRadio}},
+		"/v1/admin/receivers/{receiver_id}/restart":         {"POST": {authority.ManageStation, o.restartRadio}},
 		"/v1/admin/receiver":                                {"PUT": {authority.ManageStation, o.putReceiver}},
 		"/v1/duties":                                        {"GET": {authority.Read, anyone(s.duties)}},
 		"/v1/coverage":                                      {"GET": {authority.Read, anyone(s.coverage)}},

@@ -301,3 +301,13 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - only an owner adds one, with the certificate that they compared, and a login that may do more than read is refused;
 - that login goes to nobody else, and is in no answer, event or log;
 - made-up data never stands beside real data, and a station is not another one of itself.
+
+## BK. Restarting a HackRF
+
+**Given** a HackRF that receives nothing any more, and nobody near it.
+**When** an owner, or a login with `manage`, restarts it.
+**Then**
+- only that board restarts, and jobs and duties wait until it is back;
+- the answer says whether it came back, and if not, what to do;
+- a radio that is working is not disturbed, and one that cannot be restarted says so. During an emergency stop nothing restarts;
+- no agent can do it, and an event names who did.

@@ -272,7 +272,7 @@ event.
 | `receiver.recovered` | First success after a fault | `receiver_id`, `hardware_serial` if it has one |
 | `receiver.expected_changed` | A HackRF was accepted as the station's own | `expected_serial`, `previous_serial` if there was one |
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
-| `device.registered`, `device.removed`, `receiver.registered`, `receiver.removed` | Someone registered, changed or removed a remote or a [radio](../RECEIVERS.md) | `device_id` or `receiver_id`, and `name` when registered. For a radio also `kind`, and `serial` if it has one |
+| `device.registered`, `device.removed`, `receiver.registered`, `receiver.removed`, `receiver.restarted` | Someone registered, changed or removed a remote or a [radio](../RECEIVERS.md), or restarted a HackRF | `device_id` or `receiver_id`, and `name` when registered. For a radio also `kind`, and `serial` if it has one |
 | `connection.changed`, `research.changed` | Someone chose a model or its address, or an owner where the local agent [may search](../DISCUSS.md#let-it-search-the-internet) | `connection`, its name, and nothing else; or `services` |
 | `other_station.added`, `other_station.changed`, `other_station.removed` | An owner did that with [another station](#other-stations) | `other_id`, `name` |
 | `interpretation.added`, `interpretation.removed` | Someone kept or removed an [interpretation](../INTERPRETATIONS.md) of a record | `interpretation_id`, and `author` when added. Not the text |
@@ -286,7 +286,7 @@ A successful commissioned job has no event of its own: `observation.recorded` na
 An event about a commissioned job, a grant or a client carries `client_id`, `grant_id`, `agent_id`, `team_id` and `run_id` where they apply. Callers who may not see that job get the evidence and station events without these fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
 `duty.*`, `recipe.*`, `ui.changed`, `agent_access.changed`, `retention.changed`, `limits.changed`, `hardware_defaults.changed`,
-`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `other_station.*`, `highlight.*`, `recording.deleted`, `interpretation.*`, `station.held` and
+`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `receiver.restarted`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `other_station.*`, `highlight.*`, `recording.deleted`, `interpretation.*`, `station.held` and
 `station.released` carry the `client_id` of whoever caused them over the API, or `owner` for the local socket. A
 `duty.*` event without one came from the config file. A client with `audit` sees every event in full. [The log](../LOGS.md) (`/v1/logs`) is no evidence.
 

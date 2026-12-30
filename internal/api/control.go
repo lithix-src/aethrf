@@ -10,6 +10,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
 	"github.com/lithix-src/aetherrf/internal/discuss"
+	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/limits"
@@ -58,6 +59,8 @@ type Control interface {
 	// one that it has. A change of the name alone asks nobody.
 	PutStation(ctx context.Context, p authority.Principal, next journal.OtherStation) error
 	RemoveStation(ctx context.Context, p authority.Principal, id string) error
+	// RestartReceiver restarts a HackRF and waits until it is back. left says why it is not.
+	RestartReceiver(ctx context.Context, p authority.Principal, id string) (left *evidence.Fault, err error)
 	SetHardwareDefaults(ctx context.Context, p authority.Principal, g profile.Gains) error
 	// SetAntenna notes which antenna is connected. Reception is judged afresh from then on.
 	SetAntenna(ctx context.Context, p authority.Principal, a finder.Antenna) error

@@ -19,6 +19,16 @@ test('one radio looks as before', async ({ page, station, traffic }) => {
   await expect(page.getByTestId('connected')).toContainText('No other radio is plugged into this computer.');
 });
 
+// Scenario BK: restarting a HackRF.
+test('restarting the HackRF', async ({ page, station, traffic }) => {
+  await station.idle();
+  await open(page, station);
+  await visit(page, station, 'settings/radios');
+  await page.getByTestId('one-radio').getByRole('button', { name: 'Restart HackRF' }).click();
+  await expect(page.getByText('The HackRF is back')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Restart HackRF' })).toBeEnabled();
+});
+
 test.describe('with a second radio', () => {
   test.use({ flags: ['-attic'] });
 

@@ -221,9 +221,13 @@ func warmup(g profile.Gains) int {
 }
 
 // sweepArgs returns the arguments without the number of sweeps. Without one, the tool goes
-// on until it is told to stop.
-func sweepArgs(serial string, s profile.Sweep) []string {
-	return append(gainArgs(serial, s.Gains),
+// on until it is told to stop. If rests is true, the amplifier and the bias-tee are off already.
+func sweepArgs(serial string, s profile.Sweep, rests bool) []string {
+	args := gainArgs(serial, s.Gains)
+	if rests {
+		args = []string{"-d", serial, "-l", strconv.Itoa(s.Gains.LNAGainDB), "-g", strconv.Itoa(s.Gains.VGAGainDB)}
+	}
+	return append(args,
 		"-f", fmt.Sprintf("%d:%d", s.StartHz/1_000_000, s.StopHz/1_000_000),
 		"-w", strconv.FormatInt(s.BinWidthHz, 10))
 }
@@ -238,7 +242,11 @@ func gainArgs(serial string, g profile.Gains) []string {
 
 func (a *Adapter) sweep(ctx context.Context, path, serial string, s profile.Sweep, progress func(int)) (evidence.Evidence, error) {
 	want := s.Sweeps + warmup(s.Gains)
-	return a.counted(ctx, path, serial, s, s.Sweeps, warmup(s.Gains), progress, append(sweepArgs(serial, s), "-N", strconv.Itoa(want)))
+	rests, err := a.rest(ctx, serial, s.Gains)
+	if err != nil {
+		return evidence.Evidence{}, err
+	}
+	return a.counted(ctx, path, serial, s, s.Sweeps, warmup(s.Gains), progress, append(sweepArgs(serial, s, rests), "-N", strconv.Itoa(want)))
 }
 
 // rows reads what the program of this kind of radio prints.

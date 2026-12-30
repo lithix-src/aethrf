@@ -125,6 +125,28 @@ curl -s -X PUT -H "Authorization: Bearer $OWNER_SECRET" "$AETHERRF/v1/admin/rece
 
 [How it works](plans/WP14_NETWORK.md).
 
+## Restart a HackRF
+
+If all of FM and television is only noise, though it worked before, the HackRF itself may be stuck. That happened to a real one twice on
+one day. Restarting it does what unplugging does:
+
+1. Open **Settings, Radios** and press **Restart HackRF**. What waits for this radio goes on afterwards. While the radio works, or during an
+   emergency stop, the button is off.
+2. After some seconds the page says whether it is back. Then play a station that you know.
+3. If it is still noise, check the antenna and its connector.
+
+On Windows the HackRF leaves WSL for a moment. The [window with `--auto-attach`](WINDOWS_WSL.md#each-time) has to be open, so that it comes
+back by itself. If it does not, the page says which command to run.
+
+Owners and logins with `manage` can do it, and no agent. Over the API, for the radio `main`:
+
+```sh
+curl -s -X POST -H "Authorization: Bearer $MANAGER_SECRET" "$AETHERRF/v1/admin/receivers/main/restart"
+```
+
+The answer comes within 15 seconds: `{"came_back":true}`, or `false` with a `reason` and what to do. An RTL-SDR cannot be restarted this way.
+All of this was tested with a made-up radio, and **never with a real one**. [How it works](plans/RESTART_RADIO.md).
+
 ## USB, computer and power
 
 - **Give each HackRF a USB controller of its own.** One that scans sends about 40 MB a second, which is nearly all that one USB 2.0

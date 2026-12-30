@@ -98,7 +98,7 @@ func TestLiveSweepRunsUntilItIsFinished(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "env=[TZ=UTC] args=-d " + serial + " -a 0 -p 0 -l 16 -g 20 -f 88:108 -w 100000"
+	want := "env=[TZ=UTC] args=-d " + serial + " -l 16 -g 20 -f 88:108 -w 100000"
 	if got := ran(t, dir, "hackrf_sweep"); len(got) != 1 || got[0] != want {
 		t.Errorf("ran  %q\nwant %q", got, want)
 	}

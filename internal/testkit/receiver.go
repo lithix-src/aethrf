@@ -51,6 +51,8 @@ type Receiver struct {
 	Tuner bool
 	// Remote means that it is one on another computer, which never supplies an antenna amplifier.
 	Remote bool
+	// Restarts is how long it is away after a restart.
+	Restarts time.Duration
 	// Line, if set, is a frequency at which a reading of messages shows one more signal.
 	Line int64
 
@@ -60,6 +62,7 @@ type Receiver struct {
 	lines  func(second int) []string // See Hears.
 	calls  []Call
 	moved  []time.Time // When it was tuned anew for one more television channel. That takes a second.
+	again  []string    // The serial of each restart.
 	active int
 	peak   int
 }
@@ -118,6 +121,26 @@ func (r *Receiver) Fail(kind evidence.FaultKind, reason string) {
 	r.Script(func(context.Context, receiver.Request) (evidence.Evidence, error) {
 		return evidence.Evidence{}, &evidence.Fault{Kind: kind, Reason: reason, Detail: "scripted"}
 	})
+}
+
+// Restart implements receiver.Restarter.
+func (r *Receiver) Restart(ctx context.Context, serial string, _ []string) error {
+	r.mu.Lock()
+	r.again = append(r.again, serial)
+	r.mu.Unlock()
+	select {
+	case <-time.After(r.Restarts):
+		return nil
+	case <-ctx.Done():
+		return &evidence.Fault{Kind: evidence.HardwareFault, Reason: evidence.ReasonDeviceNotFound, Detail: "scripted"}
+	}
+}
+
+// Restarted returns the serial of each restart.
+func (r *Receiver) Restarted() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]string(nil), r.again...)
 }
 
 // Calls returns every call so far.
