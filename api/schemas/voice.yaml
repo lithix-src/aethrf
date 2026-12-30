@@ -2,7 +2,7 @@
 Voice:
   type: object
   additionalProperties: false
-  required: [state, longest_seconds, voices, languages]
+  required: [state, longest_seconds, voices, languages, wake_words]
   properties:
     state:
       type: string
@@ -20,6 +20,37 @@ Voice:
         properties:
           id: { $ref: "./common.yaml#/Slug" }
           title: { type: string }
+    wake_words:
+      type: array
+      description: What a page that listens all the time can wait for. The same whether speech is ready or not
+      items:
+        type: object
+        additionalProperties: false
+        required: [id, title]
+        properties:
+          id: { $ref: "#/WakeWord" }
+          title: { type: string, description: What someone says }
+
+WakeWord:
+  type: string
+  enum: [name, okay_radio, computer]
+  description: "name is the name of the station's agent, also after “hey” or “okay”, and in every spelling that sounds alike"
+
+NameCheck:
+  type: object
+  additionalProperties: false
+  required: [name, tried, understood, heard_as, problems]
+  properties:
+    name: { $ref: "#/AgentName" }
+    tried: { type: integer, minimum: 1, description: "How often the station said it to itself, with several voices, with and without noise" }
+    understood: { type: integer, minimum: 0 }
+    heard_as: { type: array, maxItems: 3, items: { type: string }, description: "What it took it for when it did not understand it, most often first" }
+    problems:
+      type: array
+      description: >-
+        Empty if it is a good name. often_missed: understood less than 9 times of 10. everyday_word: other sentences begin with it too, or
+        another device listens to it. A person says it differently, so this ranks names and promises nothing
+      items: { type: string, enum: [often_missed, everyday_word] }
 
 Transcription:
   type: object
@@ -28,3 +59,11 @@ Transcription:
   properties:
     text: { type: string, maxLength: 2000, description: "Empty if there were no words in it. The program writes down what it takes for the likeliest words, and may be wrong" }
     seconds: { type: number, minimum: 0, description: How long the sound was }
+    woken: { type: boolean, description: "Whether it began with the wake word. Only if one was asked for. If false, `text` is empty, whatever was said" }
+
+AgentName:
+  type: string
+  pattern: "^[A-Za-z](?:[ '-]?[A-Za-z]){1,29}$"
+  description: >-
+    What the station's agent is called, in up to 3 words. It is a wake word too, see GET /v1/voice. Maxwell until someone changes it.
+    If it is absent in a request, it stays as it is

@@ -10,19 +10,20 @@ none**: without one everything else works as before. Back to the [README](../REA
 | [Look at what is on the air first](#what-is-on-the-air-now), from the live view or with a scan | **Built.** Tested with a scripted model and receiver, and with a real `qwen3.5:9b` on simulated data. **Not yet with a radio** |
 | [Let it start scans itself](#let-it-scan), with a checkbox next to the question | **Built.** Tested with a scripted model and receiver. With simulated data a real `qwen3.5:9b` [scanned when asked to](ASK_SAMPLES.md#look-now). Not tried with a radio |
 | [Have it play, watch, stop or open something](#play-watch-stop-open) on the page | **Built.** Tested with a scripted model and receiver, and with a real `qwen3.5:9b` on simulated data. **Not yet with a radio** |
+| [Stations by name, “louder”, and questions about what is on the page](ON_THE_PAGE.md) | **Built.** Tested with a scripted model and receiver |
 | [Have it arrange the first page](DASHBOARD.md), and reset it | **Built.** Tested with a scripted model |
 | [Ask where we are](PLACE.md#ask-the-local-agent), and how far something is | **Built.** Tested with a scripted model |
 | Show a source in the visuals above the chat | **Built** |
 | An answer that [puts the fitting visual above the chat](VISUALS.md) by itself | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it |
 | [Let it search the internet](#let-it-search-the-internet): Wikipedia without a token, Brave Search with one | **Built.** Tested with made-up answers of both, and **not yet with the real ones** |
-| Connect research tools of your own, as MCP servers | **Planned**, [part 4c](plans/WP11.md#research-outside-the-station) |
+| [Let it use tools of your own](TOOL_SERVERS.md): MCP servers and other programs | **Built.** Tested with made-up servers and MCP's own example server. **Not yet with a real model** |
 | [Ask from a record, a highlight or a frequency](#about-one-thing) on the page | **Built** |
 | [Keep an answer with its record](INTERPRETATIONS.md), and approve the scan that it recommends | **Built.** Tested with a scripted model and receiver |
 
 ## On the page
 
 1. [Connect a model](MODELS.md), and choose it under **Settings**, **Models**. Its test should end as **Ready**.
-2. Open **Station**. Type a question under **Ask the local agent**, or pick one of the examples, and press **Ask**.
+2. Open **Station**. Type a question under **Ask Maxwell**, which is the [name of your agent](VOICE.md#the-name-of-your-agent) until you change it, or pick one of the examples, and press **Ask**.
    [Sample questions](ASK_SAMPLES.md) shows which ones work, and what a good answer has in it.
 3. Choose **Plain** or **Technical** for the next answer. It changes the words and not the facts.
 4. Ask again in the same discussion, up to 20 times. **New discussion** starts afresh, and **Earlier discussions** has the
@@ -94,6 +95,10 @@ it does not recognize, the model can still do with a tool of its own.
 | “go live”, “show me 98 MHz live” | The levels as they come in |
 | “show me the planes live”, or ships, or sensors | Who is heard, and for aircraft and ships the map |
 | “look for pictures from the space station” | The [pictures](PICTURES.md) as they arrive, on 437.55 MHz unless you name 145.8 MHz. The station does not know when it passes |
+| “connect us to KQED”, “watch 9.1”, “next station” | A station [by its name or number](ON_THE_PAGE.md#connect-to-a-station) |
+| “louder”, “mute”, “pause”, “full screen”, “record this” | Changes [what plays](ON_THE_PAGE.md#change-what-plays) on this page. Muting leaves the receiver on |
+| “show me the waterfall of 98.5 for the last 6 hours” | That [visual](ON_THE_PAGE.md#see-a-signal), from the records |
+| “what am I looking at?”, “what is this?” | [What is on your page](ON_THE_PAGE.md#ask-about-what-you-see), looked up first |
 | “stop” | Ends what plays or runs live on this page. A live session is kept as a record, as with **Stop** |
 | “open the settings”, or records, history, the queue and others | A button to that page |
 | “show me the situation board”, “put the planes next to the FM band” | The first page [changes](DASHBOARD.md), for everyone who has it open. The second one takes the model. Your login needs `arrange`, which owners have |
@@ -113,7 +118,7 @@ A question can be about one thing from the start. The model then gets that first
 
 | Where | How |
 | --- | --- |
-| A record | Each has its own **Ask the local agent**, under what stands out. **Earlier discussions** there are those about this record |
+| A record | Each has its own **Ask Maxwell**, under what stands out. **Earlier discussions** there are those about this record |
 | A highlight | **Discuss it**, below the highlight |
 | A frequency | Pick a signal on the first page and press **Ask about 98.5 MHz**, or open its history and press **Ask about it** |
 
@@ -168,6 +173,11 @@ that up. **It is off until then**, and nothing leaves the station.
 
 **An answer is no evidence.** The marks catch invented numbers, and cannot tell whether a sentence is right. What counts
 is in the records.
+
+### Let it use tools of your own
+
+An owner can connect [MCP servers and other programs](TOOL_SERVERS.md). The model then looks things up there, or proposes to do something
+there, which waits for your click. All of it is off at first.
 
 ### Keep an answer
 

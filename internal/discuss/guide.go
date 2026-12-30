@@ -38,7 +38,7 @@ func (w *writer) lost() string {
 	case w.one.model.AllowPublic:
 		return "The connection to this model may leave the private network, and the location is never given to such a model. The map on the station's page shows it."
 	case w.one.doc.fromOutside():
-		return "After a search on the internet the location is not read in this discussion. A new discussion can."
+		return "After an answer from the internet or from a tool of the owner's the location is not read in this discussion. A new discussion can."
 	case !w.station.PlaceKnown():
 		return "Nobody shared it. The person can press “Use my location” on the page Map, and then ask again."
 	}

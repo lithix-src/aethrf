@@ -1,0 +1,19 @@
+# Operations: what the station's page can show and do. Entry point: ../openapi.yaml
+page:
+  get:
+    operationId: describePage
+    summary: What the page can show and do, and what is on it now
+    description: >-
+      One description for whoever wants to lead a person to something: the screens, the visuals, the panels of the dashboard, and what the
+      local agent does when it is asked. It is made from the tables that the page itself works with. `now` has what every open page has in
+      common. Reading it never uses the receiver.
+    tags: [station]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP21
+    responses:
+      "200":
+        description: The description
+        content:
+          application/json:
+            schema: { $ref: "../schemas/page.yaml#/PageGuide" }
+      default: { $ref: "./shared.yaml#/Problem" }

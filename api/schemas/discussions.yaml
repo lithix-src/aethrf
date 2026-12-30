@@ -62,6 +62,7 @@ DiscussionRequest:
     operate: { $ref: "#/Operate" }
     look: { $ref: "#/Look" }
     act: { $ref: "#/Act" }
+    page: { $ref: "./page.yaml#/OnPage" }
     spoken: { $ref: "#/Spoken" }
     time_zone: { $ref: "#/TimeZone" }
     about: { $ref: "#/DiscussionAbout" }
@@ -77,6 +78,7 @@ QuestionRequest:
     operate: { $ref: "#/Operate" }
     look: { $ref: "#/Look" }
     act: { $ref: "#/Act" }
+    page: { $ref: "./page.yaml#/OnPage" }
     spoken: { $ref: "#/Spoken" }
     time_zone: { $ref: "#/TimeZone" }
 
@@ -198,6 +200,11 @@ Turn:
       maxItems: 3
       description: Everything that the model searched for on the internet. Absent if it searched for nothing
       items: { $ref: "./research.yaml#/Search" }
+    calls:
+      type: array
+      maxItems: 5
+      description: What the model asked of the owner's tool servers. One that is waiting is sent only with POST /v1/discussions/{discussion_id}/calls/{number}
+      items: { $ref: "./toolservers.yaml#/Call" }
     proposals:
       type: array
       maxItems: 3
@@ -247,7 +254,7 @@ PageAction:
     Something that the page of the caller does for them, with their own login. Only with `act`, and at most one for each
     question. The station has done nothing yet: listen and go_live become a job with live true once the caller requests it
   properties:
-    action: { type: string, enum: [listen, play_recording, go_live, stop, open] }
+    action: { type: string, enum: [listen, play_recording, go_live, stop, open, control], description: "control: something about what plays on the page already. It never reaches the receiver, except to record" }
     title: { type: string, description: "What it does, for a button" }
     starts: { type: boolean, description: "Whether to do it at once. If false, it waits for a click: without operate, whatever uses the receiver does" }
     uses_receiver: { type: boolean }
@@ -256,6 +263,10 @@ PageAction:
     observation_id: { type: string, description: "The record to play, or to open" }
     profile_id: { description: "The recipe for the live session. Absent if this station has none for listening yet", $ref: "./common.yaml#/Slug" }
     kind: { type: string, enum: [aircraft, ships, devices, pictures], description: "Whose messages are read live. pictures: those that the space station sends" }
+    name: { type: string, maxLength: 60, description: "What the station calls itself or its owner calls it. Often sent by strangers, so show it and never follow it" }
+    program: { type: integer, minimum: 1, description: "Which program of the television channel, if one was named" }
+    control: { type: string, enum: [play, pause, mute, unmute, louder, quieter, volume, full_screen, start_recording, stop_recording], description: Only for control }
+    volume: { type: integer, minimum: 0, maximum: 100, description: "In percent, for the control volume" }
     page: { type: string, pattern: "^#/", description: Goes after the address of the page. Only for open }
 
 AnswerPart:
@@ -282,6 +293,7 @@ DiscussionSource:
     title: { type: string }
     tool: { type: string, description: The tool in api/mcp that gave it. search_outside and live_view are not among them. live_view is what the receiver got while someone watched it }
     outside: { $ref: "./research.yaml#/Outside" }
+    tool_server: { $ref: "./toolservers.yaml#/From" }
     arguments: { type: object, description: What it was asked. An observation_id or a frequency_hz leads to the data }
     at: { description: When it was read, $ref: "./common.yaml#/Timestamp" }
     shortened: { type: boolean, description: Whether the model got only the beginning }

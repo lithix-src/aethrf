@@ -63,6 +63,7 @@ too: it may give the same grant to any agent.
 
 [Playing and going live](../DISCUSS.md#play-watch-stop-open) for someone needs no grant: the station only answers with an `action`, and the page of that
 person requests it with their login. So it works only for who holds `submit` and `live`, and the model itself never holds the receiver live. A
+page tells the station what it shows only for the answer, and nobody else sees it. A
 broker with both gets the `action` too, and [an agent with its grant](../START_FROM_A_SERVICE.md#5-let-the-local-agent-find-out-what-to-start) carries it out.
 
 It [arranges the dashboard](../DASHBOARD.md) for whoever asks, only if they may do it themselves. The change names it and the discussion.
@@ -96,7 +97,7 @@ owner names these scopes separately.
 | Station, its radios, limits, capabilities, whether it can speak, outputs, duties, profiles, [what fits together](../SEVERAL_BROADCASTS.md), who am I | observe | yes | `observe` | `observe` | `observe` |
 | Coverage, observations, spectra and their outlines, the strongest signals, [channels](../CHANNELS.md), frequencies and their levels, processing, the scan library, [the log](../LOGS.md#who-sees-what), kinds of signals, snapshots, visuals, sound, television, pictures, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, interpretations, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
-| The [dashboard](../DASHBOARD.md), who changed it, and the situation | observe | yes | `observe` | `observe` | `observe` |
+| The [dashboard](../DASHBOARD.md), who changed it, [what the page can do](../ON_THE_PAGE.md), and the situation | observe | yes | `observe` | `observe` | `observe` |
 | Arrange the dashboard, go back, reset it | operate | yes | `arrange` | `arrange` | `arrange` |
 | [Where we are](../PLACE.md), and what is around | operate | yes | `locate` | `locate` | `locate` |
 | Say or forget where we are | operate | yes | no | no | `locate` |
@@ -105,7 +106,8 @@ owner names these scopes separately.
 | Have a radio tuned anew with [`make_room`](../SEVERAL_BROADCASTS.md#two-television-channels) | operate | own only | no | own grant, `submit` | own, `submit` |
 | Go live | operate | yes | no | `submit` + `live` | `submit` + `live` |
 | [Ask a model](../DISCUSS.md), read, stop and delete discussions | operate | all | own, `observe` + `discuss` | no | own, `observe` + `discuss` |
-| [Speak a question and hear its answer](../VOICE.md) | operate | yes | `observe` + `discuss` | no | `observe` + `discuss` |
+| Send a call of a [tool server](../TOOL_SERVERS.md#after-a-click-or-by-itself) that the model proposed | operate | all | own, if the server is open to everyone | no | own, if the server is open to everyone |
+| [Speak a question, and hear its answer or the summary of a view](../VOICE.md) | operate | yes | `observe` + `discuss` | no | `observe` + `discuss` |
 | [Let the model scan](../DISCUSS.md#let-it-scan) for a question | operate | yes | `observe` + `discuss` + `submit` | no | `observe` + `discuss` + `submit` |
 | Keep a text of one's own as an [interpretation](../INTERPRETATIONS.md) | operate | yes | no | `submit` | `submit` |
 | Keep an answer of the model, from an own discussion | operate | yes | `observe` + `discuss` | no | `observe` + `discuss` |
@@ -115,13 +117,15 @@ owner names these scopes separately.
 | Mint or revoke grant | operate | yes | own grants | no | no |
 | Read a grant | operate | any | own, or any with `audit` | no | no |
 | Read retention, configuration, hardware defaults, clients, grants and the radios that are plugged in | admin | yes | `audit` | no | `audit` |
-| Change duties, recipes, hardware defaults, the expected HackRF, [more radios](../RECEIVERS.md), the antennas, page settings, reviews | admin | yes | `manage` | no | `manage` |
+| Change duties, recipes, hardware defaults, the expected HackRF, [more radios](../RECEIVERS.md), the antennas, page settings with the [name of the agent](../VOICE.md#the-name-of-your-agent), reviews | admin | yes | `manage` | no | `manage` |
 | Keep a [channel](../CHANNELS.md#keep-a-channel) in the list, or forget it | admin | yes | `manage` | no | `manage` |
 | [Restart a HackRF](../RECEIVERS.md#restart-a-hackrf) | admin | yes | `manage` | no | `manage` |
 | Add a [radio on another computer](../RECEIVERS.md#on-another-computer), or change it | admin | yes | no | no | no |
 | See the address of one | observe | yes | `audit` | no | `audit` |
 | Change retention, or the [limits](../LIMITS.md), and [delete a recording](../RECORDINGS.md#delete-one) | admin | yes | no | no | no |
 | Search for, register, list or remove a [remote of the owner](../SENSORS.md#register-a-remote-of-your-own), and see its code | admin | yes | no | no | no |
+| Connect [tool servers](../TOOL_SERVERS.md), choose their tools, and forget them | admin | yes | no | no | no |
+| See them, without tokens | admin | yes | `audit` | no | `audit` |
 | Choose where the model [may search](../DISCUSS.md#let-it-search-the-internet) on the internet | admin | yes | no | no | no |
 | See [connections](../MODELS.md) to models, and where they may search | admin | yes | `audit` | no | `audit` |
 | [Search for a model server](../MODELS.md#2-tell-the-station), set or forget its address | admin | yes | no | no | no |

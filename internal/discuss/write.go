@@ -14,6 +14,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/toolservers"
 )
 
 const (
@@ -46,8 +47,10 @@ type writer struct {
 	repeated bool // A request was sent again, because the model wrote a broken tool call.
 	direct   bool // It answers without thinking first.
 	arranged bool // The dashboard was changed for this question.
+	pictured bool // A visual was shown because its name was in the question.
 	// searches are those that left the station for this answer.
 	searches int
+	own      map[string]toolservers.Offer // The owner's tools, by the names that the model knows.
 }
 
 // write asks the model, and gives it what it looks up, until it answers.
@@ -130,7 +133,7 @@ func (w *writer) equip() {
 		w.tools = nil
 		return
 	}
-	if w.arranged && w.brief() {
+	if (w.arranged || w.pictured) && w.brief() {
 		w.tools = nil
 		return
 	}
@@ -143,6 +146,7 @@ func (w *writer) equip() {
 	if on := w.station.On(); len(on) > 0 && !w.placed() {
 		w.tools = append(w.tools, searchTool(on))
 	}
+	w.tools = append(w.tools, w.ownTools()...)
 }
 
 func (w *writer) lookUp(ctx context.Context, tool string, raw json.RawMessage) (string, bool, error) {
@@ -167,10 +171,7 @@ func (w *writer) store(s Source, text string, most int) string {
 		d.Sources, d.Texts = append(d.Sources, s), append(d.Texts, text)
 	})
 	w.size += len(text)
-	if s.Outside != nil {
-		return fromAfar(s.Number, s.Title, text)
-	}
-	return given(s.Number, s.Title, text, s.Shortened)
+	return s.introduce(text)
 }
 
 func (w *writer) title(tool string) string {
@@ -190,14 +191,18 @@ func (w *writer) title(tool string) string {
 func (w *writer) prepare(lookUp bool) {
 	d := w.one.doc
 	last := d.Turns[len(d.Turns)-1]
-	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0 && !w.placed()) + spokenRule(last) + w.able.list(w.one.act)}}
+	own := ""
+	if lookUp && len(w.own) > 0 {
+		own = ownRule(mostCalls)
+	}
+	w.talk = []models.Message{{Role: "system", Content: named(w.station.AgentName()) + rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0 && !w.placed()) + own + spokenRule(last) + w.able.list(w.one.act) + w.one.page.inWords()}}
 	var first strings.Builder
 	for i, s := range d.Sources {
 		if i < d.Opening && (len(d.Looks) == 0 || d.About != (About{})) || slices.Contains(d.Looks, i+1) || i+1 == d.Around {
 			first.WriteString(given(s.Number, s.Title, d.Texts[i], s.Shortened) + "\n\n")
 		}
 	}
-	first.WriteString(d.afterLook())
+	first.WriteString(d.afterLook() + d.afterPress())
 	if w.did != "" {
 		first.WriteString(w.did + "\n\n")
 	}
@@ -310,7 +315,7 @@ func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
 	}
 	switch {
 	case name == scanName && w.one.doc.fromOutside():
-		return "After a search on the internet only the person can start a scan. " + proposeName + " proposes one.", nil
+		return "After a search on the internet, or an answer of a tool of the owner's own, only the person can start a scan. " + proposeName + " proposes one.", nil
 	case name == scanName && w.one.doc.Turns[len(w.one.doc.Turns)-1].Operate:
 		return w.scan(ctx, raw)
 	case name == proposeName:
@@ -331,6 +336,10 @@ func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
 		told, err := w.surroundings(ctx, raw)
 		w.equip()
 		return told, err
+	}
+	if o, ok := w.own[name]; ok {
+		w.fresh++
+		return w.callOwn(ctx, o, raw)
 	}
 	if name == searchName {
 		w.fresh++
