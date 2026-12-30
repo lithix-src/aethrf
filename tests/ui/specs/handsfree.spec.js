@@ -86,6 +86,21 @@ test.describe('people who talk to each other', () => {
   });
 });
 
+test.describe('the wake word alone', () => {
+  test.use({ flags: ['-model=agent', '-hears=Okay radio.'] });
+  test('what someone begins to say soon after it is asked, also if it ends later', async ({ page, station, traffic }) => {
+    await choose(page, station, 'word');
+    await mic(page).click();
+    await expect(page.getByTestId('voice-line')).toContainText('Say what you want', { timeout: 15_000 });
+    // The next voice ends 4 seconds from now. With 5 more it is after the 8 that someone has, and its beginning is before.
+    await page.evaluate(() => { const now = Date.now; Date.now = () => now() + 5000; });
+    await expect(page.getByTestId('turn').first()).toContainText('Okay radio.', { timeout: 15_000 });
+    const [first, second] = posts(traffic, '/voice/');
+    expect(first.url).toContain('wake=');
+    expect(second.url).not.toContain('wake=');
+  });
+});
+
 test('a voice is told from the room, a click and a television', async ({ page, station }) => {
   await open(page, station);
   const found = await page.evaluate(async () => {

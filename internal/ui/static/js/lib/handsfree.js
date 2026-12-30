@@ -62,9 +62,10 @@ export async function start({ starts, heard }) {
   async function take(make) {
     if (busy) return; // Someone else in the room. The one before comes first.
     busy = true;
-    const goesOn = Date.now() < until;
+    const ended = Date.now();
     try {
-      const { wav } = await make();
+      const { wav, seconds } = await make();
+      const goesOn = ended - 1000 * seconds < until; // Begun in time. It may end later.
       if (me !== turn) return;
       const { text, woken } = await post(`/v1/voice/transcriptions${word && !goesOn ? `?wake=${wakeWord().id}` : ''}`, wav);
       if (me !== turn || (word && !goesOn && !woken)) return;
