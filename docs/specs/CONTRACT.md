@@ -198,7 +198,7 @@ A review covers the same thing in records of the same recipe up to 7 days away; 
 in the window; `scans_left_out` counts the others. `gaps` names when the station could not look, and no point fills
 one in. `GET /v1/observations/{id}/spectrum/outline` is a spectrum in at most 200 points that keep the highest and lowest bin,
 and `null` is a hole. `…/snapshot` is a record [judged and ranked](../SNAPSHOT.md). `GET /v1/channels` has the [broadcasts that arrive here or are kept](../CHANNELS.md). `GET /v1/signals` ranks signals by level above the noise, each from the newest look, and `looked` names the ranges. `GET /v1/processing` has the steps behind each
-record, with the numbers of the running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md), and `GET /v1/kinds` what to check in each kind. `GET /v1/visuals` names the [visuals](../VISUALS.md) that fit. `GET /v1/situation` says how things are, and `/v1/dashboard` [what the first page shows](../DASHBOARD.md), which the scope `arrange` may change. `/v1/place` is [where we are](../PLACE.md) and `…/around` what is near, only for the scope `locate`. `GET /v1/page` describes [the page](../ON_THE_PAGE.md), and `page` in a question says what is on it, which is not kept. `GET /v1/outputs` lists every [form of output](../OUTPUTS.md), with what this station can make now, and in `start` [how this login has it made](../START_FROM_A_SERVICE.md). Its `revision`, also `outputs_revision` in the status, goes up when that list changes, and `after` gives what is new.
+record, with the numbers of the running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md), and `GET /v1/kinds` what to check in each kind. `GET /v1/visuals` names the [visuals](../VISUALS.md) that fit. `GET /v1/situation` says how things are, and `/v1/dashboard` [what the first page shows](../DASHBOARD.md), which the scope `arrange` may change. `/v1/place` is [where we are](../PLACE.md) and `…/around` what is near, only for the scope `locate`. `GET /v1/mesh` has what [other sources](../MESH.md) reported, which is never in a record, and compares it. `GET /v1/page` describes [the page](../ON_THE_PAGE.md), and `page` in a question says what is on it, which is not kept. `GET /v1/outputs` lists every [form of output](../OUTPUTS.md), with what this station can make now, and in `start` [how this login has it made](../START_FROM_A_SERVICE.md). Its `revision`, also `outputs_revision` in the status, goes up when that list changes, and `after` gives what is new.
 
 ## Connections and discussions
 
@@ -266,6 +266,7 @@ event.
 | `ui.changed` | The page's settings changed | `advanced_rf_controls`, `agent_looks_live`, `agent_name` |
 | `dashboard.changed` | Someone [arranged the first page](../DASHBOARD.md), went back or reset it. No evidence | `action`: `set`, `back` or `reset`, `view_id` and `panels` if a view is shown |
 | `place.shared`, `place.forgotten` | Someone began to share [where we are](../PLACE.md), or it was forgotten. Only for `locate` and `audit` | Never where. `reason` when forgotten: `requested` or `too_old` |
+| `source.joined`, `source.left` | [Another source](../MESH.md) takes part, or it and its reports are gone | `source_id`, and `kind` when joined, `reason` when left: `requested` or `too_old`. Never where |
 | `agent_access.changed` | An owner turned the [MCP endpoint](MCP.md) on or off | `mcp` |
 | `receiver.fault` | A fault began or changed, not each retry | `receiver_id`, `state`, `reason`, `detail` |
 | `receiver.recovered` | First success after a fault | `receiver_id`, `hardware_serial` if it has one |
@@ -282,11 +283,10 @@ event.
 
 A successful commissioned job has no event of its own: `observation.recorded` names it.
 
-An event about a commissioned job, a grant or a client carries `client_id`, `grant_id`, `agent_id`, `team_id` and
-`run_id` where they apply. Callers who may not see that job get the evidence and station events without these fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
+An event about a commissioned job, a grant or a client carries `client_id`, `grant_id`, `agent_id`, `team_id` and `run_id` where they apply. Callers who may not see that job get the evidence and station events without these fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
 `duty.*`, `recipe.*`, `ui.changed`, `agent_access.changed`, `retention.changed`, `limits.changed`, `hardware_defaults.changed`,
-`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `receiver.restarted`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `highlight.*`, `channel.*`, `recording.deleted`, `interpretation.*`, `tool_server.changed`, `dashboard.changed`, `place.*`, `station.held` and
+`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `receiver.restarted`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `highlight.*`, `channel.*`, `recording.deleted`, `interpretation.*`, `tool_server.changed`, `dashboard.changed`, `place.*`, `source.*`, `station.held` and
 `station.released` carry the `client_id` of whoever caused them over the API, or `owner` for the local socket. A
 `duty.*` event without one came from the config file. A client with `audit` sees every event in full. [The log](../LOGS.md) (`/v1/logs`) is no evidence.
 

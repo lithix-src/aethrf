@@ -52,6 +52,7 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   WP20 is talking with the station: part 1, press to talk, is built. Sending over a radio of the owner's own is planned as part 4, off until its setup, as `docs/plans/WP20.md` says. The HackRF never sends.
   WP21 is agents that know the page, which is built. A new screen, control or action goes into `internal/page`.
   WP22 is where we are, of which part 1 is built. A place comes only from the person who is there, and goes into no log, event, record, test or picture.
+  WP23 is a mesh of other sources, of which part 1 is built. A new kind of finding goes into `internal/mesh`, and never one that identifies a phone, network or device.
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.

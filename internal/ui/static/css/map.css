@@ -40,3 +40,7 @@
 .look-for { align-items: end; }
 .look-for .button { min-height: 42px; }
 .look-for[hidden] { display: none; }
+/* Places where other sources found something. A place without a network has another color, and says so. */
+.marks g[data-kind="mesh"] { --tone: #a5b4fc; }
+.marks g[data-kind="mesh-none"] { --tone: #fb7185; }
+.marks g[data-kind^="mesh"] path { fill-opacity: .55; }

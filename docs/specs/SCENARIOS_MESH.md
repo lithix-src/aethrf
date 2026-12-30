@@ -14,6 +14,6 @@ These belong to the [scenarios](SCENARIOS.md), whose rules hold here too. The [p
 - there is no way to report a name, number or text about a phone, network or device around;
 - for a frequency it says what the station's own radio and each source found, and whether they agree, and gives no reason if not;
 - no report gets into a record, a journal, an event or a log, and none starts anything;
-- only who has `locate` sees places. An agent never gets coordinates;
+- only who has `locate` sees places, and the tool for agents has no coordinates;
 - a made-up source never gets into a live station, and in a simulation everything is marked;
 - any program reports with the same calls, with the scope `report`, and cannot change what another login's source said.

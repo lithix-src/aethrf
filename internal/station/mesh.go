@@ -16,22 +16,22 @@ import (
 // Sources implements api.Source.
 func (s *Station) Sources() []mesh.Source { return s.mesh.Sources(s.wall()) }
 
-// owned returns a source that p may change.
-func (s *Station) owned(p authority.Principal, id string) (mesh.Source, error) {
+// owned says why p may not change a source, if so.
+func (s *Station) owned(p authority.Principal, id string) error {
 	one, known := s.mesh.Get(id)
 	if !known {
-		return one, journal.ErrNotFound
+		return journal.ErrNotFound
 	}
 	if !p.Owns(one.Owner) {
-		return one, authority.Forbidden("this source belongs to another login")
+		return authority.Forbidden("this source belongs to another login")
 	}
-	return one, nil
+	return nil
 }
 
 // JoinMesh implements api.Control.
 func (s *Station) JoinMesh(ctx context.Context, p authority.Principal, id, name, kind string, simulated bool) (out mesh.Source, err error) {
 	err = s.do(ctx, p, func(disk context.Context, now time.Time) error {
-		_, err := s.owned(p, id)
+		err := s.owned(p, id)
 		fresh := errors.Is(err, journal.ErrNotFound)
 		if err != nil && !fresh {
 			return err
@@ -55,7 +55,7 @@ func (s *Station) JoinMesh(ctx context.Context, p authority.Principal, id, name,
 // ReportFindings implements api.Control. It starts nothing, and is in neither the journal nor the log.
 func (s *Station) ReportFindings(ctx context.Context, p authority.Principal, id string, foundAt time.Time, place *whereabouts.Point, found []mesh.Finding) (out mesh.Source, err error) {
 	err = s.do(ctx, p, func(_ context.Context, now time.Time) error {
-		if _, err := s.owned(p, id); err != nil {
+		if err := s.owned(p, id); err != nil {
 			return err
 		}
 		if !mesh.OnTime(now, foundAt) {
@@ -70,7 +70,7 @@ func (s *Station) ReportFindings(ctx context.Context, p authority.Principal, id 
 // LeaveMesh implements api.Control.
 func (s *Station) LeaveMesh(ctx context.Context, p authority.Principal, id string) error {
 	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
-		if _, err := s.owned(p, id); err != nil {
+		if err := s.owned(p, id); err != nil {
 			return err
 		}
 		if err := s.mesh.Leave(id); err != nil {

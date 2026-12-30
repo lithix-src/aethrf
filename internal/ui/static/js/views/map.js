@@ -13,6 +13,8 @@ import { blockedLive, goLive, trouble } from '../parts/golive.js';
 import { mapKey, markers, ours, sender } from '../parts/markers.js';
 import { counted, kinds, messages } from '../parts/messages.js';
 import { whereWeAre } from '../parts/us.js';
+import { found as foundThere, marks, otherSources } from '../parts/mesh.js';
+import { mesh } from '../lib/mesh.js';
 import { worldMap } from '../parts/worldmap.js';
 
 const periods = [['0.25', 'Last 15 minutes'], ['1', 'Last hour'], ['24', 'Last 24 hours'], ['168', 'Last 7 days']];
@@ -43,6 +45,7 @@ export async function render({ query, go }) {
   const map = worldMap(record ? { view: null } : kept, (key) => { chosen = chosen === key ? '' : key; draw(); });
   const frame = h('div', { class: 'map-frame' }, map.el);
   const here = !record && mayKnow() && whereWeAre(map, () => frame, () => draw(), query.get('near') || '');
+  const others = !record && otherSources(() => draw());
 
   // Why there is nothing to see. Each reason means something else.
   function reason() {
@@ -55,7 +58,9 @@ export async function render({ query, go }) {
   }
   const empty = region({ class: 'map-empty', 'data-testid': 'why-empty' }, () => places().length === 0 && reason(), () => { const [title, text] = places().length ? [] : reason(); return title && [h('strong', {}, title), h('p', { class: 'small' }, text)]; });
 
-  const selected = region({ ...block('heard', 'You picked'), class: 'card', 'data-testid': 'chosen' }, () => [places().find((p) => p.key === chosen) || '', us.place], () => {
+  const selected = region({ ...block('heard', 'You picked'), class: 'card', 'data-testid': 'chosen' }, () => [places().find((p) => p.key === chosen) || '', us.place, chosen.startsWith('mesh') && [chosen, mesh.now?.places]], () => {
+    const there = !record && foundThere(chosen);
+    if (there) return there;
     const p = places().find((one) => one.key === chosen);
     if (!p) return [h('h2', {}, 'Who is that?'), h('p', { class: 'soft' }, 'Click a marker to see what it said about itself.')];
     return sender(p);
@@ -98,7 +103,7 @@ export async function render({ query, go }) {
 
   const parts = [bar, wrong, empty, selected, looked, start, tables];
   function draw() {
-    map.show([...ours(here && here.goal()), ...markers(places())], chosen);
+    map.show([...(record ? [] : marks()), ...ours(here && here.goal()), ...markers(places())], chosen);
     parts.forEach((r) => r.update());
   }
   async function again() {
@@ -118,11 +123,12 @@ export async function render({ query, go }) {
     el: h('div', {}, page(record ? 'Map / positions as they were sent' : 'Map / last known positions', record ? 'Positions in one record' : 'Aircraft and ships', record ? [link(`#/record/${record}`, 'The record', '', 'records'), link('#/map', 'All recent positions', '', 'map')] : link('#/records?holds=aircraft', 'Records', '', 'records')),
       bar, wrong, h('div', { class: 'split' }, card({ is: ['heard', 'Nearby'] }, !record && h('div', { class: 'filters' }, select('Show', [['', 'Aircraft and ships'], ['aircraft', 'Only aircraft'], ['ships', 'Only ships']], kind, (k) => to({ kind: k })), select('Period', periods, hours, (n) => to({ hours: n }))),
         frame, legend, h('p', { class: 'dim small' }, 'What each one said about itself, at the last place it named. Coasts and towns are exact to about a kilometer, from Natural Earth. The map is part of the station and loads nothing from the internet.')),
-      h('div', { class: 'stack' }, here && here.el, selected, !record && start, looked)), tables),
+      h('div', { class: 'stack' }, here && here.el, selected, others && others.el, !record && start, looked)), tables),
     update() {
       if (!record && state.latest?.id !== latest) { latest = state.latest?.id; again(); } else draw();
       if (here) here.update();
+      if (others) others.update();
     },
-    close() { closed = true; if (here) here.close(); off(); map.close(); if (live.phase === 'over') forget(); },
+    close() { closed = true; if (here) here.close(); if (others) others.close(); off(); map.close(); if (live.phase === 'over') forget(); },
   };
 }
