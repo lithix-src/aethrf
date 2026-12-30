@@ -20,6 +20,7 @@ type known struct {
 	hz      int64
 	kind    bands.Type
 	name    string
+	sent    string // What it calls itself, if an owner calls it something else.
 	number  string // What a television shows, such as 9.1.
 	program int    // Of a television channel. 0 is the first.
 	arrives bool
@@ -39,20 +40,22 @@ func (w *writer) stations(ctx context.Context) ([]known, error) {
 	if err != nil || !ok {
 		return nil, err
 	}
+	type channel struct {
+		Hz       int64  `json:"frequency_hz"`
+		Name     string `json:"name"`
+		SentName string `json:"sent_name"`
+		State    string `json:"state"`
+		Programs []struct {
+			Number  int    `json:"number"`
+			Channel string `json:"channel"`
+			Name    string `json:"name"`
+		} `json:"programs"`
+	}
 	var list struct {
 		Kinds []struct {
-			Type     bands.Type `json:"type"`
-			Channels []struct {
-				Hz       int64  `json:"frequency_hz"`
-				Name     string `json:"name"`
-				State    string `json:"state"`
-				Programs []struct {
-					Number    int    `json:"number"`
-					Channel   string `json:"channel"`
-					Name      string `json:"name"`
-					Encrypted bool   `json:"encrypted"`
-				} `json:"programs"`
-			} `json:"channels"`
+			Type       bands.Type `json:"type"`
+			Channels   []channel  `json:"channels"`
+			Unreadable []channel  `json:"unreadable"`
 		} `json:"kinds"`
 	}
 	if err := json.Unmarshal([]byte(text), &list); err != nil {
@@ -60,21 +63,20 @@ func (w *writer) stations(ctx context.Context) ([]known, error) {
 	}
 	var out []known
 	for _, k := range list.Kinds {
-		for _, c := range k.Channels {
+		for _, c := range slices.Concat(k.Channels, k.Unreadable) {
 			one := known{hz: c.Hz, kind: k.Type, name: c.Name, arrives: slices.Contains([]string{"here", "missed", "old"}, c.State)}
-			sent := false // Without a name from an owner, the list has that of the first program.
 			for _, p := range c.Programs {
-				if p.Encrypted {
-					continue
-				}
 				two := one
 				two.name, two.number, two.program = p.Name, p.Channel, p.Number
-				sent = sent || two.title() == one.title()
 				out = append(out, two)
 			}
-			if !sent {
-				out = append(out, one)
+			switch {
+			case len(c.Programs) == 0:
+				one.sent = c.SentName
+			case c.Name == c.SentName: // It is that of the first program, which is there already.
+				one.name = ""
 			}
+			out = append(out, one)
 		}
 	}
 	return out, nil
@@ -187,14 +189,14 @@ func matching(all []known, c calling) []known {
 		return nil
 	}
 	for _, fits := range []func(k known) bool{
-		func(k known) bool { return plain(k.name) == loose || plain(k.number+k.name) == loose },
-		func(k known) bool { return call(k.name) == want },
+		func(k known) bool { return plain(k.name) == loose || plain(k.number+k.name) == loose || plain(k.sent) == loose },
+		func(k known) bool { return call(k.name) == want || call(k.sent) == want },
 		func(k known) bool { return len(want) > 2 && strings.HasPrefix(call(k.name), want) },
 		func(k known) bool { return len(want) > 2 && strings.Contains(call(k.name), want) },
 	} {
 		var found []known
 		for _, k := range all {
-			if k.name != "" && fits(k) {
+			if k.name != "" && fits(k) { // Without a name there is nothing that could fit.
 				found = append(found, k)
 			}
 		}

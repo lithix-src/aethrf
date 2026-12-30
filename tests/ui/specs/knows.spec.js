@@ -52,9 +52,9 @@ test('a visual opens by its name, and the page says with the next question what 
 
 test('a record says which one it is', async ({ page, station }) => {
   const { observations: [o] } = await station.call('GET', '/v1/observations?limit=1');
-  await page.goto(`${station.url}/#/station`);
   await open(page, station);
   await page.goto(`${station.url}/#/record/${o.id}`);
+  await expect(page.locator('main[data-view="record"][data-ready="true"]')).toBeVisible();
   const body = await ask(page, 'What does this show?');
   expect(body.page).toEqual({ screen: 'record', observation_id: o.id });
 });

@@ -59,6 +59,8 @@ curl -s -H "$AUTH" "$AETHERRF/v1/channels" |
 | --- | --- |
 | `channels[].frequency_hz` | `tune.frequency_hz` of a job, to [play or record it](START_FROM_A_SERVICE.md) |
 | `channels[].state` | `here`, `missed` or `old`, and for kept ones also `gone`, `not_checked` or `unreadable` |
+| `channels[].name`, `sent_name` | The name that someone gave it, or else what the station calls itself. `sent_name` is always the latter |
+| `channels[].programs` | Of television, what the channel sent when somebody last watched it: `number` for `tune.program`, and what a television shows, such as 9.1 |
 | `look_with` | A job with each of these recipes renews the list |
 | `looks_every_seconds` | How often a schedule does that. Without it the list becomes old |
 | `can_play` | Whether a radio of the station can receive this type now |
