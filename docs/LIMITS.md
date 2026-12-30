@@ -125,7 +125,7 @@ Each change is an event, `limits.changed`, that says who made it.
 ## What is not a limit here
 
 - Receive only, which signals can be played, what a login may do, and the emergency stop. No size changes them.
-- The ranges and gains of [recipes](CONFIGURATION.md#profiles), and how long records are [kept](CONFIGURATION.md#retention). They
+- The ranges and gains of [recipes](PROFILES.md#profiles), and how long records are [kept](CONFIGURATION.md#retention). They
   have settings of their own.
 
 Why it is built this way: [the plan](plans/WP17.md).

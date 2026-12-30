@@ -1,3 +1,4 @@
-# A script with the line ends of the other system does not run, whatever git is set to.
-*.sh text eol=lf
+# Text has the line ends of Linux everywhere, whatever git is set to: scripts and settings go into Linux, also
+# from a folder of Windows. Only what Windows itself runs has its own.
+* text=auto eol=lf
 *.cmd text eol=crlf

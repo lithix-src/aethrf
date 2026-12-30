@@ -1,18 +1,57 @@
 # Configuration
 
-One YAML file. Start from [the example](../deploy/aetherrf.example.yaml). Back to the
-[README](../README.md).
+One settings file says what your station is, what it watches and what it may do. Back to the [README](../README.md).
 
-Check a file without starting anything:
+## Where a setting lives
 
-```sh
-aetherrf check-config --config station.yaml
+| Where | What is there | To change it |
+| --- | --- | --- |
+| `config/station.yaml`, the settings file | The name, [what it watches](PROFILES.md), how long records are kept, what it may do | Edit it, then run the [install script](INSTALL.md) again, or `task up` |
+| `.env`, for Docker | Whether the page's port is open, [ways in for your phone](PHONE.md), [speech](VOICE.md), whether updates [copy the records](DEPLOYMENT.md#data), and what is secret, such as the key of a model | The same. `task phone:tailscale`, `task phone:direct` and `task voice:on` write it for you |
+| [The page](UI.md), kept with the records | Logins, [further radios](RECEIVERS.md), the antenna, [remotes of your own](SENSORS.md#register-a-remote-of-your-own), recipes and schedules that you add there | On the page or over the API, at once. None of these has a place in the file |
+| Either the file or the page | Limits, how long records are kept, agents, a model of your own, searching the internet, manual tuning | The latest change wins, here or there |
+
+The page wins over the file only until you change that part of the file. A variable in `.env` wins over the file always.
+
+## The settings file
+
+The [starting file](../deploy/aetherrf.example.yaml) has each part with a comment, and the optional ones turned off. The
+install script and `task up` make your copy, `config/station.yaml`, and never replace it. This is a complete one:
+
+```yaml
+version: 1
+station_id: garden
+mode: hackrf
+duties:
+  - { id: fm, profile: fm_baseline, cadence: 5m }
+profiles:
+  - id: fm_baseline
+    title: FM broadcast baseline
+    class: spectrum_sweep
+    spectrum_sweep: { start_hz: 88_000_000, stop_hz: 108_000_000, bin_width_hz: 100_000 }
 ```
 
-A misspelled setting is an error, not a warning. The file is found through `--config`,
-then `AETHERRF_CONFIG`, then `/etc/aetherrf/aetherrf.yaml`. In the
-container it is a copy of `config/station.yaml`, so run `task up` after every change. That
-checks the file, and a file with a mistake leaves the running station alone.
+`version` is the number of this format, and may be left out. A file with a higher one is for a newer AetherRF, and is refused.
+Files from before it had a number mean the same as ever.
+
+### When there is a mistake
+
+Nothing that runs is touched. You are told all mistakes at once, with their lines:
+
+```
+line 3: there is no setting "retention.audo". Did you mean "audio"?
+line 5: profile "fm": start_hz 88500000 must be below stop_hz 88000000
+AETHERRF_LIMITS_SIZE: limits: size "huge" must be small, normal or large
+```
+
+The last one is not in the file: that variable is set in `.env`. To check a file yourself, also one that is somewhere else:
+
+```sh
+docker compose exec -T station aetherrf check-config --config /dev/stdin < config/station.yaml
+```
+
+Without Docker it is `aetherrf check-config --config station.yaml`. The program finds its file through `--config`, then
+`AETHERRF_CONFIG`, then `/etc/aetherrf/aetherrf.yaml`, where the container has its copy.
 
 ## Station
 
@@ -20,8 +59,8 @@ checks the file, and a file with a mistake leaves the running station alone.
 | --- | --- | --- |
 | `station_id` | required | Lowercase name stamped on every observation |
 | `mode` | required | `hackrf`, or [`simulation`](#simulation) for invented data. Each has its own journal |
-| `data_dir` | required | Absolute path for the journals and logs |
-| `socket` | `<data_dir>/aetherrf.sock` | The owner's API socket |
+| `data_dir` | `/var/lib/aetherrf` | Absolute path for the journals and logs. With Docker leave it as it is |
+| `socket` | `/run/aetherrf/aetherrf.sock` | The owner's API socket. If `data_dir` is set and this is not, it is `aetherrf.sock` there |
 | `speech.socket` | none | The socket of the program that [hears and speaks](VOICE.md). `AETHERRF_SPEECH_SOCKET`, which `task voice:on` sets, replaces it |
 | `log_level` | `info` | `debug`, `info`, `warn` or `error`: what is shown. [What is kept](LOGS.md#where-it-is-kept) never has less than `info` |
 | `heartbeat` | `30s` | How precisely the start of a crash is known. 1s to 10m |
@@ -220,179 +259,3 @@ and 200 and 80 bins every 15, produce about 380 KB of spectra a day, plus some o
 
 Sound takes 64 KB a second, so 1 GB holds about 4 hours. Television takes 400 to 500 KB a second, so 10 GB hold about 6 hours. The file on disk does not shrink
 when something is removed. Its space is used again.
-
-## Profiles
-
-A profile is a recipe for one observation. The web page calls it a recipe. This version has
-seven classes: `spectrum_sweep`, `broadcast_audio`, `broadcast_tv`, `iss_sstv`, `aviation_adsb`, `maritime_ais` and `ism_sensors`.
-The names `finder`, `reception-check`, `look-closer` and `find-…` belong to the built-in recipes of the
-[finder](FINDER.md), which need no configuration.
-
-### Sweeps
-
-```yaml
-profiles:
-  - id: fm_baseline
-    title: FM broadcast baseline
-    class: spectrum_sweep
-    max_duration: 30s
-    spectrum_sweep:
-      start_hz: 88_000_000
-      stop_hz: 108_000_000
-      bin_width_hz: 100_000
-```
-
-| Setting | Default | Limits |
-| --- | --- | --- |
-| `max_duration` | `30s` | The observation is stopped and reported after this |
-| `start_hz`, `stop_hz` | required | Whole MHz, 1 MHz to 6 GHz |
-| `bin_width_hz` | required | 10,000 to 1,000,000 |
-| `sweeps` | `1` | 1 to 1000 |
-| `lna_gain_db` | `16` | 0 to 40 in steps of 8 |
-| `vga_gain_db` | `20` | 0 to 62 in steps of 2 |
-| `amp_enabled` | `false` | Can overload near strong transmitters |
-| `bias_tee_enabled` | `false` | Puts 3.3 V on the antenna port. Can damage some antennas |
-
-### Listening
-
-```yaml
-  - id: listen
-    title: Listen to a broadcast
-    class: broadcast_audio
-    broadcast_audio:
-      frequency_hz: 98_100_000
-      seconds: 30
-```
-
-| Setting | Default | Limits |
-| --- | --- | --- |
-| `frequency_hz` | required | A public broadcast: FM radio, 87.5 to 108 MHz, or one of the seven NOAA weather channels, 162.4 to 162.55 MHz. Anything else is refused |
-| `seconds` | `30` | 5 to 120. The length of a timed recording, and the most that a request can ask for. A live session does not use it |
-| `max_duration` | `seconds` plus 30 s | At least `seconds` plus 10 s |
-| gains, `amp_enabled`, `bias_tee_enabled` | as for a sweep | As for a sweep |
-
-One such profile is enough: whoever may use it can tune it to any station in these bands.
-Without one, the page offers to add it.
-
-### Television
-
-```yaml
-  - id: watch
-    title: Watch television
-    class: broadcast_tv
-    broadcast_tv:
-      frequency_hz: 539_000_000
-      seconds: 30
-```
-
-| Setting | Default | Limits |
-| --- | --- | --- |
-| `frequency_hz` | required | Any frequency of a television channel from 2 to 36. The station uses the middle of the channel. Anything else is refused |
-| `program` | the first one | 1 to 65535: the `number` of one of the programs in the channel |
-| `seconds` | `30` | 5 to 120, as for listening |
-| `max_duration` | `seconds` plus 30 s | At least `seconds` plus 10 s |
-| gains, `amp_enabled`, `bias_tee_enabled` | as for a sweep | As for a sweep |
-
-One is enough for all channels, and the page can add it. [What it needs](TELEVISION.md#what-it-needs).
-
-### Pictures from the space station
-
-Not needed to [look for pictures](PICTURES.md): the finder has a recipe for each frequency. Add one for another length or other gains.
-
-```yaml
-  - id: space
-    title: Pictures from the space station
-    class: iss_sstv
-    iss_sstv:
-      frequency_hz: 437_550_000
-      seconds: 600
-      lna_gain_db: 40
-      vga_gain_db: 24
-```
-
-| Setting | Default | Limits |
-| --- | --- | --- |
-| `frequency_hz` | required | `437_550_000` or `145_800_000`. Anything else is refused |
-| `seconds` | `600` | 5 to 900. A live session does not use it |
-| `max_duration` | `seconds` plus 30 s | At least `seconds` plus 10 s |
-| gains, `amp_enabled`, `bias_tee_enabled` | as for a sweep | As for a sweep |
-
-### Aircraft messages
-
-Not needed to [read aircraft](DECODERS.md): the finder has a recipe for it. Add one for another
-length or other gains, or to read on a schedule from this file.
-
-```yaml
-  - id: planes
-    title: Aircraft messages
-    class: aviation_adsb
-    aviation_adsb:
-      seconds: 60
-      lna_gain_db: 40
-      vga_gain_db: 20
-```
-
-| Setting | Default | Limits |
-| --- | --- | --- |
-| `seconds` | `30` | 5 to 300. A live session does not use it |
-| `max_duration` | `seconds` plus 30 s | At least `seconds` plus 10 s |
-| gains, `amp_enabled`, `bias_tee_enabled` | as for a sweep | As for a sweep |
-
-There is no frequency to set. It is always 1090 MHz.
-
-### Ship messages
-
-Not needed to [read ships](SHIPS.md) either. The settings are those for aircraft, with two
-differences: `seconds` is `120` by default and 5 to 600, and it always reads both AIS channels.
-
-```yaml
-  - id: ships
-    title: Ship messages
-    class: maritime_ais
-    maritime_ais:
-      seconds: 600
-      lna_gain_db: 32
-      vga_gain_db: 30
-```
-
-### Sensors and remotes
-
-Not needed to [read sensors and remotes](SENSORS.md) either. The settings are those for ships, and
-`frequency_hz`, which has no default. It is `315000000`, `319500000`, `345000000`, `390000000`,
-`433920000` or `915000000`:
-
-```yaml
-  - id: garden_sensors
-    title: Garden sensors
-    class: ism_sensors
-    ism_sensors:
-      frequency_hz: 433920000
-      seconds: 300
-      lna_gain_db: 24
-      vga_gain_db: 24
-```
-
-Remotes of your own are registered on the page, and never in this file.
-
-### Custom recipes
-
-Custom recipes can also be saved over the API or in the page. The API cannot change the ones
-in this file. If both use an ID, this file wins.
-
-## Duties
-
-A duty repeats a profile.
-
-```yaml
-duties:
-  - { id: fm, profile: fm_baseline, cadence: 5m }
-```
-
-`cadence` must be at least the profile's `max_duration`. Duties in this file share the main radio, also if there are [several](RECEIVERS.md): when
-two are due together, the one listed first goes first. After an outage a duty runs once
-and reports how many slots it missed.
-
-Removing or renaming a duty retires the old one. Its history stays.
-
-Duties can also be added over the API (`PUT /v1/admin/duties/{id}`). The API cannot change
-the ones in this file. If you remove the profile that an API duty uses, it is retired.

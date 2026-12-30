@@ -48,7 +48,7 @@ function Case([string]$name, [scriptblock]$changes, [string[]]$answers) {
     $script:Programs = @('wsl.exe', 'winget.exe', 'usbipd.exe', 'rdctl.exe')
     $script:List = @('  NAME              STATE     VERSION', '* Ubuntu            Running   2', '  rancher-desktop   Running   2', '  Debian            Stopped   2')
     $script:State = $Ready; $script:Version = '5.3.0+54.Branch.master'; $script:Docker = $true; $script:Attaches = $true; $script:Result = 0
-    $script:Yes = $false; $script:NoUpdate = $false; $script:Folder = 'C:\Users\ann\Downloads\aetherrf'
+    $script:Yes = $false; $script:NoUpdate = $false; $script:StationName = ''; $script:Check = $false; $script:Folder = 'C:\Users\ann\Downloads\aetherrf'
     . $changes
     Main
 }
@@ -114,6 +114,27 @@ Wants $Out 'has not got the HackRF yet'; Wants $Log 'install.sh'
 
 Case 'without questions' { $script:Yes = $true; $script:State = $NotShared } @()
 Wants $Log 'install.sh --yes'; Never $Out '[y/N]'
+
+Case 'a name' { $script:StationName = 'garden' } @()
+Wants $Log 'install.sh --name garden'
+
+# Looking changes nothing: nothing is asked, installed, shared or attached.
+function Looked {
+    Never $Log 'admin'; Never $Log 'winget'; Never $Log 'window'; Never $Out '[y/N]'
+    Check ($Log -notmatch 'install\.sh(?! --check)') 'it installs'
+}
+Case 'look' { $script:Check = $true; $script:State = $Attached } @()
+Looked; Wants $Log 'install.sh --check'; Check ($Code -eq 0) 'it failed'
+Case 'look, and it finds something' { $script:Check = $true; $script:Result = 1 } @()
+Looked; Wants $Out 'WSL does not have the HackRF'; Check ($Code -eq 1) "the code is $Code"
+Case 'look, not shared' { $script:Check = $true; $script:Yes = $true; $script:State = $NotShared } @('y')
+Looked; Wants $Log 'install.sh --check'
+Case 'look, no usbipd' { $script:Check = $true; $script:Programs = @('wsl.exe', 'winget.exe') } @('y')
+Looked; Wants $Log 'install.sh --check'
+Case 'look, no Docker' { $script:Check = $true; $script:Docker = $false; $script:Programs = @('wsl.exe', 'winget.exe') } @('y')
+Looked; Check ($Code -ne 0) 'it says all is well'
+Case 'look, no WSL' { $script:Check = $true; $script:Programs = @() } @('y')
+Looked; Check ($Code -ne 0) 'it says all is well'
 
 if ($Failed) { exit 1 }
 [Console]::WriteLine('All cases passed.')

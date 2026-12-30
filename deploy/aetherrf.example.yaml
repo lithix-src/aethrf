@@ -1,64 +1,43 @@
-# AetherRF station configuration. Every setting is explained in docs/CONFIGURATION.md.
-# Check a file with: aetherrf check-config --config /etc/aetherrf/aetherrf.yaml
+# The settings of your station: what it is, what it watches, and what it may do.
+#
+# Change this file, then run the install script again, or `task up`. A mistake stops nothing that runs.
+# You are told its line. Only station_id and mode are needed, everything else has a default.
+# Settings after a "# " are off. Remove the "# " to turn one on. Indentation counts, and is made of spaces.
+# Ports and keys are in .env, not here. Radios, logins and much more are set on the page.
+# Which is where, and every setting: docs/CONFIGURATION.md
+version: 1                   # of this format, not of AetherRF
 
-station_id: roof-station
-mode: hackrf                 # hackrf or simulation; they never share a journal
-data_dir: /var/lib/aetherrf
-socket: /run/aetherrf/aetherrf.sock
+# ---- The station ------------------------------------------------------------------------------
 
-heartbeat: 30s               # an outage starts at most this much too early
+station_id: roof-station     # the name on every record: small letters, numbers, - and _
+mode: hackrf                 # hackrf or simulation; they never share records
 
-retention:
-  spectra: 90d               # per-bin power arrays
-  observations: 365d         # summaries, provenance and coverage
-  events: 90d                # clients that stay away longer get an explicit gap
-  audio: 30d                 # recorded sound of public broadcasts
-  audio_max_bytes: 1_000_000_000 # the oldest sound goes first above this
-  video: 30d                 # recorded television
-  video_max_bytes: 10_000_000_000 # the oldest television goes first above this
-  discussions: 30d           # questions to a model of your own, and its answers
+# ---- What it watches --------------------------------------------------------------------------
 
-live:                        # a live view holds the receiver, so it ends by itself
-  max_session: 1h            # after this long at most
-  unattended: 20s            # after its page was closed
+# A schedule. Each line repeats one of the recipes below. If two are due together, the upper one goes first.
+duties:
+  - { id: fm, profile: fm_baseline, cadence: 5m }
+  - { id: ism, profile: ism_2g4, cadence: 5m }
+  - { id: sensors, profile: local_sensors_433, cadence: 15m }
+  - { id: ais, profile: maritime_ais_band, cadence: 15m }
 
-# Lets a large computer do more and a small one less: small, normal or large. See docs/LIMITS.md.
-# limits:
-#   size: large
-
-# No network port is open unless you uncomment this. See docs/CLIENTS.md.
-# network:
-#   listen: 127.0.0.1:8437
-
-# Lets agents connect to /mcp on that port, with a login. See docs/workflows/AGENTS.md.
-# mcp:
-#   enabled: true
-
-policy:
-  allow_manual_overrides: false # true lets clients with override_rf_params change gains
-  follow_up_depth: 3 # how many scans in a row can lead to one another without an owner, 0 to 10
-
-ui:
-  advanced_rf_controls: false # true shows manual tuning in the web page, for one-off scans
-
+# Recipes. The page has many more under Find, for aircraft, ships and sensors too. Those need nothing here.
 profiles:
   - id: fm_baseline
     title: FM broadcast baseline
     class: spectrum_sweep
-    max_duration: 30s
     spectrum_sweep:
       start_hz: 88_000_000
       stop_hz: 108_000_000
       bin_width_hz: 100_000
-      lna_gain_db: 16
-      vga_gain_db: 20
+      lna_gain_db: 16        # 0 to 40 in steps of 8
+      vga_gain_db: 20        # 0 to 62 in steps of 2
       amp_enabled: false     # can overload on strong nearby signals
-      bias_tee_enabled: false # puts 3.3 V on the antenna port
+      bias_tee_enabled: false # puts 3.3 V on the antenna port, which can damage some antennas
 
   - id: ism_2g4
     title: 2.4 GHz ISM band
     class: spectrum_sweep
-    max_duration: 30s
     spectrum_sweep:
       start_hz: 2_400_000_000
       stop_hz: 2_500_000_000
@@ -67,37 +46,32 @@ profiles:
   - id: local_sensors_433
     title: 433 MHz local sensors
     class: spectrum_sweep
-    max_duration: 30s
     spectrum_sweep:
       start_hz: 430_000_000
       stop_hz: 440_000_000
       bin_width_hz: 50_000
 
-  # Shows that ships transmit. To read which ones, use "Ship positions (AIS)" in the finder.
+  # Shows that ships transmit. To read which ones, use "Ship positions (AIS)" under Find.
   - id: maritime_ais_band
-    title: Puget Sound maritime AIS
+    title: Maritime AIS
     class: spectrum_sweep
-    max_duration: 30s
     spectrum_sweep:
       start_hz: 161_000_000
       stop_hz: 163_000_000
       bin_width_hz: 25_000
       sweeps: 20
 
-  # A closer look at part of the FM band. Runs only when someone asks. Change the range to
-  # the one you want to check.
+  # A closer look at part of the FM band. Runs only when someone asks.
   - id: focused_check
     title: Focused anomaly check
     class: spectrum_sweep
-    max_duration: 30s
     spectrum_sweep:
       start_hz: 97_000_000
       stop_hz: 100_000_000
       bin_width_hz: 25_000
       sweeps: 10
 
-  # Plays FM radio and NOAA weather radio, and records them on request. The page can tune it
-  # to any other station in these two bands.
+  # Plays and records FM radio and NOAA weather radio. The page tunes it to any station in these two bands.
   - id: listen
     title: Listen to a broadcast
     class: broadcast_audio
@@ -105,8 +79,7 @@ profiles:
       frequency_hz: 98_100_000
       seconds: 30            # of a timed recording
 
-  # Shows television, and records it on request. Needs a HackRF. The page can tune it to any
-  # channel.
+  # Shows and records television. Needs a HackRF. The page tunes it to any channel.
   - id: watch
     title: Watch television
     class: broadcast_tv
@@ -114,22 +87,61 @@ profiles:
       frequency_hz: 539_000_000 # channel 25
       seconds: 30            # of a timed recording
 
-duties:
-  - { id: fm, profile: fm_baseline, cadence: 5m }
-  - { id: ism, profile: ism_2g4, cadence: 5m }
-  - { id: sensors, profile: local_sensors_433, cadence: 15m }
-  - { id: ais, profile: maritime_ais_band, cadence: 15m }
+# ---- How long it keeps things -----------------------------------------------------------------
 
-# What you know about your place, as methods for agents. See docs/LIBRARY.md.
-# scan_library: []
+# An owner can also change this on the page. The latest change wins, here or there.
+retention:
+  spectra: 90d               # the curves
+  observations: 365d         # the records themselves. At least as long as spectra
+  events: 90d                # what happened, for programs that were away
+  audio: 30d                 # recorded sound
+  audio_max_bytes: 1_000_000_000 # 1 GB, about 4 hours. The oldest goes first above this
+  video: 30d                 # recorded television
+  video_max_bytes: 10_000_000_000 # 10 GB, about 6 hours
+  discussions: 30d           # questions to a model of your own, and its answers
 
-# A model of your own, if you want one. The station needs none. See docs/MODELS.md.
+# ---- What it may do ---------------------------------------------------------------------------
+
+# How much, for the size of your computer: small, normal or large. docs/LIMITS.md
+# limits:
+#   size: normal
+
+policy:
+  allow_manual_overrides: false # true lets clients with override_rf_params change gains
+  follow_up_depth: 3         # how many scans in a row can lead to one another without an owner, 0 to 10
+
+# ---- Optional: a model, agents and searching the internet -------------------------------------
+
+# All of these can be set up on the page instead, without a restart.
+
+# A model of your own that answers questions, such as one in Ollama. docs/MODELS.md
 # agent_connections:
 #   - name: desk
 #     type: openai_compatible
 #     url: http://192.168.1.20:11434/v1
 #     model: name-of-your-model # or leave it out, and choose one on the page
 
-# Where that model may search on the internet. An owner can also turn it on under Settings, Models. See docs/DISCUSS.md.
+# Lets agents connect to /mcp on the station's port, with a login. docs/workflows/AGENTS.md
+# mcp:
+#   enabled: true
+
+# Where that model may search on the internet. docs/DISCUSS.md
 # research:
 #   services: [wikipedia]
+
+# What you know about your place, as methods for agents. docs/LIBRARY.md
+# scan_library: []
+
+# ---- Rarely needed ----------------------------------------------------------------------------
+
+# Only without Docker, which opens the port through .env. docs/CONFIGURATION.md#network
+# network:
+#   listen: 127.0.0.1:8437
+
+# ui:
+#   advanced_rf_controls: true # shows manual tuning on the page, for one-off scans
+
+# log_level: info            # debug, info, warn or error
+# heartbeat: 30s             # an outage starts at most this much too early
+# data_dir: /var/lib/aetherrf
+# socket: /run/aetherrf/aetherrf.sock
