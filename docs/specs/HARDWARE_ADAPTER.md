@@ -214,7 +214,13 @@ A sweep with a HackRF One has worked with firmware and tools 2026.01.3
   it reports, not the one requested.
 - Output rows are not in frequency order: 2400-2405, 2410-2415, 2405-2410.
 - Row timestamps are local time with no zone. Run it with `TZ=UTC`.
-- Pass `-a 0` and `-p 0` explicitly. Do not rely on the tool's defaults.
+- Never rely on the tool's defaults for the amplifier and the bias-tee. With `-a 0 -p 0` it switches them off
+  after sweeping started. Firmware 2026.01.3 then writes to the mixer from an interrupt, maybe in the middle of
+  another write to it, and does not write every register again before its next start. That is read from its
+  [source](https://github.com/greatscottgadgets/hackrf/blob/v2026.01.3/firmware/hackrf_usb/usb_api_transceiver.c), and a
+  [later change](https://github.com/greatscottgadgets/hackrf/commit/b1bfc24) that no release has yet ends it. Nobody has seen it happen on a radio.
+  So `aetherrf-rx -d SERIAL -o` switches both off before every sweep, while the board rests, and the sweep starts without
+  the two options. If that fails, nothing is swept. Without `aetherrf-rx`, or with one of them on, the tool still gets both.
 - Always pass `-d <serial>`, `-N <sweeps>` and a deadline.
 - **The exit code cannot be trusted.** If the board disappears during a sweep, the tool
   prints `hackrf_is_streaming() result:` and still exits with 0. Success is the line
