@@ -1,0 +1,68 @@
+# The MCP tool that arranges the first page of the station. It never uses the receiver.
+# See docs/DASHBOARD.md. A name with a * in front is defined in shared.yaml.
+dashboard:
+  - name: aetherrf_set_dashboard_view
+    title: Arrange the dashboard
+    needs: arrange
+    description: >-
+      Changes what the first page of the station shows, for everyone who has it open: one to three panels side by side. Use it when
+      someone wants to see things together, or a situation is better seen than told. You give pointers, and the page fills the panels
+      from the station's records, so you add no values and no text. spectrum_focus, waterfall_slice and band_context take frequency_hz
+      or observation_id. live_tuner takes frequency_hz of a broadcast, and plays only when a person clicks. geo_map takes kind.
+      situation_board takes nothing. action reset brings the usual page back, and previous goes one step back. For one picture for one
+      person, use aetherrf_show_visual.
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        action: { type: string, enum: [set, previous, reset], description: "set if absent, and then panels is needed" }
+        layout: { type: string, enum: [single, side_by_side, stacked, main_left, columns], description: "Leave it out to get what fits the number of panels" }
+        panels:
+          type: array
+          minItems: 1
+          maxItems: 3
+          items:
+            type: object
+            additionalProperties: false
+            required: [panel]
+            properties:
+              panel: { type: string, enum: [spectrum_focus, waterfall_slice, live_tuner, geo_map, band_context, situation_board] }
+              frequency_hz: { type: integer, minimum: 1000000, maximum: 6000000000, description: "In Hz, so 98.5 MHz is 98500000" }
+              from_hz: { type: integer, minimum: 1000000, maximum: 6000000000, description: "A band for spectrum_focus or waterfall_slice, with to_hz" }
+              to_hz: { type: integer, minimum: 1000000, maximum: 6000000000 }
+              observation_id: { type: string, minLength: 1, maxLength: 80, description: "One record. Without it, the panel follows new ones" }
+              baseline_id: { type: string, minLength: 1, maxLength: 80, description: "For spectrum_focus: the record to compare with" }
+              kind: { type: string, enum: [aircraft, ships], description: "For geo_map. Both if absent" }
+              hours: { type: integer, minimum: 1, maximum: 168, description: "How far back, for geo_map and waterfall_slice" }
+              from: { type: string, format: date-time, description: "For waterfall_slice, with to" }
+              to: { type: string, format: date-time }
+        speak_summary: { type: boolean, description: "Asks the station to say aloud what it shows, in its own words" }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [can_go_back, next_actions]
+      properties:
+        view:
+          type: object
+          description: What everyone sees now. Absent for the usual page
+          additionalProperties: false
+          required: [id, layout, panels, summary]
+          properties:
+            id: { type: string }
+            layout: { type: string }
+            summary: { type: string, description: What the station says about it }
+            panels:
+              type: array
+              items:
+                type: object
+                additionalProperties: false
+                required: [panel, title, ready]
+                properties:
+                  panel: { type: string }
+                  title: { type: string }
+                  ready: { type: boolean, description: False means that the panel is empty. missing says why }
+                  missing: { type: string }
+        can_go_back: { type: boolean }
+        link: { type: string, description: Where a person opens the dashboard with their own login }
+        next_actions: *next_actions
