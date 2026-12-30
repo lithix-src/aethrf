@@ -7,7 +7,7 @@ import { age, ask, away, canAsk, exactly, exactness, far, follow, forgetUs, load
 import { alarm, button, card, select } from './fields.js';
 
 const AGAIN = 15_000;
-const what = { towns: 'Town', airports: 'Airport', ports: 'Port', aircraft: 'Aircraft', ships: 'Ship' };
+const what = { towns: 'Town', airports: 'Airport', ports: 'Port', aircraft: 'Aircraft', ships: 'Ship', contacts: 'Person' };
 const fixed = ['towns', 'airports', 'ports'];
 
 // directions hands a place over to the maps app of the device, on a click and not before.

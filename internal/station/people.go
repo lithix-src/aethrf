@@ -14,6 +14,16 @@ import (
 // People implements api.Source.
 func (s *Station) People() []whereabouts.Person { return s.people.List(s.wall()) }
 
+// Sharing implements discuss.Station.
+func (s *Station) Sharing() (names []string) {
+	for _, one := range s.People() {
+		if one.Link != nil && one.Link.Place != nil {
+			names = append(names, one.Name)
+		}
+	}
+	return names
+}
+
 // Door implements api.Source.
 func (s *Station) Door() string {
 	switch {
@@ -122,7 +132,9 @@ func (s *Station) Agree(ctx context.Context, secret string) (key string, ends ti
 }
 
 // TellPlace implements guest.Station.
-func (s *Station) TellPlace(key string, at whereabouts.Place) error { return s.people.Tell(key, at, s.wall()) }
+func (s *Station) TellPlace(key string, at whereabouts.Place) error {
+	return s.people.Tell(key, at, s.wall())
+}
 
 // StopSharing implements guest.Station.
 func (s *Station) StopSharing(ctx context.Context, secret string) error {

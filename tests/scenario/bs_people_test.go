@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -227,7 +228,22 @@ func TestBS_WhoSeesPeople(t *testing.T) {
 			c.Refused(403, "forbidden", "POST", adminPeople, "", map[string]any{"name": "Bo"})
 			c.Refused(403, "forbidden", "POST", adminPeople+"/"+id+"/link", "", map[string]any{"from": "Bo", "minutes": 60})
 		}
-		w.As(w.Enroll("reader", "standalone", []string{"observe"}, nil).Secret).Refused(403, "forbidden", "GET", peoplePath, "", nil)
+		reader := w.As(w.Enroll("reader", "standalone", []string{"observe"}, nil).Secret)
+		reader.Refused(403, "forbidden", "GET", peoplePath, "", nil)
+		about := func(c testkit.Caller) (out []string) {
+			for _, e := range testkit.Want[testkit.EventPage](c, 200, "GET", "/v1/events?limit=1000", "", nil).Events {
+				if strings.HasPrefix(e.Type, "people.") {
+					out = append(out, e.Type)
+				}
+			}
+			return out
+		}
+		if got := about(reader); got != nil {
+			t.Errorf("a reader sees %v", got)
+		}
+		if got := about(locator); !slices.Equal(got, []string{"people.asked", "people.agreed"}) {
+			t.Errorf("a login with locate sees %v", got)
+		}
 
 		share(owner, map[string]any{"latitude": 51.5, "longitude": -0.12, "accuracy_m": 20, "source": "device"})
 		got := around(locator, map[string][]string{"kind": {"contacts"}})
@@ -281,4 +297,25 @@ func TestBS_TheDoorOpensOnlyForALink(t *testing.T) {
 	eventually(t, "the door opens", func() bool { return status(phone, "http://"+at+"/share", "") == 200 })
 	send("DELETE", adminPeople+"/"+id+"/link", "")
 	eventually(t, "the door closes", func() bool { return status(phone, "http://"+at+"/share", "") <= 0 })
+}
+
+// BS. The local agent says how far away someone is who shares it, and nothing about anyone else.
+func TestBS_TheLocalAgentFindsSomeone(t *testing.T) {
+	s := says(testkit.ModelSay{Text: "Ana is to the east [1]."})
+	discussing(t, s, func(w *testkit.World) {
+		w.Stop()
+		w.Cfg.Network.GuestListen, w.Cfg.Network.GuestAddress = "127.0.0.1:8438", "https://my-pc.example.net:8443"
+		w.Start()
+		w.Sleep(150 * time.Second)
+		owner, phone := w.Owner(), guestPhone{w.T, guest.Handler(w.Station())}
+		share(owner, map[string]any{"latitude": 51.5, "longitude": -0.12, "accuracy_m": 20, "source": "device"})
+		link(w, owner, "Bo")
+		_, secret := link(w, owner, "Ana Example")
+		phone.want(204, "PUT", phone.want(200, "POST", secret, "").Key, inGreenwich)
+		d := ask(w, owner, discussPath, question("Where is Ana now?", nil))
+		got := told(s.asks()[0])
+		if len(d.Sources) == 0 || d.Sources[0].Arguments["name"] != "Ana Example" || !strings.Contains(got, "east") || strings.Contains(got, "51.47") || strings.Contains(got, "555") {
+			t.Errorf("%+v\n%s", d.Sources, got)
+		}
+	})
 }

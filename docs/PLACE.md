@@ -7,7 +7,7 @@ an airport, a port, an aircraft or a ship. Back to the [README](../README.md).
 | --- | --- |
 | Share your own place from the map, once or while the page is open | **Built.** Tested in a browser with a made-up location, **not yet** with a real phone |
 | Ask the [local agent](DISCUSS.md) “where are we?” or “how far is it to the airport?” | **Built.** Tested with a scripted model, **not yet** with a real one |
-| Other people share where they are, from a link that you send them | [Planned](plans/WP22.md#part-2-other-peoples-phones) |
+| Other people share where they are, from a link that you send them | **Built**, off until it is set up: [See where other people are](PEOPLE.md) |
 | The list of channels looks again after a move, and roads without the internet | [Planned](plans/WP22.md#parts) |
 
 **Nothing is shared until someone presses a button.** A HackRF cannot tell where it is, and the station never looks it up.
@@ -98,7 +98,7 @@ curl -s -H "$AUTH" "$AETHERRF/v1/place/around?name=dover" | jq '.around[0]'
 
 | Parameter | Default | |
 | --- | --- | --- |
-| `kind` | All | `towns`, `airports`, `ports`, `aircraft` or `ships` |
+| `kind` | All | `towns`, `airports`, `ports`, `contacts`, which are [people who share it](PEOPLE.md), `aircraft` or `ships` |
 | `name` | All | A part of the name |
 | `limit` | 3 | Of each kind, 1 to 50, the nearest first |
 | `hours` | 1 | How far to look back for aircraft and ships, up to 168. `looked` says how many records there were |

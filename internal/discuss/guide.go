@@ -1,10 +1,13 @@
 package discuss
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"regexp"
+	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/models"
@@ -18,6 +21,7 @@ var (
 	// The destination is what follows the last of these words.
 	aDestination = regexp.MustCompile(`(?i)^.*\b(?:to|is|from|are)\s+(?:the\s+)?([\p{L}][\p{L}'’.\- ]{1,40})$`)
 	fromHere     = regexp.MustCompile(`(?i)[\s?.!]*(\s+(from (here|us|me)|away))?[\s?.!]*$`)
+	aboutThem    = regexp.MustCompile(`(?i)\b(where|how (far|close)|near|way|direction|directions|distance|on (his|her|their) way|arrive)\b`)
 	noName       = regexp.MustCompile(`(?i)\b(we|i|us|me|here|it|nearest|closest|town|city|airport|port|harbou?r|aircraft|planes?|ships?|location|position)\b`)
 )
 
@@ -28,6 +32,21 @@ func destination(q string) string {
 		return ""
 	}
 	return strings.TrimSpace(m[1])
+}
+
+// someone is who a question asks for, if they share where they are.
+func (w *writer) someone(q string) string {
+	if !aboutThem.MatchString(q) {
+		return ""
+	}
+	said := strings.FieldsFunc(strings.ToLower(q), func(r rune) bool { return !unicode.IsLetter(r) })
+	for _, name := range w.station.Sharing() {
+		first, _, _ := strings.Cut(strings.ToLower(name), " ")
+		if slices.Contains(said, first) {
+			return name
+		}
+	}
+	return ""
 }
 
 // lost says why the model cannot know where we are for this person, or nothing.
@@ -54,16 +73,24 @@ func (w *writer) guidingTool() models.Tool {
 // do not take that step reliably.
 func (w *writer) guide(ctx context.Context) error {
 	q := w.one.doc.last().Question
-	if w.did != "" || !aboutUs.MatchString(q) || w.lost() != "" {
+	if w.did != "" || w.lost() != "" {
 		return nil
 	}
-	if name := destination(q); name != "" {
-		text, ok, err := w.Engine.tools.Surroundings(ctx, w.one.asker, arguments("name", name))
+	who := w.someone(q)
+	if who == "" && !aboutUs.MatchString(q) {
+		return nil
+	}
+	if name := cmp.Or(who, destination(q)); name != "" {
+		wanted := arguments("name", name)
+		if who != "" {
+			wanted, _ = json.Marshal(map[string]string{"kind": "contacts", "name": who})
+		}
+		text, ok, err := w.Engine.tools.Surroundings(ctx, w.one.asker, wanted)
 		if err != nil {
 			return err
 		}
 		if ok && !strings.Contains(text, `"around":[]`) {
-			w.addPlace(arguments("name", name), text)
+			w.addPlace(wanted, text)
 			w.first()
 			return nil
 		}

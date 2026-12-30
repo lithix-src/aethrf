@@ -43,6 +43,7 @@ var documents = []string{
 	"docs/SENSORS.md",
 	"docs/MAP.md",
 	"docs/PLACE.md",
+	"docs/PEOPLE.md",
 	"docs/HIGHLIGHTS.md",
 	"docs/LOOKUP.md",
 	"docs/LIBRARY.md",
@@ -175,16 +176,21 @@ func run(t *testing.T, all []sample, env []string) {
 	}
 }
 
-// startStation runs the example configuration with a simulated receiver, creates the logins with
-// the station's own command, and returns the variables that the document tells readers to set.
-func startStation(t *testing.T, program string, logins map[string]string) []string {
+func freeAddress(t *testing.T) string {
 	t.Helper()
 	l, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	addr := l.Addr().String()
-	_ = l.Close()
+	defer func() { _ = l.Close() }()
+	return l.Addr().String()
+}
+
+// startStation runs the example configuration with a simulated receiver, creates the logins with
+// the station's own command, and returns the variables that the document tells readers to set.
+func startStation(t *testing.T, program string, logins map[string]string) []string {
+	t.Helper()
+	addr, links := freeAddress(t), freeAddress(t)
 	dir := t.TempDir()
 	socket := filepath.Join(dir, "s.sock")
 	file := filepath.Join(testkit.Root(), "deploy/aetherrf.example.yaml")
@@ -195,6 +201,7 @@ func startStation(t *testing.T, program string, logins map[string]string) []stri
 	env := map[string]string{
 		"AETHERRF_MODE": "simulation", "AETHERRF_DATA_DIR": dir, "AETHERRF_SOCKET": socket,
 		"AETHERRF_LISTEN": addr, "AETHERRF_MCP": "true",
+		"AETHERRF_GUEST_LISTEN": links, "AETHERRF_GUEST_ADDRESS": "https://my-pc.example.net:8443",
 		"AETHERRF_MODEL_URL": "http://model.lan:11434/v1", "AETHERRF_MODEL_NAME": "test-model",
 	}
 	cfg, err := config.Parse(raw, func(k string) string { return env[k] })

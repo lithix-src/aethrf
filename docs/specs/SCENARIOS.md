@@ -1,6 +1,6 @@
 # Acceptance scenarios
 
-Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, WP17, WP19, part 1 of WP22, most of WP5, parts 1 to 4 of WP11 and parts 1 and 2 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
+Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, WP17, WP19, parts 1 and 2 of WP22, most of WP5, parts 1 to 4 of WP11 and parts 1 and 2 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
 | --- | --- | --- |
@@ -57,7 +57,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [BN. Agents arrange the dashboard](SCENARIOS_MORE.md#bn-agents-arrange-the-dashboard) | WP19 | all of it; the model, the agent and the radio are scripted |
 | [BO. Talking with the station](SCENARIOS_MORE.md#bo-talking-with-the-station) | WP20 | part 1; the speech program and the voice are scripted |
 | [BP. A short list of channels](SCENARIOS_MORE.md#bp-a-short-list-of-channels-that-stays-current) | WP15 | all of it; the radio is scripted |
-| [BR. Where we are](SCENARIOS_MORE.md#br-where-we-are) | WP22 | part 1; the location and the model are made up |
+| [BR. Where we are](SCENARIOS_MORE.md#br-where-we-are) | WP22 | part 1; the location and the model are made up. [BS. Other people's phones](SCENARIOS_MORE.md#bs-other-peoples-phones): all of it, with a browser as the phone, and a stand-in for Tailscale |
 | J. Follow-up automation | WP11 | all of it; the radio and the model are scripted |
 
 ## A. Station only online
