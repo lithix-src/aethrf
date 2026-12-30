@@ -31,10 +31,31 @@ func (c *computer) keepsSettings() {
 	}
 }
 
+// wantsCopies is what an owner does who wants the records copied before each update.
+func (c *computer) wantsCopies() {
+	c.t.Helper()
+	file := filepath.Join(c.folder, ".env")
+	write(c.t, file, c.read(file)+"AETHERRF_COPY_RECORDS=true\n")
+}
+
+func TestRunningItAgainCopiesNothingUnlessAsked(t *testing.T) {
+	for _, args := range [][]string{nil, {"--yes"}} {
+		c := station(t)
+		c.set("running", "v0.0.1")
+		out := c.mustInstall("y\nn\n", args...)
+		c.wants(out, "AETHERRF_COPY_RECORDS")
+		c.never(c.log(), "compose stop", "--entrypoint tar")
+		if got := c.backups(); len(got) != 0 {
+			t.Errorf("%v: backups: %v", args, got)
+		}
+	}
+}
+
 func TestRunningItAgainCopiesTheRecordsAndKeepsTheSettings(t *testing.T) {
 	c := station(t)
+	c.wantsCopies()
 	c.set("running", "v0.0.1")
-	out := c.mustInstall("y\ny\nn\n") // Go on, copy the records, no other link.
+	out := c.mustInstall("y\nn\n") // Go on, no other link.
 	c.keepsSettings()
 	if got := c.backups(); len(got) != 1 || c.read(got[0]) != "records" {
 		t.Errorf("backups: %v", got)
@@ -52,6 +73,7 @@ func TestRunningItAgainCopiesTheRecordsAndKeepsTheSettings(t *testing.T) {
 
 func TestTheSameVersionNeedsNoCopy(t *testing.T) {
 	c := station(t)
+	c.wantsCopies()
 	c.set("running", "v1.0.0\n")
 	write(t, filepath.Join(c.folder, ".git"), "")
 	c.program("git", `case "$*" in *describe*) echo v1.0.0 ;; *is-inside*) echo true ;; *branch*) echo ;; esac`)
@@ -75,6 +97,7 @@ func TestAFailedCopyStartsTheOldStationAgain(t *testing.T) {
 	c := station(t)
 	c.set("running", "v0.0.1")
 	c.set("copy-fails", "")
+	c.wantsCopies()
 	out, ok := c.install("y\ny\ny\n")
 	if ok {
 		t.Error("it reported success")

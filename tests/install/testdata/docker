@@ -13,6 +13,11 @@ inspect*image.version*) cat "$FAKE/running" ;;
 "image inspect"*) cat "$FAKE/built" ;;
 "volume inspect"*) [ -e "$FAKE/journal" ] ;;
 "cp "*) [ -e "$FAKE/yaml" ] && cp "$FAKE/yaml" "${@: -1}" ;;
+"build "*) [ ! -e "$FAKE/build-fails" ] || exit 17 ;;
+*"check-config --config"*) # The program reads the settings from its input.
+  cat >"$FAKE/checked"
+  [ ! -e "$FAKE/mistake" ] || { cat "$FAKE/mistake" >&2; exit 1; } ;;
+*"station check-config") [ ! -e "$FAKE/bad-env" ] || { cat "$FAKE/bad-env" >&2; exit 1; } ;;
 "compose build"*)
   [ ! -e "$FAKE/build-fails" ] || exit 17
   echo "$AETHERRF_VERSION" >"$FAKE/built" ;;

@@ -63,7 +63,7 @@ radio, wherever a radio takes part.
    rest of the handoff up to date. Open a pull request with it.
    People who are not developers may use the version now, so decide about copies of the records before an
    update. They are [off](DEPLOYMENT.md#data) since 2026-12-30, while there is one station. Before the station is
-   shared, turn them on again: change the default in `tools/update/back-up.sh`, its test and `deploy/env.example`.
+   shared, turn them on again: change the default in `tools/update/back-up.sh` and `install.sh`, their tests and `deploy/env.example`.
 3. Merge it. Then, on the newest `main`:
 
    ```sh
