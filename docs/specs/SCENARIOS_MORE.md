@@ -379,7 +379,7 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - “next station” goes to the next one that arrives;
 - a visual that is named opens from the records, without the receiver;
 - asked what is on the page, the model gets it from the station, which looks up what the page points to. The page sends only names and
-  IDs, an unknown one is refused, and none of it is kept;
+  IDs, a name that does not exist is refused, a record that is gone is left out, and none of it is kept;
 - an agent from elsewhere reads the same description of screens, visuals, panels and actions, with what is arranged and runs live now, and
   sees nothing of a session that it may not see;
 - nobody gets a right by any of this.

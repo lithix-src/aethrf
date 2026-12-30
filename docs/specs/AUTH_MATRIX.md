@@ -63,6 +63,7 @@ too: it may give the same grant to any agent.
 
 [Playing and going live](../DISCUSS.md#play-watch-stop-open) for someone needs no grant: the station only answers with an `action`, and the page of that
 person requests it with their login. So it works only for who holds `submit` and `live`, and the model itself never holds the receiver live. A
+page tells the station what it shows only for the answer, and nobody else sees it. A
 broker with both gets the `action` too, and [an agent with its grant](../START_FROM_A_SERVICE.md#5-let-the-local-agent-find-out-what-to-start) carries it out.
 
 It [arranges the dashboard](../DASHBOARD.md) for whoever asks, only if they may do it themselves. The change names it and the discussion.
@@ -96,7 +97,7 @@ owner names these scopes separately.
 | Station, its radios, limits, capabilities, whether it can speak, outputs, duties, profiles, [what fits together](../SEVERAL_BROADCASTS.md), who am I | observe | yes | `observe` | `observe` | `observe` |
 | Coverage, observations, spectra and their outlines, the strongest signals, [channels](../CHANNELS.md), frequencies and their levels, processing, the scan library, [the log](../LOGS.md#who-sees-what), kinds of signals, snapshots, visuals, sound, television, pictures, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, interpretations, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
-| The [dashboard](../DASHBOARD.md), who changed it, and the situation | observe | yes | `observe` | `observe` | `observe` |
+| The [dashboard](../DASHBOARD.md), who changed it, [what the page can do](../ON_THE_PAGE.md), and the situation | observe | yes | `observe` | `observe` | `observe` |
 | Arrange the dashboard, go back, reset it | operate | yes | `arrange` | `arrange` | `arrange` |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |

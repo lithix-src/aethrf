@@ -189,7 +189,9 @@ func matching(all []known, c calling) []known {
 		return nil
 	}
 	for _, fits := range []func(k known) bool{
-		func(k known) bool { return plain(k.name) == loose || plain(k.number+k.name) == loose || plain(k.sent) == loose },
+		func(k known) bool {
+			return plain(k.name) == loose || plain(k.number+k.name) == loose || plain(k.sent) == loose
+		},
 		func(k known) bool { return call(k.name) == want || call(k.sent) == want },
 		func(k known) bool { return len(want) > 2 && strings.HasPrefix(call(k.name), want) },
 		func(k known) bool { return len(want) > 2 && strings.Contains(call(k.name), want) },
