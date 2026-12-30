@@ -5,6 +5,7 @@ import { NoAnswer, signedIn, signIn, signOut, whenLoginEnds } from './lib/api.js
 import { fault } from './lib/faults.js';
 import { span, zone } from './lib/format.js';
 import { broken, several } from './lib/radios.js';
+import { license } from './lib/source.js';
 import { now, simulated, start, state, stop, subscribe } from './lib/store.js';
 import { alarm, button } from './parts/fields.js';
 import { strip } from './parts/strip.js';
@@ -67,7 +68,7 @@ function build() {
   frame = { bar, main, stale, top };
   swap(document.body, top, bar, stale,
     simulated() && h('div', { class: 'banner simulated', 'data-testid': 'simulation' }, 'Simulation mode. Nothing here was measured by a radio. It is kept apart from real observations.'),
-    main, h('footer', {}, h('span', {}, `${simulated() ? 'Simulated receiver' : state.radios[0].model} / Receive only / Stored on this station / ${state.station.version}`), h('span', { class: 'mono' }, ticking(() => `${new Date(now()).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'medium', hour12: false })} ${zone()}`))));
+    main, h('footer', {}, h('span', {}, `${simulated() ? 'Simulated receiver' : state.radios[0].model} / Receive only / Stored on this station / ${state.station.version}`), license(), h('span', { class: 'mono' }, ticking(() => `${new Date(now()).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'medium', hour12: false })} ${zone()}`))));
 }
 
 async function show() {

@@ -36,12 +36,21 @@ test('the menu fits a low window, and stays beside a long page', async ({ page, 
 test('each block of the main pages says what it is about', async ({ page, station }) => {
   await station.idle();
   await open(page, station);
-  for (const where of ['station', 'find', 'live', 'map', 'history', 'queue', 'records', 'recipes', 'agents', 'settings', 'health', 'plan']) {
+  for (const where of ['station', 'find', 'live', 'map', 'history', 'queue', 'records', 'recipes', 'agents', 'settings', 'health', 'plan', 'look?visual=map', 'look']) {
     await page.goto(`${station.url}/#/${where}`);
-    await ready(page, where);
+    await ready(page, where.split('?')[0]);
     const silent = await page.locator('main .card:visible').evaluateAll((all) => all.filter((el) => !el.dataset.says).map((el) => el.textContent.slice(0, 40)));
     expect(silent, where).toEqual([]);
   }
+});
+
+test('the blocks of a running live view say it, too', async ({ page, station }) => {
+  await station.idle();
+  await open(page, station);
+  await page.getByRole('button', { name: 'Go live' }).first().click();
+  await ready(page, 'live');
+  await expect(page.getByTestId('live-view')).toBeVisible();
+  expect(await page.locator('main .card:visible:not([data-says])').count()).toBe(0);
 });
 
 test('amber is only on what needs someone', async ({ page, station }) => {
