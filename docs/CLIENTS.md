@@ -184,6 +184,18 @@ Add `?baseline_id=` to compare with one record. This never uses the receiver.
 `GET /v1/finder` lists known kinds of signals, how to look for each, and which of them are
 active now. [The finder](FINDER.md#over-the-api) has complete workflows.
 
+## 8. Over a slow connection
+
+Ask for packed answers. The station then sends those from 1 kB on with gzip, which makes the list of kinds of signals 8 times smaller:
+
+<!-- sample, prints "entries" -->
+```sh
+curl -s --compressed $AETHERRF/v1/finder -H "Authorization: Bearer $TOKEN"
+```
+
+Most libraries for HTTP ask and unpack by themselves. Without `Accept-Encoding: gzip` every answer is as it always was. Live
+streams, sound and video are never packed.
+
 ## Stop everything
 
 ```sh

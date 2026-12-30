@@ -6,6 +6,7 @@
 package api
 
 import (
+	"compress/gzip"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -19,6 +20,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
+	"github.com/lithix-src/aetherrf/internal/packed"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/research"
@@ -322,6 +324,11 @@ func (s *Server) send(w http.ResponseWriter, r *http.Request, status int, conten
 		return
 	}
 	w.Header().Set("Content-Type", contentType)
+	w.Header().Set("Vary", "Accept-Encoding")
+	if len(body) >= packed.Worth && packed.Takes(r) {
+		w.Header().Set("Content-Encoding", "gzip")
+		body = packed.Gzip(body, gzip.DefaultCompression)
+	}
 	w.WriteHeader(status)
 	if _, err := w.Write(body); err != nil {
 		s.log.Write(logs.ClientGone, logs.Fields{Path: r.Pattern, Err: err})

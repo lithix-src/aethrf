@@ -21,6 +21,13 @@ function whom(v) {
   return mine(v) ? 'you' : client || 'another login';
 }
 
+// asked gets what arranged starts with. Whoever has other things to load first can ask for it meanwhile.
+export function asked() {
+  const both = Promise.all([get('/v1/dashboard'), get('/v1/dashboard/changes', { limit: 1 })]);
+  both.catch(() => {}); // follow finds out.
+  return both;
+}
+
 // arranged follows the station's view, or its usual page. busy() is when a person last chose something on the
 // page, or Infinity while something is open that must stay. changed(news) is called whenever the board was
 // drawn, with whether another view is on it now.
@@ -78,7 +85,7 @@ export function arranged({ busy, changed }) {
 
   // Whoever asked for the change sees it at once. Anyone else may just be using the page.
   // With `opening` nobody has seen anything here yet. What someone holds is never taken out of their hand.
-  async function follow(opening = false) {
+  async function follow(opening = false, answers = null) {
     const id = state.station.dashboard_view_id;
     if (closed || asking || state.silentSince || on.active()) return;
     if (waits && Date.now() - busy() >= KEEP) { waits = false; draw(); }
@@ -86,7 +93,7 @@ export function arranged({ busy, changed }) {
     if (id === known && answer && !news) return;
     asking = true;
     try {
-      const [next, { changes }] = await Promise.all([get('/v1/dashboard'), get('/v1/dashboard/changes', { limit: 1 })]);
+      const [next, { changes }] = await (answers || asked());
       if (closed || on.active()) return;
       record = state.latest?.id;
       const other = next.view?.id !== known;
@@ -105,7 +112,7 @@ export function arranged({ busy, changed }) {
     on: () => Boolean(shown),
     home: on.home,
     move: on.move,
-    start: () => follow(true),
+    start: (answers) => follow(true, answers),
     update() {
       follow();
       on.update(shown && shown.id === answer?.view?.id ? answer.view.panels : undefined);

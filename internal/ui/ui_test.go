@@ -6,6 +6,9 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path"
+	"regexp"
+	"strings"
 	"testing"
 )
 
@@ -64,5 +67,86 @@ func TestSomeThingsTravelAsTheyAre(t *testing.T) {
 				t.Errorf("%s is packed already", path)
 			}
 		}
+	}
+}
+
+var named = regexp.MustCompile(`(?:href|src)="([^"]+)"`)
+
+// The page is asked for every time and says which files are the newest. Those never change under their
+// address, so a browser keeps them.
+func TestFilesAreKeptAndAnUpdateShowsAtOnce(t *testing.T) {
+	_, h, html := ask(t, "/", nil)
+	if h.Get("Cache-Control") != "no-cache" {
+		t.Errorf("the page itself: %s", h.Get("Cache-Control"))
+	}
+	found := named.FindAllStringSubmatch(string(html), -1)
+	if len(found) < 50 {
+		t.Fatalf("only %d files named", len(found))
+	}
+	for _, one := range found {
+		if !strings.HasPrefix(one[1], prefix) {
+			continue
+		}
+		status, h, _ := ask(t, one[1], nil)
+		if status != http.StatusOK || !strings.Contains(h.Get("Cache-Control"), "immutable") {
+			t.Errorf("%s: %d, %s", one[1], status, h.Get("Cache-Control"))
+		}
+	}
+	if status, h, _ := ask(t, prefix+"js/app.js", nil); status != http.StatusOK || h.Get("Cache-Control") != "no-cache" {
+		t.Errorf("without a version: %d, %s", status, h.Get("Cache-Control"))
+	}
+	if status, _, _ := ask(t, prefix+"v-0000000000000000/js/app.js", nil); status != http.StatusNotFound {
+		t.Errorf("a version that is gone: %d", status)
+	}
+	if _, h, _ := ask(t, prefix+"fonts/inter.woff2?v=0000000000000000", nil); h.Get("Cache-Control") != "no-cache" {
+		t.Errorf("a font of another version: %s", h.Get("Cache-Control"))
+	}
+}
+
+func TestStylesNameFontsThatAreKept(t *testing.T) {
+	_, _, css := ask(t, prefix+"css/base.css", nil)
+	found := regexp.MustCompile(`url\(([^)]+)\)`).FindAllStringSubmatch(string(css), -1)
+	if len(found) != 3 {
+		t.Fatalf("%d fonts", len(found))
+	}
+	for _, one := range found {
+		if status, h, _ := ask(t, one[1], nil); status != http.StatusOK || !strings.Contains(h.Get("Cache-Control"), "immutable") {
+			t.Errorf("%s: %d, %s", one[1], status, h.Get("Cache-Control"))
+		}
+	}
+}
+
+// Two copies of a script would each have a state of their own, such as what plays.
+func TestAScriptIsThereOnlyOnce(t *testing.T) {
+	_, _, html := ask(t, "/", nil)
+	_, h, body := ask(t, prefix+"js/lib/sound.js", nil)
+	where := regexp.MustCompile(`^export \* from '(/assets/v-[0-9a-f]+/js/lib/sound\.js)';`).FindStringSubmatch(string(body))
+	if h.Get("Cache-Control") != "no-cache" || where == nil || !bytes.Contains(html, []byte(where[1])) {
+		t.Errorf("%s: %s", h.Get("Cache-Control"), body)
+	}
+}
+
+// A file that names another costs one more trip to the station, unless the page has named that one already.
+func TestThePageNamesAllThatTheFirstScreenNeeds(t *testing.T) {
+	_, _, html := ask(t, "/", nil)
+	have := map[string]bool{}
+	for _, one := range named.FindAllStringSubmatch(string(html), -1) {
+		_, name, _ := strings.Cut(strings.TrimPrefix(one[1], prefix), "/")
+		have[name] = true
+	}
+	version, _, _ := strings.Cut(string(html[bytes.Index(html, []byte("/v-"))+1:]), "/")
+	for name := range have {
+		if path.Ext(name) != ".js" {
+			continue
+		}
+		_, _, body := ask(t, prefix+version+"/"+name, nil)
+		for _, one := range regexp.MustCompile(`(?m)^(?:import|export)\b[^;]*?from '(\.[^']+)'`).FindAllStringSubmatch(string(body), -1) {
+			if other := path.Join(path.Dir(name), one[1]); !have[other] {
+				t.Errorf("%s needs %s, which the page does not name", name, other)
+			}
+		}
+	}
+	if !have["js/views/station.js"] || !have["js/lib/dom.js"] || have["js/views/settings.js"] {
+		t.Error("the page names other files than those of the first screen")
 	}
 }
