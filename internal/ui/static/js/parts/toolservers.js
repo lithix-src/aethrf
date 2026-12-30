@@ -59,5 +59,5 @@ export function toolServers(all) {
     s.left_out && h('p', { class: 'dim small' }, `Left out: ${plural(s.left_out, 'tool')} with descriptions that are too long for a model, or beyond 100.`),
     isOwner() && h('div', { class: 'actions' }, button(busy === s.name ? 'Looking' : 'Look again', () => look(s), { disabled: busy !== '' }), button('Change', () => edit(s.name)), button('Forget', () => forget(s), { tone: 'quiet-danger', 'aria-label': `Forget ${s.title}` })));
 
-  return card({ 'data-testid': 'tool-servers' }, h('details', {}, h('summary', {}, h('h2', {}, 'Tools of your own'), mark), h('div', { class: 'stack' }, list, problem)));
+  return card({ is: 'set', 'data-testid': 'tool-servers' }, h('details', {}, h('summary', {}, h('h2', {}, 'Tools of your own'), mark), h('div', { class: 'stack' }, list, problem)));
 }

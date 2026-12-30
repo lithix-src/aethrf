@@ -25,6 +25,13 @@ voice_transcriptions:
     tags: [voice]
     x-aetherrf-tier: operate
     x-aetherrf-package: WP20
+    parameters:
+      - name: wake
+        in: query
+        description: >-
+          Return only what follows this word, if the sound begins with it. Of anything else, the answer says no more than that:
+          what people say to each other near a microphone is nobody's question
+        schema: { $ref: "../schemas/voice.yaml#/WakeWord" }
     requestBody:
       required: true
       content:
@@ -64,5 +71,61 @@ discussions_discussion_id_questions_number_speech:
             schema: { type: string, format: binary }
       "400": { $ref: "./shared.yaml#/Problem" }
       "404": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+dashboard_speech:
+  get:
+    operationId: speakSummary
+    summary: One sentence about the view on the first page, as sound
+    description: >-
+      The station speaks only `say` of the view, which are the sentences of its own summary. Needs what talking needs. 404 if another view
+      is shown meanwhile, or if nobody asked for its summary to be spoken.
+    tags: [voice]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP20
+    parameters:
+      - { name: view, in: query, required: true, description: The ID of the view, schema: { type: string, minLength: 1, maxLength: 100 } }
+      - { name: sentence, in: query, description: "Of `say`. The first one is 1", schema: { type: integer, minimum: 1, maximum: 10, default: 1 } }
+      - { name: voice, in: query, description: One of GET /v1/voice. The first one if absent, schema: { $ref: "../schemas/common.yaml#/Slug" } }
+    responses:
+      "200":
+        description: 16-bit mono
+        content:
+          audio/wav:
+            schema: { type: string, format: binary }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_agent_name_check:
+  post:
+    operationId: checkAgentName
+    summary: Find out how well a name for the agent is understood
+    description: >-
+      The station says it to itself and listens. Nobody hears it, nothing is kept, and the name stays as it is: PUT
+      /v1/admin/ui-settings changes it. It takes some seconds. 409 has the reasons of a transcription.
+    tags: [voice]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
+    x-aetherrf-package: WP20
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [name]
+            properties:
+              name: { $ref: "../schemas/voice.yaml#/AgentName" }
+    responses:
+      "200":
+        description: How often it was understood
+        content:
+          application/json:
+            schema: { $ref: "../schemas/voice.yaml#/NameCheck" }
+      "400": { $ref: "./shared.yaml#/Problem" }
       "409": { $ref: "./shared.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }

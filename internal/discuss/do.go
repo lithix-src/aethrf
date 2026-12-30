@@ -12,6 +12,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/speech"
 )
 
 // Action is something that the page does for the person, with their login, as if they had pressed
@@ -61,17 +62,22 @@ var doTool = models.Tool{
 
 func (d document) last() Turn { return d.Turns[len(d.Turns)-1] }
 
+// wanted is the question without the name of the agent at its beginning.
+func (w *writer) wanted() string {
+	return speech.Request(w.station.AgentName(), w.one.doc.last().Question)
+}
+
 // act does what the words of the question ask for, before the model answers.
 func (w *writer) act(ctx context.Context) error {
 	if !w.one.act {
 		return nil
 	}
-	if raw := arranging(w.one.doc.last().Question); raw != nil {
+	if raw := arranging(w.wanted()); raw != nil {
 		told, err := w.arrange(ctx, raw)
 		w.did, w.direct = told, true
 		return err
 	}
-	want := wished(w.one.doc.last().Question)
+	want := wished(w.wanted())
 	if want.do == "" {
 		return nil
 	}
@@ -124,7 +130,7 @@ func (w *writer) act(ctx context.Context) error {
 // brief is whether the question asks for the action and nothing else. Then there is nothing to
 // look up. With its tools, qwen3.5:9b looked for a map of planes in the records, found none, and
 // denied the live one that had just opened.
-func (w *writer) brief() bool { return len(strings.Fields(w.one.doc.last().Question)) <= 8 }
+func (w *writer) brief() bool { return len(strings.Fields(w.wanted())) <= 8 }
 
 // do is the tool for the model.
 func (w *writer) do(ctx context.Context, raw json.RawMessage) (string, error) {

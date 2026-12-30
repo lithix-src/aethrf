@@ -61,6 +61,7 @@ type State struct {
 	Detail  string `json:"detail,omitempty"`
 	Longest int    `json:"longest_seconds"`
 	About
+	WakeWords []WakeWord `json:"wake_words"`
 }
 
 // Set is what the station has for speech. Without a program it refuses everything.
@@ -75,9 +76,9 @@ func New(p Program, log *logs.Log) *Set {
 	return &Set{program: p, log: log, turn: make(chan struct{}, 1)}
 }
 
-// State asks the program whether it is there.
-func (s *Set) State(ctx context.Context) State {
-	out := State{State: "off", Longest: Longest, About: About{Languages: []string{}, Voices: []Voice{}}}
+// State asks the program whether it is there. name is that of the agent.
+func (s *Set) State(ctx context.Context, name string) State {
+	out := State{State: "off", Longest: Longest, About: About{Languages: []string{}, Voices: []Voice{}}, WakeWords: wakeWords(name)}
 	if s.program == nil {
 		out.Detail = "Nobody turned speech on for this station. docs/VOICE.md says how."
 		return out
@@ -126,16 +127,33 @@ func (s *Set) work(ctx context.Context, doing string, f func(ctx context.Context
 }
 
 // Hear returns what someone said. Nothing of it is kept, and the log has no word of it.
-func (s *Set) Hear(ctx context.Context, wav []byte, seconds float64) (text string, err error) {
+func (s *Set) Hear(ctx context.Context, wav []byte, seconds float64) (string, error) {
+	text, _, err := s.hear(ctx, wav, seconds, "", "")
+	return text, err
+}
+
+// HearAfter returns what follows a wake word, and whether the sound begins with it. If not, it was
+// not meant for the station, and nobody learns that anything was said.
+func (s *Set) HearAfter(ctx context.Context, wav []byte, seconds float64, wake, name string) (text string, woken bool, err error) {
+	return s.hear(ctx, wav, seconds, wake, name)
+}
+
+func (s *Set) hear(ctx context.Context, wav []byte, seconds float64, wake, name string) (text string, woken bool, err error) {
 	began := time.Now()
 	err = s.work(ctx, "hearing", func(ctx context.Context) (err error) {
 		text, err = s.program.Hear(ctx, wav)
 		return err
 	})
 	if err != nil {
-		return "", err
+		return "", false, err
 	}
-	text = Figures(strings.Join(strings.Fields(text), " "))
+	text = strings.Join(strings.Fields(text), " ")
+	if wake != "" {
+		if text, woken = after(wake, name, text); !woken {
+			return "", false, nil
+		}
+	}
+	text = Figures(text)
 	if all := []rune(text); len(all) > MostText {
 		text = string(all[:MostText])
 	}
@@ -143,7 +161,7 @@ func (s *Set) Hear(ctx context.Context, wav []byte, seconds float64) (text strin
 		Count:  len(strings.Fields(text)),
 		Detail: fmt.Sprintf("%.1f s of sound took %.1f s. count is the number of words.", seconds, time.Since(began).Seconds()),
 	})
-	return text, nil
+	return text, woken, nil
 }
 
 // ErrNoVoice is for a voice that the program does not have.

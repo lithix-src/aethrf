@@ -249,7 +249,7 @@ Each model is one line with what decides. A click on that line shows the rest.
 **Searching the internet** has a switch for each place where the local agent [may search](DISCUSS.md#let-it-search-the-internet). All are off at first, and only an owner turns them on.
 **Tools of your own** connects [MCP servers and other programs](TOOL_SERVERS.md), and has a choice for each of their tools. An answer shows each call, and a button for one that waits.
 
-With a model, **Ask the local agent** is on the first page, below the spectrum and the waterfall. It answers from what the station recorded, with
+With a model, **Ask Maxwell**, or [the name of your agent](VOICE.md#the-name-of-your-agent), is on the first page, below the spectrum and the waterfall. It answers from what the station recorded, with
 sources. Asked about now, it looks first, unless the box next to the question is unticked: [Ask the local agent](DISCUSS.md#what-is-on-the-air-now).
 Ask it to “play 90.3”, “show me the planes live” or “stop”, and [the page does it](DISCUSS.md#play-watch-stop-open), above the chat.
 With [speech](VOICE.md) turned on, **Talk** next to the question takes your voice, and the answer is spoken too. Settings, **Voice** has the microphone, the speaker and the voice.

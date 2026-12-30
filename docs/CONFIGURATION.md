@@ -159,8 +159,9 @@ research:
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `ui.advanced_rf_controls` | `false` | Shows manual tuning in the [web page](UI.md#rf-engineer-mode). It permits nothing: `policy` does |
+| `ui.agent_name` | `Maxwell` | What the station's agent [is called](VOICE.md#the-name-of-your-agent), 2 to 30 English letters |
 
-It can also be switched in the page. That lasts until you next edit it here: the latest
+Both can also be changed in the page. That lasts until you next edit it here: the latest
 change wins.
 
 ## Limits
