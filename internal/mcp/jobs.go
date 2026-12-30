@@ -27,6 +27,8 @@ type job struct {
 	EndedAt       string `json:"ended_at"`
 	ObservationID string `json:"observation_id"`
 	ParentJobID   string `json:"parent_job_id"`
+	Interpreted   string `json:"interpretation_id"`
+	Depth         int    `json:"follow_up_depth"`
 	Radio         string `json:"receiver_id"`
 	Reception     string `json:"reception_id"`
 	Live          bool   `json:"live"`
@@ -63,6 +65,8 @@ func (c *call) showJob(j job) object {
 	set(o, "ended_at", j.EndedAt)
 	set(o, "observation_id", j.ObservationID)
 	set(o, "parent_job_id", j.ParentJobID)
+	set(o, "interpretation_id", j.Interpreted)
+	set(o, "follow_up_depth", j.Depth)
 	set(o, "receiver_id", j.Radio)
 	set(o, "reception_id", j.Reception)
 	set(o, "live", j.Live)
@@ -148,6 +152,7 @@ func submit(c *call) (object, error) {
 		Within    *int    `json:"start_within_seconds"`
 		Radio     string  `json:"receiver_id"`
 		Parent    string  `json:"parent_job_id"`
+		Approves  string  `json:"interpretation_id"`
 		Tune      *object `json:"tune"`
 		Range     *object `json:"range"`
 		MakeRoom  bool    `json:"make_room"`
@@ -164,6 +169,7 @@ func submit(c *call) (object, error) {
 	body := object{"profile_id": a.ProfileID, "start_within_seconds": within}
 	set(body, "receiver_id", a.Radio)
 	set(body, "parent_job_id", a.Parent)
+	set(body, "interpretation_id", a.Approves)
 	set(body, "bin_width_hz", a.BinWidth)
 	set(body, "tune", a.Tune)
 	set(body, "range", a.Range)

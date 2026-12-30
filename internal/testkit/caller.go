@@ -99,6 +99,7 @@ type Scan struct {
 	Range       *profile.Range `json:"range,omitempty"`
 	MakeRoom    bool           `json:"make_room,omitempty"`
 	ReceiverID  string         `json:"receiver_id,omitempty"`
+	Approves    string         `json:"interpretation_id,omitempty"`
 }
 
 // Submit commissions a scan that must be accepted.

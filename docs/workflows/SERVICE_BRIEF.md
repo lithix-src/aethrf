@@ -150,6 +150,8 @@ profile_id, frequency_hz or observation_id. The station has started nothing. Car
 if starts is false, ask the person first. No action: the answer says why.
 limits_reached names a limit that cut the answer short. GET /v1/limits has the numbers in force: do not hard-code them.
 An older station answers 400 to wait_seconds: then poll without it.
+GET /v1/observations/{id}/interpretations lists what was kept with a record, answers and texts of agents: no evidence, so mark it.
+POST there keeps one. A recommended scan is approved with interpretation_id in POST /v1/jobs, and only if your user wants it.
 Every discussion belongs to the one login, so Mycelis must keep its own users and agents apart, and store
 which run asked. An answer can take minutes; the station answers one question at a time, for everyone.
 
@@ -162,6 +164,7 @@ RETRIES AND REFUSALS (branch on status, "code" and "reason", never on "detail")
   409 invalid_state        reason model_busy: retry in some seconds, same key. no_model: tell the user.
                            discussion_full: start a new discussion. still_answering: wait or stop first.
   422 declined             read "reason" (receiver_busy, queue_full, emergency_stop...). Later, with a new key.
+                           follow_up_too_deep: not later either. Ask the owner.
   429 budget_exhausted     the grant has no scans left. Decide whether to mint another one.
 When a job failed or the radio is in error, GET /v1/logs/problems says what happened, what it means and what to do. Pass that on to
 the owner. Agents have aetherrf_read_logs for it.

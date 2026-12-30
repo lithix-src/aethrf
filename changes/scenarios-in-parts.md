@@ -2,7 +2,7 @@
 
 ## Changed
 
-- `task check` and `task code:race` run the scenario tests in four parts at once, still with the race detector. One after the other
+- `task check` and `task code:race` run the scenario tests in eight parts, four at a time, still with the race detector. One after the other
   they had come close to the 10 minutes that Go gives a package. The run fails if a scenario did not end exactly once.
 - `task code:race` takes no options for `go test` any more. For those there is [`task code:test`](../docs/TASKS.md).
 

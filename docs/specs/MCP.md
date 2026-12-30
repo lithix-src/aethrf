@@ -58,10 +58,12 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_read_limits` | `observe` | `GET /v1/limits`. Changing them is for owners, and no tool |
 | `aetherrf_read_library` | `observe` | `GET /v1/library`, `/v1/library/{id}`, `/v1/kinds`, `/v1/kinds/{id}` |
 | `aetherrf_read_snapshot` | `observe` | `GET /v1/observations/{id}/snapshot` |
+| `aetherrf_read_interpretations` | `observe` | `GET /v1/observations/{id}/interpretations`. The station's own model does not get it |
 | `aetherrf_show_visual` | `observe` | `GET /v1/visuals` |
 | `aetherrf_list_outputs` | `observe` | `GET /v1/outputs` |
 | `aetherrf_check_together` | `observe` | `GET /v1/together` |
 | `aetherrf_read_logs` | `observe` | `GET /v1/logs/problems`, `/v1/logs` |
+| `aetherrf_add_interpretation` | `submit` | `POST /v1/observations/{id}/interpretations`. It starts nothing |
 | `aetherrf_submit_scan` | `submit` | `POST /v1/jobs` |
 | `aetherrf_cancel_scan` | `cancel` | `POST /v1/jobs/{id}/cancel` |
 | `aetherrf_read_settings` | `audit` | `GET /v1/admin/…` |
@@ -82,6 +84,7 @@ schedule. Every tool that needs `observe` or `audit` only reads, and says so wit
 | Minting and revoking grants | The token would pass through a model | The broker uses `POST /v1/grants` |
 | Enrolling clients, emergency stop | Only owners may | The page, `task access:enroll`, `task station:hold` |
 | Marking a highlight as reviewed | An agent could hide something from people | The page, or [`…/review`](../HIGHLIGHTS.md#over-the-api) |
+| Deleting a recording | Only owners may, and it cannot be undone | The page, or [`DELETE /v1/admin/recordings/{id}`](../RECORDINGS.md#over-the-api) |
 | Changing how long records are kept | Only owners may, because a shorter limit deletes evidence for good | The page, or `PUT /v1/admin/retention` |
 | Registering radios | Someone has to be at the radio to connect it and its antenna | The page, or [`PUT /v1/admin/receivers/{id}`](../RECEIVERS.md) |
 | Live sessions | They need an open stream | [`/v1/jobs/{id}/live`](CONTRACT.md#live-sessions), with the scope `live` |

@@ -30,6 +30,7 @@ operate:
           description: "Give up if it cannot start in this time. 0 means now or not at all"
         receiver_id: { type: string, minLength: 1, maxLength: 64, description: "Only if aetherrf_get_status lists receivers: use this one. Without it, the first free one that can do it" }
         parent_job_id: { type: string, minLength: 1, maxLength: 200, description: The job that this one follows up }
+        interpretation_id: { type: string, minLength: 1, maxLength: 200, description: "Approves a scan that this interpretation recommends. Give its profile_id and range, and no other setting. Only if whoever you work for wants it" }
         tune:
           type: object
           additionalProperties: false
@@ -52,6 +53,40 @@ operate:
       properties:
         job: *job
         already_requested: { type: boolean, description: This key had already created this job. Nothing new was started }
+        next_actions: *next_actions
+
+  - name: aetherrf_add_interpretation
+    title: Keep an interpretation with a record
+    needs: submit
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+    description: >-
+      Keeps what you make of one observation, next to it and marked as not evidence. Everyone who may read the record can read
+      it. Say what you conclude, from which data, and what you cannot tell. Never name a cause that nobody recorded. It can
+      recommend up to 3 scans: none starts until someone approves it. It does not use the radio. The same again adds nothing.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      required: [observation_id, text]
+      properties:
+        observation_id: { type: string, minLength: 1, maxLength: 200 }
+        text: { type: string, minLength: 1, maxLength: 4000 }
+        follow_ups:
+          type: array
+          maxItems: 3
+          items:
+            type: object
+            additionalProperties: false
+            required: [profile_id, why]
+            properties:
+              profile_id: *slug
+              range: *range
+              why: { type: string, minLength: 1, maxLength: 500, description: What it would find out }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [interpretation, next_actions]
+      properties:
+        interpretation: *interpretation
         next_actions: *next_actions
 
   - name: aetherrf_cancel_scan

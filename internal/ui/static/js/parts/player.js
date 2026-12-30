@@ -4,7 +4,8 @@ import { h, swap } from '../lib/dom.js';
 import { blob } from '../lib/api.js';
 import { bytes, hertz, plural, when } from '../lib/format.js';
 import { describe, gone, plays, titled } from '../lib/nowplaying.js';
-import { alarm, badge, button, note } from './fields.js';
+import { alarm, badge, button } from './fields.js';
+import { deleteButton, removed } from './keep.js';
 import { transport } from './transport.js';
 
 const open = new Set(); // What holds a file in memory: { url, stop() }.
@@ -39,7 +40,7 @@ export function filePlayer(media, { path, seconds, name, kind, about }) {
     await media.play();
   });
   const save = button('Save', () => attempt(async () => { h('a', { href: await file(), download: name }).click(); }), { mark: 'down', title: `Save as ${kind}` });
-  return { toggle, save, problem };
+  return { toggle, save, problem, attempt };
 }
 
 // player shows one recording of the observation `o`. With now, it starts by itself, if the browser
@@ -47,11 +48,13 @@ export function filePlayer(media, { path, seconds, name, kind, about }) {
 export function player(r, o, { now = false } = {}) {
   const box = h('div', { class: 'player', 'data-testid': 'recording' });
   const sound = h('audio', { preload: 'none' });
-  const { toggle, save, problem } = filePlayer(sound, { path: `/v1/recordings/${r.id}/audio`, seconds: r.seconds, name: `${r.id}.wav`, kind: 'a WAV file', about: () => ({ title: titled(r.frequency_hz, o?.station_text), artist: `Recorded ${when(r.started_at)}` }) });
+  const { toggle, save, problem, attempt } = filePlayer(sound, { path: `/v1/recordings/${r.id}/audio`, seconds: r.seconds, name: `${r.id}.wav`, kind: 'a WAV file', about: () => ({ title: titled(r.frequency_hz, o?.station_text), artist: `Recorded ${when(r.started_at)}` }) });
+  const drop = deleteButton(`/v1/admin/recordings/${r.id}`, 'sound', attempt, () => { sound.pause(); swap(body, removed('deleted', 'sound')); });
+  const body = h('div', { class: 'stack' }, removed(r.state, 'sound') || [transport(sound, r.seconds, toggle, save, drop), sound]);
   swap(box, h('div', { class: 'setting' }, h('div', {}, h('strong', {}, hertz(r.frequency_hz)), h('p', { class: 'soft small' }, `${when(r.started_at, true)} · ${plural(Math.round(r.seconds), 'second')} · ${bytes(r.bytes)}`)),
     r.station_heard ? badge('good', r.stereo_pilot ? 'Station heard, in stereo' : 'Station heard') : badge('warn', 'Probably only static')),
-  r.state === 'expired' ? note('', 'This sound was removed because the station keeps sound for a limited time. The rest of the record is kept.') : [transport(sound, r.seconds, toggle, save), sound], problem);
-  if (now && r.state !== 'expired') toggle();
+  body, problem);
+  if (now && r.state === 'available') toggle();
   return box;
 }
 

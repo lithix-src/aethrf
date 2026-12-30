@@ -177,7 +177,7 @@ listen and what an empty result means (`aetherrf_read_library`).
 FM radio and NOAA weather radio only. For everything else the [band table](../BANDS.md) says why
 not, and so does `sound` in `GET /v1/bands`.
 
-**Page:** Press **Listen** next to a station, or open Live and pick one. **Record** keeps the sound.
+**Page:** Press **Listen** next to a station, or open Live and pick one. **Record** keeps the sound. [Find, play and delete it](../RECORDINGS.md).
 
 **API:** a recording of a fixed length needs only `submit`:
 

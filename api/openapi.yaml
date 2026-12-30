@@ -51,6 +51,8 @@ paths:
   /v1/observations/{observation_id}/changes: { $ref: "./paths/changes.yaml#/observations_observation_id_changes" }
   /v1/positions: { $ref: "./paths/decoded.yaml#/positions" }
   /v1/observations/{observation_id}/highlights: { $ref: "./paths/highlights.yaml#/observations_observation_id_highlights" }
+  /v1/observations/{observation_id}/interpretations: { $ref: "./paths/interpretations.yaml#/observations_observation_id_interpretations" }
+  /v1/observations/{observation_id}/interpretations/{interpretation_id}: { $ref: "./paths/interpretations.yaml#/observations_observation_id_interpretations_interpretation_id" }
   /v1/admin/observations/{observation_id}/highlights/{highlight_id}/review: { $ref: "./paths/highlights.yaml#/admin_observations_observation_id_highlights_highlight_id_review" }
   /v1/highlights: { $ref: "./paths/highlights.yaml#/highlights" }
   /v1/observations/{observation_id}/spectrum/outline: { $ref: "./paths/lookup.yaml#/observations_observation_id_spectrum_outline" }
@@ -63,6 +65,8 @@ paths:
   /v1/pictures/{picture_id}/file: { $ref: "./paths/live.yaml#/pictures_picture_id_file" }
   /v1/videos/{video_id}/file: { $ref: "./paths/live.yaml#/videos_video_id_file" }
   /v1/recordings/{recording_id}/audio: { $ref: "./paths/live.yaml#/recordings_recording_id_audio" }
+  /v1/admin/recordings/{recording_id}: { $ref: "./paths/live.yaml#/admin_recordings_recording_id" }
+  /v1/admin/videos/{video_id}: { $ref: "./paths/live.yaml#/admin_videos_video_id" }
   /v1/bands: { $ref: "./paths/live.yaml#/bands" }
   /v1/finder: { $ref: "./paths/finder.yaml#/finder" }
   /v1/library: { $ref: "./paths/library.yaml#/library" }
