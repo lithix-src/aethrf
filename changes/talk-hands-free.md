@@ -8,6 +8,11 @@
 - If an agent arranges the first page and asks for it with `speak_summary`, the station reads its own summary of the view aloud.
 - `wake` for `POST /v1/voice/transcriptions`, `wake_words` in `GET /v1/voice`, `say` in a view, and `GET /v1/dashboard/speech`.
 
+## Fixed
+
+- The speech program wrote nothing at all when a voice began after about half a second of hiss. It now gets the voice alone then. `task voice:on` builds
+  the new program.
+
 ## Handoff
 
 Lint, all Go tests, those with the race detector and the browser tests passed on Linux x86-64. In Chromium, with made-up voices and the real speech
