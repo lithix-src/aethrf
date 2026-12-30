@@ -23,7 +23,8 @@ Every part of the station that is not ours was looked up, and may be combined wi
 text that two other projects ship. Its lines are longer here, so that the file stays under 400 lines.
 
 On Linux x86-64, lint, all Go tests with the race detector, the config check and all 207 browser tests passed. No radio was connected.
-No earlier test changed.
+No earlier test changed. The image was built and has what `task image:check` asks for, the license in `/usr/share/aetherrf/LICENSE`, and
+two new labels.
 
 ### Open
 
@@ -31,5 +32,5 @@ No earlier test changed.
 
 ### Not verified
 
-- The image was not built, because there was no Docker. New in it are the file `/usr/share/aetherrf/LICENSE` and two labels.
+- The image was not started with a radio, and not on Rancher Desktop.
 - No lawyer looked at any of this.
