@@ -17,7 +17,7 @@
 The linter, all tests with the race detector and the tests of the page passed on Linux x86-64. No radio was connected, no phone was real, and
 every location in them is made up or a public landmark.
 
-- Scenario BS is new: `tests/scenario/bs_people_test.go`, `tests/ui/specs/people.spec.js`, and `tests/phone/links_test.go` for the command.
+- Scenario BT is new: `tests/scenario/bt_people_test.go`, `tests/ui/specs/people.spec.js`, and `tests/phone/links_test.go` for the command.
 - Earlier tests that got more to check, and lost nothing: `tests/contract/authority_test.go`, `tests/docs/outputs_test.go`,
   `tests/docs/samples_test.go` and `internal/config/devices_test.go`.
 - The journal has no new format.

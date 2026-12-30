@@ -1,6 +1,6 @@
 const { test, expect, open } = require('../fixture');
 
-// Scenario BS: other people's phones. The places are in Greenwich, and nobody's home.
+// Scenario BT: other people's phones. The places are in Greenwich, and nobody's home.
 const greenwich = { latitude: 51.4779, longitude: 0, accuracy: 20 };
 const card = (page) => page.getByTestId('others');
 const people = async (station) => (await station.call('GET', '/v1/people')).people;

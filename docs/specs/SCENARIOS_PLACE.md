@@ -18,7 +18,7 @@ These belong to the [scenarios](SCENARIOS.md), whose rules hold here too. The [p
 - “nobody shared it” is not “somewhere else”, and a direction that nobody can know is left out;
 - nothing of this uses the receiver.
 
-## BS. Other people's phones
+## BT. Other people's phones
 
 **Given** an owner who wants to know where someone is, and that person with a phone of their own.
 **When** the owner adds them, makes a link and sends it from their own phone, and the person agrees, says no, or stops.

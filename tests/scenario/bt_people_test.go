@@ -93,8 +93,8 @@ func linkFor(owner testkit.Caller, id string) string {
 	return secret
 }
 
-// BS. Someone agrees on their own phone, is seen, and stops.
-func TestBS_SomeoneAgreesAndStops(t *testing.T) {
+// BT. Someone agrees on their own phone, is seen, and stops.
+func TestBT_SomeoneAgreesAndStops(t *testing.T) {
 	withPeople(t, func(w *testkit.World, phone guestPhone) {
 		owner := w.Owner()
 		id, secret := link(w, owner, "Ana")
@@ -127,8 +127,8 @@ func TestBS_SomeoneAgreesAndStops(t *testing.T) {
 	})
 }
 
-// BS. The end of the time, an owner and a new link end it too, and what is stale is worth nothing.
-func TestBS_EveryLinkEnds(t *testing.T) {
+// BT. The end of the time, an owner and a new link end it too, and what is stale is worth nothing.
+func TestBT_EveryLinkEnds(t *testing.T) {
 	withPeople(t, func(w *testkit.World, phone guestPhone) {
 		owner := w.Owner()
 		id, first := link(w, owner, "Ana")
@@ -157,8 +157,8 @@ func TestBS_EveryLinkEnds(t *testing.T) {
 	})
 }
 
-// BS. It survives a restart, and what is private is only in its own file.
-func TestBS_NothingLeavesItsFile(t *testing.T) {
+// BT. It survives a restart, and what is private is only in its own file.
+func TestBT_NothingLeavesItsFile(t *testing.T) {
 	withPeople(t, func(w *testkit.World, phone guestPhone) {
 		owner := w.Owner()
 		_, secret := link(w, owner, "Anastasia")
@@ -193,8 +193,8 @@ func TestBS_NothingLeavesItsFile(t *testing.T) {
 	})
 }
 
-// BS. The port has the page and nothing else of the station.
-func TestBS_TheDoorLeadsNowhereElse(t *testing.T) {
+// BT. The port has the page and nothing else of the station.
+func TestBT_TheDoorLeadsNowhereElse(t *testing.T) {
 	withPeople(t, func(w *testkit.World, phone guestPhone) {
 		_, secret := link(w, w.Owner(), "Ana")
 		remote := w.Enroll("remote", "owner", nil, nil).Secret
@@ -214,8 +214,8 @@ func TestBS_TheDoorLeadsNowhereElse(t *testing.T) {
 	})
 }
 
-// BS. Who may see and who may ask.
-func TestBS_WhoSeesPeople(t *testing.T) {
+// BT. Who may see and who may ask.
+func TestBT_WhoSeesPeople(t *testing.T) {
 	withPeople(t, func(w *testkit.World, phone guestPhone) {
 		owner := w.Owner()
 		id, secret := link(w, owner, "Ana")
@@ -253,8 +253,8 @@ func TestBS_WhoSeesPeople(t *testing.T) {
 	})
 }
 
-// BS. Without an address there is no link, and adding people still works.
-func TestBS_NoDoorNoLink(t *testing.T) {
+// BT. Without an address there is no link, and adding people still works.
+func TestBT_NoDoorNoLink(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Start()
 		defer w.Stop()
@@ -269,8 +269,8 @@ func TestBS_NoDoorNoLink(t *testing.T) {
 	})
 }
 
-// BS. The real port opens with a link, and closes with it.
-func TestBS_TheDoorOpensOnlyForALink(t *testing.T) {
+// BT. The real port opens with a link, and closes with it.
+func TestBT_TheDoorOpensOnlyForALink(t *testing.T) {
 	at := freeAddress(t)
 	owner := bootWith(t, func(c *config.Config) {
 		c.Network = config.Network{Listen: freeAddress(t), GuestListen: at, GuestAddress: "https://my-pc.example.net:8443"}
@@ -299,8 +299,8 @@ func TestBS_TheDoorOpensOnlyForALink(t *testing.T) {
 	eventually(t, "the door closes", func() bool { return status(phone, "http://"+at+"/share", "") <= 0 })
 }
 
-// BS. The local agent says how far away someone is who shares it, and nothing about anyone else.
-func TestBS_TheLocalAgentFindsSomeone(t *testing.T) {
+// BT. The local agent says how far away someone is who shares it, and nothing about anyone else.
+func TestBT_TheLocalAgentFindsSomeone(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "Ana is to the east [1]."})
 	discussing(t, s, func(w *testkit.World) {
 		w.Stop()
