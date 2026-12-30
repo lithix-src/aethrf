@@ -1,7 +1,7 @@
 # The Windows part of the installation. Start install.cmd, which runs this. It prepares WSL, Docker
 # and the HackRF, and then runs install.sh in WSL. It asks before it changes anything.
 # Plain ASCII, because Windows PowerShell 5.1 reads this file in the old code page. See docs/INSTALL.md.
-param([switch]$Yes, [switch]$NoUpdate)
+param([switch]$Yes, [switch]$NoUpdate, [string]$StationName)
 
 $ErrorActionPreference = 'Stop'
 $HackRF = '1d50:6089'
@@ -148,6 +148,7 @@ function Install-Station([string]$distribution, [string]$folder) {
     $arguments = @('-d', $distribution, '--cd', $folder, '--', 'bash', './install.sh')
     if ($Yes) { $arguments += '--yes' }
     if ($NoUpdate) { $arguments += '--no-update' }
+    if ($StationName) { $arguments += @("--name", $StationName) }
     & wsl.exe @arguments
     $script:Code = $LASTEXITCODE
 }

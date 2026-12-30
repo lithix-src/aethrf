@@ -70,8 +70,13 @@ Without one, the station keeps running and its timeline shows a `hardware_fault`
 
 ## Quick start
 
-**To host a station**, [get the files](docs/INSTALL.md#get-the-files), then run `./install.sh` on Linux, or double-click `install.cmd` on Windows. It asks before
-it changes anything, and ends at your station's web page: [Install](docs/INSTALL.md).
+**To host a station** on Linux, get one file and run it. It asks before it changes anything, gets the rest, and ends at your
+station's web page. On Windows, [unpack the ZIP](docs/INSTALL.md#get-the-files) and double-click `install.cmd`. [Install](docs/INSTALL.md) has the details.
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/lithix-src/aethrf/main/install.sh
+bash install.sh
+```
 
 To work with the parts yourself, you need Docker with Compose and [Task](docs/TASKS.md#install-it). On Windows, work inside
 WSL 2 and [set up usbipd](docs/WINDOWS_WSL.md) to hand over the HackRF.
@@ -189,7 +194,8 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | Document | Read it to | For |
 | --- | --- | --- |
 | [Install](docs/INSTALL.md) | Host a station with one script, and update it | Everyone |
-| [Configuration](docs/CONFIGURATION.md) | Set up a station, profiles, duties and retention | Operators |
+| [Configuration](docs/CONFIGURATION.md) | Find where a setting lives, change the settings file, and see what a mistake in it looks like | Operators |
+| [Recipes and schedules](docs/PROFILES.md) | Choose in that file what the station watches, and how often | Operators |
 | [Web page](docs/UI.md) | Open the page, use each screen, and see what it cannot do yet | Everyone |
 | [Use the station from a phone](docs/PHONE.md) | Open a way in for your phone, sign it in, and end it | Operators |
 | [Finder](docs/FINDER.md) | Pick what to receive, check your reception, and do both from a program. With samples | Everyone, agents |

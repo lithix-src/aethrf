@@ -1,5 +1,5 @@
 # The part of install.sh that finds out whether everything is ready. It changes nothing.
-# shellcheck shell=bash
+# shellcheck shell=bash disable=SC2034,SC2154 # install.sh sets and reads what is not here.
 
 PORT=8437
 SPACE_GB=6 # What a first build takes, measured on 2026-12-30, and some room.

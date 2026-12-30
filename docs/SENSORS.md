@@ -208,7 +208,7 @@ When you answer a person, follow the [rules for aircraft](DECODERS.md#as-an-agen
 
 ## Settings of your own
 
-A recipe of the class `ism_sensors` in the [configuration](CONFIGURATION.md#sensors-and-remotes), or
+A recipe of the class `ism_sensors` in the [configuration](PROFILES.md#sensors-and-remotes), or
 over the API with `manage`, reads for 5 to 600 seconds and with other gains, on one of the six
 frequencies:
 

@@ -48,7 +48,7 @@ function Case([string]$name, [scriptblock]$changes, [string[]]$answers) {
     $script:Programs = @('wsl.exe', 'winget.exe', 'usbipd.exe', 'rdctl.exe')
     $script:List = @('  NAME              STATE     VERSION', '* Ubuntu            Running   2', '  rancher-desktop   Running   2', '  Debian            Stopped   2')
     $script:State = $Ready; $script:Version = '5.3.0+54.Branch.master'; $script:Docker = $true; $script:Attaches = $true; $script:Result = 0
-    $script:Yes = $false; $script:NoUpdate = $false; $script:Folder = 'C:\Users\ann\Downloads\aetherrf'
+    $script:Yes = $false; $script:NoUpdate = $false; $script:StationName = ''; $script:Folder = 'C:\Users\ann\Downloads\aetherrf'
     . $changes
     Main
 }
@@ -114,6 +114,9 @@ Wants $Out 'has not got the HackRF yet'; Wants $Log 'install.sh'
 
 Case 'without questions' { $script:Yes = $true; $script:State = $NotShared } @()
 Wants $Log 'install.sh --yes'; Never $Out '[y/N]'
+
+Case 'a name' { $script:StationName = 'garden' } @()
+Wants $Log 'install.sh --name garden'
 
 if ($Failed) { exit 1 }
 [Console]::WriteLine('All cases passed.')

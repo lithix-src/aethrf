@@ -147,8 +147,12 @@ and a period that only limits the end of a record: say also when it can have sta
 
 ### A setting
 
-Add it to `internal/config` with a test, to
-[the example](../../deploy/aetherrf.example.yaml) and to [Configuration](../CONFIGURATION.md).
+Add it to `internal/config` with a test, in the section of its subject or in a new one, and to
+[Configuration](../CONFIGURATION.md). It needs a default, so that a file without it goes on working. A check starts its message with
+the name of the setting, such as `retention.audio`: the line comes from that. If a new user may want it, add it to
+[the starting file](../../deploy/aetherrf.example.yaml), after a `# ` if it is off at first. A test turns all of those on. What is
+secret goes into `.env`, and what an owner should confirm by hand only on the page: [where a setting
+lives](../CONFIGURATION.md#where-a-setting-lives).
 
 ### An entry in the log
 

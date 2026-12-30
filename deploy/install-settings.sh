@@ -1,5 +1,5 @@
 # The part of install.sh that looks after .env and the settings file. It never replaces either.
-# shellcheck shell=bash
+# shellcheck shell=bash disable=SC2154 # install.sh sets what is not here.
 
 CONFIG=config/station.yaml
 

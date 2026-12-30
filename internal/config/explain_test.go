@@ -113,6 +113,21 @@ func TestItSaysWhatTheEnvironmentReplaces(t *testing.T) {
 	}
 }
 
+func TestTheFileInTheDocumentWorks(t *testing.T) {
+	raw, err := os.ReadFile("../../docs/CONFIGURATION.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rest, _ := strings.Cut(string(raw), "```yaml\nversion: 1\n")
+	sample, _, found := strings.Cut(rest, "```")
+	if !found {
+		t.Fatal("there is no complete file in it")
+	}
+	if c, err := Parse([]byte("version: 1\n"+sample), none); err != nil || len(c.Duties) == 0 {
+		t.Errorf("%+v, %v", c, err)
+	}
+}
+
 // The starting file has the optional sections as comments. Each has to work once its # is gone.
 func TestTheOptionalSettingsOfTheStartingFileWork(t *testing.T) {
 	raw, err := os.ReadFile("../../deploy/aetherrf.example.yaml")

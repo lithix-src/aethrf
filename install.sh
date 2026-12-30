@@ -12,7 +12,7 @@ HOME_PAGE=https://github.com/lithix-src/aethrf
 here=$(cd "$(dirname "$0")" && pwd -P)
 # The files in deploy/ use these too.
 # shellcheck disable=SC2034
-yes='' update=1 look='' name='' fresh='' wsl='' root='' had='' container='' from='' version=dev stopped='' copy='' link='' said=''
+yes='' update=1 look='' name='' fresh='' wsl='' root='' had='' checking='' container='' from='' version=dev stopped='' copy='' link='' said=''
 
 say() { printf '%s\n' "$*"; }
 step() { printf '\n== %s\n' "$*"; }
@@ -50,6 +50,7 @@ dc() {
 finish() {
   local code=$?
   [ -z "$copy" ] || rm -rf "$copy"
+  [ -z "$checking" ] || d image rm "$PROGRAM" >/dev/null 2>&1 || true
   if [ -n "$stopped" ]; then
     say "The station that was there is started again."
     d start "$stopped" >/dev/null || say "It did not start. Try: docker start $stopped"
@@ -142,8 +143,8 @@ build() {
   fi
   # The program alone comes first. It reads the settings, and the whole build uses it again.
   if d build --target build --build-arg "VERSION=$version" --tag "$PROGRAM" .; then
+    checking=1
     check_settings
-    d image rm "$PROGRAM" >/dev/null || true
   fi
   dc build || stop "it could not be built.${had:+ The station that was there is as before.}" \
     "The reason is above. Without the internet it cannot be built. Then run this again."
