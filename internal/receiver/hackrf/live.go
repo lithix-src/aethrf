@@ -82,9 +82,15 @@ func (f readerFunc) Read(p []byte) (int, error) { return f(p) }
 // sweepOn sweeps until it is told to finish. The evidence is the mean over all of it.
 func (a *Adapter) sweepOn(ctx context.Context, path, serial string, req receiver.Request) (evidence.Evidence, error) {
 	s := *req.Profile.Sweep
-	data, args := a.rows(s, warmup(s.Gains), nil), sweepArgs(serial, s)
+	data, args := a.rows(s, 0, nil), []string(nil)
 	if a.kind.Tuner() {
-		data, args = a.rows(s, 0, nil), a.tunerSweepArgs(serial, s)
+		args = a.tunerSweepArgs(serial, s)
+	} else {
+		rests, err := a.rest(ctx, serial, s.Gains)
+		if err != nil {
+			return evidence.Evidence{}, err
+		}
+		data, args = a.rows(s, warmup(s.Gains), nil), sweepArgs(serial, s, rests)
 	}
 	if req.Stream != nil {
 		data.frames = req.Stream.Spectrum

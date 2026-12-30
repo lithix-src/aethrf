@@ -18,6 +18,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/research"
+	"github.com/lithix-src/aetherrf/internal/speech"
 )
 
 // Connections implements api.Source.
@@ -243,3 +244,6 @@ func (s *Station) ForgetConnection(ctx context.Context, p authority.Principal, n
 		return nil
 	})
 }
+
+// Speech implements api.Source.
+func (s *Station) Speech() *speech.Set { return s.speech }

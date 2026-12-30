@@ -119,6 +119,7 @@ agent of the station can see it.
 | `limits_not_used` | warn | The [limits](LIMITS.md) that the owner chose are not allowed any more |
 | `receiver_fault` | error | The receiver does not work, and `receiver_id` says which. Once, and not for each attempt. [Reasons](workflows/OPERATE.md#when-something-is-wrong) |
 | `receiver_recovered` | info | It works again |
+| `receiver_restarted` | info | Someone [restarted the HackRF](RECEIVERS.md#restart-a-hackrf), and `receiver_id` says which |
 | `receiver_late`, `receiver_not_stopped` | warn, error | Its program did not end in time |
 | `evidence_rejected` | error | What it brought cannot be true |
 | `receiver_held`, `receiver_released` | warn, info | The emergency stop, and its end |
@@ -135,5 +136,6 @@ agent of the station can see it.
 | `model_asked_again` | info | The model wrote nothing, or something that its server could not read |
 | `tool_server_failed` | warn | A [tool server](TOOL_SERVERS.md#when-it-does-not-work) of the owner's could not be used |
 | `answer_failed`, `answer_lost` | warn, error | The local agent gave no answer, or it could not be kept |
+| `voice_heard`, `voice_failed` | info, warn | Someone [spoke](VOICE.md), or the speech program did not do its work. What was said is never in the log |
 
 `means` and `advice` of each are in the answer of `/v1/logs/problems`.

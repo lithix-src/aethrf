@@ -46,6 +46,7 @@ type writer struct {
 	reminded bool
 	repeated bool // A request was sent again, because the model wrote a broken tool call.
 	direct   bool // It answers without thinking first.
+	arranged bool // The dashboard was changed for this question.
 	// searches are those that left the station for this answer.
 	searches int
 	own      map[string]toolservers.Offer // The owner's tools, by the names that the model knows.
@@ -61,6 +62,9 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 	}()
 	if err := w.begin(ctx); err != nil {
 		return err
+	}
+	if w.itself() {
+		return nil
 	}
 	w.equip()
 	e.change(one, func(_ *document, t *Turn) { t.LookedUp = true })
@@ -128,6 +132,13 @@ func (w *writer) equip() {
 		w.tools = nil
 		return
 	}
+	if w.arranged && w.brief() {
+		w.tools = nil
+		return
+	}
+	if w.mayArrange() {
+		w.tools = append(w.tools, w.arrangingTool())
+	}
 	if on := w.station.On(); len(on) > 0 {
 		w.tools = append(w.tools, searchTool(on))
 	}
@@ -180,7 +191,7 @@ func (w *writer) prepare(lookUp bool) {
 	if lookUp && len(w.own) > 0 {
 		own = ownRule(mostCalls)
 	}
-	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0) + own + w.able.list(w.one.act)}}
+	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0) + own + spokenRule(last) + w.able.list(w.one.act)}}
 	var first strings.Builder
 	for i, s := range d.Sources {
 		if i < d.Opening && (len(d.Looks) == 0 || d.About != (About{})) || slices.Contains(d.Looks, i+1) {
@@ -307,6 +318,8 @@ func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
 		return w.propose(raw), nil
 	case name == doName && w.one.act && !w.one.doc.fromOutside():
 		return w.do(ctx, raw)
+	case name == w.arrangingTool().Name && w.mayArrange():
+		return w.arrange(ctx, raw)
 	case name == showName:
 		return w.show(ctx, raw)
 	}

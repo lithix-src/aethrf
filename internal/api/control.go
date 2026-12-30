@@ -9,7 +9,9 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/dashboard"
 	"github.com/lithix-src/aetherrf/internal/discuss"
+	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/limits"
@@ -55,6 +57,8 @@ type Control interface {
 	// is if none is given. It does not use the radio.
 	PutReceiver(ctx context.Context, p authority.Principal, r journal.Radio, antenna *finder.Antenna) error
 	RemoveReceiver(ctx context.Context, p authority.Principal, id string) error
+	// RestartReceiver restarts a HackRF and waits until it is back. left says why it is not.
+	RestartReceiver(ctx context.Context, p authority.Principal, id string) (left *evidence.Fault, err error)
 	SetHardwareDefaults(ctx context.Context, p authority.Principal, g profile.Gains) error
 	// SetAntenna notes which antenna is connected. Reception is judged afresh from then on.
 	SetAntenna(ctx context.Context, p authority.Principal, a finder.Antenna) error
@@ -75,6 +79,11 @@ type Control interface {
 	// Interpret keeps what someone made of a record, next to it. added is false if it was kept before.
 	Interpret(ctx context.Context, p authority.Principal, v journal.Interpretation) (out journal.Interpretation, added bool, err error)
 	RemoveInterpretation(ctx context.Context, p authority.Principal, v journal.Interpretation) error
+	// Arrange changes what the first page shows. The caller has checked that every panel fits.
+	Arrange(ctx context.Context, p authority.Principal, v dashboard.View) error
+	// StepBack shows the view before, and ShowUsualPage none.
+	StepBack(ctx context.Context, p authority.Principal) error
+	ShowUsualPage(ctx context.Context, p authority.Principal) error
 	// TestConnection starts to find out whether a configured model can be used.
 	TestConnection(ctx context.Context, p authority.Principal, name string) (models.State, error)
 	// OfferedModels connects to the server and asks. A failure to do so is in the list.

@@ -51,9 +51,11 @@ var documents = []string{
 	"docs/DISCUSS.md",
 	"docs/TOOL_SERVERS.md",
 	"docs/INTERPRETATIONS.md",
+	"docs/VOICE.md",
 	"docs/ASK_SAMPLES.md",
 	"docs/ASK_FROM_A_SERVICE.md",
 	"docs/VISUALS.md",
+	"docs/DASHBOARD.md",
 	"docs/STATION_TEXT.md",
 	"docs/WEATHER_ALERTS.md",
 	"docs/TELEVISION.md",
@@ -204,7 +206,7 @@ func startStation(t *testing.T, program string, logins map[string]string) []stri
 	done := make(chan error, 1)
 	go func() {
 		done <- daemon.Run(ctx, station.Options{
-			Config: cfg, Receiver: simulated.New(time.Now), Host: simulated.Host{Now: time.Now}, Version: "test", Outside: model, Logger: slog.New(slog.DiscardHandler),
+			Config: cfg, Receiver: simulated.New(time.Now), Host: simulated.Host{Now: time.Now}, Version: "test", Outside: model, Speech: &testkit.Speech{Hears: "What stands out?"}, Logger: slog.New(slog.DiscardHandler),
 		})
 	}()
 	t.Cleanup(func() {

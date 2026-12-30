@@ -22,6 +22,7 @@ checks the file, and a file with a mistake leaves the running station alone.
 | `mode` | required | `hackrf`, or [`simulation`](#simulation) for invented data. Each has its own journal |
 | `data_dir` | required | Absolute path for the journals and logs |
 | `socket` | `<data_dir>/aetherrf.sock` | The owner's API socket |
+| `speech.socket` | none | The socket of the program that [hears and speaks](VOICE.md). `AETHERRF_SPEECH_SOCKET`, which `task voice:on` sets, replaces it |
 | `log_level` | `info` | `debug`, `info`, `warn` or `error`: what is shown. [What is kept](LOGS.md#where-it-is-kept) never has less than `info` |
 | `heartbeat` | `30s` | How precisely the start of a crash is known. 1s to 10m |
 
@@ -33,7 +34,7 @@ These environment variables override the file: `AETHERRF_STATION_ID`, `AETHERRF_
 [connect a model](#models-of-your-own), and `AETHERRF_BRAVE_TOKEN` is for [searching the internet](#searching-the-internet). `AETHERRF_PAGE_URL` changes only the address in the link that
 `aetherrf sign-in` prints. Two in `.env` or the shell are for Docker Compose, and not for the station:
 `AETHERRF_CONFIG_FILE` names the file that goes into the image, and `AETHERRF_VERSION` the version that
-it reports. `task` sets the second one.
+it reports. `task` sets the second one. `AETHERRF_COPY_RECORDS=true` there has [each update copy the records](DEPLOYMENT.md#data) first.
 
 ## Simulation
 

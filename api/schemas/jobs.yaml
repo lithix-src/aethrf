@@ -74,7 +74,7 @@ Job:
 
 Scope:
   type: string
-  enum: [observe, submit, cancel, override_rf_params, live]
+  enum: [observe, submit, cancel, override_rf_params, live, arrange]
 
 PermissionLevel:
   type: string
@@ -83,8 +83,8 @@ PermissionLevel:
 
 ClientScope:
   type: string
-  enum: [observe, submit, cancel, override_rf_params, live, audit, manage, discuss]
-  description: audit, manage and discuss can be enrolled but never put in a grant. No permission level includes live or discuss
+  enum: [observe, submit, cancel, override_rf_params, live, arrange, audit, manage, discuss]
+  description: audit, manage and discuss can be enrolled but never put in a grant. No permission level includes live, arrange or discuss
 
 GrantRequest:
   type: object

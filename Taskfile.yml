@@ -16,6 +16,7 @@ includes:
   station: ./taskfiles/station.yml
   ui: ./taskfiles/ui.yml
   usb: ./taskfiles/usb.yml
+  voice: ./taskfiles/voice.yml
 
 vars:
   VERSION:

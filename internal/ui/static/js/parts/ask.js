@@ -3,17 +3,19 @@
 import { h, icon, region, swap } from '../lib/dom.js';
 import { get, post, remove } from '../lib/api.js';
 import { megahertz, when } from '../lib/format.js';
+import { allow, allowed, onAllow } from '../lib/operate.js';
 import { can, isOwner, mayScan, state } from '../lib/store.js';
 import { sources, turn } from './answer.js';
 import { alarm, badge, button, card, confirm, link } from './fields.js';
 import { depth, depthChoice } from './highlights.js';
 import { ready } from './players.js';
 import { recall } from './recall.js';
+import { how, talker, voiceLine } from './voice.js';
+import { onVoice, prefers, quiet, say, voice } from '../lib/voice.js';
 
 const root = '/v1/discussions';
 const MOST = 20;
 const ideas = ['What is on the air right now?', 'What stands out in the newest scan?', 'What could I receive here, and what have we not tried?', 'How does a signal become a record?'];
-const OPERATE = 'aetherrf.operate';
 // The model gets times as this browser shows them. Absent, it gets UTC.
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const mayAsk = () => isOwner() || can('discuss');
@@ -53,9 +55,7 @@ export function askPanel({ show, act, record = '', kept }) {
   const answering = () => shown?.state === 'answering';
   const problem = h('div', {});
 
-  // It starts as the owner set it under Models, and this browser remembers a change. The station checks the right to scan with each question.
-  const allows = () => { const kept = localStorage.getItem(OPERATE); return kept ? kept === 'yes' : Boolean(state.me.discuss?.looks_live); };
-  const operate = h('input', { type: 'checkbox', checked: allows(), onchange: () => { localStorage.setItem(OPERATE, operate.checked ? 'yes' : 'no'); limits.update(); } });
+  const operate = h('input', { type: 'checkbox', checked: allowed(), onchange: () => allow(operate.checked) });
   const operates = () => mayScan() && operate.checked;
   const places = () => state.me.discuss?.research || [];
   const tools = () => state.me.discuss?.tool_servers || [];
@@ -77,9 +77,11 @@ export function askPanel({ show, act, record = '', kept }) {
     try { await work(); pages.set(record, shown); swap(problem); return true; } catch (err) { swap(problem, alarm(err.message)); return false; } finally { if (here) draw(); }
   }
 
-  async function ask() {
+  // spoken is whether it was said and not typed. The answer is then short, and is spoken too.
+  async function ask(spoken = false) {
     const question = field.value.trim();
     if (!question || sending || answering()) return;
+    if (!spoken) quiet();
     ready(question);
     sending = true;
     following = true;
@@ -87,7 +89,7 @@ export function askPanel({ show, act, record = '', kept }) {
     draw();
     await attempt(async () => {
       const more = shown && shown.turns.length < MOST;
-      put(await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), look: true, act: Boolean(act), ...(operates() && { operate: true }), ...(!more && topic && { about: topic.about }) }).finally(() => { sending = false; }));
+      put(await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), look: true, act: Boolean(act), ...(spoken && { spoken }), ...(operates() && { operate: true }), ...(!more && topic && { about: topic.about }) }).finally(() => { sending = false; }));
       field.value = '';
       before.reset();
     });
@@ -108,12 +110,28 @@ export function askPanel({ show, act, record = '', kept }) {
         const { show: look, action } = shown.turns.at(-1);
         // Once, and only for what was asked here.
         if (act && asked && action?.starts && !before.action) act(action);
+        if (asked && shown.turns.at(-1).say) say(id, shown.turns.length, shown.turns.at(-1).say);
         if (show && asked && look && JSON.stringify(look) !== had) show(look, asked);
         if (!answering()) await list();
       });
       follow();
     }, 1000);
   }
+
+  // Someone talks: the voice of the station stops at once, and so does an answer that is not done.
+  let stopping = null;
+  const mic = talker({
+    starts() {
+      ready('play tv'); // Whatever is asked for, the press is the click that lets it be heard.
+      stopping = answering() ? halt() : null;
+    },
+    async heard(text) {
+      await stopping;
+      field.value = text;
+      if (prefers().check) field.focus(); else ask(prefers().aloud);
+    },
+  });
+  const halt = () => attempt(async () => { shown = await post(`${root}/${shown.id}/stop`); });
 
   const list = async () => { earlier = (await get(root, { limit: 10, ...whole })).discussions; before.listed(earlier.filter(mine)); };
   const open = (id) => attempt(async () => { put(await get(`${root}/${id}`)); [asked, following] = [0, true]; }).then(follow);
@@ -145,11 +163,11 @@ export function askPanel({ show, act, record = '', kept }) {
   }
   const subjects = region({}, () => [shown?.id, topic?.label, Boolean(topic)], subject);
 
-  const talk = region({ class: 'turns' }, () => [shown], () => shown && [shown.turns.map((t) => turn(shown, t, { show, act, record, kept, sent: (d) => { put(d); pages.set(record, d); following = false; draw(); }, goOn: (text) => { field.value = text; ask(); } })), sources(shown, show)]);
+  const talk = region({ class: 'turns' }, () => [shown, voice.about?.state], () => shown && [shown.turns.map((t) => turn(shown, t, { show, act, record, kept, sent: (d) => { put(d); pages.set(record, d); following = false; draw(); }, goOn: (text) => { field.value = text; ask(); }, say: voice.about?.state === 'ready' && say })), sources(shown, show)]);
   const doing = region({ role: 'status', class: 'soft small' }, () => [answering() && shown.turns.at(-1).doing], () => answering() && `${shown.turns.at(-1).doing}…`);
   const controls = region({ class: 'actions' }, () => [answering(), sending, shown?.id], () => [
-    answering() ? button('Stop', () => attempt(async () => { shown = await post(`${root}/${shown.id}/stop`); }), { tone: 'danger' })
-      : button(sending ? 'Asking' : 'Ask', ask, { tone: 'primary', disabled: sending }),
+    answering() ? button('Stop', halt, { tone: 'danger' })
+      : button(sending ? 'Asking' : 'Ask', () => ask(), { tone: 'primary', disabled: sending }),
     shown && !answering() && button('New discussion', fresh)]);
   const chips = region({ class: 'signals' }, () => [Boolean(shown), sending, topic?.label], () => !shown && !sending && (about[kindOf(topic?.about)] || ideas).map((text) => h('button', { type: 'button', onclick: () => { field.value = text; ask(); } }, text)));
   const past = region({}, () => [earlier, shown?.id, answering()], () => {
@@ -169,20 +187,25 @@ export function askPanel({ show, act, record = '', kept }) {
     if (newest && !sending && !answering()) following = false;
   }
 
+  const line = voiceLine();
+  const hint = region({ class: 'small' }, () => [voice.about?.state], how);
+  const heard = onVoice(() => { line.update(); hint.update(); talk.update(); });
+
   const none = () => !record && h('div', { class: 'note hint', 'data-testid': 'no-agent' }, icon('info'), h('p', {}, 'You can ask a model of your own about what the station records, for example one in Ollama. The station needs none. ',
     isOwner() || can('audit') ? h('a', { href: '#/settings/models' }, 'Set one up') : 'Its owner can set one up.'));
   const box = () => card({ class: 'ask', 'data-testid': 'ask' }, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, 'Ask the local agent'), badge('', model)), depthChoice('Depth of the answers')),
-    said, h('div', { class: 'compose' }, field, controls),
-    mayScan() && h('label', { class: 'check' }, operate, 'Let it start scans itself'), limits);
+    said, h('div', { class: 'compose' }, field, mic.el, controls), line,
+    h('div', { class: 'under-chart' }, mayScan() && h('label', { class: 'check' }, operate, 'Let it start scans itself'), hint), limits);
   const place = () => { swap(el, model ? box() : none()); draw(); };
 
   place();
+  const off = onAllow((on) => { operate.checked = on; limits.update(); });
   // Someone may have chosen a model since this page was opened.
   (async () => {
     try { state.me = await get('/v1/me'); } catch { return; }
     if (!here) return;
     const now = state.me.discuss?.connections[0].model;
-    operate.checked = allows();
+    operate.checked = allowed();
     limits.update();
     if (now !== model) { model = now; place(); }
     if (!model) return;
@@ -190,5 +213,5 @@ export function askPanel({ show, act, record = '', kept }) {
     const busy = earlier.find((d) => d.state === 'answering' && d.client_id === state.me.client_id);
     if (shown || busy) await open((shown || busy).id);
   })();
-  return { el, about: start, close() { here = false; clearTimeout(timer); } };
+  return { el, about: start, close() { here = false; clearTimeout(timer); off(); heard(); mic.close(); } };
 }

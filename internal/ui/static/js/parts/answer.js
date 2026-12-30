@@ -117,11 +117,13 @@ const done = (a, act) => h('div', { class: 'actions', 'data-testid': 'action' },
 // turn draws one question of the discussion d. show puts something into the visuals, and act does an action. Either can be absent.
 // record is the one that the page is about, if it is, and kept is called when an answer was kept.
 // sent gets the discussion after a call was sent, and goOn asks another question.
-export function turn(d, t, { show, act, record, kept, sent, goOn }) {
+// say speaks an answer, and is absent if the station cannot.
+export function turn(d, t, { show, act, record, kept, sent, goOn, say }) {
   const has = (kind) => t.parts.some((p) => p.kind === kind);
   const over = t.state !== 'answering';
   return h('article', { class: 'turn', 'data-testid': 'turn', 'data-state': t.state }, h('p', { class: 'asked' }, t.question),
     t.parts.length > 0 && h('p', { class: 'said', 'data-testid': 'answer' }, t.parts.map((p) => (pieces[p.kind] ? pieces[p.kind](p, d) : p.text))),
+    t.say && say && h('div', { class: 'actions' }, button('Hear it', () => say(d.id, d.turns.indexOf(t) + 1, t.say), { tone: 'small', mark: 'sound' })),
     failed(t),
     t.action && (act || t.action.action === 'open') && done(t.action, act),
     t.show && h('div', { class: 'actions' }, toVisuals(t.show, show)),
@@ -140,7 +142,7 @@ export function turn(d, t, { show, act, record, kept, sent, goOn }) {
     over && !t.looked_up && t.parts.length > 0 && h('p', { class: 'small soft' }, 'This model cannot look things up. It knew only what it was given at the start, so ask about one record or choose a model that uses tools.'),
     over && crowded(t) && note('', 'The model’s memory for this discussion is nearly full. Start a new one, or give the model more context.', 'warn', 'warn'),
     keeper(d, t, { record, kept }),
-    over && h('p', { class: 'dim small' }, `${t.model}, ${when(t.asked_at, true)}. ${cost(t)}`));
+    over && h('p', { class: 'dim small' }, t.by_station ? `Answered by the station itself, ${when(t.asked_at, true)}. The model was not asked.` : `${t.model}, ${when(t.asked_at, true)}. ${cost(t)}`));
 }
 
 // sources lists what the station gave the model.

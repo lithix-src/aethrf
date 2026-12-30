@@ -28,6 +28,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/receiver"
+	"github.com/lithix-src/aetherrf/internal/speech"
 	"github.com/lithix-src/aetherrf/internal/station"
 	"github.com/lithix-src/aetherrf/internal/testkit"
 )
@@ -64,6 +65,8 @@ func run() error {
 	stick := flag.Bool("stick", false, "plug in a made-up RTL-SDR")
 	far := flag.Bool("far", false, "put a made-up RTL-SDR on another computer, 192.168.1.20:1234")
 	direct := flag.Bool("direct", false, "also open the encrypted port for other devices")
+	hears := flag.String("hears", "", "connect a scripted speech program that takes every sound for these words")
+	mumbling := flag.Bool("mumbling", false, "connect a speech program that does not answer")
 	flag.Parse()
 	dir, err := os.MkdirTemp("", "aetherrf-ui-")
 	if err != nil {
@@ -148,12 +151,16 @@ func run() error {
 		tuner(host.Reach("192.168.1.20:1234"), "192.168.1.20:1234")
 	}
 
+	var voice speech.Program
+	if *hears != "" || *mumbling {
+		voice = &testkit.Speech{Hears: *hears, Down: *mumbling, Took: 100 * time.Millisecond}
+	}
 	outside := scripted(*model, &cfg)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	done := make(chan error, 1)
 	go func() {
-		done <- daemon.Run(ctx, station.Options{Config: cfg, Outside: outside, Receiver: rx, Host: host, Version: "test", Logger: slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError}))})
+		done <- daemon.Run(ctx, station.Options{Config: cfg, Outside: outside, Speech: voice, Receiver: rx, Host: host, Version: "test", Logger: slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError}))})
 	}()
 	token, err := enroll(cfg.Socket)
 	if err != nil {

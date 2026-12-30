@@ -81,6 +81,9 @@ type file struct {
 		Services []string `yaml:"services"`
 		Contact  string   `yaml:"contact"`
 	} `yaml:"research"`
+	Speech struct {
+		Socket string `yaml:"socket"`
+	} `yaml:"speech"`
 	Policy struct {
 		AllowManualOverrides bool `yaml:"allow_manual_overrides"`
 		FollowUps            *int `yaml:"follow_up_depth"`
@@ -183,6 +186,8 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		"AETHERRF_LOG_LEVEL":  &f.LogLevel,
 		"AETHERRF_LISTEN":     &f.Network.Listen,
 
+		"AETHERRF_SPEECH_SOCKET": &f.Speech.Socket,
+
 		"AETHERRF_DIRECT_LISTEN":    &f.Network.DirectListen,
 		"AETHERRF_RESEARCH_CONTACT": &f.Research.Contact,
 	} {
@@ -235,6 +240,8 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		Policy:   Policy(f.Policy),
 		UI:       UI{AdvancedRFControls: f.UI.AdvancedRFControls},
 		Research: Research{f.Research.Services, f.Research.Contact, Secret(getenv("AETHERRF_BRAVE_TOKEN"))},
+
+		SpeechSocket: f.Speech.Socket,
 	}
 	if c.Socket == "" {
 		c.Socket = filepath.Join(c.DataDir, "aetherrf.sock")

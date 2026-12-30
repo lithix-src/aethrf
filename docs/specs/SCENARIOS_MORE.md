@@ -290,6 +290,16 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - an event names what was deleted and by whom, and repeating the request does no harm;
 - deleting never uses the receiver.
 
+## BK. Restarting a HackRF
+
+**Given** a HackRF that receives nothing any more, and nobody near it.
+**When** an owner, or a login with `manage`, restarts it.
+**Then**
+- only that board restarts, and jobs and duties wait until it is back;
+- the answer says whether it came back, and if not, what to do;
+- a radio that is working is not disturbed, and one that cannot be restarted says so. During an emergency stop nothing restarts;
+- no agent can do it, and an event names who did.
+
 ## BM. Tools of your own
 
 **Given** an owner with an MCP server, or another program that answers web requests, and a model.
@@ -306,3 +316,35 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
   recorded goes nowhere else without a click;
 - a server that is slow, broken or gone is named with the reason, the model answers without it, and no duty waits;
 - a login that is not an owner's gets such tools only if the owner opened the server to them.
+
+## BN. Agents arrange the dashboard
+
+**Given** a person with the first page open, a model of their own, and an agent that may arrange.
+**When** one of them asks for other panels, goes back, or resets the page.
+**Then**
+- one to three panels of six kinds take the place of the visuals, on every open first page, and each is filled from the station's records;
+- an agent sends only pointers. A value, a text or a pointer that a panel does not take is refused, and then nothing changes;
+- a panel that cannot fit is refused with the reason, and one without data is shown and says why it is empty;
+- the strip with the emergency stop, the receiver, what plays, whether the agent may scan, and the chat stay, whatever is asked for;
+- it takes the scope `arrange`, which no level has. The local agent has it only if the person who asks has it;
+- going back shows the view before, and a reset the usual page. Both work in words without a model that understands them, and a restart
+  keeps the view;
+- the journal has each change with what was asked for and by whom, apart from the evidence, and who may not see that login does not learn it;
+- what is spoken is the station's own summary, never the words of an agent;
+- the situation says `unknown` where nobody looked;
+- nothing of this uses the receiver or plays anything, and a page that someone is using is not changed under their hands.
+
+## BO. Talking with the station
+
+**Given** someone with their hands full, a microphone, and a station whose owner turned speech on.
+**When** they say what they want, listen to the answer, or do it while something plays.
+**Then**
+- what was said becomes the same question as if it had been typed, with the same login, limits and switches, and can do nothing more;
+- a short answer is heard, and the page has the whole one with its sources. A figure that no source has is not heard as a fact;
+- “play 90.3” is answered at once, by the station itself, and an action that waits for a click says so;
+- what plays is silent while the microphone is open and quiet while the station speaks, and then as before. The receiver and recordings
+  notice nothing of it;
+- the sound of a voice is in no file, record, event or log. The words are in the discussion, apart from the evidence, and go with it;
+- nobody can have the station speak a text of their own;
+- speech that is off, still starting, busy or broken is named, typing goes on, and no duty waits for it;
+- nothing here transmits, and no sound goes anywhere but to the page of the person who asked.

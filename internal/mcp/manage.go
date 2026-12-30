@@ -8,6 +8,7 @@ import (
 
 // work joins the tools of the contract with their code.
 var work = map[string]func(*call) (object, error){
+	setDashboardView:                 arrangeDashboard,
 	"aetherrf_get_status":            status,
 	"aetherrf_list_profiles":         profiles,
 	"aetherrf_estimate_scan":         estimate,

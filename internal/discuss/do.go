@@ -66,6 +66,11 @@ func (w *writer) act(ctx context.Context) error {
 	if !w.one.act {
 		return nil
 	}
+	if raw := arranging(w.one.doc.last().Question); raw != nil {
+		told, err := w.arrange(ctx, raw)
+		w.did, w.direct = told, true
+		return err
+	}
 	want := wished(w.one.doc.last().Question)
 	if want.do == "" {
 		return nil
@@ -335,7 +340,7 @@ func (w *writer) put(a *Action, why string) string {
 	case a.Action == actOpen:
 		return like("A button for the person was put below your answer: "+what+".", "Press "+a.Title+" below.")
 	case !a.Starts && w.one.doc.last().Operate:
-		return like("A button for the person was put below your answer: "+what+". It waits for a click, because this discussion has something from the internet in it, and then nothing starts by itself.", "Press "+a.Title+" below, and it starts above the chat.")
+		return like("A button for the person was put below your answer: "+what+". It waits for a click, because this discussion has something from outside the station in it, and then nothing starts by itself.", "Press "+a.Title+" below, and it starts above the chat.")
 	case !a.Starts:
 		return like("A button for the person was put below your answer: "+what+". It waits for a click, because they have not allowed you to start things by yourself.", "Press "+a.Title+" below, and it starts above the chat.")
 	case a.Action == actListen:

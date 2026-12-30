@@ -1,0 +1,56 @@
+// Settings, Voice: which microphone, speaker and voice this device uses, and whether they work.
+import { h, region, swap } from '../lib/dom.js';
+import { devices } from '../lib/mic.js';
+import { chime, learn, onVoice, prefer, prefers, voice } from '../lib/voice.js';
+import { can, isOwner } from '../lib/store.js';
+import { badge, button, card, note, select, toggle } from './fields.js';
+import { talker, voiceLine } from './voice.js';
+
+const keys = [['F8', 'F8'], ['F9', 'F9'], ['Pause', 'Pause'], ['', 'None']];
+
+export function voicePage() {
+  let list = { microphones: [], speakers: [] };
+  let here = true;
+  const understood = h('p', { 'data-testid': 'understood' });
+  const refreshed = async () => { list = await devices(); if (here) fields.update(); };
+  const pick = (label, kind, chosen, usual) => {
+    const known = list[kind].map((d, i) => [d.deviceId, d.label || `Number ${i + 1}`]);
+    const gone = chosen && !known.some(([id]) => id === chosen) ? [[chosen, 'Chosen before, not connected now']] : [];
+    return select(label, [['', usual], ...known, ...gone], chosen, (id) => prefer({ [kind.slice(0, -1)]: id }));
+  };
+  const named = () => list.microphones.some((d) => d.label);
+  const fields = region({ class: 'stack' }, () => [list, voice.about, prefers()], () => voice.about && [
+    pick('Microphone', 'microphones', prefers().microphone, 'The usual one of this device'),
+    !named() && h('p', { class: 'dim small' }, 'The browser names the microphones after you used one here once.'),
+    'setSinkId' in AudioContext.prototype ? pick('Speaker for the voice', 'speakers', prefers().speaker, 'The usual one of this device')
+      : h('p', { class: 'dim small' }, 'In this browser, the voice comes from the speaker that the device uses for everything.'),
+    select('Voice', voice.about.voices.map((v) => [v.id, v.title]), prefers().voice || voice.about.voices[0]?.id, (id) => prefer({ voice: id })),
+    select('Key to talk', keys, prefers().key, (key) => prefer({ key })),
+    toggle('Speak the answers', prefers().aloud, (aloud) => prefer({ aloud })),
+    toggle('Let me check the words before they are asked', prefers().check, (check) => prefer({ check })),
+    h('p', { class: 'dim small' }, 'This browser remembers these, so that each device has its own.')]);
+
+  const talk = talker({ starts() { swap(understood); }, heard(text) { swap(understood, 'Understood: ', h('strong', {}, text)); refreshed(); } });
+  const line = voiceLine();
+  const states = { ready: ['good', 'Ready'], unavailable: ['warn', 'Not ready'], off: ['', 'Off'] };
+  const box = region({ class: 'split' }, () => [voice.about?.state], () => {
+    const { about } = voice;
+    if (!about) return h('p', { class: 'soft' }, 'Asking the station…');
+    const head = h('header', {}, h('h2', {}, 'Talk with the station'), badge(...states[about.state]));
+    if (about.state === 'off') {
+      return card({ 'data-testid': 'voice-off' }, head, h('p', {}, 'You can ask the local agent with your voice, and hear short answers. It works without the internet, on the computer of the station.'),
+        isOwner() ? [h('p', {}, 'Turn it on in the folder of the station. The first time, it downloads about 500 MB.'), h('pre', { class: 'given' }, 'task voice:on')] : h('p', { class: 'soft' }, 'The owner of the station can turn it on.'));
+    }
+    return [card({}, head, about.state === 'unavailable' && note('Not ready', about.detail, 'warn', 'warn'), fields),
+      h('div', { class: 'stack' }, isOwner() || can('discuss') ? card({ 'data-testid': 'voice-test' }, h('h2', {}, 'Try it'), h('p', { class: 'soft' }, 'Say something. The station writes down what it understood, and asks nobody.'), h('div', { class: 'actions' }, talk.el, button('Play a tone', chime, { mark: 'sound' })), line, understood)
+        : note('This login cannot talk', 'Ask the owner for a login with the scope “discuss”.', '', 'lock'),
+      card({}, h('h2', {}, 'What happens to your voice'), h('p', { class: 'soft' }, 'The microphone is open only from your press to the end of it. The sound goes to the station, becomes words there, and is forgotten. The words are a question like one that you type: the station keeps it, and asks the model that its owner chose.'),
+        h('p', { class: 'soft' }, 'The radio never sends. Your voice goes to the station only.')))];
+  });
+  const stop = onVoice(() => { box.update(); if (voice.about) fields.update(); line.update(); });
+  const plugged = () => refreshed();
+  navigator.mediaDevices?.addEventListener?.('devicechange', plugged);
+  learn();
+  refreshed().catch(() => {});
+  return { el: box, close() { here = false; stop(); talk.close(); navigator.mediaDevices?.removeEventListener?.('devicechange', plugged); } };
+}

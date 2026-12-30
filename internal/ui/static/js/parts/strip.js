@@ -73,5 +73,7 @@ export function strip() {
   const status = stopStatus();
   const el = h('div', { class: 'strip-box' }, bar, held, status, problem);
   el.update = () => [bar, held, status].forEach((part) => part.update());
+  // On the first page it stays in sight, and what stays below it has to know its height.
+  new ResizeObserver(() => document.documentElement.style.setProperty('--strip', `${Math.ceil(el.offsetHeight)}px`)).observe(el);
   return el;
 }

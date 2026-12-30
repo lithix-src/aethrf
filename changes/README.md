@@ -22,7 +22,7 @@ Name the file after the change, such as `changes/read-aircraft.md`:
 
 ## Upgrading
 
-- The journal gets a new format at the first start. Run `task station:backup` first.
+- The journal gets a new format at the first start. An older version cannot open it afterwards.
 
 ## Handoff
 

@@ -144,8 +144,7 @@ An owner can register a remote of their own. Records then have its `registered_i
 ## Diffs
 
 `GET /v1/observations/{id}/diff` is the observation minus the baseline, in dB, over the frequencies that both cover.
-If the bin widths differ, the power of the narrower bins is added up on the wider grid. Nothing is interpolated: a
-bin without data on either side is `null`. Without common frequencies the answer is `409 invalid_state`.
+If the bin widths differ, the power of the narrower bins is added up on the wider grid. Nothing is interpolated: a bin without data on either side is `null`. Without common frequencies the answer is `409 invalid_state`.
 
 | Warning | The two differ in |
 | --- | --- |
@@ -199,13 +198,13 @@ A review covers the same thing in records of the same recipe up to 7 days away; 
 in the window; `scans_left_out` counts the others. `gaps` names when the station could not look, and no point fills
 one in. `GET /v1/observations/{id}/spectrum/outline` is a spectrum in at most 200 points that keep the highest and lowest bin,
 and `null` is a hole. `…/snapshot` is a record [judged and ranked](../SNAPSHOT.md). `GET /v1/signals` ranks signals by level above the noise, each from the newest look, and `looked` names the ranges. `GET /v1/processing` has the steps behind each
-record, with the numbers of the running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md), and `GET /v1/kinds` what to check in each kind. `GET /v1/visuals` names the [visuals](../VISUALS.md) that fit. `GET /v1/outputs` lists every [form of output](../OUTPUTS.md), with what this station can make now, and in `start` [how this login has it made](../START_FROM_A_SERVICE.md). Its `revision`, also `outputs_revision` in the status, goes up when that list changes, and `after` gives what is new.
+record, with the numbers of the running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md), and `GET /v1/kinds` what to check in each kind. `GET /v1/visuals` names the [visuals](../VISUALS.md) that fit. `GET /v1/situation` says how things are, and `/v1/dashboard` [what the first page shows](../DASHBOARD.md), which the scope `arrange` may change. `GET /v1/outputs` lists every [form of output](../OUTPUTS.md), with what this station can make now, and in `start` [how this login has it made](../START_FROM_A_SERVICE.md). Its `revision`, also `outputs_revision` in the status, goes up when that list changes, and `after` gives what is new.
 
 ## Connections and discussions
 
 `GET /v1/admin/connections` lists the owner's [models](../MODELS.md); none is normal. `POST …/search` tries addresses, and `PUT …/{name}`
 keeps one. A test answers `202` at once. `POST …/{name}/models` asks for the list, `PUT …/{name}/model` chooses. No `GET` connects.
-`POST /v1/discussions` asks one, and `GET` follows it. With `act` a turn may have an `action`, which the caller [carries out](../DISCUSS.md#play-watch-stop-open). [What it says is no evidence](../DISCUSS.md), and has no event. A `409` has a [`reason`](../ASK_FROM_A_SERVICE.md#when-it-says-no). Only an owner turns on [searching the internet](../DISCUSS.md#let-it-search-the-internet), with `PUT /v1/admin/research`, and connects [tools of their own](../TOOL_SERVERS.md) under `/v1/admin/tool-servers`. `POST /v1/discussions/{id}/calls/{number}` sends a call that waits, once.
+`POST /v1/discussions` asks one, and `GET` follows it. With `act` a turn may have an `action`, which the caller [carries out](../DISCUSS.md#play-watch-stop-open). [What it says is no evidence](../DISCUSS.md), and has no event. A `409` has a [`reason`](../ASK_FROM_A_SERVICE.md#when-it-says-no). With `spoken` an answer has [`say`](../VOICE.md#over-the-api), which `…/questions/{number}/speech` reads aloud and nothing else. Only an owner turns on [searching the internet](../DISCUSS.md#let-it-search-the-internet), with `PUT /v1/admin/research`, and connects [tools of their own](../TOOL_SERVERS.md) under `/v1/admin/tool-servers`. `POST /v1/discussions/{id}/calls/{number}` sends a call that waits, once.
 
 ## Finder
 
@@ -265,12 +264,13 @@ event.
 | `retention.changed`, `limits.changed` | The owner changed the policy, or the limits | the policy, or `size` and `own` |
 | `recipe.saved`, `recipe.removed` | A custom recipe changed | `profile_id` |
 | `ui.changed` | The page's settings changed | `advanced_rf_controls`, `agent_looks_live` |
+| `dashboard.changed` | Someone [arranged the first page](../DASHBOARD.md), went back or reset it. No evidence | `action`: `set`, `back` or `reset`, `view_id` and `panels` if a view is shown |
 | `agent_access.changed` | An owner turned the [MCP endpoint](MCP.md) on or off | `mcp` |
 | `receiver.fault` | A fault began or changed, not each retry | `receiver_id`, `state`, `reason`, `detail` |
 | `receiver.recovered` | First success after a fault | `receiver_id`, `hardware_serial` if it has one |
 | `receiver.expected_changed` | A HackRF was accepted as the station's own | `expected_serial`, `previous_serial` if there was one |
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
-| `device.registered`, `device.removed`, `receiver.registered`, `receiver.removed` | Someone registered, changed or removed a remote or a [radio](../RECEIVERS.md) | `device_id` or `receiver_id`, and `name` when registered. For a radio also `kind`, and `serial` if it has one |
+| `device.registered`, `device.removed`, `receiver.registered`, `receiver.removed`, `receiver.restarted` | Someone registered, changed or removed a remote or a [radio](../RECEIVERS.md), or restarted a HackRF | `device_id` or `receiver_id`, and `name` when registered. For a radio also `kind`, and `serial` if it has one |
 | `connection.changed`, `research.changed` | Someone chose a model or its address, or an owner where the local agent [may search](../DISCUSS.md#let-it-search-the-internet) | `connection`, its name, and nothing else; or `services` |
 | `tool_server.changed` | An owner registered, changed or removed a [tool server](../TOOL_SERVERS.md), or chose its tools | `tool_server`, its name, and `change`: `registered`, `removed` or `tools` |
 | `interpretation.added`, `interpretation.removed` | Someone kept or removed an [interpretation](../INTERPRETATIONS.md) of a record | `interpretation_id`, and `author` when added. Not the text |
@@ -286,7 +286,7 @@ An event about a commissioned job, a grant or a client carries `client_id`, `gra
 fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
 `duty.*`, `recipe.*`, `ui.changed`, `agent_access.changed`, `retention.changed`, `limits.changed`, `hardware_defaults.changed`,
-`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `highlight.*`, `recording.deleted`, `interpretation.*`, `tool_server.changed`, `station.held` and
+`receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `receiver.restarted`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `highlight.*`, `recording.deleted`, `interpretation.*`, `tool_server.changed`, `dashboard.changed`, `station.held` and
 `station.released` carry the `client_id` of whoever caused them over the API, or `owner` for the local socket. A
 `duty.*` event without one came from the config file. A client with `audit` sees every event in full. [The log](../LOGS.md) (`/v1/logs`) is no evidence.
 

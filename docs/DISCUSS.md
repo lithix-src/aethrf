@@ -10,6 +10,7 @@ none**: without one everything else works as before. Back to the [README](../REA
 | [Look at what is on the air first](#what-is-on-the-air-now), from the live view or with a scan | **Built.** Tested with a scripted model and receiver, and with a real `qwen3.5:9b` on simulated data. **Not yet with a radio** |
 | [Let it start scans itself](#let-it-scan), with a checkbox next to the question | **Built.** Tested with a scripted model and receiver. With simulated data a real `qwen3.5:9b` [scanned when asked to](ASK_SAMPLES.md#look-now). Not tried with a radio |
 | [Have it play, watch, stop or open something](#play-watch-stop-open) on the page | **Built.** Tested with a scripted model and receiver, and with a real `qwen3.5:9b` on simulated data. **Not yet with a radio** |
+| [Have it arrange the first page](DASHBOARD.md), and reset it | **Built.** Tested with a scripted model |
 | Show a source in the visuals above the chat | **Built** |
 | An answer that [puts the fitting visual above the chat](VISUALS.md) by itself | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it |
 | [Let it search the internet](#let-it-search-the-internet): Wikipedia without a token, Brave Search with one | **Built.** Tested with made-up answers of both, and **not yet with the real ones** |
@@ -94,9 +95,12 @@ it does not recognize, the model can still do with a tool of its own.
 | “look for pictures from the space station” | The [pictures](PICTURES.md) as they arrive, on 437.55 MHz unless you name 145.8 MHz. The station does not know when it passes |
 | “stop” | Ends what plays or runs live on this page. A live session is kept as a record, as with **Stop** |
 | “open the settings”, or records, history, the queue and others | A button to that page |
+| “show me the situation board”, “put the planes next to the FM band” | The first page [changes](DASHBOARD.md), for everyone who has it open. The second one takes the model. Your login needs `arrange`, which owners have |
+| “previous view”, “reset the view” | One step back, or the usual page |
 | “what can you do?” | What this station can do now, and what it cannot, with the reason |
 
-- What uses the receiver starts by itself only if **Let it start scans itself** is ticked. Otherwise the answer has a button for it.
+- What uses the receiver starts by itself only if **Let it start scans itself** is ticked. Otherwise the answer has a button for it. The
+  switch on the card **Receiver** is the same one.
 - It is your session, with your login. **Stop** ends it, and so does closing the page. The model gets no right to hold the receiver.
 - Only [FM radio and NOAA weather radio](BANDS.md) have sound, and only television channels have a picture. For anything else the agent gives the reason from the band table.
 - Browsers play sound only after a click. Pressing **Ask** is one. If yours wants another, the player says so and has **Turn sound on**.
@@ -210,6 +214,8 @@ because it uses the owner's computer. Agents cannot have it. Everyone sees their
 Discussions are kept apart from the records, for 30 days after their last question. `retention.discussions` in the
 [configuration](CONFIGURATION.md#retention) changes that. The [log](LOGS.md) and the events never contain a question. If the login
 ends while the model answers, that answer is thrown away.
+
+You can also [say the question](VOICE.md) and hear a short answer. The same rules hold.
 
 ## Over the API
 

@@ -22,7 +22,7 @@ them on in a recipe.
 | How often | Do |
 | --- | --- |
 | Sometimes | Look at Station health, or `task status`. `error` or `unavailable` says why, and what to do |
-| Before an upgrade | `task station:backup` |
+| When you want to keep the records whatever happens | `task station:backup`. Nothing copies them [by itself](../DEPLOYMENT.md#data) |
 | When access changes | `task access:list`, and `task access:revoke -- cli_…` for logins that nobody uses. The page shows under Agents when each was last used |
 
 To watch from a script, give it a login that can only read:
@@ -136,7 +136,8 @@ Run `task status`, or open Station health. Look up `receiver.reason`:
 | `firmware_too_old` | [Update it](../WINDOWS_WSL.md#update-old-firmware) |
 | `tool_missing`, `adapter_unavailable` | Run `task up` to build the image again. Without Docker, install the program that `detail` names |
 | `source_unreachable`, `network_too_slow`, `address_not_private` | Only of a radio [on another computer](../RECEIVERS.md#on-another-computer): check `rtl_tcp` there, and the network |
-| Any other | Read `detail`, then `task station:problems`. Unplug the board and plug it in again |
+| Any other | Read `detail`, then `task station:problems`. [Restart the HackRF](../RECEIVERS.md#restart-a-hackrf), or unplug it and plug it in again |
+| None, but everything is noise | [Restart the HackRF](../RECEIVERS.md#restart-a-hackrf), then check the antenna |
 
 For anything else, such as a missing record, a login or the model, `task station:problems` lists what went wrong in the last 24 hours
 with what to do. Your agents and the local agent can [read the same](../LOGS.md).
@@ -148,8 +149,8 @@ it was. [What each fault means](../specs/HARDWARE_ADAPTER.md#receiver-interface)
 
 1. Read “Upgrading” in the [changelog](../../CHANGELOG.md), and in the [notes](../../changes/README.md) if you
    run `main`.
-2. Get the new version and start it. Both ways copy the journal to `backups/` first, and
-   [remove the image and build cache of the version before](../DEPLOYMENT.md#disk-space). Choose one:
+2. Get the new version and start it. The records stay where they are, and are copied first only
+   [if you asked for it](../DEPLOYMENT.md#data). Both ways [remove the image and build cache of the version before](../DEPLOYMENT.md#disk-space). Choose one:
 
    | You want | Run |
    | --- | --- |
@@ -158,5 +159,5 @@ it was. [What each fault means](../specs/HARDWARE_ADAPTER.md#receiver-interface)
 
 3. `task status` shows the new `version`, and `receiver.state: ok` after the first scan.
 
-If it went wrong, [go back](../DEPLOYMENT.md#restore-a-backup). `task down` stops the station and
+If it went wrong and you have a copy, [go back](../DEPLOYMENT.md#restore-a-backup). `task down` stops the station and
 keeps its data. [Deployment](../DEPLOYMENT.md#data) says how to delete that too.

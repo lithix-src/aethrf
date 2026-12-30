@@ -160,6 +160,8 @@ type Ask struct {
 	Look bool
 	// Act is whether the caller shows a page that carries out actions.
 	Act bool
+	// Spoken asks for an answer to listen to. Leaving it out of the hash of older requests keeps them known.
+	Spoken bool `json:",omitempty"`
 	// Key is empty, or makes sure that a request that is sent again asks only once.
 	Key string
 	// Zone is where the person is. Nil is UTC.
@@ -221,7 +223,7 @@ func (e *Engine) begin(ctx context.Context, p authority.Principal, q journal.Req
 	now := e.station.Now()
 	d.Turns = append(d.Turns, Turn{
 		Question: a.Question, Depth: a.Depth, State: Answering, Model: model.Model, AskedAt: stamp(now),
-		Doing: "Collecting what the station knows", Parts: []Part{}, Proposals: []Proposal{}, Operate: a.Operate,
+		Doing: "Collecting what the station knows", Parts: []Part{}, Proposals: []Proposal{}, Operate: a.Operate, Spoken: a.Spoken,
 	})
 	row.UpdatedAt = now.UnixMilli()
 	row, err := d.row(row)
@@ -304,7 +306,12 @@ func (e *Engine) run(ctx context.Context, one *answer) {
 			t.end(Answered, "", "", stamp(at))
 		}
 	})
-	e.change(one, func(d *document, _ *Turn) { d.forget() })
+	e.change(one, func(d *document, t *Turn) {
+		if t.Spoken {
+			t.Say = aloud(*t)
+		}
+		d.forget()
+	})
 	row, err := one.doc.row(one.row)
 	row.UpdatedAt = at.UnixMilli()
 	if err == nil {

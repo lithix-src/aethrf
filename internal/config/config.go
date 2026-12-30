@@ -35,6 +35,8 @@ type Config struct {
 	// Connections lead from the station to other programs. None is normal.
 	Connections []Connection
 	Research    Research
+	// SpeechSocket leads to the program that hears and speaks. Empty means that there is none.
+	SpeechSocket string
 	// Library holds the owner's own methods.
 	Library []library.Method
 }
@@ -157,6 +159,9 @@ func (c Config) validate() error {
 	}
 	if !filepath.IsAbs(c.Socket) {
 		fail("socket %q must be an absolute path", c.Socket)
+	}
+	if c.SpeechSocket != "" && !filepath.IsAbs(c.SpeechSocket) {
+		fail("speech: socket %q must be an absolute path", c.SpeechSocket)
 	}
 	switch c.LogLevel {
 	case "debug", "info", "warn", "error":

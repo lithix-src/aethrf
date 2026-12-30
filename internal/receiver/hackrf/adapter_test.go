@@ -73,7 +73,7 @@ func TestObserve(t *testing.T) {
 	if s := e.Spectrum; s.StartHz != 88e6 || len(s.Data) != 204 || int(s.BinWidthHz) != 98039 {
 		t.Errorf("%d bins of %v Hz from %d", len(s.Data), s.BinWidthHz, s.StartHz)
 	}
-	want := "env=[TZ=UTC] args=-d " + serial + " -a 0 -p 0 -l 16 -g 20 -f 88:108 -w 100000 -N 1"
+	want := "env=[TZ=UTC] args=-d " + serial + " -l 16 -g 20 -f 88:108 -w 100000 -N 1"
 	if got := ran(t, dir, "hackrf_sweep"); len(got) != 1 || got[0] != want {
 		t.Errorf("ran  %q\nwant %q", got, want)
 	}
@@ -82,6 +82,48 @@ func TestObserve(t *testing.T) {
 	}
 	if n := len(ran(t, dir, "hackrf_info")); n != 1 {
 		t.Errorf("a healthy board was checked %d times, want once", n)
+	}
+}
+
+// hackrf_sweep would switch both off in the middle of its first sweep, when the board may be
+// writing to the same chip. So it happens before every sweep, while the board rests.
+func TestObserve_SwitchesOffBeforeTheSweep(t *testing.T) {
+	dir := install(t, fake{Info: "info-ok"})
+	a := host(t, dir, nil)
+	for range 2 {
+		if _, err := a.Observe(context.Background(), fm()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := "env=[TZ=UTC] args=-d " + serial + " -o"
+	if got := ran(t, dir, listenTool); len(got) != 2 || got[0] != want || got[1] != want {
+		t.Errorf("ran  %q\nwant %q twice", got, want)
+	}
+}
+
+// Without the program that does it, the sweep itself has to say it. The station never relies on
+// what somebody else left behind.
+func TestObserve_SwitchesOffInTheSweepIfNothingElseCan(t *testing.T) {
+	dir := install(t, fake{Info: "info-ok"})
+	if err := os.Remove(filepath.Join(dir, listenTool)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := host(t, dir, nil).Observe(context.Background(), fm()); err != nil {
+		t.Fatal(err)
+	}
+	if got := ran(t, dir, "hackrf_sweep"); len(got) != 1 || !strings.Contains(got[0], " -a 0 -p 0 ") {
+		t.Errorf("ran %q", got)
+	}
+}
+
+// Nobody knows then whether they are off, so nothing is measured.
+func TestObserve_NoSweepIfSwitchingOffFails(t *testing.T) {
+	dir := install(t, fake{Info: "info-ok", Rx: "refuse"})
+	if _, err := host(t, dir, nil).Observe(context.Background(), fm()); err == nil {
+		t.Error("it measured")
+	}
+	if got := ran(t, dir, "hackrf_sweep"); got != nil {
+		t.Errorf("ran %q", got)
 	}
 }
 

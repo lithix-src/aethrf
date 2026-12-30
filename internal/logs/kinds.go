@@ -67,6 +67,9 @@ var (
 	ReceiverRecovered = add(Kind{
 		Code: "receiver_recovered", Part: Receiver, Level: Info, Seen: Everyone, Message: "The receiver works again.",
 	})
+	ReceiverRestarted = add(Kind{
+		Code: "receiver_restarted", Part: Receiver, Level: Info, Seen: Everyone, Message: "Someone restarted the HackRF.",
+	})
 	ReceiverLate = add(Kind{
 		Code: "receiver_late", Part: Receiver, Level: Warn, Seen: Everyone, Message: "The receiver returned long after its deadline.",
 		Means:  "What it brought was thrown away. The next observation waits 30 s.",
@@ -191,5 +194,13 @@ var (
 		Code: "answer_lost", Part: Models, Level: Error, Seen: Auditors, Message: "An answer of the local agent could not be kept.",
 		Means:  "The journal did not take it.",
 		Advice: "Ask again. If it repeats, look for journal_write_failed.",
+	})
+	VoiceHeard = add(Kind{
+		Code: "voice_heard", Part: Models, Level: Info, Seen: Auditors, Message: "Someone spoke, and it was turned into words.",
+	})
+	VoiceFailed = add(Kind{
+		Code: "voice_failed", Part: Models, Level: Warn, Seen: Auditors, OverBy: "voice_heard", Message: "The speech program did not do its work.",
+		Means:  "It was still starting, was too slow, or has ended. Typing works as before.",
+		Advice: "Wait a minute and try again. If it repeats, look at the container speech with docker compose logs, and read docs/VOICE.md.",
 	})
 )
