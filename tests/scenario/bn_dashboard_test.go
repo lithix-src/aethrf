@@ -33,6 +33,10 @@ type shownView struct {
 type dashboard struct {
 	View      *shownView
 	CanGoBack bool `json:"can_go_back"`
+	Usual     struct {
+		Layout, Why string
+		Panels      []shownPanel
+	}
 }
 
 type dashboardChange struct {
