@@ -76,7 +76,8 @@ after a click. If the page says that there is only static, try a stronger statio
 
 ## Several radios
 
-**Settings, Radios** lists the station's radios and what else is plugged in, and adds or removes them. With more than one, the
+**Settings, Radios** lists the station's radios and what else is plugged in, and adds or removes them. It also
+[restarts a HackRF](RECEIVERS.md#restart-a-hackrf) that receives only noise. With more than one radio, the
 Station, Live, New observation, History and Records screens let you choose one: [Use several radios](RECEIVERS.md).
 
 ## Read the messages of aircraft, ships and sensors

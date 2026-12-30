@@ -17,8 +17,9 @@ export function scroller() {
   let times = [];
 
   function push(rows) {
+    // 'copy' also moves the empty rows. Drawn over the old picture, they would let it show through.
+    pen.globalCompositeOperation = 'copy';
     pen.drawImage(canvas, 0, 0, canvas.width, ROWS - rows, 0, rows, canvas.width, ROWS - rows);
-    pen.clearRect(0, 0, canvas.width, rows);
   }
 
   return {

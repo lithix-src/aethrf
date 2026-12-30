@@ -1,7 +1,7 @@
 // The radios of the station: a list of them, a field to choose one, and the page in Settings
 // where an owner adds more.
 import { h, region, swap } from '../lib/dom.js';
-import { get, remove, replace } from '../lib/api.js';
+import { get, post, remove, replace } from '../lib/api.js';
 import { fault } from '../lib/faults.js';
 import { chooseRadio, chosenRadio, isBroken, isBusy, radio, rangeOf, several } from '../lib/radios.js';
 import { can, isOwner, refresh, simulated, state, title } from '../lib/store.js';
@@ -48,12 +48,24 @@ export async function radiosPage() {
   const drop = (r) => async () => {
     if (await confirm('Remove this radio?', `The station stops using “${r.name}”. Its records stay, and you can add it again.`, 'Remove')) act(() => remove(`${root}/${r.id}`));
   };
+  let restarting = ''; // The ID of a radio.
+  const restart = (r) => async () => {
+    restarting = r.id;
+    list.update();
+    let said;
+    await act(async () => { said = await post(`${root}/${r.id}/restart`); });
+    restarting = '';
+    list.update();
+    if (said) swap(problem, said.came_back ? note('The HackRF is back', 'Scan or play something to see whether it receives again. If it does not, check the antenna and its connector.', 'good', 'check') : alarm(`The HackRF restarted, but did not come back. ${said.detail}`));
+  };
+  const again = (r) => r.kind === 'hackrf' && !simulated() && can('manage')
+    && button(restarting === r.id ? 'Restarting…' : 'Restart HackRF', restart(r), { tone: 'quiet', disabled: restarting !== '' || isBusy(r) || !!state.station.hold, title: 'If it receives only noise. Nothing has to be unplugged' });
   const one = (r) => card({ 'data-testid': 'one-radio', 'data-id': r.id }, h('header', {}, h('h3', {}, r.name), stateBadge(r)), facts([
     ['Kind', r.model], ['Receives', rangeOf(r)], r.serial && ['Serial', h('span', { class: 'mono' }, r.serial)], r.address && ['Address', h('span', { class: 'mono' }, r.address)], ['Antenna', r.antenna.assumed ? `${r.antenna.name}, assumed` : r.antenna.name], ['ID in records', h('span', { class: 'mono' }, r.id)],
   ]), isBroken(r) && note(fault(r.reason, r.kind).short, r.detail || fault(r.reason, r.kind).fix, 'warn', 'warn'),
   r.id === 'main' ? h('p', { class: 'dim small' }, 'The first radio of the station. It cannot be removed, only replaced by another one: see Station health. Its antenna is set under Find.')
-    : can('manage') && h('div', {}, button('Remove', drop(r), { tone: 'quiet' })));
-  const list = region({ class: 'stack' }, () => [state.radios, state.station.hold], () => state.radios.map(one));
+    : null, can('manage') && h('div', { class: 'actions' }, again(r), r.id !== 'main' && button('Remove', drop(r), { tone: 'quiet' })));
+  const list = region({ class: 'stack' }, () => [state.radios, state.station.hold, restarting], () => state.radios.map(one));
 
   // The names stay while the page asks again, because a form is only drawn anew if something changed.
   function add(f, more = () => ({ serial: f.serial }), first) {

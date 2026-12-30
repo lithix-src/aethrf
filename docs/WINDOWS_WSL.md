@@ -51,7 +51,8 @@ task status         # "receiver" should say "state": "ok" after the first scan
 
 After a Windows or WSL restart, attach first and then run `task up`. The station does start
 by itself with the engine, but not if WSL has no USB directory yet. A replug while the
-station runs needs no restart: once WSL has the board again, the next scan finds it.
+station runs needs no restart: once WSL has the board again, the next scan finds it. [Restart HackRF](RECEIVERS.md#restart-a-hackrf) on the page counts as a replug, so
+keep the PowerShell window open for it.
 
 From WSL, [Task](TASKS.md) can also run the Windows side: `task usb:list`,
 `task usb:attach` and `task usb:detach`. `task usb:share` needs an administrator window.

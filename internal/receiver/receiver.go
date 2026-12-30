@@ -78,6 +78,13 @@ type Receiver interface {
 	Observe(ctx context.Context, req Request) (evidence.Evidence, error)
 }
 
+// Restarter is a receiver whose radio can be restarted without unplugging it. The caller makes sure
+// that nothing else uses the radio.
+type Restarter interface {
+	// Restart returns once the radio can be used again, or a *evidence.Fault when ctx ends before that.
+	Restart(ctx context.Context, serial string, others []string) error
+}
+
 // Unavailable is the receiver of a station that has no adapter for its hardware. It
 // reports that fact on every attempt and never invents data.
 type Unavailable struct {
