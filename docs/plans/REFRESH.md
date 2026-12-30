@@ -40,7 +40,7 @@ Pictures of the space station are left out: there is something to receive only f
 | In whose name? | Whoever asked, with their recipes and the scans of their grant. A round of the station's own has no name | Nobody gets around a limit with it |
 | What if someone wants the radio? | A step **gives way**: it ends as `cancelled` with `made_way`, keeps nothing, and is taken again when the radio is free | Watching must start at once, and a refresh can wait. It is the only job that does, and it says so |
 | And a schedule? | It takes its turn between two steps, at most a minute late | A schedule is a promise, and a minute rarely matters |
-| Two requests at once? | The second joins the round that runs. One of the station's own becomes theirs | A repeated request costs nothing, so no key is needed |
+| Two requests at once? | The second joins the round that runs. One of the station's own becomes theirs, with the kinds that they want | A repeated request costs nothing, so no key is needed |
 | By itself: when? | Each kind whose newest look is older than 30 minutes, as soon as a radio is free and nobody waits | It follows from the records, so a restart or a scan of someone else needs no special case |
 | And on failure? | The round ends, and the next one comes after the usual time | A radio that is gone must not fail eight times |
 | What does it cost? | About 3 minutes of radio in every 30, and about 5 MB a day | Told in the document. `every: 0s` turns it off |

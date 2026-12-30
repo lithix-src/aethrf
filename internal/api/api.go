@@ -69,6 +69,7 @@ type Receiver struct {
 	SweepsDone, SweepsTotal int
 	// StopRequested is true until a receiver that was told to stop has returned.
 	StopRequested bool
+	GivesWay      bool       // What runs is a step of a refresh, which stops for any request.
 	Receiving     *Receiving // Nil unless others can join what it does.
 }
 

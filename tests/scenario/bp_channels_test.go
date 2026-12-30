@@ -58,10 +58,12 @@ type air struct {
 }
 
 func (a *air) over(w *testkit.World) {
-	w.Rx.Script(func(ctx context.Context, req receiver.Request) (evidence.Evidence, error) { return a.observe(w, ctx, req) })
+	w.Rx.Script(func(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
+		return a.observe(ctx, w, req)
+	})
 }
 
-func (a *air) observe(w *testkit.World, ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
+func (a *air) observe(ctx context.Context, w *testkit.World, req receiver.Request) (evidence.Evidence, error) {
 	e, err := w.Rx.Healthy(ctx, req)
 	s := req.Profile.Sweep
 	if err != nil || s == nil {

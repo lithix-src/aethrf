@@ -65,11 +65,12 @@ func (s *Server) refreshJSON(ctx context.Context, p authority.Principal) (object
 
 func howCurrent(l Live, oldest int64, missing bool) string {
 	text := ""
-	if oldest != 0 && !missing {
-		text = "Everything was looked at in the last " + roughly(time.Duration(max(l.NowMS-oldest, 60_000))*time.Millisecond) + "."
-	} else if missing {
+	switch {
+	case missing:
 		text = "Not everything was looked at yet here."
-	} else {
+	case oldest != 0:
+		text = "Everything was looked at in the last " + roughly(time.Duration(max(l.NowMS-oldest, 60_000))*time.Millisecond) + "."
+	default:
 		text = "No radio of this station can look for anything now."
 	}
 	if r := l.Refresh.Round; !r.Over() {

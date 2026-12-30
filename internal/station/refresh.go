@@ -144,7 +144,7 @@ func (s *Station) stepEnded(ctx context.Context, now time.Time) {
 func (s *Station) endRound(now time.Time, reason string) {
 	r := s.fresh.round
 	r.End(now.UnixMilli(), reason)
-	if reason != "" || slices.ContainsFunc(r.Steps, func(o refresh.Step) bool { return o.State != refresh.Done }) {
+	if reason != "" || slices.ContainsFunc(r.Steps, func(o refresh.Step) bool { return o.State == refresh.Failed }) {
 		// What was left out is still old, and must not be tried again at once.
 		s.fresh.notBefore = now.Add(s.fresh.every)
 	}
@@ -157,7 +157,7 @@ func (s *Station) makeWay(ctx context.Context, now time.Time) {
 		return
 	}
 	for _, w := range s.line(now) {
-		if w.duty != nil || !slices.Contains(w.radios, f.radio) && !(decodes(w.profile.Class) && decodes(f.profile.Class)) {
+		if w.duty != nil || !slices.Contains(w.radios, f.radio) && (!decodes(w.profile.Class) || !decodes(f.profile.Class)) {
 			continue
 		}
 		if err := s.journal.Withdraw(ctx, now, f.jobID, refresh.MadeWay); err != nil {
@@ -167,6 +167,12 @@ func (s *Station) makeWay(ctx context.Context, now time.Time) {
 		s.reload(ctx)
 		return
 	}
+}
+
+// givesWay says whether something is a step of the round, which any request may stop.
+func (s *Station) givesWay(f *flight) bool {
+	step := s.fresh.round.Current()
+	return step != nil && f.jobID == step.JobID && f.stopping == ""
 }
 
 // stepFlight is the step in progress, unless it was told to stop.

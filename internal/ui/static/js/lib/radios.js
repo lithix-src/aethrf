@@ -9,7 +9,7 @@ export const radio = (id) => state.radios.find((r) => r.id === id);
 // A radio that was removed has no name any more, and its records keep its ID.
 export const radioName = (id) => radio(id)?.name || id;
 export const isBroken = (r) => ['error', 'unavailable'].includes(r.state);
-export const isBusy = (r) => Boolean(r.active_job_id || r.stop_requested);
+export const isBusy = (r) => Boolean((r.active_job_id && !r.gives_way) || r.stop_requested);
 export const broken = () => state.radios.filter(isBroken);
 
 export const chosenRadio = () => (several() && radio(choice) ? choice : '');

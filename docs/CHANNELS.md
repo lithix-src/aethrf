@@ -13,22 +13,18 @@ Open **Live**. Each button is a channel that arrives here, or one that someone k
 | A normal button | It was in the newest look |
 | A dimmed button | The newest look missed it, or nobody looked for a day |
 | A star | Someone keeps it in the list |
-| **All … and settings** | The rest of the list, with how each one arrives |
+| **All …** | The rest of the list, with how each one arrives |
 | “On the air, but could not be received” | A try in the last 6 hours failed. You can still enter it |
 
-Beside **Look now** it says when the station last looked.
+Below the list it says when the station last looked. [**Refresh**](REFRESH.md), at the top of the page, looks again at television, radio and everything else, and
+the station does that by itself every 30 minutes while the radio is free. **Any other channel** goes into the field beside **Watch** or **Listen**.
 
-- **Look now** scans the bands once, which takes some seconds. While something plays on the only radio it is off, so that nothing is interrupted.
-- **Look every 30 minutes**, under **All … and settings**, adds that to the schedule. Use it if the station moves. A look that is due while someone watches waits until they stop. For FM, the usual
-  schedule does this already.
-- **Any other channel** goes into the field beside **Watch** or **Listen**.
-
-If the station moves, or you change the antenna, look once: new channels are there at once. One that does not arrive any more goes after
-three looks without it. To start afresh at once, name the new antenna on **Find**.
+A new channel is there after one look. One that does not arrive any more goes after three looks without it. If the station
+moved, [say so](REFRESH.md#if-the-station-moves), and the list starts afresh at once. Naming a new antenna on **Find** does the same.
 
 ### Keep a channel
 
-Open **All … and settings** and press the star of a channel. It then stays in the list, also where it does not arrive, and says so. Owners and logins with
+Open **All …, to keep or name** and press the star of a channel. It then stays in the list, also where it does not arrive, and says so. Owners and logins with
 `manage` can do that, and everyone sees it.
 
 ## How it is chosen
@@ -39,7 +35,7 @@ Open **All … and settings** and press the star of a channel. It then stays in 
 | Watching or listening counts like a scan. What arrived then comes before what is only strong | A strong channel is not always a readable one |
 | A television channel has to fill most of its 6 MHz | A single line in it is no station |
 | Only scans with narrow bins count: 200 kHz for television, 100 kHz for FM, 25 kHz for weather radio | The reception check looks at everything, and is too coarse for weak stations |
-| Records from before another antenna was named, and those older than 7 days, do not count | They are about something else |
+| Records from before another antenna was named or the station moved, and those older than 7 days, do not count | They are about something else |
 | With [several radios](RECEIVERS.md), the best of them decides | One may have the better antenna |
 
 An empty list never means that nothing is there. `summary` says whether anybody looked.
@@ -61,8 +57,8 @@ curl -s -H "$AUTH" "$AETHERRF/v1/channels" |
 | `channels[].state` | `here`, `missed` or `old`, and for kept ones also `gone`, `not_checked` or `unreadable` |
 | `channels[].name`, `sent_name` | The name that someone gave it, or else what the station calls itself. `sent_name` is always the latter |
 | `channels[].programs` | Of television, what the channel sent when somebody last watched it: `number` for `tune.program`, and what a television shows, such as 9.1 |
-| `look_with` | A job with each of these recipes renews the list |
-| `looks_every_seconds` | How often a schedule does that. Without it the list becomes old |
+| `look_with` | A job with each of these recipes renews the list. [A refresh](REFRESH.md#over-the-api) does all of them |
+| `looks_every_seconds` | How often a schedule or the station itself does that. Without it the list becomes old |
 | `can_play` | Whether a radio of the station can receive this type now |
 
 Look for television once, and see what arrives:

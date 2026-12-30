@@ -59,7 +59,7 @@ var notOutputTools = map[string]string{
 	"aetherrf_read_bands":      "a table of knowledge",
 	"aetherrf_find_signals":    "a table to choose from",
 	"aetherrf_list_channels":   "picks among signals and records",
-	"aetherrf_read_refresh":   "how current everything is, and pointers to records",
+	"aetherrf_read_refresh":    "how current everything is, and pointers to records",
 	"aetherrf_read_logs":       "what failed, and no result",
 	"aetherrf_read_processing": "knowledge about the station",
 	"aetherrf_read_library":    "instructions for tasks",

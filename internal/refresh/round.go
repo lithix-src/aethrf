@@ -106,13 +106,24 @@ func Seconds(p profile.Profile) int {
 	return 3 + p.Seconds()
 }
 
-// TakeOver makes a round of the station's own one that somebody asked for: what they want and it lacks comes
-// after it, and what it did just now stays.
+// TakeOver makes a round of the station's own one that somebody asked for, with what they want. What was done
+// just now or is under way stays. The rest is still old, so the station does it by itself afterwards.
 func (r *Round) TakeOver(next *Round) {
 	r.Requested, r.Who = true, next.Who
-	for _, s := range next.Steps {
-		if !slices.ContainsFunc(r.Steps, func(o Step) bool { return o.Recipe == s.Recipe }) {
-			r.Steps = append(r.Steps, s)
+	at := func(steps []Step, recipe string) int {
+		return slices.IndexFunc(steps, func(s Step) bool { return s.Recipe == recipe })
+	}
+	var out []Step
+	for _, s := range r.Steps {
+		if s.State == Running && at(next.Steps, s.Recipe) < 0 {
+			out = append(out, s)
 		}
 	}
+	for _, s := range next.Steps {
+		if i := at(r.Steps, s.Recipe); i >= 0 {
+			s = r.Steps[i]
+		}
+		out = append(out, s)
+	}
+	r.Steps = out
 }

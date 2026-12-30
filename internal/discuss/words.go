@@ -47,7 +47,7 @@ Rules:
 - Answer the question first, in plain text without tables, headings or links. A few sentences are usually enough.
 `)
 	if lookUp {
-		out.WriteString("- The sources at the start are only the newest records, not all, and a record covers only its own band. For the strongest signals or what is on the air, use aetherrf_read_signals, and for what can be watched or heard here aetherrf_list_channels. Before you say that something was not heard or recorded, look for older records of it, with holds or profile_id.\n")
+		out.WriteString("- The sources at the start are only the newest records, not all, and a record covers only its own band. For the strongest signals or what is on the air, use aetherrf_read_signals, for what can be watched or heard here aetherrf_list_channels, and for what is new or busier than usual aetherrf_read_refresh. Before you say that something was not heard or recorded, look for older records of it, with holds or profile_id.\n")
 	}
 	first := " If they ask you to scan, to look now or to try again, call start_scan before anything else."
 	if looked { // The station did that already.

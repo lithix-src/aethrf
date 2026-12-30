@@ -132,6 +132,7 @@ get "/v1/observations/$OBS" | jq '{description, recordings}'
 - A live session holds the radio. Offer a person a way to stop, and prefer a recording of a fixed length if nobody listens now.
 
 For buttons that people can press, take [the channels that arrive here](CHANNELS.md) from `GET /v1/channels`: a short list that stays current.
+`POST /v1/refresh` [looks again at everything](REFRESH.md#over-the-api), and `GET /v1/refresh` has what is new or busier than usual, ready to show.
 
 One radio can play [several broadcasts at once](SEVERAL_BROADCASTS.md) if they lie close together, and with `make_room` two television channels side by side. Ask first which ones fit:
 

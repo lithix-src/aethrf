@@ -117,7 +117,9 @@ func TestBS_OneRequestForEverything(t *testing.T) {
 			t.Errorf("%d at once", n)
 		}
 		jobs := w.Jobs()
-		if len(jobs) != 9 || slices.ContainsFunc(jobs, func(j testkit.Job) bool { return j.RefreshID != first.Round.ID || j.State != "succeeded" || j.ClientID != "owner" }) {
+		if len(jobs) != 9 || slices.ContainsFunc(jobs, func(j testkit.Job) bool {
+			return j.RefreshID != first.Round.ID || j.State != "succeeded" || j.ClientID != "owner"
+		}) {
 			t.Errorf("jobs %+v", jobs)
 		}
 		// Only some of it, and nothing wrong.

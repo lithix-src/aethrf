@@ -15,7 +15,7 @@ import (
 // near has this many aircraft around, besides what is on the air.
 func near(w *testkit.World, a *air, planes *int) {
 	w.Rx.Script(func(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
-		e, err := a.observe(w, ctx, req)
+		e, err := a.observe(ctx, w, req)
 		if err == nil && e.Decoded != nil && len(e.Decoded.Aircraft) > 0 {
 			one := e.Decoded.Aircraft[0]
 			e.Decoded.Aircraft = nil
