@@ -12,21 +12,21 @@ tasks:
       - task: :image:clean
 
   update:
-    desc: Get the newest main, copy the records, start the new version, and clean up
+    desc: Get the newest main, start it, and clean up. Copies the records first if .env says so
     cmds:
       - sh tools/update/get-main.sh
       # A new process, because the files that say how to go on may be new too.
       - '"{{.TASK_EXE}}" station:renew'
 
   renew:
-    desc: Start the version that is in this folder, after copying the records if it is another one
+    desc: Start the version that is in this folder. Copies the records first if .env says so
     cmds:
       - task: :image:engine # Without an answer from Docker nobody knows whether there is a station.
       - sh tools/update/settings.sh
       - task: :config:init
       - task: :image:build
       - task: :usb:bus
-      # The station is stopped from here on, so nothing may need the internet.
+      # The station can be stopped from here on, so nothing may need the internet.
       - sh tools/update/back-up.sh
       - docker compose up -d --no-build --wait
       - task: :image:clean

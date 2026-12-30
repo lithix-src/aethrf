@@ -1,7 +1,8 @@
 #!/bin/sh
-# Copies the records to backups/ if the image that was just built is another version than the station, because
-# a newer version can change how they are stored. The station stays stopped afterwards, until the new one
-# starts. If the copy fails, the old one goes on. `task station:renew` runs it.
+# Copies the records to backups/ if the owner wants that, with AETHERRF_COPY_RECORDS=true in .env or for one
+# command, and if the image that was just built is another version than the station: a newer version can change
+# how they are stored. The station stays stopped afterwards, until the new one starts. If the copy fails, the
+# old one goes on. `task station:renew` runs it.
 set -eu
 
 DOCKER=${DOCKER:-docker}
@@ -20,6 +21,11 @@ finish() {
 trap finish EXIT
 trap 'exit 130' INT TERM HUP
 
+wanted=${AETHERRF_COPY_RECORDS:-}
+if [ -z "$wanted" ] && [ -e .env ]; then
+	wanted=$(sed -n 's/^AETHERRF_COPY_RECORDS=//p' .env | tr -d '\r' | tail -n 1)
+fi
+
 container=$($DOCKER compose ps --all --quiet station)
 if [ -n "$container" ]; then
 	was=$($DOCKER inspect --format "$label" "$container")
@@ -31,11 +37,15 @@ if [ -n "$container" ]; then
 		exit 0
 		;;
 	esac
-elif $DOCKER volume inspect aetherrf_journal >/dev/null 2>&1; then
-	$DOCKER compose create --no-build station # Records can be copied only from a container.
-else
+elif ! $DOCKER volume inspect aetherrf_journal >/dev/null 2>&1; then
 	exit 0
 fi
+if [ "$wanted" != true ]; then
+	echo "The records stay in place and are not copied. If this version stores them in another way, there is no way back"
+	echo "to the one before. To get a copy with each update, put AETHERRF_COPY_RECORDS=true into .env."
+	exit 0
+fi
+[ -n "$container" ] || $DOCKER compose create --no-build station # Records can be copied only from a container.
 
 name=backups/$(date +%Y%m%d-%H%M%S)
 mkdir -p backups
