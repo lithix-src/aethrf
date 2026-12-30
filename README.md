@@ -289,6 +289,8 @@ The samples in them that ask a station are run by the tests. Everything else, by
 
 ## License
 
+Copyright (C) 2026 Makeintellex, LLC
+
 [GNU Affero General Public License 3.0](LICENSE), and no other version. You may use, change and share AetherRF, also for money. If you
 pass a changed version on, or let others use one over a network, you have to offer them its source under the same license.
 [What that means for you, and what is not ours](docs/LICENSING.md).
