@@ -17,6 +17,7 @@ import { watchButton, watchNote } from '../parts/screen.js';
 import { spectrumChart } from '../parts/spectrum.js';
 import { blind, parse } from '../parts/timeline.js';
 import { radioField, radioList } from '../parts/radios.js';
+import { voiceState } from '../parts/voice.js';
 import { tuning } from '../parts/tuning.js';
 import { best, named, visual, visualsFor } from '../parts/visual.js';
 import { legend, waterfall } from '../parts/waterfall.js';
@@ -94,7 +95,8 @@ export async function render({ query }) {
       mine && ['Next sweep', when(mine.next_due_at, true)],
     ])];
   });
-  const receivers = card({}, about, several() && [h('hr'), radioField(() => reload()), h('p', { class: 'dim small' }, 'The charts show this radio, or the main one. Buttons on this page use it too.')]);
+  const talking = voiceState();
+  const receivers = card({}, about, talking.el, several() && [h('hr'), radioField(() => reload()), h('p', { class: 'dim small' }, 'The charts show this radio, or the main one. Buttons on this page use it too.')]);
 
   function tune() {
     if (drawer) return shut();
@@ -258,7 +260,7 @@ export async function render({ query }) {
         reload().catch(() => { seen = null; });
       }
     },
-    close() { drawer?.close(); placed?.close(); agent.close(); },
+    close() { drawer?.close(); placed?.close(); agent.close(); talking.close(); },
   };
 }
 
