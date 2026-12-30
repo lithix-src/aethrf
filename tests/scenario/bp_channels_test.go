@@ -35,6 +35,11 @@ type oneChannel struct {
 	Kept, Received bool
 	State          string
 	ObservationID  string `json:"observation_id"`
+	SentName       string `json:"sent_name"`
+	Programs       []struct {
+		Number        int
+		Channel, Name string
+	}
 }
 
 // said is what a list offers, in short.
@@ -155,6 +160,14 @@ func TestBP_WhatWasWatchedCounts(t *testing.T) {
 		if l.said(0) != "25 here, 33 here" || l.Kinds[0].Channels[0].Name != "9.1 MADE-UP" || !l.Kinds[0].Channels[0].Received {
 			t.Errorf("got %+v", l.Kinds[0])
 		}
+		if p := l.Kinds[0].Channels[0].Programs; len(p) < 2 || p[0].Number == 0 || p[0].Channel != "9.1" || p[0].Name != "MADE-UP" || l.Kinds[0].Channels[1].Programs != nil {
+			t.Errorf("programs %+v", p)
+		}
+		testkit.Want[struct{}](w.Owner(), 204, "PUT", "/v1/admin/channels/539000000", "", map[string]any{"name": "Evening news"})
+		if c := channelsNow(w, "").Kinds[0].Channels[0]; c.Name != "Evening news" || c.SentName != "9.1 MADE-UP" {
+			t.Errorf("named %+v", c)
+		}
+		testkit.Want[struct{}](w.Owner(), 204, "DELETE", "/v1/admin/channels/539000000", "", nil)
 		if u := l.Kinds[0].Unreadable; len(u) != 1 || u[0].Channel != 26 || u[0].State != "unreadable" {
 			t.Errorf("unreadable %+v", u)
 		}
@@ -237,7 +250,7 @@ func TestBP_KeptChannelsStay(t *testing.T) {
 	})
 }
 
-// An agent gets the same list as the page, and is oneChannel a scan only where nothing is known.
+// An agent gets the same list as the page, and is offered a scan only where nothing is known.
 func TestBP_AgentsHaveTheSameList(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		television(w)

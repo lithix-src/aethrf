@@ -182,6 +182,7 @@ type Try struct {
 	Arrived                   bool
 	There                     bool   // Something was there, even if it could not be received.
 	Name                      string // What the station calls itself.
+	Programs                  []evidence.TVProgram
 }
 
 // Kept is a channel that someone wants in the list.
@@ -210,8 +211,9 @@ type Channel struct {
 	Hz                        int64
 	State                     State
 	Kept, Received            bool
-	Name                      string
-	AboveDB                   float64 // 0 if no scan showed it.
+	Name, SentName            string
+	Programs                  []evidence.TVProgram // Those of the last time that it arrived.
+	AboveDB                   float64              // 0 if no scan showed it.
 	SeenAt                    int64
 	ReceiverID, ObservationID string
 }
@@ -253,9 +255,9 @@ func (k Kind) List(looks []Look, tries []Try, kept []Kept, now int64) (out []Cha
 		}
 		best.Kept = wanted
 		if i := slices.IndexFunc(tries, func(t Try) bool { return t.Hz == hz && t.Name != "" }); i >= 0 {
-			best.Name = tries[i].Name
+			best.SentName, best.Programs = tries[i].Name, tries[i].Programs
 		}
-		best.Name = cmp.Or(name, best.Name)
+		best.Name = cmp.Or(name, best.SentName)
 		out = append(out, best)
 	}
 	slices.SortFunc(out, better)

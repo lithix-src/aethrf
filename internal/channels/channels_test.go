@@ -38,7 +38,7 @@ func TestList(t *testing.T) {
 	const a, b, c = 94_900_000, 98_100_000, 101_100_000
 	now := 10 * 24 * 60 * minute
 	at := func(minutes int64) int64 { return now - minutes*minute }
-	missing := Try{"main", "obs_t", at(30), a, false, false, ""}
+	missing := Try{"main", "obs_t", at(30), a, false, false, "", nil}
 	for name, x := range map[string]struct {
 		looks []Look
 		tries []Try
@@ -50,13 +50,13 @@ func TestList(t *testing.T) {
 		"one weak scan":                  {looks: []Look{fm(at(5), b), fm(at(10), a, b)}, want: "98.1 here, 94.9 missed"},
 		"three scans without it":         {looks: []Look{fm(at(5), b), fm(at(6), b), fm(at(7), b), fm(at(8), a, b)}, want: "98.1 here"},
 		"nobody looked for a day":        {looks: []Look{fm(at(2000), a)}, want: "94.9 old"},
-		"received before stronger":       {looks: []Look{fm(at(5), b, a)}, tries: []Try{{"main", "o", at(60), a, true, true, "KXYZ"}}, want: "94.9 here, 98.1 here"},
-		"received and never scanned":     {tries: []Try{{"main", "o", at(60), a, true, true, ""}}, want: "94.9 here"},
-		"received, then three misses":    {looks: []Look{fm(at(5)), fm(at(6)), fm(at(7))}, tries: []Try{{"main", "o", at(60), a, true, true, ""}}},
+		"received before stronger":       {looks: []Look{fm(at(5), b, a)}, tries: []Try{{"main", "o", at(60), a, true, true, "KXYZ", nil}}, want: "94.9 here, 98.1 here"},
+		"received and never scanned":     {tries: []Try{{"main", "o", at(60), a, true, true, "", nil}}, want: "94.9 here"},
+		"received, then three misses":    {looks: []Look{fm(at(5)), fm(at(6)), fm(at(7))}, tries: []Try{{"main", "o", at(60), a, true, true, "", nil}}},
 		"tried in vain":                  {looks: []Look{fm(at(5), b, a)}, tries: []Try{missing}, want: "98.1 here, 94.9 unreadable"},
 		"tried in vain, and nothing":     {looks: []Look{fm(at(5), b)}, tries: []Try{missing}, want: "98.1 here"},
-		"tried in vain, long ago":        {looks: []Look{fm(at(5), b, a)}, tries: []Try{{"main", "o", at(400), a, false, true, ""}}, want: "98.1 here, 94.9 here"},
-		"tried in vain, then it arrived": {looks: []Look{fm(at(5), b, a)}, tries: []Try{{"main", "o", at(6), a, true, true, ""}, missing}, want: "94.9 here, 98.1 here"},
+		"tried in vain, long ago":        {looks: []Look{fm(at(5), b, a)}, tries: []Try{{"main", "o", at(400), a, false, true, "", nil}}, want: "98.1 here, 94.9 here"},
+		"tried in vain, then it arrived": {looks: []Look{fm(at(5), b, a)}, tries: []Try{{"main", "o", at(6), a, true, true, "", nil}, missing}, want: "94.9 here, 98.1 here"},
 		"kept":                           {looks: []Look{fm(at(5), b, a)}, kept: []Kept{{a, ""}, {c, "Jazz"}}, want: "94.9 here, 98.1 here, 101.1 gone"},
 		"kept, and nobody looked":        {kept: []Kept{{c, ""}}, want: "101.1 not_checked"},
 		"another radio hears it": {looks: []Look{fm(at(5)), fm(at(6)), fm(at(7)), {Scan{"attic", "o", at(9), 87_500_000, 108_000_000, 50_000}, map[int64]float64{a: 20}}},
@@ -70,7 +70,7 @@ func TestList(t *testing.T) {
 			t.Errorf("%s: %s, want %s", name, words(got), x.want)
 		}
 	}
-	got, looked := kind(bands.FMBroadcast).List([]Look{fm(at(5), a)}, []Try{{"main", "o", at(60), a, true, true, "KXYZ"}}, []Kept{{a, ""}}, now)
+	got, looked := kind(bands.FMBroadcast).List([]Look{fm(at(5), a)}, []Try{{"main", "o", at(60), a, true, true, "KXYZ", nil}}, []Kept{{a, ""}}, now)
 	if one := got[0]; one.Name != "KXYZ" || !one.Received || !one.Kept || one.AboveDB != 40 || one.SeenAt != at(5) || looked != at(5) {
 		t.Errorf("%+v, looked %d", one, looked)
 	}

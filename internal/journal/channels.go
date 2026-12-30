@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -73,6 +74,7 @@ func (r *Reader) Played(ctx context.Context, since []Since) ([]channels.Try, err
 				continue
 			}
 			t.Hz, t.Arrived, t.There, t.Name = tv.FrequencyHz, tv.Received, tv.Received || tv.Missing == evidence.NotReadable, nameOf(tv)
+			t.Programs = slices.DeleteFunc(tv.Programs, func(p evidence.TVProgram) bool { return p.Encrypted })
 			out = append(out, t)
 			continue
 		}
