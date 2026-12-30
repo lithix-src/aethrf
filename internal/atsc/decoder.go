@@ -5,12 +5,19 @@ import (
 	"sync"
 )
 
-// What the receiver has to be set to. At this rate the channels right above and below do not fold into
+// What the receiver has to be set to for one channel. At this rate the channels right above and below do not fold into
 // the wanted one, however strong they are: what folds into it lies more than 9 MHz away, where the
 // radio's own filter stops it.
 const (
 	RateHz   = 12_000_000
 	FilterHz = 7_000_000 // Lets a whole channel in, which is 6 MHz wide and lies beside the center.
+)
+
+// The same for two channels side by side, with the border between them in the center. What folds
+// into them lies more than 14 MHz away. Reading one of them costs hardly more than at RateHz.
+const (
+	PairRateHz   = 20_000_000
+	PairFilterHz = 14_000_000
 )
 
 const batch = 64 // Blocks that each step takes at a time.
@@ -78,6 +85,14 @@ func New(rate, hz float64) *Decoder {
 		symbols: make([]complex64, 0, batch*block), nextSymbols: make([]complex64, 0, batch*block),
 		values: make([]float32, 0, batch*block), nextValues: make([]float32, 0, batch*block),
 	}
+}
+
+// Again returns a decoder for the same channel after the receiver was set anew. It has to find the
+// station once more, and goes on counting.
+func (d *Decoder) Again(rate, hz float64) *Decoder {
+	next, s := New(rate, hz), d.State()
+	next.state.Right, next.state.Wrong, next.state.Locks = s.Right, s.Wrong, s.Locks
+	return next
 }
 
 // State returns how it goes.

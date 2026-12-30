@@ -136,6 +136,13 @@ func describeTelevision(o journal.Observation, p profile.Profile, took time.Dura
 	if onlyEncrypted(t) {
 		say("What was asked for is encrypted, and stays closed.")
 	}
+	switch n := len(t.Gaps); n {
+	case 0:
+	case 1:
+		say("The radio was tuned anew to take in the channel beside it too, so a moment is missing.")
+	default:
+		say("The radio was tuned anew %d times to take in a channel beside it too, so %d moments are missing.", n, n)
+	}
 	if t.Damaged > 0 {
 		say("%d of %d packets were damaged, so the picture has flaws.", t.Damaged, t.Packets)
 	}

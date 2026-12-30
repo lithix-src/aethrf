@@ -82,6 +82,18 @@ func (p *params) integer(name string, fallback, low, high int) int {
 	return n
 }
 
+// yes reads a choice that is false if it was not made.
+func (p *params) yes(name string) bool {
+	switch p.values.Get(name) {
+	case "true":
+		return true
+	case "", "false":
+		return false
+	}
+	p.fail("%s must be true or false", name)
+	return false
+}
+
 func (p *params) limit() int { return p.integer("limit", 100, 1, 1000) }
 
 func (p *params) page() journal.Page { return p.pageOf(p.limit()) }

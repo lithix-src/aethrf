@@ -8,8 +8,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/lithix-src/aetherrf/internal/atsc"
-	"github.com/lithix-src/aetherrf/internal/demod"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 )
@@ -18,16 +16,16 @@ import (
 // them. The first one starts it, others can join, and it ends with the last. Nothing but their
 // sound, video and spectra leaves it.
 type reception struct {
-	a        *Adapter
-	req      receiver.Request // Of the first one. The radio is set as it says.
-	centerHz int64
-	channel  *channel // Only for television. All of them watch the same one.
-	chunk    int      // How many bytes 10 ms of samples have. Broadcasts get whole ones.
-	stderr   tail
+	a      *Adapter
+	req    receiver.Request // Of the first one. The radio is set as it says.
+	stderr tail
 
-	mu      sync.Mutex
-	parts   []*part
-	closing bool // The last one left. Nobody can join any more.
+	mu       sync.Mutex
+	parts    []*part
+	closing  bool // The last one left. Nobody can join any more.
+	set      setting
+	move     move
+	channels []*channel // Only for television, and at most two that are watched.
 
 	cancel context.CancelFunc
 	finish chan struct{} // Closed when the last one has what it wanted.
@@ -36,18 +34,19 @@ type reception struct {
 	out    output
 	err    error
 
-	rest []byte    // Samples that do not fill a block yet.
-	upTo time.Time // When the samples before those had come.
-	more bool      // Some were passed on.
+	rest  []byte    // Samples that do not fill a block yet.
+	upTo  time.Time // When the samples before those had come.
+	more  bool      // Some were passed on.
+	since time.Time // When the last ones came before the radio was tuned anew. Zero if it was not.
 }
 
 // receive is Observe for a public broadcast.
 func (a *Adapter) receive(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
-	p, centerHz, err := a.newPart(ctx, req)
+	p, set, err := a.newPart(ctx, req)
 	if err != nil {
 		return evidence.Evidence{}, err
 	}
-	r, err := a.join(ctx, p, centerHz)
+	r, err := a.join(ctx, p, set)
 	if err != nil {
 		return evidence.Evidence{}, err
 	}
@@ -102,7 +101,7 @@ func (r *reception) evidence(p *part, said output, last bool) (evidence.Evidence
 	} else if n := said.lost(); last && n != nil && *n == 0 {
 		e.Dropouts = n
 	}
-	e.Summary, e.Spectrum = r.a.seen(p.sink, r.centerHz)
+	e.Summary, e.Spectrum = r.a.seen(p.sink, p.centerHz)
 	return e, nil
 }
 
@@ -121,16 +120,13 @@ func alone(err error, others bool) error {
 }
 
 // join adds a broadcast to what is received now, or starts to receive.
-func (a *Adapter) join(ctx context.Context, p *part, centerHz int64) (*reception, error) {
+func (a *Adapter) join(ctx context.Context, p *part, set setting) (*reception, error) {
 	for {
 		a.mu.Lock()
 		r := a.on
 		if r == nil {
-			r = &reception{a: a, req: p.req, centerHz: centerHz, channel: p.channel, chunk: 2 * demod.RateHz / 100, finish: make(chan struct{}), ended: make(chan struct{}), parts: []*part{p}}
-			if r.channel != nil {
-				r.chunk = blockBytes
-				r.channel.begin()
-			}
+			r = &reception{a: a, req: p.req, set: set, move: move{told: make(chan struct{})}, finish: make(chan struct{}), ended: make(chan struct{}), parts: []*part{p}}
+			r.tuneIn(p)
 			// It goes on when the one that started it leaves.
 			var own context.Context
 			own, r.cancel = context.WithCancel(context.WithoutCancel(ctx))
@@ -139,7 +135,7 @@ func (a *Adapter) join(ctx context.Context, p *part, centerHz int64) (*reception
 			go r.run(own)
 			return r, nil
 		}
-		joined, err := r.add(p, centerHz)
+		joined, err := r.add(p, set)
 		a.mu.Unlock()
 		if joined || err != nil {
 			return r, err
@@ -153,17 +149,39 @@ func (a *Adapter) join(ctx context.Context, p *part, centerHz int64) (*reception
 }
 
 // add returns false if it has to wait until this reception has ended.
-func (r *reception) add(p *part, centerHz int64) (bool, error) {
+func (r *reception) add(p *part, set setting) (bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	switch {
 	case r.closing:
 		return false, nil
-	case centerHz != r.centerHz, (p.channel == nil) != (r.channel == nil), p.req.Profile.Gains() != r.req.Profile.Gains():
+	case p.req.Profile.Gains() != r.req.Profile.Gains():
 		return false, alone(errors.New("the radio is set for other broadcasts"), true)
+	case r.move.to == set:
+		p.waits = true // It comes with the one that the radio moves for.
+	case set != r.set:
+		if err := r.ask(p, set); err != nil {
+			return false, err
+		}
 	}
+	r.tuneIn(p)
 	r.parts = append(r.parts, p)
 	return true, nil
+}
+
+// tuneIn gives a viewer the channel that is read for all who watch it.
+func (r *reception) tuneIn(p *part) {
+	if p.channel == nil {
+		return
+	}
+	for _, c := range r.channels {
+		if c.is == p.channel.is {
+			p.channel = c
+			return
+		}
+	}
+	p.channel.begin()
+	r.channels = append(r.channels, p.channel)
 }
 
 // leave returns true for the last one. Then the program is told to stop.
@@ -192,11 +210,14 @@ func (r *reception) run(ctx context.Context) {
 	}()
 	defer r.cancel()
 	defer func() {
-		if r.channel != nil {
-			r.channel.end()
+		for _, c := range r.channels { // Nobody can join any more.
+			c.end()
 		}
 	}()
-	if r.out, r.err = r.start(ctx); r.err != nil {
+	for r.out, r.err = r.start(ctx); r.err == nil && r.moved(); {
+		r.out, r.err = r.start(ctx)
+	}
+	if r.err != nil {
 		if r.more {
 			r.err = &startedError{r.err}
 		}
@@ -209,18 +230,23 @@ func (r *reception) start(ctx context.Context) (output, error) {
 	if err != nil {
 		return output{}, err
 	}
-	r.serial = r.a.board
-	hz, to := r.a.widened(r.centerHz, samples{r: r})
+	if r.serial == "" { // Others may read it by now.
+		r.serial = r.a.board
+	}
+	hz, to := r.a.widened(r.set.centerHz, samples{r: r})
 	read, closed, err := r.a.gate.open(ctx, func(from io.Reader) error { return r.read(from, to) })
 	if err != nil {
 		return output{}, err
 	}
 	defer closed()
-	args := r.a.samplesArgs(r.serial, r.req.Profile.Gains(), hz, demod.RateHz, demod.FilterHz)
-	if r.channel != nil {
-		args = append(r.a.samplesArgs(r.serial, r.req.Profile.Gains(), hz, atsc.RateHz, atsc.FilterHz), "-u", "tv")
+	args := r.a.samplesArgs(r.serial, r.req.Profile.Gains(), hz, r.set.rateHz, r.set.filterHz)
+	if r.set.tv {
+		args = append(args, "-u", "tv")
 	}
-	out, err := endlessSaying(ctx, r.finish, r.finish, &r.stderr, path, read, args...)
+	ended := make(chan struct{})
+	defer close(ended)
+	stop := r.until(ended)
+	out, err := endlessSaying(ctx, stop, stop, &r.stderr, path, read, args...)
 	if err == nil {
 		_, err = r.a.applied(r.req.Profile.Gains(), out)
 	}
@@ -230,13 +256,14 @@ func (r *reception) start(ctx context.Context) (output, error) {
 // read passes on what the program sends, after the receiver settled.
 func (r *reception) read(from io.Reader, to io.Writer) error {
 	rateHz := r.a.rateHz()
-	if r.channel != nil {
-		rateHz = atsc.RateHz
+	if r.set.tv {
+		rateHz = int64(r.set.rateHz)
 	}
 	if _, err := io.CopyN(io.Discard, from, 2*rateHz*int64(settle/time.Millisecond)/1000); err != nil {
 		return nil //nolint:nilerr // It ended early, and its exit says why.
 	}
 	r.upTo = time.Now()
+	r.again()
 	buf := make([]byte, 256<<10)
 	for {
 		n, err := from.Read(buf)
@@ -261,21 +288,22 @@ type samples struct {
 func (s samples) Write(iq []byte) (int, error) {
 	r := s.r
 	r.rest = append(r.rest, iq...)
-	whole := r.rest[:len(r.rest)/r.chunk*r.chunk]
+	whole := r.rest[:len(r.rest)/r.set.chunk()*r.set.chunk()]
 	if len(whole) == 0 {
 		return len(iq), nil
 	}
 	now := time.Now()
 	r.mu.Lock()
-	parts := slices.Clone(r.parts)
+	parts := slices.DeleteFunc(slices.Clone(r.parts), func(p *part) bool { return p.waits })
+	channels := slices.Clone(r.channels)
 	r.mu.Unlock()
 	var all sync.WaitGroup
 	for _, p := range parts {
 		all.Go(func() { p.take(whole, r.upTo, !r.more) })
 	}
 	all.Wait()
-	if r.channel != nil {
-		r.channel.push(whole, viewers(parts))
+	for _, c := range channels {
+		c.push(whole, r.set, c.viewers(parts))
 	}
 	r.upTo, r.more = now, true
 	r.rest = r.rest[:copy(r.rest, r.rest[len(whole):])]

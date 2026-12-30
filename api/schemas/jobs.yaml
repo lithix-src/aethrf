@@ -25,6 +25,12 @@ JobRequest:
       description: Run until finished, unattended or at the station's limit. Needs the scope live
     tune: { $ref: "./live.yaml#/Tune" }
     range: { $ref: "#/Range" }
+    make_room:
+      type: boolean
+      description: >-
+        It matters only for television. If a radio receives the channel right beside this one, and everything that it receives was asked for by
+        this caller, it may be tuned between the two, so that both play. What it receives then stops for about a second, and says
+        so in television.interrupted. Without it, or if someone else is there, the job waits as usual
     receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: "Use this radio and no other. Without it, the station takes the first free one that can do it, main before others" }
 
 Job:
@@ -48,6 +54,7 @@ Job:
     live: { type: boolean, const: true, description: Present on a live session }
     tune: { $ref: "./live.yaml#/Tune" }
     range: { $ref: "#/Range" }
+    make_room: { type: boolean, const: true, description: Present if the request had it }
     receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: "The radio that was asked for, or that does it. Absent while any may" }
     reception_id: { $ref: "./together.yaml#/ReceptionID" }
     client_id: { type: string }

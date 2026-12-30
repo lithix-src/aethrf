@@ -32,6 +32,7 @@ type ReceivingJob struct {
 	ID          string
 	FrequencyHz int64
 	Program     int
+	Who         authority.Attribution
 }
 
 var receptionID = regexp.MustCompile(`^rcp_[A-Za-z0-9]+$`)
@@ -90,9 +91,9 @@ var whyNot = map[reception.Reason]string{
 	reception.Held:          "The owner has stopped the receiver. Only the owner can release it.",
 }
 
-func (s *Server) together(r *http.Request) (any, error) {
-	p := query(r, "frequency_hz", "profile_id")
-	wanted, id := p.frequencies("frequency_hz"), p.slug("profile_id")
+func (s *Server) together(r *http.Request, caller authority.Principal) (any, error) {
+	p := query(r, "frequency_hz", "profile_id", "make_room")
+	wanted, id, room := p.frequencies("frequency_hz"), p.slug("profile_id"), p.yes("make_room")
 	live := s.source.Live()
 	var gains *profile.Gains
 	if id != "" {
@@ -109,18 +110,19 @@ func (s *Server) together(r *http.Request) (any, error) {
 	}
 	var all []reception.Radio
 	for _, one := range live.Radios {
-		now := reception.Radio{ID: one.ID, Kind: one.Kind, Classes: one.Classes, Busy: one.busy()}
+		now := reception.Radio{ID: one.ID, Kind: one.Kind, Classes: one.Classes, Busy: one.busy(), Moves: one.movesFor(caller)}
 		if on := one.Receiving; on != nil && !one.StopRequested {
 			now.On, now.Gains, now.Left = &on.Piece, on.Gains, time.Duration(on.UntilMS-live.NowMS)*time.Millisecond
+			now.Receives = on.broadcasts()
 		}
 		all = append(all, now)
 	}
 	limit := live.Limits.Count(limits.Decoders)
-	places := reception.Plan(all, wanted, gains, limit-live.Decoding)
+	places := withRoom(all, wanted, gains, limit-live.Decoding, room)
 	items, fits := []object{}, true
 	for i, at := range places {
 		if live.HeldSinceMS != 0 && at.Reason != reception.NotABroadcast && at.Reason != reception.Unable {
-			at = reception.Place{Reason: reception.Held}
+			at = place{Place: reception.Place{Reason: reception.Held}}
 		}
 		fits = fits && at.Reason == ""
 		items = append(items, placeJSON(wanted[i], at))
@@ -128,7 +130,45 @@ func (s *Server) together(r *http.Request) (any, error) {
 	return object{"all": fits, "broadcasts": items, "decoders": object{"limit": limit, "in_use": live.Decoding}}, nil
 }
 
-func placeJSON(hz int64, at reception.Place) object {
+// broadcasts are the ones that a radio receives.
+func (r *Receiving) broadcasts() (out []reception.Broadcast) {
+	for _, j := range r.Jobs {
+		out = append(out, reception.Broadcast{Class: r.Piece.Class, Hz: j.FrequencyHz})
+	}
+	return out
+}
+
+// movesFor says whether a radio may be tuned anew for a caller: nothing of anyone else is on it.
+func (r Receiver) movesFor(p authority.Principal) bool {
+	return r.Receiving == nil || !slices.ContainsFunc(r.Receiving.Jobs, func(j ReceivingJob) bool { return !j.Who.Caller(p.Attribution) })
+}
+
+// place is where a broadcast would play. helps means that it does not, but would with make_room.
+type place struct {
+	reception.Place
+	helps bool
+}
+
+// withRoom plans, and without room it also finds out what that would have changed.
+func withRoom(all []reception.Radio, wanted []int64, gains *profile.Gains, decoders int, room bool) (out []place) {
+	best := reception.Plan(all, wanted, gains, decoders)
+	if room {
+		for _, at := range best {
+			out = append(out, place{Place: at})
+		}
+		return out
+	}
+	still := slices.Clone(all)
+	for i := range still {
+		still[i].Moves = false
+	}
+	for i, at := range reception.Plan(still, wanted, gains, decoders) {
+		out = append(out, place{at, at.Reason == reception.TooFarApart && best[i].Reason == ""})
+	}
+	return out
+}
+
+func placeJSON(hz int64, at place) object {
 	o := object{"frequency_hz": hz, "title": bands.At(hz).Type.Title(), "fits": at.Reason == ""}
 	if b, ok := reception.At(hz); ok {
 		o["frequency_hz"], o["kind"] = b.Hz, "sound"
@@ -139,11 +179,17 @@ func placeJSON(hz int64, at reception.Place) object {
 	}
 	if at.Reason != "" {
 		o["reason"], o["detail"] = at.Reason, whyNot[at.Reason]
+		if at.helps {
+			o["make_room"], o["detail"] = true, "It lies right beside your other channel. With make_room the radio is tuned between the two, which interrupts yours for about a second."
+		}
 		return o
 	}
 	o["order"], o["receiver_id"], o["joins"], o["detail"] = at.Order, at.RadioID, at.Joins, "It can start now on a radio that is free."
 	if at.Joins {
 		o["detail"] = "It can play together with what the same radio receives."
+	}
+	if at.MakeRoom {
+		o["make_room"], o["detail"] = true, "It can play together with the channel beside it. Send make_room with the job. The radio is tuned anew, which interrupts your other broadcasts on it for about a second."
 	}
 	return o
 }

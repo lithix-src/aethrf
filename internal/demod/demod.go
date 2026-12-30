@@ -9,6 +9,7 @@ package demod
 import (
 	"math"
 
+	"github.com/lithix-src/aetherrf/internal/atsc"
 	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/rds"
@@ -219,7 +220,10 @@ func NewViewAt(stationHz, centerHz int64, rate int) *View {
 		// Divided so that a full-scale carrier is 0 dB.
 		v.window[k] = (0.5 - 0.5*math.Cos(2*math.Pi*float64(k)/points)) / (points / 2)
 	}
-	const beside = (FilterHz - viewHz) / 2 // How far its middle can lie from the center.
+	beside := int64(FilterHz-viewHz) / 2 // How far its middle can lie from the center.
+	if rate > atsc.RateHz {
+		beside = (atsc.PairFilterHz - viewHz) / 2
+	}
 	middle := max(-beside, min(beside, stationHz-centerHz))
 	v.first = int(math.Round((float64(middle) - viewHz/2) / pointHz))
 	start := centerHz + int64(math.Round((float64(v.first)-0.5)*pointHz))

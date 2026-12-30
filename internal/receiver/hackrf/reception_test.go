@@ -57,6 +57,12 @@ func until(t *testing.T, seen <-chan struct{}, session <-chan ended) {
 	}
 }
 
+func (v *viewer) frames() int {
+	v.mu.Lock()
+	defer v.mu.Unlock()
+	return v.spectra
+}
+
 func got(t *testing.T, c <-chan ended) ended {
 	t.Helper()
 	select {
@@ -75,7 +81,7 @@ func TestTogether_TwoStationsFromOneRun(t *testing.T) {
 	one, finishOne := liveAt(98_500_000, v1)
 	first := observe(context.Background(), a, one)
 	until(t, some, first)
-	v2, more := nth(8) // It takes a second to say whether there is a station.
+	v2, more := nth(12) // It takes a second, ten spectra, to say whether there is a station.
 	two, finishTwo := liveAt(99_900_000, v2)
 	second := observe(context.Background(), a, two)
 	until(t, more, second)
@@ -84,10 +90,10 @@ func TestTogether_TwoStationsFromOneRun(t *testing.T) {
 	if r1.err != nil || r1.e.HardwareSerial != serial || r1.e.Spectrum == nil || r1.e.Dropouts != nil {
 		t.Fatalf("the first: %+v, %v", r1.e, r1.err)
 	}
-	v2.mu.Lock()
-	before := v2.spectra
-	v2.mu.Unlock()
-	time.Sleep(500 * time.Millisecond)
+	before := v2.frames()
+	for v2.frames() < before+5 { // Counted, because a busy computer needs longer.
+		time.Sleep(10 * time.Millisecond)
+	}
 	close(finishTwo)
 	r2 := got(t, second)
 	if r2.err != nil || r2.e.Spectrum == nil || v2.spectra <= before || !r2.e.StartedAt.After(r1.e.StartedAt) || !r2.e.EndedAt.After(r1.e.EndedAt) {

@@ -20,7 +20,12 @@ func read(t *testing.T, iq []byte, sent []byte) (right []int, state atsc.State) 
 
 func readAt(t *testing.T, rate float64, iq []byte, sent []byte) (right []int, state atsc.State) {
 	t.Helper()
-	d := atsc.New(rate, 300e3)
+	return readFrom(t, rate, 300e3, iq, sent)
+}
+
+func readFrom(t *testing.T, rate, hz float64, iq []byte, sent []byte) (right []int, state atsc.State) {
+	t.Helper()
+	d := atsc.New(rate, hz)
 	var out []byte
 	for len(iq) > 0 {
 		n := min(len(iq), 1<<18)
@@ -196,6 +201,30 @@ func TestAStationBesideStrongerOnes(t *testing.T) {
 				t.Errorf("%d packets, %+v", len(right), state)
 			}
 		})
+	}
+}
+
+// Two channels are read from one piece of the spectrum. The one above is ten times weaker, or those
+// outside are a hundred times as strong.
+func TestTwoStationsSideBySide(t *testing.T) {
+	const first = 312 * 9 // The number of the first packet of the upper one.
+	sent := atsctest.Packets(312 * 17)
+	lower, upper := atsctest.Symbols(sent[:312*8*188]), atsctest.Symbols(sent[first*188:])
+	for name, way := range map[string]atsctest.Two{
+		"unequal":         {SNR: 30, Weaker: 10, Outside: 10},
+		"strong outsides": {SNR: 25, Outside: 20},
+	} {
+		way.FilterHz = atsc.PairFilterHz
+		iq := way.Samples(lower, upper, atsc.PairRateHz)
+		for side, hz := range map[string]float64{"lower": -3e6, "upper": 3e6} {
+			t.Run(name+" "+side, func(t *testing.T) {
+				t.Parallel()
+				right, state := readFrom(t, atsc.PairRateHz, hz, iq, sent)
+				if len(right) < 500 || right[0] >= first != (hz > 0) || state.Wrong > len(right)/20 {
+					t.Errorf("%d packets, %+v", len(right), state)
+				}
+			})
+		}
 	}
 }
 

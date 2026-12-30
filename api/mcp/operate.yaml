@@ -40,6 +40,7 @@ operate:
             seconds: { type: integer, minimum: 5, maximum: 120 }
             program: { type: integer, minimum: 1, maximum: 65535, description: "Only for television: the number of one of its programs, from an earlier record" }
         range: *range
+        make_room: { type: boolean, description: "Only for television beside a channel that you already receive: tune the radio between the two. Yours stops for about a second" }
         bin_width_hz: { type: integer, minimum: 10000, maximum: 1000000, description: Changes the profile's own for this scan. Needs override_rf_params }
         gain_overrides:
           <<: *gains

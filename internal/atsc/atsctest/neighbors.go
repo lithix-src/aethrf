@@ -30,7 +30,13 @@ func (a Among) Samples(middle, others []float32, rate float64) []byte {
 		x[i] += gain * (beside[i]*quarter + beside[i+later]*cmplx.Conj(quarter))
 	}
 	lowPass(x, wide, a.FilterHz/2)
-	every := int(wide / rate)
+	return thin(x, int(wide/rate))
+}
+
+// thin keeps every nth sample, with 8 bits.
+//
+//go:norace
+func thin(x []complex128, every int) []byte {
 	var power float64
 	for i := 0; i < len(x); i += every {
 		power += real(x[i])*real(x[i]) + imag(x[i])*imag(x[i])

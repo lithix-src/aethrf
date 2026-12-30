@@ -7,6 +7,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/reception"
 )
 
 // waiting is a duty or a commissioned job that wants a radio.
@@ -54,8 +55,9 @@ type space struct {
 // place is where something can start.
 type place struct {
 	radio *radio
-	joins bool          // It is received together with what the radio receives already.
-	left  time.Duration // The longest that it can go on then.
+	joins bool            // It is received together with what the radio receives already,
+	piece reception.Piece // in this piece.
+	left  time.Duration   // The longest that it can go on then.
 }
 
 func (s *Station) space() *space {
@@ -92,15 +94,25 @@ func (p *space) give(w waiting) (at place, ok bool) {
 }
 
 func (p *space) find(w waiting) (place, bool) {
-	for _, r := range w.radios {
-		if left, ok := p.station.joins(r, w, p.awaited[r]); ok {
-			return place{r, true, left}, true
-		}
+	if at, ok := p.together(w, false); ok {
+		return at, true
 	}
 	for _, r := range w.radios {
 		if r.free() && !p.taken[r] {
 			p.taken[r] = true
 			return place{radio: r}, true
+		}
+	}
+	return p.together(w, true) // Only now, because it interrupts something.
+}
+
+// together finds a radio that receives already, and is tuned anew for w or not.
+func (p *space) together(w waiting, move bool) (place, bool) {
+	for _, r := range w.radios {
+		if piece, moves, ok := r.fits(w); ok && moves == move {
+			if left, ok := p.station.joins(r, w, p.awaited[r]); ok {
+				return place{r, true, piece, left}, true
+			}
 		}
 	}
 	return place{}, false
@@ -129,8 +141,10 @@ func (s *Station) untilStart(now time.Time) time.Duration {
 			pause := time.Until(s.pausedUntil)
 			if len(r.flights) == 0 {
 				wait = min(wait, max(0, w.since.Sub(now), time.Until(r.settledAt), pause))
-			} else if _, ok := s.joins(r, w, true); ok && pause > 0 {
-				wait = min(wait, pause)
+			} else if _, _, fits := r.fits(w); fits && pause > 0 {
+				if _, ok := s.joins(r, w, true); ok {
+					wait = min(wait, pause)
+				}
 			}
 		}
 	}
