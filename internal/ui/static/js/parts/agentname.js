@@ -34,7 +34,7 @@ export function agentName(changed) {
       swap(said, saved ? note('It is saved', err.reason === 'voice_off' ? 'Speech is off, so the station could not try it.' : `It could not be tried: ${err.message}`, '', 'info') : alarm(err.message));
     } finally { save.disabled = false; }
   });
-  return card({ 'data-testid': 'agent-name' }, h('h2', {}, 'Name of your agent'),
+  return card({ is: 'set', 'data-testid': 'agent-name' }, h('h2', {}, 'Name of your agent'),
     h('p', { class: 'soft' }, 'The page calls it by this name, and so can you: say or type it before what you want. It is the same for everyone who uses this station.'),
     h('label', { class: 'field' }, 'Name', field), h('div', { class: 'actions' }, save), said);
 }

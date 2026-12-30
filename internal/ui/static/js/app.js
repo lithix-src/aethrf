@@ -11,7 +11,9 @@ import { alarm, button } from './parts/fields.js';
 import { strip } from './parts/strip.js';
 import { signInPage } from './views/signin.js';
 
+// The menu, in three groups: what is there now, what was kept, and how the station is set up.
 const menu = [['station', 'Station', 'pulse'], ['find', 'Find', 'search'], ['live', 'Live', 'live'], ['map', 'Map', 'map'], ['history', 'History', 'history'], ['queue', 'Queue', 'queue'], ['records', 'Records', 'records'], ['recipes', 'Recipes', 'recipes'], ['agents', 'Agents', 'agent'], ['settings', 'Settings', 'settings']];
+const parts = [['Now', menu.slice(0, 4)], ['Kept', menu.slice(4, 7)], ['Set up', menu.slice(7)]];
 const under = { plan: 'station', health: 'health', record: 'records', setup: 'settings', look: 'station' };
 const names = [...menu.map(([name]) => name), 'plan', 'health', 'record', 'setup', 'look'];
 
@@ -46,7 +48,8 @@ function health() {
 function header() {
   const out = () => button('Sign out', () => { signOut(); leave(); }, { tone: 'quiet' });
   // On a narrow screen the list of screens is folded into a button.
-  const list = h('div', { class: 'screens', id: 'screens' }, menu.map(([name, text, mark]) => h('a', { href: `#/${name}` }, icon(mark), text)), out());
+  const list = h('div', { class: 'screens', id: 'screens' }, parts.map(([title, screens]) =>
+    h('div', { class: 'screen-group', role: 'group', 'aria-label': title }, h('span', { class: 'says', 'aria-hidden': 'true' }, title), screens.map(([name, text, mark]) => h('a', { href: `#/${name}` }, icon(mark), text)))), out());
   const opener = button('Menu', () => unfold(!list.classList.contains('open')), { tone: 'menu-button', mark: 'queue', 'aria-expanded': 'false', 'aria-controls': 'screens' });
   unfold = (open) => { list.classList.toggle('open', open); opener.setAttribute('aria-expanded', String(open)); };
   list.addEventListener('click', () => unfold(false)); // Also for the screen that is shown already.

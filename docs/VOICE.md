@@ -238,7 +238,15 @@ downloads them when it builds the image, each with its checksum. The station doe
 | Moonshine Base, English | Hears | MIT |
 | Kokoro 0.19 | Speaks, eleven voices | Apache 2.0 |
 | Piper's voice “ljspeech” | Speaks quickly | Its recordings are in the public domain |
-| A list of English words and their sounds | Pronounces. Other words are taken apart or spelled | From sherpa-onnx |
+| sherpa-onnx 2.0 | Runs the models | Apache 2.0 |
+| ONNX Runtime | Does its arithmetic | MIT |
+| [A list](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/lexicon-en-us.txt) of English words and their sounds | Pronounces. Other words are taken apart or spelled | It states none. [See below](#the-list-of-words) |
+
+### The list of words
+
+The list says that it was made from CMUDict, which has a BSD license, and from `en_list`. We take that for the dictionary of
+[espeak-ng](https://github.com/espeak-ng/espeak-ng), which has the GPL, version 3 or later. That may be used together with the AGPL 3.0 of
+the station. No program of espeak-ng is in the image. If you pass an image on, treat the list as under the GPL.
 
 Measured with 2 threads of a 2.3 GHz server processor: a short question was understood in 0.2 s, and the first sentence of the answer was
 heard 0.8 s after the text was there. Longer sentences take about 0.6 s for each second of speech.

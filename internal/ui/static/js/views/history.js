@@ -76,10 +76,10 @@ export async function render({ query }) {
       several() && select('Radio', state.radios.map((r) => [r.id, r.name]), at.radio, (radio) => move({ radio })),
       data.peaks.length > 0 && select('Frequency', data.peaks.map((p) => [String(p), `${megahertz(p)} MHz · ${bandAt(p).title}`]), String(at.hz), (hz) => move({ hz: Number(hz) })));
     swap(body, h('div', { class: 'split' },
-      h('div', { class: 'stack' }, h('section', { class: 'card' }, numbers(), h('hr'), data.found.points.length ? plot() : h('p', { class: 'soft' }, 'No comparable sweep is stored for this period. The timeline below says what is known.')),
-        card({}, h('header', {}, h('h2', {}, 'Coverage'), h('span', { class: 'dim small' }, `${when(data.from)} – ${when(data.to)} ${zone()}`)), coverage),
-        card({}, h('h2', {}, 'Findings'), h('ul', { class: 'list', 'data-testid': 'findings' }, findings()))),
-      h('div', { class: 'stack' }, card({}, h('h2', {}, 'Show'), pickers), basis())));
+      h('div', { class: 'stack' }, card({ is: 'measured' }, numbers(), h('hr'), data.found.points.length ? plot() : h('p', { class: 'soft' }, 'No comparable sweep is stored for this period. The timeline below says what is known.')),
+        card({ is: ['station', 'When it looked'] }, h('header', {}, h('h2', {}, 'Coverage'), h('span', { class: 'dim small' }, `${when(data.from)} – ${when(data.to)} ${zone()}`)), coverage),
+        card({ is: 'measured' }, h('h2', {}, 'Findings'), h('ul', { class: 'list', 'data-testid': 'findings' }, findings()))),
+      h('div', { class: 'stack' }, card({ is: ['act', 'Choose'] }, h('h2', {}, 'Show'), pickers), basis())));
     graph.redraw();
     coverage.redraw();
   }
@@ -127,7 +127,7 @@ export async function render({ query }) {
   function basis() {
     const { found } = data;
     const first = found.reference[0];
-    return card({}, h('h2', {}, 'Compare readings'), found.typical
+    return card({ is: 'measured' }, h('h2', {}, 'Compare readings'), found.typical
       ? facts([['Compared with', found.within ? 'First half of this period' : plural(found.reference.length, 'earlier sweep')], ['From', when(first.t)], ['To', when(found.reference.at(-1).t)],
         ['Typical range', `${db(found.typical.low)} to ${db(found.typical.high)}`], ['Typical level', db(found.typical.mid)], ['Settings', 'Matched', 'good']])
       : note('Building a baseline', `A typical range needs ${ENOUGH} comparable sweeps from before this period. There are ${found.reference.length}.`),

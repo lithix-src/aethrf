@@ -193,7 +193,7 @@ export function askPanel({ show, act, record = '', kept }) {
     isOwner() || can('audit') ? h('a', { href: '#/settings/models' }, 'Set one up') : 'Its owner can set one up.'));
   const title = h('h2', {});
   const named = () => { title.textContent = `Ask ${state.me.discuss?.agent_name || 'the local agent'}`; };
-  const box = () => card({ class: 'ask', 'data-testid': 'ask' }, h('header', {}, h('div', { class: 'actions' }, title, badge('', model)), depthChoice('Depth of the answers')),
+  const box = () => card({ is: ['act', 'Your agent'], class: 'ask', 'data-testid': 'ask' }, h('header', {}, h('div', { class: 'actions' }, title, badge('', model)), depthChoice('Depth of the answers')),
     said, h('div', { class: 'compose' }, field, mic.el, controls), line,
     h('div', { class: 'under-chart' }, mayScan() && h('label', { class: 'check' }, operate, 'Let it start scans itself'), hint), limits);
   const place = () => { named(); swap(el, model ? box() : none()); draw(); };
