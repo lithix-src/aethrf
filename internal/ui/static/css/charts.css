@@ -60,6 +60,13 @@
 .look-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .look-row .button, .look-row > .small.small { margin: 0; }
 .look-row input { width: 14ch; }
+main > div > .refresh > .card { margin-bottom: 20px; }
+.here { display: flex; flex-wrap: wrap; gap: 8px; }
+.here > * { padding: 6px 10px; border-radius: 6px; background: var(--raised); color: var(--soft); font-size: 13px; text-decoration: none; }
+.here a:hover { color: var(--ink); }
+.here b { font: 600 14px Mono, monospace; color: var(--ink); margin-left: 6px; }
+.here .faint { opacity: .6; }
+.list.close > li { padding: 6px 0; }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; align-items: start; }
 .pair > * { margin: 0; }
 .signals button.faint { opacity: .6; }

@@ -18,6 +18,7 @@ import { watchButton, watchNote } from '../parts/screen.js';
 import { spectrumChart } from '../parts/spectrum.js';
 import { blind, parse } from '../parts/timeline.js';
 import { rail } from '../parts/rail.js';
+import { refreshCard } from '../parts/refresh.js';
 import { tuning } from '../parts/tuning.js';
 import { best, named, visual, visualsFor } from '../parts/visual.js';
 import { legend, waterfall } from '../parts/waterfall.js';
@@ -227,6 +228,7 @@ export async function render({ query }) {
   }
   for (const what of ['pointerdown', 'keydown']) [usualPage, more, panels].forEach((el) => el.addEventListener(what, () => { used = Date.now(); }));
 
+  const here = refreshCard();
   const live = region({}, () => [recipe?.id], () => recipe && goLive(recipe));
   const head = h('div', {});
   const drawHead = () => live.update() || swap(head, page(`${state.station.station_id} / ${recipe?.id || 'no recipe'}`, 'Station monitor',
@@ -247,8 +249,9 @@ export async function render({ query }) {
   const asked = Number(query.get('ask'));
   if (asked && canAsk()) requestAnimationFrame(() => discuss(asked));
   return {
-    el: h('div', {}, head, banner, h('div', { class: 'split' }, h('div', { class: 'stack' }, why, panels, usualPage, agent.el, more), side)),
+    el: h('div', {}, head, banner, here, h('div', { class: 'split' }, h('div', { class: 'stack' }, why, panels, usualPage, agent.el, more), side)),
     update() {
+      here.update();
       receivers.update();
       view.update();
       drawer?.update();
