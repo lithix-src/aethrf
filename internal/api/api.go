@@ -82,6 +82,7 @@ type Server struct {
 	library library.Library
 	routes  map[string]map[string]route
 	used    lastUse
+	usual   compared
 }
 
 // New returns a server for the whole contract.

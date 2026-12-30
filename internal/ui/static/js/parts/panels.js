@@ -103,10 +103,10 @@ function tuner(p, info) {
   return { el, draw, close() { turn++; off(); drawn?.close?.(); } };
 }
 
-async function geo(p) {
+async function geo(p, kept) {
   const found = await get('/v1/visuals', { visual: 'map', observation_id: p.observation_id, kind: p.kind, hours: p.observation_id ? undefined : p.hours });
   const look = found.visuals[0];
-  return drawers.map({ ...look, fixed: Boolean(p.observation_id) }, {});
+  return drawers.map({ ...look, fixed: Boolean(p.observation_id) }, kept);
 }
 
 async function context(p) {
@@ -133,7 +133,7 @@ async function situation() {
 const makers = { spectrum_focus: spectrum, waterfall_slice: falling, geo_map: geo, band_context: context, situation_board: situation };
 
 // panel draws one, as the station described it. Its update gets the newest description. What depends on
-// records is drawn again only when there is a new one, and the situation every few seconds.
+// records is drawn again only when there is a new one, and the situation every ten seconds.
 export function panel(p) {
   let info = p;
   const body = h('div', { class: 'stack' });
@@ -144,6 +144,9 @@ export function panel(p) {
   let turn = 0;
   let seen = state.latest?.id;
   let at = Date.now();
+  let touched = 0;
+  const kept = {}; // What someone picked in it. It stays when it is drawn again.
+  body.addEventListener('focusin', () => { touched = Date.now(); });
   const player = p.panel === 'live_tuner' && tuner(p, () => info);
   if (player) swap(body, player.el);
 
@@ -153,7 +156,7 @@ export function panel(p) {
     let next;
     try {
       if (player) { await player.draw(); return; }
-      next = !info.ready && p.panel !== 'band_context' ? [h('div', { 'data-testid': 'missing' }, note('Nothing to see yet', info.missing))] : await makers[p.panel](p);
+      next = !info.ready && p.panel !== 'band_context' ? [h('div', { 'data-testid': 'missing' }, note('Nothing to see yet', info.missing))] : await makers[p.panel](p, kept);
     } catch (err) { next = [note('This panel cannot be drawn', err.message, 'warn', 'warn')]; }
     if (closed || mine !== turn) { next.close?.(); return; }
     drawn?.close?.();
@@ -168,8 +171,8 @@ export function panel(p) {
       if (described) info = described;
       tags.update();
       const news = !player && !p.observation_id && seen !== state.latest?.id;
-      if (state.silentSince || body.contains(document.activeElement) && !changed) return;
-      if (!changed && !news && !(p.panel === 'situation_board' && Date.now() - at > 5000)) return;
+      if (state.silentSince || (body.contains(document.activeElement) && Date.now() - touched < 30_000)) return;
+      if (!changed && !news && !(p.panel === 'situation_board' && Date.now() - at > 10_000)) return;
       seen = state.latest?.id;
       draw();
     },

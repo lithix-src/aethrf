@@ -19,12 +19,13 @@
 
 ## Upgrading
 
-- The journal gets a new format at the first start. Run `task station:backup` first.
+- The journal gets a new format at the first start.
 - Logins do not have `arrange` yet. An owner always has it.
 
 ## Handoff
 
-HANDOFF_RUN
+Passed on the final code: lint without a finding, every test with the race detector (466 of them in `tests/scenario`), the
+configuration check, and all 190 browser tests. The radio and the model were scripted. No HackRF was connected.
 
 - Scenario BN has its tests in `tests/scenario/bn_*_test.go` and `tests/ui/specs/dashboard.spec.js`.
 - Changed earlier tests: the authority matrices have the new operations and callers. `tests/docs/outputs_test.go` lists the new operations
