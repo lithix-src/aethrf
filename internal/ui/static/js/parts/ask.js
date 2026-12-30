@@ -121,7 +121,10 @@ export function askPanel({ show, act, record = '', kept }) {
   // Someone talks: the voice of the station stops at once, and so does an answer that is not done.
   let stopping = null;
   const mic = talker({
-    starts() { stopping = answering() ? halt() : null; },
+    starts() {
+      ready('play tv'); // Whatever is asked for, the press is the click that lets it be heard.
+      stopping = answering() ? halt() : null;
+    },
     async heard(text) {
       await stopping;
       field.value = text;
