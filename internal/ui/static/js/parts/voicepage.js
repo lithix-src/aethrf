@@ -7,6 +7,7 @@ import { can, isOwner } from '../lib/store.js';
 import { badge, button, card, note, select, toggle } from './fields.js';
 import { agentName } from './agentname.js';
 import { talker, voiceLine } from './voice.js';
+import { voiceSwitch } from './voiceswitch.js';
 
 const ways = [['press', 'When I press the button or the key'], ['word', 'When I say a wake word'], ['sound', 'As soon as I speak']];
 const about = {
@@ -52,23 +53,24 @@ export function voicePage() {
       seldom && ' If you said it each time, speak closer to the microphone, or choose another word.');
   });
   const name = agentName(learn);
-  const states = { ready: ['good', 'Ready'], unavailable: ['warn', 'Not ready'], off: ['', 'Off'] };
-  const box = region({ class: 'split' }, () => [voice.about?.state], () => {
+  const turn = voiceSwitch();
+  const states = { ready: ['good', 'Ready'], unavailable: ['warn', 'Not ready'], off: ['', 'Off'], downloading: ['', 'Downloading'], starting: ['', 'Starting'] };
+  const box = region({ class: 'split' }, () => [voice.about?.state, voice.about?.download?.failed, voice.about?.can_switch], () => {
     const { about } = voice;
     if (!about) return h('p', { class: 'soft' }, 'Asking the station…');
     const head = h('header', {}, h('h2', {}, 'Talk with the station'), badge(...states[about.state]));
-    if (about.state === 'off') {
-      return [card({ is: 'set', 'data-testid': 'voice-off' }, head, h('p', {}, 'You can ask the local agent with your voice, and hear short answers. It works without the internet, on the computer of the station.'),
-        isOwner() ? [h('p', {}, 'Turn it on in the folder of the station. The first time, it downloads about 500 MB.'), h('pre', { class: 'given' }, 'task voice:on')] : h('p', { class: 'soft' }, 'The owner of the station can turn it on.')), name];
+    if (about.state === 'off' || about.state === 'downloading' || about.download?.failed) {
+      return [card({ is: 'set', 'data-testid': 'voice-off' }, head, h('p', {}, 'You can ask the local agent with your voice, and hear short answers. The computer of the station does all of it, and once the voices are there it works without the internet.'),
+        about.can_switch ? turn.el : isOwner() ? [h('p', {}, 'This station was started without its speech program. In its folder, on its computer, this adds it and turns it on:'), h('pre', { class: 'given' }, 'task up\ntask voice:on')] : h('p', { class: 'soft' }, 'The owner of the station can turn it on.')), name];
     }
-    return [card({ is: 'set' }, head, about.state === 'unavailable' && note('Not ready', about.detail, 'warn', 'warn'), fields),
+    return [card({ is: 'set' }, head, about.state === 'unavailable' && note('Not ready', about.detail, 'warn', 'warn'), about.state === 'starting' && !about.can_switch && h('p', { class: 'soft' }, 'The voices are being loaded. This takes up to a minute.'), about.state !== 'starting' && fields, about.can_switch && turn.el),
       h('div', { class: 'stack' }, isOwner() || can('discuss') ? card({ is: 'act', 'data-testid': 'voice-test' }, h('h2', {}, 'Try it'), h('p', { class: 'soft' }, 'Say something. The station writes down what it understood, and asks nobody.'), h('div', { class: 'actions' }, talk.el, button('Play a tone', chime, { mark: 'sound' })), line, calls, understood)
         : note('This login cannot talk', 'Ask the owner for a login with the scope “discuss”.', '', 'lock'),
       name,
       card({ is: 'know' }, h('h2', {}, 'What happens to your voice'), h('p', { class: 'soft' }, 'The microphone opens only when you press. It closes when you are done, or when you press again or leave the page if it listens all the time. The sound goes to the station, becomes words there, and is forgotten. The words are a question like one that you type: the station keeps it, and asks the model that its owner chose.'),
         h('p', { class: 'soft' }, 'The radio never sends. Your voice goes to the station only.')))];
   });
-  const stop = onVoice(() => { box.update(); if (voice.about) fields.update(); line.update(); calls.update(); });
+  const stop = onVoice(() => { box.update(); turn.update(); if (voice.about) fields.update(); line.update(); calls.update(); });
   const plugged = () => refreshed();
   navigator.mediaDevices?.addEventListener?.('devicechange', plugged);
   learn();

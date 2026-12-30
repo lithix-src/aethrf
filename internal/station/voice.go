@@ -35,7 +35,7 @@ func (s *Station) openVoice(ctx context.Context) error {
 }
 
 // SetVoice implements api.Control.
-func (s *Station) SetVoice(ctx context.Context, p authority.Principal, on, clear bool) error {
+func (s *Station) SetVoice(ctx context.Context, p authority.Principal, on, forget bool) error {
 	if !s.speech.CanSwitch() {
 		return speech.ErrNoSwitch
 	}
@@ -49,5 +49,5 @@ func (s *Station) SetVoice(ctx context.Context, p authority.Principal, on, clear
 	if err != nil {
 		return err
 	}
-	return s.speech.Switch(context.WithoutCancel(ctx), on, clear)
+	return s.speech.Switch(context.WithoutCancel(ctx), on, forget)
 }

@@ -136,12 +136,12 @@ var ErrNoSwitch = refuse("voice_not_installed", "this station was started withou
 // CanSwitch says whether Switch works.
 func (s *Set) CanSwitch() bool { return s.program != nil && s.store != nil }
 
-// Switch turns it on or off, and clear deletes the voices.
-func (s *Set) Switch(ctx context.Context, on, clear bool) error {
+// Switch turns it on or off, and forget deletes the voices.
+func (s *Set) Switch(ctx context.Context, on, forget bool) error {
 	if !s.CanSwitch() {
 		return ErrNoSwitch
 	}
-	return s.store.Switch(ctx, on, clear)
+	return s.store.Switch(ctx, on, forget)
 }
 
 // Run downloads the voices whenever they are needed, until ctx ends.

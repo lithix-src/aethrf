@@ -87,7 +87,7 @@ func (s *Store) Progress() Progress {
 
 // Switch turns speech on or off. On returns at once, and Run goes on with it. Off ends a download
 // and keeps what arrived, unless it is to be deleted.
-func (s *Store) Switch(ctx context.Context, on, clear bool) error {
+func (s *Store) Switch(ctx context.Context, on, forget bool) error {
 	s.mu.Lock()
 	s.on, s.failed = on, ""
 	if !on && s.cancel != nil {
@@ -107,7 +107,7 @@ func (s *Store) Switch(ctx context.Context, on, clear bool) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-	if err := remove(s.at(OnFile)); err != nil || !clear {
+	if err := remove(s.at(OnFile)); err != nil || !forget {
 		return err
 	}
 	for _, p := range s.pieces {

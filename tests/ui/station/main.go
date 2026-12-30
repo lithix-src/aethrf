@@ -31,6 +31,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/speech"
 	"github.com/lithix-src/aetherrf/internal/station"
 	"github.com/lithix-src/aetherrf/internal/testkit"
+	"github.com/lithix-src/aetherrf/internal/voices"
 )
 
 func main() {
@@ -67,6 +68,7 @@ func run() error {
 	direct := flag.Bool("direct", false, "also open the encrypted port for other devices")
 	hears := flag.String("hears", "", "connect a scripted speech program that takes every sound for these words")
 	mumbling := flag.Bool("mumbling", false, "connect a speech program that does not answer")
+	quiet := flag.String("quiet", "", "let an owner turn speech on: works, slow or fails says how the download of its voices goes")
 	flag.Parse()
 	dir, err := os.MkdirTemp("", "aetherrf-ui-")
 	if err != nil {
@@ -156,11 +158,28 @@ func run() error {
 		voice = &testkit.Speech{Hears: *hears, Down: *mumbling, Took: 100 * time.Millisecond}
 	}
 	outside := scripted(*model, &cfg)
+	var pieces []voices.Piece
+	if *quiet != "" {
+		cfg.SpeechDir, pieces = filepath.Join(dir, "voices"), testkit.VoicePieces()
+		if err := os.Mkdir(cfg.SpeechDir, 0o700); err != nil {
+			return err
+		}
+		voice = &testkit.Speech{Hears: *hears, Dir: cfg.SpeechDir, Took: 100 * time.Millisecond}
+		place := &testkit.VoicePlace{Slow: 300 * time.Millisecond}
+		if *quiet == "slow" {
+			place.Slow = 3 * time.Second
+		}
+		place.Wrong.Store(*quiet == "fails")
+		m := &testkit.Model{Web: place.Web()}
+		m.Web.Start()
+		m.Start()
+		outside = m
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	done := make(chan error, 1)
 	go func() {
-		done <- daemon.Run(ctx, station.Options{Config: cfg, Outside: outside, Speech: voice, Receiver: rx, Host: host, Version: "test", Logger: slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError}))})
+		done <- daemon.Run(ctx, station.Options{Config: cfg, Outside: outside, Speech: voice, Voices: pieces, Receiver: rx, Host: host, Version: "test", Logger: slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelError}))})
 	}()
 	token, err := enroll(cfg.Socket)
 	if err != nil {

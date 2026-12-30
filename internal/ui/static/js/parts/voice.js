@@ -61,7 +61,7 @@ export function talker({ starts, heard }) {
   }, icon('mic'), label, level);
   const update = () => {
     const on = talking();
-    el.hidden = !voice.about || voice.about.state === 'off';
+    el.hidden = !voice.about || ['off', 'downloading'].includes(voice.about.state) || Boolean(voice.about.download?.failed);
     el.disabled = voice.phase === 'writing';
     const free = way().way !== 'press';
     el.setAttribute('aria-pressed', String(on || Boolean(voice.waiting)));
@@ -96,6 +96,7 @@ export function voiceLine() {
     if (voice.phase !== 'idle') return h('span', { class: 'soft' }, doing(), voice.phase === 'listening' && voice.problem && ` ${voice.problem}`);
     if (voice.problem) return h('span', { class: 'warn' }, problemOf());
     if (voice.waiting) return h('span', { class: 'soft' }, waits());
+    if (voice.about?.state === 'starting') return h('span', { class: 'soft' }, 'The voices are being loaded. This takes up to a minute.');
     if (voice.about?.state === 'unavailable') return h('span', { class: 'soft' }, voice.about.detail);
     return null;
   });
@@ -107,7 +108,8 @@ export function voiceState() {
   const el = h('div', { 'data-testid': 'voice-state', class: 'voice-state' });
   const draw = region({}, () => [voice.phase, voice.about?.state, voice.waiting, deaf()], () => {
     if (!voice.about || voice.about.state === 'off') return null;
-    const now = voice.about.state === 'unavailable' && voice.phase === 'idle' ? 'Not ready' : { idle: !voice.waiting ? 'Microphone closed' : deaf() ? 'Microphone open, paused' : voice.waiting === 'word' ? `Waiting for “${wakeWord().title}”` : 'Microphone open', opening: 'Opening the microphone', listening: 'Listening to you', writing: 'Writing it down', speaking: 'Speaking' }[voice.phase];
+    const not = voice.phase === 'idle' && { unavailable: 'Not ready', downloading: 'Downloading its voices', starting: 'Loading its voices' }[voice.about.state];
+    const now = not || { idle: !voice.waiting ? 'Microphone closed' : deaf() ? 'Microphone open, paused' : voice.waiting === 'word' ? `Waiting for “${wakeWord().title}”` : 'Microphone open', opening: 'Opening the microphone', listening: 'Listening to you', writing: 'Writing it down', speaking: 'Speaking' }[voice.phase];
     return [h('div', { class: 'setting' }, h('span', {}, 'Voice'), h('span', { class: 'actions' }, h('span', { class: voice.phase === 'idle' && !voice.waiting ? 'soft' : 'data' }, now), voice.phase === 'speaking' && button('Stop', quiet, { tone: 'small', mark: 'stop' })))];
   });
   const stop = onVoice(() => draw.update());

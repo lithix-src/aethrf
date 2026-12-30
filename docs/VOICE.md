@@ -13,18 +13,27 @@ with its sources meanwhile. Everything happens on the station's computer, withou
 
 ## Turn it on
 
-You need a [model](MODELS.md) that answers questions, about 1.3 GB on the disk and up to 1.5 GB of memory. In the folder of the station:
+You need a [model](MODELS.md) that answers questions. Then, on any device where you are signed in as the owner, also on your phone:
 
-```sh
-task voice:on
-```
+1. Open **Settings**, **Voice**, and press **Turn voice on**.
+2. The first time, the station downloads the voices: about 500 MB, once. The page shows how far it is. You can leave the page meanwhile.
+3. After up to a minute of loading, press **Talk** under **Try it**, and say something. The station writes down what it understood.
 
-The first time, it downloads about 500 MB and builds, which takes some minutes. It then starts the station with a second container that
-hears and speaks. That container has no network and shares only one socket file with the station. `task voice:off` removes it again, and `task
-voice:logs` shows its log, which never has what was said. Without Task, add `compose.voice.yaml` to `COMPOSE_FILE` in `.env`, and run
-`docker compose up -d --build`.
+| While voice is | It needs |
+| --- | --- |
+| Off | About 45 MB more in the image, and 3 MB of memory |
+| On | About 560 MB on the disk, up to 1.5 GB of memory, and 2 processors while someone speaks or is spoken to. 1.1 GB have to be free during the download |
 
-Then open **Settings**, **Voice**, press **Talk** under **Try it**, and say something. The station writes down what it understood.
+- **If the download breaks off**, it goes on where it was, also after a restart. If it does not work at all, the page says why and offers **Try again**.
+- **Turn voice off** is in the same place, and gives the memory back at once. The voices stay on the disk until you press **Delete the voices**.
+- **It comes from GitHub**: the station needs `github.com` and `release-assets.githubusercontent.com` for this, and tells them nothing but which file it wants. Every
+  file is checked before it is used, and a wrong one is thrown away. After that, nothing here needs the internet.
+- **Only an owner** can do this. Everyone else sees whether it is on.
+
+In a terminal, `task voice:on`, `task voice:off` and `task voice:status` do the same, and `task voice:logs` shows the log of the part that hears and
+speaks, which never has what was said. That part is a second container from the same image. It starts with the station and sleeps until you turn voice on. It has
+no network: the station puts the voices into a volume that it can only read, and they share one socket file. Without Docker, [the settings](CONFIGURATION.md#station)
+`speech.socket` and `speech.directory` say where those are.
 
 ## Talk
 
@@ -137,7 +146,9 @@ It understands and speaks English only.
 
 | The page says | Do this |
 | --- | --- |
-| Nothing: there is no **Talk** | Turn it on with `task voice:on`. Another login than an owner's needs the scope `discuss` |
+| Nothing: there is no **Talk** | [Turn it on](#turn-it-on). Another login than an owner's needs the scope `discuss` |
+| The download did not work | Read what the page says about it, and press **Try again**. A firewall or a full disk are the usual reasons |
+| This station was started without its speech program | Run `task up` in its folder: an older start did not have it yet |
 | Only over an encrypted connection | Use the [encrypted way in](PHONE.md), not `http://` with the address of the computer |
 | The browser does not let this page use the microphone | Allow it in the browser's settings for this page |
 | The microphone gave only silence | Unmute it, or choose another one under Settings, Voice |
@@ -156,7 +167,7 @@ export AETHERRF=http://127.0.0.1:8437
 export TOKEN=...      # the secret it printed
 ```
 
-Can this station hear and speak? `off` is normal, and `unavailable` has a `detail`:
+Can this station hear and speak? `off` is normal, `downloading` and `starting` pass, and `unavailable` has a `detail`:
 
 <!-- sample, prints "ready" -->
 ```sh
@@ -196,7 +207,7 @@ If it cannot, the answer is `409` with a `reason`:
 | `reason` | Meaning |
 | --- | --- |
 | `voice_off` | Nobody turned speech on |
-| `voice_unavailable` | Its program does not answer, or took too long |
+| `voice_unavailable` | Its voices are not complete, or its program does not answer or took too long |
 | `voice_busy` | It works for someone else. Try again in some seconds |
 
 `by_station` in an answer says that the station wrote it by itself, such as for “play 90.3”.
@@ -225,13 +236,24 @@ curl -s -H "$OWNER" -d '{"name":"Atlas"}' $AETHERRF/v1/admin/agent-name/check | 
 curl -s -X PUT -H "$OWNER" -d '{"advanced_rf_controls":false,"agent_name":"Atlas"}' $AETHERRF/v1/admin/ui-settings | jq -c .
 ```
 
+The same login turns speech on and off. `download` says how far it is, and `state` becomes `ready`. If `can_switch` is absent, as in a station without the
+speech program, the answer is `409` with the reason `voice_not_installed`:
+
+<!-- sample, prints "state" -->
+```sh
+curl -s -X PUT -H "$OWNER" -d '{"on":true}' $AETHERRF/v1/admin/voice | jq '{state, can_switch, download}'
+curl -s -H "$OWNER" $AETHERRF/v1/voice | jq '{state, download}'
+```
+
+`{"on":false,"delete_download":true}` turns it off and frees the disk.
+
 A view whose `speak_summary` is true has `say` too, and `GET /v1/dashboard/speech?view=ID&sentence=1` is the sound of it, as long as that
 view is shown.
 
 ## What it is made of
 
-[`tools/aetherrf-speech`](../tools/aetherrf-speech/main.go) runs these with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Your computer
-downloads them when it builds the image, each with its checksum. The station does not distribute them.
+[`tools/aetherrf-speech`](../tools/aetherrf-speech/main.go) runs these with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). The programs
+are built into the image. The station downloads the models and the list when you turn voice on, each with its checksum, and does not distribute them.
 
 | Part | Does | License |
 | --- | --- | --- |
@@ -246,7 +268,7 @@ downloads them when it builds the image, each with its checksum. The station doe
 
 The list says that it was made from CMUDict, which has a BSD license, and from `en_list`. We take that for the dictionary of
 [espeak-ng](https://github.com/espeak-ng/espeak-ng), which has the GPL, version 3 or later. That may be used together with the AGPL 3.0 of
-the station. No program of espeak-ng is in the image. If you pass an image on, treat the list as under the GPL.
+the station. Nothing of espeak-ng itself is in the image or unpacked. If you pass the volume `voices` on, treat the list as under the GPL.
 
 Measured with 2 threads of a 2.3 GHz server processor: a short question was understood in 0.2 s, and the first sentence of the answer was
 heard 0.8 s after the text was there. Longer sentences take about 0.6 s for each second of speech.

@@ -46,8 +46,8 @@ type Control interface {
 	PutProfile(ctx context.Context, p authority.Principal, recipe profile.Profile) error
 	RemoveProfile(ctx context.Context, p authority.Principal, profileID string) error
 	SetUI(ctx context.Context, p authority.Principal, ui config.UI) error
-	// SetVoice turns speech on or off, and clear deletes its voices.
-	SetVoice(ctx context.Context, p authority.Principal, on, clear bool) error
+	// SetVoice turns speech on or off, and forget deletes its voices.
+	SetVoice(ctx context.Context, p authority.Principal, on, forget bool) error
 	// SetAgentAccess turns the MCP endpoint on or off.
 	SetAgentAccess(ctx context.Context, p authority.Principal, on bool) error
 	// SetLimits replaces the size and the limits that differ from it. What runs keeps its own.
