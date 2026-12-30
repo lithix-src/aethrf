@@ -17,7 +17,7 @@
 
 ## Handoff
 
-Lint, `go vet`, all Go tests and 362 scenarios with the race detector, and the page tests (147 passed) passed on Linux x86-64, 2026-12-28. One
+Lint, `go vet`, all Go tests with the race detector (440 of them in `tests/scenario`), and the page tests (175 passed) passed on Linux x86-64, 2026-12-30. One
 document sample in `docs/OUTPUTS.md` failed once, because `head` closed the pipe before `grep` had finished. It now uses `grep -m 1`, and passed. The
 container image was built, and the program's own tests passed in it. No radio was connected. No earlier contract or scenario test changed.
 
