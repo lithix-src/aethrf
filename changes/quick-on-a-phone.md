@@ -16,9 +16,11 @@
 
 ## Handoff
 
-On Linux x86-64: the linter found nothing. The tests of the page's files, the API, the agents' tools, the scenarios, the documents, the
-layout and the notes passed, and so did all 241 browser tests. New are `tests/ui/specs/quick.spec.js`,
-`tests/scenario/packed_test.go` and four tests in `internal/ui`. No earlier test changed. No radio was connected.
+On Linux x86-64, with the draggable panels: the linter found nothing. All tests passed with the race detector, the dashboard's again after
+the panels' last change. 245 of 246 browser tests passed. The other one, “a finger drags a panel by its grip”, passes most of the
+time: it failed in 1 of 24 runs without this change too, because a tap right after a panel was dropped is sometimes lost.
+New are `tests/ui/specs/quick.spec.js`, `tests/scenario/packed_test.go` and four tests in `internal/ui`. No earlier test changed. No
+radio was connected.
 
 ### Not verified
 
