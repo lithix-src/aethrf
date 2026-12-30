@@ -32,19 +32,19 @@ type Tool struct {
 // Tools reads the tools from api/mcp, independently of the server's own reader.
 var Tools = sync.OnceValues(func() ([]Tool, error) {
 	var raw []byte
-	for _, name := range []string{"shared", "read", "finder", "lookup", "library", "logs", "visuals", "outputs", "together", "dashboard", "operate", "manage"} {
+	for _, name := range []string{"shared", "read", "finder", "lookup", "library", "logs", "visuals", "outputs", "together", "dashboard", "place", "operate", "manage"} {
 		b, err := os.ReadFile(filepath.Join(Root(), "api", "mcp", name+".yaml"))
 		if err != nil {
 			return nil, err
 		}
 		raw = append(append(raw, b...), '\n')
 	}
-	var doc struct{ Read, Find, Lookup, Library, Logs, Visuals, Outputs, Together, Dashboard, Operate, Manage []map[string]any }
+	var doc struct{ Read, Find, Lookup, Library, Logs, Visuals, Outputs, Together, Dashboard, Place, Operate, Manage []map[string]any }
 	if err := yaml.Unmarshal(raw, &doc); err != nil {
 		return nil, err
 	}
 	var out []Tool
-	for _, m := range slices.Concat(doc.Read, doc.Find, doc.Lookup, doc.Library, doc.Logs, doc.Visuals, doc.Outputs, doc.Together, doc.Dashboard, doc.Operate, doc.Manage) {
+	for _, m := range slices.Concat(doc.Read, doc.Find, doc.Lookup, doc.Library, doc.Logs, doc.Visuals, doc.Outputs, doc.Together, doc.Dashboard, doc.Place, doc.Operate, doc.Manage) {
 		b, err := json.Marshal(m)
 		if err != nil {
 			return nil, err

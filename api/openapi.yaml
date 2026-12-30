@@ -64,6 +64,8 @@ paths:
   /v1/dashboard/back: { $ref: "./paths/dashboard.yaml#/dashboard_back" }
   /v1/dashboard/changes: { $ref: "./paths/dashboard.yaml#/dashboard_changes" }
   /v1/situation: { $ref: "./paths/dashboard.yaml#/situation" }
+  /v1/place: { $ref: "./paths/place.yaml#/place" }
+  /v1/place/around: { $ref: "./paths/place.yaml#/place_around" }
   /v1/visuals: { $ref: "./paths/visuals.yaml#/visuals" }
   /v1/signals: { $ref: "./paths/lookup.yaml#/signals" }
   /v1/processing: { $ref: "./paths/lookup.yaml#/processing" }

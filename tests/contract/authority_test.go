@@ -40,11 +40,14 @@ func TestAuthorityMatrix(t *testing.T) {
 			"discusser":       w.As(w.Enroll("discusser", "standalone", []string{"observe", "discuss"}, nil).Secret),
 			"arranger":        w.As(w.Enroll("arranger", "broker", []string{"arrange"}, nil).Secret),
 			"arranging agent": w.As(w.As(w.Enroll("arranging", "broker", []string{"observe", "arrange"}, every).Secret).Mint("mint-arranging", testkit.ForRun("arranging", "arrange")).Token),
+			"locating agent":  w.As(w.As(w.Enroll("locating", "broker", []string{"observe", "locate"}, every).Secret).Mint("mint-locating", testkit.ForRun("locating", "locate")).Token),
+			"locator":         w.As(w.Enroll("locator", "standalone", []string{"locate"}, nil).Secret),
+			"locating broker": w.As(w.Enroll("places", "broker", []string{"locate"}, nil).Secret),
 			"idle standalone": w.As(w.Enroll("idle", "standalone", nil, nil).Secret),
 		}
 		owners := []string{"socket owner", "remote owner"}
 		observers := append([]string{"broker", "observing agent", "standalone", "discusser"}, owners...)
-		brokers := append([]string{"broker", "blind broker", "manager", "arranger"}, owners...)
+		brokers := append([]string{"broker", "blind broker", "manager", "arranger", "locating broker"}, owners...)
 		delegated := map[string]string{"audit": "auditor", "manage": "manager"}
 		operate := map[string][]string{
 			"submitJob":   append([]string{"working agent", "standalone"}, owners...),
@@ -64,8 +67,13 @@ func TestAuthorityMatrix(t *testing.T) {
 			"setDashboardView":     append([]string{"arranger", "arranging agent"}, owners...),
 			"goBackOnDashboard":    append([]string{"arranger", "arranging agent"}, owners...),
 			"resetDashboard":       append([]string{"arranger", "arranging agent"}, owners...),
-			"finishJob":            append([]string{"broker", "standalone"}, owners...),
-			"setRecording":         append([]string{"broker", "standalone"}, owners...),
+			"getPlace":             append([]string{"locator", "locating agent", "locating broker"}, owners...),
+			"getSurroundings":      append([]string{"locator", "locating agent", "locating broker"}, owners...),
+			// Where someone is has to come from a person.
+			"sharePlace":   append([]string{"locator"}, owners...),
+			"forgetPlace":  append([]string{"locator"}, owners...),
+			"finishJob":    append([]string{"broker", "standalone"}, owners...),
+			"setRecording": append([]string{"broker", "standalone"}, owners...),
 		}
 		for _, o := range ops {
 			path := o.path
@@ -156,6 +164,10 @@ func TestRequestBodiesAreStrict(t *testing.T) {
 			{"a panel with a text", "PUT", "/v1/dashboard/view", "", `{"panels":[{"panel":"geo_map","title":"x"}]}`},
 			{"a panel that nobody has", "PUT", "/v1/dashboard/view", "", `{"panels":[{"panel":"receiver"}]}`},
 			{"four panels", "PUT", "/v1/dashboard/view", "", `{"panels":[{"panel":"geo_map"},{"panel":"band_context"},{"panel":"spectrum_focus"},{"panel":"situation_board"}]}`},
+			{"half a place", "PUT", "/v1/place", "", `{"latitude":51.4779,"accuracy_m":10,"source":"device"}`},
+			{"a place off the globe", "PUT", "/v1/place", "", `{"latitude":91,"longitude":0,"accuracy_m":10,"source":"device"}`},
+			{"a place from an address", "PUT", "/v1/place", "", `{"latitude":51.4779,"longitude":0,"accuracy_m":10,"source":"ip"}`},
+			{"a place with a name", "PUT", "/v1/place", "", `{"latitude":51.4779,"longitude":0,"accuracy_m":10,"source":"device","name":"x"}`},
 			{"no model", "PUT", "/v1/admin/connections/x/model", "", `{"name":""}`},
 			{"a model elsewhere", "PUT", "/v1/admin/connections/x/model", "", `{"name":"m","url":"http://203.0.113.9/v1"}`},
 		} {
