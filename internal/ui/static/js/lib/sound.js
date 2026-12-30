@@ -4,6 +4,7 @@ let ctx = null;
 let gain = null;
 let next = 0; // When the last piece ends.
 let level = 0.8;
+let part = 1; // Of the level, while a voice speaks: see hush.js.
 let wanted = false; // Suspending takes a moment, and what follows must not wait for it.
 let changed = () => {};
 
@@ -17,7 +18,7 @@ export const speaker = {
     if (!ctx) {
       ctx = new AudioContext();
       ctx.onstatechange = () => changed(); // Also when a phone call takes the sound away.
-      gain = new GainNode(ctx, { gain: level });
+      gain = new GainNode(ctx, { gain: level * part });
       gain.connect(ctx.destination);
     }
     wanted = true;
@@ -37,7 +38,12 @@ export const speaker = {
   volume: () => level,
   setVolume(v) {
     level = v;
-    if (gain) gain.gain.value = v;
+    if (gain) gain.gain.value = v * part;
+  },
+  part: () => part,
+  behind(p) {
+    part = p;
+    gain?.gain.setTargetAtTime(level * p, ctx.currentTime, 0.05);
   },
   // play takes 16-bit mono samples, in base64.
   play(data, rate) {

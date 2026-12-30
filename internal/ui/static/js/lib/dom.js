@@ -70,6 +70,7 @@ const paths = {
   picture: 'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M15 9h1',
   expand: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   sound: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11',
+  mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6',
   record: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10',
   queue: 'M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1',
   records: 'M5 3h14v18H5zM9 7h6M9 11h6M9 15h3',

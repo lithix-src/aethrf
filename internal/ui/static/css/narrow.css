@@ -51,6 +51,7 @@
   .ask > header .badge { display: none; }
   .compose { flex-wrap: wrap; }
   .compose textarea { flex-basis: 100%; }
+  .compose .mic { flex: 1; min-height: 48px; justify-content: center; }
 
   .offer .first { white-space: normal; }
   .offer .use, .offer > * { grid-column: 1 / -1; grid-row: auto; }

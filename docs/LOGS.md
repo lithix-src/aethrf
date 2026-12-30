@@ -135,5 +135,6 @@ agent of the station can see it.
 | `model_ready`, `model_test_failed` | info, warn | How the test of a [model](MODELS.md#what-the-reasons-mean) ended |
 | `model_asked_again` | info | The model wrote nothing, or something that its server could not read |
 | `answer_failed`, `answer_lost` | warn, error | The local agent gave no answer, or it could not be kept |
+| `voice_heard`, `voice_failed` | info, warn | Someone [spoke](VOICE.md), or the speech program did not do its work. What was said is never in the log |
 
 `means` and `advice` of each are in the answer of `/v1/logs/problems`.

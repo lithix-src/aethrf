@@ -1,5 +1,5 @@
 # Prints the build cache that earlier builds of AetherRF left, one "ID megabytes" per line, in an order in
-# which it can be removed. Reads the Dockerfile and then `docker buildx du --verbose`.
+# which it can be removed. Reads the Dockerfiles and then `docker buildx du --verbose`.
 #
 # Docker does not say which project a record belongs to. One is ours if it names one of our own files, or
 # if everything that builds on it is ours. A step that ran again has a newer record with the same text.
@@ -25,7 +25,7 @@ function step(text) {
 function is_step(text) { return text ~ /^(mount \/ from exec |\[[^]]*[0-9]+\/[0-9]+\] )/ }
 
 function names_ours(text) {
-	return text ~ /\/out\/aetherrf|\/usr\/bin\/aetherrf|tools\/aetherrf-rx|\/etc\/aetherrf\/aetherrf\.yaml|\/aetherrf-(tools|tests)|exec aetherrf check-config/
+	return text ~ /\/out\/aetherrf|\/usr\/bin\/aetherrf|tools\/aetherrf-rx|\/src\/aetherrf-speech|\/usr\/(share|lib)\/aetherrf|\/etc\/aetherrf\/aetherrf\.yaml|\/aetherrf-(tools|tests|models|out)|exec aetherrf check-config/
 }
 
 # A COPY is compared by its target, because a variable in its source is already filled in.
@@ -36,7 +36,7 @@ function in_dockerfile(text, words, n) {
 }
 
 FNR == 1 { file++ }
-file == 1 { dockerfile = dockerfile squeeze($0); next }
+file < ARGC - 1 { dockerfile = dockerfile squeeze($0); next }
 
 /^ID:/ { id = $2; ids[++count] = id; next }
 /^Parents?:/ { for (i = 2; i <= NF; i++) parents[id] = parents[id] " " $i; next }

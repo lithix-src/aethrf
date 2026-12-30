@@ -3,26 +3,11 @@
 # and calls Tailscale. `task phone:…` runs it, and starts the station again. See docs/PHONE.md.
 set -eu
 
-ENV=.env
 PORT=8437
 
-say() { printf '%s\n' "$*"; }
-stop() { say "$*" >&2; exit 1; }
 wsl() { grep -qi microsoft "${AETHERRF_PROC_VERSION:-/proc/version}" 2>/dev/null; }
 
-# The settings in .env. Lines with a # stay as they are.
-get() { sed -n "s/^$1=//p" "$ENV" | tail -n 1; }
-put() { # An empty value removes the setting.
-  KEY=$1 VALUE=$2 awk 'BEGIN { k = ENVIRON["KEY"] "="; v = ENVIRON["VALUE"] }
-    index($0, k) == 1 { if (v != "" && !done) print k v; done = 1; next } { print }
-    END { if (v != "" && !done) print k v }' "$ENV" >"$ENV.new"
-  cat "$ENV.new" >"$ENV"
-  rm "$ENV.new"
-}
-# without LIST SEPARATOR ITEM, and with LIST SEPARATOR ITEM.
-without() { say "$1" | tr "$2" '\n' | grep -vxF -- "$3" | paste -s -d "$2" - || true; }
-with() { rest=$(without "$1" "$2" "$3"); say "${rest:+$rest$2}$3"; }
-compose_with() { all=$(get COMPOSE_FILE); put COMPOSE_FILE "$(with "${all:-compose.yaml}" : "$1")"; }
+. "$(dirname "$0")/env.sh"
 
 # Tailscale runs in Linux, or on Windows and is called from WSL.
 find_tailscale() {
@@ -92,7 +77,7 @@ direct_on() {
 }
 
 direct_off() {
-  put COMPOSE_FILE "$(without "$(get COMPOSE_FILE)" : compose.phone.yaml)"
+  compose_without compose.phone.yaml
   put AETHERRF_DIRECT_NAMES ""
   say "Port 8443 is closed. If you made a firewall rule for it, delete it too."
 }
@@ -108,7 +93,6 @@ firewall() {
   fi
 }
 
-[ -f "$ENV" ] || stop "There is no .env yet. Run: task config:init"
 what=${1:-}
 [ $# -eq 0 ] || shift
 case $what in

@@ -75,6 +75,9 @@ With the port open the container is on Docker's bridge network. Other containers
 can reach it too, and it could reach the internet. The station itself connects to nothing, except to
 [a model of your own](MODELS.md) if you configure one, which needs this network.
 
+[Speech](VOICE.md), if you turn it on, is a second container without any network. It shares a socket file with the station through the
+volume `speech`.
+
 ## Stop the radio in a hurry
 
 ```sh
