@@ -40,6 +40,11 @@ type Config struct {
 	Research    Research
 	// SpeechSocket leads to the program that hears and speaks. Empty means that there is none.
 	SpeechSocket string
+	// SpeechDir is shared with that program. The station puts the voices there once an owner turns speech
+	// on. Without it the program has its own, and is always on.
+	SpeechDir string
+	// SpeechOn is how it starts, until someone turns it on or off.
+	SpeechOn bool
 	// FromEnvironment names the variables that replaced a setting of the file.
 	FromEnvironment []string
 	// Library holds the owner's own methods.
@@ -182,6 +187,9 @@ func (c Config) validate() error {
 	}
 	if c.SpeechSocket != "" && !filepath.IsAbs(c.SpeechSocket) {
 		fail("speech: socket %q must be an absolute path", c.SpeechSocket)
+	}
+	if c.SpeechDir != "" && !filepath.IsAbs(c.SpeechDir) {
+		fail("speech: directory %q must be an absolute path", c.SpeechDir)
 	}
 	switch c.LogLevel {
 	case "debug", "info", "warn", "error":

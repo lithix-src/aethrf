@@ -4,10 +4,13 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/speech"
+	"github.com/lithix-src/aetherrf/internal/voices"
 )
 
 // WAV is a body that is sent as sound and not as JSON.
@@ -28,6 +31,8 @@ type Speech struct {
 	Hears string
 	Down  bool
 	Took  time.Duration
+	// Dir is where the station puts its voices. It loads nothing without them, like the real one.
+	Dir string
 
 	mu    sync.Mutex
 	heard [][]byte
@@ -38,6 +43,11 @@ type Speech struct {
 func (s *Speech) About(context.Context) (speech.About, error) {
 	if s.Down {
 		return speech.About{}, errors.New("nothing listens")
+	}
+	if s.Dir != "" {
+		if _, err := os.Stat(filepath.Join(s.Dir, voices.OnFile)); err != nil {
+			return speech.About{Loading: true}, nil
+		}
 	}
 	return speech.About{Languages: []string{"en"}, Voices: []speech.Voice{{ID: "anna", Title: "Anna"}, {ID: "ben", Title: "Ben"}}}, nil
 }

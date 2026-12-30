@@ -31,11 +31,12 @@ func turned(on bool) map[string]any { return map[string]any{"on": on} }
 func quietly(t *testing.T, place *testkit.VoicePlace, f func(w *testkit.World, dir string)) {
 	t.Helper()
 	dir := t.TempDir()
-	p := &testkit.Speech{Hears: "Play 90.3.", Dir: dir}
-	onPage(t, says(fine), func(w *testkit.World) { f(w, dir) }, func(w *testkit.World) {
-		w.Speech, w.Cfg.SpeechDir, w.Voices = p, dir, testkit.VoicePieces()
-		w.Model.Web = place.Web()
-		w.Model.Web.Serve(w.T)
+	world(t, func(w *testkit.World) {
+		web := place.Web()
+		web.Serve(w.T)
+		w.Rx.Reads = true
+		w.Speech, w.Cfg.SpeechDir, w.Voices = &testkit.Speech{Hears: "Play 90.3.", Dir: dir}, dir, testkit.VoicePieces()
+		connected(w, &testkit.Model{Script: says(fine).next, Web: web}, func(w *testkit.World) { f(w, dir) })
 	})
 }
 

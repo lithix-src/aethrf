@@ -28,7 +28,7 @@ func (s *Set) TryName(ctx context.Context, name string) (Tried, error) {
 	err := s.work(ctx, "speaking", func(ctx context.Context) error {
 		about, err := s.program.About(ctx)
 		voices = about.Voices
-		if err == nil && len(voices) == 0 {
+		if err == nil && (len(voices) == 0 || about.Loading) {
 			err = errors.New("it has no voice")
 		}
 		return err
