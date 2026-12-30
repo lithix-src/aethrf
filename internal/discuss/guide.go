@@ -34,7 +34,7 @@ func destination(q string) string {
 func (w *writer) lost() string {
 	switch {
 	case !w.one.asker.May(authority.ReadPlace):
-		return "This person's login may not know where the station's people are. The owner can give it the permission “locate”."
+		return "Where the station's people are takes the permission “locate”, which the owner has not given to this login."
 	case w.one.model.AllowPublic:
 		return "The connection to this model may leave the private network, and the location is never given to such a model. The map on the station's page shows it."
 	case w.one.doc.fromOutside():
