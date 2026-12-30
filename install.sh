@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
 # Installs the station on this computer, or updates it. Run it again at any time: it keeps
-# records and settings. On Windows start install.cmd instead. See docs/INSTALL.md.
+# records and settings. Alone, without the other files of AetherRF, it gets them first. On Windows start
+# install.cmd instead. See docs/INSTALL.md.
 set -euo pipefail
 
 VOLUME=aetherrf_journal
 IMAGE=aetherrf:local
-CONFIG=config/station.yaml
+PROGRAM=aetherrf:check # Only until the settings are checked.
+HOME_PAGE=https://github.com/lithix-src/aethrf
 
 here=$(cd "$(dirname "$0")" && pwd -P)
-# wsl and root are used in install-docker.sh too.
-yes='' update=1 wsl='' root='' container='' from='' version=dev stopped='' copy='' link='' said=''
+# The files in deploy/ use these too.
+# shellcheck disable=SC2034
+yes='' update=1 look='' name='' fresh='' wsl='' root='' had='' checking='' container='' from='' version=dev stopped='' copy='' link='' said=''
 
 say() { printf '%s\n' "$*"; }
 step() { printf '\n== %s\n' "$*"; }
@@ -47,6 +50,7 @@ dc() {
 finish() {
   local code=$?
   [ -z "$copy" ] || rm -rf "$copy"
+  [ -z "$checking" ] || d image rm "$PROGRAM" >/dev/null 2>&1 || true
   if [ -n "$stopped" ]; then
     say "The station that was there is started again."
     d start "$stopped" >/dev/null || say "It did not start. Try: docker start $stopped"
@@ -55,8 +59,33 @@ finish() {
   exit "$code"
 }
 
-# shellcheck source=deploy/install-docker.sh
-. "$here/deploy/install-docker.sh"
+# get_files gets AetherRF into a folder of its own and goes on there. It may replace nothing.
+get_files() {
+  local folder=${HOME:?}/aetherrf new
+  new=$folder.new
+  if [ -e "$folder/deploy/install-docker.sh" ]; then
+    say "Going on in $folder"
+    exec bash "$folder/install.sh" "$@"
+  fi
+  [ -z "$look" ] || stop "this is only the install script. AetherRF itself is not on this computer yet, so there is nothing to check."
+  [ ! -e "$folder" ] || stop "$folder is something else, and is left as it is." \
+    "Get AetherRF into another folder and run install.sh there: $HOME_PAGE"
+  say "This gets AetherRF from $HOME_PAGE"
+  ask "Put it into $folder?" y || stop "nothing was changed."
+  rm -rf "$new"
+  if command -v git >/dev/null; then
+    git clone --quiet "$HOME_PAGE" "$new" || { rm -rf "$new"; stop "it could not be downloaded. The reason is above."; }
+  else
+    mkdir "$new"
+    if ! curl -fsSL "$HOME_PAGE/archive/refs/heads/main.tar.gz" | tar -xzf - -C "$new" --strip-components 1; then
+      rm -rf "$new"
+      stop "it could not be downloaded. It needs the internet, and git or curl."
+    fi
+    say "Without git it cannot get newer versions by itself. Install git first if you want that."
+  fi
+  mv "$new" "$folder"
+  exec bash "$folder/install.sh" "$@"
+}
 
 computer() {
   [ "$(uname -s)" = Linux ] || stop "the station needs Linux, or Windows with WSL 2." \
@@ -90,72 +119,7 @@ newer_version() {
   ask "Get it?" y || return 0
   git merge --quiet --ff-only FETCH_HEAD || stop "this folder has changes of its own, so it cannot be updated."
   # The script itself may be another one now.
-  exec bash "$here/install.sh" --no-update ${yes:+--yes}
-}
-
-# Settings that are in force and not in this folder must not be replaced by the examples: they
-# say what is watched, and how long records are kept.
-settings() {
-  local file
-  container=$(d ps -aq --filter label=com.docker.compose.project=aetherrf \
-    --filter label=com.docker.compose.service=station --filter label=com.docker.compose.oneoff=False | head -n 1)
-  [ -z "$container" ] || from=$(d inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$container")
-  if [ -n "$from" ] && [ "$from" != "$here" ]; then
-    if [ -e .env ] || [ -e "$CONFIG" ]; then
-      stop "there already is a station, and it was started from another folder: $from" \
-        "To go on with its settings, run the script there. To use the settings of this folder" \
-        "instead, run \"docker compose down\" there first, and then this again. Its records stay."
-    fi
-  fi
-  if [ ! -e .env ]; then take_over_env; fi
-  file=.env
-  [ ! -e .env.new ] || file=.env.new
-  file=$(sed -n 's/^AETHERRF_CONFIG_FILE=//p' "$file" | tr -d '\r' | tail -n 1)
-  file=${file:-deploy/aetherrf.example.yaml}
-  if [ ! -e "$file" ]; then take_over_config "$file"; fi
-}
-
-take_over_env() {
-  if [ -n "$from" ] && [ "$from" != "$here" ] && [ -e "$from/.env" ]; then
-    say "Taking over .env from $from"
-    cp "$from/.env" .env.new
-    return
-  fi
-  if [ -n "$from" ] && [ "$from" != "$here" ] && [ ! -d "$from" ]; then
-    stop "the folder of your station is gone: $from" \
-      "Its settings in .env are missing. If you have a copy, put it into this folder. If not, begin with" \
-      "the example, and run this again:" "  cp deploy/env.example .env"
-  fi
-  cp deploy/env.example .env.new
-  if [ -n "$container" ] && [ "$(d inspect -f '{{.HostConfig.NetworkMode}}' "$container")" = none ]; then
-    say "Your station has no web page yet, because its port is closed. It can be opened for this computer"
-    say "only. Each request then needs a login."
-    ask "Open it?" n n || sed 's/^COMPOSE_FILE=/# &/' deploy/env.example >.env.new
-  fi
-}
-
-take_over_config() {
-  mkdir -p "$(dirname "$1")"
-  if [ -n "$container" ]; then
-    say "Taking over the settings of your station."
-    d cp "$container:/etc/aetherrf/aetherrf.yaml" "$1.new" >/dev/null ||
-      stop "the settings of your station could not be read. Copy its $1 into this folder."
-    if [ -n "$root" ]; then sudo chown "$(id -u):$(id -g)" "$1.new"; fi
-  elif d volume inspect "$VOLUME" >/dev/null 2>&1; then
-    stop "there are records of an earlier station, but not its settings." \
-      "They say how long records are kept, so this does not guess. Copy $1 and .env from its" \
-      "folder into this one. If they are gone, begin with the example, and run this again:" \
-      "  mkdir -p $(dirname "$1") && cp deploy/aetherrf.example.yaml $1"
-  else
-    cp deploy/aetherrf.example.yaml "$1.new"
-  fi
-  settings_file=$1
-}
-
-# What was prepared above counts only once someone agreed.
-keep_settings() {
-  if [ -e .env.new ]; then mv .env.new .env; fi
-  if [ -n "${settings_file:-}" ]; then mv "$settings_file.new" "$settings_file"; fi
+  exec bash "$here/install.sh" --no-update ${yes:+--yes} ${name:+--name "$name"}
 }
 
 plan() {
@@ -166,15 +130,21 @@ plan() {
     say "- Your station is replaced by the new one. Its records and settings stay, also who can reach it."
   else
     say "- It is started, and starts again whenever Docker does. It only receives."
+    say "- What it watches is in $settings_file, which you can change later."
     say "- Its web page can be opened on this computer only, with a login."
   fi
-  ask "Go on?" y || { rm -f .env.new "${settings_file:-.env}.new"; stop "nothing was changed."; }
+  ask "Go on?" y || { rm -f .env.new "$settings_file.new"; stop "nothing was changed."; }
 }
 
 build() {
   step "Building the station"
   if [ -e .git ] && command -v git >/dev/null; then
     version=$(git describe --tags --match 'v*' --always --dirty 2>/dev/null) || version=dev
+  fi
+  # The program alone comes first. It reads the settings, and the whole build uses it again.
+  if d build --target build --build-arg "VERSION=$version" --tag "$PROGRAM" .; then
+    checking=1
+    check_settings
   fi
   dc build || stop "it could not be built.${had:+ The station that was there is as before.}" \
     "The reason is above. Without the internet it cannot be built. Then run this again."
@@ -188,9 +158,12 @@ copy_records() {
   dev | *-dirty) ;;
   "$was") return 0 ;; # The same program cannot change how records are stored.
   esac
-  say
-  say "A newer version can change how records are stored, and an older one cannot read them then."
-  if ! ask "Copy the records to backups/ first? Observing pauses for a moment." y; then return 0; fi
+  if [ "$(sed -n 's/^AETHERRF_COPY_RECORDS=//p' .env | tr -d '\r' | tail -n 1)" != true ]; then
+    say
+    say "The records stay in place and are not copied. If this version stores them in another way, there is no way"
+    say "back to the one before. To get a copy with each update, put AETHERRF_COPY_RECORDS=true into .env."
+    return 0
+  fi
   copy=backups/$(date +%Y%m%d-%H%M%S)
   mkdir -p "$copy"
   chmod 700 "$copy"
@@ -205,10 +178,13 @@ copy_records() {
   copy=
 }
 
+# The kernel makes this directory with the first USB device, and the container needs it.
+usb_bus() {
+  d run --rm --network none -v /dev:/host-dev --entrypoint mkdir "$IMAGE" -p /host-dev/bus/usb
+}
+
 start() {
   step "Starting the station"
-  # The kernel makes this directory with the first USB device, and the container needs it.
-  d run --rm --network none -v /dev:/host-dev --entrypoint mkdir "$IMAGE" -p /host-dev/bus/usb
   stopped=
   if ! dc up -d --no-build --wait; then
     dc logs --tail 20 station || true
@@ -282,19 +258,38 @@ usage() {
   say "  ./install.sh --yes       agrees to everything that is needed, for scripts. It adds nobody to the"
   say "                           group docker, opens no closed port, and makes a link only the first time"
   say "  ./install.sh --no-update does not look for a newer version"
+  say "  ./install.sh --check     only looks whether everything is ready, and changes nothing"
+  say "  ./install.sh --name garden"
+  say "                           the name of a new station, which its records carry"
 }
 
 main() {
+  local given=("$@")
   while [ $# -gt 0 ]; do
     case "$1" in
     --yes) yes=1 ;;
     --no-update) update= ;;
+    --check) look=1 ;;
+    --name)
+      name=${2:-}
+      [[ $name =~ ^[a-z][a-z0-9_-]{0,62}$ ]] ||
+        stop "a name has lowercase letters, numbers, - and _, and starts with a letter. For example: --name garden"
+      shift
+      ;;
     -h | --help) usage && exit 0 ;;
     *) usage >&2 && exit 2 ;;
     esac
     shift
   done
+  if [ ! -e "$here/deploy/install-docker.sh" ]; then get_files ${given[@]+"${given[@]}"}; fi
+  # shellcheck source=deploy/install-docker.sh
+  . "$here/deploy/install-docker.sh"
+  # shellcheck source=deploy/install-settings.sh
+  . "$here/deploy/install-settings.sh"
+  # shellcheck source=deploy/install-look.sh
+  . "$here/deploy/install-look.sh"
   cd "$here"
+  if [ -n "$look" ]; then look_only; fi
   trap finish EXIT
   trap 'exit 130' INT TERM HUP
   computer
@@ -302,13 +297,15 @@ main() {
   docker_answers
   docker_suits
   newer_version
-  had=
   if d volume inspect "$VOLUME" >/dev/null 2>&1; then had=1; fi
   rm -f .env.new
   settings
+  ready
   plan
   keep_settings
   build
+  usb_bus
+  check_environment
   copy_records
   start
   radio

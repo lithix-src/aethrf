@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -135,7 +136,11 @@ func run(args []string, out io.Writer) error {
 	case "serve":
 		return serve(cfg)
 	case "check-config":
-		_, err := fmt.Fprintf(out, "%s is valid: station %s, mode %s, %d duties\n", *path, cfg.StationID, cfg.Mode, len(cfg.Duties))
+		text := fmt.Sprintf("%s is valid: station %s, mode %s, %d duties\n", *path, cfg.StationID, cfg.Mode, len(cfg.Duties))
+		if len(cfg.FromEnvironment) > 0 {
+			text += "These variables take the place of settings in it: " + strings.Join(cfg.FromEnvironment, ", ") + "\n"
+		}
+		_, err := io.WriteString(out, text)
 		return err
 	default:
 		return fmt.Errorf("unknown command %q; try: aetherrf help", command)

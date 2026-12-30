@@ -170,7 +170,7 @@ When you answer a person:
 
 ## Settings of your own
 
-A recipe in the [configuration](CONFIGURATION.md#aircraft-messages), or over the API with
+A recipe in the [configuration](PROFILES.md#aircraft-messages), or over the API with
 `manage`, can read for 5 to 300 seconds and with other gains. The amplifier and the antenna
 power stay off unless you turn them on.
 

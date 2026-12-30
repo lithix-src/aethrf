@@ -140,7 +140,7 @@ When you answer a person, follow the [rules for aircraft](DECODERS.md#as-an-agen
 
 ## Settings of your own
 
-A recipe of the class `maritime_ais` in the [configuration](CONFIGURATION.md#ship-messages), or over
+A recipe of the class `maritime_ais` in the [configuration](PROFILES.md#ship-messages), or over
 the API with `manage`, reads for 5 to 600 seconds and with other gains:
 
 <!-- sample, prints "maritime_ais" -->
