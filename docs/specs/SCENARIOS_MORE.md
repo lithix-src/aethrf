@@ -309,7 +309,10 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - an agent sends only pointers. A value, a text or a pointer that a panel does not take is refused, and then nothing changes;
 - a panel that cannot fit is refused with the reason, and one without data is shown and says why it is empty;
 - the usual page has panels, too: the band of the first schedule, the situation, and what is worth a look now, by fixed rules that say why;
-- a person can do all of it by hand, also on a phone: choose a layout, and swap, add or remove a panel;
+- a person can do all of it by hand: drag a panel to its place, pull its edge to size it, and drag a new one from a list. The same works with
+  the keyboard and with a finger, and one step takes a drag back;
+- in a free layout there are up to eight panels, each as large as someone made it, also for an agent;
+- the chat is in reach without scrolling, on a computer and on a phone;
 - the strip with the emergency stop, the receiver, what plays, whether the agent may scan, and the chat stay, whatever is asked for;
 - it takes the scope `arrange`, which no level has. The local agent has it only if the person who asks has it;
 - going back shows the view before, and a reset the usual page. Both work in words without a model that understands them, and a restart

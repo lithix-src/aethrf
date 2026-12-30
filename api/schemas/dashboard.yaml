@@ -1,10 +1,12 @@
 # Schemas: what the first page shows. Entry point: ../openapi.yaml
 Layout:
   type: string
-  enum: [single, side_by_side, stacked, main_left, columns]
+  enum: [single, side_by_side, stacked, main_left, columns, free]
   description: >-
     single: one panel. side_by_side and stacked: two. main_left: a large one, and two smaller ones to its right. columns: three
-    alike. A narrow screen puts them below one another, the first one on top. Absent, it is single, side_by_side or main_left
+    alike. free: one to eight, each as large as its width and height say, one after another from the top left. Each goes to the
+    first place where it fits. A narrow screen puts them below one another, the first one on top. Absent, it is single,
+    side_by_side or main_left, or free if a panel has a size
 
 PanelName:
   type: string
@@ -33,6 +35,8 @@ PanelRequest:
     hours: { type: integer, minimum: 1, maximum: 168, description: "How far back, for geo_map and waterfall_slice. 24 if absent" }
     from: { description: "For waterfall_slice, with to, in place of hours. At most 7 days", $ref: "./common.yaml#/Timestamp" }
     to: { $ref: "./common.yaml#/Timestamp" }
+    width: { type: integer, minimum: 3, maximum: 12, description: "How wide it is in a free layout, of 12 columns. 6 if absent" }
+    height: { type: integer, minimum: 2, maximum: 12, description: "How high it is in a free layout, in rows of about 75 pixels. 5 if absent" }
 
 ViewRequest:
   type: object
@@ -40,7 +44,7 @@ ViewRequest:
   required: [panels]
   properties:
     layout: { $ref: "#/Layout" }
-    panels: { type: array, minItems: 1, maxItems: 3, items: { $ref: "#/PanelRequest" } }
+    panels: { type: array, minItems: 1, maxItems: 8, description: More than three only in a free layout, items: { $ref: "#/PanelRequest" } }
     speak_summary: { type: boolean, description: "Asks for `summary` to be spoken, where someone turned speech on. False if absent" }
 
 Panel:
@@ -62,6 +66,8 @@ Panel:
     hours: { type: integer }
     from: { $ref: "./common.yaml#/Timestamp" }
     to: { $ref: "./common.yaml#/Timestamp" }
+    width: { type: integer, minimum: 3, maximum: 12, description: Only in a free layout, and always there }
+    height: { type: integer, minimum: 2, maximum: 12, description: Only in a free layout, and always there }
 
 View:
   type: object
@@ -72,7 +78,7 @@ View:
     set_at: { $ref: "./common.yaml#/Timestamp" }
     by: { type: string, enum: [owner, login, agent, local_agent], description: Who arranged it }
     layout: { $ref: "#/Layout" }
-    panels: { type: array, minItems: 1, maxItems: 3, items: { $ref: "#/Panel" } }
+    panels: { type: array, minItems: 1, maxItems: 8, items: { $ref: "#/Panel" } }
     speak_summary: { type: boolean }
     summary: { type: string, description: "What is shown, in a few plain sentences by the station. Never the words of an agent" }
     say: { type: array, minItems: 1, maxItems: 10, items: { type: string, minLength: 1, maxLength: 300 }, description: "The sentences of `summary` that can be heard. Only if speak_summary is true" }
