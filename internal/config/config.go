@@ -40,6 +40,8 @@ type Config struct {
 	Research    Research
 	// SpeechSocket leads to the program that hears and speaks. Empty means that there is none.
 	SpeechSocket string
+	// FromEnvironment names the variables that replaced a setting of the file.
+	FromEnvironment []string
 	// Library holds the owner's own methods.
 	Library []library.Method
 }
@@ -167,7 +169,7 @@ func (c Config) validate() error {
 	fail := func(format string, args ...any) { errs = append(errs, fmt.Errorf(format, args...)) }
 
 	if !profile.ValidSlug(c.StationID) {
-		fail("station_id %q is missing or not a lowercase slug", c.StationID)
+		fail("station_id %q must be a name of small letters, numbers, - and _, such as garden", c.StationID)
 	}
 	if c.Mode != evidence.ModeHackRF && c.Mode != evidence.ModeSimulation {
 		fail("mode %q must be hackrf or simulation", c.Mode)
@@ -228,7 +230,7 @@ func (c Config) validate() error {
 
 	profiles := map[string]profile.Profile{}
 	for _, p := range c.Profiles {
-		if err := p.Validate(); err != nil {
+		for _, err := range flat(p.Validate()) {
 			fail("profile %q: %w", p.ID, err)
 		}
 		if finder.Reserved(p.ID) {
