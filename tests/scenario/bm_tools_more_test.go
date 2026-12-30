@@ -103,7 +103,7 @@ func TestBM_OtherForms(t *testing.T) {
 		}
 	})
 	s, tools = says(uses("own_shed_state", `{"entity":"light/one two","verbose":true}`), uses("own_shed_set", `{"entity":"one","level":5}`), testkit.ModelSay{Text: "On [4]."}), &testkit.ToolServer{Token: toolToken}
-	tools.Answer = func(c testkit.ToolCall) (int, string) {
+	tools.Answer = func(_ testkit.ToolCall) (int, string) {
 		return 200, `{"data":{"state":"on"},"noise":"zzz"}`
 	}
 	owning(t, s, tools, func(w *testkit.World) {

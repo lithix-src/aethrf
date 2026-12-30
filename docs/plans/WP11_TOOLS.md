@@ -2,7 +2,7 @@
 
 A part of [work package 11](WP11.md#research-outside-the-station). The owner wants to register MCP servers and other services, also
 custom ones that can be reached in only one particular way, and have the local agent work with them.
-**State: being built.** Scenario [BM](../specs/SCENARIOS_MORE.md#bm-tools-of-your-own).
+**State: built.** [How to use it](../TOOL_SERVERS.md). Scenario [BM](../specs/SCENARIOS_MORE.md#bm-tools-of-your-own).
 
 ## What it is
 

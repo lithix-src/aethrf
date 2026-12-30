@@ -161,7 +161,7 @@ func (o Operation) check() error {
 	case !slices.Contains([]string{"GET", "POST", "PUT", "PATCH", "DELETE"}, o.Method):
 		return errors.New("method must be GET, POST, PUT, PATCH or DELETE")
 	case !strings.HasPrefix(o.Path, "/") || strings.HasPrefix(o.Path, "//") || len(o.Path) > 300 || strings.ContainsAny(o.Path, "#\\ ") || slices.Contains(strings.Split(path, "/"), ".."):
-		return errors.New("path must begin with /, without #, spaces or ..")
+		return errors.New("the path must begin with / and have no spaces, # or .. in it")
 	case badQuery != nil || strings.ContainsAny(fixed, "{}"):
 		return errors.New("what follows ? in path must be fixed values. Others are parameters in query")
 	case o.SendAs != "" && o.SendAs != "json" && o.SendAs != "form":

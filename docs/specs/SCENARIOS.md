@@ -53,6 +53,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [BG. Television that goes on](SCENARIOS_MORE.md#bg-television-that-goes-on) | WP15 | all of it; the channels are made up, and the slow computer is scripted |
 | [BH. Looking outside the station](SCENARIOS_MORE.md#bh-looking-outside-the-station) | WP11 | all of it; the model and the internet are scripted |
 | [BI. A recording that is easy to find and to delete](SCENARIOS_MORE.md#bi-a-recording-that-is-easy-to-find-and-to-delete) | WP15 | all of it; the radio is scripted |
+| [BM. Tools of your own](SCENARIOS_MORE.md#bm-tools-of-your-own) | WP11 | all of it; the model and the servers are scripted |
 | J. Follow-up automation | WP11 | all of it; the radio and the model are scripted |
 
 ## A. Station only online
@@ -155,8 +156,7 @@ and no network or Mycelis.
 **When** they go live, watch, and finish; or close the page and forget it.
 **Then**
 - spectra arrive while the receiver works, and nothing else can use it;
-- finishing keeps one observation marked `live`; cancelling, revoking and the emergency stop
-  keep nothing;
+- finishing keeps one observation marked `live`; cancelling, revoking and the emergency stop keep nothing;
 - a session that its owner no longer watches ends by itself, and so does one at the limit;
 - duties wait, run once afterwards, and report the slots they missed.
 

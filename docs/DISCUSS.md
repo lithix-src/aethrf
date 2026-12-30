@@ -13,7 +13,7 @@ none**: without one everything else works as before. Back to the [README](../REA
 | Show a source in the visuals above the chat | **Built** |
 | An answer that [puts the fitting visual above the chat](VISUALS.md) by itself | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it |
 | [Let it search the internet](#let-it-search-the-internet): Wikipedia without a token, Brave Search with one | **Built.** Tested with made-up answers of both, and **not yet with the real ones** |
-| Connect research tools of your own, as MCP servers | **Planned**, [part 4c](plans/WP11.md#research-outside-the-station) |
+| [Let it use tools of your own](TOOL_SERVERS.md): MCP servers and other programs | **Built.** Tested with made-up servers and MCP's own example server. **Not yet with a real model** |
 | [Ask from a record, a highlight or a frequency](#about-one-thing) on the page | **Built** |
 | [Keep an answer with its record](INTERPRETATIONS.md), and approve the scan that it recommends | **Built.** Tested with a scripted model and receiver |
 
@@ -162,6 +162,11 @@ that up. **It is off until then**, and nothing leaves the station.
 
 **An answer is no evidence.** The marks catch invented numbers, and cannot tell whether a sentence is right. What counts
 is in the records.
+
+### Let it use tools of your own
+
+An owner can connect [MCP servers and other programs](TOOL_SERVERS.md). The model then looks things up there, or proposes to do something
+there, which waits for your click. All of it is off at first.
 
 ### Keep an answer
 
