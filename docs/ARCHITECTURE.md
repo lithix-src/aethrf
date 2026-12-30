@@ -41,6 +41,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/highlights` | The [rules](HIGHLIGHTS.md#the-rules) for what stands out in a record, with their words and sources; pure | Do I/O, or name a cause that nobody recorded |
 | `internal/processing` | Describes the steps from the antenna to a record, with the numbers of the code itself: [the description](PROCESSING.md); pure | Process anything |
 | `internal/visual` | Which [visual](VISUALS.md) fits which kind of signal, and how to read it; pure | Draw, or know what was recorded |
+| `internal/dashboard` | The [panels and layouts](DASHBOARD.md) of the first page, and which pointers fit; pure | Know what was recorded, or have a panel for what must stay in sight |
 | `internal/outputs` | Every [form in which results come](OUTPUTS.md), where its data is, how to show it, and the history of the list; pure | Know what was recorded, or what the radio can do |
 | `internal/library` | [Methods](LIBRARY.md) for tasks, built in and from the configuration, checked against the tools and recipes that exist; pure | Copy settings of a recipe, or allow anything |
 | `internal/logs` | [The log](LOGS.md): every kind of entry with its meaning, what is taken out, the files, and reading them. The only package that logs | Hold evidence, or stop anything because it cannot write |

@@ -99,7 +99,7 @@ export function voiceState() {
   const draw = region({}, () => [voice.phase, voice.about?.state], () => {
     if (!voice.about || voice.about.state === 'off') return null;
     const now = voice.about.state === 'unavailable' && voice.phase === 'idle' ? 'Not ready' : { idle: 'Microphone closed', opening: 'Opening the microphone', listening: 'Listening to you', writing: 'Writing it down', speaking: 'Speaking' }[voice.phase];
-    return [h('hr'), h('div', { class: 'setting' }, h('span', {}, 'Voice'), h('span', { class: 'actions' }, h('span', { class: voice.phase === 'idle' ? 'soft' : 'data' }, now), voice.phase === 'speaking' && button('Stop', quiet, { tone: 'small', mark: 'stop' })))];
+    return [h('div', { class: 'setting' }, h('span', {}, 'Voice'), h('span', { class: 'actions' }, h('span', { class: voice.phase === 'idle' ? 'soft' : 'data' }, now), voice.phase === 'speaking' && button('Stop', quiet, { tone: 'small', mark: 'stop' })))];
   });
   const stop = onVoice(() => draw.update());
   swap(el, draw);

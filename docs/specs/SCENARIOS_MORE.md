@@ -300,6 +300,23 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a radio that is working is not disturbed, and one that cannot be restarted says so. During an emergency stop nothing restarts;
 - no agent can do it, and an event names who did.
 
+## BN. Agents arrange the dashboard
+
+**Given** a person with the first page open, a model of their own, and an agent that may arrange.
+**When** one of them asks for other panels, goes back, or resets the page.
+**Then**
+- one to three panels of six kinds take the place of the visuals, on every open first page, and each is filled from the station's records;
+- an agent sends only pointers. A value, a text or a pointer that a panel does not take is refused, and then nothing changes;
+- a panel that cannot fit is refused with the reason, and one without data is shown and says why it is empty;
+- the strip with the emergency stop, the receiver, what plays, whether the agent may scan, and the chat stay, whatever is asked for;
+- it takes the scope `arrange`, which no level has. The local agent has it only if the person who asks has it;
+- going back shows the view before, and a reset the usual page. Both work in words without a model that understands them, and a restart
+  keeps the view;
+- the journal has each change with what was asked for and by whom, apart from the evidence, and who may not see that login does not learn it;
+- what is spoken is the station's own summary, never the words of an agent;
+- the situation says `unknown` where nobody looked;
+- nothing of this uses the receiver or plays anything, and a page that someone is using is not changed under their hands.
+
 ## BO. Talking with the station
 
 **Given** someone with their hands full, a microphone, and a station whose owner turned speech on.

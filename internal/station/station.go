@@ -112,6 +112,7 @@ type liveState struct {
 	ui                     config.UI
 	agentAccess            bool
 	limits                 limits.Settings
+	viewID                 string                   // Of the view on the first page. Empty for the usual page.
 	decoding               int                      // How many decoders are at work.
 	sessions               map[string]*live.Session // Of the active jobs that can be watched.
 }
@@ -233,6 +234,9 @@ func (s *Station) begin(ctx context.Context) error {
 	if err := s.loadDevices(ctx); err != nil {
 		return fmt.Errorf("load registered devices: %w", err)
 	}
+	if err := s.loadDashboard(ctx); err != nil {
+		return fmt.Errorf("load the dashboard: %w", err)
+	}
 	s.offlineUntil, s.lastWall, s.lastMono = offlineUntil, now, time.Now()
 	s.live.sessions, s.unexamined = map[string]*live.Session{}, true
 	s.newSession(now)
@@ -289,7 +293,7 @@ func (s *Station) Live() api.Live {
 	l := api.Live{
 		NowMS: s.wall().UnixMilli(), SessionID: s.live.sessionID, StartedMS: s.live.startedMS,
 		HeartbeatMS: s.live.heartbeatMS, Radios: slices.Clone(s.live.radios),
-		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep, Recipes: s.live.recipes, UI: s.live.ui, AgentAccess: s.live.agentAccess, Limits: s.live.limits, Decoding: s.live.decoding,
+		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep, Recipes: s.live.recipes, UI: s.live.ui, AgentAccess: s.live.agentAccess, Limits: s.live.limits, Decoding: s.live.decoding, DashboardView: s.live.viewID,
 	}
 	if err := errors.Join(s.live.evidenceErr, s.live.beatErr); err != nil {
 		l.JournalDetail = err.Error()

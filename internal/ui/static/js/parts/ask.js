@@ -3,6 +3,7 @@
 import { h, icon, region, swap } from '../lib/dom.js';
 import { get, post, remove } from '../lib/api.js';
 import { megahertz, when } from '../lib/format.js';
+import { allow, allowed, onAllow } from '../lib/operate.js';
 import { can, isOwner, mayScan, state } from '../lib/store.js';
 import { sources, turn } from './answer.js';
 import { alarm, badge, button, card, confirm, link } from './fields.js';
@@ -15,7 +16,6 @@ import { onVoice, prefers, quiet, say, voice } from '../lib/voice.js';
 const root = '/v1/discussions';
 const MOST = 20;
 const ideas = ['What is on the air right now?', 'What stands out in the newest scan?', 'What could I receive here, and what have we not tried?', 'How does a signal become a record?'];
-const OPERATE = 'aetherrf.operate';
 // The model gets times as this browser shows them. Absent, it gets UTC.
 const zone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const mayAsk = () => isOwner() || can('discuss');
@@ -55,9 +55,7 @@ export function askPanel({ show, act, record = '', kept }) {
   const answering = () => shown?.state === 'answering';
   const problem = h('div', {});
 
-  // It starts as the owner set it under Models, and this browser remembers a change. The station checks the right to scan with each question.
-  const allows = () => { const kept = localStorage.getItem(OPERATE); return kept ? kept === 'yes' : Boolean(state.me.discuss?.looks_live); };
-  const operate = h('input', { type: 'checkbox', checked: allows(), onchange: () => { localStorage.setItem(OPERATE, operate.checked ? 'yes' : 'no'); limits.update(); } });
+  const operate = h('input', { type: 'checkbox', checked: allowed(), onchange: () => allow(operate.checked) });
   const operates = () => mayScan() && operate.checked;
   const places = () => state.me.discuss?.research || [];
   const searched = () => shown?.sources.some((s) => s.outside);
@@ -199,12 +197,13 @@ export function askPanel({ show, act, record = '', kept }) {
   const place = () => { swap(el, model ? box() : none()); draw(); };
 
   place();
+  const off = onAllow((on) => { operate.checked = on; limits.update(); });
   // Someone may have chosen a model since this page was opened.
   (async () => {
     try { state.me = await get('/v1/me'); } catch { return; }
     if (!here) return;
     const now = state.me.discuss?.connections[0].model;
-    operate.checked = allows();
+    operate.checked = allowed();
     limits.update();
     if (now !== model) { model = now; place(); }
     if (!model) return;
@@ -212,5 +211,5 @@ export function askPanel({ show, act, record = '', kept }) {
     const busy = earlier.find((d) => d.state === 'answering' && d.client_id === state.me.client_id);
     if (shown || busy) await open((shown || busy).id);
   })();
-  return { el, about: start, close() { here = false; clearTimeout(timer); heard(); mic.close(); } };
+  return { el, about: start, close() { here = false; clearTimeout(timer); off(); heard(); mic.close(); } };
 }

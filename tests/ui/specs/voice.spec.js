@@ -154,3 +154,17 @@ test.describe('when it cannot', () => {
     });
   });
 });
+
+test.describe('from another device, over the encrypted port of the station', () => {
+  test.use({ flags: ['-model=agent', '-hears=What stands out?', '-direct'], ignoreHTTPSErrors: true, viewport: { width: 390, height: 800 } });
+  test('the microphone works, although the station made its certificate itself', async ({ page, station }) => {
+    await page.goto(`${station.phone}/#sign-in=${station.token}`);
+    await ready(page, 'station');
+    expect(await page.evaluate(() => window.isSecureContext)).toBe(true);
+    await mic(page).click();
+    await expect(line(page)).toContainText('Listening');
+    await page.waitForTimeout(700);
+    await mic(page).click();
+    await expect(page.getByTestId('turn')).toHaveAttribute('data-state', 'answered');
+  });
+});

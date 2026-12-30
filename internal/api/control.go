@@ -9,6 +9,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/config"
+	"github.com/lithix-src/aetherrf/internal/dashboard"
 	"github.com/lithix-src/aetherrf/internal/discuss"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/finder"
@@ -77,6 +78,11 @@ type Control interface {
 	// Interpret keeps what someone made of a record, next to it. added is false if it was kept before.
 	Interpret(ctx context.Context, p authority.Principal, v journal.Interpretation) (out journal.Interpretation, added bool, err error)
 	RemoveInterpretation(ctx context.Context, p authority.Principal, v journal.Interpretation) error
+	// Arrange changes what the first page shows. The caller has checked that every panel fits.
+	Arrange(ctx context.Context, p authority.Principal, v dashboard.View) error
+	// StepBack shows the view before, and ShowUsualPage none.
+	StepBack(ctx context.Context, p authority.Principal) error
+	ShowUsualPage(ctx context.Context, p authority.Principal) error
 	// TestConnection starts to find out whether a configured model can be used.
 	TestConnection(ctx context.Context, p authority.Principal, name string) (models.State, error)
 	// OfferedModels connects to the server and asks. A failure to do so is in the list.

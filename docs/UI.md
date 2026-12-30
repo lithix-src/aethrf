@@ -237,6 +237,9 @@ With [speech](VOICE.md) turned on, **Talk** next to the question takes your voic
 Settings, **Models** has the switch **Look at what is on the air** for that default. Without one there is a line that leads to the setup.
 Each record has one too, and highlights and frequencies [lead to it](DISCUSS.md#about-one-thing). What you keep of its answers is on the page of the record, under [What agents made of it](INTERPRETATIONS.md).
 
+The first page can also show [one to three panels](DASHBOARD.md) that you or an agent chose, such as the **Situation board**. **Reset view**
+brings the usual page back. **Emergency stop** and the card **Receiver**, which also says what plays, stay in sight whatever is arranged.
+
 An answer can put a [visual](VISUALS.md) that fits the signal above the chat, and another agent can give you a link to one, which opens on a
 screen of its own.
 

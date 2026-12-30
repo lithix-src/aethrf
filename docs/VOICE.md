@@ -52,9 +52,21 @@ and recordings are silent. Then all of it is as before. Receiving and recording 
 
 ## On a phone
 
-Open the station [over Tailscale or the encrypted port](PHONE.md). A browser gives the microphone to a page only if it is encrypted, or on the
-station's own computer. The first time, the phone asks whether the page may use the microphone. Whether every phone accepts the station's own
-certificate for that is not tried yet. With Tailscale's address there is no such question.
+A browser gives the microphone only to a page that is encrypted, or that comes from the same computer. So how you open the station decides:
+
+| You open the station | Can you talk? |
+| --- | --- |
+| [Over Tailscale](PHONE.md#tailscale), with an address that begins with `https://` and ends with `.ts.net` | **Yes. The best way for a phone**: its certificate is one that every browser knows |
+| [Over home Wi-Fi or the VPN of your router](PHONE.md#home-wi-fi-or-a-vpn-of-your-router), with `https://` and port 8443 | **Probably.** The station made that certificate itself, so the browser warns once. After you went on, Chromium gave the microphone in our test. A real phone was not tried, and may ask for the microphone every time |
+| On the station's own computer, `http://127.0.0.1:8437` | Yes |
+| With `http://` and any other address | No. The page says so when you press **Talk** |
+
+If the phone does not give the microphone over home Wi-Fi:
+
+1. Look whether the address begins with `https://`. `task phone:link` prints the right one.
+2. Allow the microphone for the page: in Chrome, tap the sign left of the address, then **Permissions**. On an iPhone, tap the button beside the
+   address, then the settings for this website.
+3. If it still refuses, turn on [Tailscale](PHONE.md#tailscale) and open that address. It also works at home, and both ways can be on together.
 
 ## Microphone, speaker and voice
 
