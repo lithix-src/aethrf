@@ -28,6 +28,25 @@ func TestWords(t *testing.T) {
 	}
 }
 
+func TestFigures(t *testing.T) {
+	for in, want := range map[string]string{
+		"Play ninety point three.":                                  "Play 90.3.",
+		"Listen to weather radio on one sixty two point five five.": "Listen to weather radio on 162.55.",
+		"What changed on ninety four point nine since yesterday?":   "What changed on 94.9 since yesterday?",
+		"Scan four, thirty three point nine, two megahertz.":        "Scan 433.92 MHz.",
+		"One hundred and one point one. One oh one point one.":      "101.1. 101.1.",
+		"Watch Channel Twenty Five,":                                "Watch Channel 25,",
+		"Play 90 point three megahertz, or 98.5 megahertz":          "Play 90.3 MHz, or 98.5 MHz",
+		"three fifteen megahertz":                                   "315 MHz",
+		"a hundred point three":                                     "a 100.3",
+		"Are there two planes, or one ship? What is the point?":     "Are there two planes, or one ship? What is the point?",
+	} {
+		if got := speech.Figures(in); got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestSoundIsCheckedAndNothingElseGoesOn(t *testing.T) {
 	good := speech.Encode(make([]int16, speech.Rate), speech.Rate)
 	if got, seconds, err := speech.Check(good); err != nil || seconds != 1 || string(got) != string(good) {

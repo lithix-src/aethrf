@@ -135,7 +135,7 @@ func (s *Set) Hear(ctx context.Context, wav []byte, seconds float64) (text strin
 	if err != nil {
 		return "", err
 	}
-	text = strings.Join(strings.Fields(text), " ")
+	text = Figures(strings.Join(strings.Fields(text), " "))
 	if all := []rune(text); len(all) > MostText {
 		text = string(all[:MostText])
 	}
