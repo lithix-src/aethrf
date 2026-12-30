@@ -1,11 +1,10 @@
 package config
 
 import (
-	"bytes"
-	"errors"
 	"fmt"
-	"io"
+	"maps"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -35,8 +34,25 @@ func (d *duration) UnmarshalText(text []byte) error {
 	return err
 }
 
+func (d *duration) UnmarshalYAML(n *yaml.Node) error {
+	if n.Tag == "!!null" {
+		return nil
+	}
+	if err := d.UnmarshalText([]byte(n.Value)); err != nil {
+		return wrong(n, "%q must be a time such as 30s, 5m, 36h or 90d", n.Value)
+	}
+	return nil
+}
+
+// Where records and the owner's socket are, unless the file or the environment says otherwise.
+const (
+	usualDataDir = "/var/lib/aetherrf"
+	usualSocket  = "/run/aetherrf/aetherrf.sock"
+)
+
 // file mirrors the YAML. Pointers tell "absent" from "zero".
 type file struct {
+	Version   int       `yaml:"version"`
 	StationID string    `yaml:"station_id"`
 	Mode      string    `yaml:"mode"`
 	DataDir   string    `yaml:"data_dir"`
@@ -170,50 +186,21 @@ func gains(lna, vga *int, amp, biasTee bool) profile.Gains {
 }
 
 // Parse reads YAML, applies AETHERRF_* overrides from getenv, fills in defaults and
-// validates the result. Unknown fields are errors.
+// validates the result. Unknown settings are errors. Each error says where the mistake is.
 func Parse(data []byte, getenv func(string) string) (Config, error) {
 	var f file
-	dec := yaml.NewDecoder(bytes.NewReader(data))
-	dec.KnownFields(true)
-	if err := dec.Decode(&f); err != nil && !errors.Is(err, io.EOF) {
-		return Config{}, fmt.Errorf("parse config: %w", err)
+	root, err := read(data, &f)
+	if err != nil {
+		return Config{}, fmt.Errorf("invalid config:\n%w", err)
 	}
-	for name, field := range map[string]*string{
-		"AETHERRF_STATION_ID": &f.StationID,
-		"AETHERRF_MODE":       &f.Mode,
-		"AETHERRF_DATA_DIR":   &f.DataDir,
-		"AETHERRF_SOCKET":     &f.Socket,
-		"AETHERRF_LOG_LEVEL":  &f.LogLevel,
-		"AETHERRF_LISTEN":     &f.Network.Listen,
-
-		"AETHERRF_SPEECH_SOCKET": &f.Speech.Socket,
-
-		"AETHERRF_DIRECT_LISTEN":    &f.Network.DirectListen,
-		"AETHERRF_RESEARCH_CONTACT": &f.Research.Contact,
-	} {
-		if v := getenv(name); v != "" {
-			*field = v
-		}
+	from, err := environment(&f, getenv)
+	if err != nil {
+		return Config{}, err
 	}
-	for name, field := range map[string]*[]string{
-		"AETHERRF_ADDRESSES":    &f.Network.Addresses,
-		"AETHERRF_DIRECT_NAMES": &f.Network.DirectNames,
-	} {
-		if v := getenv(name); v != "" {
-			*field = strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == ' ' })
-		}
-	}
-
-	for name, field := range map[string]*bool{
-		"AETHERRF_ALLOW_PLAINTEXT": &f.Network.AllowPlaintext,
-		"AETHERRF_MCP":             &f.MCP.Enabled,
-	} {
-		if v := getenv(name); v != "" {
-			on, err := strconv.ParseBool(v)
-			if err != nil {
-				return Config{}, fmt.Errorf("%s %q must be true or false", name, v)
-			}
-			*field = on
+	if f.DataDir == "" {
+		f.DataDir = usualDataDir
+		if f.Socket == "" {
+			f.Socket = usualSocket
 		}
 	}
 
@@ -242,6 +229,8 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		Research: Research{f.Research.Services, f.Research.Contact, Secret(getenv("AETHERRF_BRAVE_TOKEN"))},
 
 		SpeechSocket: f.Speech.Socket,
+
+		FromEnvironment: slices.Sorted(maps.Values(from)),
 	}
 	if c.Socket == "" {
 		c.Socket = filepath.Join(c.DataDir, "aetherrf.sock")
@@ -285,14 +274,10 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		c.Duties = append(c.Duties, Duty{ID: d.ID, ProfileID: d.Profile, Cadence: time.Duration(d.Cadence)})
 	}
 	c.Library = f.Library
-	var err error
-	if c.Limits, err = limitsOf(&f, getenv); err != nil {
-		return Config{}, fmt.Errorf("invalid config:\n%w", err)
-	}
-	if c.Connections, err = connections(f.Connections, getenv); err != nil {
-		return Config{}, fmt.Errorf("invalid config:\n%w", err)
-	}
-	if err := c.validate(); err != nil {
+	var limitsErr, connectionsErr error
+	c.Limits, limitsErr = limitsOf(&f)
+	c.Connections, connectionsErr = connections(f.Connections, getenv)
+	if err := (source{root, from}).explain(limitsErr, connectionsErr, c.validate()); err != nil {
 		return Config{}, fmt.Errorf("invalid config:\n%w", err)
 	}
 	return c, nil
