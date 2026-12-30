@@ -199,13 +199,16 @@ test.describe('on a phone', () => {
     await station.call('PUT', '/v1/dashboard/view', { panels: [{ panel: 'situation_board' }, { panel: 'live_tuner', frequency_hz: 98500000 }] });
     await open(page, station);
     await expect(panels(page)).toHaveCount(2);
+    await expect(tile(page, 'situation_board').getByRole('listitem')).toHaveCount(5);
+    await expect(tile(page, 'live_tuner').getByRole('button', { name: 'Listen live' })).toBeVisible();
     await tile(page, 'live_tuner').scrollIntoViewIfNeeded();
     const touch = await page.context().newCDPSession(page);
     const send = (type, x, y) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
     const [x, y] = await middle(grip(page, 'live_tuner'));
-    const to = (await tile(page, 'situation_board').boundingBox());
     await send('touchStart', x, y);
-    for (let i = 1; i <= 12; i++) await send('touchMove', x, y + ((Math.max(to.y + 60, 190) - y) * i) / 12);
+    for (let i = 1; i <= 12; i++) await send('touchMove', x, y + ((160 - y) * i) / 12);
+    // Held at the upper edge, the page moves along until the first place is there.
+    await expect.poll(async () => (await names(page))[0]).toBe('live_tuner');
     await send('touchEnd');
     await expect.poll(async () => (await view(station)).panels.map((p) => p.panel)).toEqual(['live_tuner', 'situation_board']);
 

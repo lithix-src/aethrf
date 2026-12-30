@@ -1,0 +1,118 @@
+/* The panels of the first page. js/lib/grid.js has the same numbers: 12 columns, a gap of 14 px, rows of 61 px. */
+.panels-box { container: page / inline-size; }
+.panels { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
+.tile { position: relative; min-width: 0; height: 100%; container: tile / inline-size; }
+.tile[hidden] { display: none; }
+.tile-body, .tile .panel { height: 100%; min-width: 0; }
+.panel h3 { margin-top: 4px; }
+.panel .worldmap { height: 380px; min-height: 0; }
+.panels.usual .tile, .panels.usual .tile-body, .panels.usual .panel { height: auto; }
+.shown .actions > * { margin-top: 0; }
+.situation > li { align-items: flex-start; }
+.situation > li > div { display: grid; gap: 3px; }
+.situation .badge { flex: none; }
+
+@container page (min-width: 720px) {
+  .panels[data-layout="side_by_side"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panels[data-layout="main_left"] { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); grid-template-rows: auto 1fr; }
+  .panels[data-layout="main_left"] > [data-first] { grid-row: span 2; }
+
+  .panels[data-layout="free"] { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 61px; grid-auto-flow: row dense; align-items: stretch; }
+  .panels[data-layout="free"] > .tile { grid-column: span var(--w, 6); grid-row: span var(--h, 5); }
+  /* What is in a panel gets its room: a chart or a map all that is left, and the rest scrolls. */
+  .panels[data-layout="free"] .tile-body > :is(.panel, .stack), .panels[data-layout="free"] .tile-body > .stack > .stack, .panels[data-layout="free"] [data-testid="visuals"] > .card { height: 100%; min-height: 0; }
+  .panels[data-layout="free"] :is(.panel, [data-testid="visuals"] > .card) { display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: thin; }
+  .panels[data-layout="free"] .panel { overflow: hidden; }
+  .panels[data-layout="free"] :is(.panel > *, .panel > .stack > *, [data-testid="visuals"] > .card > *) { flex: none; }
+  .panels[data-layout="free"] .panel > .stack { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: thin; }
+  .panels[data-layout="free"] .tile .chart.spectrum { --fills: 1; flex: 1 1 210px; min-height: 170px; overflow: hidden; }
+  .panels[data-layout="free"] .tile .chart.waterfall { --fills: 1; flex: 1 1 180px; min-height: 140px; overflow: hidden; }
+  .panels[data-layout="free"] .panel > .stack > .map-frame { flex: 1 1 220px; min-height: 200px; }
+  .panels[data-layout="free"] .panel > .stack > .map-frame .worldmap { height: 100%; }
+  .panels[data-layout="free"] .chart > svg { display: block; }
+}
+@container page (min-width: 900px) { .panels[data-layout="columns"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* In a glance: only what needs someone is explained there. A wider panel says all of it. */
+.panels.usual .situation > li { padding: 8px 0; }
+.panels.usual .situation > li:not([data-state="attention"]) > div > :not(strong) { display: none; }
+@container page (min-width: 720px) {
+  .tile[data-small] .situation > li { padding: 8px 0; }
+  .tile[data-small] .situation > li:not([data-state="attention"]) > div > :not(strong) { display: none; }
+}
+
+/* The selected frequency, below the chart that it was picked in. */
+.selected { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px 24px; margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: var(--ground); }
+.selected > div { min-width: 0; }
+.selected p { margin: 0; }
+.selected > div > * + * { margin-top: 8px; }
+.selected .says { color: var(--teal); }
+
+/* Moving and sizing by hand. */
+.tools { display: flex; align-items: center; gap: 10px 14px; min-height: 40px; }
+.tools > div { flex: 1; min-width: 0; }
+.tools > div:empty { flex: 1; display: block; }
+.tools > .button { flex: none; }
+.how { margin: 0; }
+.arranges .tile .card > header { padding-right: 34px; }
+.arranges .tile .card > header ~ header { padding-right: 0; }
+.grip { position: absolute; z-index: 2; top: 10px; right: 8px; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--dim); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.grip .icon { stroke-width: 3; }
+.grip:hover, .grip:focus-visible { background: var(--raised); color: var(--ink); }
+.size { display: none; position: absolute; z-index: 1; touch-action: none; }
+@media (hover: hover) {
+  .arranges .tile .card > header:first-of-type { cursor: grab; user-select: none; }
+}
+@container page (min-width: 720px) {
+  .size { display: block; }
+  .size.right { top: 48px; bottom: 18px; right: -11px; width: 16px; cursor: ew-resize; }
+  .size.bottom { left: 18px; right: 18px; bottom: -11px; height: 16px; cursor: ns-resize; }
+  .size.corner { right: -9px; bottom: -9px; width: 26px; height: 26px; z-index: 2; cursor: nwse-resize; }
+  .size::after { content: ''; position: absolute; border-radius: 3px; background: var(--lime); opacity: 0; transition: opacity .12s; }
+  .size.right::after { top: calc(50% - 22px); height: 44px; left: 5px; width: 4px; }
+  .size.bottom::after { left: calc(50% - 22px); width: 44px; top: 5px; height: 4px; }
+  .size.corner::after { right: 9px; bottom: 9px; width: 14px; height: 14px; background: none; border: solid var(--dim); border-width: 0 3px 3px 0; opacity: .7; }
+  .tile:hover > .size::after { opacity: .8; }
+  .size:hover::after, [data-sized] > .size::after { opacity: 1 !important; border-color: var(--lime); }
+}
+.tile[data-held] { z-index: 10; pointer-events: none; opacity: .92; }
+.tile[data-held] .card { box-shadow: 0 18px 44px rgb(0 0 0 / 60%), 0 0 0 1px var(--lime); }
+.tile[data-sized] { z-index: 5; }
+.tile[data-sized] .card { box-shadow: 0 0 0 1px var(--lime); }
+.slot { position: absolute; border: 2px dashed var(--lime-line); border-radius: 12px; background: var(--lime-ground); pointer-events: none; }
+.tile:has(> .tile-body:empty) { min-height: 90px; border: 2px dashed var(--lime-line); border-radius: 12px; background: var(--lime-ground); }
+.tile:has(> .tile-body:empty)::before { content: attr(data-new); position: absolute; inset: 0; display: grid; place-items: center; color: var(--lime); font-weight: 600; }
+.tile:has(> .tile-body:empty) > :not(.tile-body) { display: none; }
+/* The browser must not scroll along with a panel that makes room. */
+body.holding { overflow-anchor: none; }
+body.holding, body.holding * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+body.holding:has([data-sized]) * { cursor: inherit !important; }
+.carried { position: fixed; z-index: 30; top: 0; left: 0; padding: 9px 16px; border-radius: 999px; background: var(--lime); color: #11180b; font-weight: 650; pointer-events: none; }
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+/* What a handle opens, and the list of what can be added. */
+.tile-menu { position: absolute; z-index: 6; top: 46px; right: 8px; display: grid; gap: 10px; width: min(300px, calc(100% - 16px)); padding: 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--raised); box-shadow: 0 14px 34px rgb(0 0 0 / 55%); }
+.tile:has(> .tile-menu) { z-index: 6; }
+.tile-menu > * { margin: 0; }
+.tile-menu .actions { gap: 6px; }
+.tile-menu .actions > * { margin-top: 0; }
+.palette-box { container: page / inline-size; position: sticky; z-index: 9; top: calc(var(--strip, 47px) + 8px); }
+@media (max-width: 1100px) { .palette-box { top: calc(56px + var(--strip, 47px) + 6px); } }
+.palette { padding-block: 12px; box-shadow: 0 14px 30px rgb(0 0 0 / 50%); }
+.palette > header { margin-bottom: 10px; flex-wrap: nowrap; }
+.palette > header p { margin: 0; }
+.kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+@container page (min-width: 1000px) { .kinds { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.kind { display: grid; gap: 2px; align-content: start; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--ground); color: var(--ink); font: inherit; text-align: left; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.kind span { color: var(--dim); font-size: 12px; }
+.kind:hover, .kind:focus-visible { border-color: var(--lime); }
+.kind:disabled { opacity: .5; cursor: default; }
+@media (max-width: 700px) {
+  .kinds { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kind { min-height: 44px; align-content: center; padding: 6px 12px; }
+  .kind span { display: none; }
+  .how span { display: none; }
+  .tools:has(.note) { flex-wrap: wrap; justify-content: flex-end; }
+  .tools:has(.note) > div { flex-basis: 100%; }
+}
+@media (pointer: coarse) { .grip { width: 44px; height: 44px; top: 6px; right: 4px; } .arranges .tile .card > header { padding-right: 44px; } }

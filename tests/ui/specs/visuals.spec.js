@@ -58,7 +58,7 @@ test.describe('with senders', () => {
     await expect.poll(async () => (await station.call('GET', `/v1/observations?profile_id=${id}`)).observations.length).toBe(1);
   }
 
-  test('the local agent puts a map above the chat, and one goes back', async ({ page, station, traffic }) => {
+  test('the local agent puts a map beside the chat, and one goes back', async ({ page, station, traffic }) => {
     await station.idle();
     await read(station, 'find-aircraft-messages');
     await open(page, station);
@@ -74,7 +74,7 @@ test.describe('with senders', () => {
     await expect(page.getByTestId('stage').getByTestId('picked')).toContainText('38,000 ft');
     expect((await chat.boundingBox()).height).toBe(before);
     const stage = await page.getByTestId('stage').boundingBox();
-    expect((await chat.boundingBox()).y).toBeGreaterThan(stage.y + stage.height - 1);
+    expect((await chat.boundingBox()).x).toBeGreaterThan(stage.x + stage.width - 1);
     await page.getByRole('button', { name: 'Back to the latest' }).click();
     await expect(page.getByTestId('visuals')).toBeVisible();
     await expect(page.getByTestId('stage').getByTestId('map')).toHaveCount(0);
