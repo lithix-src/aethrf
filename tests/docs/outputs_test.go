@@ -15,13 +15,15 @@ import (
 
 // These are not outputs, with the reason. Everything else that can be read has to belong to one.
 var notOutputs = map[string]string{
-	"/v1/health":                         "whether it runs",
-	"/v1/station":                        "its state, for the program and not as a result",
-	"/v1/receivers":                      "its radios, for the program and not as a result",
-	"/v1/together":                       "whether something can be received, and nothing received",
-	"/v1/me":                             "about the login",
-	"/v1/outputs":                        "the list itself",
-	"/v1/limits":                         "how much the station may do",
+	"/v1/health":    "whether it runs",
+	"/v1/station":   "its state, for the program and not as a result",
+	"/v1/receivers": "its radios, for the program and not as a result",
+	"/v1/together":  "whether something can be received, and nothing received",
+	"/v1/me":        "about the login",
+	"/v1/outputs":   "the list itself",
+	"/v1/limits":    "how much the station may do",
+	"/v1/voice":     "whether the station can hear and speak",
+	"/v1/discussions/{discussion_id}/questions/{number}/speech": "an answer read aloud, and nothing that was received",
 	"/v1/capabilities":                   "what recipes and levels exist",
 	"/v1/profiles":                       "recipes to choose from",
 	"/v1/profiles/{profile_id}/estimate": "the cost of a scan",

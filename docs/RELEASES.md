@@ -61,6 +61,9 @@ radio, wherever a radio takes part.
 2. Read the result. Put a few lines under the version's heading that say what is proven with a radio and
    what is not. Join lines about the same thing. “Upgrading” says if the journal format changed. Bring the
    rest of the handoff up to date. Open a pull request with it.
+   People who are not developers may use the version now, so decide about copies of the records before an
+   update. They are [off](DEPLOYMENT.md#data) since 2026-12-30, while there is one station. Before the station is
+   shared, turn them on again: change the default in `tools/update/back-up.sh`, its test and `deploy/env.example`.
 3. Merge it. Then, on the newest `main`:
 
    ```sh
@@ -82,7 +85,7 @@ A published tag is never moved or deleted. A mistake gets the next number.
 ```sh
 git fetch --tags
 git switch --detach v0.1.0-beta.2      # the version you want; "git tag" lists them
-task station:renew                     # copies the records to backups/, then starts it
+AETHERRF_COPY_RECORDS=true task station:renew    # copies the records to backups/, then starts it
 ```
 
 A version from before `task station:renew` needs `task station:backup` before the switch and `task up` after it.
@@ -90,7 +93,7 @@ A version from before `task station:renew` needs `task station:backup` before th
 
 Going back works as long as the journal format is the same. An older version refuses to open
 a newer journal and leaves it as it is. Then
-[restore the backup](DEPLOYMENT.md#restore-a-backup) that you made with the older version.
+[restore a backup](DEPLOYMENT.md#restore-a-backup) that you made with the older version. Without one, stay on the newer version.
 
 ## Branches
 

@@ -233,11 +233,13 @@ Each model is one line with what decides. A click on that line shows the rest.
 With a model, **Ask the local agent** is on the first page, below the spectrum and the waterfall. It answers from what the station recorded, with
 sources. Asked about now, it looks first, unless the box next to the question is unticked: [Ask the local agent](DISCUSS.md#what-is-on-the-air-now).
 Ask it to “play 90.3”, “show me the planes live” or “stop”, and [the page does it](DISCUSS.md#play-watch-stop-open), above the chat.
+With [speech](VOICE.md) turned on, **Talk** next to the question takes your voice, and the answer is spoken too. Settings, **Voice** has the microphone, the speaker and the voice.
 Settings, **Models** has the switch **Look at what is on the air** for that default. Without one there is a line that leads to the setup.
 Each record has one too, and highlights and frequencies [lead to it](DISCUSS.md#about-one-thing). What you keep of its answers is on the page of the record, under [What agents made of it](INTERPRETATIONS.md).
 
-The first page can also show [one to three panels](DASHBOARD.md) that you or an agent chose, such as the **Situation board**. **Reset view**
-brings the usual page back. **Emergency stop** and the card **Receiver**, which also says what plays, stay in sight whatever is arranged.
+The first page opens with the band of your first schedule, the [situation](DASHBOARD.md#the-situation), and what is worth a look now: a map if
+aircraft or ships said where they are in the last hour, else a player for the strongest station. **Change this page** puts
+[other panels](DASHBOARD.md) there, and **Reset view** brings the usual page back. **Emergency stop** and the card **Receiver**, which also says what plays, stay in sight whatever is arranged.
 
 An answer can put a [visual](VISUALS.md) that fits the signal above the chat, and another agent can give you a link to one, which opens on a
 screen of its own.

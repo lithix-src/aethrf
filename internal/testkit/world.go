@@ -36,6 +36,8 @@ type World struct {
 	Other receiver.Receiver
 	// Model is what a configured connection leads to.
 	Model *Model
+	// Speech is the speech program. Without one the station neither hears nor speaks.
+	Speech *Speech
 
 	skew   atomic.Int64 // Nanoseconds; the station reads it while a test steps it.
 	logged logged
@@ -117,6 +119,9 @@ func (w *World) Open() (*station.Station, error) {
 	}
 	if w.Model != nil {
 		opts.Outside = w.Model
+	}
+	if w.Speech != nil {
+		opts.Speech = w.Speech
 	}
 	return station.Open(context.Background(), opts)
 }

@@ -210,6 +210,8 @@ Discussions are kept apart from the records, for 30 days after their last questi
 [configuration](CONFIGURATION.md#retention) changes that. The [log](LOGS.md) and the events never contain a question. If the login
 ends while the model answers, that answer is thrown away.
 
+You can also [say the question](VOICE.md) and hear a short answer. The same rules hold.
+
 ## Over the API
 
 For a program or a system of agents, [Ask from a service](ASK_FROM_A_SERVICE.md) goes further: safe retries, waiting, and when to

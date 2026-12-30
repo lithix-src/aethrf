@@ -308,6 +308,8 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - one to three panels of six kinds take the place of the visuals, on every open first page, and each is filled from the station's records;
 - an agent sends only pointers. A value, a text or a pointer that a panel does not take is refused, and then nothing changes;
 - a panel that cannot fit is refused with the reason, and one without data is shown and says why it is empty;
+- the usual page has panels, too: the band of the first schedule, the situation, and what is worth a look now, by fixed rules that say why;
+- a person can do all of it by hand, also on a phone: choose a layout, and swap, add or remove a panel;
 - the strip with the emergency stop, the receiver, what plays, whether the agent may scan, and the chat stay, whatever is asked for;
 - it takes the scope `arrange`, which no level has. The local agent has it only if the person who asks has it;
 - going back shows the view before, and a reset the usual page. Both work in words without a model that understands them, and a restart
@@ -316,6 +318,21 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - what is spoken is the station's own summary, never the words of an agent;
 - the situation says `unknown` where nobody looked;
 - nothing of this uses the receiver or plays anything, and a page that someone is using is not changed under their hands.
+
+## BO. Talking with the station
+
+**Given** someone with their hands full, a microphone, and a station whose owner turned speech on.
+**When** they say what they want, listen to the answer, or do it while something plays.
+**Then**
+- what was said becomes the same question as if it had been typed, with the same login, limits and switches, and can do nothing more;
+- a short answer is heard, and the page has the whole one with its sources. A figure that no source has is not heard as a fact;
+- “play 90.3” is answered at once, by the station itself, and an action that waits for a click says so;
+- what plays is silent while the microphone is open and quiet while the station speaks, and then as before. The receiver and recordings
+  notice nothing of it;
+- the sound of a voice is in no file, record, event or log. The words are in the discussion, apart from the evidence, and go with it;
+- nobody can have the station speak a text of their own;
+- speech that is off, still starting, busy or broken is named, typing goes on, and no duty waits for it;
+- nothing here transmits, and no sound goes anywhere but to the page of the person who asked.
 
 ## BP. A short list of channels that stays current
 

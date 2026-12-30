@@ -1,0 +1,30 @@
+# Schemas: talking with the station. Entry point: ../openapi.yaml
+Voice:
+  type: object
+  additionalProperties: false
+  required: [state, longest_seconds, voices, languages]
+  properties:
+    state:
+      type: string
+      enum: ["off", ready, unavailable]
+      description: "off: nobody turned speech on. unavailable: it is on, and its program does not answer, for example because it is still starting"
+    detail: { type: string, description: What is wrong or what to do. Absent if it is ready }
+    longest_seconds: { type: integer, minimum: 1, description: The longest sound that can be sent at once }
+    languages: { type: array, items: { type: string }, description: That it understands, such as en }
+    voices:
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [id, title]
+        properties:
+          id: { $ref: "./common.yaml#/Slug" }
+          title: { type: string }
+
+Transcription:
+  type: object
+  additionalProperties: false
+  required: [text, seconds]
+  properties:
+    text: { type: string, maxLength: 2000, description: "Empty if there were no words in it. The program writes down what it takes for the likeliest words, and may be wrong" }
+    seconds: { type: number, minimum: 0, description: How long the sound was }

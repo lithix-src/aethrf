@@ -16,11 +16,12 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/receiver/hackrf` | Runs `hackrf_info`, `hackrf_sweep`, `aetherrf-rx`, `aetherrf-rtl`, `rtl_433` and `ffmpeg`, reads their output and explains faults | Fall back to simulation |
 | `tools/basemap`, `tools/notes` | Make the page's map, and check and join the [notes](../changes/README.md) of changes | Be part of the station |
 | `tools/model-trial` | Try a [model](MODEL_TRIAL.md) with questions whose answers are known, on a simulated station of its own | Touch the real station or its journal |
-| `tools/update` | The steps of [`task update`](DEPLOYMENT.md#upgrade) that need care: getting the newest `main`, and copying the records | Discard your changes, or delete records |
+| `tools/update` | The steps of [`task update`](DEPLOYMENT.md#upgrade) that need care: getting the newest `main`, and copying the records if the owner wants that | Discard your changes, or delete records |
 | `tools/race` | Runs every test with the race detector for [`task check`](TASKS.md), the longest packages in parts | Leave a test out without failing |
 | `tools/image-clean` | Remove the images and build cache that earlier versions [left in Docker](DEPLOYMENT.md#disk-space) | Touch volumes, named images or other projects |
 | `tools/aetherrf-rx` | A small C program that receives around one public broadcast. With `-u adsb` it receives around 1090 MHz instead, with `-u ais` around the AIS channels, with `-u ism` around six frequencies of sensors, with `-u tv` one television channel, and with `-u iss` around the two frequencies of the space station's pictures | Transmit, or tune anywhere else |
 | `tools/aetherrf-rtl` | The same for an [RTL-SDR](RECEIVERS.md#rtl-sdr), without television. It also scans, and then only power leaves it. With `-t` it uses one [on another computer](RECEIVERS.md#on-another-computer) | Open a radio that has not exactly the named serial, look up a name, or write to a radio's memory |
+| `tools/aetherrf-speech` | A program of its own that [hears and speaks](VOICE.md), in a container without a network. A Go module of its own, because it needs C libraries | Keep or log what was said, or open a network, a radio or a sound device |
 | `tools/ffmpeg` | Builds the small FFmpeg of the container, which makes the video of [television](TELEVISION.md) | Open the network or a device |
 | `internal/demod` | Radio samples to sound and a live spectrum; pure | Keep samples |
 | `internal/same` | The sound of weather radio to [warnings and tests](WEATHER_ALERTS.md); pure | Take a header for certain that was heard once |
@@ -54,6 +55,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/mcp` | Tools for agents. Turns each call into requests to `internal/api` with the caller's own credential | Reach the station, the journal or the receiver, or decide who may do what |
 | `internal/discuss` | [Answers questions](DISCUSS.md) with the owner's model, from the tools of `internal/mcp` and the rights of the person who asks | Use the receiver, act on what the model says, or change evidence |
 | `internal/models` | Looks for a model when an owner asks, connects to the one that was set up, and tests it. The only package that connects to anything outside | Read records, use the receiver, or go to an address that nobody allowed |
+| `internal/speech` | [Hears and speaks](VOICE.md): checks the sound, writes figures as words and back, one job at a time. `internal/models` reaches its program over a socket | Keep a sound or what was said, or speak a text that is no answer |
 | `internal/research` | Searches Wikipedia or Brave for the local agent, through `internal/models`, if an owner turned that on. Refuses searches with positions, serial numbers or codes | Search without being asked, or keep anything |
 | `internal/ui` | The web page's files, embedded, with a strict content policy | Know anything about the station |
 | `internal/coverage` | Turn overlapping facts into one timeline; pure | Do I/O |

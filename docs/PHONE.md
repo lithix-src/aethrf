@@ -1,7 +1,7 @@
 # Use the station from a phone
 
 The [web page](UI.md) fits every screen, and a phone can do all that a computer can: watch, go live, scan, listen, read
-records, change settings, and press the emergency stop. For the owner of the station. Back to the [README](../README.md).
+records, change settings, [talk with the station](VOICE.md), and press the emergency stop. For the owner of the station. Back to the [README](../README.md).
 
 No other device can reach a station until you open a way in. There are two. Each works without the other, and both are off at first.
 
@@ -16,6 +16,7 @@ Both ask for a login, and both encrypt it on the way. Neither is for the [intern
 | --- | --- |
 | The page on phones and tablets, the encrypted port, its certificate, the code to scan | **Built.** Tested on Linux with a browser that behaves like a phone |
 | The commands on this page | **Built.** Tested with stand-ins for Tailscale and Windows |
+| [Talking with the station](VOICE.md#on-a-phone) from the phone. Tailscale is the safest choice for it, because every browser knows its certificate | **Built.** Tested over the encrypted port, with a browser that behaves like a phone |
 | A real phone, Tailscale, a router's VPN, and Rancher Desktop on Windows | **Not tried yet.** The steps for them come from their makers' documents |
 
 ## Tailscale

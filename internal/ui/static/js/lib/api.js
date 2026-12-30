@@ -67,12 +67,13 @@ export const blob = async (path) => {
 
 async function send(method, path, body, key) {
   const headers = { Authorization: `Bearer ${secret}` };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const file = body instanceof Blob;
+  if (body !== undefined) headers['Content-Type'] = file ? body.type : 'application/json';
   if (key) headers['Idempotency-Key'] = key;
   let response;
   let text;
   try {
-    response = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), credentials: 'omit', signal: AbortSignal.timeout(20_000) });
+    response = await fetch(path, { method, headers, body: body === undefined || file ? body : JSON.stringify(body), credentials: 'omit', signal: AbortSignal.timeout(file ? 30_000 : 20_000) });
     text = await response.text();
   } catch {
     throw new NoAnswer();
