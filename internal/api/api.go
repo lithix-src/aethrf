@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"strings"
+	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/bands"
@@ -21,6 +22,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/radios"
+	"github.com/lithix-src/aetherrf/internal/refresh"
 	"github.com/lithix-src/aetherrf/internal/research"
 	"github.com/lithix-src/aetherrf/internal/speech"
 )
@@ -39,8 +41,18 @@ type Live struct {
 	UI            config.UI
 	AgentAccess   bool // Whether agents can use the MCP endpoint.
 	Limits        limits.Settings
-	Decoding      int    // How many decoders are at work.
+	Decoding      int   // How many decoders are at work.
+	MovedMS       int64 // Since when the station is at this place, or 0.
+	Refresh       Refresh
 	DashboardView string // The ID of the view on the first page. Empty for the usual page.
+}
+
+// Refresh is how the station keeps itself current.
+type Refresh struct {
+	Every  time.Duration // 0 is never.
+	NextMS int64         // When it looks by itself again, or 0.
+	Round  *refresh.Round
+	Able   []string // The recipes that a radio can run now.
 }
 
 // Receiver is what a radio is doing.
@@ -86,6 +98,7 @@ type Server struct {
 	routes  map[string]map[string]route
 	used    lastUse
 	usual   compared
+	fresh   remembered
 }
 
 // New returns a server for the whole contract.
@@ -126,6 +139,8 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/observations/{observation_id}/spectrum/outline":                    {"GET": {authority.Read, anyone(s.outline)}},
 		"/v1/frequencies/{frequency_hz}":                                        {"GET": {authority.Read, anyone(s.explain)}},
 		"/v1/frequencies/{frequency_hz}/levels":                                 {"GET": {authority.Read, anyone(s.levels)}},
+		"/v1/refresh":                                                           {"GET": {authority.Read, s.refresh}, "POST": {authority.SubmitJob, o.startRefresh}, "DELETE": {authority.SubmitJob, o.stopRefresh}},
+		"/v1/admin/refresh":                                                     {"PUT": {authority.ManageStation, o.setRefresh}},
 		"/v1/channels":                                                          {"GET": {authority.Read, anyone(s.channels)}},
 		"/v1/admin/channels/{frequency_hz}":                                     {"PUT": {authority.ManageStation, o.keepChannel}, "DELETE": {authority.ManageStation, o.forgetChannel}},
 		"/v1/signals":                                                           {"GET": {authority.Read, anyone(s.strongest)}},
@@ -141,9 +156,9 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/kinds":                                                             {"GET": {authority.Read, anyone(s.kinds)}},
 		"/v1/kinds/{kind_id}":                                                   {"GET": {authority.Read, anyone(s.kind)}},
 		"/v1/observations/{observation_id}/snapshot":                            {"GET": {authority.Read, anyone(s.snapshot)}},
-		"/v1/logs":          {"GET": {authority.Read, s.logEntries}},
-		"/v1/logs/problems": {"GET": {authority.Read, s.logProblems}},
-		"/v1/highlights":    {"GET": {authority.Read, anyone(s.toReview)}},
+		"/v1/logs":                                                              {"GET": {authority.Read, s.logEntries}},
+		"/v1/logs/problems":                                                     {"GET": {authority.Read, s.logProblems}},
+		"/v1/highlights":                                                        {"GET": {authority.Read, anyone(s.toReview)}},
 		"/v1/admin/observations/{observation_id}/highlights/{highlight_id}/review": {"PUT": {authority.ManageStation, o.putReview}, "DELETE": {authority.ManageStation, o.deleteReview}},
 		"/v1/admin/devices":                                         {"GET": {authority.Administer, anyone(s.devices)}, "POST": {authority.Administer, o.registerDevice}},
 		"/v1/admin/devices/discovery":                               {"GET": {authority.Administer, o.discovery}, "POST": {authority.Administer, o.startDiscovery}, "DELETE": {authority.Administer, o.stopDiscovery}},

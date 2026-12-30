@@ -65,12 +65,11 @@ func (s *Server) finder(r *http.Request) (any, error) {
 		return nil, err
 	}
 	antenna, now := antennas[cmp.Or(only, radios.Main)], live.NowMS
-	since := []journal.Since{}
-	for _, one := range live.Radios {
-		if only == "" || one.ID == only {
-			since = append(since, journal.Since{ReceiverID: one.ID, MS: max(antennas[one.ID].SinceMS, now-receptionDays*24*time.Hour.Milliseconds())})
-		}
+	since, err := s.journal.Here(r.Context(), now, receptionDays)
+	if err != nil {
+		return nil, err
 	}
+	since = filter(since, func(one journal.Since) bool { return only == "" || one.ReceiverID == only })
 	looks, err := s.journal.Looks(r.Context(), since)
 	if err != nil {
 		return nil, err

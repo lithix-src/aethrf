@@ -207,6 +207,7 @@ func (s *Station) SetHardwareDefaults(ctx context.Context, p authority.Principal
 // SetAntenna implements api.Control.
 func (s *Station) SetAntenna(ctx context.Context, p authority.Principal, a finder.Antenna) error {
 	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		s.fresh.stale = true
 		return s.journal.SetAntenna(disk, now, p.Attribution, a)
 	})
 }

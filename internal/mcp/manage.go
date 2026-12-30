@@ -22,6 +22,8 @@ var work = map[string]func(*call) (object, error){
 	"aetherrf_explain_frequency":     explainFrequency,
 	"aetherrf_read_spectrum":         readSpectrum,
 	"aetherrf_list_channels":         listChannels,
+	"aetherrf_read_refresh":          readRefresh,
+	"aetherrf_refresh":               startRefresh,
 	"aetherrf_read_signals":          readSignals,
 	"aetherrf_read_history":          readHistory,
 	"aetherrf_read_processing":       readProcessing,
