@@ -95,6 +95,7 @@ paths:
   /v1/discussions/{discussion_id}: { $ref: "./paths/discussions.yaml#/discussions_discussion_id" }
   /v1/discussions/{discussion_id}/questions: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_questions" }
   /v1/discussions/{discussion_id}/stop: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_stop" }
+  /v1/discussions/{discussion_id}/calls/{number}: { $ref: "./paths/toolservers.yaml#/discussions_discussion_id_calls_number" }
   /v1/discussions/{discussion_id}/sources/{number}: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_sources_number" }
   /v1/discussions/{discussion_id}/questions/{number}/speech: { $ref: "./paths/voice.yaml#/discussions_discussion_id_questions_number_speech" }
   /v1/voice: { $ref: "./paths/voice.yaml#/voice" }
@@ -118,6 +119,10 @@ paths:
   /v1/admin/connections/{connection_name}/models: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_models" }
   /v1/admin/connections/{connection_name}/test: { $ref: "./paths/connections.yaml#/admin_connections_connection_name_test" }
   /v1/admin/research: { $ref: "./paths/research.yaml#/admin_research" }
+  /v1/admin/tool-servers: { $ref: "./paths/toolservers.yaml#/admin_tool_servers" }
+  /v1/admin/tool-servers/{tool_server}: { $ref: "./paths/toolservers.yaml#/admin_tool_servers_tool_server" }
+  /v1/admin/tool-servers/{tool_server}/look: { $ref: "./paths/toolservers.yaml#/admin_tool_servers_tool_server_look" }
+  /v1/admin/tool-servers/{tool_server}/tools: { $ref: "./paths/toolservers.yaml#/admin_tool_servers_tool_server_tools" }
   /v1/admin/clients: { $ref: "./paths/admin.yaml#/admin_clients" }
   /v1/admin/clients/{client_id}/revoke: { $ref: "./paths/admin.yaml#/admin_clients_client_id_revoke" }
   /v1/admin/hardware-defaults: { $ref: "./paths/admin.yaml#/admin_hardware_defaults" }

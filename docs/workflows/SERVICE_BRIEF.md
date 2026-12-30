@@ -149,6 +149,9 @@ With "look": true the station looks by itself first, if the question is about no
 With "act": true a request such as "play 98.5" or "stop" gives turns[-1].action: listen | go_live | play_recording | stop | open, with
 profile_id, frequency_hz or observation_id. The station has started nothing. Carry it out through a grant with submit and live;
 if starts is false, ask the person first. No action: the answer says why.
+turns[-1].calls are uses of tools that the owner connected to the agent, and a source with tool_server came from there: not measured by
+the station, so mark it. state waiting: show its arguments to a person, and only on their yes POST /v1/discussions/{id}/calls/{number}.
+It is sent once. unknown = nobody knows whether it was done: never repeat it by yourself.
 limits_reached names a limit that cut the answer short. GET /v1/limits has the numbers in force: do not hard-code them.
 An older station answers 400 to wait_seconds: then poll without it.
 GET /v1/observations/{id}/interpretations lists what was kept with a record, answers and texts of agents: no evidence, so mark it.

@@ -36,6 +36,7 @@ var History = []Change{
 	{10, Changed, []string{"video"}, "Two television channels side by side can be live from one radio. The second job says make_room, which stops the first channel of the same caller for about a second. interrupted in television has the times."},
 	{11, Changed, []string{"answer"}, "Answers and texts of agents can be kept with a record, in GET /v1/observations/{observation_id}/interpretations. They are no evidence. They need only observe to be read, and are there without a model, too."},
 	{12, Changed, []string{"sound", "video"}, "An owner can delete one. Its state is then deleted, its file answers 410 with audio_deleted or video_deleted, and the event recording.deleted names it. Delete your copy too, and do not offer it any more."},
+	{13, Changed, []string{"answer"}, "The local agent may use tools of the owner's own. calls in a turn has each one, and a source from there has tool_server: this station measured none of it. One that is waiting is sent with POST /v1/discussions/{discussion_id}/calls/{number}, only after a person saw its arguments."},
 }
 
 // Revision is the number of the newest change.

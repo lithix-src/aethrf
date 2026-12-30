@@ -247,6 +247,7 @@ model** lists what a server offers, with memory, context and what each one can d
 Each model is one line with what decides. A click on that line shows the rest.
 **Test connection** finds out whether a model can be used and what to do if not. Opening the page connects to nothing.
 **Searching the internet** has a switch for each place where the local agent [may search](DISCUSS.md#let-it-search-the-internet). All are off at first, and only an owner turns them on.
+**Tools of your own** connects [MCP servers and other programs](TOOL_SERVERS.md), and has a choice for each of their tools. An answer shows each call, and a button for one that waits.
 
 With a model, **Ask Maxwell**, or [the name of your agent](VOICE.md#the-name-of-your-agent), is on the first page, below the spectrum and the waterfall. It answers from what the station recorded, with
 sources. Asked about now, it looks first, unless the box next to the question is unticked: [Ask the local agent](DISCUSS.md#what-is-on-the-air-now).

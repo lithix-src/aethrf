@@ -23,10 +23,7 @@ func (e *Engine) find(ctx context.Context, p authority.Principal, id string) (jo
 	e.mu.Unlock()
 	if !live {
 		var err error
-		if row, err = e.reader.Discussion(ctx, id); err != nil {
-			return row, d, err
-		}
-		if err := json.Unmarshal(row.Body, &d); err != nil {
+		if row, d, err = e.stored(ctx, id); err != nil {
 			return row, d, err
 		}
 	}
@@ -34,6 +31,14 @@ func (e *Engine) find(ctx context.Context, p authority.Principal, id string) (jo
 		return row, d, journal.ErrNotFound
 	}
 	return row, d, nil
+}
+
+// stored reads a discussion from the disk.
+func (e *Engine) stored(ctx context.Context, id string) (row journal.Discussion, d document, err error) {
+	if row, err = e.reader.Discussion(ctx, id); err != nil {
+		return row, d, err
+	}
+	return row, d, json.Unmarshal(row.Body, &d)
 }
 
 func (e *Engine) view(row journal.Discussion, d document) View {
@@ -96,6 +101,12 @@ func (e *Engine) Remove(ctx context.Context, p authority.Principal, id string) e
 	}
 	if d.state() == Answering {
 		return wrongState(stillAnswering, "the model is still answering. Stop it first")
+	}
+	e.mu.Lock()
+	busy := e.now != nil && e.now.row.ID == id
+	e.mu.Unlock()
+	if busy {
+		return wrongState(stillAnswering, "a call is on its way. Try again when it has ended")
 	}
 	return e.station.RemoveDiscussion(ctx, id)
 }

@@ -58,10 +58,12 @@ export function askPanel({ show, act, record = '', kept }) {
   const operate = h('input', { type: 'checkbox', checked: allowed(), onchange: () => allow(operate.checked) });
   const operates = () => mayScan() && operate.checked;
   const places = () => state.me.discuss?.research || [];
+  const tools = () => state.me.discuss?.tool_servers || [];
   const searched = () => shown?.sources.some((s) => s.outside);
-  const limits = region({ class: 'dim small' }, () => [operates(), places().length, searched()], () => `A model can be wrong. The records are the evidence. ${operates() && searched()
-    ? 'It searched the internet in this discussion, so nothing starts by itself here. Start a new discussion for that.'
-    : operates() ? 'It may start up to 3 scans for each question after the station’s own look, and cannot change schedules, settings or logins.' : 'It only reads: a scan that it proposes starts when you start it.'}${places().length ? ` It may search ${places().join(' and ')} on the internet.` : ''}`);
+  const used = () => shown?.sources.some((s) => s.tool_server);
+  const limits = region({ class: 'dim small' }, () => [operates(), places().length, searched(), tools().length, used()], () => `A model can be wrong. The records are the evidence. ${operates() && (searched() || used())
+    ? `It ${searched() ? 'searched the internet' : 'used a tool of your own'} in this discussion, so nothing starts by itself here. Start a new discussion for that.`
+    : operates() ? 'It may start up to 3 scans for each question after the station’s own look, and cannot change schedules, settings or logins.' : 'It only reads: a scan that it proposes starts when you start it.'}${places().length ? ` It may search ${places().join(' and ')} on the internet.` : ''}${tools().length ? ` It may use tools of your own: ${tools().join(', ')}.` : ''}`);
 
   const field = h('textarea', { rows: 1, maxlength: 2000, 'aria-label': 'Your question', placeholder: record ? 'Ask about this record' : 'Ask what was recorded, what a frequency is for, or how this station works', onkeydown: (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); ask(); }
@@ -161,7 +163,7 @@ export function askPanel({ show, act, record = '', kept }) {
   }
   const subjects = region({}, () => [shown?.id, topic?.label, Boolean(topic)], subject);
 
-  const talk = region({ class: 'turns' }, () => [shown, voice.about?.state], () => shown && [shown.turns.map((t) => turn(shown, t, { show, act, record, kept, say: voice.about?.state === 'ready' && say })), sources(shown, show)]);
+  const talk = region({ class: 'turns' }, () => [shown, voice.about?.state], () => shown && [shown.turns.map((t) => turn(shown, t, { show, act, record, kept, sent: (d) => { put(d); pages.set(record, d); following = false; draw(); }, goOn: (text) => { field.value = text; ask(); }, say: voice.about?.state === 'ready' && say })), sources(shown, show)]);
   const doing = region({ role: 'status', class: 'soft small' }, () => [answering() && shown.turns.at(-1).doing], () => answering() && `${shown.turns.at(-1).doing}…`);
   const controls = region({ class: 'actions' }, () => [answering(), sending, shown?.id], () => [
     answering() ? button('Stop', halt, { tone: 'danger' })

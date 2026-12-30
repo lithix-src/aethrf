@@ -23,6 +23,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/research"
 	"github.com/lithix-src/aetherrf/internal/speech"
+	"github.com/lithix-src/aetherrf/internal/toolservers"
 )
 
 // Live is a snapshot of what the station is doing.
@@ -73,6 +74,10 @@ type Source interface {
 	Speech() *speech.Set
 	// Research knows where on the internet the local agent may search. The API never searches.
 	Research() *research.Set
+	// ToolServers are programs of the owner's, without their tokens. UsableTools are those of
+	// their tools that the local agent has when p asks.
+	ToolServers() []toolservers.Server
+	UsableTools(p authority.Principal) []toolservers.Offer
 }
 
 // Server handles requests.
@@ -195,6 +200,11 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/admin/clients/{client_id}/revoke":                      {"POST": {authority.Administer, o.revokeClient}},
 		"/v1/admin/hardware-defaults":                               {"GET": {authority.Inspect, anyone(s.hardwareDefaults)}, "PUT": {authority.ManageStation, o.putHardwareDefaults}},
 		"/v1/admin/emergency-stop":                                  {"POST": {authority.Administer, o.hold}, "DELETE": {authority.Administer, o.release}},
+		"/v1/discussions/{discussion_id}/calls/{number}":            {"POST": {authority.Converse, o.approveCall}},
+		"/v1/admin/tool-servers":                                    {"GET": {authority.Inspect, anyone(s.toolServers)}},
+		"/v1/admin/tool-servers/{tool_server}":                      {"PUT": {authority.Administer, o.putToolServer}, "DELETE": {authority.Administer, o.deleteToolServer}},
+		"/v1/admin/tool-servers/{tool_server}/look":                 {"POST": {authority.Administer, o.lookAtToolServer}},
+		"/v1/admin/tool-servers/{tool_server}/tools":                {"PUT": {authority.Administer, o.putToolServerTools}},
 	}
 	return s
 }

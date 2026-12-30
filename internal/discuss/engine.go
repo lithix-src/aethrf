@@ -22,6 +22,7 @@ import (
 // Station is what a discussion needs.
 type Station interface {
 	Internet
+	Workshop
 	Connections() []models.State
 	// AgentName is what the owner calls the one who answers.
 	AgentName() string
@@ -303,6 +304,7 @@ func (e *Engine) run(ctx context.Context, one *answer) {
 			e.log.Write(logs.AnswerFailed, logs.Fields{Connection: one.model.Name, Reason: "internal", Err: err})
 			t.end(Failed, "internal", "The station could not go on.", stamp(at))
 		default:
+			d.Pressed = nil
 			t.end(Answered, "", "", stamp(at))
 		}
 	})
