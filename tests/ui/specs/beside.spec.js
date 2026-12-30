@@ -91,7 +91,8 @@ test('another station far away replaces all of them', async ({ page, station }) 
   await listen(page, '98.5');
   await add(page, '97.1');
   await expect(page.getByTestId('beside')).toContainText(/Received|static/);
-  await page.getByTestId('tuner').getByRole('button', { name: '162.4', exact: true }).click();
+  await page.getByTestId('tuner').getByLabel('Frequency in MHz').fill('162.4');
+  await page.getByTestId('tuner').getByRole('button', { name: 'Listen' }).click();
   await expect(page.getByTestId('listening')).toContainText('162.4 MHz');
   await expect(page.getByTestId('live-bar').getByRole('status')).toHaveText('Live');
   await expect(page.getByTestId('beside')).toHaveCount(0);
