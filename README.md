@@ -230,6 +230,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Bands](docs/BANDS.md) | See what is on each frequency, how to read it, and what the station can do with it | Everyone |
 | [Changelog](CHANGELOG.md) | See what each version brings, and what to do when upgrading | Everyone |
 | [Notes](changes/README.md) | See what is on `main` and in no version yet, and write the note of a change | Everyone, agents |
+| [License](docs/LICENSING.md) | See what you may do with AetherRF, what to do if you change it, and which parts belong to others | Everyone |
 | [Releases](docs/RELEASES.md) | See what a version number promises, and how to publish or run one | Operators, developers |
 | [Deployment](docs/DEPLOYMENT.md) | Run, back up and upgrade a station | Operators |
 | [Windows and WSL](docs/WINDOWS_WSL.md) | Connect a HackRF through usbipd, update its firmware, fix problems | Operators |
@@ -286,7 +287,6 @@ The samples in them that ask a station are run by the tests. Everything else, by
 
 ## License
 
-[Apache License 2.0](LICENSE). You may use, change and share AetherRF, also for money, as long as you keep the notices.
-Some parts are not ours and keep their own terms: the page's [fonts](internal/ui/static/fonts), with their licenses beside
-them, and its [map](docs/MAP.md), which is in the public domain. The container also holds programs of
-[others](docs/DEPLOYMENT.md#how-the-container-reaches-the-hackrf), such as `rtl_433` and FFmpeg, which come from Ubuntu when you build it.
+[GNU Affero General Public License 3.0](LICENSE), and no other version. You may use, change and share AetherRF, also for money. If you
+pass a changed version on, or let others use one over a network, you have to offer them its source under the same license.
+[What that means for you, and what is not ours](docs/LICENSING.md).
