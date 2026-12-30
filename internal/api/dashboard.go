@@ -9,6 +9,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/dashboard"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/speech"
 )
 
 func (s *Server) dashboard(r *http.Request, caller authority.Principal) (any, error) {
@@ -40,6 +41,9 @@ func (s *Server) shown(ctx context.Context, caller authority.Principal) (any, er
 	view := object{
 		"id": now.ViewID, "set_at": journal.Stamp(now.At), "by": now.By, "layout": now.View.Shape(),
 		"panels": items, "speak_summary": now.View.Speak, "summary": summary,
+	}
+	if say := speech.Sentences(summary); now.View.Speak && len(say) > 0 {
+		view["say"] = say[:min(len(say), 10)]
 	}
 	if caller.Sees(now.Who) {
 		setWho(view, now.Who)

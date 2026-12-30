@@ -130,6 +130,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/processing":                                                        {"GET": {authority.Read, anyone(s.processing)}},
 		"/v1/dashboard":                                                         {"GET": {authority.Read, s.dashboard}},
 		"/v1/dashboard/view":                                                    {"PUT": {authority.ArrangePage, o.arrange}, "DELETE": {authority.ArrangePage, o.usualPage}},
+		"/v1/dashboard/speech":                                                  {"GET": {authority.Converse, s.speakSummary}},
 		"/v1/dashboard/back":                                                    {"POST": {authority.ArrangePage, o.stepBack}},
 		"/v1/dashboard/changes":                                                 {"GET": {authority.Read, s.dashboardChanges}},
 		"/v1/situation":                                                         {"GET": {authority.Read, anyone(s.situation)}},

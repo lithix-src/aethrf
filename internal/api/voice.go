@@ -20,8 +20,13 @@ func (s *Server) voice(r *http.Request) (any, error) {
 
 // transcribe keeps nothing: the sound is gone once this returns.
 func (s *Server) transcribe(r *http.Request, _ authority.Principal) (any, error) {
-	if q := query(r); q.err != nil {
+	q := query(r, "wake")
+	wake := q.values.Get("wake")
+	if q.err != nil {
 		return nil, q.err
+	}
+	if q.values.Has("wake") && !speech.Wakes(wake) {
+		return nil, invalid("wake: there is no such word. GET /v1/voice has them")
 	}
 	raw, err := io.ReadAll(http.MaxBytesReader(nil, r.Body, speech.MostBytes))
 	if err != nil {
@@ -30,6 +35,10 @@ func (s *Server) transcribe(r *http.Request, _ authority.Principal) (any, error)
 	wav, seconds, err := speech.Check(raw)
 	if err != nil {
 		return nil, invalid("the sound cannot be used: %v", err)
+	}
+	if wake != "" {
+		text, woken, err := s.source.Speech().HearAfter(r.Context(), wav, seconds, wake)
+		return object{"text": text, "seconds": seconds, "woken": woken}, err
 	}
 	text, err := s.source.Speech().Hear(r.Context(), wav, seconds)
 	return object{"text": text, "seconds": seconds}, err
@@ -49,7 +58,33 @@ func (o operations) speakAnswer(r *http.Request, p authority.Principal) (any, er
 	if err != nil {
 		return nil, err
 	}
-	wav, err := o.source.Speech().Say(r.Context(), text, voice)
+	return o.aloud(r, text, voice)
+}
+
+// speakSummary says a sentence of the view that is shown, if whoever arranged it asked for that.
+func (s *Server) speakSummary(r *http.Request, p authority.Principal) (any, error) {
+	q := query(r, "view", "sentence", "voice")
+	view, sentence, voice := q.values.Get("view"), q.integer("sentence", 1, 1, 10), q.values.Get("voice")
+	if q.err != nil {
+		return nil, q.err
+	}
+	if view == "" {
+		return nil, invalid("view: the ID of the view is needed")
+	}
+	now, err := s.shown(r.Context(), p)
+	if err != nil {
+		return nil, err
+	}
+	shown, _ := now.(object)["view"].(object)
+	say, _ := shown["say"].([]string)
+	if shown["id"] != view || sentence > len(say) {
+		return nil, journal.ErrNotFound
+	}
+	return s.aloud(r, say[sentence-1], voice)
+}
+
+func (s *Server) aloud(r *http.Request, text, voice string) (any, error) {
+	wav, err := s.source.Speech().Say(r.Context(), text, voice)
 	if errors.Is(err, speech.ErrNoVoice) {
 		return nil, invalid("voice: %v", err)
 	} else if err != nil {
