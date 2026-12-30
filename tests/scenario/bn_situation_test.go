@@ -72,12 +72,22 @@ func TestBN_NobodyLookedIsNotGood(t *testing.T) {
 func TestBN_WarningsAndMovement(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		radio(w)
-		w.Rx.Reads, w.Rx.Warns = true, storm(w)
+		all := storm(w)
+		w.Rx.Reads, w.Rx.Warns = true, func(second int) ([]evidence.HeardAlert, bool) {
+			if second > 2 { // The weekly test, and nothing after it.
+				return nil, true
+			}
+			return all(second)
+		}
 		w.Start()
 		defer w.Stop()
-		w.Owner().Submit("listen-01", tune(weatherHz, 5)) // Long enough for the test, and not for the warning.
+		w.Owner().Submit("listen-01", tune(weatherHz, 5))
 		w.Sleep(20 * time.Second)
 		situationNow(w).is(t, "warnings", "good", "test")
+		w.Rx.Warns = all // Five seconds of it have one damaged copy of the warning.
+		w.Owner().Submit("listen-03", tune(weatherHz, 5))
+		w.Sleep(20 * time.Second)
+		situationNow(w).is(t, "warnings", "attention", "may be wrong")
 		j := w.Owner().Submit("listen-02", tune(weatherHz, 12))
 		w.Owner().Submit("planes-01", testkit.Scan{ProfileID: readAircraft, StartWithin: 60})
 		w.Sleep(2 * time.Minute)
@@ -111,7 +121,7 @@ func TestBN_SignalsReceiverAndOutages(t *testing.T) {
 		s.is(t, "receiver", "good")
 		s.is(t, "outages", "good")
 		carriers(w, 94_950_000)
-		w.Sleep(time.Minute)
+		w.Sleep(90 * time.Second) // A scan that began before is not the one.
 		if one := situationNow(w).is(t, "usual_signals", "attention", "90.1"); one.ObservationID != w.Records()[0].ID {
 			t.Errorf("it leads to %s", one.ObservationID)
 		}

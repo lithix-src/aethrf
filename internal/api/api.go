@@ -38,7 +38,8 @@ type Live struct {
 	UI            config.UI
 	AgentAccess   bool // Whether agents can use the MCP endpoint.
 	Limits        limits.Settings
-	Decoding      int // How many decoders are at work.
+	Decoding      int    // How many decoders are at work.
+	DashboardView string // The ID of the view on the first page. Empty for the usual page.
 }
 
 // Receiver is what a radio is doing.
@@ -122,6 +123,11 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/frequencies/{frequency_hz}/levels":                                 {"GET": {authority.Read, anyone(s.levels)}},
 		"/v1/signals":                                                           {"GET": {authority.Read, anyone(s.strongest)}},
 		"/v1/processing":                                                        {"GET": {authority.Read, anyone(s.processing)}},
+		"/v1/dashboard":                                                         {"GET": {authority.Read, s.dashboard}},
+		"/v1/dashboard/view":                                                    {"PUT": {authority.ArrangePage, o.arrange}, "DELETE": {authority.ArrangePage, o.usualPage}},
+		"/v1/dashboard/back":                                                    {"POST": {authority.ArrangePage, o.stepBack}},
+		"/v1/dashboard/changes":                                                 {"GET": {authority.Read, s.dashboardChanges}},
+		"/v1/situation":                                                         {"GET": {authority.Read, anyone(s.situation)}},
 		"/v1/visuals":                                                           {"GET": {authority.Read, anyone(s.visuals)}},
 		"/v1/library":                                                           {"GET": {authority.Read, anyone(s.methods)}},
 		"/v1/library/{method_id}":                                               {"GET": {authority.Read, anyone(s.method)}},

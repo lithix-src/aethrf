@@ -74,7 +74,7 @@ func TestBN_AnAgentArrangesOverMCP(t *testing.T) {
 
 // BN. No permission level has the right, so an owner has to name it.
 func TestBN_NoLevelMayArrange(t *testing.T) {
-	quiet(t, func(t *testing.T, w *testkit.World) {
+	quiet(t, func(_ *testing.T, w *testkit.World) {
 		c := testkit.Want[testkit.Client](w.Owner(), 201, "POST", "/v1/admin/clients", "", map[string]any{"name": "full", "kind": "standalone", "level": "full"})
 		w.As(c.Secret).Refused(403, "forbidden", "PUT", viewPath, "", panels(panel("geo_map")))
 	})

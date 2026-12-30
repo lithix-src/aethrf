@@ -128,6 +128,11 @@ func (a able) list(act bool) string {
 	line("Tell from what was recorded: %s. Also how a result came about.", strings.Join(told, ", "))
 	if act {
 		line("You do these for the person with %s: play a station or a television channel, play a recording, go live, stop, open another page.", doName)
+		if a.asker.May(authority.ArrangePage) {
+			line("Arrange the dashboard, which is the first page: one to three panels with a spectrum, a waterfall, a player, a map, what lives at a frequency, or the situation board. Do it if they ask to see things side by side, to have something on the page, or to focus on it.")
+		} else {
+			line("You cannot arrange the dashboard for this login. The owner can give it the permission “arrange”.")
+		}
 	} else {
 		line("Playing and going live happen on the station's page. You cannot open it from here, so say where: Live, or Listen next to a station.")
 	}
