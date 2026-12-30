@@ -23,7 +23,13 @@
 
 ## Handoff
 
-HANDOFF
+Checked on 2026-12-30 in a cloud container, without a radio: lint, all packages and scenarios with the race detector, the document
+samples, the example configuration and all 182 page tests. All passed. After the quicker reading of records and television was merged in,
+the packages and scenarios that this change touches passed again.
+
+The code that connects was also tried with programs that are not ours: MCP's example server (`@modelcontextprotocol/server-everything`) over
+Streamable HTTP and over SSE, and behind `supergateway` 4.5.0. Its 13 tools were listed, and text, sums, structured answers and a picture
+came back as the documents say.
 
 ### Not verified
 
