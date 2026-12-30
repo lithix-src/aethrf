@@ -61,6 +61,7 @@ paths:
   /v1/frequencies/{frequency_hz}/levels: { $ref: "./paths/lookup.yaml#/frequencies_frequency_hz_levels" }
   /v1/dashboard: { $ref: "./paths/dashboard.yaml#/dashboard" }
   /v1/dashboard/view: { $ref: "./paths/dashboard.yaml#/dashboard_view" }
+  /v1/dashboard/speech: { $ref: "./paths/voice.yaml#/dashboard_speech" }
   /v1/dashboard/back: { $ref: "./paths/dashboard.yaml#/dashboard_back" }
   /v1/dashboard/changes: { $ref: "./paths/dashboard.yaml#/dashboard_changes" }
   /v1/situation: { $ref: "./paths/dashboard.yaml#/situation" }

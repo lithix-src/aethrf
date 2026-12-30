@@ -103,7 +103,7 @@ owner names these scopes separately.
 | Have a radio tuned anew with [`make_room`](../SEVERAL_BROADCASTS.md#two-television-channels) | operate | own only | no | own grant, `submit` | own, `submit` |
 | Go live | operate | yes | no | `submit` + `live` | `submit` + `live` |
 | [Ask a model](../DISCUSS.md), read, stop and delete discussions | operate | all | own, `observe` + `discuss` | no | own, `observe` + `discuss` |
-| [Speak a question and hear its answer](../VOICE.md) | operate | yes | `observe` + `discuss` | no | `observe` + `discuss` |
+| [Speak a question, and hear its answer or the summary of a view](../VOICE.md) | operate | yes | `observe` + `discuss` | no | `observe` + `discuss` |
 | [Let the model scan](../DISCUSS.md#let-it-scan) for a question | operate | yes | `observe` + `discuss` + `submit` | no | `observe` + `discuss` + `submit` |
 | Keep a text of one's own as an [interpretation](../INTERPRETATIONS.md) | operate | yes | no | `submit` | `submit` |
 | Keep an answer of the model, from an own discussion | operate | yes | `observe` + `discuss` | no | `observe` + `discuss` |

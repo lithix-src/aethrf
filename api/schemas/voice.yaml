@@ -2,7 +2,7 @@
 Voice:
   type: object
   additionalProperties: false
-  required: [state, longest_seconds, voices, languages]
+  required: [state, longest_seconds, voices, languages, wake_words]
   properties:
     state:
       type: string
@@ -20,6 +20,20 @@ Voice:
         properties:
           id: { $ref: "./common.yaml#/Slug" }
           title: { type: string }
+    wake_words:
+      type: array
+      description: What a page that listens all the time can wait for. The same whether speech is ready or not
+      items:
+        type: object
+        additionalProperties: false
+        required: [id, title]
+        properties:
+          id: { $ref: "#/WakeWord" }
+          title: { type: string, description: What someone says }
+
+WakeWord:
+  type: string
+  enum: [okay_radio, computer]
 
 Transcription:
   type: object
@@ -28,3 +42,4 @@ Transcription:
   properties:
     text: { type: string, maxLength: 2000, description: "Empty if there were no words in it. The program writes down what it takes for the likeliest words, and may be wrong" }
     seconds: { type: number, minimum: 0, description: How long the sound was }
+    woken: { type: boolean, description: "Whether it began with the wake word. Only if one was asked for. If false, `text` is empty, whatever was said" }
