@@ -33,7 +33,24 @@ Voice:
 
 WakeWord:
   type: string
-  enum: [okay_radio, computer]
+  enum: [name, okay_radio, computer]
+  description: "name is the name of the station's agent, also after “hey” or “okay”, and in every spelling that sounds alike"
+
+NameCheck:
+  type: object
+  additionalProperties: false
+  required: [name, tried, understood, heard_as, problems]
+  properties:
+    name: { $ref: "./station.yaml#/AgentName" }
+    tried: { type: integer, minimum: 1, description: "How often the station said it to itself, with several voices, with and without noise" }
+    understood: { type: integer, minimum: 0 }
+    heard_as: { type: array, maxItems: 3, items: { type: string }, description: "What it took it for when it did not understand it, most often first" }
+    problems:
+      type: array
+      description: >-
+        Empty if it is a good name. often_missed: understood less than 9 times of 10. everyday_word: other sentences begin with it too, or
+        another device listens to it. A person says it differently, so this ranks names and promises nothing
+      items: { type: string, enum: [often_missed, everyday_word] }
 
 Transcription:
   type: object

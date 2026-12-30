@@ -26,7 +26,7 @@ func TestBO_OnlyAfterTheWakeWord(t *testing.T) {
 		v := testkit.Get[struct {
 			WakeWords []struct{ ID, Title string } `json:"wake_words"`
 		}](w, voicePath, nil)
-		if len(v.WakeWords) != 2 || v.WakeWords[0].ID != "okay_radio" || v.WakeWords[0].Title != "Okay radio" {
+		if len(v.WakeWords) != 3 || v.WakeWords[1].ID != "okay_radio" || v.WakeWords[1].Title != "Okay radio" {
 			t.Errorf("%+v", v)
 		}
 		for heard, want := range map[string]string{

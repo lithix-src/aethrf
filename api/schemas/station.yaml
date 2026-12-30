@@ -243,6 +243,14 @@ UISettings:
       description: >-
         Whether “Let it start scans itself” starts ticked on the page, until a person changes it there. It allows nothing:
         each question says what is allowed for it. If it is absent in a request, it stays as it is
+    agent_name: { $ref: "#/AgentName" }
+
+AgentName:
+  type: string
+  pattern: "^[A-Za-z](?:[ '-]?[A-Za-z]){1,29}$"
+  description: >-
+    What the station's agent is called, in up to 3 words. It is a wake word too, see GET /v1/voice. Maxwell until someone changes it.
+    If it is absent in a request, it stays as it is
 
 ExpectedReceiver:
   type: object

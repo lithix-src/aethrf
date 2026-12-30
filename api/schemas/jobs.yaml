@@ -184,8 +184,9 @@ Me:
       type: object
       additionalProperties: false
       description: Present if the caller may ask a model questions, and one is chosen
-      required: [connections, looks_live]
+      required: [connections, looks_live, agent_name]
       properties:
+        agent_name: { $ref: "./station.yaml#/AgentName" }
         looks_live: { type: boolean, description: "Whether the page starts with scans allowed for a question. See agent_looks_live in the UI settings" }
         connections:
           type: array

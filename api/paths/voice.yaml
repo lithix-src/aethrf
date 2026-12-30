@@ -98,3 +98,34 @@ dashboard_speech:
       "404": { $ref: "./shared.yaml#/Problem" }
       "409": { $ref: "./shared.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }
+
+admin_agent_name_check:
+  post:
+    operationId: checkAgentName
+    summary: Find out how well a name for the agent is understood
+    description: >-
+      The station says it to itself and listens. Nobody hears it, nothing is kept, and the name stays as it is: PUT
+      /v1/admin/ui-settings changes it. It takes some seconds. 409 has the reasons of a transcription.
+    tags: [voice]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
+    x-aetherrf-package: WP20
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [name]
+            properties:
+              name: { $ref: "../schemas/station.yaml#/AgentName" }
+    responses:
+      "200":
+        description: How often it was understood
+        content:
+          application/json:
+            schema: { $ref: "../schemas/voice.yaml#/NameCheck" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

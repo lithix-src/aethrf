@@ -334,6 +334,8 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 
 Without a hand:
 - the page listens all the time only after a press, and says so as long as it does. Closing it ends that;
+- the station's agent has one name, which the page shows and the owner can change. Saying it first begins a question, however it is spelled;
+- the station finds out how well it understands a name, and says so if it is often missed or an everyday word;
 - with a wake word, only what follows it becomes a question. What people say to each other is in no answer and no log;
 - without one, any voice that is loud enough counts, and the page does not listen while it plays or speaks itself;
 - each microphone keeps its own way, and how loud a voice has to be;
