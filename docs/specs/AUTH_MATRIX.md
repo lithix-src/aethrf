@@ -110,7 +110,7 @@ owner names these scopes separately.
 | Change duties, recipes, hardware defaults, the expected HackRF, [more radios](../RECEIVERS.md), the antennas, page settings, reviews | admin | yes | `manage` | no | `manage` |
 | Add a [radio on another computer](../RECEIVERS.md#on-another-computer), or change it | admin | yes | no | no | no |
 | See the address of one | observe | yes | `audit` | no | `audit` |
-| Change retention, or the [limits](../LIMITS.md) | admin | yes | no | no | no |
+| Change retention, or the [limits](../LIMITS.md), and [delete a recording](../RECORDINGS.md#delete-one) | admin | yes | no | no | no |
 | Search for, register, list or remove a [remote of the owner](../SENSORS.md#register-a-remote-of-your-own), and see its code | admin | yes | no | no | no |
 | Choose where the model [may search](../DISCUSS.md#let-it-search-the-internet) on the internet | admin | yes | no | no | no |
 | See [connections](../MODELS.md) to models, and where they may search | admin | yes | `audit` | no | `audit` |

@@ -52,6 +52,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [BE. Several broadcasts at once](SCENARIOS_MORE.md#be-several-broadcasts-at-once) | WP18 | all of it; the radio is scripted, and a stand-in sent made-up samples |
 | [BG. Television that goes on](SCENARIOS_MORE.md#bg-television-that-goes-on) | WP15 | all of it; the channels are made up, and the slow computer is scripted |
 | [BH. Looking outside the station](SCENARIOS_MORE.md#bh-looking-outside-the-station) | WP11 | all of it; the model and the internet are scripted |
+| [BI. A recording that is easy to find and to delete](SCENARIOS_MORE.md#bi-a-recording-that-is-easy-to-find-and-to-delete) | WP15 | all of it; the radio is scripted |
 | J. Follow-up automation | WP11 | all of it; the radio and the model are scripted |
 
 ## A. Station only online
@@ -70,8 +71,7 @@ and no network or Mycelis.
 **Given** a past window that has observations, a fault and an outage.
 **When** an analyst reads coverage, observations, spectra and events.
 **Then**
-- the segments tile the window exactly, with each gap named;
-- the receiver was not called and the journal was not written;
+- the segments tile the window exactly, with each gap named; the receiver was not called and the journal was not written;
 - time that retention removed is `no_record`, not `idle`.
 
 ## C. Commissioned scan

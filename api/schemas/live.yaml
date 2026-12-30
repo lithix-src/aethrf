@@ -84,7 +84,7 @@ Recording:
     seconds: { type: number, exclusiveMinimum: 0 }
     sample_rate_hz: { type: integer, minimum: 1 }
     bytes: { type: integer, minimum: 1 }
-    state: { type: string, enum: [available, expired] }
+    state: { type: string, enum: [available, expired, deleted] }
     station_heard: { type: boolean, description: False means that it is probably only static }
     snr_db: { type: number, description: Carrier over noise in the channel, estimated }
     stereo_pilot: { type: boolean, description: The 19 kHz tone of an FM stereo station was present }
@@ -176,7 +176,7 @@ Video:
     height: { type: integer, minimum: 1 }
     media_type: { type: string }
     bytes: { type: integer, minimum: 1 }
-    state: { type: string, enum: [available, expired] }
+    state: { type: string, enum: [available, expired, deleted] }
 
 Playback:
   type: object
@@ -185,7 +185,7 @@ Playback:
   required: [available, detail]
   properties:
     available: { type: boolean }
-    reason: { type: string, enum: [power_only, nothing_recorded, audio_expired, video_expired, data_only] }
+    reason: { type: string, enum: [power_only, nothing_recorded, audio_expired, video_expired, audio_deleted, video_deleted, data_only] }
     detail: { type: string }
     listen_to:
       type: array

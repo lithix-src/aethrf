@@ -278,3 +278,14 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
   waits for a click;
 - searches have an end, a place that asks to wait is not asked meanwhile, and a redirect is not followed;
 - a token goes only to the service it is for, and what may not be kept is not kept.
+
+## BI. A recording that is easy to find and to delete
+
+**Given** someone who records a part of what they hear or watch live.
+**When** they stop recording, and later do not want it any more.
+**Then**
+- the page says that it is saved once the session ends, and one click ends it, saves it and opens the recording;
+- an owner can delete the sound or the video for good, after confirming it. Nobody else can, whatever their level;
+- the record stays with what was measured, and “deleted” is neither “expired” nor “nothing was recorded”, in the API too;
+- an event names what was deleted and by whom, and repeating the request does no harm;
+- deleting never uses the receiver.

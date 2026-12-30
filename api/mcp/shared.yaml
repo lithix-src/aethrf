@@ -94,7 +94,7 @@ shared:
         frequency_hz: { type: integer }
         program: { type: integer }
         seconds: { type: number }
-        state: { type: string, enum: [available, expired] }
+        state: { type: string, enum: [available, expired, deleted] }
   - &television
     type: object
     additionalProperties: false
