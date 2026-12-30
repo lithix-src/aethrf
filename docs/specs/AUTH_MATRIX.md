@@ -113,6 +113,7 @@ owner names these scopes separately.
 | Read a grant | operate | any | own, or any with `audit` | no | no |
 | Read retention, configuration, hardware defaults, clients, grants and the radios that are plugged in | admin | yes | `audit` | no | `audit` |
 | Change duties, recipes, hardware defaults, the expected HackRF, [more radios](../RECEIVERS.md), the antennas, page settings, reviews | admin | yes | `manage` | no | `manage` |
+| [Restart a HackRF](../RECEIVERS.md#restart-a-hackrf) | admin | yes | `manage` | no | `manage` |
 | Add a [radio on another computer](../RECEIVERS.md#on-another-computer), or change it | admin | yes | no | no | no |
 | See the address of one | observe | yes | `audit` | no | `audit` |
 | Change retention, or the [limits](../LIMITS.md), and [delete a recording](../RECORDINGS.md#delete-one) | admin | yes | no | no | no |

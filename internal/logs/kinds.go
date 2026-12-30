@@ -67,6 +67,9 @@ var (
 	ReceiverRecovered = add(Kind{
 		Code: "receiver_recovered", Part: Receiver, Level: Info, Seen: Everyone, Message: "The receiver works again.",
 	})
+	ReceiverRestarted = add(Kind{
+		Code: "receiver_restarted", Part: Receiver, Level: Info, Seen: Everyone, Message: "Someone restarted the HackRF.",
+	})
 	ReceiverLate = add(Kind{
 		Code: "receiver_late", Part: Receiver, Level: Warn, Seen: Everyone, Message: "The receiver returned long after its deadline.",
 		Means:  "What it brought was thrown away. The next observation waits 30 s.",

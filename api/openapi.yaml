@@ -118,6 +118,7 @@ paths:
   /v1/admin/receiver: { $ref: "./paths/admin.yaml#/admin_receiver" }
   /v1/admin/receivers/connected: { $ref: "./paths/receivers.yaml#/admin_receivers_connected" }
   /v1/admin/receivers/{receiver_id}: { $ref: "./paths/receivers.yaml#/admin_receivers_receiver_id" }
+  /v1/admin/receivers/{receiver_id}/restart: { $ref: "./paths/receivers.yaml#/admin_receivers_receiver_id_restart" }
   /v1/admin/devices: { $ref: "./paths/devices.yaml#/admin_devices" }
   /v1/admin/devices/discovery: { $ref: "./paths/devices.yaml#/admin_devices_discovery" }
   /v1/admin/devices/{device_id}: { $ref: "./paths/devices.yaml#/admin_devices_device_id" }

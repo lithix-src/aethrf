@@ -164,6 +164,13 @@ func (f fake) listen() int {
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGTERM)
 	const rate = 8_000_000
+	if slices.Contains(os.Args, "-r") {
+		if f.Rx == "refuse" {
+			fmt.Fprintln(os.Stderr, "hackrf_open() failed: HACKRF_ERROR_NOT_FOUND (-5)")
+			return 1
+		}
+		return 0
+	}
 	if slices.Contains(os.Args, "-o") {
 		if f.Rx == "refuse" {
 			fmt.Fprintln(os.Stderr, "hackrf_set_antenna_enable() failed: HACKRF_ERROR_LIBUSB (-1000)")

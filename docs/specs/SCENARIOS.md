@@ -53,6 +53,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [BG. Television that goes on](SCENARIOS_MORE.md#bg-television-that-goes-on) | WP15 | all of it; the channels are made up, and the slow computer is scripted |
 | [BH. Looking outside the station](SCENARIOS_MORE.md#bh-looking-outside-the-station) | WP11 | all of it; the model and the internet are scripted |
 | [BI. A recording that is easy to find and to delete](SCENARIOS_MORE.md#bi-a-recording-that-is-easy-to-find-and-to-delete) | WP15 | all of it; the radio is scripted |
+| [BK. Restarting a HackRF](SCENARIOS_MORE.md#bk-restarting-a-hackrf) | WP14 | all of it; the radio is scripted, and a real one was never restarted this way |
 | [BN. Agents arrange the dashboard](SCENARIOS_MORE.md#bn-agents-arrange-the-dashboard) | WP19 | all of it; the model, the agent and the radio are scripted |
 | J. Follow-up automation | WP11 | all of it; the radio and the model are scripted |
 
@@ -80,8 +81,7 @@ and no network or Mycelis.
 **Given** an agent grant with `submit` for one profile, `max_jobs: 1`, and a TTL.
 **When** the agent submits a scan.
 **Then**
-- exactly one observation is recorded, started after the request, with the grant's
-  agent, team and run;
+- exactly one observation is recorded, started after the request, with the grant's agent, team and run;
 - the diff against a baseline names both observations and warns on a gain mismatch;
 - a second submission gets `429 budget_exhausted`, and any call after the TTL gets `401`.
 

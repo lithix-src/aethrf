@@ -43,6 +43,9 @@ This is the first radio, `main`. Each [further one](../RECEIVERS.md) is register
 in the same way. A HackRF that belongs to another registered radio is never a reason for `device_ambiguous`.
 `receiver.Host` lists what is plugged in from `/sys/bus/usb/devices` and opens nothing for it.
 
+`aetherrf-rx -d SERIAL -r` [restarts](../plans/RESTART_RADIO.md) one board with `hackrf_reset()`. The adapter waits until the system lists it again, and
+checks it as before a first observation. The station does not use the radio meanwhile.
+
 ## Profile classes
 
 | Class | Tool | v1 |
