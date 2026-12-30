@@ -210,12 +210,13 @@ curl -s -H "$AUTH" $AETHERRF/v1/voice | jq -c .wake_words
 curl -s -H "$AUTH" -H "Content-Type: audio/wav" --data-binary @voice.wav "$AETHERRF/v1/voice/transcriptions?wake=name" | jq -c .
 ```
 
-An owner changes the name, and has another one tried first:
+An owner changes the name, and has another one tried first. `OWNER_SECRET` is [the secret of an owner](CLIENTS.md):
 
 <!-- sample, prints "agent_name" -->
 ```sh
-curl -s -H "$AUTH" -d '{"name":"Atlas"}' $AETHERRF/v1/admin/agent-name/check | jq -c .
-curl -s -X PUT -H "$AUTH" -d '{"advanced_rf_controls":false,"agent_name":"Atlas"}' $AETHERRF/v1/admin/ui-settings | jq -c .
+OWNER="Authorization: Bearer $OWNER_SECRET"
+curl -s -H "$OWNER" -d '{"name":"Atlas"}' $AETHERRF/v1/admin/agent-name/check | jq -c .
+curl -s -X PUT -H "$OWNER" -d '{"advanced_rf_controls":false,"agent_name":"Atlas"}' $AETHERRF/v1/admin/ui-settings | jq -c .
 ```
 
 A view whose `speak_summary` is true has `say` too, and `GET /v1/dashboard/speech?view=ID&sentence=1` is the sound of it, as long as that
