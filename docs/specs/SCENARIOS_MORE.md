@@ -363,3 +363,17 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - the place is in no event, log, record or journal. Only the last one is kept, for at most 24 hours, and forgetting removes it at once;
 - “nobody shared it” is not “somewhere else”, and a direction that nobody can know is left out;
 - nothing of this uses the receiver.
+
+## BS. Other people's phones
+
+**Given** an owner who wants to know where someone is, and that person with a phone of their own.
+**When** the owner adds them, makes a link and sends it from their own phone, and the person agrees, says no, or stops.
+**Then**
+- adding someone finds nobody. Only the person can say where they are, after a page told them who asks, for how long and who sees it;
+- the link opens that page and nothing else of the station, for the first phone that agrees and no other one;
+- a wrong, used, stale or ended link all get the same answer;
+- the page says that it is on while it is, and **Stop** forgets the place at once. So does the end of the time, and an owner who ends the link;
+- the port for links answers only while a link is in use, and is apart from the page and the API;
+- only owners add people, see numbers and make links. Who has `locate` sees who shares, and the local agent says how far away they are;
+- names, numbers, links and places are in no event, log, record or journal, and the station keeps no address book;
+- the station sends no message, and says so.

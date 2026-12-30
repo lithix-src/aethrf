@@ -34,7 +34,7 @@ Known:
 
 AroundKind:
   type: string
-  enum: [towns, airports, ports, aircraft, ships]
+  enum: [towns, airports, ports, contacts, aircraft, ships]
 
 Around:
   type: object
