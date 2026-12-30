@@ -5,7 +5,7 @@ together:
     title: Check what can play at once
     needs: observe
     description: >-
-      Whether several public broadcasts, such as FM stations close to each other or two programs of a television channel, can
+      Whether several public broadcasts, such as FM stations close to each other or two programs of a television channel or two channels side by side, can
       run at the same time now, on which radio, and why not. Use it before you ask for more than one. It never uses a radio.
     inputSchema:
       type: object
@@ -19,6 +19,7 @@ together:
           items: { type: integer, minimum: 0, maximum: 1000000000000 }
           description: "In Hz. For television any frequency of the channel, and the same one twice for two programs"
         profile_id: { type: string, description: The profile that you will use. Its gains matter if a radio receives already }
+        make_room: { type: boolean, description: "Whether you will send make_room, so that a radio may be tuned between two neighboring television channels. Your broadcasts there stop for about a second" }
     outputSchema:
       type: object
       additionalProperties: false
@@ -40,6 +41,7 @@ together:
               order: { type: integer, description: Ask for them in this order }
               receiver_id: { type: string, description: Name this radio when you ask }
               joins: { type: boolean, description: That radio receives already or will with an earlier one }
+              make_room: { type: boolean, const: true, description: "It takes make_room in the scan request. If fits is false, that would help" }
               reason: { type: string, enum: [not_a_broadcast, too_far_apart, receiver_line, other_gain, ends_soon, decoders_at_once, receiver_busy, adapter_unavailable, emergency_stop] }
               detail: { type: string }
         decoders:

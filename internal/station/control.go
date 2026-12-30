@@ -144,7 +144,8 @@ func (s *Station) declines(p authority.Principal, r api.JobRequest, now time.Tim
 	if most := s.Limits(); mine >= most.Count(limits.WaitingEach) || len(s.queue) >= most.Count(limits.Waiting) {
 		return "queue_full"
 	}
-	if r.StartWithin == 0 && s.wouldWait(waiting{profile: recipe, live: r.Overrides != nil && r.Overrides.Live, radios: able}, now) {
+	asks := journal.Queued{Who: p.Attribution, Overrides: r.Overrides}
+	if r.StartWithin == 0 && s.wouldWait(waiting{job: asks, profile: recipe, live: r.Overrides != nil && r.Overrides.Live, radios: able}, now) {
 		return "receiver_busy"
 	}
 	return ""

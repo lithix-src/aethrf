@@ -62,7 +62,7 @@ nothing is interpolated.
 | `no_record` | Nothing is known: future, before first start, or removed by retention |
 
 Rules:
-- With [several radios](../RECEIVERS.md), a segment names its radio, and `receiver_id` asks for the timeline of one.
+- With [several radios](../RECEIVERS.md), a segment names its radio, and `receiver_id` asks for the timeline of one. A record without `hardware_serial` is from one that nobody could check.
 - When spans overlap, the first state in this order wins: `observed`/`simulation`, `hardware_fault`,
   `receiver_unavailable`, `station_offline`, `idle`, `no_record`.
 - `idle` is not "no signal". No signal is an observation whose power is at the floor.
@@ -268,10 +268,10 @@ event.
 | `ui.changed` | The page's settings changed | `advanced_rf_controls`, `agent_looks_live` |
 | `agent_access.changed` | An owner turned the [MCP endpoint](MCP.md) on or off | `mcp` |
 | `receiver.fault` | A fault began or changed, not each retry | `receiver_id`, `state`, `reason`, `detail` |
-| `receiver.recovered` | First success after a fault | `receiver_id`, `hardware_serial` |
+| `receiver.recovered` | First success after a fault | `receiver_id`, `hardware_serial` if it has one |
 | `receiver.expected_changed` | A HackRF was accepted as the station's own | `expected_serial`, `previous_serial` if there was one |
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
-| `device.registered`, `device.removed`, `receiver.registered`, `receiver.removed` | Someone registered, changed or removed a remote or a [radio](../RECEIVERS.md) | `device_id` or `receiver_id`, and `name` when registered. For a radio also `serial` |
+| `device.registered`, `device.removed`, `receiver.registered`, `receiver.removed` | Someone registered, changed or removed a remote or a [radio](../RECEIVERS.md) | `device_id` or `receiver_id`, and `name` when registered. For a radio also `kind`, and `serial` if it has one |
 | `connection.changed`, `research.changed` | Someone chose a model or its address, or an owner where the local agent [may search](../DISCUSS.md#let-it-search-the-internet) | `connection`, its name, and nothing else; or `services` |
 | `interpretation.added`, `interpretation.removed` | Someone kept or removed an [interpretation](../INTERPRETATIONS.md) of a record | `interpretation_id`, and `author` when added. Not the text |
 | `antenna.changed` | Someone named or described an antenna | `receiver_id`, `name`, and `kind`, `from_hz`, `to_hz` if known |
@@ -312,7 +312,7 @@ declined                                 (never queued; carries a reason)
 ```
 
 Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a running job silently.
-- A radio does one reception at a time: one observation, or [public broadcasts that lie close together](../SEVERAL_BROADCASTS.md). The next is whoever has waited longest for one that is free: a duty since its slot,
+- A radio does one reception at a time: one observation, or [public broadcasts that lie close together](../SEVERAL_BROADCASTS.md). With `make_room` it is tuned anew for the television channel beside one of the same caller. `television.interrupted` has that gap. The next is whoever has waited longest for one that is free: a duty since its slot,
   a commissioned job since its request. A tie goes to the duty, in config order, and then to the job accepted first.
 - `start_within_seconds: 0` means now or not at all.
 - Queued jobs survive a restart. Their deadline does not move.

@@ -23,7 +23,7 @@ listening from [WP6](../plans/WP6.md), and reading messages from [WP9](../plans/
 | Fault kind | Reasons |
 | --- | --- |
 | `hardware_fault` | `device_not_found`, `usb_disconnected`, `device_identity_mismatch`, `timeout`, `unresponsive`, `tool_failure` |
-| `receiver_unavailable` | `adapter_unavailable`, `tool_missing`, `adapter_error`, `access_denied`, `device_busy`, `firmware_too_old`, `device_ambiguous` |
+| `receiver_unavailable` | `adapter_unavailable`, `tool_missing`, `adapter_error`, `access_denied`, `device_busy`, `firmware_too_old`, `device_ambiguous`, `source_unreachable`, `address_not_private`, `network_too_slow` |
 
 An error that is not a `*Fault` is recorded as `receiver_unavailable` / `adapter_error`.
 We do not blame hardware without evidence.
@@ -95,10 +95,13 @@ one of the three kinds of messages, television or the pictures below.
 One run of `aetherrf-rx` can serve [several broadcasts](../SEVERAL_BROADCASTS.md). The station calls `Observe` for each, with the same
 `CenterHz`, also while others run.
 
-- The center is always the one of the first broadcast, 300 kHz below it, so the program opens nothing new. It ends with the last one.
+- The center is the one of the first broadcast, 300 kHz below it, so the program opens nothing new. It ends with the last one.
 - FM and weather stations fit up to 3 MHz from the center with a HackRF and 0.9 MHz with an RTL-SDR, less half of their own width,
   and not on the center itself. `internal/reception` decides. For television the whole filter belongs to one channel, which is
   read once for all of its programs.
+- For [two television channels](../SEVERAL_BROADCASTS.md#two-television-channels) the station gives another `CenterHz`: the border between them. The
+  program ends, starts again with 20 MS/s behind a 14 MHz filter, and everybody goes on. `television.interrupted` has the time from the
+  last sample to the first one after it. A center that loses a channel that someone watches is refused.
 - Each has its own start, end, sink and evidence. Samples are never kept for one that comes later.
 - `dropouts` is counted from the start of the program to its end. So it is stated only for a broadcast that was there all the time, or
   if there were none.
@@ -112,8 +115,8 @@ One run of `aetherrf-rx` can serve [several broadcasts](../SEVERAL_BROADCASTS.md
 programs in it, and without it the first that is not encrypted is shown. `seconds` is 5 to 120. Gains are those of a sweep.
 
 - 12 MS/s behind a 7 MHz filter, 300 kHz below the middle, so that [stronger channels beside it](../plans/WP15.md#beside-stronger-channels) do
-  not fold into it. When its 4 seconds of samples are full, it leaves out half of them in one piece. `aetherrf-rx` opens only the middles of these channels, only with
-  `-u tv`, and then nothing else.
+  not fold into it. When its 4 seconds of samples are full, it leaves out half of them in one piece. `aetherrf-rx` opens only the middles of these channels, and at
+  20 MS/s only the borders between two that touch, only with `-u tv`, and then nothing else.
 - `internal/atsc` finds the station, removes echoes and corrects errors. A damaged packet is counted and never passed on as good.
 - `ffmpeg` gets the packets of one program on its standard input and writes H.264 and AAC. It opens no file, network or
   device. What it says goes to the log only if it fails.
@@ -178,6 +181,17 @@ of a sweep.
   override with `amp_enabled` still runs, without one.
 - Two of these programs never look for their radio at the same moment, because looking opens each one briefly.
 - Faults have the same reasons, except `firmware_too_old` and `device_ambiguous`.
+
+### On another computer
+
+With `-t IP:PORT` the same program receives from `rtl_tcp`, for the kind `rtl_tcp`. [Why it is like this](../plans/WP14_NETWORK.md).
+
+- The station looks up the name, takes the first private address and passes on that number. The program takes nothing but a number.
+- It sends only these commands: frequency, rate, gain, test mode, and AGC and the supply for an antenna amplifier, both off.
+- After tuning it leaves out what was received before. The test mode of the radio shows how long that is on the way.
+- The gain is the closest step in the list of its tuner. It is sent, and nothing reads it back.
+- Evidence names the address in the place of a serial, inside of the station only. The API shows neither with a record.
+- A failing network is always `receiver_unavailable`, and `detail` never has the address.
 
 ## Live sweeps
 

@@ -119,3 +119,33 @@ test.describe('with an RTL-SDR', () => {
     await expect(check.getByRole('button', { name: 'Check what I can receive' })).toBeEnabled();
   });
 });
+
+// Scenario BC: an RTL-SDR on another computer.
+test.describe('with a receiver on another computer', () => {
+  test.use({ flags: ['-far'] });
+
+  test('an owner adds its address, and its records say that nobody checked it', async ({ page, station, traffic }) => {
+    await station.idle();
+    await open(page, station);
+    await visit(page, station, 'settings/radios');
+    const form = page.getByTestId('elsewhere');
+    await form.getByLabel('Its IP address or name').fill('8.8.8.8:1234');
+    await form.getByLabel('Name', { exact: true }).fill('On the roof');
+    await form.getByRole('button', { name: 'Add this radio' }).click();
+    await expect(page.getByRole('alert')).toContainText('private');
+    await form.getByLabel('Its IP address or name').fill('192.168.1.20:1234');
+    await form.getByRole('button', { name: 'Add this radio' }).click();
+    const card = page.locator('[data-testid="one-radio"][data-id="on-the-roof"]');
+    await expect(card).toContainText('RTL-SDR on another computer');
+    await expect(card).toContainText('192.168.1.20:1234');
+    await expect(form.getByLabel('Name', { exact: true })).toHaveValue('');
+
+    await visit(page, station, 'plan?recipe=focused_check');
+    await page.getByTestId('radio').selectOption({ label: 'On the roof' });
+    await page.getByRole('button', { name: 'Start scan' }).click();
+    await page.getByRole('link', { name: 'Open the record' }).click();
+    await ready(page, 'record');
+    await expect(page.getByTestId('provenance')).toContainText('Nobody could check which radio it was');
+    await expect(page.getByTestId('provenance')).not.toContainText('192.168.1.20');
+  });
+});

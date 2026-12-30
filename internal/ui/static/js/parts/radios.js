@@ -4,7 +4,7 @@ import { h, region, swap } from '../lib/dom.js';
 import { get, remove, replace } from '../lib/api.js';
 import { fault } from '../lib/faults.js';
 import { chooseRadio, chosenRadio, isBroken, isBusy, radio, rangeOf, several } from '../lib/radios.js';
-import { can, refresh, state, title } from '../lib/store.js';
+import { can, isOwner, refresh, simulated, state, title } from '../lib/store.js';
 import { alarm, badge, button, card, confirm, facts, link, note, select } from './fields.js';
 
 export function stateBadge(r) {
@@ -26,9 +26,9 @@ export const radioField = (changed) => several() && select('Radio', [['', 'Any t
 const root = '/v1/admin/receivers';
 
 // slug makes an ID from a name. An ID stays with its radio for good, so it must be new.
-function slug(name, connected) {
+function slug(name) {
   const base = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^[^a-z]+|-+$/g, '').slice(0, 40) || 'radio';
-  return radio(base) || base === 'main' ? `${base}-${connected.serial.slice(-4)}` : base;
+  return radio(base) || base === 'main' ? `${base}-${Date.now().toString(36).slice(-4)}` : base;
 }
 
 export async function radiosPage() {
@@ -37,33 +37,36 @@ export async function radiosPage() {
   const problem = h('div', {});
   const act = async (what) => {
     swap(problem);
-    try { await what(); } catch (err) { swap(problem, alarm(err.message)); }
+    let done = true;
+    try { await what(); } catch (err) { done = false; swap(problem, alarm(err.message)); }
     try { [connected] = await Promise.all([load(), refresh()]); } catch (err) { swap(problem, alarm(err.message)); }
     list.update();
     plugged.update();
+    return done;
   };
 
   const drop = (r) => async () => {
     if (await confirm('Remove this radio?', `The station stops using “${r.name}”. Its records stay, and you can add it again.`, 'Remove')) act(() => remove(`${root}/${r.id}`));
   };
   const one = (r) => card({ 'data-testid': 'one-radio', 'data-id': r.id }, h('header', {}, h('h3', {}, r.name), stateBadge(r)), facts([
-    ['Kind', r.model], ['Receives', rangeOf(r)], r.serial && ['Serial', h('span', { class: 'mono' }, r.serial)], ['Antenna', r.antenna.assumed ? `${r.antenna.name}, assumed` : r.antenna.name], ['ID in records', h('span', { class: 'mono' }, r.id)],
+    ['Kind', r.model], ['Receives', rangeOf(r)], r.serial && ['Serial', h('span', { class: 'mono' }, r.serial)], r.address && ['Address', h('span', { class: 'mono' }, r.address)], ['Antenna', r.antenna.assumed ? `${r.antenna.name}, assumed` : r.antenna.name], ['ID in records', h('span', { class: 'mono' }, r.id)],
   ]), isBroken(r) && note(fault(r.reason, r.kind).short, r.detail || fault(r.reason, r.kind).fix, 'warn', 'warn'),
   r.id === 'main' ? h('p', { class: 'dim small' }, 'The first radio of the station. It cannot be removed, only replaced by another one: see Station health. Its antenna is set under Find.')
     : can('manage') && h('div', {}, button('Remove', drop(r), { tone: 'quiet' })));
   const list = region({ class: 'stack' }, () => [state.radios, state.station.hold], () => state.radios.map(one));
 
   // The names stay while the page asks again, because a form is only drawn anew if something changed.
-  function add(f) {
+  function add(f, more = () => ({ serial: f.serial }), first) {
     const name = h('input', { type: 'text', required: true, maxlength: 60, autocomplete: 'off', placeholder: 'In the attic' });
     const antenna = h('input', { type: 'text', maxlength: 100, autocomplete: 'off', placeholder: 'Discone' });
-    const submit = (event) => {
+    const submit = async (event) => {
       event.preventDefault();
       if (!name.value.trim()) return;
-      const more = antenna.value.trim() && { antenna: { name: antenna.value.trim() } };
-      act(() => replace(`${root}/${slug(name.value.trim(), f)}`, { kind: f.kind, serial: f.serial, name: name.value.trim(), ...more }));
+      const its = antenna.value.trim() && { antenna: { name: antenna.value.trim() } };
+      const form = event.target;
+      if (await act(() => replace(`${root}/${slug(name.value.trim())}`, { kind: f.kind, name: name.value.trim(), ...more(), ...its }))) form.reset();
     };
-    return h('form', { class: 'stack', onsubmit: submit }, h('label', { class: 'field' }, h('span', {}, 'Name'), name), h('label', { class: 'field' }, h('span', {}, 'Its antenna, if you know it'), antenna),
+    return h('form', { class: 'stack', onsubmit: submit }, first, h('label', { class: 'field' }, h('span', {}, 'Name'), name), h('label', { class: 'field' }, h('span', {}, 'Its antenna, if you know it'), antenna),
       h('div', {}, h('button', { class: 'button primary' }, 'Add this radio')));
   }
   const plugged = region({ class: 'stack', 'data-testid': 'connected' }, () => connected, () => {
@@ -72,10 +75,20 @@ export async function radiosPage() {
     return others.map((f) => h('div', { class: 'stack', 'data-testid': 'found-radio' }, h('h3', {}, f.model), f.serial && h('p', { class: 'mono small' }, f.serial),
       !f.usable ? note('Cannot be used', f.detail, 'warn', 'warn') : can('manage') ? add(f) : h('p', { class: 'soft' }, 'This login cannot add radios.')));
   });
+  function elsewhere() {
+    const address = h('input', { type: 'text', required: true, maxlength: 250, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: '192.168.1.20:1234' });
+    return card({ 'data-testid': 'elsewhere' }, h('header', {}, h('h2', {}, 'On another computer')),
+      h('p', { class: 'soft' }, 'An RTL-SDR on another computer of your home network, such as a Raspberry Pi near the antenna. There, rtl_tcp has to run.'),
+      add({ kind: 'rtl_tcp' }, () => ({ address: address.value.trim() }), h('label', { class: 'field' }, h('span', {}, 'Its IP address or name, and the port'), address)),
+      h('details', {}, h('summary', {}, 'What to know'), h('p', { class: 'soft' }, 'Start it there with: rtl_tcp -a 192.168.1.20, with the address of that computer. Everyone in your network can then use that radio, because rtl_tcp has no login. Never make it reachable from the internet.'),
+        h('p', { class: 'soft' }, 'The station connects only when it scans or plays with this radio. It cannot check which radio is there, and its records say so. It needs about 5 MB each second, so a cable is better than Wi-Fi.')));
+  }
+
   return {
-    el: h('div', { class: 'split' }, h('div', { class: 'stack' }, list), h('div', { class: 'stack' },
+    el: h('div', { class: 'split' }, h('div', { class: 'stack' }, list), h('div', { class: 'stack' }, problem,
       card({}, h('header', {}, h('h2', {}, 'Add a radio'), button('Look again', () => act(async () => {}), { mark: 'search' })),
-        h('p', { class: 'soft' }, 'Radios work at the same time, each with its own antenna. Looking only asks the computer what is plugged in, and uses no radio.'), problem, plugged),
+        h('p', { class: 'soft' }, 'Radios work at the same time, each with its own antenna. Looking only asks the computer what is plugged in, and uses no radio.'), plugged),
+      isOwner() && !simulated() && elsewhere(),
       card({}, h('details', {}, h('summary', {}, 'Which one does a scan use?'), h('p', { class: 'soft' }, 'The first free one that can do it, the main radio before others. Where you start a scan, you can choose one. Each record names its radio.'),
         h('p', { class: 'soft' }, 'Two radios on one USB 2 hub may lose samples. Give each its own port, on another controller if possible.'))), link('#/health', 'Station health', '', 'pulse'))),
     update: () => list.update(),

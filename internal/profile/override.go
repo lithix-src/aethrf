@@ -15,6 +15,9 @@ type Overrides struct {
 	Live  bool   `json:"live,omitempty"`
 	Tune  *Tune  `json:"tune,omitempty"`
 	Range *Range `json:"range,omitempty"`
+	// MakeRoom allows that a radio is tuned anew for it, which interrupts other television channels
+	// of the same caller.
+	MakeRoom bool `json:"make_room,omitempty"`
 }
 
 // Tune names a public broadcast to listen to or to watch, and for how long. No Seconds means the

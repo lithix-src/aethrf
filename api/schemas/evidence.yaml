@@ -35,7 +35,6 @@ Observation:
     - id
     - job_id
     - station_id
-    - hardware_serial
     - receiver_id
     - receiver_kind
     - mode
@@ -56,7 +55,7 @@ Observation:
     duty_id: { $ref: "./common.yaml#/Slug" }
     reception_id: { $ref: "./together.yaml#/ReceptionID" }
     station_id: { $ref: "./common.yaml#/Slug" }
-    hardware_serial: { type: string, minLength: 1 }
+    hardware_serial: { type: string, minLength: 1, description: Absent if nobody can say which radio it was. See receiver_kind rtl_tcp }
     receiver_id: { $ref: "./receivers.yaml#/ReceiverID" }
     receiver_kind: { $ref: "./receivers.yaml#/Kind" }
     mode: { $ref: "./common.yaml#/Mode" }

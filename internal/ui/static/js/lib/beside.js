@@ -33,15 +33,16 @@ export const tunedTo = (one) => one.status?.television?.frequency_hz || one.stat
 const around = (job) => state.radios.map((r) => r.receiving).find((r) => r?.jobs.some((one) => one.job_id === job?.id));
 export const receiving = () => around(live.job);
 
-// add asks for one more. It starts at once or not at all, so that nobody waits for a surprise.
-export async function add(hz, program) {
+// add asks for one more. It starts at once or not at all, so that nobody waits for a surprise. With
+// room the radio may be tuned between two channels, which stops what this login has there for a second.
+export async function add(hz, program, room = false) {
   if (beside.asking) return;
   Object.assign(beside, { asking: true, problem: '', ended: '' });
   tell();
   try {
-    const { broadcasts: [one] } = await get('/v1/together', { frequency_hz: hz, profile_id: live.job.profile_id });
+    const { broadcasts: [one] } = await get('/v1/together', { frequency_hz: hz, profile_id: live.job.profile_id, ...(room && { make_room: true }) });
     if (!one.fits) throw new Error(one.detail);
-    const body = { profile_id: live.job.profile_id, ...onRadio(), live: true, start_within_seconds: 0, tune: { frequency_hz: hz, ...(program && { program }) } };
+    const body = { profile_id: live.job.profile_id, ...onRadio(), live: true, start_within_seconds: 0, ...(room && { make_room: true }), tune: { frequency_hz: hz, ...(program && { program }) } };
     const key = newKey();
     const job = await post('/v1/jobs', body, key).catch((err) => {
       if (err instanceof NoAnswer) return post('/v1/jobs', body, key); // The same key cannot start two.

@@ -155,6 +155,7 @@ func submit(c *call) (object, error) {
 		Approves  string  `json:"interpretation_id"`
 		Tune      *object `json:"tune"`
 		Range     *object `json:"range"`
+		MakeRoom  bool    `json:"make_room"`
 		BinWidth  int     `json:"bin_width_hz"`
 		Gains     *object `json:"gain_overrides"`
 	}](c)
@@ -172,6 +173,7 @@ func submit(c *call) (object, error) {
 	set(body, "bin_width_hz", a.BinWidth)
 	set(body, "tune", a.Tune)
 	set(body, "range", a.Range)
+	set(body, "make_room", a.MakeRoom)
 	set(body, "gain_overrides", a.Gains)
 	var j job
 	status, err := c.request(http.MethodPost, "/v1/jobs", nil, a.Key, body, &j)

@@ -160,6 +160,7 @@ Television:
     recording_empty:
       type: boolean
       description: Someone recorded for a while, and no picture came in that time, so there is no video. Absent otherwise
+    interrupted: { $ref: "./together.yaml#/Interrupted" }
 
 Video:
   type: object

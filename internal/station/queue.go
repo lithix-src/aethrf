@@ -213,7 +213,7 @@ func (s *Station) startJob(ctx, disk context.Context, now time.Time, at place, q
 		return
 	}
 	s.launch(ctx, now, &flight{
-		radio: at.radio, most: at.left, jobID: q.ID, profile: p, source: source, live: q.Overrides != nil && q.Overrides.Live, expires: q.Expires, grantID: q.Who.GrantID,
+		radio: at.radio, most: at.left, jobID: q.ID, profile: p, source: source, live: q.Overrides != nil && q.Overrides.Live, expires: q.Expires, grantID: q.Who.GrantID, who: q.Who,
 	})
 }
 

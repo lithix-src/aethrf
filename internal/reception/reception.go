@@ -96,7 +96,7 @@ func Around(kind radios.Kind, b Broadcast) Piece {
 		return p
 	}
 	reach := int64(reachHackRF)
-	if kind == radios.RTLSDR {
+	if kind.Tuner() {
 		reach = reachRTLSDR
 	}
 	p.FromHz, p.ToHz = p.CenterHz-reach+b.half(), p.CenterHz+reach-b.half()
@@ -110,11 +110,30 @@ func (p Piece) Fits(b Broadcast) Reason {
 	case b.Class != p.Class, b.Hz < p.FromHz, b.Hz > p.ToHz:
 		return TooFarApart
 	case b.Class == profile.BroadcastTV:
-		if away != b.Hz-demod.CenterHz(b.Hz) {
+		if low, high := b.span(); low < p.FromHz || high > p.ToHz {
 			return TooFarApart // It is another channel.
 		}
 	case away < b.half():
 		return ReceiverLine
 	}
 	return ""
+}
+
+// Beside returns the piece that holds a television channel and the one right beside it. What the
+// radio receives now is in have. ok is false if they are not neighbors, or if there are more of them.
+func Beside(kind radios.Kind, have []Broadcast, b Broadcast) (p Piece, ok bool) {
+	if kind != radios.HackRF || b.Class != profile.BroadcastTV || len(have) == 0 {
+		return p, false
+	}
+	one := have[0]
+	for _, other := range have {
+		if other != one || other.Class != profile.BroadcastTV {
+			return p, false
+		}
+	}
+	if one.Hz-b.Hz != bands.WidthTelevisionHz && b.Hz-one.Hz != bands.WidthTelevisionHz {
+		return p, false // The same one, or something else lies in between.
+	}
+	low, _ := Broadcast{b.Class, min(one.Hz, b.Hz)}.span()
+	return Piece{Class: b.Class, CenterHz: (one.Hz + b.Hz) / 2, FromHz: low, ToHz: low + 2*bands.WidthTelevisionHz}, true
 }

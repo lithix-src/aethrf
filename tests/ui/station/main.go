@@ -62,6 +62,7 @@ func run() error {
 	model := flag.String("model", "", "connect a scripted model: works, limited, missing, choose, find or away, which nobody set up, or agent, which answers questions")
 	attic := flag.Bool("attic", false, "plug in a second made-up HackRF, and a radio that cannot be used")
 	stick := flag.Bool("stick", false, "plug in a made-up RTL-SDR")
+	far := flag.Bool("far", false, "put a made-up RTL-SDR on another computer, 192.168.1.20:1234")
 	direct := flag.Bool("direct", false, "also open the encrypted port for other devices")
 	flag.Parse()
 	dir, err := os.MkdirTemp("", "aetherrf-ui-")
@@ -130,17 +131,23 @@ func run() error {
 		})
 		host.PlugOther(radios.Found{Model: "SDRplay", Serial: "1234", USBID: "1df7:3000", Detail: "The station cannot use this radio."})
 	}
-	if *stick {
-		rtl := host.PlugRTLSDR("00000001")
+	tuner := func(rtl *testkit.Receiver, is string) {
 		rtl.Script(func(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
 			if req.Live || req.Profile.Sweep == nil {
 				return rtl.Healthy(ctx, req)
 			}
 			e := measure(cfg.Mode, *req.Profile.Sweep, time.Now(), 0, 300*time.Millisecond)
-			e.HardwareSerial, e.AppliedGains = "00000001", profile.Gains{Tuner: true, TunerTenthsDB: 364}
+			e.HardwareSerial, e.AppliedGains = is, profile.Gains{Tuner: true, TunerTenthsDB: 364}
 			return e, nil
 		})
 	}
+	if *stick {
+		tuner(host.PlugRTLSDR("00000001"), "00000001")
+	}
+	if *far {
+		tuner(host.Reach("192.168.1.20:1234"), "192.168.1.20:1234")
+	}
+
 	outside := scripted(*model, &cfg)
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

@@ -64,7 +64,7 @@ admin_receivers_receiver_id:
     summary: Register one more radio, or change its name or antenna
     description: >-
       An ID belongs to one radio for good, so that old records never seem to come from another one. The radio does not have to be
-      plugged in, and it is not used. main is changed with PUT /v1/admin/receiver and PUT /v1/admin/antenna.
+      plugged in, and it is not used, nor is an address connected to. main is changed with PUT /v1/admin/receiver and PUT /v1/admin/antenna.
     tags: [admin]
     x-aetherrf-tier: admin
     x-aetherrf-scope: manage

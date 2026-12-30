@@ -40,7 +40,7 @@ func (r *radio) free() bool { return len(r.flights) == 0 && !time.Now().Before(r
 func (s *Station) others(r *radio) []string {
 	var out []string
 	for _, o := range s.radios {
-		if o != r && o.serial != "" {
+		if o != r && o.serial != "" && !o.kind.Remote() {
 			out = append(out, o.serial)
 		}
 	}
@@ -182,6 +182,9 @@ func (s *Station) registrable(m journal.Radio) error {
 			return authority.Invalid("a simulated station has only the made-up radios that are listed as connected")
 		}
 		return nil
+	}
+	if m.Kind.Remote() {
+		return nil // The API checked its address, and nobody is asked who is there.
 	}
 	if !m.Kind.ValidSerial(m.Serial) {
 		if m.Kind == radios.HackRF {

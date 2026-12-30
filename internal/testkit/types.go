@@ -94,12 +94,16 @@ type Television struct {
 	Missing  string `json:"no_picture"`
 	TooSlow  bool   `json:"too_slow"`
 	Empty    bool   `json:"recording_empty"`
+	Gaps     []Gap  `json:"interrupted"`
 	Programs []struct {
 		Number           int
 		Channel, Name    string
 		Shown, Encrypted bool
 	}
 }
+
+// Gap is a time in which a channel was not received.
+type Gap struct{ From, To time.Time }
 
 // Video is recorded television.
 type Video struct {
@@ -208,6 +212,7 @@ type Job struct {
 	ReceiverID    string    `json:"receiver_id"`
 	ReceptionID   string    `json:"reception_id"`
 	Live          bool
+	MakeRoom      bool `json:"make_room"`
 	Range         *struct {
 		FromHz int64 `json:"from_hz"`
 		ToHz   int64 `json:"to_hz"`

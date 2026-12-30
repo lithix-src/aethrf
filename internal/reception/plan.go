@@ -21,6 +21,10 @@ type Radio struct {
 	On    *Piece
 	Gains profile.Gains
 	Left  time.Duration // Until that ends at the latest.
+	// Receives is what is in that piece. Moves means that whoever asks may have the radio tuned anew
+	// for one more television channel, and wants that.
+	Receives []Broadcast
+	Moves    bool
 }
 
 // Can says whether a radio is made for a broadcast.
@@ -33,7 +37,9 @@ type Place struct {
 	RadioID string
 	Order   int // From 1. The first on a free radio decides what else fits there.
 	Joins   bool
-	Reason  Reason // Why there is no place for it.
+	// MakeRoom means that the radio is tuned anew for it, which interrupts what it receives.
+	MakeRoom bool
+	Reason   Reason // Why there is no place for it.
 }
 
 // Plan finds places for as many of the wanted frequencies as it can. gains, if not nil, are those
@@ -90,12 +96,25 @@ func Plan(all []Radio, wanted []int64, gains *profile.Gains, decoders int) []Pla
 			free = append(free, r)
 		}
 	}
-	for _, g := range best(free, left) {
+	groups := best(free, left)
+	for _, g := range groups {
 		for n, i := range g.of {
 			if order >= decoders {
 				break
 			}
 			take(i, g.radio.ID, n > 0)
+		}
+	}
+	for _, m := range movable(all, groups, wanted, gains) {
+		for i := range wanted {
+			b, waits := left[i]
+			if !waits || order >= decoders || !m.radio.Can(b) {
+				continue
+			}
+			if moves, ok := m.add(b); ok {
+				take(i, m.radio.ID, true)
+				out[i].MakeRoom = moves
+			}
 		}
 	}
 	for i, b := range left {
@@ -155,4 +174,53 @@ func share(free []Radio, left map[int]Broadcast) (out []group, count int) {
 		}
 	}
 	return out, count
+}
+
+// moving is a radio that can be tuned anew, with what it receives by then.
+type moving struct {
+	radio Radio
+	piece Piece
+	have  []Broadcast
+}
+
+// movable are the radios that receive, or will with what they got from best.
+func movable(all []Radio, groups []group, wanted []int64, gains *profile.Gains) (out []*moving) {
+	for _, r := range all {
+		if r.Moves && r.On != nil && r.Left >= Shortest && (gains == nil || *gains == r.Gains) {
+			out = append(out, &moving{r, *r.On, slices.Clone(r.Receives)})
+		}
+	}
+	for _, g := range groups {
+		if !g.radio.Moves {
+			continue
+		}
+		m := &moving{radio: g.radio}
+		for n, i := range g.of {
+			b, _ := At(wanted[i])
+			if m.have = append(m.have, b); n == 0 {
+				m.piece = Around(g.radio.Kind, b)
+			}
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+// add takes b too, if it can. moves means that the radio has to be tuned anew for it.
+func (m *moving) add(b Broadcast) (moves, ok bool) {
+	if m.piece.Fits(b) != "" {
+		if m.piece, moves = m.beside(b); !moves {
+			return false, false
+		}
+	}
+	m.have = append(m.have, b)
+	return moves, true
+}
+
+// beside is Beside, and leaves the piece as it is if that fails.
+func (m *moving) beside(b Broadcast) (Piece, bool) {
+	if p, ok := Beside(m.radio.Kind, m.have, b); ok {
+		return p, true
+	}
+	return m.piece, false
 }

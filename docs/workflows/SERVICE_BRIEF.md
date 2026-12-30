@@ -12,7 +12,7 @@ and tool below exists. For another system, replace the name.
 TASK: Build a connector in Mycelis so that its agents can use AetherRF.
 
 WHAT AETHERRF IS
-A self-hosted, receive-only radio observation station (HackRF One, 1 MHz to 6 GHz, and RTL-SDRs beside it) with an HTTP API and an
+A self-hosted, receive-only radio observation station (HackRF One, 1 MHz to 6 GHz, and RTL-SDRs beside it, here or on another computer) with an HTTP API and an
 MCP endpoint. It records on its own schedule. Usually it has ONE receiver, which everyone shares through a queue.
 With several, records and jobs have a receiver_id, and GET /v1/receivers names the radios
 with their ranges. A job goes to the first free radio that can do it, so you need not choose.
@@ -126,6 +126,8 @@ Then POST /v1/jobs once for each, with its own Idempotency-Key and "tune":{"freq
 Each counts in max_jobs of the grant.
 Each is a job, a stream (GET /v1/jobs/{id}/live) and a record of its own. reception_id is the same for those that one radio
 received together: GET /v1/observations?reception_id=... Let a person hear one at a time. Agents: aetherrf_check_together.
+Two television channels side by side, such as 25 and 26: "make_room":true in the second job, and make_room=true in the question. The
+radio moves, and your own first channel stops for about a second (television.interrupted says when). Ask the person first.
 Guide: docs/SEVERAL_BROADCASTS.md. 404 = an older station: play one at a time.
 
 C. ASK THE STATION'S OWN AGENT (with the broker secret, not a grant)

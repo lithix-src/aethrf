@@ -14,7 +14,7 @@ Receiving:
   properties:
     reception_id: { $ref: "#/ReceptionID" }
     class: { $ref: "./common.yaml#/ProfileClass" }
-    from_hz: { type: integer, minimum: 0, description: "The lowest frequency that can join. For television it is the channel, and other programs of it can join" }
+    from_hz: { type: integer, minimum: 0, description: "The lowest frequency that can join. For television it is the channel, or two channels side by side, and other programs of them can join" }
     to_hz: { type: integer, minimum: 0 }
     lna_gain_db: { type: integer }
     vga_gain_db: { type: integer }
@@ -63,7 +63,13 @@ Broadcast:
     fits: { type: boolean }
     order: { type: integer, minimum: 1, description: "Request them in this order. The first on a radio decides what else fits" }
     receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: The radio that would take it. Name it in the job }
-    joins: { type: boolean, description: That radio receives already or will with an earlier one. The first is not disturbed }
+    joins: { type: boolean, description: That radio receives already or will with an earlier one. The first is not disturbed, unless make_room is there }
+    make_room:
+      type: boolean
+      const: true
+      description: >-
+        It takes a job with make_room, which interrupts the other broadcasts of this caller on that radio for about a second. If the
+        question had make_room too, it fits. Otherwise it does not, and this says what would help. Absent if it makes no difference
     reason:
       type: string
       enum: [not_a_broadcast, too_far_apart, receiver_line, other_gain, ends_soon, decoders_at_once, receiver_busy, adapter_unavailable, emergency_stop]
@@ -72,3 +78,17 @@ Broadcast:
         receiver_line: it lies where the radio that receives now hears itself. It fits if it is requested first. ends_soon: the
         radio that receives it stops in less than a minute. receiver_busy: the radios do something else
     detail: { type: string, description: The same in words, with what would help }
+
+Interrupted:
+  type: array
+  minItems: 1
+  description: >-
+    When nothing was received because the radio was tuned anew, to take in the television channel beside this one too. The same caller
+    asked for that with make_room. Nothing is filled in. Absent if it never happened
+  items:
+    type: object
+    additionalProperties: false
+    required: [from, to]
+    properties:
+      from: { $ref: "./common.yaml#/Timestamp" }
+      to: { $ref: "./common.yaml#/Timestamp" }

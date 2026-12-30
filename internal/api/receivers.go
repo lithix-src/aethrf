@@ -104,12 +104,17 @@ func (s *Server) antennas(ctx context.Context) (map[string]journal.Antenna, erro
 	return out, err
 }
 
-func radioJSON(r Radio, a journal.Antenna) object {
+// radioJSON shows a radio. Where one on another computer is, is only for those who may audit.
+func radioJSON(r Radio, a journal.Antenna, p authority.Principal) object {
 	o := stateOf(r.Receiver)
 	o["id"], o["kind"], o["model"], o["name"] = r.ID, r.Kind, r.Kind.Model(), r.Name
 	o["classes"], o["antenna"] = append([]profile.Class{}, r.Classes...), antennaJSON(a)
 	o["from_hz"], o["to_hz"] = r.Kind.Range()
-	set(o, "serial", r.Serial)
+	if !r.Kind.Remote() {
+		set(o, "serial", r.Serial)
+	} else if p.SeesAll() {
+		o["address"] = r.Serial
+	}
 	if r.AddedMS != 0 {
 		o["registered_at"] = journal.Stamp(r.AddedMS)
 	}
@@ -126,7 +131,7 @@ func (s *Server) receivers(r *http.Request, caller authority.Principal) (any, er
 	}
 	items := []object{}
 	for _, one := range s.source.Live().Radios {
-		o := radioJSON(one, antennas[one.ID])
+		o := radioJSON(one, antennas[one.ID], caller)
 		if one.Receiving != nil {
 			if o["receiving"], err = s.receivingJSON(r.Context(), caller, *one.Receiving); err != nil {
 				return nil, err
@@ -164,6 +169,7 @@ func (o operations) putRadio(r *http.Request, p authority.Principal) (any, error
 	var b struct {
 		Kind    *radios.Kind `json:"kind"`
 		Serial  *string      `json:"serial"`
+		Address *string      `json:"address"`
 		Name    *string      `json:"name"`
 		Antenna *antennaBody `json:"antenna"`
 	}
@@ -171,10 +177,22 @@ func (o operations) putRadio(r *http.Request, p authority.Principal) (any, error
 		return nil, err
 	}
 	f := &fields{}
-	m := journal.Radio{ID: r.PathValue("receiver_id"), Kind: given(f, "kind", b.Kind), Serial: given(f, "serial", b.Serial), Name: f.label("name", b.Name)}
+	m := journal.Radio{ID: r.PathValue("receiver_id"), Kind: given(f, "kind", b.Kind), Name: f.label("name", b.Name)}
 	f.check(profile.ValidSlug(m.ID), "receiver_id must be a lowercase slug")
 	f.check(slices.Contains(radios.Kinds, m.Kind), "kind must be one of %v", radios.Kinds)
-	f.check(len(m.Serial) >= 1 && len(m.Serial) <= 64, "serial must be 1 to 64 characters")
+	if m.Kind.Remote() {
+		if p.Kind != authority.Owner {
+			return nil, authority.Forbidden("only an owner can say which address the station connects to")
+		}
+		where, ok := radios.Address(given(f, "address", b.Address))
+		f.check(ok, "address must be a name or a private IP address with a port, such as pi.lan:1234")
+		f.check(b.Serial == nil, "a radio on another computer has no serial, because nobody can check it")
+		m.Serial = where
+	} else {
+		m.Serial = given(f, "serial", b.Serial)
+		f.check(len(m.Serial) >= 1 && len(m.Serial) <= 64, "serial must be 1 to 64 characters")
+		f.check(b.Address == nil, "only a radio of the kind %s has an address", radios.RTLTCP)
+	}
 	antenna := f.antenna(b.Antenna)
 	if f.err != nil {
 		return nil, f.err
@@ -190,7 +208,7 @@ func (o operations) putRadio(r *http.Request, p authority.Principal) (any, error
 	if !ok {
 		return nil, journal.ErrNotFound // Somebody removed it in the meantime.
 	}
-	return radioJSON(now, antennas[m.ID]), nil
+	return radioJSON(now, antennas[m.ID], p), nil
 }
 
 func (o operations) deleteRadio(r *http.Request, p authority.Principal) (any, error) {

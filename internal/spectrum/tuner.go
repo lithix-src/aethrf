@@ -18,6 +18,8 @@ const (
 	SweepsPerPass = 20
 	// A guess until the station has measured a run.
 	tuningTime = 12 * time.Millisecond
+	// Over a network, what was received before is still on the way.
+	remoteTuningTime = 110 * time.Millisecond
 	// Widths of which a whole number fits into one step and into every whole MHz.
 	tunerParts = 12
 )
@@ -25,13 +27,17 @@ const (
 // Passes is how often an RTL-SDR goes over the range of s.
 func Passes(s profile.Sweep) int { return (s.Sweeps + SweepsPerPass - 1) / SweepsPerPass }
 
-// PlanTuner returns what an RTL-SDR will do with s.
-func PlanTuner(s profile.Sweep) Plan {
+// PlanTuner returns what an RTL-SDR will do with s, here or on another computer.
+func PlanTuner(s profile.Sweep, remote bool) Plan {
+	tuning := tuningTime
+	if remote {
+		tuning = remoteTuningTime
+	}
 	n := int((TunerRateHz + s.BinWidthHz - 1) / s.BinWidthHz)
 	n = (n + tunerParts - 1) / tunerParts * tunerParts
 	p := Plan{FFTBins: n, BinWidthHz: float64(TunerRateHz) / float64(n), Steps: int((s.StopHz - s.StartHz + TunerStepHz - 1) / TunerStepHz)}
 	p.Bins = BinsIn(s, p.BinWidthHz)
-	p.Duration = Overhead + time.Duration(Passes(s)*p.Steps)*(TunerDwell+tuningTime)
+	p.Duration = Overhead + time.Duration(Passes(s)*p.Steps)*(TunerDwell+tuning)
 	return p
 }
 

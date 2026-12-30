@@ -44,11 +44,35 @@ func (f *flight) lasts() time.Duration {
 // ending says whether f was told to end.
 func (f *flight) ending() bool { return f.stopping != "" || f.finishing != "" }
 
-// joins says whether w can be received together with what r receives, and how much time there is for
-// it. awaited means that someone waits for r already, and may not have to wait any longer than now.
-func (s *Station) joins(r *radio, w waiting, awaited bool) (left time.Duration, ok bool) {
+// fits returns the piece in which r would receive w with what it receives now. moves means that r
+// has to be tuned anew for that, which w must allow, and only if everything there is of the same caller.
+func (r *radio) fits(w waiting) (piece reception.Piece, moves, ok bool) {
 	b, broadcast := reception.Of(w.profile)
-	if w.duty != nil || !broadcast || r.on == nil || !r.can(w.profile) || w.profile.Gains() != r.on.gains || r.on.piece.Fits(b) != "" {
+	if w.duty != nil || !broadcast || r.on == nil || !r.can(w.profile) || w.profile.Gains() != r.on.gains {
+		return piece, false, false
+	}
+	if r.on.piece.Fits(b) == "" {
+		return r.on.piece, false, true
+	}
+	if w.job.Overrides == nil || !w.job.Overrides.MakeRoom {
+		return piece, false, false
+	}
+	var have []reception.Broadcast
+	for _, f := range r.flights {
+		if !f.who.Caller(w.job.Who) {
+			return piece, false, false
+		}
+		one, _ := reception.Of(f.profile)
+		have = append(have, one)
+	}
+	piece, ok = reception.Beside(r.kind, have, b)
+	return piece, true, ok
+}
+
+// joins says how much time there is for w beside what r receives, if it fits. awaited means that
+// someone waits for r already, and may not have to wait any longer than now.
+func (s *Station) joins(r *radio, w waiting, awaited bool) (left time.Duration, ok bool) {
+	if r.on == nil {
 		return 0, false
 	}
 	var latest time.Time
@@ -87,7 +111,7 @@ func (s *Station) startTogether(disk context.Context, now time.Time, id string, 
 	}
 	reception, err := s.journal.Join(disk, now, id, r.id, r.on.id, others)
 	if err == nil {
-		r.on.id = reception
+		r.on.id, r.on.piece = reception, at.piece
 	}
 	return err
 }
@@ -116,7 +140,7 @@ func (s *Station) showWork(r *radio) {
 		}
 		for _, f := range r.flights {
 			b, _ := reception.Of(f.profile)
-			one := api.ReceivingJob{ID: f.jobID, FrequencyHz: b.Hz}
+			one := api.ReceivingJob{ID: f.jobID, FrequencyHz: b.Hz, Who: f.who}
 			if f.profile.TV != nil {
 				one.Program = f.profile.TV.Program
 			}

@@ -130,7 +130,7 @@ int hackrf_is_streaming(hackrf_device *d) { (void) d; return streaming ? HACKRF_
 
 /* Everything below is for aetherrf-rx: 8 MS/s with a carrier 300 kHz above the center. Each
  * transfer starts with its number, so that a test sees what is missing. */
-int hackrf_set_sample_rate(hackrf_device *d, const double hz) { (void) d; return hz == 8e6 ? HACKRF_SUCCESS : HACKRF_ERROR_INVALID_PARAM; }
+int hackrf_set_sample_rate(hackrf_device *d, const double hz) { (void) d; return hz == 8e6 || hz == 12e6 || hz == 20e6 ? HACKRF_SUCCESS : HACKRF_ERROR_INVALID_PARAM; }
 int hackrf_set_freq(hackrf_device *d, const uint64_t hz) { (void) d; (void) hz; return HACKRF_SUCCESS; }
 
 static void *feed_rx(void *ctx) {

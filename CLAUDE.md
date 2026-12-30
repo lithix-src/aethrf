@@ -43,11 +43,11 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   finder and the reception check. WP8 is hearing a signal from where it is shown. WP9 reads messages: aircraft first, then ships
   and sensors, before the rest of WP5. WP10 is the map of aircraft and ships. WP11 is highlights
   and lookups, the connection to a model, asking it, letting it scan and search the internet, which are built. MCP servers for research are planned. WP12 is every screen size and the station from a phone. WP13 is visuals that an agent shows.
-  WP14 is several radios: HackRFs and RTL-SDRs beside them are built, sources in the home network are next. WP15 is what else a signal can become: text of FM
+  WP14 is several radios: HackRFs and RTL-SDRs beside them are built, also on another computer in the home network. A second station is next. WP15 is what else a signal can become: text of FM
   stations, then television, then AM.
   WP16 is what the page does when the local agent is asked.
   WP17 is limits that the owner sets, which is built. A new limit goes into `internal/limits`, unless it protects rights or safety.
-  WP18 is several broadcasts at once from one radio: those that lie close together are built, wider pieces are planned.
+  WP18 is several broadcasts at once from one radio: those that lie close together and two television channels side by side are built, wider pieces are planned.
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.

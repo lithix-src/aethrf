@@ -14,7 +14,6 @@ import (
 	"github.com/lithix-src/aetherrf/internal/demod"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/profile"
-	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/spectrum"
 )
@@ -84,8 +83,8 @@ func (f readerFunc) Read(p []byte) (int, error) { return f(p) }
 func (a *Adapter) sweepOn(ctx context.Context, path, serial string, req receiver.Request) (evidence.Evidence, error) {
 	s := *req.Profile.Sweep
 	data, args := a.rows(s, warmup(s.Gains), nil), sweepArgs(serial, s)
-	if a.kind == radios.RTLSDR {
-		data, args = a.rows(s, 0, nil), tunerSweepArgs(serial, s)
+	if a.kind.Tuner() {
+		data, args = a.rows(s, 0, nil), a.tunerSweepArgs(serial, s)
 	}
 	if req.Stream != nil {
 		data.frames = req.Stream.Spectrum
@@ -239,8 +238,8 @@ func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.R
 
 // samplesArgs asks the program of this kind of radio for the samples around a frequency.
 func (a *Adapter) samplesArgs(serial string, g profile.Gains, hz int64, rateHz, filterHz int) []string {
-	if a.kind == radios.RTLSDR {
-		return append(tunerArgs(serial, g), "-f", strconv.FormatInt(hz, 10))
+	if a.kind.Tuner() {
+		return append(a.tunerArgs(serial, g), "-f", strconv.FormatInt(hz, 10))
 	}
 	return append(gainArgs(serial, g), "-f", strconv.FormatInt(hz, 10), "-s", strconv.Itoa(rateHz), "-b", strconv.Itoa(filterHz))
 }
@@ -248,7 +247,7 @@ func (a *Adapter) samplesArgs(serial string, g profile.Gains, hz int64, rateHz, 
 // seen is the spectrum of everything that a sink got, without what this radio cannot receive.
 func (a *Adapter) seen(d sink, centerHz int64) (*evidence.Summary, *evidence.Spectrum) {
 	summary, packed := d.Spectrum()
-	if a.kind != radios.RTLSDR || packed == nil {
+	if !a.kind.Tuner() || packed == nil {
 		return summary, packed
 	}
 	part := spectrum.Cut(*packed, centerHz-keptHz, centerHz+keptHz)

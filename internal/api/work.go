@@ -36,6 +36,7 @@ func (o operations) submit(r *http.Request, p authority.Principal) (any, error) 
 			FromHz *int64 `json:"from_hz"`
 			ToHz   *int64 `json:"to_hz"`
 		} `json:"range"`
+		MakeRoom bool    `json:"make_room"`
 		Receiver *string `json:"receiver_id"`
 		Approves *string `json:"interpretation_id"`
 	}
@@ -56,8 +57,8 @@ func (o operations) submit(r *http.Request, p authority.Principal) (any, error) 
 	if b.Receiver != nil {
 		req.ReceiverID = f.slug("receiver_id", b.Receiver)
 	}
-	if b.Gains != nil || b.BinWidthHz != nil || b.Live || b.Tune != nil || b.Range != nil {
-		req.Overrides = &profile.Overrides{Gains: f.gains(b.Gains), Live: b.Live}
+	if b.Gains != nil || b.BinWidthHz != nil || b.Live || b.Tune != nil || b.Range != nil || b.MakeRoom {
+		req.Overrides = &profile.Overrides{Gains: f.gains(b.Gains), Live: b.Live, MakeRoom: b.MakeRoom}
 		if b.BinWidthHz != nil {
 			req.Overrides.BinWidthHz = f.integer("bin_width_hz", b.BinWidthHz, 10_000, 1_000_000)
 		}

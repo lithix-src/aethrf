@@ -38,6 +38,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [AH. Visuals that an agent shows](SCENARIOS_MORE.md#ah-visuals-that-an-agent-shows) | WP13 | all of it; the radio and the model are scripted |
 | [AI. Several radios](SCENARIOS_MORE.md#ai-several-radios) | WP14 | all of it; the radios are scripted, and two real ones were never connected |
 | [AJ. An RTL-SDR beside a HackRF](SCENARIOS_MORE.md#aj-an-rtl-sdr-beside-a-hackrf) | WP14 | all of it; the radio is scripted, its program ran with a stand-in for the library, and a real one was never connected |
+| [BC. A receiver on another computer](SCENARIOS_MORE.md#bc-a-receiver-on-another-computer) | WP14 | all of it; the radio is scripted, its program ran with a made-up `rtl_tcp`, and a real one was never used |
 | [AK. What is on the air now](SCENARIOS_MORE.md#ak-what-is-on-the-air-now) | WP5 | all of it; the model and the radio are scripted |
 | [AQ. Limits that the owner sets](SCENARIOS_MORE.md#aq-limits-that-the-owner-sets) | WP17 | all of it; the model and the radio are scripted |
 | [AS. What an FM station says about itself](SCENARIOS_MORE.md#as-what-an-fm-station-says-about-itself) | WP15 | all of it; the signal is made up |
