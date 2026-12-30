@@ -20,7 +20,9 @@
 
 ## Handoff
 
-HANDOFF_TEXT
+Checked on 2026-12-30 in a cloud container, without a radio: lint, all packages and scenarios with the race detector, the document
+samples, the example configuration and all 214 page tests in Chromium. The model, the radio and the sound were scripted or made up.
+`TestTogether_TheRadioMovesForASecondChannel` failed once as too slow while everything else ran beside it, and passed when it ran alone.
 
 ### Not verified
 
