@@ -54,7 +54,7 @@ func askAloud(w *testkit.World, c testkit.Caller, text string) (string, spokenTu
 	return d.ID, d.Turns[len(d.Turns)-1]
 }
 
-func hear(c testkit.Caller) string {
+func understood(c testkit.Caller) string {
 	return testkit.Want[struct{ Text string }](c, http.StatusOK, "POST", hearPath, "", testkit.Sound(2)).Text
 }
 
@@ -67,7 +67,7 @@ func TestBO_PlayByVoice(t *testing.T) {
 			t.Fatalf("%+v", v)
 		}
 		before := len(w.Rx.Calls())
-		text := hear(w.Owner())
+		text := understood(w.Owner())
 		if text != "Play 90.3." || len(w.Rx.Calls()) != before {
 			t.Fatalf("%q", text)
 		}
@@ -160,7 +160,7 @@ func TestBO_NoNewRight(t *testing.T) {
 	talking(t, s, &testkit.Speech{}, func(w *testkit.World) {
 		ann := w.As(w.Enroll("ann", "standalone", []string{"observe", "discuss"}, nil).Secret)
 		body := aloud("play 90.3")
-		testkit.Refused(ann, http.StatusForbidden, "forbidden", "POST", discussPath, "", body)
+		ann.Refused(http.StatusForbidden, "forbidden", "POST", discussPath, "", body)
 		delete(body, "operate")
 		d := testkit.Want[spokenTalk](ann, 200, "GET", discussPath+"/"+ask(w, ann, discussPath, body).ID, "", nil)
 		if a := d.Turns[0]; a.Action != nil {
@@ -181,10 +181,10 @@ func TestBO_NoNewRight(t *testing.T) {
 		}
 		// Someone else's answer cannot be heard, and an agent has no voice.
 		id, _ := askAloud(w, w.Owner(), "play 90.3")
-		testkit.Refused(ann, http.StatusNotFound, "not_found", "GET", discussPath+"/"+id+"/questions/1/speech", "", nil)
+		ann.Refused(http.StatusNotFound, "not_found", "GET", discussPath+"/"+id+"/questions/1/speech", "", nil)
 		_, broker := w.Broker("broker")
 		agent := w.As(broker.Mint("mint-agent", testkit.ForRun("run", "observe", "submit")).Token)
-		testkit.Refused(agent, http.StatusForbidden, "forbidden", "POST", hearPath, "", testkit.Sound(1))
+		agent.Refused(http.StatusForbidden, "forbidden", "POST", hearPath, "", testkit.Sound(1))
 	})
 }
 
@@ -227,14 +227,14 @@ func TestBO_WhatIsKept(t *testing.T) {
 		if code, _ := w.Owner().Call("DELETE", discussPath+"/"+id, "", nil); code != http.StatusNoContent {
 			t.Fatal(code)
 		}
-		testkit.Refused(w.Owner(), http.StatusNotFound, "not_found", "GET", discussPath+"/"+id+"/questions/1/speech", "", nil)
+		w.Owner().Refused(http.StatusNotFound, "not_found", "GET", discussPath+"/"+id+"/questions/1/speech", "", nil)
 	})
 }
 
 // BO. Speech is optional, and a fault of it stays its own.
 func TestBO_WithoutSpeech(t *testing.T) {
 	why := func(c testkit.Caller) string {
-		return testkit.Refused(c, http.StatusConflict, "invalid_state", "POST", hearPath, "", testkit.Sound(1)).Reason
+		return c.Refused(http.StatusConflict, "invalid_state", "POST", hearPath, "", testkit.Sound(1)).Reason
 	}
 	world(t, func(w *testkit.World) {
 		w.Start()
@@ -267,7 +267,7 @@ func TestBO_WithoutSpeech(t *testing.T) {
 				t.Errorf("%s: %d %s", name, code, raw)
 			}
 		}
-		if got := hear(w.Owner()); got != "" {
+		if got := understood(w.Owner()); got != "" {
 			t.Errorf("silence became %q", got)
 		}
 		p.Took = time.Hour // It hangs, and nobody waits for that long.

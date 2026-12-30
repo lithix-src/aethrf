@@ -60,6 +60,9 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 	if err := w.begin(ctx); err != nil {
 		return err
 	}
+	if w.itself() {
+		return nil
+	}
 	w.equip()
 	e.change(one, func(_ *document, t *Turn) { t.LookedUp = true })
 	w.prepare(true)
@@ -176,7 +179,7 @@ func (w *writer) title(tool string) string {
 func (w *writer) prepare(lookUp bool) {
 	d := w.one.doc
 	last := d.Turns[len(d.Turns)-1]
-	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0) + w.able.list(w.one.act)}}
+	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0) + spokenRule(last) + w.able.list(w.one.act)}}
 	var first strings.Builder
 	for i, s := range d.Sources {
 		if i < d.Opening && (len(d.Looks) == 0 || d.About != (About{})) || slices.Contains(d.Looks, i+1) {

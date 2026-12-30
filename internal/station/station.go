@@ -33,6 +33,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/research"
+	"github.com/lithix-src/aetherrf/internal/speech"
 )
 
 // Options configures a Station.
@@ -49,6 +50,8 @@ type Options struct {
 	Now func() time.Time
 	// Outside is how configured connections leave. It defaults to the computer's network.
 	Outside models.Network
+	// Speech is the program that hears and speaks. Nil is normal.
+	Speech speech.Program
 }
 
 // Station owns the radios and the journal.
@@ -60,6 +63,7 @@ type Station struct {
 	models   *models.Set
 	discuss  *discuss.Engine
 	research *research.Set
+	speech   *speech.Set
 	api      *api.Server
 	// Other goroutines change the station only by sending a command to Run.
 	commands chan func(disk context.Context)
@@ -164,6 +168,7 @@ func open(ctx context.Context, opts Options, lock *dirLock, log *logs.Log) (*Sta
 	if err := s.begin(ctx); err != nil {
 		return nil, errors.Join(err, s.Close())
 	}
+	s.speech = speech.New(opts.Speech, log)
 	s.api = api.New(cfg, opts.Version, j.Reader(), s, s, log)
 	searchable, err := j.Reader().Research(ctx, cfg.Research.Services)
 	if err != nil {
