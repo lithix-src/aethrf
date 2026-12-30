@@ -62,7 +62,7 @@ type Receiver struct {
 	lines  func(second int) []string // See Hears.
 	calls  []Call
 	moved  []time.Time // When it was tuned anew for one more television channel. That takes a second.
-	again  []string // The serial of each restart.
+	again  []string    // The serial of each restart.
 	active int
 	peak   int
 }

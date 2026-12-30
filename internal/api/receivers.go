@@ -217,3 +217,15 @@ func (o operations) deleteRadio(r *http.Request, p authority.Principal) (any, er
 	}
 	return &reply{status: http.StatusNoContent}, nil
 }
+
+func (o operations) restartRadio(r *http.Request, p authority.Principal) (any, error) {
+	left, err := o.control.RestartReceiver(r.Context(), p, r.PathValue("receiver_id"))
+	if err != nil {
+		return nil, err
+	}
+	out := object{"came_back": left == nil}
+	if left != nil {
+		out["reason"], out["detail"] = left.Reason, left.Detail
+	}
+	return out, nil
+}

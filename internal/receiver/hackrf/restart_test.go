@@ -48,10 +48,10 @@ func TestRestart_DoesNotComeBack(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
 	defer cancel()
 	a := host(t, dir, map[string]string{"proc/version": "Linux version 6.6.87.2-microsoft-standard-WSL2"})
-	wantFault(t, a.Restart(ctx, serial, nil), evidence.HardwareFault, evidence.ReasonDeviceNotFound, "usbipd attach --wsl")
+	_ = wantFault(t, a.Restart(ctx, serial, nil), evidence.HardwareFault, evidence.ReasonDeviceNotFound, "usbipd attach --wsl")
 }
 
 func TestRestart_NotThereAtAll(t *testing.T) {
 	a := host(t, install(t, fake{Info: "info-none", Rx: "refuse"}), nil)
-	wantFault(t, a.Restart(context.Background(), serial, nil), evidence.HardwareFault, evidence.ReasonDeviceNotFound, "No HackRF was found")
+	_ = wantFault(t, a.Restart(context.Background(), serial, nil), evidence.HardwareFault, evidence.ReasonDeviceNotFound, "No HackRF was found")
 }
