@@ -44,7 +44,7 @@ func TestBQ_Controls(t *testing.T) {
 			"louder": {Control: "louder"}, "turn it up please": {Control: "louder"}, "make it quieter": {Control: "quieter"},
 			"mute": {Control: "mute"}, "unmute": {Control: "unmute"}, "pause": {Control: "pause"}, "resume": {Control: "play"},
 			"set the volume to 30%": {Control: "volume", Volume: percent(30)}, "volume 0": {Control: "volume", Volume: percent(0)},
-			"record this": {Control: "start_recording"}, "stop recording": {Control: "stop_recording"},
+			"Maxwell, louder": {Control: "louder"}, "record this": {Control: "start_recording"}, "stop recording": {Control: "stop_recording"},
 		} {
 			page := hearing(98_500_000, "playing")
 			page["playing"].(map[string]any)["recording"] = want.Control == "stop_recording"
@@ -171,6 +171,9 @@ func TestBQ_WhatIsOnThePage(t *testing.T) {
 	onPage(t, s, func(w *testkit.World) {
 		d := ask(w, w.Owner(), discussPath, from("What am I listening to?", hearing(98_500_000, "playing")))
 		got := told(s.asks()[0])
+		if !strings.Contains(got, "Your name is Maxwell.") {
+			t.Error("the model does not know its name")
+		}
 		for _, words := range []string{"On the person's page now", "98.5 MHz", "plays live"} {
 			if !strings.Contains(got, words) {
 				t.Errorf("the model is not told %q:\n%s", words, got)

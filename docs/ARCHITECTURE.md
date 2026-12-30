@@ -125,6 +125,9 @@ nothing that the [authority matrix](specs/AUTH_MATRIX.md) does not allow. In `st
 | `parts` | What several screens use: charts, the map, tables of messages, highlights and changes, the player and the Listen buttons, the bar that shows who has the receiver, the tuning drawer |
 | `views` | One file per screen, loaded when it is opened |
 
+In `static/css`, `base.css` has the colors and letters, `frame.css` the frame with the menu, `parts.css` the blocks and what is in
+them, and `narrow.css`, the last one, what a phone changes.
+
 `lib/store.js` polls once a second, with reads. Only `lib/scan.js` starts a scan and only
 `lib/live.js` starts a live session, with one idempotency key per intention.
 

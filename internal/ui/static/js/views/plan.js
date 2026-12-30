@@ -6,7 +6,7 @@ import { get } from '../lib/api.js';
 import { allBusy, chosenRadio, onRadio, outOfReach, radioName } from '../lib/radios.js';
 import { intention } from '../lib/scan.js';
 import { mayUse, nextDuty, now, profile, state, title, waiting } from '../lib/store.js';
-import { button, card, facts, link, note, page, select } from '../parts/fields.js';
+import { block, button, card, facts, link, note, page, select } from '../parts/fields.js';
 import { radioField } from '../parts/radios.js';
 import { blocked } from '../parts/tuning.js';
 
@@ -62,7 +62,7 @@ export async function render({ query }) {
     h('p', { class: 'dim small' }, 'Receive only. Nothing is ever transmitted.')];
   });
 
-  const outcome = region({ role: 'status' }, () => step, () => step && card({ 'data-testid': 'outcome', class: step.phase === 'refused' || step.phase === 'failed' ? 'fault' : '' }, h('div', { class: 'setting' },
+  const outcome = region({ role: 'status' }, () => step, () => step && card({ is: ['station', 'Your request'], 'data-testid': 'outcome', class: step.phase === 'refused' || step.phase === 'failed' ? 'fault' : '' }, h('div', { class: 'setting' },
     h('div', {}, h('h3', {}, step.text), step.phase === 'queued' && h('p', { class: 'soft' }, 'You can leave this page. The scan keeps its place.')),
     step.job?.observation_id ? link(`#/record/${step.job.observation_id}`, 'Open the record', 'primary', 'records') : icon('pulse'))));
 
@@ -74,10 +74,10 @@ export async function render({ query }) {
   if (chosen) await choose(chosen);
   return {
     el: h('div', {}, page('New observation / one scan', hz ? `Check the change at ${megahertz(hz)} MHz` : 'Plan an observation', hz > 0 && link(`#/history?hz=${hz}`, 'Back to history')),
-      h('div', { class: 'split' }, h('div', { class: 'stack' }, outcome, card({}, h('header', {}, h('div', {}, h('h2', {}, 'Choose a measurement'), h('p', { class: 'soft' }, 'Recipes are fixed and bounded. Each runs once and stops by itself.'))), picks, h('hr'),
+      h('div', { class: 'split' }, h('div', { class: 'stack' }, outcome, card({ is: ['act', 'Choose'] }, h('header', {}, h('div', {}, h('h2', {}, 'Choose a measurement'), h('p', { class: 'soft' }, 'Recipes are fixed and bounded. Each runs once and stops by itself.'))), picks, h('hr'),
         h('div', { class: 'setting' }, h('div', {}, h('h3', {}, 'Start condition'), h('p', { class: 'soft' }, 'Skip this request if it cannot start in time.')), select('Start', waits, wait, (v) => { wait = v; review.update(); })), h('hr'), radioField(() => choose(chosen)),
         h('div', { class: 'setting' }, h('div', {}, h('h3', {}, 'After the observation'), h('p', { class: 'soft' }, 'Standing duties stay in place and continue by themselves.')), icon('check')))),
-      h('section', { class: 'card', 'data-testid': 'review' }, review))),
+      h('section', { ...block('station', 'What it costs'), class: 'card', 'data-testid': 'review' }, review))),
     update: () => { review.update(); },
   };
 }

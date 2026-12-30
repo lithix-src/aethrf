@@ -11,7 +11,7 @@ func (w *writer) act(ctx context.Context) error {
 	if !w.one.act {
 		return nil
 	}
-	q := w.one.doc.last().Question
+	q := w.wanted()
 	if raw := arranging(q); raw != nil {
 		told, err := w.arrange(ctx, raw)
 		w.did, w.direct = told, true
@@ -121,4 +121,4 @@ func (w *writer) wants(ctx context.Context, q string) (wish, error) {
 // brief is whether the question asks for the action and nothing else. Then there is nothing to
 // look up. With its tools, qwen3.5:9b looked for a map of planes in the records, found none, and
 // denied the live one that had just opened.
-func (w *writer) brief() bool { return len(strings.Fields(w.one.doc.last().Question)) <= 8 }
+func (w *writer) brief() bool { return len(strings.Fields(w.wanted())) <= 8 }

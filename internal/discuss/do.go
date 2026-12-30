@@ -14,6 +14,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/page"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/speech"
 )
 
 // Action is something that the page does for the person, with their login, as if they had pressed
@@ -70,6 +71,11 @@ var doTool = models.Tool{
 }
 
 func (d document) last() Turn { return d.Turns[len(d.Turns)-1] }
+
+// wanted is the question without the name of the agent at its beginning.
+func (w *writer) wanted() string {
+	return speech.Request(w.station.AgentName(), w.one.doc.last().Question)
+}
 
 // do is the tool for the model.
 func (w *writer) do(ctx context.Context, raw json.RawMessage) (string, error) {

@@ -192,7 +192,7 @@ func (w *writer) prepare(lookUp bool) {
 	if lookUp && len(w.own) > 0 {
 		own = ownRule(mostCalls)
 	}
-	w.talk = []models.Message{{Role: "system", Content: rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0) + own + spokenRule(last) + w.able.list(w.one.act) + w.one.page.inWords()}}
+	w.talk = []models.Message{{Role: "system", Content: named(w.station.AgentName()) + rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0) + own + spokenRule(last) + w.able.list(w.one.act) + w.one.page.inWords()}}
 	var first strings.Builder
 	for i, s := range d.Sources {
 		if i < d.Opening && (len(d.Looks) == 0 || d.About != (About{})) || slices.Contains(d.Looks, i+1) {

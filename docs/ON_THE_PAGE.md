@@ -59,7 +59,7 @@ If nothing plays, the answer says that.
 
 ## Ask about what you see
 
-“What am I looking at?”, “what is this signal?”, “what is playing?”. **This** is what plays, or else what is chosen or marked on the
+It also knows [its own name](VOICE.md#the-name-of-your-agent), which you can change. “What am I looking at?”, “what is this signal?”, “what is playing?”. **This** is what plays, or else what is chosen or marked on the
 page. The station looks that up before the model answers, so the answer has sources.
 
 With each question the page sends which screen is open, what plays, and which visual, frequency or record is shown. These are names and

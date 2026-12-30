@@ -22,7 +22,7 @@ none**: without one everything else works as before. Back to the [README](../REA
 ## On the page
 
 1. [Connect a model](MODELS.md), and choose it under **Settings**, **Models**. Its test should end as **Ready**.
-2. Open **Station**. Type a question under **Ask the local agent**, or pick one of the examples, and press **Ask**.
+2. Open **Station**. Type a question under **Ask Maxwell**, which is the [name of your agent](VOICE.md#the-name-of-your-agent) until you change it, or pick one of the examples, and press **Ask**.
    [Sample questions](ASK_SAMPLES.md) shows which ones work, and what a good answer has in it.
 3. Choose **Plain** or **Technical** for the next answer. It changes the words and not the facts.
 4. Ask again in the same discussion, up to 20 times. **New discussion** starts afresh, and **Earlier discussions** has the
@@ -117,7 +117,7 @@ A question can be about one thing from the start. The model then gets that first
 
 | Where | How |
 | --- | --- |
-| A record | Each has its own **Ask the local agent**, under what stands out. **Earlier discussions** there are those about this record |
+| A record | Each has its own **Ask Maxwell**, under what stands out. **Earlier discussions** there are those about this record |
 | A highlight | **Discuss it**, below the highlight |
 | A frequency | Pick a signal on the first page and press **Ask about 98.5 MHz**, or open its history and press **Ask about it** |
 

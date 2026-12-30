@@ -57,12 +57,14 @@ COPY --from=rx /usr/bin/aetherrf-rx /usr/bin/
 COPY --from=rtl /usr/bin/aetherrf-rtl /usr/bin/
 COPY --from=ffmpeg /usr/bin/ffmpeg /usr/bin/
 COPY --from=build /out/aetherrf /usr/bin/aetherrf
+COPY LICENSE /usr/share/aetherrf/LICENSE
 # Copied, not mounted: see docs/DEPLOYMENT.md. The file is checked before it is used.
 ARG CONFIG=deploy/aetherrf.example.yaml
 COPY ${CONFIG} /etc/aetherrf/aetherrf.yaml
 RUN ["aetherrf", "check-config"]
 ARG VERSION=dev
-LABEL org.opencontainers.image.title=aetherrf org.opencontainers.image.version=$VERSION
+LABEL org.opencontainers.image.title=aetherrf org.opencontainers.image.version=$VERSION \
+    org.opencontainers.image.licenses=AGPL-3.0-only org.opencontainers.image.source=https://github.com/lithix-src/aethrf
 VOLUME /var/lib/aetherrf
 HEALTHCHECK --interval=30s --timeout=6s --start-period=15s CMD ["aetherrf", "health"]
 ENTRYPOINT ["aetherrf"]

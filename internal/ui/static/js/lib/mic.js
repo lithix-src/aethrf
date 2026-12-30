@@ -29,14 +29,12 @@ async function connect(id) {
   return { stream: await navigator.mediaDevices.getUserMedia({ audio: wish }), other: Boolean(id) };
 }
 
-// listen opens the microphone `id`, or the usual one if that is gone. level(0 to 1) is called while
-// it hears, and full() once after `most` seconds. It resolves when the microphone really hears.
-export async function listen({ id, most, level, full, lost }) {
-  // The page made the context in the press, because a browser wants that.
+// connected opens the microphone `id`, or the usual one if that is gone, and gives its sound to
+// piece(samples) until close(). It resolves when the microphone really hears. It has to be called
+// from a press, because a browser wants that.
+async function connected(id, piece, lost) {
   const ctx = new AudioContext();
   let stream;
-  const pieces = [];
-  let count = 0;
   const close = () => { stream?.getTracks().forEach((t) => t.stop()); ctx.close().catch(() => {}); };
   try {
     const got = await connect(id);
@@ -44,41 +42,58 @@ export async function listen({ id, most, level, full, lost }) {
     await ctx.audioWorklet.addModule(new URL('./mic-worklet.js', import.meta.url));
     await ctx.resume();
     const take = new AudioWorkletNode(ctx, 'take', { numberOfOutputs: 0, channelCount: 1, channelCountMode: 'explicit' });
-    const { sampleRate } = ctx;
     await new Promise((resolve, reject) => {
       const late = setTimeout(() => reject(new Error('The microphone sends no sound. Try another one under Settings, Voice.')), 8000);
-      take.port.onmessage = ({ data }) => {
-        clearTimeout(late);
-        resolve();
-        if (count >= most * sampleRate) return;
-        pieces.push(data);
-        count += data.length;
-        level(Math.min(1, 4 * Math.sqrt(data.reduce((sum, x) => sum + x * x, 0) / data.length)));
-        if (count >= most * sampleRate) full();
-      };
+      take.port.onmessage = ({ data }) => { clearTimeout(late); resolve(); piece(data, ctx.sampleRate); };
       new MediaStreamAudioSourceNode(ctx, { mediaStream: stream }).connect(take);
     });
-    stream.getAudioTracks()[0].addEventListener('ended', () => lost?.());
-    return {
-      other: got.other,
-      name: stream.getAudioTracks()[0].label,
-      close,
-      // end closes the microphone and returns what was said as a WAV file, and how loud it became.
-      async end() {
-        close();
-        const all = new Float32Array(Math.min(count, Math.floor(most * sampleRate)));
-        let at = 0;
-        for (const p of pieces) { all.set(p.subarray(0, all.length - at), at); at += p.length; if (at >= all.length) break; }
-        const seconds = all.length / sampleRate;
-        if (!seconds) return { seconds: 0, loudest: 0 };
-        const loudest = all.reduce((m, x) => Math.max(m, Math.abs(x)), 0);
-        return { seconds, loudest, wav: wav(await resample(all, sampleRate)) };
-      },
-    };
+    const [track] = stream.getAudioTracks();
+    track.addEventListener('ended', () => lost?.());
+    return { other: got.other, name: track.label, close };
   } catch (err) {
     close();
     throw problems[err.name] ? new Error(problems[err.name]) : err;
   }
+}
+
+export const loudness = (samples) => Math.sqrt(samples.reduce((sum, x) => sum + x * x, 0) / samples.length);
+export const shown = (loud) => Math.min(1, 4 * loud); // As the width of a bar.
+
+// file makes a WAV file of the pieces, and says how long and how loud it is.
+export async function file(pieces, rate, most) {
+  const all = new Float32Array(Math.min(pieces.reduce((n, p) => n + p.length, 0), Math.floor(most * rate)));
+  let at = 0;
+  for (const p of pieces) { if (at >= all.length) break; all.set(p.subarray(0, all.length - at), at); at += p.length; }
+  const seconds = all.length / rate;
+  if (!seconds) return { seconds: 0, loudest: 0 };
+  return { seconds, loudest: all.reduce((m, x) => Math.max(m, Math.abs(x)), 0), wav: wav(await resample(all, rate)) };
+}
+
+// listen records from now to end(), which closes the microphone and returns what was said. level(0 to 1) is
+// called while it hears, and full() once after `most` seconds.
+export async function listen({ id, most, level, full, lost }) {
+  const pieces = [];
+  let count = 0;
+  let rate = 0;
+  const mic = await connected(id, (data, sampleRate) => {
+    rate = sampleRate;
+    if (count >= most * rate) return;
+    pieces.push(data);
+    count += data.length;
+    level(shown(loudness(data)));
+    if (count >= most * rate) full();
+  }, lost);
+  return { ...mic, end() { mic.close(); return file(pieces, rate, most); } };
+}
+
+// overhear stays open until close(), and calls heard(what someone said) for each thing that ear.js finds.
+export async function overhear({ id, ear, level, heard, lost }) {
+  return connected(id, (data, rate) => {
+    const loud = loudness(data);
+    level(shown(loud));
+    const said = ear.take(data, loud, rate);
+    if (said) heard(() => file(said, rate, ear.most));
+  }, lost);
 }
 
 async function resample(samples, from) {

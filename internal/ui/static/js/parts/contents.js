@@ -43,7 +43,7 @@ function signals(o) {
 
 export function contents(o, read) {
   const types = [...new Set((o.signals || []).map((s) => s.type))];
-  return card({ 'data-testid': 'contents' }, h('header', {}, h('h2', {}, 'What this is'), h('div', { class: 'actions tags' }, read && tag(o.decoded.kind, o.decoded.groups), o.holds.includes('video') && badge('good', 'Video'), o.holds.includes('audio') && badge('good', 'Sound'), o.holds.includes('pictures') && badge('good', 'Pictures'), o.holds.includes('station_text') && badge('data', 'Station text'), o.holds.includes('alerts') && badge('warn', 'Warnings or tests'), o.holds.includes('spectrum') && badge('data', 'Signal strength'), types.slice(0, 3).map((t) => badge('', typeTitle(t))))),
+  return card({ is: ['know', 'In short'], 'data-testid': 'contents' }, h('header', {}, h('h2', {}, 'What this is'), h('div', { class: 'actions tags' }, read && tag(o.decoded.kind, o.decoded.groups), o.holds.includes('video') && badge('good', 'Video'), o.holds.includes('audio') && badge('good', 'Sound'), o.holds.includes('pictures') && badge('good', 'Pictures'), o.holds.includes('station_text') && badge('data', 'Station text'), o.holds.includes('alerts') && badge('warn', 'Warnings or tests'), o.holds.includes('spectrum') && badge('data', 'Signal strength'), types.slice(0, 3).map((t) => badge('', typeTitle(t))))),
     h('p', { 'data-testid': 'description' }, o.description),
     read?.some((one) => one.latitude !== undefined) && h('div', {}, link(`#/map?record=${o.id}`, 'Show on the map', '', 'map')),
     read && messages(o.decoded.kind, read),

@@ -62,9 +62,9 @@ export async function render({ query, go }) {
     : h('p', { class: 'soft' }, any ? 'No stored observation fits this choice.' : 'No observation is stored yet. The first sweep will appear here.');
   return {
     el: h('div', {}, page('Records / evidence', 'Stored observations', link('#/history', 'History', '', 'history')),
-      newest && card({ 'data-testid': 'newest' }, h('header', {}, h('h2', {}, `${read[filter.holds].title}: the newest reading`), link(`#/record/${newest.o.id}`, 'Open the record', '', 'records')), messages(filter.holds, newest.list)),
+      newest && card({ is: 'heard', 'data-testid': 'newest' }, h('header', {}, h('h2', {}, `${read[filter.holds].title}: the newest reading`), link(`#/record/${newest.o.id}`, 'Open the record', '', 'records')), messages(filter.holds, newest.list)),
       !any && toReview(),
-      card({ class: newest || !any ? 'after' : '' }, h('div', { class: 'filters', 'data-testid': 'filters' },
+      card({ is: ['station', 'What is kept'], class: newest || !any ? 'after' : '' }, h('div', { class: 'filters', 'data-testid': 'filters' },
         select('Known kind', [['', 'Any kind'], ...state.finds.map((e) => [e.id, e.title]).sort((a, b) => a[1].localeCompare(b[1]))], filter.find, (find) => to({ find })),
         select('Type of signal', [['', 'Any type'], ...state.plan.types.map((t) => [t.type, t.title])], filter.type, (type) => to({ type })),
         select('Contents', [['', 'Anything'], ['audio', 'Sound you can play'], ['video', 'Television you can watch'], ...Object.entries(read).map(([id, k]) => [id, `${k.title} that were read`]), ['pictures', 'Pictures from space'], ['station_text', 'Text from an FM station'], ['alerts', 'Warnings and tests of weather radio'], ['spectrum', 'A spectrum']], filter.holds, (holds) => to({ holds })),

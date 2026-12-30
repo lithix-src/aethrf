@@ -8,6 +8,7 @@
 - “Louder”, “mute”, “pause”, “full screen” and “record this” change what plays on the page, at once and without the model.
 - “Show me the waterfall of 98.5 for the last 6 hours” opens that visual from the records.
 - “What am I looking at?” and “what is playing?” have an answer. The page sends names and IDs with a question, and the station keeps none of them.
+- The model knows the name that you gave the agent, and says it when you ask who it is.
 - `GET /v1/page` and the tool `aetherrf_describe_page` say what the page can show and do, and what is arranged and live now.
 
 ## Changed

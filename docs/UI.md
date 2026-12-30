@@ -4,6 +4,8 @@ What the station measured, where it was blind, and one safe way to look again. B
 [README](../README.md). It is served by the station itself: no second service, no account,
 no internet.
 
+At the bottom of every screen are the version, the [license](LICENSING.md) and a link to the source.
+
 ## Open it
 
 No radio at hand? `task demo` starts a simulated station and prints its link.
@@ -33,6 +35,22 @@ Without Docker, set `network.listen: 127.0.0.1:8437`
 
 **Every screen size.** The page is the same on a phone, a tablet and a computer, and only its layout changes. On a narrow screen
 **Menu** opens the list of screens, and a table shows each row as a block. Tables of aircraft, ships and sensors scroll sideways.
+
+## Find your way around
+
+The menu has three groups: **Now** is what there is at this moment, **Kept** is what the station remembers, and **Set up** is how it
+works. The bar on top says who has the receiver, and has the **Emergency stop**. It stays in sight on the first page.
+
+Every block has a word above its heading and an edge that say what it is about. A color means the same on every page:
+
+| Edge | The block is about |
+| --- | --- |
+| Teal | What the radio measured |
+| Blue | What was received: aircraft, ships, sound, television, kinds of signals |
+| Lime | What you can start or choose. Nothing in it uses the receiver before you press its button |
+| Amber | Something that needs you |
+| Gray | The station itself, its settings, and good to know |
+| Purple | What an agent wrote. It is no evidence |
 
 ## Find something to receive
 
@@ -231,7 +249,7 @@ Each model is one line with what decides. A click on that line shows the rest.
 **Searching the internet** has a switch for each place where the local agent [may search](DISCUSS.md#let-it-search-the-internet). All are off at first, and only an owner turns them on.
 **Tools of your own** connects [MCP servers and other programs](TOOL_SERVERS.md), and has a choice for each of their tools. An answer shows each call, and a button for one that waits.
 
-With a model, **Ask the local agent** is on the first page, below the spectrum and the waterfall. It answers from what the station recorded, with
+With a model, **Ask Maxwell**, or [the name of your agent](VOICE.md#the-name-of-your-agent), is on the first page, below the spectrum and the waterfall. It answers from what the station recorded, with
 sources. Asked about now, it looks first, unless the box next to the question is unticked: [Ask the local agent](DISCUSS.md#what-is-on-the-air-now).
 Ask it to “play 90.3”, “show me the planes live” or “stop”, and [the page does it](DISCUSS.md#play-watch-stop-open), above the chat.
 It knows stations by name, takes “louder” and “mute”, and [knows what you have on the page](ON_THE_PAGE.md).

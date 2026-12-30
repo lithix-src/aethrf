@@ -155,7 +155,7 @@ var (
 // see looks up what the page points to, if the question is about that.
 func (w *writer) see(ctx context.Context) error {
 	p := w.one.page
-	if p == nil || w.did != "" || w.one.doc.About != (About{}) || !aboutPage.MatchString(w.one.doc.last().Question) && !thisOne.MatchString(w.one.doc.last().Question) {
+	if p == nil || w.did != "" || w.one.doc.About != (About{}) || !aboutPage.MatchString(w.wanted()) && !thisOne.MatchString(w.wanted()) {
 		return nil
 	}
 	record := p.ObservationID
@@ -170,7 +170,7 @@ func (w *writer) see(ctx context.Context) error {
 	}{
 		{"aetherrf_explain_frequency", "frequency_hz", p.at(), p.at() > 0},
 		{"aetherrf_read_observations", "observation_id", record, record != ""},
-		{"aetherrf_describe_page", "part", "now", p.Panels || aboutBoard.MatchString(w.one.doc.last().Question)},
+		{"aetherrf_describe_page", "part", "now", p.Panels || aboutBoard.MatchString(w.wanted())},
 	} {
 		if !one.is {
 			continue

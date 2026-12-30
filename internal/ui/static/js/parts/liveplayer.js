@@ -44,7 +44,7 @@ export function livePlayer() {
     !speaker.playing() ? 'Press Play to hear it. The station goes on listening while the sound is off.' : status()?.record_limit_reached ? `One session keeps at most ${span(Math.round(status().recorded_seconds) * 1000)} of sound. Settings, Limits has this.`
       : status()?.station_heard === false ? 'If this should be a station, try another one or move the antenna.' : 'Recorded sound is saved when you press Stop.'));
 
-  const whole = card({ 'data-testid': 'listening' }, head, sent, warned, h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, loud, keep, kept)), after, click, hint);
+  const whole = card({ is: ['heard', 'On the air'], 'data-testid': 'listening' }, head, sent, warned, h('div', { class: 'transport' }, main, time, h('div', { class: 'extra' }, loud, keep, kept)), after, click, hint);
   const el = region({}, () => going() && hearing(), () => (going() && hearing() ? whole : null));
   const drawn = el.update;
   el.update = () => {

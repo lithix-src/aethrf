@@ -7,8 +7,8 @@ info:
     Semantics are in docs/specs/CONTRACT.md. Read operations never cause a hardware
     action. Operations owned by a later work package answer 501.
   license:
-    name: Apache 2.0
-    identifier: Apache-2.0
+    name: GNU Affero General Public License 3.0
+    identifier: AGPL-3.0-only
 servers:
   - url: http://localhost
     description: Owner Unix socket (WP1), authenticated TCP (WP2)
@@ -61,6 +61,7 @@ paths:
   /v1/frequencies/{frequency_hz}/levels: { $ref: "./paths/lookup.yaml#/frequencies_frequency_hz_levels" }
   /v1/dashboard: { $ref: "./paths/dashboard.yaml#/dashboard" }
   /v1/dashboard/view: { $ref: "./paths/dashboard.yaml#/dashboard_view" }
+  /v1/dashboard/speech: { $ref: "./paths/voice.yaml#/dashboard_speech" }
   /v1/dashboard/back: { $ref: "./paths/dashboard.yaml#/dashboard_back" }
   /v1/dashboard/changes: { $ref: "./paths/dashboard.yaml#/dashboard_changes" }
   /v1/page: { $ref: "./paths/page.yaml#/page" }
@@ -107,6 +108,7 @@ paths:
   /v1/admin/profiles/{profile_id}: { $ref: "./paths/admin.yaml#/admin_profiles_profile_id" }
   /v1/admin/grants: { $ref: "./paths/admin.yaml#/admin_grants" }
   /v1/admin/agent-access: { $ref: "./paths/admin.yaml#/admin_agent_access" }
+  /v1/admin/agent-name/check: { $ref: "./paths/voice.yaml#/admin_agent_name_check" }
   /v1/admin/ui-settings: { $ref: "./paths/admin.yaml#/admin_ui_settings" }
   /v1/admin/limits: { $ref: "./paths/limits.yaml#/admin_limits" }
   /v1/admin/retention: { $ref: "./paths/admin.yaml#/admin_retention" }

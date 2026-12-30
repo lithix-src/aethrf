@@ -8,7 +8,7 @@ import { finish, forget, going, hearing, live, picturing, start, watch, watching
 import { onRadio } from '../lib/radios.js';
 import { speaker } from '../lib/sound.js';
 import { tube } from '../lib/tube.js';
-import { link } from './fields.js';
+import { block, link } from './fields.js';
 import { blockedListening, blockedLive, listenTo } from './golive.js';
 import { onAir, over, reading } from './onair.js';
 import { player } from './player.js';
@@ -38,7 +38,7 @@ async function recorded(id, kept, what, show) {
   const all = (o[kept] || []).filter((r) => r.state === 'available');
   if (!all.length) throw new Error(`The station no longer keeps the ${what} of that record.`);
   return {
-    el: h('div', { class: 'stack card', 'data-testid': `recorded-${what}` }, h('h2', {}, `Recorded ${when(o.started_at, true)}`), all.map((r, i) => show(r, o, { now: i === 0 })), h('div', { class: 'actions' }, link(`#/record/${id}`, 'Open the record', 'small', 'records'))),
+    el: h('div', { ...block('heard', 'Kept'), class: 'stack card', 'data-testid': `recorded-${what}` }, h('h2', {}, `Recorded ${when(o.started_at, true)}`), all.map((r, i) => show(r, o, { now: i === 0 })), h('div', { class: 'actions' }, link(`#/record/${id}`, 'Open the record', 'small', 'records'))),
     update() {}, close: () => player.release(),
   };
 }

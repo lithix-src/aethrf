@@ -351,6 +351,15 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - speech that is off, still starting, busy or broken is named, typing goes on, and no duty waits for it;
 - nothing here transmits, and no sound goes anywhere but to the page of the person who asked.
 
+Without a hand:
+- the page listens all the time only after a press, and says so as long as it does. Closing it ends that;
+- the station's agent has one name, which the page shows and the owner can change. Saying it first begins a question, however it is spelled;
+- the station finds out how well it understands a name, and says so if it is often missed or an everyday word;
+- with a wake word, only what follows it becomes a question. What people say to each other is in no answer and no log;
+- without one, any voice that is loud enough counts, and the page does not listen while it plays or speaks itself;
+- each microphone keeps its own way, and how loud a voice has to be;
+- the summary of a view is heard if whoever arranged it asked for that, once, and only on a page that was open and used.
+
 ## BP. A short list of channels that stays current
 
 **Given** a station with a radio, which may move, get another antenna, or stay where it is.

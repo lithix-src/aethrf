@@ -64,7 +64,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Limits that you set](docs/LIMITS.md) for the size of your computer: what the local agent and the station may do | Works. The usual values are those from before. Tested with a scripted model, **not yet** with a real one that gets more context |
 | [Asking that model](docs/DISCUSS.md) on the first page about records and frequencies, with sources | Works. Asked about now, it [looks first](docs/DISCUSS.md#what-is-on-the-air-now), live or with a scan, unless you turn that off. [Sample questions](docs/ASK_SAMPLES.md) were tried once each with Qwen3.5 9B on simulated data. Most answers were right, and some were not. An owner can let it [search the internet](docs/DISCUSS.md#let-it-search-the-internet), which is off at first and **not tried** with the real services yet |
 | [Tools of your own](docs/TOOL_SERVERS.md) for that model: MCP servers and other programs, each tool off until you turn it on | Works. Tested with made-up servers and MCP's own example server, and **not tried** with a real model yet |
-| [Talking with the station](docs/VOICE.md): ask with your voice and hear a short answer, on a phone or a computer, without the internet | Built, off until `task voice:on`. Tested in a browser with a made-up voice and the real speech programs. **Not yet tried** with a person, a phone or a headset. Hands free and radios as a microphone are [planned](docs/plans/WP20.md) |
+| [Talking with the station](docs/VOICE.md): ask with your voice and hear a short answer, on a phone or a computer, without the internet | Built, off until `task voice:on`. Tested in a browser with a made-up voice and the real speech programs. **Not yet tried** with a person, a phone or a headset. Also [hands free](docs/VOICE.md#without-a-hand), with a wake word. Radios as a microphone are [planned](docs/plans/WP20.md) |
 | [Keeping an answer](docs/INTERPRETATIONS.md) with its record, apart from the evidence, and approving the scan that it recommends | Works. Tested with a scripted model and receiver |
 | Connections from the station to agent systems (such as Mycelis) | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
@@ -236,6 +236,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Bands](docs/BANDS.md) | See what is on each frequency, how to read it, and what the station can do with it | Everyone |
 | [Changelog](CHANGELOG.md) | See what each version brings, and what to do when upgrading | Everyone |
 | [Notes](changes/README.md) | See what is on `main` and in no version yet, and write the note of a change | Everyone, agents |
+| [License](docs/LICENSING.md) | See what you may do with AetherRF, what to do if you change it, and which parts belong to others | Everyone |
 | [Releases](docs/RELEASES.md) | See what a version number promises, and how to publish or run one | Operators, developers |
 | [Deployment](docs/DEPLOYMENT.md) | Run, back up and upgrade a station | Operators |
 | [Windows and WSL](docs/WINDOWS_WSL.md) | Connect a HackRF through usbipd, update its firmware, fix problems | Operators |
@@ -293,7 +294,6 @@ The samples in them that ask a station are run by the tests. Everything else, by
 
 ## License
 
-[Apache License 2.0](LICENSE). You may use, change and share AetherRF, also for money, as long as you keep the notices.
-Some parts are not ours and keep their own terms: the page's [fonts](internal/ui/static/fonts), with their licenses beside
-them, and its [map](docs/MAP.md), which is in the public domain. The container also holds programs of
-[others](docs/DEPLOYMENT.md#how-the-container-reaches-the-hackrf), such as `rtl_433` and FFmpeg, which come from Ubuntu when you build it.
+[GNU Affero General Public License 3.0](LICENSE), and no other version. You may use, change and share AetherRF, also for money. If you
+pass a changed version on, or let others use one over a network, you have to offer them its source under the same license.
+[What that means for you, and what is not ours](docs/LICENSING.md).

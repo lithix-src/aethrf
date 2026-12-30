@@ -43,7 +43,7 @@ export function rail({ recipe, last, chosen }) {
   const voice = h('div', { 'data-testid': 'voice' }, talking.el); // Empty until the station can listen and speak.
   const lever = mayScan() && canAsk() && toggle('The local agent may start scans', allowed(), allow);
   const off = [watch((what) => { if (what === 'state') plays.update(); }), onAllow((on) => { if (lever) lever.querySelector('[role="switch"]').setAttribute('aria-checked', String(on)); })];
-  const el = card({ 'data-testid': 'rail' }, about, plays, voice, lever,
+  const el = card({ is: 'station', 'data-testid': 'rail' }, about, plays, voice, lever,
     several() && [h('hr'), radioField(chosen), h('p', { class: 'dim small' }, 'The charts show this radio, or the main one. Buttons on this page use it too.')]);
   return { el, update() { about.update(); plays.update(); }, close() { off.forEach((f) => f()); talking.close(); } };
 }

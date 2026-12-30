@@ -6,7 +6,7 @@ Back to the [README](../../README.md). Builds on [the local agent](WP11.md#part-
 
 ## Outcome
 
-A service, such as Mycelis, can do over the API what a person does under **Ask the local agent**: ask, ask again, wait,
+A service, such as Mycelis, can do over the API what a person does under **Ask Maxwell**: ask, ask again, wait,
 see the sources, and get the scans that were proposed or started. It has a login of its own and never gets more than that
 login allows. Nothing in the station names or needs a particular service.
 
