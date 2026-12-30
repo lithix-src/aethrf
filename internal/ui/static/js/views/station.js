@@ -245,7 +245,7 @@ export async function render({ query }) {
     link('#/history', 'View history', '', 'history'), link('#/plan', 'New observation', '', 'plus'), live));
   drawHead();
   draw();
-  await view.start(); // So that the usual page does not flash up before another view.
+  await Promise.all([view.start(), here.start()]); // So that the usual page does not flash up before another view.
   const asked = Number(query.get('ask'));
   if (asked && canAsk()) requestAnimationFrame(() => discuss(asked));
   return {

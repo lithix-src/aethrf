@@ -21,7 +21,8 @@ import { refreshCard } from '../parts/refresh.js';
 import { screenTuner, watchButton, watchNote } from '../parts/screen.js';
 
 export async function render({ again, query }) {
-  await load();
+  const here = refreshCard();
+  await Promise.all([load(), here.start()]);
   const own = allRunning().filter((j) => j.live && mayFinish(j));
   const theirs = own.find((j) => j.id === query.get('job')) || own[0];
   if (!going() && theirs) join(theirs);
@@ -65,7 +66,6 @@ export async function render({ again, query }) {
 
   const range = region({ ...block('know'), class: 'card' }, () => [live.frame?.startHz, live.frame?.levels.length], () => live.frame && [h('h2', {}, 'What lives here'), about(live.frame.startHz, stopHz(live.frame))]);
 
-  const here = refreshCard();
   const offer = instead();
   const recipes = state.profiles.filter((p) => p.spectrum_sweep);
   const choose = () => h('div', { class: 'stack' }, blockedLive() && note('Cannot go live now', blockedLive(), 'warn', 'lock'), !blockedLive() && trouble() && note('The receiver had a problem', trouble(), 'warn', 'warn'), here,

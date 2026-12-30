@@ -110,6 +110,7 @@ export function refreshCard() {
     redraw();
     if (chosen && !el.contains(document.activeElement)) el.querySelector('.choice input:checked')?.focus(); // So that the arrow keys go on.
   };
-  load().then(el.update, () => {});
+  // start waits for the first answer, so that the page does not move when it comes.
+  el.start = () => load().then(redraw, () => {});
   return el;
 }
