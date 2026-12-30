@@ -13,7 +13,10 @@
 
 ## Handoff
 
-HANDOFF
+The linter, all Go tests with the race detector and the page tests (175) passed on Linux x86-64. The race run had one failure, in
+`tests/arch`: a new test skipped itself. It does not any more, and that test and `tests/arch` passed when they ran again. The container image was built,
+`speed` ran in it, and a simulated station started from it. No radio was connected. No earlier test changed. New are `internal/journal/plans_test.go`, which fails
+for 11 kinds of questions with the program from before, `internal/vector`, `internal/atsc/correct_test.go` and `internal/ui/ui_test.go`.
 
 ### Not verified
 
