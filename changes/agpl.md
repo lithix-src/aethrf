@@ -22,6 +22,13 @@
 Every part of the station that is not ours was looked up, and may be combined with the AGPL 3.0. The words of the license were compared with the
 text that two other projects ship. Its lines are longer here, so that the file stays under 400 lines.
 
+On Linux x86-64, lint, all Go tests with the race detector, the config check and all 207 browser tests passed. No radio was connected.
+No earlier test changed.
+
+### Open
+
+- No copyright line names the owner yet. The owner chooses the name.
+
 ### Not verified
 
 - The image was not built, because there was no Docker. New in it are the file `/usr/share/aetherrf/LICENSE` and two labels.
