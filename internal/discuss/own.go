@@ -40,6 +40,8 @@ type OwnCall struct {
 	State     string          `json:"state"`
 	Detail    string          `json:"detail,omitempty"`
 	Source    int             `json:"source,omitempty"`
+	// ApprovedAt is when the person sent it. Empty if it waits, or if the model did so itself.
+	ApprovedAt string `json:"approved_at,omitempty"`
 }
 
 // ToolServer marks a source that comes from a program of the owner's.
@@ -203,6 +205,7 @@ func (e *Engine) Approve(ctx context.Context, p authority.Principal, id string, 
 		c.State, c.Detail = state, detail
 	}
 	put(toolservers.Sending, "")
+	d.Turns[turn].Calls[at].ApprovedAt = stamp(e.station.Now())
 	now := &answer{row: row, doc: d.copied(), asker: p, cancel: cancel, ended: make(chan struct{})}
 	e.mu.Lock()
 	if e.now != nil || e.ctx.Err() != nil {

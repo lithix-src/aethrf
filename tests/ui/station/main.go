@@ -189,6 +189,11 @@ func scripted(kind string, cfg *config.Config) models.Network {
 		m.Script = agent
 		m.Web = &testkit.Web{Answers: map[string]testkit.WebAnswer{"en.wikipedia.org": testkit.WikipediaSays("ACARS", "ACARS is a digital datalink for short messages between aircraft and ground stations, among others on 131.55 MHz.")}}
 		m.Web.Start()
+		m.Tools = &testkit.ToolServer{Tools: []testkit.OwnTool{
+			{Name: "look_book", Description: "Looks something up in the notebook of the workshop, by a word.", OnlyReads: true, Says: "The notebook says: 98.5 MHz is the radio in the kitchen."},
+			{Name: "lamp", Description: "Turns the lamp above the bench on or off.", Schema: `{"type":"object","properties":{"on":{"type":"boolean","description":"true is on"}},"required":["on"]}`, Says: "The lamp is on.", Wait: 300 * time.Millisecond},
+		}}
+		m.Tools.Start()
 	}
 	switch kind {
 	case "find": // As a container finds Ollama on its computer.
@@ -230,6 +235,16 @@ func agent(a testkit.ModelAsk) testkit.ModelSay {
 		return testkit.ModelSay{Uses: []testkit.ModelUse{{Tool: "search_outside", Arguments: `{"query":"ACARS aircraft"}`}}}
 	case strings.Contains(last, "from the internet and not from this station"):
 		return testkit.ModelSay{Text: "ACARS carries short messages between aircraft and the ground, says Wikipedia [4]. This station has recorded FM radio only [2]."}
+	case strings.Contains(last, "Go on with the result"):
+		return testkit.ModelSay{Text: "The lamp is on, says your workshop [4]."}
+	case strings.Contains(last, "in the notebook"):
+		return testkit.ModelSay{Uses: []testkit.ModelUse{{Tool: "own_workshop_look_book", Arguments: `{"text":"98.5"}`}}}
+	case strings.Contains(last, "Turn on the lamp"):
+		return testkit.ModelSay{Uses: []testkit.ModelUse{{Tool: "own_workshop_lamp", Arguments: `{"on":true}`}}}
+	case strings.Contains(last, "Nothing was sent yet"):
+		return testkit.ModelSay{Text: "Press the button, and your workshop turns the lamp on."}
+	case strings.Contains(last, "a tool that the owner connected"):
+		return testkit.ModelSay{Text: "Your notebook calls 98.5 MHz the radio in the kitchen [4]."}
 	case strings.Contains(last, "slowly"):
 		return testkit.ModelSay{Text: "At last.", Wait: time.Minute}
 	case a.Messages[len(a.Messages)-1].Role == "tool" && strings.HasPrefix(last, "Source [") &&

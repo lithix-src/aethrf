@@ -7,6 +7,7 @@ import { can, isOwner, refresh, state } from '../lib/store.js';
 import { alarm, badge, button, card, confirm, facts, link, toggle } from './fields.js';
 import { main, offers, remarks, technical } from './offers.js';
 import { loadResearch, research } from './research.js';
+import { loadTools, toolServers } from './toolservers.js';
 import { setup } from './setup.js';
 
 const root = '/v1/admin/connections';
@@ -51,7 +52,7 @@ const line = (c) => {
 };
 
 export async function models() {
-  const places = await loadResearch();
+  const [places, own] = await Promise.all([loadResearch(), loadTools()]);
   let all = await loadModels();
   let here = true;
   let timer;
@@ -122,7 +123,7 @@ export async function models() {
 
   next();
   return {
-    el: h('div', { class: 'split' }, h('div', { class: 'stack' }, problem, list),
+    el: h('div', { class: 'split' }, h('div', { class: 'stack' }, problem, list, toolServers(own)),
       h('div', { class: 'stack' }, all.length > 0 && state.config && looking(), research(places), tokens(), folded('What a model is for', h('p', { class: 'soft' }, 'It is the station’s local agent. Ask it on the first page what was recorded, what a frequency is for, or how a reading came about, in plain or technical words.'),
         h('p', { class: 'soft' }, 'It gets what you may read yourself, and nothing else. What it says is kept apart from the records.'), h('div', { class: 'actions' }, link('#/station', 'Ask it on the first page'))))),
     close: () => { here = false; clearTimeout(timer); },

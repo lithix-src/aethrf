@@ -141,6 +141,7 @@ Call:
       description: "failed: it said no, or nothing was sent. unknown: it was sent and nothing came back, so it may have been carried out"
     detail: { type: string, description: Why it did not work }
     source: { type: integer, minimum: 1, description: The number of the source with what came back }
+    approved_at: { $ref: "./common.yaml#/Timestamp" }
 
 From:
   type: object

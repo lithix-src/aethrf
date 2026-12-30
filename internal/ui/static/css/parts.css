@@ -210,6 +210,19 @@ summary h2 { display: inline; }
 .steps { margin: 0; padding-left: 20px; display: grid; gap: 12px; }
 .steps pre { margin: 8px 0; }
 
+/* Programs that an owner connected, and what was sent to them. */
+.own-server { gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
+.own-tools { border: 1px solid var(--line-2); border-radius: 8px; padding: 0 14px; }
+.own-tools > li { align-items: flex-start; }
+.own-tools p { margin: 2px 0; overflow-wrap: anywhere; }
+.own-tools .field { flex: none; width: 150px; }
+.own-tools .clip { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.field textarea { width: 100%; min-height: 120px; resize: vertical; background: var(--ground); color: var(--ink); border: 1px solid var(--line-2); border-radius: 6px; padding: 8px 11px; font: 12px Mono, monospace; }
+.sent { display: grid; gap: 2px; margin: 4px 0; }
+.sent > div { display: flex; gap: 8px; }
+.sent dt { color: var(--soft); }
+.sent dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font: 12.5px Mono, monospace; }
+
 /* Questions to a model, and what it answers. */
 /* One size, whatever is said. Only the talk in it scrolls. svh does not change when the bars of a phone's browser come and go. */
 .ask { display: flex; flex-direction: column; gap: 10px; height: clamp(380px, 50svh, 560px); overflow: hidden; }

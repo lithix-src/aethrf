@@ -6,6 +6,7 @@ import { megahertz, when } from '../lib/format.js';
 import { describe, intention } from '../lib/scan.js';
 import { isOwner, mayScan } from '../lib/store.js';
 import { alarm, button, link, note } from './fields.js';
+import { ownCall } from './owncall.js';
 import { keeper } from './interpretations.js';
 
 // The page has a link instead of these words of the station.
@@ -38,6 +39,7 @@ async function showSource(id, s) {
   const text = h('div', {}, h('p', { class: 'soft' }, 'Loading'));
   const box = h('dialog', { class: 'reading', 'aria-label': `Source ${s.number}`, onclose: () => box.remove() }, h('h2', {}, `[${s.number}] ${s.title}`),
     s.outside && note('From the internet', `${s.outside.title} was searched for “${s.arguments.query}”. The station measured none of this, and nobody checked it.`),
+    s.tool_server && note('From a tool of your own', `${s.tool_server.title} answered this. The station measured none of it, and did not check it.`),
     h('p', { class: 'soft small' }, `The station gave the model this ${when(s.at, true)}.${s.shortened ? ' It was longer, and the model got only the beginning.' : ''}`), text,
     h('div', { class: 'actions' }, target(s), button('Close', () => box.close())));
   box.addEventListener('click', (e) => e.target.closest('a') && box.close());
@@ -53,10 +55,12 @@ function pretty(text) {
   try { return JSON.stringify(JSON.parse(text), null, 2); } catch { return text; }
 }
 
+const afar = (s) => s.outside || s.tool_server;
+
 const pieces = {
   source: (p, d) => {
     const s = d.sources[p.source - 1];
-    return h('button', { type: 'button', class: `cite${s.outside ? ' outside' : ''}`, 'aria-label': `Source ${p.source}${s.outside ? ', from the internet' : ''}`, onclick: () => showSource(d.id, s) }, p.text);
+    return h('button', { type: 'button', class: `cite${afar(s) ? ' outside' : ''}`, 'aria-label': `Source ${p.source}${s.outside ? ', from the internet' : s.tool_server ? ', from a tool of your own' : ''}`, onclick: () => showSource(d.id, s) }, p.text);
   },
   unknown_source: (p) => h('del', { title: 'There is no such source' }, p.text),
   not_found: (p) => h('mark', { title: 'This figure is in none of the sources' }, p.text),
@@ -112,7 +116,8 @@ const done = (a, act) => h('div', { class: 'actions', 'data-testid': 'action' },
 
 // turn draws one question of the discussion d. show puts something into the visuals, and act does an action. Either can be absent.
 // record is the one that the page is about, if it is, and kept is called when an answer was kept.
-export function turn(d, t, { show, act, record, kept }) {
+// sent gets the discussion after a call was sent, and goOn asks another question.
+export function turn(d, t, { show, act, record, kept, sent, goOn }) {
   const has = (kind) => t.parts.some((p) => p.kind === kind);
   const over = t.state !== 'answering';
   return h('article', { class: 'turn', 'data-testid': 'turn', 'data-state': t.state }, h('p', { class: 'asked' }, t.question),
@@ -125,6 +130,8 @@ export function turn(d, t, { show, act, record, kept }) {
     has('not_found') && h('p', { class: 'small soft' }, 'A marked figure is in none of the sources. The model worked it out, knows it from elsewhere or made it up.'),
     has('unknown_source') && h('p', { class: 'small soft' }, 'A crossed-out number leads nowhere: there is no such source.'),
     t.parts.some((p) => p.kind === 'source' && d.sources[p.source - 1].outside) && h('p', { class: 'small soft', 'data-testid': 'from-outside' }, h('span', { class: 'cite outside' }, '[ ]'), ' marks what comes from the internet. This station did not measure it.'),
+    t.parts.some((p) => p.kind === 'source' && d.sources[p.source - 1].tool_server) && h('p', { class: 'small soft', 'data-testid': 'from-own' }, h('span', { class: 'cite outside' }, '[ ]'), ' marks what comes from a tool of your own. This station did not measure it.'),
+    t.calls?.length > 0 && h('ul', { class: 'list' }, t.calls.map((c) => ownCall(d, c, { sent, goOn }))),
     t.searches?.length > 0 && h('ul', { class: 'list' }, t.searches.map(search)),
     t.looked && h('p', { class: 'soft small', 'data-testid': 'looked' }, basis[t.looked.from](t.looked)),
     t.operate && !t.looked && !t.action && t.state === 'answered' && !t.scans?.length && h('p', { class: 'soft small', 'data-testid': 'no-scan' }, 'It started no scan for this answer, whatever it says.'),
@@ -138,5 +145,5 @@ export function turn(d, t, { show, act, record, kept }) {
 
 // sources lists what the station gave the model.
 export const sources = (d, show) => d.sources.length > 0 && h('details', { 'data-testid': 'sources' }, h('summary', {}, `What the model was given: ${d.sources.length} ${d.sources.length === 1 ? 'source' : 'sources'}`),
-  h('ul', { class: 'list' }, d.sources.map((s) => h('li', {}, h('div', {}, h('strong', {}, `[${s.number}] ${s.title}`), s.outside && h('span', { class: 'soft small' }, ' From the internet'), h('code', { class: 'source' }, `${s.tool} ${JSON.stringify(s.arguments)}`)),
+  h('ul', { class: 'list' }, d.sources.map((s) => h('li', {}, h('div', {}, h('strong', {}, `[${s.number}] ${s.title}`), afar(s) && h('span', { class: 'soft small' }, s.outside ? ' From the internet' : ' From a tool of your own'), h('code', { class: 'source' }, `${s.tool} ${JSON.stringify(s.arguments)}`)),
     h('div', { class: 'actions' }, toVisuals(visual(s), show), button('Show it', () => showSource(d.id, s), { tone: 'small' }))))));
