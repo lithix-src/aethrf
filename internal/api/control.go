@@ -68,6 +68,9 @@ type Control interface {
 	PutReview(ctx context.Context, p authority.Principal, v journal.Review) (journal.Review, error)
 	// RemoveReviews takes back the reviews that hold for one highlight of a record.
 	RemoveReviews(ctx context.Context, p authority.Principal, observationID, highlightID string, all []journal.Review) error
+	// DeleteRecording and DeleteVideo delete what was recorded for good. The record stays.
+	DeleteRecording(ctx context.Context, p authority.Principal, id string) error
+	DeleteVideo(ctx context.Context, p authority.Principal, id string) error
 	// Interpret keeps what someone made of a record, next to it. added is false if it was kept before.
 	Interpret(ctx context.Context, p authority.Principal, v journal.Interpretation) (out journal.Interpretation, added bool, err error)
 	RemoveInterpretation(ctx context.Context, p authority.Principal, v journal.Interpretation) error

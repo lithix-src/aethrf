@@ -30,6 +30,7 @@ If something is missing, the page says what, and nothing else changes.
    The first click adds a recipe called Watch television to the station, if your login may do that.
 3. The picture comes a few seconds after the station is found. **Program** changes to another one of the same channel.
 4. **Record** keeps the video, up to 5 minutes in one session unless the [limit](LIMITS.md) is another one. **Stop** saves it.
+   After **Stop recording**, one button ends the session, saves it and opens it. [Find, play and delete it](RECORDINGS.md)
 
 The screen is there from the first moment. While it has no picture, it says why, and the station goes on trying. How strong the signal
 is comes below it, folded up.
@@ -61,6 +62,7 @@ In **Records**, choose **Television you can watch** under Contents to see all re
 - Live, only what someone records. Nothing else is stored, and the radio samples never are.
 - A recording stays on your station, for 30 days and up to 10 GB, about 6 hours, unless you [set
   something else](CONFIGURATION.md#retention). Then the video goes, and its record stays and says so.
+  The owner can [delete one](RECORDINGS.md#delete-one) at any time.
 - The station sends it nowhere. What you may do with a recorded program is a question of the law where you live.
 
 ## Over the API
@@ -125,7 +127,7 @@ curl -s -H "$AUTH" "$AETHERRF/v1/observations?holds=video" \
 | `too_slow` | The computer lost samples: live in the last 10 seconds, in a record at any time. Absent otherwise |
 | `recording_empty` | Someone recorded, and no picture came meanwhile. Absent otherwise |
 | `packets_damaged` | Of `packets`. Each can be a flaw in the picture |
-| `videos[].state` | `expired` once [retention](CONFIGURATION.md#retention) removed the video. The file then answers `410 video_expired` |
+| `videos[].state` | `expired` once [retention](CONFIGURATION.md#retention) removed the video. The file then answers `410 video_expired`. `deleted` once an owner [deleted](RECORDINGS.md#delete-one) it |
 
 ### Why there is no picture
 
