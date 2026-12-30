@@ -73,7 +73,7 @@ export function highlightsCard(found, o, show) {
   }
 
   draw();
-  return card({ 'data-testid': 'highlights' }, h('header', {}, h('h2', {}, 'What stands out'), depthChoice('Depth of the explanations', draw)), body);
+  return card({ is: ['measured', 'In short'], 'data-testid': 'highlights' }, h('header', {}, h('h2', {}, 'What stands out'), depthChoice('Depth of the explanations', draw)), body);
 }
 
 // alike says whether two records show the same thing. A frequency is measured a little
@@ -113,5 +113,5 @@ export function toReview() {
     further.disabled = false;
   }
   more();
-  return card({ 'data-testid': 'to-review' }, h('header', {}, h('h2', {}, 'To review'), further), text, list, problem);
+  return card({ is: 'attention', 'data-testid': 'to-review' }, h('header', {}, h('h2', {}, 'To review'), further), text, list, problem);
 }

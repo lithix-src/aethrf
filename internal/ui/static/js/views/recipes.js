@@ -45,7 +45,7 @@ function show(recipe, estimate, again) {
     if (!await confirm('Delete this recipe?', `“${recipe.title || recipe.id}” disappears from the list. What it measured stays.`, 'Delete recipe')) return;
     try { await remove(`/v1/admin/profiles/${recipe.id}`); await refresh(); await again(); } catch (err) { swap(problem, alarm(err.message)); }
   };
-  return card({ class: 'recipe', 'data-testid': 'recipe' }, h('header', {}, h('h2', {}, recipe.title || recipe.id), own ? badge('data', 'Custom') : duties.length ? badge('good', 'Standing duty') : badge('', 'On demand')),
+  return card({ is: ['set', 'Recipe'], class: 'recipe', 'data-testid': 'recipe' }, h('header', {}, h('h2', {}, recipe.title || recipe.id), own ? badge('data', 'Custom') : duties.length ? badge('good', 'Standing duty') : badge('', 'On demand')),
     h('p', { class: 'soft' }, describe(recipe)), facts([
       sweep ? ['Frequency range', range(sweep)] : [messages ? 'Frequency' : tv ? 'Channel' : 'Station', extent(recipe)], ['Runs', duties.length ? duties.map((d) => every(d.cadence_seconds)).join(', ') : 'Only when you start it'],
       ['Storage', perDay ? `about ${bytes(perDay)} a day` : `about ${bytes(size)} a ${audio || tv ? 'recording' : recipe.iss_sstv ? 'look, and more with each picture' : messages ? 'reading, and more with many senders' : 'scan'}`], ['Uses the receiver for', `about ${span(estimate.duration_ms)}`],
@@ -64,6 +64,6 @@ export async function render({ again }) {
   return {
     el: h('div', {}, page('Recipes / what this station can observe', 'Recipes', link('#/find', 'Find more kinds', '', 'search'), canListen() && !listener() && can('manage') && addListener(0, again)), recipes.length ? h('div', { class: 'grid' }, recipes.map((p, i) => show(p, estimates[i], again))) : h('p', { class: 'soft' }, 'The configuration file has no recipe.'),
       missing.length > 0 && [h('h2', { class: 'after' }, 'Not available yet'), h('p', { class: 'soft' }, 'These need decoding software that this version does not include. They are listed so that nobody waits for them.'),
-        h('div', { class: 'grid' }, missing.map((c) => card({}, h('header', {}, h('h3', {}, later[c.class][0]), badge('', 'Later')), h('p', { class: 'soft' }, later[c.class][1]))))]),
+        h('div', { class: 'grid' }, missing.map((c) => card({ is: ['know', 'Later'] }, h('header', {}, h('h3', {}, later[c.class][0]), badge('', 'Later')), h('p', { class: 'soft' }, later[c.class][1]))))]),
   };
 }

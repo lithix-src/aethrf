@@ -56,7 +56,7 @@ export function setup(name, done, { title = 'Find your model', cancel } = {}) {
       found && offers(found.answer, undefined, (model) => use(found.url, model))];
   }
 
-  return card({ 'data-testid': 'setup' }, h('h2', {}, title),
+  return card({ is: 'set', 'data-testid': 'setup' }, h('h2', {}, title),
     h('p', { class: 'soft' }, 'The station looks for it on this computer when you press the button, and never by itself.'),
     choice('Program', programs, program, (v) => { program = v; tried = undefined; problem = ''; out.update(); }),
     h('label', { class: 'field' }, h('span', {}, 'Address'), field), out,

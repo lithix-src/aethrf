@@ -93,15 +93,15 @@ export async function remotes(hz) {
     const drop = async () => {
       if (await confirm('Remove this remote?', `The station forgets “${d.name}” and its code. Records keep the name.`, 'Remove')) act(async () => { await remove(`${root}/${d.id}`); mine = (await get(root)).devices; });
     };
-    return card({ 'data-testid': 'my-remote' }, h('header', {}, h('h3', {}, d.name), badge('good', 'Yours')), facts([['Kind', kindOf(d)], ['Name in the decoder', d.model], ['Its code', codeWords[d.code_type]], ['Registered', when(d.registered_at)]]),
+    return card({ is: ['heard', 'Your remote'], 'data-testid': 'my-remote' }, h('header', {}, h('h3', {}, d.name), badge('good', 'Yours')), facts([['Kind', kindOf(d)], ['Name in the decoder', d.model], ['Its code', codeWords[d.code_type]], ['Registered', when(d.registered_at)]]),
       !d.code_kept && h('p', { class: 'soft small' }, 'Its code changes with every press, so the station only recognizes it and has no code to show.'), code, h('div', {}, button('Remove', drop, { tone: 'quiet' })));
   }
   const list = region({ class: 'stack' }, () => mine, () => (mine.length ? mine.map(one) : h('p', { class: 'soft' }, 'None yet.')));
 
   next();
   return {
-    el: h('div', { class: 'split' }, h('div', { class: 'stack' }, card({}, h('h2', {}, 'Add a remote of your own'), problem, guide)),
-      h('div', { class: 'stack' }, card({}, h('h2', {}, 'Your remotes'), h('p', { class: 'soft' }, 'Records and the live view call them by name. Only here, and only for an owner, is a code ever shown.')), list)),
+    el: h('div', { class: 'split' }, h('div', { class: 'stack' }, card({ is: 'act' }, h('h2', {}, 'Add a remote of your own'), problem, guide)),
+      h('div', { class: 'stack' }, card({ is: 'set' }, h('h2', {}, 'Your remotes'), h('p', { class: 'soft' }, 'Records and the live view call them by name. Only here, and only for an owner, is a code ever shown.')), list)),
     close: () => { here = false; clearTimeout(timer); },
   };
 }
