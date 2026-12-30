@@ -9,6 +9,9 @@ const ACTIONS = ['play', 'pause', 'seekto', 'seekbackward', 'seekforward'];
 let holder = null; // { play(), pause(), seek(seconds), at() }, of which a live sound has only two.
 let said = '';
 
+// inPlayer is what plays or was paused last, or null.
+export const inPlayer = () => holder;
+
 // plays says that `one` began. Whatever played before is paused.
 export function plays(one) {
   if (holder !== one) {

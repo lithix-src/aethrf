@@ -64,6 +64,7 @@ paths:
   /v1/dashboard/speech: { $ref: "./paths/voice.yaml#/dashboard_speech" }
   /v1/dashboard/back: { $ref: "./paths/dashboard.yaml#/dashboard_back" }
   /v1/dashboard/changes: { $ref: "./paths/dashboard.yaml#/dashboard_changes" }
+  /v1/page: { $ref: "./paths/page.yaml#/page" }
   /v1/situation: { $ref: "./paths/dashboard.yaml#/situation" }
   /v1/visuals: { $ref: "./paths/visuals.yaml#/visuals" }
   /v1/channels: { $ref: "./paths/channels.yaml#/channels" }

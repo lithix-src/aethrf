@@ -1,6 +1,6 @@
 # Acceptance scenarios
 
-Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, WP17, WP19, most of WP5, parts 1 to 4 of WP11 and parts 1 and 2 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
+Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, WP17, WP19, WP21, most of WP5, parts 1 to 4 of WP11 and parts 1 and 2 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
 | --- | --- | --- |
@@ -58,6 +58,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [BN. Agents arrange the dashboard](SCENARIOS_MORE.md#bn-agents-arrange-the-dashboard) | WP19 | all of it; the model, the agent and the radio are scripted |
 | [BO. Talking with the station](SCENARIOS_MORE.md#bo-talking-with-the-station) | WP20 | parts 1 and 2; the speech program and the voice are scripted |
 | [BP. A short list of channels](SCENARIOS_MORE.md#bp-a-short-list-of-channels-that-stays-current) | WP15 | all of it; the radio is scripted |
+| [BQ. Agents that know the page](SCENARIOS_MORE.md#bq-agents-that-know-the-page) | WP21 | all of it; the model and the radio are scripted |
 | J. Follow-up automation | WP11 | all of it; the radio and the model are scripted |
 
 ## A. Station only online
@@ -178,8 +179,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 **Then**
 - each says in words what it is, what can be opened, and why it cannot be played;
 - each signal has a probable type with its basis, and `unknown` is one of them;
-- no signals, a spectrum that expired before it was examined, and no sound are three
-  different answers.
+- no signals, a spectrum that expired before it was examined, and no sound are three different answers.
 
 ## N. Explained changes
 

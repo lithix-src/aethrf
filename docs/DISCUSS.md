@@ -10,6 +10,7 @@ none**: without one everything else works as before. Back to the [README](../REA
 | [Look at what is on the air first](#what-is-on-the-air-now), from the live view or with a scan | **Built.** Tested with a scripted model and receiver, and with a real `qwen3.5:9b` on simulated data. **Not yet with a radio** |
 | [Let it start scans itself](#let-it-scan), with a checkbox next to the question | **Built.** Tested with a scripted model and receiver. With simulated data a real `qwen3.5:9b` [scanned when asked to](ASK_SAMPLES.md#look-now). Not tried with a radio |
 | [Have it play, watch, stop or open something](#play-watch-stop-open) on the page | **Built.** Tested with a scripted model and receiver, and with a real `qwen3.5:9b` on simulated data. **Not yet with a radio** |
+| [Stations by name, “louder”, and questions about what is on the page](ON_THE_PAGE.md) | **Built.** Tested with a scripted model and receiver |
 | [Have it arrange the first page](DASHBOARD.md), and reset it | **Built.** Tested with a scripted model |
 | Show a source in the visuals above the chat | **Built** |
 | An answer that [puts the fitting visual above the chat](VISUALS.md) by itself | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it |
@@ -93,6 +94,10 @@ it does not recognize, the model can still do with a tool of its own.
 | “go live”, “show me 98 MHz live” | The levels as they come in |
 | “show me the planes live”, or ships, or sensors | Who is heard, and for aircraft and ships the map |
 | “look for pictures from the space station” | The [pictures](PICTURES.md) as they arrive, on 437.55 MHz unless you name 145.8 MHz. The station does not know when it passes |
+| “connect us to KQED”, “watch 9.1”, “next station” | A station [by its name or number](ON_THE_PAGE.md#connect-to-a-station) |
+| “louder”, “mute”, “pause”, “full screen”, “record this” | Changes [what plays](ON_THE_PAGE.md#change-what-plays) on this page. Muting leaves the receiver on |
+| “show me the waterfall of 98.5 for the last 6 hours” | That [visual](ON_THE_PAGE.md#see-a-signal), from the records |
+| “what am I looking at?”, “what is this?” | [What is on your page](ON_THE_PAGE.md#ask-about-what-you-see), looked up first |
 | “stop” | Ends what plays or runs live on this page. A live session is kept as a record, as with **Stop** |
 | “open the settings”, or records, history, the queue and others | A button to that page |
 | “show me the situation board”, “put the planes next to the FM band” | The first page [changes](DASHBOARD.md), for everyone who has it open. The second one takes the model. Your login needs `arrange`, which owners have |

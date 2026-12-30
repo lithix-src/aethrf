@@ -17,15 +17,19 @@ type pageAction struct {
 	FrequencyHz   int64  `json:"frequency_hz"`
 	ObservationID string `json:"observation_id"`
 	ProfileID     string `json:"profile_id"`
+	Name, Control string
+	Program       int
+	Volume        *int
 }
 
 type pageTalk struct {
 	ID    string
 	Turns []struct {
-		State  string
-		Action *pageAction
-		Looked *struct{ From string }
-		Scans  []struct {
+		State     string
+		ByStation bool `json:"by_station"`
+		Action    *pageAction
+		Looked    *struct{ From string }
+		Scans     []struct {
 			ProfileID string `json:"profile_id"`
 		}
 	}

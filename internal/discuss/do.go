@@ -1,6 +1,7 @@
 package discuss
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/models"
+	"github.com/lithix-src/aetherrf/internal/page"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/speech"
 )
@@ -27,6 +29,10 @@ type Action struct {
 	ObservationID string `json:"observation_id,omitempty"`
 	ProfileID     string `json:"profile_id,omitempty"`
 	Kind          string `json:"kind,omitempty"`
+	Name          string `json:"name,omitempty"`    // What the station or its owner calls it.
+	Program       int    `json:"program,omitempty"` // Of a television channel.
+	Control       string `json:"control,omitempty"`
+	Volume        *int   `json:"volume,omitempty"` // In percent.
 	Page          string `json:"page,omitempty"`
 }
 
@@ -40,6 +46,7 @@ const (
 	actLive      = "go_live"
 	actStop      = "stop"
 	actOpen      = "open"
+	actControl   = "control"
 
 	keepSound = "record" // Not for the page: it is a scan that ends by itself.
 )
@@ -47,13 +54,16 @@ const (
 var doTool = models.Tool{
 	Name: doName,
 	Description: "Does something on the person's page for them, once for each question. Use it when they want to hear, watch, stop or open something. " +
-		"listen: plays a station live, with frequency_mhz. FM radio, NOAA weather radio, and television channels 2 to 36. " +
+		"listen: plays a station live, with frequency_mhz, or with station for its name or the number that a television shows. FM radio, NOAA weather radio, and television channels 2 to 36. " +
 		"play_recording: plays recorded sound or television, with observation_id of a record that holds audio or video, or the newest one. " +
 		"go_live: shows the receiver live, with kind for aircraft, ships, devices or pictures (those of the space station), or with frequency_mhz for a band. " +
-		"stop: ends what plays or runs live. open: leads to another page. " +
+		"stop: ends what plays or runs live. control: changes what plays already, with control. open: leads to another page. " +
 		"The station answers with what happened, or why it is not possible.",
-	Parameters: json.RawMessage(`{"type":"object","properties":{"action":{"type":"string","enum":["listen","play_recording","go_live","stop","open"]},` +
+	Parameters: json.RawMessage(`{"type":"object","properties":{"action":{"type":"string","enum":["listen","play_recording","go_live","stop","control","open"]},` +
 		`"frequency_mhz":{"type":"number","description":"Such as 98.5"},` +
+		`"station":{"type":"string","maxLength":40,"description":"Such as KQED or 9.1"},` +
+		`"control":{"type":"string","enum":["` + strings.Join(page.Controls, `","`) + `"]},` +
+		`"volume":{"type":"integer","minimum":0,"maximum":100},` +
 		`"kind":{"type":"string","enum":["aircraft","ships","devices","pictures"]},` +
 		`"observation_id":{"type":"string","maxLength":100},` +
 		`"page":{"type":"string","enum":["live","find","map","history","queue","records","recipes","agents","settings","models","health"]}},` +
@@ -67,79 +77,17 @@ func (w *writer) wanted() string {
 	return speech.Request(w.station.AgentName(), w.one.doc.last().Question)
 }
 
-// act does what the words of the question ask for, before the model answers.
-func (w *writer) act(ctx context.Context) error {
-	if !w.one.act {
-		return nil
-	}
-	if raw := arranging(w.wanted()); raw != nil {
-		told, err := w.arrange(ctx, raw)
-		w.did, w.direct = told, true
-		return err
-	}
-	want := wished(w.wanted())
-	if want.do == "" {
-		return nil
-	}
-	if want.why != "" {
-		w.did, w.direct = w.put(nil, want.why), true
-		return nil
-	}
-	if want.last {
-		if want.hz = w.one.doc.named(); want.hz == 0 {
-			return nil // The model asks which one, or finds it.
-		}
-	}
-	if want.any != "" && want.do == actListen {
-		hz, err := w.strongest(ctx, want.any)
-		if err != nil {
-			return err
-		}
-		if hz == 0 {
-			w.did = "The person wants a station, and no " + want.any.Title() + " is on record in the last day. Nothing was opened. Say so, and ask for a frequency or propose a scan for one."
-			return nil
-		}
-		want.hz = hz
-	}
-	record := ""
-	if want.do == keepSound {
-		made, done, err := w.record(ctx, want.hz)
-		if err != nil || !done {
-			return err
-		}
-		want.do, record = actRecording, made
-	}
-	a, why, err := w.action(ctx, want, record)
-	if err != nil {
-		return err
-	}
-	w.did = w.put(a, why)
-	w.direct = true                                                   // There is little to think about, and the person waits.
-	if a != nil && a.FrequencyHz > 0 && len(w.one.doc.Sources) == 0 { // Enough to say what it is.
-		raw, _ := json.Marshal(map[string]any{"frequency_hz": a.FrequencyHz})
-		if text, ok, err := w.lookUp(ctx, "aetherrf_explain_frequency", raw); err != nil {
-			return err
-		} else if ok {
-			w.add("aetherrf_explain_frequency", raw, text)
-			w.change(w.one, func(d *document, _ *Turn) { d.Opening = len(d.Sources) })
-		}
-	}
-	return nil
-}
-
-// brief is whether the question asks for the action and nothing else. Then there is nothing to
-// look up. With its tools, qwen3.5:9b looked for a map of planes in the records, found none, and
-// denied the live one that had just opened.
-func (w *writer) brief() bool { return len(strings.Fields(w.wanted())) <= 8 }
-
 // do is the tool for the model.
 func (w *writer) do(ctx context.Context, raw json.RawMessage) (string, error) {
 	var a struct {
-		Action string  `json:"action"`
-		MHz    float64 `json:"frequency_mhz"`
-		Kind   string  `json:"kind"`
-		Record string  `json:"observation_id"`
-		Page   string  `json:"page"`
+		Action  string  `json:"action"`
+		MHz     float64 `json:"frequency_mhz"`
+		Kind    string  `json:"kind"`
+		Record  string  `json:"observation_id"`
+		Page    string  `json:"page"`
+		Station string  `json:"station"`
+		Control string  `json:"control"`
+		Volume  *int    `json:"volume"`
 	}
 	if json.Unmarshal(raw, &a) != nil {
 		return "The arguments do not fit. Correct them.", nil
@@ -150,7 +98,16 @@ func (w *writer) do(ctx context.Context, raw json.RawMessage) (string, error) {
 	if a.MHz >= 100_000 { // Models mix up the units, and the receiver ends at 6000 MHz.
 		a.MHz /= 1e6
 	}
-	want := wish{do: a.Action, hz: int64(a.MHz*1e6 + 0.5), kind: a.Kind, page: screens[a.Page]}
+	want := wish{do: a.Action, hz: int64(a.MHz*1e6 + 0.5), kind: a.Kind, page: screens[a.Page], control: a.Control, volume: a.Volume}
+	if a.Action == actListen && a.MHz == 0 && a.Station != "" {
+		c, _ := called("play " + a.Station)
+		c.words = cmp.Or(c.words, a.Station)
+		found, _, why, err := w.byName(ctx, c)
+		if err != nil || why != "" {
+			return w.refused(why), err
+		}
+		want.of(found)
+	}
 	done, why, err := w.action(ctx, want, a.Record)
 	if err != nil {
 		return "", err
@@ -174,7 +131,14 @@ func (w *writer) action(ctx context.Context, want wish, record string) (a *Actio
 		if why := w.able.silent(with); why != "" {
 			return nil, why, nil
 		}
-		return &Action{Action: want.do, Title: verb[with] + station(hz), Starts: allowed, UsesReceiver: true, Player: with, FrequencyHz: hz, ProfileID: w.able.recipe(with)}, "", nil
+		a := &Action{Action: want.do, Starts: allowed, UsesReceiver: true, Player: with, FrequencyHz: hz, ProfileID: w.able.recipe(with), Name: want.name, Program: want.program}
+		if a.Name == "" {
+			if a.Name, err = w.nameOf(ctx, hz); err != nil {
+				return nil, "", err
+			}
+		}
+		a.Title = verb[with] + a.called()
+		return a, "", nil
 	case actRecording:
 		return w.recording(ctx, want, record)
 	case actLive:
@@ -185,6 +149,9 @@ func (w *writer) action(ctx context.Context, want wish, record string) (a *Actio
 		return a, why, nil
 	case actStop:
 		return &Action{Action: want.do, Title: "Stop", Starts: true}, "", nil
+	case actControl:
+		a, why := w.steer(want.control, want.volume)
+		return a, why, nil
 	case actOpen:
 		if record != "" {
 			if _, ok, err := w.lookUp(ctx, "aetherrf_read_observations", arguments("observation_id", record)); err != nil || !ok {
@@ -198,7 +165,7 @@ func (w *writer) action(ctx context.Context, want wish, record string) (a *Actio
 		name := strings.TrimPrefix(want.page, "settings/")
 		return &Action{Action: want.do, Title: "Open " + strings.ToUpper(name[:1]) + name[1:], Page: "#/" + want.page}, "", nil
 	}
-	return nil, "There is no such action. There are listen, play_recording, go_live, stop and open.", nil
+	return nil, "There is no such action. There are listen, play_recording, go_live, stop, control and open.", nil
 }
 
 // live finds the recipe for a live view.
@@ -329,10 +296,25 @@ func (w *writer) strongest(ctx context.Context, kind bands.Type) (int64, error) 
 	return 0, err
 }
 
+// refused is what the model is told if nothing was done.
+func (w *writer) refused(why string) string {
+	return "Nothing was opened, because it is not possible now: " + why + " Tell the person this reason, and no other."
+}
+
+// called names what an action plays.
+func (a Action) called() string {
+	switch name := station(a.FrequencyHz); a.Name {
+	case "", mhz(a.FrequencyHz):
+		return name
+	default:
+		return a.Name + ", " + name
+	}
+}
+
 // put keeps the action for the page, and returns what the model is told about it.
 func (w *writer) put(a *Action, why string) string {
 	if a == nil {
-		return "Nothing was opened, because it is not possible now: " + why + " Tell the person this reason, and no other."
+		return w.refused(why)
 	}
 	w.change(w.one, func(_ *document, t *Turn) { t.Action = a })
 	// A small model takes a sentence to repeat better than a description of what to say.
@@ -343,6 +325,8 @@ func (w *writer) put(a *Action, why string) string {
 	switch {
 	case a.Action == actStop:
 		return like("The page stopped what was playing or running live, as the person asked.", "It has stopped.")
+	case a.Action == actControl:
+		return like("Done just now, because the person asked for it: "+what+".", a.coming())
 	case a.Action == actOpen:
 		return like("A button for the person was put below your answer: "+what+".", "Press "+a.Title+" below.")
 	case !a.Starts && w.one.doc.last().Operate:
@@ -350,7 +334,7 @@ func (w *writer) put(a *Action, why string) string {
 	case !a.Starts:
 		return like("A button for the person was put below your answer: "+what+". It waits for a click, because they have not allowed you to start things by yourself.", "Press "+a.Title+" below, and it starts above the chat.")
 	case a.Action == actListen:
-		return like("Done just now, because the person asked for it: "+what+". The player opened above the chat and plays it live.", station(a.FrequencyHz)+" is playing live above the chat. Press Stop there to end it.")
+		return like("Done just now, because the person asked for it: "+what+". The player opened above the chat and plays it live.", a.called()+" is playing live above the chat. Press Stop there to end it.")
 	case a.Action == actLive:
 		return like("Done just now, because the person asked for it: "+what+". The live view opened above the chat.", "The live view is open above the chat, and fills as signals come in. Press Stop there to end it.")
 	}

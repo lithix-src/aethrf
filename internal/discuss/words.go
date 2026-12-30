@@ -33,6 +33,11 @@ var depths = map[string]string{
 	"technical": "The person knows radio. Use exact terms, give the figures, settings and processing steps that matter, and name the uncertainty.",
 }
 
+// named tells the model what the owner calls it. A name has only letters, spaces, ' and -.
+func named(name string) string {
+	return "Your name is " + name + ". The person may call you that. Say it if they ask who you are, together with that you are the station's local agent, and never that you are a person.\n\n"
+}
+
 func rules(depth string, now time.Time, lookUp, operate, looked, search bool) string {
 	var out strings.Builder
 	out.WriteString(`You are the local agent of AetherRF, a radio station that receives, measures, records and plays signals. You answer one person's questions about what it recorded, about frequencies, and about how the station works.

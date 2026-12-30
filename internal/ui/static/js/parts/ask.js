@@ -9,6 +9,7 @@ import { sources, turn } from './answer.js';
 import { alarm, badge, button, card, confirm, link } from './fields.js';
 import { depth, depthChoice } from './highlights.js';
 import { ready } from './players.js';
+import { playing } from './steer.js';
 import { recall } from './recall.js';
 import { how, talker, voiceLine } from './voice.js';
 import { onVoice, prefers, quiet, say, voice } from '../lib/voice.js';
@@ -37,8 +38,9 @@ export const canAsk = () => mayAsk() && Boolean(state.me.discuss);
 // askPanel is for one record if it gets its ID, and then shows only what was asked about it.
 // show(look, asked) puts something into the visuals of the page, and act(action) does what the
 // agent answers with: see views/station.js. A record has neither.
+// looking() says what the page shows, only with names and IDs: the station says what that is.
 // kept() is called when someone kept an answer with a record.
-export function askPanel({ show, act, record = '', kept }) {
+export function askPanel({ show, act, record = '', kept, looking = () => ({}) }) {
   const el = h('div', { class: 'ask-panel' });
   if (!mayAsk()) return { el, about() {}, close() {} };
   if (whose !== state.me.client_id) { pages.clear(); whose = state.me.client_id; }
@@ -89,7 +91,7 @@ export function askPanel({ show, act, record = '', kept }) {
     draw();
     await attempt(async () => {
       const more = shown && shown.turns.length < MOST;
-      put(await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), look: true, act: Boolean(act), ...(spoken && { spoken }), ...(operates() && { operate: true }), ...(!more && topic && { about: topic.about }) }).finally(() => { sending = false; }));
+      put(await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), look: true, act: Boolean(act), page: { ...looking(), playing: playing() }, ...(spoken && { spoken }), ...(operates() && { operate: true }), ...(!more && topic && { about: topic.about }) }).finally(() => { sending = false; }));
       field.value = '';
       before.reset();
     });
