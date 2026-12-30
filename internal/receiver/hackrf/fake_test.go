@@ -29,7 +29,7 @@ type fake struct {
 	Info        string // A capture in testdata: hackrf_info's answer.
 	InfoAfter   string // The same once a sweep has run, if it differs.
 	Sweep       string // "", or a capture to replay, or hang, stubborn, garbage.
-	Rx          string // What aetherrf-rx does: "", or silent, unplug, hang.
+	Rx          string // What aetherrf-rx does: "", or silent, unplug, hang, refuse.
 	Says        string // What aetherrf-rtl says went wrong, if Rx is far.
 	Sensors     string // What rtl_433 does: "", or crash, hang.
 	Video       string // What ffmpeg does: "", or crash.
@@ -164,6 +164,13 @@ func (f fake) listen() int {
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGTERM)
 	const rate = 8_000_000
+	if slices.Contains(os.Args, "-o") {
+		if f.Rx == "refuse" {
+			fmt.Fprintln(os.Stderr, "hackrf_set_antenna_enable() failed: HACKRF_ERROR_LIBUSB (-1000)")
+			return 1
+		}
+		return 0
+	}
 	if slices.Contains(os.Args, "-u") {
 		return f.traffic(os.Args[len(os.Args)-1], stop)
 	}

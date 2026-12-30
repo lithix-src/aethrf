@@ -90,6 +90,14 @@ FAKE=fast LD_PRELOAD=$work/fake.so timeout -s TERM --preserve-status -k 2 2 "$rx
 lost=$(sed -n 's/^Lost samples: \([0-9]*\) times$/\1/p' "$work/err")
 if [ "${lost:-0}" -gt 3 ]; then echo "ok   full: lost $lost times"; else echo "FAIL full: $(cat "$work/err")"; wrong=1; fi
 
+# Before a scan, it only switches the amplifier and the supply of the antenna off.
+try ok 5 0 "The amplifier and the antenna's supply are off" -d $serial -o
+[ -s "$work/out" ] && { echo "FAIL: it sent samples"; wrong=1; }
+try busy 5 1 "hackrf_open() failed: " -d $serial -o
+try ok 5 2 "argument error" -o
+try ok 5 2 "argument error" $args -o
+try ok 5 2 "argument error" -d $serial -o -f 98200000
+
 # It cannot transmit, because it does not know how to.
 if nm -D --undefined-only "$rx" | grep -E 'start_tx|spiflash|hackrf_set_txvga|cpld|fopen|creat|exec|system'; then
 	echo "FAIL: it can do what it must not"
