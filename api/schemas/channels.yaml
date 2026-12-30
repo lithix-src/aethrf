@@ -39,6 +39,18 @@ Channel:
     channel: { type: integer, description: Of television, the number on the air. A television shows another one }
     title: { type: string, description: "Channel 25, or 94.9 MHz" }
     name: { type: string, description: The one that someone gave it, or what the station calls itself. Nobody checked the latter }
+    programs:
+      type: array
+      description: Of television, what the channel sent when it was last received here. Absent before that
+      items:
+        type: object
+        additionalProperties: false
+        required: [number, channel, name, encrypted]
+        properties:
+          number: { type: integer, description: For tune.program of a job }
+          channel: { type: string, description: "The number that a television shows, such as 9.1. May be empty" }
+          name: { type: string }
+          encrypted: { type: boolean, description: Cannot be watched }
     kept: { type: boolean, description: Someone wants it in the list }
     received: { type: boolean, description: Someone watched or listened to it here in the last 7 days, and it arrived }
     state:

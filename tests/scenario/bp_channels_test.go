@@ -34,7 +34,11 @@ type oneChannel struct {
 	Title, Name    string
 	Kept, Received bool
 	State          string
-	ObservationID  string `json:"observation_id"`
+	Programs       []struct {
+		Number        int
+		Channel, Name string
+	}
+	ObservationID string `json:"observation_id"`
 }
 
 // said is what a list offers, in short.

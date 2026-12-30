@@ -364,3 +364,22 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a channel that is on the air and could not be read is named apart, and not offered for some hours;
 - a kept channel stays with its name, also when it does not arrive, and says that it does not. Only owners and logins with `manage` keep one;
 - the page, the API and agents have the same list. Reading it never uses the receiver, and renewing it never interrupts what someone watches.
+
+## BQ. Agents that know the page
+
+**Given** a person who talks to the local agent, stations that arrive here, and an agent from elsewhere.
+**When** they ask for a station by its name or number, for a visual, for something about what is on the page, or what that is.
+**Then**
+- a station opens by its name, its frequency, or its number on a television, also with “connect us to”. The names are those of the list
+  of channels, and no others;
+- a name that fits several stations or none opens nothing, and the answer says which there are;
+- what may not be heard stays closed under every name and number, and nothing here transmits;
+- “louder”, “mute”, “pause”, “full screen” and “record this” are about what plays on this page, at once, without the model, and say so if
+  nothing plays. Muting leaves the receiver as it is;
+- “next station” goes to the next one that arrives;
+- a visual that is named opens from the records, without the receiver;
+- asked what is on the page, the model gets it from the station, which looks up what the page points to. The page sends only names and
+  IDs, an unknown one is refused, and none of it is kept;
+- an agent from elsewhere reads the same description of screens, visuals, panels and actions, with what is arranged and runs live now, and
+  sees nothing of a session that it may not see;
+- nobody gets a right by any of this.
