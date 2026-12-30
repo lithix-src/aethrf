@@ -5,7 +5,7 @@
 set -u
 # The radio's package has only two parts, because its programs have deadlines of seconds. Television
 # and the pictures have one: their tests already use every processor, and only must not share them.
-split="tests/scenario:4 internal/receiver/hackrf:2 internal/atsc:1 internal/sstv:1"
+split="tests/scenario:8 internal/receiver/hackrf:2 internal/atsc:1 internal/sstv:1"
 
 cd "$(dirname "$0")/../.." || exit 1
 work=$(mktemp -d) || exit 1
@@ -46,7 +46,11 @@ in_parts() { # A package, and how many parts.
   "$work/program" -test.list . > "$work/listed" || fail "cannot list the tests of $1"
   grep -E '^(Test|Example|Fuzz)' "$work/listed" | sort > "$work/tests" # Without benchmarks, like "go test".
   [ "$(wc -l < "$work/tests")" -ge "$2" ] || fail "$1 has hardly any test"
-  for i in $(seq "$2"); do part "$1" "$2" "$i" & done
+  # Four at a time. With more parts than that, none gets close to its 10 minutes.
+  for i in $(seq "$2"); do
+    part "$1" "$2" "$i" &
+    [ $((i % 4)) -ne 0 ] || wait
+  done
   wait
   cd "$home" || exit 1
 

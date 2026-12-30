@@ -21,7 +21,12 @@
 ## Handoff
 
 [Plan](../docs/plans/WP15.md#finding-and-deleting-recordings-how), scenario BI in `tests/scenario/bi_delete_test.go` and
-`tests/ui/specs/recording.spec.js`. CHECKS
+`tests/ui/specs/recording.spec.js`. On Linux x86-64, 2026-12-30, with
+no radio connected: lint, all 451 scenarios with the race detector, the samples in the documents and all 180 browser tests pass.
+
+`TestTogether_TheRadioMovesForASecondChannel` failed there with the race detector, also alone: the computer was too slow to read two
+channels in time (`TooSlow`). It passes without the race detector, and nothing that it uses was changed. All other tests pass.
+The scenarios now run in eight parts, because one of four reached the 10 minutes on that computer.
 
 No earlier test was changed.
 
