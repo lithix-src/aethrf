@@ -93,6 +93,13 @@ Which visual fits a type, in which order, and how to read it is in `internal/vis
 
 It is an output, too.
 
+### A block on a page
+
+`card({ is: 'measured' }, …)` from `parts/fields.js` makes one. `is` is one of `measured`, `heard`, `act`, `station`, `set`, `know`,
+`agent` and `attention`, which gives its edge and the word above its heading; `is: ['heard', 'On the air']` has a word of its own. A
+`region` takes `...block('measured')`. [What the colors mean](../UI.md#find-your-way-around) is the same on every page, so no block has a
+color in its own style, and `attention` is only for what needs someone. `tests/ui/specs/frame.spec.js` finds a block without a word.
+
 ### An output
 
 An output is a form in which people take in what the station has: a text, a picture, sound or a list. Services such as Mycelis read
@@ -147,8 +154,12 @@ and a period that only limits the end of a record: say also when it can have sta
 
 ### A setting
 
-Add it to `internal/config` with a test, to
-[the example](../../deploy/aetherrf.example.yaml) and to [Configuration](../CONFIGURATION.md).
+Add it to `internal/config` with a test, in the section of its subject or in a new one, and to
+[Configuration](../CONFIGURATION.md). It needs a default, so that a file without it goes on working. A check starts its message with
+the name of the setting, such as `retention.audio`: the line comes from that. If a new user may want it, add it to
+[the starting file](../../deploy/aetherrf.example.yaml), after a `# ` if it is off at first. A test turns all of those on. What is
+secret goes into `.env`, and what an owner should confirm by hand only on the page: [where a setting
+lives](../CONFIGURATION.md#where-a-setting-lives).
 
 ### An entry in the log
 

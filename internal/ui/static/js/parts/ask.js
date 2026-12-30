@@ -191,7 +191,7 @@ export function askPanel({ show, act, record = '', kept }) {
 
   const none = () => !record && h('div', { class: 'note hint', 'data-testid': 'no-agent' }, icon('info'), h('p', {}, 'You can ask a model of your own about what the station records, for example one in Ollama. The station needs none. ',
     isOwner() || can('audit') ? h('a', { href: '#/settings/models' }, 'Set one up') : 'Its owner can set one up.'));
-  const box = () => card({ class: 'ask', 'data-testid': 'ask' }, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, 'Ask the local agent'), badge('', model)), depthChoice('Depth of the answers')),
+  const box = () => card({ is: ['act', 'Ask'], class: 'ask', 'data-testid': 'ask' }, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, 'Ask the local agent'), badge('', model)), depthChoice('Depth of the answers')),
     said, h('div', { class: 'compose' }, field, mic.el, controls), line,
     h('div', { class: 'under-chart' }, mayScan() && h('label', { class: 'check' }, operate, 'Let it start scans itself'), hint), limits);
   const place = () => { swap(el, model ? box() : none()); draw(); };

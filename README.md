@@ -37,6 +37,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [What FM stations say about themselves](docs/STATION_TEXT.md): name, kind of program, song | Built, and tested with made-up signals but **not yet with a radio** |
 | [Warnings of NOAA weather radio](docs/WEATHER_ALERTS.md) as text | Built, and tested with made-up signals but **not yet with a radio** |
 | [Television](docs/TELEVISION.md) with picture and sound, live and recorded | Built, and tested from the samples to the video with made-up channels but **not yet with a radio** |
+| [A short list of the channels that arrive here](docs/CHANNELS.md), renewed with every scan, for the page, the API and agents | Built, and tested with made-up signals but **not yet with a radio** |
 | [Several broadcasts at once](docs/SEVERAL_BROADCASTS.md) from one radio: FM stations close to each other, the programs of a television channel, or two channels side by side | Built, and tested with made-up samples but **not yet with a radio**. Three channels are [planned](docs/plans/WP18.md) |
 | [Pictures from the space station](docs/PICTURES.md), line by line and in records | Built, and tested from the samples to the picture with made-up signals but **not yet with a radio** |
 | AM and shortwave radio | Not built. [Planned](docs/plans/WP15.md) |
@@ -71,8 +72,13 @@ Without one, the station keeps running and its timeline shows a `hardware_fault`
 
 ## Quick start
 
-**To host a station**, [get the files](docs/INSTALL.md#get-the-files), then run `./install.sh` on Linux, or double-click `install.cmd` on Windows. It asks before
-it changes anything, and ends at your station's web page: [Install](docs/INSTALL.md).
+**To host a station** on Linux, get one file and run it. It asks before it changes anything, gets the rest, and ends at your
+station's web page. On Windows, [unpack the ZIP](docs/INSTALL.md#get-the-files) and double-click `install.cmd`. [Install](docs/INSTALL.md) has the details.
+
+```sh
+curl -fsSLO https://raw.githubusercontent.com/lithix-src/aethrf/main/install.sh
+bash install.sh
+```
 
 To work with the parts yourself, you need Docker with Compose and [Task](docs/TASKS.md#install-it). On Windows, work inside
 WSL 2 and [set up usbipd](docs/WINDOWS_WSL.md) to hand over the HackRF.
@@ -190,7 +196,8 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | Document | Read it to | For |
 | --- | --- | --- |
 | [Install](docs/INSTALL.md) | Host a station with one script, and update it | Everyone |
-| [Configuration](docs/CONFIGURATION.md) | Set up a station, profiles, duties and retention | Operators |
+| [Configuration](docs/CONFIGURATION.md) | Find where a setting lives, change the settings file, and see what a mistake in it looks like | Operators |
+| [Recipes and schedules](docs/PROFILES.md) | Choose in that file what the station watches, and how often | Operators |
 | [Web page](docs/UI.md) | Open the page, use each screen, and see what it cannot do yet | Everyone |
 | [Use the station from a phone](docs/PHONE.md) | Open a way in for your phone, sign it in, and end it | Operators |
 | [Finder](docs/FINDER.md) | Pick what to receive, check your reception, and do both from a program. With samples | Everyone, agents |
@@ -207,6 +214,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [How the station gets its results](docs/PROCESSING.md) | Follow each step from the antenna to a record, with its numbers and what it loses | Everyone, agents |
 | [Warnings of NOAA weather radio, as text](docs/WEATHER_ALERTS.md) | See what was sent while someone listened, for which counties and until when. With samples | Everyone, agents |
 | [Listen, and read what a station sends](docs/STATION_TEXT.md) | See the name and the song of an FM station, on the page, over the API or as an agent. With samples | Everyone, agents |
+| [Channels](docs/CHANNELS.md) | What can be watched and heard here now, how that list is made, kept and renewed. With samples | Everyone, agents |
 | [Several broadcasts at once](docs/SEVERAL_BROADCASTS.md) | Play and record more than one at a time, and see what fits, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Watch television](docs/TELEVISION.md) | See and record a television channel, on the page, over the API or as an agent, and what it needs. With samples | Everyone, agents |
 | [Recordings](docs/RECORDINGS.md) | Find, play and save what you recorded, and delete it, on the page or over the API. With samples | Everyone, owners |
@@ -232,6 +240,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Bands](docs/BANDS.md) | See what is on each frequency, how to read it, and what the station can do with it | Everyone |
 | [Changelog](CHANGELOG.md) | See what each version brings, and what to do when upgrading | Everyone |
 | [Notes](changes/README.md) | See what is on `main` and in no version yet, and write the note of a change | Everyone, agents |
+| [License](docs/LICENSING.md) | See what you may do with AetherRF, what to do if you change it, and which parts belong to others | Everyone |
 | [Releases](docs/RELEASES.md) | See what a version number promises, and how to publish or run one | Operators, developers |
 | [Deployment](docs/DEPLOYMENT.md) | Run, back up and upgrade a station | Operators |
 | [Windows and WSL](docs/WINDOWS_WSL.md) | Connect a HackRF through usbipd, update its firmware, fix problems | Operators |
@@ -289,7 +298,8 @@ The samples in them that ask a station are run by the tests. Everything else, by
 
 ## License
 
-[Apache License 2.0](LICENSE). You may use, change and share AetherRF, also for money, as long as you keep the notices.
-Some parts are not ours and keep their own terms: the page's [fonts](internal/ui/static/fonts), with their licenses beside
-them, and its [map](docs/MAP.md), which is in the public domain. The container also holds programs of
-[others](docs/DEPLOYMENT.md#how-the-container-reaches-the-hackrf), such as `rtl_433` and FFmpeg, which come from Ubuntu when you build it.
+Copyright (C) 2026 Makeintellex, LLC
+
+[GNU Affero General Public License 3.0](LICENSE), and no other version. You may use, change and share AetherRF, also for money. If you
+pass a changed version on, or let others use one over a network, you have to offer them its source under the same license.
+[What that means for you, and what is not ours](docs/LICENSING.md).

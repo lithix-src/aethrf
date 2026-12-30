@@ -21,7 +21,7 @@ function accessCard(problem) {
     if (!mcp && !await confirm('Turn off agent access?', 'Agents lose their connection at once. Their logins stay, and other programs can still use the API.', 'Turn off')) return;
     try { await replace('/v1/admin/agent-access', { mcp }); swap(problem); await refresh(); } catch (err) { swap(problem, alarm(err.message)); }
   };
-  return region({}, access, () => card({ 'data-testid': 'agent-access' }, step(2, 'Let agents connect', badge(access() ? 'good' : '', access() ? 'On' : 'Off')),
+  return region({}, access, () => card({ is: 'set', 'data-testid': 'agent-access' }, step(2, 'Let agents connect', badge(access() ? 'good' : '', access() ? 'On' : 'Off')),
     h('p', { class: 'soft' }, access() ? 'Agents with a login can connect. Nobody can without one.' : 'The station refuses every agent until you turn this on. It stays on, also after a restart. An agent still needs a login.'),
     h('div', { class: 'actions' }, access() ? button('Turn off', () => turn(false)) : button('Turn on agent access', () => turn(true), { tone: 'primary' }))));
 }
@@ -47,7 +47,7 @@ function setupCard(made, done) {
     if (!access()) return note('Agent access is off', 'Turn it on in step 2. Until then only your own code can connect, through the API.', 'warn', 'warn');
     return note(`Waiting for ${made.name}`, 'This changes by itself when it connects. Some programs connect only after a restart, or when you first ask something.');
   });
-  return { status, el: card({ 'data-testid': 'agent-setup' }, step(4, `Set up ${made.name}`),
+  return { status, el: card({ is: 'set', 'data-testid': 'agent-setup' }, step(4, `Set up ${made.name}`),
     note('Copy this now', 'It holds the secret of the login, which is shown only once. Whoever has it can use the login.', 'warn', 'lock'),
     single && choice('Program', programs.map((p) => ({ value: p.id, label: p.name })), programs[0].id, show, { class: 'choice wrap' }),
     where, text, h('div', { class: 'actions' }, copy(() => text.textContent), button('Done', done)),
@@ -73,7 +73,7 @@ function loginCard(kind, made, problem) {
       made(login);
     } catch (err) { swap(problem, alarm(err.message)); }
   };
-  return card({}, step(3, 'Give it a login', button('Allow everything', everything)), h('form', { class: 'stack', onsubmit: submit },
+  return card({ is: 'set' }, step(3, 'Give it a login', button('Allow everything', everything)), h('form', { class: 'stack', onsubmit: submit },
     h('label', { class: 'field' }, h('span', {}, 'Name'), name), h('p', { class: 'label' }, 'What it may do'), picks,
     h('label', { class: 'check' }, finder, 'It may also scan everything in the finder, such as aircraft and ships.'),
     h('label', { class: 'check' }, asks, asksToo),
@@ -82,7 +82,7 @@ function loginCard(kind, made, problem) {
     h('div', { class: 'actions' }, h('button', { class: 'button primary' }, 'Create login'))));
 }
 
-const modelCard = () => card({ 'data-testid': 'use-model' }, step(2, 'Let the station connect to it'),
+const modelCard = () => card({ is: 'set', 'data-testid': 'use-model' }, step(2, 'Let the station connect to it'),
   h('p', {}, 'A model in Ollama, LM Studio or vLLM needs no login. It is the other way round: you tell the station where the model is.'),
   h('p', { class: 'soft' }, 'If you want your model to use the station by itself, you also need a program that runs it as an agent. LM Studio can do that. Then choose “An agent program” above.'),
   h('p', { class: 'soft' }, 'Once it is connected, you can ask it about what the station records, at the top of the first page.'),
@@ -114,10 +114,10 @@ export async function render() {
 
   if (isOwner()) {
     start('standalone');
-    el.append(h('div', { class: 'stack' }, card({}, step(1, 'What do you have?'), pick('thing', things, 'standalone', start)), problem, flow));
+    el.append(h('div', { class: 'stack' }, card({ is: ['act', 'Choose'] }, step(1, 'What do you have?'), pick('thing', things, 'standalone', start)), problem, flow));
   }
   if (can('audit')) {
-    el.append(card({ class: 'after' }, h('header', {}, h('h2', {}, 'Agents and programs with a login'), link('#/settings/access', 'All logins and grants', 'quiet')), list));
+    el.append(card({ is: 'station', class: 'after' }, h('header', {}, h('h2', {}, 'Agents and programs with a login'), link('#/settings/access', 'All logins and grants', 'quiet')), list));
   }
   return { el, update: () => { list.update(); for (const r of regions) r.update(); } };
 }

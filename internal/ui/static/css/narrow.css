@@ -3,34 +3,39 @@
 .command { align-items: center; justify-content: space-between; padding: 6px 6px 6px 12px; border-radius: 6px; background: var(--ground); }
 .command code { background: none; padding: 0; overflow-wrap: anywhere; min-width: 0; }
 .wide td:first-child, .wide th:first-child { position: sticky; left: 0; background: var(--card); }
-@media (min-width: 1250px) { .finds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } .finds > li:nth-child(2) { border-top: 0; } }
+@media (min-width: 1430px) { .finds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; } .finds > li:nth-child(2) { border-top: 0; } }
 
 @media (max-width: 1100px) {
   html { scroll-padding-top: 68px; }
-  .top { position: sticky; top: 0; z-index: 20; height: 56px; background: var(--ground); }
-  .top > .button.quiet { display: none; }
+  .strip-box, .banner, main, footer { padding-inline: 28px; }
+  .top { position: sticky; top: 0; z-index: 20; gap: 14px; height: 56px; padding-right: 28px; background: var(--ground); }
+  .top .brand { align-self: stretch; padding: 0 18px 0 16px; background: var(--frame); border-radius: 0 0 0 26px; }
+  .strip-box { padding-top: 5px; }
+  .strip-box::before { height: 5px; }
+  .top > .button.quiet, .top > .station-name { display: none; }
   .top .menu-button { display: inline-flex; }
   .top nav { justify-content: flex-end; }
-  .top nav .state { margin: 0; }
   .screens { display: none; }
   .screens.open { position: absolute; top: 100%; left: 0; right: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; padding: 12px max(14px, env(safe-area-inset-right)) 14px max(14px, env(safe-area-inset-left)); max-height: calc(100dvh - 56px); overflow-y: auto; background: var(--card); border-bottom: 1px solid var(--line-2); box-shadow: 0 16px 32px rgb(0 0 0 / 50%); }
-  .top nav .screens a { min-height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 6px; }
-  .top nav .screens a[aria-current] { border-color: var(--lime-line); background: var(--lime-ground); }
-  .top nav .screens a .icon { display: block; }
+  .top nav .screens a { min-height: 44px; padding: 0 12px; border-radius: 999px; }
+  .top nav .screens a:not([aria-current]) { background: var(--frame-2); }
+  .top nav .state a[aria-current] { padding: 4px 6px; margin-block: auto; border-radius: 999px; }
+  .screen-group { display: contents; }
+  .screen-group .says { grid-column: 1 / -1; color: var(--dim); }
   .screens .button { display: inline-flex; min-height: 44px; }
 }
 
 @media (max-width: 700px) {
   .top, .strip-box, .banner, main, footer { padding-left: max(14px, env(safe-area-inset-left)); padding-right: max(14px, env(safe-area-inset-right)); }
-  .top { gap: 6px; }
+  .top { gap: 6px; padding-left: 0; }
   .top .menu-button { padding-inline: 10px; }
-  .brand { gap: 8px; font-size: 19px; }
-  .top nav .state a { padding: 0 8px; }
+  .top .brand { gap: 7px; padding-inline: 12px 10px; font-size: 18px; }
+  .top nav .state a { padding: 0 6px; gap: 7px; }
   h1 { font-size: 22px; }
   main { padding-block: 14px 24px; }
   .page { gap: 10px; margin-bottom: 14px; }
   .page .actions { gap: 8px; }
-  .card { padding: 14px; }
+  .card { padding: 14px; border-left-width: 5px; }
   .card > .rule, .card > hr, hr { margin: 14px -14px; }
   .strip { gap: 10px; padding-block: 8px; }
   .owner-now { flex: 1; gap: 0 8px; font-size: 12.5px; }

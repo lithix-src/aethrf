@@ -94,7 +94,7 @@ owner names these scopes separately.
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
 | Station, its radios, limits, capabilities, whether it can speak, outputs, duties, profiles, [what fits together](../SEVERAL_BROADCASTS.md), who am I | observe | yes | `observe` | `observe` | `observe` |
-| Coverage, observations, spectra and their outlines, the strongest signals, frequencies and their levels, processing, the scan library, [the log](../LOGS.md#who-sees-what), kinds of signals, snapshots, visuals, sound, television, pictures, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, interpretations, estimates, events | observe | yes | `observe` | `observe` | `observe` |
+| Coverage, observations, spectra and their outlines, the strongest signals, [channels](../CHANNELS.md), frequencies and their levels, processing, the scan library, [the log](../LOGS.md#who-sees-what), kinds of signals, snapshots, visuals, sound, television, pictures, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, interpretations, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | The [dashboard](../DASHBOARD.md), who changed it, and the situation | observe | yes | `observe` | `observe` | `observe` |
 | Arrange the dashboard, go back, reset it | operate | yes | `arrange` | `arrange` | `arrange` |
@@ -116,6 +116,7 @@ owner names these scopes separately.
 | Read a grant | operate | any | own, or any with `audit` | no | no |
 | Read retention, configuration, hardware defaults, clients, grants and the radios that are plugged in | admin | yes | `audit` | no | `audit` |
 | Change duties, recipes, hardware defaults, the expected HackRF, [more radios](../RECEIVERS.md), the antennas, page settings, reviews | admin | yes | `manage` | no | `manage` |
+| Keep a [channel](../CHANNELS.md#keep-a-channel) in the list, or forget it | admin | yes | `manage` | no | `manage` |
 | [Restart a HackRF](../RECEIVERS.md#restart-a-hackrf) | admin | yes | `manage` | no | `manage` |
 | Add a [radio on another computer](../RECEIVERS.md#on-another-computer), or change it | admin | yes | no | no | no |
 | See the address of one | observe | yes | `audit` | no | `audit` |

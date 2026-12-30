@@ -58,7 +58,7 @@ export async function render({ rest: [id] }) {
     chart?.redraw();
   }
 
-  const evidence = card({ class: '' }, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, 'Measured evidence'), badge('', extent(o.profile)), manual && badge('warn', 'Manual override'), simulated() && badge('simulated', 'Simulated')), h('span', { class: 'mono dim' }, `${when(o.started_at, true)} ${zone()}`)),
+  const evidence = card({ is: 'measured', class: '' }, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, 'Measured evidence'), badge('', extent(o.profile)), manual && badge('warn', 'Manual override'), simulated() && badge('simulated', 'Simulated')), h('span', { class: 'mono dim' }, `${when(o.started_at, true)} ${zone()}`)),
     o.summary && h('div', { class: 'stats' }, h('div', {}, h('span', { class: 'soft' }, 'Strongest'), h('strong', { class: 'up' }, db(o.summary.peak_db))), h('div', {}, h('span', { class: 'soft' }, 'At'), h('strong', {}, `${megahertz(spectrum ? strongest(spectrum, 1)[0]?.hz || o.summary.peak_hz : o.summary.peak_hz)} MHz`)), h('div', {}, h('span', { class: 'soft' }, 'Background'), h('strong', {}, db(o.summary.median_db)))),
     h('hr'), chart || note('Spectrum no longer stored', 'The station keeps full spectra for a shorter time than this summary.'),
     chart && h('div', { class: 'under-chart' }, h('div', { class: 'keys' }, h('span', {}, h('i'), 'This reading'), h('span', {}, h('i', { class: 'other' }), 'Compared reading')), h('span', { class: 'dim small' }, 'Frequency (MHz)')),
@@ -85,13 +85,13 @@ export async function render({ rest: [id] }) {
   return {
     el: h('div', {}, page(`Records / ${o.id}`, name, button('Export JSON', () => save(o), { mark: 'down' }), link('#/records', 'All records', '', 'records')),
       h('div', { class: 'split' }, h('div', { class: 'stack' }, highlightsCard(found, o, show), agent.el, what, changesCard(changed, o.profile), evidence, said.el), h('div', { class: 'stack' },
-        card({ 'data-testid': 'provenance' }, h('header', {}, h('h2', {}, 'Record details')), facts([
+        card({ is: ['station', 'Where it is from'], 'data-testid': 'provenance' }, h('header', {}, h('h2', {}, 'Record details')), facts([
           ['Requested by', by?.name || 'Another caller', by?.kind === 'agent' ? 'data' : ''], by?.detail && [{ duty: 'Duty', agent: 'Run' }[by.kind] || 'Login', by.detail],
           ['Station', o.station_id], (several() || o.receiver_id !== 'main') && ['Radio', radioName(o.receiver_id)], ['Receiver', o.hardware_serial ? h('span', { class: 'mono' }, o.hardware_serial) : 'On another computer. Nobody could check which radio it was'], ['Recipe', o.profile.id], ['Settings', manual ? 'Manual override' : 'As in the recipe', manual ? 'warn' : ''],
           ['Kind', o.capture === 'live' ? 'Live view, until it was stopped' : o.profile.broadcast_audio ? 'Timed recording' : o.decoded ? 'Timed reading of messages' : 'Scan'], o.averaged_sweeps && ['Average of', plural(o.averaged_sweeps, 'sweep')], o.dropouts !== undefined && ['Lost samples', o.dropouts ? `${o.dropouts} times` : 'Never', o.dropouts ? 'warn' : ''],
           spectrum && ['Bins', `${plural(spectrum.levels.length, 'bin')} of ${hertz(spectrum.binHz)}`], ['Applied gain', gainWords(g)], ['Front-end amp', onOff(g.amp_enabled)], ['Antenna power', onOff(g.bias_tee_enabled)],
         ]), h('p', { class: 'dim small' }, `Applied means what the station set. ${g.tuner_gain_db === undefined ? 'A HackRF cannot report gains back.' : 'An RTL-SDR has one gain, and takes the closest step to that of the recipe.'} Levels are relative, not calibrated.`)),
-        card({}, h('h2', {}, 'Timeline'), h('ul', { class: 'log' }, steps.map(([t, text]) => h('li', {}, h('span', { class: 'mono dim' }, clock(t, true)), h('div', {}, text))),
+        card({ is: ['station', 'What happened'] }, h('h2', {}, 'Timeline'), h('ul', { class: 'log' }, steps.map(([t, text]) => h('li', {}, h('span', { class: 'mono dim' }, clock(t, true)), h('div', {}, text))),
           duty && !state.station.hold && h('li', {}, h('span', { class: 'mono dim' }, clock(duty.next_due_at, true)), h('div', { class: 'soft' }, `Next: standing duty ${duty.id}`))))))),
     close: () => { player.release(); agent.close(); },
   };

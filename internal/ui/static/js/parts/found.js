@@ -64,7 +64,7 @@ export function scanning(recipe, text, done, { tone = '', mark = 'play', before,
 export function checkCard(found, recipe, again) {
   const { check } = found;
   const run = scanning(recipe, check.observation_id ? 'Check again' : 'Check what I can receive', again, { tone: 'primary' });
-  const el = card({ 'data-testid': 'check' }, h('header', {}, h('h2', {}, 'What can I receive here?'), check.looked_at && h('span', { class: 'dim small' }, `Last check ${when(check.looked_at)}`)),
+  const el = card({ is: 'act', 'data-testid': 'check' }, h('header', {}, h('h2', {}, 'What can I receive here?'), check.looked_at && h('span', { class: 'dim small' }, `Last check ${when(check.looked_at)}`)),
     h('p', {}, check.detail), check.observation_id && h('p', {}, h('a', { href: `#/record/${check.observation_id}` }, 'Open its record')), h('hr'),
     h('p', { class: 'soft small' }, 'Steps once across everything from 1 MHz to 6 GHz, which takes under half a minute. It uses the receiver, and starts only when you press the button.'), run);
   return { el, update: () => run.update() };
@@ -98,7 +98,7 @@ function change(antenna, again) {
   box.showModal();
 }
 
-export const antennaCard = (antenna, again) => card({ 'data-testid': 'antenna' }, h('header', {}, h('h2', {}, 'Antenna'), (isOwner() || can('manage')) && button('Change', () => change(antenna, again), { mark: 'settings' })),
+export const antennaCard = (antenna, again) => card({ is: 'station', 'data-testid': 'antenna' }, h('header', {}, h('h2', {}, 'Antenna'), (isOwner() || can('manage')) && button('Change', () => change(antenna, again), { mark: 'settings' })),
   facts([['Connected', antenna.name], antenna.kind && ['Kind', builds[antenna.kind]], ['Made for', antenna.to_hz ? span(antenna) : 'Not known']]),
   h('p', { class: 'dim small' }, antenna.assumed ? 'Assumed, because most HackRFs come with it. A HackRF cannot recognize its antenna, so say so if yours is another one.' : 'As you said. A HackRF cannot recognize its antenna.'));
 

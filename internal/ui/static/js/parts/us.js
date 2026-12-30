@@ -89,7 +89,7 @@ export function whereWeAre(map, frame, changed, wanted) {
   }
   look().then(() => { if (wanted && found.around[0]) show(found.around[0]); });
   return {
-    el: card({ 'data-testid': 'us' }, h('h2', {}, 'Where we are'), state, controls, trouble, search, near),
+    el: card({ is: ['station', 'Us'], 'data-testid': 'us' }, h('h2', {}, 'Where we are'), state, controls, trouble, search, near),
     goal: () => goal,
     update() { parts.forEach((r) => r.update()); if (Date.now() - asked > AGAIN) look(); },
     close() { closed = true; },

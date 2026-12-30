@@ -9,8 +9,10 @@ import (
 	"fmt"
 	"math"
 	"math/rand/v2"
+	"slices"
 	"time"
 
+	"github.com/lithix-src/aetherrf/internal/bands"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/receiver"
@@ -97,6 +99,10 @@ func level(hz, width float64, at time.Time, g profile.Gains, noise *rand.Rand) f
 		gain += 11
 	}
 	power := math.Pow(10, (-72+10*math.Log10(width/100_000)+2.5*noise.NormFloat64())/10)
+	// Three of the channels that show a test card can also be seen: a block fills most of the 6 MHz.
+	if c, ok := bands.TelevisionAt(int64(hz)); ok && slices.Contains([]int{15, 25, 33}, c.Number) && math.Abs(hz-float64(c.MiddleHz)) < 2_700_000 {
+		power += math.Pow(10, (-42-float64(c.Number)/5+10*math.Log10(width/100_000)+noise.NormFloat64())/10)
+	}
 	channel := math.Floor(hz / channelHz)
 	if fixed, on := carrier(channel); on {
 		strength := -62 + 34*fixed.Float64()

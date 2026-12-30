@@ -96,7 +96,7 @@ export function livePictures() {
     const from = Date.parse(status()?.started_at);
     return [h('span', { class: `dot ${live.phase === 'on' ? 'busy' : 'fault'}` }), h('strong', {}, 'Live'), Boolean(from) && ticking(() => span(now() - from), { class: 'mono dim' })];
   });
-  const whole = card({ 'data-testid': 'live-pictures' }, head, frame, empty, progress, time, earlier, h('p', { class: 'dim small' }, 'Keep this page open: the station stops looking soon after nobody watches. Every picture is kept in the record when you press Stop, also one that is only half there.'));
+  const whole = card({ is: ['heard', 'On the air'], 'data-testid': 'live-pictures' }, head, frame, empty, progress, time, earlier, h('p', { class: 'dim small' }, 'Keep this page open: the station stops looking soon after nobody watches. Every picture is kept in the record when you press Stop, also one that is only half there.'));
   const el = region({}, () => going() && picturing(), () => (going() && picturing() ? whole : null));
   const drawn = el.update;
   el.update = () => {

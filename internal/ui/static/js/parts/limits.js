@@ -73,13 +73,13 @@ export async function limitsPage() {
     back.hidden = !changed();
   }
 
-  const tables = groups.map(([group, title, about]) => card({}, h('h2', {}, title), h('p', { class: 'soft' }, about),
+  const tables = groups.map(([group, title, about]) => card({ is: 'set' }, h('h2', {}, title), h('p', { class: 'soft' }, about),
     table(['', 'Now', 'Usual', 'Allowed'], now.limits.filter((l) => l.group === group).map(row), { class: 'limits' })));
   paint();
   const s = now.suggestion;
   const named = s && now.sizes.find((one) => one.size === s.size).title;
   return h('div', { class: 'stack' },
-    card({ 'data-testid': 'size' }, h('h2', {}, 'How big is your computer?'), sizes, !isOwner() && h('p', { class: 'dim small' }, 'Only the owner can change the limits.'),
+    card({ is: ['act', 'Choose'], 'data-testid': 'size' }, h('h2', {}, 'How big is your computer?'), sizes, !isOwner() && h('p', { class: 'dim small' }, 'Only the owner can change the limits.'),
       s && h('details', { 'data-testid': 'suggestion' }, h('summary', {}, `The station suggests: ${named}`), h('div', { class: 'stack' }, s.reasons.map((r) => h('p', { class: 'soft' }, r)), h('p', { class: 'dim small' }, `${measured(s.measured)} It changes nothing by itself.`)))),
     tables, note('', 'These are not here because they are no question of computing power: the station only receives, what each login may do, which signals can be played, and the emergency stop.', '', 'lock'),
     isOwner() && h('div', { class: 'savebar', 'data-testid': 'save-limits' }, h('div', { class: 'actions' }, save, back), outcome));

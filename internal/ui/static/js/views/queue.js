@@ -6,7 +6,7 @@ import { get, post } from '../lib/api.js';
 import { grantOf, who } from '../lib/people.js';
 import { broken, radioName, several } from '../lib/radios.js';
 import { activeDuties, allRunning, mayScan, now, profile, refresh, state, title, waiting } from '../lib/store.js';
-import { alarm, badge, button, card, link, note, page, table } from '../parts/fields.js';
+import { alarm, block, badge, button, card, link, note, page, table } from '../parts/fields.js';
 import { mayStop } from '../parts/stop.js';
 import { elapsed, stopper } from '../parts/strip.js';
 
@@ -56,7 +56,7 @@ export async function render() {
   const load = async () => { recent = (await get('/v1/jobs', { limit: 25 })).jobs.filter((j) => !['queued', 'running', 'stopping'].includes(j.state)); };
   await load();
   const problem = h('div', {});
-  const nowCard = region({ class: 'card', 'data-testid': 'now' }, () => [allRunning(), state.radios, state.station.hold, state.grants.length, state.clients.length], current);
+  const nowCard = region({ ...block('station', 'Now'), class: 'card', 'data-testid': 'now' }, () => [allRunning(), state.radios, state.station.hold, state.grants.length, state.clients.length], current);
   const upNext = region({}, () => [waiting(), activeDuties(), state.station.hold, state.clients.length], () => next(problem));
   const log = region({}, () => [recent, state.profiles.length, state.clients.length], () => (recent.length ? h('ul', { class: 'log' }, recent.map((j) => {
     const w = who(j);
@@ -68,9 +68,9 @@ export async function render() {
   let latest = state.latest?.id;
   return {
     el: h('div', {}, page(`Queue / ${several() ? plural(state.radios.length, 'receiver') : 'one receiver'}`, 'Receiver activity', link('#/plan', 'New observation', mayScan() ? 'primary' : '', 'plus')),
-      h('div', { class: 'split' }, h('div', { class: 'stack' }, nowCard, card({}, h('header', {}, h('h2', {}, 'Up next'), badge('', plural(state.radios.length, 'receiver'))), upNext, problem,
+      h('div', { class: 'split' }, h('div', { class: 'stack' }, nowCard, card({ is: ['station', 'Waiting'] }, h('header', {}, h('h2', {}, 'Up next'), badge('', plural(state.radios.length, 'receiver'))), upNext, problem,
         h('p', { class: 'dim small' }, `${several() ? 'Each radio does one observation at a time.' : 'One observation runs at a time.'} Whoever has waited longest goes next, and nothing is interrupted to make room.`))),
-      card({}, h('header', {}, h('h2', {}, 'Observation log')), log, h('hr'), note('Stop at the next safe point', '“Stop requested” becomes “Stopped” only when the station confirms it.')))),
+      card({ is: ['station', 'What happened'] }, h('header', {}, h('h2', {}, 'Observation log')), log, h('hr'), note('Stop at the next safe point', '“Stop requested” becomes “Stopped” only when the station confirms it.')))),
     update() {
       nowCard.update();
       upNext.update();

@@ -30,7 +30,7 @@ export const permissions = (level, finder, asks, locates) => ({
 export const asksToo = 'It may also ask the local agent, the model that you connect. With Operate or more it can let that agent scan.';
 export const locatesToo = 'It may also know where we are, if someone shares that on the map. Off is best for anything that you do not trust with that.';
 
-const connections = (models) => card({ 'data-testid': 'connections' }, h('header', {}, h('h2', {}, 'Connections from the station'), badge(models.length ? 'data' : '', models.length ? plural(models.length, 'model') : 'Off')),
+const connections = (models) => card({ is: 'station', 'data-testid': 'connections' }, h('header', {}, h('h2', {}, 'Connections from the station'), badge(models.length ? 'data' : '', models.length ? plural(models.length, 'model') : 'Off')),
   h('p', { class: 'soft' }, 'The station can connect to a model that you run yourself. It never needs one. Agents connect the other way round, with a login: Agents has the steps.'),
   h('div', { class: 'actions' }, link('#/settings/models', 'Models', '', 'link'), link('#/agents', 'Connect an agent', '', 'agent')));
 
@@ -52,7 +52,7 @@ function enroll(problem) {
       await refresh();
     } catch (err) { swap(problem, alarm(err.message)); }
   };
-  return card({}, h('h2', {}, 'Add a login'), h('form', { class: 'stack', onsubmit: submit }, h('label', { class: 'field' }, h('span', {}, 'Name'), name),
+  return card({ is: 'set' }, h('h2', {}, 'Add a login'), h('form', { class: 'stack', onsubmit: submit }, h('label', { class: 'field' }, h('span', {}, 'Name'), name),
     h('p', { class: 'label' }, 'What connects'), pick('kind', kinds, want.kind, (v) => { want.kind = v; }), h('p', { class: 'label' }, 'What it may do'),
     levelPicks(want.level, (v) => { want.level = v; }),
     h('label', { class: 'check' }, finder, 'It may also scan everything in the finder, from 1 MHz to 6 GHz.'),
@@ -100,9 +100,9 @@ export function access(models) {
   const count = region({}, () => state.grants.filter((g) => g.state === 'active').length, () => badge('', plural(state.grants.filter((g) => g.state === 'active').length, 'active grant')));
   const net = state.config.network;
   const el = h('div', { class: 'stack' }, problem, connections(models),
-    card({}, h('header', {}, h('h2', {}, 'Logins'), badge('', net.open ? `Network port ${net.listen}` : 'Network port closed')), logins,
+    card({ is: 'station' }, h('header', {}, h('h2', {}, 'Logins'), badge('', net.open ? `Network port ${net.listen}` : 'Network port closed')), logins,
       h('p', { class: 'dim small' }, net.open && /^(127\.|localhost|\[::1\])/.test(net.listen) ? 'The port answers only on this computer.' : 'Every request needs a login.')),
     isOwner() ? enroll(problem) : note('', 'Only the owner can add or revoke logins.', '', 'lock'),
-    card({}, h('header', {}, h('h2', {}, 'Agent grants'), count), given));
+    card({ is: 'station' }, h('header', {}, h('h2', {}, 'Agent grants'), count), given));
   return { el, update: () => [logins, given, count].forEach((r) => r.update()) };
 }

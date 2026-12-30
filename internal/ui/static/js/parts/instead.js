@@ -8,7 +8,7 @@ import { stopHz } from '../lib/spectra.js';
 import { profile } from '../lib/store.js';
 import { card } from './fields.js';
 import { lookButton } from './pictures.js';
-import { blockedWatching, screenTuner, watchButton } from './screen.js';
+import { anyChannel, blockedWatching, watchButton, watchNote } from './screen.js';
 
 const SPACE = [145_800_000, 437_550_000];
 const MOST = 8;
@@ -32,10 +32,10 @@ export function instead() {
     const space = SPACE.filter(covers);
     const tv = television() || seen.size > 0;
     if (!tv && !space.length) return null;
-    return card({ 'data-testid': 'instead' }, h('h2', {}, tv ? 'Watch a channel' : 'Look for photos from space'),
+    return card({ is: 'act', 'data-testid': 'instead' }, h('h2', {}, tv ? 'Watch a channel' : 'Look for photos from space'),
       h('p', { class: 'soft' }, 'This view shows how strong the signals are, and not what is in them. These buttons end it, and show the picture itself.'),
       tv && !blockedWatching() && (seen.size ? h('div', { class: 'actions' }, [...seen].map((hz, i) => watchButton(hz, undefined, i ? '' : 'primary'))) : h('p', { class: 'soft small' }, 'No channel stands out here yet. You can still try one by its number.')),
-      tv && screenTuner([]), space.length > 0 && h('div', { class: 'actions' }, space.map((hz) => lookButton(hz, '', ''))));
+      tv && [watchNote(), anyChannel()], space.length > 0 && h('div', { class: 'actions' }, space.map((hz) => lookButton(hz, '', ''))));
   });
   const drawn = el.update;
   el.update = () => { look(); drawn(); };

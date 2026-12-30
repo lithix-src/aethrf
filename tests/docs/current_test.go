@@ -54,7 +54,11 @@ func TestDocumentsNameWhatIsBuilt(t *testing.T) {
 		{"log entry", "docs/LOGS.md", []string{"internal/logs/kinds.go"},
 			regexp.MustCompile(`Code: +"([a-z_]+)"`), 30},
 	} {
-		document := text(t, c.document)
+		documents := []string{c.document}
+		if c.what == "setting" { // Recipes and schedules have a document of their own.
+			documents = append(documents, "docs/PROFILES.md")
+		}
+		document := text(t, documents...)
 		found := map[string]bool{}
 		for _, m := range c.name.FindAllStringSubmatch(text(t, c.code...), -1) {
 			found[m[1]] = true
