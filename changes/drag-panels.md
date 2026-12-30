@@ -22,6 +22,8 @@
 The linter, all tests with the race detector and the check of the configuration passed on Linux x86-64. Of the 240 tests of the page 239
 passed in the last full run. The other one, the waterfall in `visuals.spec.js`, passed in both runs before and 6 times out of 6 afterwards.
 It clicks a chart that may still be drawing. No radio was connected.
+After that run one fault was fixed: a panel dropped with a finger that still moved made the browser swallow the next tap for about a second.
+`usual.spec.js` repeats it, and failed before the fix. The 24 tests of `usual`, `dashboard` and `reach` ran again and passed, not the others.
 
 Changed page tests, because the owner asked for another place of the chat on 2026-12-30 (“at the bottom of all these windows by default”)
 and for dragging instead of lists:

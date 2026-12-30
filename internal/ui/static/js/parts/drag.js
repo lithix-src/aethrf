@@ -54,8 +54,10 @@ export function press(event, { begin, move, end }) {
     end(keep);
   };
   const key = (e) => { if (e.key === 'Escape' && on) { e.preventDefault(); e.stopPropagation(); done(false); } };
-  const heard = [['pointermove', moved], ['pointerup', (e) => e.pointerId === pointerId && done(true)], ['pointercancel', () => done(false)]];
-  for (const [what, f] of heard) el.addEventListener(what, f);
+  // A finger that lets go while it moves is no swipe. Otherwise the browser swallows the next tap for about a second.
+  const own = (e) => { if (on && e.cancelable) e.preventDefault(); };
+  const heard = [['pointermove', moved], ['pointerup', (e) => e.pointerId === pointerId && done(true)], ['pointercancel', () => done(false)], ['touchmove', own]];
+  for (const [what, f] of heard) el.addEventListener(what, f, { passive: false });
   window.addEventListener('keydown', key, true);
 }
 
