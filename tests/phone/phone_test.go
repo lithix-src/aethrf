@@ -3,11 +3,13 @@
 package phone
 
 import (
+	"context"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // The stand-in keeps what it serves in a file, and prints it like "tailscale serve status".
@@ -25,6 +27,10 @@ case "$*" in
   *) exit 2 ;;
 esac
 `
+
+// windows is where the script looks for the Tailscale of Windows. Without a stand-in there is none, and
+// never the real one of the computer that runs these tests.
+const windows = "Program Files/Tailscale/tailscale.exe"
 
 const example = "AETHERRF_CONFIG_FILE=config/station.yaml\n# A comment stays.\nCOMPOSE_FILE=compose.yaml:compose.network.yaml\n"
 
@@ -67,9 +73,13 @@ func (c computer) run(args ...string) (string, error) {
 	if err != nil {
 		c.t.Fatal(err)
 	}
-	cmd := exec.Command("sh", append([]string{script}, args...)...)
+	ctx, cancel := context.WithTimeout(c.t.Context(), time.Minute)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, "sh", append([]string{script}, args...)...)
+	cmd.WaitDelay = time.Second
 	cmd.Dir = c.dir
-	cmd.Env = []string{"PATH=" + filepath.Join(c.dir, "bin") + ":/usr/bin:/bin", "AETHERRF_PROC_VERSION=" + filepath.Join(c.dir, "version")}
+	cmd.Env = []string{"PATH=" + filepath.Join(c.dir, "bin") + ":/usr/bin:/bin", "AETHERRF_PROC_VERSION=" + filepath.Join(c.dir, "version"),
+		"AETHERRF_WINDOWS_TAILSCALE=" + filepath.Join(c.dir, windows)}
 	out, err := cmd.CombinedOutput()
 	return string(out), err
 }
@@ -144,6 +154,16 @@ func TestWithoutTailscaleItSaysWhatToDo(t *testing.T) {
 	}
 	has(t, out, "https://tailscale.com/download")
 	c.must("tailscale-off") // Nothing was on, so there is nothing to complain about.
+}
+
+func TestTheTailscaleOfWindowsIsFoundFromWSL(t *testing.T) {
+	c := newComputer(t, "Linux version 6 microsoft-standard-WSL2")
+	c.write(windows, tailscale, 0o700)
+	if err := os.Remove(filepath.Join(c.dir, "bin/tailscale")); err != nil {
+		t.Fatal(err)
+	}
+	has(t, c.must("tailscale"), "https://my-pc.example.ts.net")
+	has(t, c.calls(), "serve --bg --https=443 8437")
 }
 
 func TestTheDirectPortFindsTheAddress(t *testing.T) {

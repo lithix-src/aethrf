@@ -68,6 +68,19 @@ func (c *computer) unpack(folder string) {
 		"tools/image-clean/clean.sh", "tools/image-clean/superseded.awk"} {
 		copyFile(c.t, filepath.Join(testkit.Root(), f), filepath.Join(folder, f))
 	}
+	c.portLooked(folder, "$PORT", "1") // Nothing uses port 1.
+}
+
+// portLooked changes at which port the script looks, in the copy in this folder. A station may be
+// running on the computer of these tests, and would be found at the real one.
+func (c *computer) portLooked(folder, from, to string) {
+	c.t.Helper()
+	path := filepath.Join(folder, "deploy/install-look.sh")
+	text, before := c.read(path), `/dev/tcp/127.0.0.1/`+from+`")`
+	if !strings.Contains(text, "\nPORT=8437\n") || strings.Count(text, before) != 1 {
+		c.t.Fatalf("%s does not look at port 8437 where these tests expect it", path)
+	}
+	write(c.t, path, strings.Replace(text, before, `/dev/tcp/127.0.0.1/`+to+`")`, 1))
 }
 
 func (c *computer) program(name, body string) {
