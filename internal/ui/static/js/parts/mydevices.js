@@ -5,6 +5,7 @@ import { span, when } from '../lib/format.js';
 import { get, post, replace } from '../lib/api.js';
 import { can, isOwner, refresh, state } from '../lib/store.js';
 import { addDevice } from './adddevice.js';
+import { phoneAsks } from './phoneasks.js';
 import { alarm, badge, button, card, confirm, facts, link, select, toggle } from './fields.js';
 
 const AGAIN = 15_000;
@@ -36,7 +37,7 @@ function asking(d, change) {
 const knows = (d) => askedOf(d.asked) && h('p', { class: 'small', 'data-testid': 'knows' }, `Asked ${askedOf(d.asked)}. `,
   h('span', { class: 'soft' }, d.said_at > d.asked_at ? 'It knows.' : 'It does not know yet, and learns it with its next check.'));
 
-function one(d, change, end) {
+function one(d, change, end, asks) {
   const own = d.client_id === state.me.client_id;
   const reported = d.sources.map((s) => s.last_report_at).filter(Boolean).sort().pop();
   return card({ is: 'station', 'data-testid': 'device' },
@@ -48,12 +49,13 @@ function one(d, change, end) {
       d.keys > 0 && ['Can unlock root', 'With its own key']]),
     d.said?.senses.length > 0 && h('p', { class: 'small soft' }, `${upper(d.said.senses.map((s) => `${names[s.sense]} ${states[s.state]}`).join(', '))}. It said so ${when(d.said_at)}.`),
     d.keys > 1 && h('p', { class: 'small' }, `It has ${d.keys} keys for root. An app that was installed again makes a new one, and its old one is of no use. `, h('a', { href: '#/settings/root' }, 'See them')),
-    knows(d), !d.code_expires_at && asking(d, change),
+    asks.show(d), knows(d), !d.code_expires_at && asking(d, change),
     isOwner() && !own && h('div', { class: 'actions' }, button('End its access', () => end(d), { tone: 'danger', 'aria-label': `End the access of ${d.name}` })));
 }
 
 export async function myDevices() {
-  const load = async () => (await get('/v1/admin/device-logins')).devices;
+  const asks = phoneAsks((f) => did(f));
+  const load = async () => { const { devices } = await get('/v1/admin/device-logins'); await asks.load(devices); return devices; };
   let [list, asked, drawn, closed] = [await load(), Date.now(), 0, false];
   const problem = h('div', {});
   const again = async () => { asked = Date.now(); const got = await load(); if (!closed) { list = got; shown.update(); } };
@@ -66,7 +68,7 @@ export async function myDevices() {
     if (!await confirm(`End the access of ${d.name}?`, 'Its login, its key, its root and everything that it reported end at once. Your other devices stay. It comes back only with a new code.', 'End it now')) return;
     await did(async () => { await post(`/v1/admin/clients/${d.client_id}/revoke`); await refresh(); });
   };
-  const shown = region({ class: 'stack' }, () => [list, drawn], () => (list.length ? list.map((d) => one(d, change, end)) : h('p', { class: 'soft' }, 'No device has a login.')));
+  const shown = region({ class: 'stack' }, () => [list, drawn, asks.state()], () => (list.length ? list.map((d) => one(d, change, end, asks)) : h('p', { class: 'soft' }, 'No device has a login.')));
   const connect = isOwner() && addDevice({ phone: true });
   return {
     el: h('div', { class: 'split' }, h('div', { class: 'stack' }, connect && connect.el, problem, shown), h('div', { class: 'stack' },
@@ -74,6 +76,6 @@ export async function myDevices() {
       card({ is: 'set' }, h('h2', {}, 'A receiver or program'), h('p', { class: 'soft' }, 'It gets its code on the map, under Sources, Add a device.'), h('div', { class: 'actions' }, link('#/map', 'Open the map', '', 'map'))),
       card({ is: 'know' }, h('h2', {}, 'What is not here'), h('p', { class: 'soft' }, 'Agents, and programs that only read, are under Access & agents. The station knows no number and no model of a device, only the name that you gave it.')))),
     update() { if (Date.now() - asked > AGAIN && !shown.contains(document.activeElement)) again().catch(() => {}); },
-    close() { closed = true; if (connect) connect.close(); },
+    close() { closed = true; asks.close(); if (connect) connect.close(); },
   };
 }
