@@ -49,8 +49,8 @@ root_unlock:
     summary: Prove that the owner holds this login, and get a token for root
     description: >-
       With a signature of a key of this login, or with a code: a recovery code, or one that was made at the station. Each code
-      works once. After 5 wrong attempts the wait doubles from 1 second to 15 minutes, and an attempt in the meantime is 429
-      too_many_attempts.
+      works once. After 5 wrong codes the wait doubles from 1 second to 15 minutes, and a recovery code in the meantime is 429
+      too_many_attempts. Keys and codes from the station never wait.
     tags: [root]
     x-aetherrf-tier: operate
     x-aetherrf-package: WP24

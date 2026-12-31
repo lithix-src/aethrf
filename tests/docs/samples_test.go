@@ -45,6 +45,7 @@ var documents = []string{
 	"docs/PLACE.md",
 	"docs/MESH.md",
 	"docs/PEOPLE.md",
+	"docs/ROOT.md",
 	"docs/HIGHLIGHTS.md",
 	"docs/LOOKUP.md",
 	"docs/LIBRARY.md",
@@ -237,7 +238,7 @@ func startStation(t *testing.T, program string, logins map[string]string) []stri
 		return new(net.Dialer).DialContext(ctx, "unix", socket)
 	}}}
 	waitForFirstScans(t, owner, addr)
-	vars := []string{"AETHERRF=http://" + addr}
+	vars := []string{"AETHERRF=http://" + addr, "ROOT_CODE=" + rootCode(t, owner)}
 	owns := append(os.Environ(), "AETHERRF_CONFIG="+file)
 	for k, v := range env {
 		owns = append(owns, k+"="+v)
@@ -246,6 +247,21 @@ func startStation(t *testing.T, program string, logins map[string]string) []stri
 		vars = append(vars, name+"="+enroll(t, program, owns, args))
 	}
 	return vars
+}
+
+// rootCode is what "task root:setup" puts into its link. It changes nothing until somebody uses it.
+func rootCode(t *testing.T, owner *http.Client) string {
+	t.Helper()
+	resp, err := owner.Post("http://localhost/v1/admin/root/setup-code", "application/json", strings.NewReader(`{"lasts":"usual"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	var made struct{ Code string }
+	if err := json.NewDecoder(resp.Body).Decode(&made); err != nil || made.Code == "" {
+		t.Fatalf("no code for root: %s, %v", resp.Status, err)
+	}
+	return made.Code
 }
 
 // waitForFirstScans waits until every duty has run once, so that there is something to read.

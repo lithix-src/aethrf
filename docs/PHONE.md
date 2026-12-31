@@ -92,6 +92,7 @@ the computer itself reaches the port. Then use Tailscale, or install Rancher Des
 | --- | --- |
 | Sign in one more phone or tablet | `task phone:link`. If both ways are on, name one: `task phone:link -- https://192.168.1.20:8443` |
 | Let the [Android app](MESH.md#add-a-device) report and view | `task phone:app`, and scan the code with the app. It needs [Tailscale](#tailscale) |
+| Let a copied login do less: ask for your fingerprint | [Turn on root](ROOT.md#turn-it-on) |
 | Open it like an app | Choose **Add to Home screen** in the phone's browser |
 | See what is on | Settings, **Phone** |
 | End the access of a phone, for example a lost one | Settings, **Access & agents**: **Revoke** the login `phone-…`. The others stay |
@@ -125,12 +126,12 @@ the computer itself reaches the port. Then use Tailscale, or install Rancher Des
 
 ## Not from the internet
 
-A second step before anything only an owner may do is [planned](plans/WP24.md), and does not change this section.
+[Root](ROOT.md) puts your fingerprint before anything that only an owner may do. It does not change this section.
 
 The one exception is the small page behind [links for other people](PEOPLE.md#the-public-port), which has a port of its own.
 
 Do not forward port 8443 or 8437 in your router, and do not turn on Tailscale Funnel for these ports. Anyone in the world could then
-try to sign in, and the station was not built for that: it has no second factor and does not slow down who tries. The direct port refuses
+try to sign in, and the station was not built for that: everyday work needs only the login, and nothing slows down who tries logins. The direct port refuses
 senders with an address of the internet, where Docker shows the station their address. It cannot see what stands in front of the other way.
 
 ## Without Docker
