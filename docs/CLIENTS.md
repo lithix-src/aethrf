@@ -153,6 +153,7 @@ Rules for a well-behaved client:
 | `409 idempotency_conflict` | This key was used for something else | Fix the bug that reused it |
 | `422 declined` | Refused, with a `reason` | Try later, with a new key |
 | `429 budget_exhausted` | The grant has no jobs left | Ask your broker for a new grant |
+| `403 root_needed` | An owner's login, while [root](ROOT.md) is on | Unlock it, and send the same again. Better: a login that is no owner's |
 | `429 too_many_reports` | This login [reports](MESH.md#from-a-program) more than 60 times a minute | Wait a moment and send it again |
 | `503`, or no answer | The station is restarting | Retry with the same key |
 

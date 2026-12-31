@@ -54,6 +54,7 @@ Problem:
         - window_too_large
         - unauthenticated
         - forbidden
+        - root_needed
         - not_found
         - method_not_allowed
         - idempotency_conflict
@@ -68,6 +69,7 @@ Problem:
         - declined
         - budget_exhausted
         - too_many_reports
+        - too_many_attempts
         - code_used
         - code_expired
         - internal

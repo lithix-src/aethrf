@@ -21,6 +21,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/refresh"
+	"github.com/lithix-src/aetherrf/internal/root"
 	"github.com/lithix-src/aetherrf/internal/toolservers"
 	"github.com/lithix-src/aetherrf/internal/whereabouts"
 )
@@ -41,6 +42,19 @@ type Control interface {
 	Enroll(ctx context.Context, p authority.Principal, c journal.Client, oneTime bool) (enrolled journal.Client, secret string, err error)
 	// UseCode gives the client of a one-time code the secret with this hash.
 	UseCode(ctx context.Context, p authority.Principal, hash []byte) (journal.Client, error)
+	// AskRoot makes the question that a key signs to prove root, or to become a key.
+	AskRoot(ctx context.Context, p authority.Principal, purpose root.Purpose, at root.Site) (root.Question, error)
+	// UnlockRoot returns the token, which is nowhere else.
+	UnlockRoot(ctx context.Context, p authority.Principal, proof root.Proof) (one root.Session, token string, err error)
+	LockRoot(ctx context.Context, p authority.Principal) error
+	// These change how root is proven, which takes root itself.
+	TurnOnRoot(ctx context.Context, p authority.Principal) error
+	ResetRoot(ctx context.Context, p authority.Principal) error
+	MakeSetupCode(ctx context.Context, p authority.Principal, day bool) (code string, until time.Time, err error)
+	MakeRecoveryCodes(ctx context.Context, p authority.Principal, replace bool) ([]string, error)
+	AddRootKey(ctx context.Context, p authority.Principal, proof root.Proof) (root.Key, error)
+	RemoveRootKey(ctx context.Context, p authority.Principal, id string) error
+	EndRootSession(ctx context.Context, p authority.Principal, id string) error
 	RevokeClient(ctx context.Context, p authority.Principal, clientID string) (journal.Client, error)
 	PutDuty(ctx context.Context, p authority.Principal, d config.Duty) error
 	RetireDuty(ctx context.Context, p authority.Principal, dutyID string) error

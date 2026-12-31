@@ -53,6 +53,7 @@ func TestAuthorityMatrix(t *testing.T) {
 		observers := append([]string{"broker", "observing agent", "standalone", "discusser"}, owners...)
 		brokers := append([]string{"broker", "blind broker", "manager", "arranger", "locating broker"}, owners...)
 		delegated := map[string]string{"audit": "auditor", "manage": "manager"}
+		unlockers := append([]string{"standalone", "auditor", "discusser", "locator", "reporter", "idle standalone"}, owners...)
 		operate := map[string][]string{
 			"submitJob":    append([]string{"working agent", "standalone"}, owners...),
 			"startRefresh": owners, // The others hold none of its recipes. Scenario BS has those who do.
@@ -83,6 +84,8 @@ func TestAuthorityMatrix(t *testing.T) {
 			"useCode":              {"one-time code"},
 			"endOwnLogin": {"remote owner", "broker", "blind broker", "standalone", "auditor", "manager", "discusser",
 				"arranger", "locator", "locating broker", "reporter", "idle standalone"},
+			// Whoever proves it gets root on their own login. The socket has it, and brokers and agents never do.
+			"getRoot": unlockers, "askRootChallenge": unlockers, "unlockRoot": unlockers, "lockRoot": unlockers,
 			"leaveMesh":  append([]string{"reporter", "reporting agent"}, owners...),
 			"listPeople": append([]string{"locator", "locating agent", "locating broker"}, owners...),
 			// Where someone is has to come from a person.

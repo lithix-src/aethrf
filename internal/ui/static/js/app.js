@@ -1,8 +1,9 @@
 // Starts the page: sign-in, the frame around every screen, and which screen to show.
 import { asset, h, icon, region, swap, ticking } from './lib/dom.js';
 import { forget } from './lib/live.js';
-import { NoAnswer, ownSecret, signedIn, signIn, signOut, whenLoginEnds } from './lib/api.js';
+import { NoAnswer, ownSecret, Refused, signedIn, signIn, signOut, whenLoginEnds } from './lib/api.js';
 import { signedOut as forgetPeople } from './lib/others.js';
+import { forgetRoot, takeRootCode, useRootCode, whenRootChanges } from './lib/root.js';
 import { signedOut } from './lib/us.js';
 import { signedOut as leaveMesh } from './lib/mesh.js';
 import { fault } from './lib/faults.js';
@@ -11,6 +12,7 @@ import { broken, several } from './lib/radios.js';
 import { license } from './lib/source.js';
 import { now, simulated, start, state, stop, subscribe } from './lib/store.js';
 import { alarm, button } from './parts/fields.js';
+import { rootLine } from './parts/root.js';
 import { strip } from './parts/strip.js';
 import { signInPage } from './views/signin.js';
 
@@ -37,9 +39,10 @@ function route() {
 function takeLink() {
   const found = new URLSearchParams(location.hash.slice(1));
   if (found.has('device')) return 'This code is for a device or program that reports to the station, and not for a browser. Scan it there.';
-  if (!found.has('sign-in')) return undefined;
-  signIn(found.get('sign-in'), true);
-  history.replaceState(null, '', `/#/${found.get('to') || 'station'}`);
+  if (found.has('root')) takeRootCode(found.get('root'));
+  if (found.has('sign-in')) signIn(found.get('sign-in'), true);
+  else if (!found.has('root')) return undefined;
+  history.replaceState(null, '', `/#/${found.get('to') || (found.has('sign-in') ? 'station' : 'settings/root')}`);
   return undefined;
 }
 
@@ -70,8 +73,9 @@ function build() {
   const stale = region({}, () => state.silentSince !== 0, () => state.silentSince !== 0 && h('div', { class: 'banner fault', 'data-testid': 'stale', role: 'alert' },
     'The station does not answer. This is what it said ', ticking(() => span(Date.now() - state.silentSince)), ' ago, not what is happening now. Trying again.'));
   const top = header();
-  frame = { bar, main, stale, top };
-  swap(document.body, top, bar, stale,
+  const root = rootLine();
+  frame = { bar, main, stale, top, root };
+  swap(document.body, top, bar, stale, root,
     simulated() && h('div', { class: 'banner simulated', 'data-testid': 'simulation' }, 'Simulation mode. Nothing here was measured by a radio. It is kept apart from real observations.'),
     main, h('footer', {}, h('span', {}, `${simulated() ? 'Simulated receiver' : state.radios[0].model} / Receive only / Stored on this station / ${state.station.version}`), license(), h('span', { class: 'mono' }, ticking(() => `${new Date(now()).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'medium', hour12: false })} ${zone()}`))));
 }
@@ -122,6 +126,7 @@ async function show() {
 
 function leave(message) {
   stop();
+  forgetRoot();
   forget();
   signedOut();
   leaveMesh();
@@ -134,6 +139,7 @@ function leave(message) {
 
 async function enter() {
   await ownSecret();
+  await useRootCode().catch((err) => { if (!(err instanceof Refused)) throw err; }); // Without root the rest still works.
   import(`./views/${route().name}.js`).catch(() => {}); // While the station answers. show asks again and says what is wrong.
   await start();
   build();
@@ -144,15 +150,17 @@ subscribe(() => {
   if (!frame) return;
   frame.bar.update();
   frame.stale.update();
+  frame.root.update();
   frame.top.querySelector('.state').update();
   view?.update?.();
 });
+whenRootChanges(() => frame?.root.update());
 addEventListener('keydown', (e) => { if (e.key === 'Escape') unfold(false); });
 addEventListener('click', (e) => { if (!e.target.closest?.('.top')) unfold(false); });
 whenLoginEnds(() => { signOut(); leave('This login has ended. Ask the owner for a new one.'); });
 addEventListener('hashchange', () => {
   // The page is made anew for the login of the link, so nobody should click on the old one meanwhile.
-  if (location.hash.includes('sign-in=')) { takeLink(); swap(document.body); enter().catch((err) => leave(err.message)); } else show();
+  if (/[#&](sign-in|root)=/.test(location.hash)) { takeLink(); swap(document.body); enter().catch((err) => leave(err.message)); } else show();
 });
 
 const wrongCode = takeLink();

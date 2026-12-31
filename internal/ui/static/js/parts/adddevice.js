@@ -11,7 +11,7 @@ import { alarm, button, copy, link, note, select } from './fields.js';
 const LOOK = 3_000;
 const QUIET = 4; // The free border that a camera needs.
 
-function drawn(rows) {
+export function drawn(rows) {
   const size = rows.length + 2 * QUIET;
   const d = rows.flatMap((row, y) => [...row].map((c, x) => (c === '1' ? `M${x + QUIET} ${y + QUIET}h1v1h-1z` : ''))).join('');
   return s('svg', { viewBox: `0 0 ${size} ${size}`, class: 'qr', role: 'img', 'aria-label': 'Code to scan', 'shape-rendering': 'crispEdges' }, s('rect', { width: size, height: size, fill: '#fff' }), s('path', { d, fill: '#000' }));

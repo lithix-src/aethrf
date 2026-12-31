@@ -1,0 +1,211 @@
+root:
+  get:
+    operationId: getRoot
+    summary: Whether an owner's rights have to be unlocked here, and whether this login has done so
+    description: >-
+      While root is on, no login has an owner's rights over the network by itself. It proves for each session that its owner
+      holds it, and sends the token that it gets as AetherRF-Root beside its credential. What needs that answers 403
+      root_needed. The local socket is always root. Brokers and agents never are.
+    tags: [root]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP24
+    parameters:
+      - name: at
+        in: query
+        description: The address of the page that asks, such as https://my-pc.example.net. Browsers do not say it by themselves when they read
+        schema: { type: string, minLength: 1, maxLength: 300 }
+    responses:
+      "200":
+        description: How it is for this login
+        content:
+          application/json:
+            schema: { $ref: "../schemas/root.yaml#/RootState" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+root_challenge:
+  post:
+    operationId: askRootChallenge
+    summary: Get a random question for a key to sign, good once and for a minute
+    description: A device key signs the text in sign with ECDSA and SHA-256. A browser gets passkey for its own dialog
+    tags: [root]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP24
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/root.yaml#/ChallengeRequest" }
+    responses:
+      "200":
+        description: The question
+        content:
+          application/json:
+            schema: { $ref: "../schemas/root.yaml#/Challenge" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+root_unlock:
+  post:
+    operationId: unlockRoot
+    summary: Prove that the owner holds this login, and get a token for root
+    description: >-
+      With a signature of a key of this login, or with a code: a recovery code, or one that was made at the station. Each code
+      works once. After 5 wrong codes the wait doubles from 1 second to 15 minutes, and a recovery code in the meantime is 429
+      too_many_attempts. Keys and codes from the station never wait.
+    tags: [root]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP24
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/root.yaml#/UnlockRequest" }
+    responses:
+      "200":
+        description: Unlocked. The token is only here
+        content:
+          application/json:
+            schema: { $ref: "../schemas/root.yaml#/Unlocked" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+root_lock:
+  post:
+    operationId: lockRoot
+    summary: End every root session of this login now
+    tags: [root]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP24
+    responses:
+      "204": { description: Locked }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_root:
+  get:
+    operationId: describeRoot
+    summary: The keys, the open sessions, and how many recovery codes are left. Never a code or token
+    tags: [root]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: audit
+    x-aetherrf-package: WP24
+    responses:
+      "200":
+        description: All of it
+        content:
+          application/json:
+            schema: { $ref: "../schemas/root.yaml#/RootDetails" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  post:
+    operationId: turnOnRoot
+    summary: From now on, owners unlock their rights on every network port
+    description: >-
+      Needs recovery codes first, so that nobody locks themselves out. Like everything that changes how root is proven, it
+      takes the local socket or an unlocked login, also while root is off
+    tags: [root]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP24
+    responses:
+      "200":
+        description: On
+        content:
+          application/json:
+            schema: { $ref: "../schemas/root.yaml#/RootDetails" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: resetRoot
+    summary: Turn root off, and forget every key, code and session
+    description: Every owner's login then has all of an owner's rights again
+    tags: [root]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP24
+    responses:
+      "204": { description: Off }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_root_setup_code:
+  post:
+    operationId: makeRootSetupCode
+    summary: Make a code that unlocks root once on one login, within 15 minutes
+    description: For setting root up, and for one more device. Only the local socket makes one whose session lasts a day
+    tags: [root]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP24
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/root.yaml#/SetupCodeRequest" }
+    responses:
+      "201":
+        description: Made. The code is only here
+        content:
+          application/json:
+            schema: { $ref: "../schemas/root.yaml#/SetupCode" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_root_recovery_codes:
+  post:
+    operationId: makeRecoveryCodes
+    summary: Make ten recovery codes, each for one use. They are shown only now
+    tags: [root]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP24
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/root.yaml#/RecoveryCodesRequest" }
+    responses:
+      "201":
+        description: Made. Older ones do not work any more
+        content:
+          application/json:
+            schema: { $ref: "../schemas/root.yaml#/RecoveryCodes" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_root_keys:
+  post:
+    operationId: addRootKey
+    summary: Keep the public half of a key that this login unlocks root with
+    description: >-
+      The key has to sign a challenge with the purpose enroll, so that one which does not work is noticed now. It belongs to
+      the login that asks and ends with it
+    tags: [root]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP24
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/root.yaml#/KeyRequest" }
+    responses:
+      "201":
+        description: Kept
+        content:
+          application/json:
+            schema: { $ref: "../schemas/root.yaml#/Key" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_root_key:
+  delete:
+    operationId: removeRootKey
+    summary: Forget a key, and end what it unlocked. Root stays on, also without any
+    tags: [root]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP24
+    parameters:
+      - { name: key_id, in: path, required: true, schema: { type: string } }
+    responses:
+      "204": { description: Forgotten }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_root_session:
+  delete:
+    operationId: endRootSession
+    summary: End a root session, of whichever login
+    tags: [root]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP24
+    parameters:
+      - { name: session_id, in: path, required: true, schema: { type: string } }
+    responses:
+      "204": { description: Ended }
+      default: { $ref: "./shared.yaml#/Problem" }

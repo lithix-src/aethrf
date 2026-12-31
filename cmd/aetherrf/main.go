@@ -54,6 +54,10 @@ Commands for the owner, through the running station's local socket:
                 end a client, its grants and its work
   voice         [on|off]
                 turn hearing and speaking on or off, or print how it is
+  root          whether an owner's rights have to be unlocked over the network, and with what
+  root-setup    [--phone] [--url URL]
+                print a link that unlocks root once, to set it up or for one more device
+  root-reset    turn root off and forget every key and code
   hold          emergency stop: stop the receiver and keep it stopped
   release       end the emergency stop
 
@@ -90,6 +94,10 @@ func run(args []string, out io.Writer) error {
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	path := flags.String("config", defaultConfig(), "configuration file")
 	page, phone, app := new(string), new(bool), new(bool)
+	if command == "root-setup" {
+		phone = flags.Bool("phone", false, "for another device, with a code to scan")
+		page = flags.String("url", defaultPage(), "address of the web page, if not this computer")
+	}
 	if command == "sign-in" {
 		phone = flags.Bool("phone", false, "a link for another device, with a code to scan")
 		app = flags.Bool("app", false, "a code for the Android app, which can report and view, and is no owner")
@@ -127,18 +135,18 @@ func run(args []string, out io.Writer) error {
 	switch command {
 	case "sign-in":
 		if *phone || *app {
-			given := ""
-			flags.Visit(func(f *flag.Flag) {
-				if f.Name == "url" {
-					given = *page
-				}
-			})
+			given := named(flags, *page)
 			if *app {
 				return signInApp(cfg, given, out)
 			}
 			return signInPhone(cfg, given, out)
 		}
 		return signIn(cfg, *page, out)
+	case "root-setup":
+		if *phone {
+			*page = named(flags, *page)
+		}
+		return rootSetup(cfg, *page, *phone, out)
 	case "serve":
 		return serve(cfg)
 	case "check-config":
@@ -151,6 +159,16 @@ func run(args []string, out io.Writer) error {
 	default:
 		return fmt.Errorf("unknown command %q; try: aetherrf help", command)
 	}
+}
+
+// named is the address that somebody gave, and not the default, which is only for this computer.
+func named(flags *flag.FlagSet, page string) (given string) {
+	flags.Visit(func(f *flag.Flag) {
+		if f.Name == "url" {
+			given = page
+		}
+	})
+	return given
 }
 
 func defaultConfig() string {

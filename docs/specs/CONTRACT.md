@@ -11,12 +11,10 @@ matrix](AUTH_MATRIX.md), the [hardware adapter](HARDWARE_ADAPTER.md) and the [sc
 | Unix socket | Owner, on the station | File permissions. An `Authorization` header is ignored | WP1 |
 | TCP | Brokers, agents, standalone clients, UI | Bearer credential | WP2 |
 
-There is no unauthenticated TCP listener, on loopback or anywhere else. Only `GET /v1/health` answers without a
-credential. The TCP port and the always encrypted one for [other devices](../PHONE.md) are closed until [set](../CONFIGURATION.md#network). So is the one for [links](../PEOPLE.md#the-public-port), which has a contract of its own, `api/guest.yaml`.
+There is no unauthenticated TCP listener, on loopback or anywhere else. Only `GET /v1/health` answers without a credential. The TCP port and the always encrypted one for [other devices](../PHONE.md) are closed until [set](../CONFIGURATION.md#network). So is the one for [links](../PEOPLE.md#the-public-port), which has a contract of its own, `api/guest.yaml`.
 
 Every operation carries `x-aetherrf-tier` (`public`, `observe`, `operate`, `admin`) and `x-aetherrf-package`. An
-`admin` operation that an owner may delegate also names the scope in `x-aetherrf-scope`; without it, the operation
-is for owners only. Operations owned by a later package answer `501` with code `not_implemented`. Today all are built.
+`admin` operation that an owner may delegate also names the scope in `x-aetherrf-scope`; without it, the operation is for owners only. Operations owned by a later package answer `501` with code `not_implemented`. Today all are built.
 
 ## Errors
 
@@ -27,7 +25,7 @@ All errors are `application/problem+json` with a stable `code`. Clients branch o
 | 400 | `invalid_parameter` | Bad value, or a parameter the operation does not define |
 | 400 | `window_too_large` | Window of coverage or positions over 7 days |
 | 401 | `unauthenticated` | No credential, or an expired or unknown one |
-| 403 | `forbidden` | Scope, profile or policy does not allow it |
+| 403 | `forbidden`, `root_needed` | Scope, profile or policy does not allow it. This login may, once it has [unlocked root](../ROOT.md) |
 | 404 | `not_found` | No such resource |
 | 405 | `method_not_allowed` | Path exists, method does not |
 | 409 | `idempotency_conflict` | Key reused with different parameters |
@@ -37,7 +35,7 @@ All errors are `application/problem+json` with a stable `code`. Clients branch o
 | 410 | `audio_expired`, `video_expired`, `audio_deleted`, `video_deleted` | The record is kept; retention removed its sound or video, or an owner [deleted](../RECORDINGS.md) it |
 | 410 | `spectrum_expired`; `code_used`, `code_expired` | Observation is kept; retention removed its spectrum. A [one-time code](../CLIENTS.md#a-code-that-works-once) that somebody used, or that is over |
 | 422 | `declined` | Understood and refused, with `reason` |
-| 429 | `budget_exhausted`, `too_many_reports` | Grant has no jobs left. A login [reports](../MESH.md#from-a-program) more than 60 times a minute |
+| 429 | `budget_exhausted`, `too_many_reports`, `too_many_attempts` | Grant has no jobs left. A login [reports](../MESH.md#from-a-program) more than 60 times a minute. Too many wrong proofs of root: wait |
 | 500 | `internal` | Station failure |
 | 503 | `shutting_down` | The station is stopping and did not act on the request |
 | 501 | `not_implemented` | Owned by a later work package. No operation is today |
@@ -85,11 +83,9 @@ Encoding `q8_linear_v1`: one byte per bin, `power_db = offset_db + scale_db * co
 means no data for that bin. Power is relative dB as reported by the receiver, not calibrated dBm.
 
 `config_source` is `profile_default` or `manual_override`.
-`applied_gains` is what the station set. The HackRF tools do not read gains back, so a client may call these values
-applied, but not confirmed by the hardware. Of an RTL-SDR it is only `tuner_gain_db`, the step that its tuner took, and its bias-tee. The bin width that was applied is the spectrum's own `bin_width_hz`,
+`applied_gains` is what the station set. The HackRF tools do not read gains back, so a client may call these values applied, but not confirmed by the hardware. Of an RTL-SDR it is only `tuner_gain_db`, the step that its tuner took, and its bias-tee. The bin width that was applied is the spectrum's own `bin_width_hz`,
 which differs a little from the one in the profile, because the tool rounds it.
-An observation of several sweeps stores the mean power of each bin. `GET /v1/spectra` returns many
-spectra of one profile in one call, for a waterfall.
+An observation of several sweeps stores the mean power of each bin. `GET /v1/spectra` returns many spectra of one profile in one call, for a waterfall.
 
 ### What a record is
 
@@ -109,8 +105,7 @@ of a baseline.
 
 ### Messages
 
-An `aviation_adsb` profile reads what aircraft broadcast on 1090 MHz, and a `maritime_ais` one what ships broadcast
-on 161.975 and 162.025 MHz, and nothing else. An `ism_sensors` one reads sensors and remotes around its
+An `aviation_adsb` profile reads what aircraft broadcast on 1090 MHz, and a `maritime_ais` one what ships broadcast on 161.975 and 162.025 MHz, and nothing else. An `ism_sensors` one reads sensors and remotes around its
 `frequency_hz`, one of six. `tune` is `400` for all of them. Their observations have `decoded`, also when nothing
 was read. Its `kind` is also the last part of the path that lists the senders, last heard first: `GET
 /v1/observations/{id}/aircraft`, `/ships` or `/devices`. The other paths are `404`.
@@ -260,6 +255,7 @@ event.
 | `job.interrupted` | Station stopped during a job | `reason` |
 | `grant.minted`, `grant.revoked` | | `grant_id`, `scopes`, `profiles`, `max_jobs` |
 | `client.enrolled`, `client.revoked` | | `name`, `kind` |
+| `root.changed`, `root.unlocked`, `root.locked`, `root.refused` | How [root](#root) is proven changed; a login unlocked it, or locked it before its time; 5 wrong attempts in a row, and each 5 after that | `change`: `on`, `off`, `key_added`, `key_removed` or `codes_made`, and `key_id`; `way` and `until`; nothing; `attempts`. Never from where |
 | `station.held`, `station.released` | Emergency stop, and its release | |
 | `retention.changed`, `limits.changed` | The owner changed the policy, or the limits | the policy, or `size` and `own` |
 | `recipe.saved`, `recipe.removed` | A custom recipe changed | `profile_id` |
@@ -283,7 +279,7 @@ event.
 
 A successful commissioned job has no event of its own: `observation.recorded` names it.
 
-An event about a commissioned job, a grant or a client carries `client_id`, `grant_id`, `agent_id`, `team_id` and `run_id` where they apply. Callers who may not see that job get the evidence and station events without these fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
+An event about a commissioned job, a grant or a client carries `client_id`, `grant_id`, `agent_id`, `team_id` and `run_id` where they apply. Callers who may not see that job get the evidence and station events without these fields, and do not get its `job.*`, `grant.*`, `client.*` or `root.*` events. `missed_events` counts every removed event.
 
 `duty.*`, `recipe.*`, `ui.changed`, `refresh.changed`, `station.moved`, `agent_access.changed`, `voice.changed`, `retention.changed`, `limits.changed`, `hardware_defaults.changed`,
 `receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `receiver.restarted`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `highlight.*`, `channel.*`, `recording.deleted`, `interpretation.*`, `tool_server.changed`, `dashboard.changed`, `place.*`, `people.*`, `source.*`, `station.held` and
@@ -335,7 +331,6 @@ Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a 
 ## Live sessions
 
 A job with `live: true` runs until someone ends it. Everything else about jobs applies.
-
 - `GET /v1/jobs/{id}/live` sends one JSON object per line: `status` first and then every second, `spectrum`,
   `audio`, `video`, `aircraft`, `ships` or `devices`, and one `end`. Ignore types you do not know. It starts nothing.
 - A watcher who is too slow loses messages. `skipped` counts them. Nobody else is slowed.
@@ -379,6 +374,10 @@ under another ID. So a baseline never changes silently, and an accepted job runs
 access ends and how many scans it used. `ui` in the configuration only shows and hides controls. The station
 enforces `policy`. `PUT /v1/admin/agent-access` turns MCP on or off at once, until `mcp.enabled` changes in the config.
 `last_used_at` of a client is absent if it was not used since the station started.
+
+## Root
+
+`GET /v1/root` says whether an owner's rights have to be unlocked. If so, every login of an owner over the network gets `root_needed` for what is for owners only, until it sends the token of `POST /v1/root/unlock` as `AetherRF-Root`. `POST /v1/root/challenge` has what a key signs, and `POST /v1/root/lock` ends it. A login of another kind acts as an owner while it is unlocked. Under `/v1/admin/root` an unlocked login, or the socket, changes how it is proven. [Samples](../ROOT.md#over-the-api).
 
 ## Emergency stop
 

@@ -13,6 +13,7 @@ includes:
   install: ./taskfiles/install.yml
   phone: ./taskfiles/phone.yml
   release: ./taskfiles/release.yml
+  root: ./taskfiles/root.yml
   station: ./taskfiles/station.yml
   ui: ./taskfiles/ui.yml
   usb: ./taskfiles/usb.yml
