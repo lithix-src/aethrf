@@ -12,8 +12,8 @@ import (
 	"github.com/lithix-src/aetherrf/internal/testkit"
 )
 
-// around has this many aircraft around, besides what is on the air.
-func around(w *testkit.World, a *air, planes *int) {
+// planesNear has this many aircraft around, besides what is on the air.
+func planesNear(w *testkit.World, a *air, planes *int) {
 	w.Rx.Script(func(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
 		e, err := a.observe(ctx, w, req)
 		if err == nil && e.Decoded != nil && len(e.Decoded.Aircraft) > 0 {
@@ -53,7 +53,7 @@ func TestBS_NewsAreProven(t *testing.T) {
 		// Two voices in the air band, as usual.
 		a.lines = []int64{120_150_000, 125_350_000}
 		planes := 2
-		around(w, a, &planes)
+		planesNear(w, a, &planes)
 		w.Start()
 		defer w.Stop()
 		for i := range 6 {
@@ -103,7 +103,7 @@ func TestBS_NewsAreProven(t *testing.T) {
 func TestBS_AfterAMove(t *testing.T) {
 	anything(t, func(w *testkit.World, a *air) {
 		planes := 2
-		around(w, a, &planes)
+		planesNear(w, a, &planes)
 		w.Start()
 		defer func() { w.Stop() }()
 		for range 6 {
