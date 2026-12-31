@@ -68,7 +68,6 @@
 .here-foot > details { font-size: 13px; overflow: hidden; padding: 2px; }
 .here-foot > details[open] { flex: 1 0 100%; }
 .news > li { padding: 6px 0; }
-.news > li > .look-row { flex: 0 1 auto; }
 .here { display: flex; flex-wrap: wrap; gap: 8px; }
 .here > * { padding: 6px 10px; border-radius: 6px; background: var(--raised); color: var(--soft); font-size: 13px; text-decoration: none; }
 .here a:hover { color: var(--ink); }

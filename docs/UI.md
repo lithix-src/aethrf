@@ -34,7 +34,8 @@ Without Docker, set `network.listen: 127.0.0.1:8437`
 [Connecting clients](CLIENTS.md#1-open-the-port). From a phone or tablet: [Use the station from a phone](PHONE.md).
 
 **Every screen size.** The page is the same on a phone, a tablet and a computer, and only its layout changes. On a narrow screen
-**Menu** opens the list of screens, and a table shows each row as a block. Tables of aircraft, ships and sensors scroll sideways.
+**Menu** opens the list of screens, and a table shows each row as a block. Tables of aircraft, ships and sensors scroll sideways. A panel goes by its own width: in a narrow
+one, or in the column beside the chat, buttons stand below the text, also on a wide screen.
 
 ## Find your way around
 
