@@ -21,8 +21,8 @@
   model answers. `cannotAsk` there is the one sentence that changes once a device can be asked for something.
 - Scenario CC is in `tests/scenario/cc_devices_test.go`. No earlier test was changed.
 - The model that a chosen connection leads to gets the names of the devices with each question, and no place.
-- qwen3.5:9b was asked on a computer without a graphics card, in a simulation with a made-up phone: what its
-  name means, to play a station on it, and to look again. All three answers were right, after 5 to 9 minutes each.
+- qwen3.5:9b was asked five times on a computer without a graphics card, in a simulation with a made-up phone and receiver: what a name means, to play
+  a station on the phone, to look again, how “our network” is, and what the phone picks up around 433 MHz. All answers were right, after 5 to 10 minutes each.
 
 ### Not verified
 
