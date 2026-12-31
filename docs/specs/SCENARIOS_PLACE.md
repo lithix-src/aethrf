@@ -31,3 +31,14 @@ These belong to the [scenarios](SCENARIOS.md), whose rules hold here too. The [p
 - only owners add people, see numbers and make links. Who has `locate` sees who shares, and the local agent says how far away they are;
 - names, numbers, links and places are in no event, log, record or journal, and the station keeps no address book;
 - the station sends no message, and says so.
+
+## BU. Did the station come along?
+
+**Given** a person who shares where they are, and who is now more than 10 km from where the station was.
+**When** they share again, answer the question, or travel on.
+**Then**
+- the map asks whether the station came along, and nothing looks anew without a yes;
+- a yes empties the lists of what arrives, and the station looks at everything. A no changes nothing, and is not asked again at that place;
+- while someone keeps sharing, it waits until they have been at one place for 10 minutes;
+- only those who may say that the station moved are asked;
+- where the station was is on that device only, to about 10 km, until the place is forgotten. The station gets and keeps no more than before.
