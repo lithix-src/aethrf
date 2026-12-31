@@ -55,7 +55,7 @@ func TestBN_PanelsOfAnySize(t *testing.T) {
 			t.Errorf("an agent is told of %+v", free)
 		}
 		eight := panels(panel("spectrum_focus"), panel("waterfall_slice"), panel("situation_board"), panel("geo_map"), panel("geo_map", "kind", "ships"),
-			panel("band_context"), panel("live_tuner", "frequency_hz", 98_500_000), panel("live_tuner", "frequency_hz", 94_900_000))
+			panel("band_context", "from_hz", 88_000_000, "to_hz", 108_000_000), panel("live_tuner", "frequency_hz", 98_500_000), panel("live_tuner", "frequency_hz", 94_900_000))
 		eight["layout"] = "free"
 		if v := arrange(w.Owner(), eight).View; v.Layout != "free" || len(v.Panels) != 8 {
 			t.Errorf("%+v", v)

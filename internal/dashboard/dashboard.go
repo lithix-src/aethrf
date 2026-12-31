@@ -50,7 +50,7 @@ var takes = map[Name][]string{
 	Waterfall: {"frequency_hz", "from_hz", "to_hz", "observation_id", "hours", "from", "to"},
 	Tuner:     {"frequency_hz"},
 	Map:       {"kind", "hours", "observation_id"},
-	Context:   {"frequency_hz", "observation_id"},
+	Context:   {"frequency_hz", "from_hz", "to_hz", "observation_id"},
 	Situation: {},
 }
 

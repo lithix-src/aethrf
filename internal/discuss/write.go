@@ -101,7 +101,7 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 			continue
 		}
 		if len(got.Calls) == 0 || w.tools == nil {
-			return w.finish(got)
+			return w.finish(ctx, got)
 		}
 		w.talk = append(w.talk, models.Message{Role: "assistant", Content: got.Text, Calls: got.Calls, Thought: got.Thought})
 		for _, c := range got.Calls {

@@ -28,7 +28,7 @@ OnPage:
 
 ScreenName:
   type: string
-  enum: [station, find, live, map, history, queue, records, recipes, agents, settings, plan, health, record, setup, look]
+  enum: [station, find, live, map, history, queue, records, recipes, agents, settings, plan, health, record, setup, signals, look]
 
 PageGuide:
   type: object

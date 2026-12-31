@@ -7,7 +7,7 @@ You can [ask for one by its name](ON_THE_PAGE.md#see-a-signal). To arrange sever
 | | State |
 | --- | --- |
 | Which visual fits which signal, over the API and as an agent's tool | **Built** |
-| The [local agent](DISCUSS.md) puts one beside the chat | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it, with simulated data |
+| The [local agent](DISCUSS.md) puts one into the chat, under its answer | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it, with simulated data |
 | Another agent gives you a link to one | **Built.** Tested with a scripted agent |
 | The model sees the picture too | **Not built.** It reads the same data as text |
 | A picture inside of another agent's own window | **Not built.** The link opens the station's page |
@@ -74,8 +74,11 @@ nobody measured it.
 ## On the page
 
 Ask the local agent something that is easier seen than read, such as “Show me the planes” or “Was 433.92 MHz busy today?”. The
-visual takes the place of the spectrum and the waterfall, a line above it says so, and **Back to the latest** ends it. The answer
-keeps the button **Show in the visuals**. If you choose something yourself while the model works, it leaves that alone.
+visual opens in the chat, under the answer. You can use it there, close it, and open it again with **Show it here**. **Larger, on the
+page** draws it below the chat too.
+
+The model chooses it. If it forgets, the station does it for a question that asks to see something, such as “show me the ships” or “show me
+98.5”, and only from what is recorded.
 
 ## As an agent
 

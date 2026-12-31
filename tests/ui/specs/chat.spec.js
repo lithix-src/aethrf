@@ -1,7 +1,7 @@
 const { test, expect, open } = require('../fixture');
 
 // The chat on the first page is a window of one size. What is said in it scrolls inside, and
-// neither it nor the page changes shape. It is beside the visuals, and on a narrow screen a bar that opens.
+// neither it nor the page changes shape. It is the large block at the top of the page.
 test.use({ flags: ['-model=agent'] });
 
 const field = (page) => page.getByRole('textbox', { name: 'Your question' });
@@ -38,7 +38,6 @@ for (const [name, size] of [['a computer', { width: 1360, height: 900 }], ['a sm
       await expect(ask(page)).toBeVisible();
       await expect(page.getByTestId('waterfall')).toBeVisible();
       await expect(page.getByRole('heading', { name: 'What changed' })).toBeVisible();
-      if (size.width <= 1100) await field(page).click();
       const before = await shape(page);
       expect(before.page).toBeLessThanOrEqual(size.width);
       expect(before.height).toBeLessThanOrEqual(size.height - 60); // Under the bar that stays, all of it is seen at once.
@@ -64,12 +63,12 @@ for (const [name, size] of [['a computer', { width: 1360, height: 900 }], ['a sm
   });
 }
 
-test('the chat is beside the visuals, and what was said last is in sight', async ({ page, station }) => {
+test('the chat comes before the visuals, and what was said last is in sight', async ({ page, station }) => {
   await station.idle();
   await long(page);
   await open(page, station);
-  const right = async (id) => { const b = await page.getByTestId(id).boundingBox(); return b.x + b.width; };
-  expect((await ask(page).boundingBox()).x).toBeGreaterThan(await right('waterfall'));
+  const chat = await ask(page).boundingBox();
+  expect(chat.y + chat.height).toBeLessThan((await page.getByTestId('spectrum').boundingBox()).y);
   await field(page).fill('What stands out?');
   await field(page).press('Enter');
   await expect(page.getByTestId('turn')).toHaveAttribute('data-state', 'answered');
@@ -99,7 +98,7 @@ async function pointing(page, look) {
   });
 }
 
-test('an answer changes the visuals beside it, and never against the person', async ({ page, station, traffic }) => {
+test('an answer shows what it is about in the chat, and leaves the page to the person', async ({ page, station, traffic }) => {
   await station.idle();
   const { observations } = await station.call('GET', '/v1/observations?limit=1&profile_id=local_sensors_433');
   await pointing(page, { observation_id: observations[0].id, frequency_hz: 433.9e6 });
@@ -109,23 +108,30 @@ test('an answer changes the visuals beside it, and never against the person', as
   await field(page).fill('What is on 433.9 MHz?');
   await field(page).press('Enter');
   const shown = page.getByTestId('shown');
+  const inside = page.getByTestId('turn').last().getByTestId('in-chat');
+  await expect(inside).toContainText('433.9 MHz');
+  await expect(inside.locator('svg').first()).toBeVisible();
+  expect((await ask(page).boundingBox()).height).toBe(before.height);
+  await expect(shown).toHaveCount(0);
+  await expect(page.getByTestId('visuals')).toContainText('88 – 108 MHz');
+  // Its source can be drawn on the page as well, for whoever asks for that.
+  await page.getByTestId('sources').locator('summary').click();
+  await page.getByTestId('sources').getByRole('button', { name: 'Show on the page' }).first().click();
   await expect(shown).toContainText('433.9 MHz');
   await expect(page.getByTestId('visuals')).toContainText('430 – 440 MHz');
   await expect(page.getByTestId('visuals')).toContainText('This record');
-  expect((await ask(page).boundingBox()).height).toBe(before.height);
   await shown.getByRole('button', { name: 'Back to the latest' }).click();
   await expect(shown).toHaveCount(0);
   await expect(page.getByTestId('visuals')).toContainText('88 – 108 MHz');
 
-  // Whoever picks something while the model works keeps it, and gets the button.
+  // What someone picked on the page while the model works stays picked.
   await field(page).fill('And now?');
   await field(page).press('Enter');
   await expect(page.getByTestId('turn')).toHaveCount(2);
-  await page.getByTestId('signals').getByRole('button').first().click();
+  const picked = page.getByTestId('signals').locator('.signal').first();
+  await picked.click();
   await expect(page.getByTestId('turn').last()).toHaveAttribute('data-state', 'answered');
-  await expect(shown).toHaveCount(0);
-  await page.getByTestId('turn').last().getByRole('button', { name: 'Show in the visuals' }).click();
-  await expect(shown).toBeVisible();
+  await expect(picked).toHaveAttribute('aria-pressed', 'true');
 
   // An old discussion changes nothing by itself.
   await page.reload();
@@ -134,6 +140,8 @@ test('an answer changes the visuals beside it, and never against the person', as
   await page.getByRole('button', { name: 'Open', exact: true }).click();
   await expect(page.getByTestId('turn')).toHaveCount(2);
   await expect(shown).toHaveCount(0);
+  await expect(page.getByTestId('in-chat').locator('svg.chart, canvas, [data-testid="map"]')).toHaveCount(0);
+  await expect(page.getByTestId('turn').last().getByRole('button', { name: 'Show it here' })).toBeVisible();
   expect(traffic.requests.filter((r) => r.method !== 'GET').every((r) => r.url.includes('/v1/discussions'))).toBe(true);
 });
 
@@ -143,6 +151,6 @@ test('what cannot be drawn is said', async ({ page, station }) => {
   await open(page, station);
   await field(page).fill('What is on 5.8 GHz?');
   await field(page).press('Enter');
-  await expect(page.locator('main')).toContainText('No scan here covers 5800.0 MHz.');
+  await expect(page.locator('main')).toContainText('Nobody has looked at 5800 MHz in the last 7 days');
   await expect(page.getByTestId('visuals')).toContainText('88 – 108 MHz');
 });
