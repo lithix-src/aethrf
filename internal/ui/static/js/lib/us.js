@@ -1,5 +1,6 @@
 // Where we are, if someone shared it. The station keeps it, and this page only repeats it. The
 // browser rounds a location before it leaves, so the station never gets more than was chosen.
+import { arrived, forgetStation } from './along.js';
 import { get, replace, remove } from './api.js';
 import { isOwner, now, state } from './store.js';
 import { span } from './format.js';
@@ -15,6 +16,7 @@ const KEY = 'aetherrf.exactness';
 export const exactly = () => (exactness.some(([id]) => id === localStorage.getItem(KEY)) ? localStorage.getItem(KEY) : 'near');
 export const setExactly = (id) => localStorage.setItem(KEY, id);
 
+const ROUGH = 0.1; // Degrees, of where the station was. About 10 km.
 const WORST = 100_000;
 const EVERY = 60_000; // While following, at least this often, and sooner after a move.
 const SOONEST = 15_000;
@@ -67,6 +69,7 @@ export async function share(found, source) {
   if (place.accuracy_m > WORST) throw new Error(`This device knows only within ${far(place.accuracy_m)} where it is. That is too far off to help. Point at the place on the map instead.`);
   sending = replace('/v1/place', { ...place, source });
   us.place = (await sending).place;
+  await arrived(place, rounded(found, ROUGH), distance).catch(() => {}); // Then it asks after the next one.
 }
 
 const reasons = { 1: 'The browser did not allow it. Allow the location for this page in the browser’s settings, and try again.', 2: 'This device cannot tell where it is at the moment.', 3: 'This device did not find out where it is in time. Try again, or point at the place on the map.' };
@@ -76,7 +79,7 @@ export async function ask() {
   us.problem = '';
   us.asking = true;
   try {
-    const at = await new Promise((resolve, reject) => { navigator.geolocation.getCurrentPosition(resolve, (e) => reject(new Error(reasons[e.code])), { enableHighAccuracy: exactly() === 'exact', timeout: 20_000, maximumAge: 30_000 }); });
+    const at = await new Promise((resolve, reject) => { navigator.geolocation.getCurrentPosition(resolve, (e) => reject(new Error(reasons[e.code])), { enableHighAccuracy: exactly() === 'exact', timeout: 20_000, maximumAge: us.place ? 0 : 30_000 }); });
     await share(at.coords, 'device');
   } catch (err) { us.problem = err.message; } finally { us.asking = false; }
 }
@@ -106,9 +109,10 @@ export function stopFollowing() {
 export async function forgetUs() {
   stopFollowing();
   us.problem = '';
+  forgetStation();
   await sending?.catch(() => {});
   try { await remove('/v1/place'); us.place = null; } catch (err) { us.problem = err.message; }
 }
 
-export const signedOut = () => { stopFollowing(); Object.assign(us, { place: null, problem: '' }); };
+export const signedOut = () => { stopFollowing(); forgetStation(); Object.assign(us, { place: null, problem: '' }); };
 export const age = () => (us.place ? span(now() - Date.parse(us.place.shared_at)) : '');

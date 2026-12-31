@@ -1,5 +1,6 @@
 // The card “Where we are” of the map: sharing our own place, ending that, and what is near us.
 import { h, region, ticking } from '../lib/dom.js';
+import { asked as wasFar, came, stayed } from '../lib/along.js';
 import { get } from '../lib/api.js';
 import { span } from '../lib/format.js';
 import { now } from '../lib/store.js';
@@ -70,6 +71,12 @@ export function whereWeAre(map, frame, changed, wanted) {
       : select('How exact', exactness.map(([id, text]) => [id, text]), exactly(), setExactly)];
   });
 
+  // Only the person knows whether the station is with them, and nothing looks anew without a yes.
+  const yes = async () => { try { await came(); } catch (err) { us.problem = err.message; } draw(); };
+  const along = region({}, () => [Math.round(wasFar(us.following) / 1000)], () => wasFar(us.following) > 0 && h('div', { class: 'stack tight', role: 'status', 'data-testid': 'along' },
+    h('p', {}, h('strong', {}, 'Did the station come along? '), `You are about ${far(wasFar(us.following))} from where it was. If it did, the lists of channels start empty and it looks anew, about 3 minutes.`),
+    h('div', { class: 'actions' }, button('Yes, look anew here', yes, { tone: 'primary' }), button('No, it stayed', () => { stayed(); draw(); }))));
+
   const field = h('input', { type: 'text', value: name, maxlength: 60, placeholder: 'Town, airport, port, flight' });
   const search = h('form', { class: 'inline look-for', onsubmit: (e) => { e.preventDefault(); name = field.value.trim(); goal = null; look(); } }, h('label', { class: 'field' }, h('span', {}, 'How far is it to'), field), h('button', { class: 'button' }, 'Look'));
   const near = region({ class: 'stack' }, () => [found.around, Boolean(us.place), goal?.name], () => us.place && [
@@ -80,7 +87,7 @@ export function whereWeAre(map, frame, changed, wanted) {
     h('p', { class: 'dim small' }, 'In a straight line. Directions opens Google Maps and gives it the destination, and nothing about us.')]);
   const trouble = region({}, () => [us.problem, wrong], () => (us.problem || wrong) && alarm(us.problem || wrong));
 
-  const parts = [state, controls, trouble, near];
+  const parts = [state, along, controls, trouble, near];
   function draw() {
     if (closed) return;
     parts.forEach((r) => r.update());
@@ -89,7 +96,7 @@ export function whereWeAre(map, frame, changed, wanted) {
   }
   look().then(() => { if (wanted && found.around[0]) show(found.around[0]); });
   return {
-    el: card({ is: ['station', 'Us'], 'data-testid': 'us' }, h('h2', {}, 'Where we are'), state, controls, trouble, search, near),
+    el: card({ is: ['station', 'Us'], 'data-testid': 'us' }, h('h2', {}, 'Where we are'), state, along, controls, trouble, search, near),
     goal: () => goal,
     update() { parts.forEach((r) => r.update()); if (Date.now() - asked > AGAIN) look(); },
     close() { closed = true; },
