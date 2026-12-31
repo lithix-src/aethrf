@@ -1,0 +1,177 @@
+# Schemas: what the station asks a phone for, and what the phone answers. Entry point: ../openapi.yaml
+Offer:
+  type: object
+  additionalProperties: false
+  required: [offer, how]
+  properties:
+    offer: { type: string, enum: [look, find, show, tell, ask], description: "find: it may be looked for, and only with the permission to show notifications" }
+    how: { type: string, enum: [itself, tap], description: "itself: without a tap, if root trusts the device too. look can be both, find and tell are itself, and show and ask are tap" }
+
+DeviceAnswer:
+  description: What the station asks of a device, and what it knows of its login
+  type: object
+  additionalProperties: false
+  required: [paused, off, name, trusted]
+  properties:
+    paused: { type: boolean, description: Report nothing }
+    pace_seconds: { type: integer, minimum: 60, maximum: 86400, description: Report at most this often }
+    off: { type: array, maxItems: 6, uniqueItems: true, items: { $ref: "./device_logins.yaml#/Sense" }, description: Do not use these }
+    name: { type: string, description: What the owner called this login }
+    trusted: { type: boolean, description: "Whether the owner trusts this device to answer without a tap, as far as its own person allows that" }
+
+Look:
+  type: object
+  additionalProperties: false
+  required: [senses, newer_than]
+  properties:
+    senses: { type: array, minItems: 1, maxItems: 4, uniqueItems: true, items: { type: string, enum: [connection, cellular, wifi, bluetooth] } }
+    newer_than: { description: "A look with all of these senses after this is enough, if its report arrived", $ref: "./common.yaml#/Timestamp" }
+
+Show:
+  type: object
+  additionalProperties: false
+  required: [screen]
+  properties:
+    screen: { type: string, enum: [now, signals, map, ask, record] }
+    observation_id: { type: string, description: Needed for record, and only there }
+    frequency_hz: { type: integer, minimum: 1000000, maximum: 300000000000, description: Only for signals }
+
+Question:
+  type: object
+  additionalProperties: false
+  required: [question, frequency_hz]
+  properties:
+    question: { type: string, enum: [receive_here], description: "Do you receive this here? The app has its own words for it" }
+    frequency_hz: { type: integer, minimum: 1000000, maximum: 300000000000 }
+
+Search:
+  type: object
+  additionalProperties: false
+  required: [every_seconds]
+  properties:
+    every_seconds: { type: integer, minimum: 1, description: "A goal, because a phone that lies still wakes less often" }
+    ring: { type: integer, minimum: 1, description: "Counts up. Ring once for each new number, for at most 2 minutes. Absent if it shall not ring" }
+
+PhoneRequest:
+  type: object
+  additionalProperties: false
+  required: [request_id, kind, tap, for, made_at, until]
+  properties:
+    request_id: { type: string }
+    kind: { type: string, enum: [look, show, ask, find] }
+    tap: { type: boolean, description: "Whether the person at the phone has to agree. The phone may always want that, also if this is false" }
+    for: { type: string, enum: [agent, owner], description: "agent: the local agent asks while it answers an owner" }
+    made_at: { $ref: "./common.yaml#/Timestamp" }
+    until: { description: "For find, 30 minutes after the first place, and until then up to 24 hours after it was asked for", $ref: "./common.yaml#/Timestamp" }
+    look: { $ref: "#/Look" }
+    show: { $ref: "#/Show" }
+    ask: { $ref: "#/Question" }
+    find: { $ref: "#/Search" }
+
+AskedRequest:
+  description: A request as an owner sees it
+  type: object
+  additionalProperties: false
+  required: [request_id, kind, tap, for, made_at, until, state, open]
+  properties:
+    request_id: { type: string }
+    kind: { type: string, enum: [look, show, ask, find] }
+    tap: { type: boolean, description: "Whether the person at the phone has to agree. The phone may always want that, also if this is false" }
+    for: { type: string, enum: [agent, owner], description: "agent: the local agent asks while it answers an owner" }
+    made_at: { $ref: "./common.yaml#/Timestamp" }
+    until: { description: "For find, 30 minutes after the first place, and until then up to 24 hours after it was asked for", $ref: "./common.yaml#/Timestamp" }
+    look: { $ref: "#/Look" }
+    show: { $ref: "#/Show" }
+    ask: { $ref: "#/Question" }
+    find: { $ref: "#/Search" }
+    state: { type: string, enum: [waiting, taken, done, refused, cannot, ended], description: "waiting: the phone did not ask for it yet. ended: its time ran out, or it was taken back. None of them means that nothing was found" }
+    open: { type: boolean, description: Whether the station still waits for something }
+    state_at: { description: When the phone or the station said so, $ref: "./common.yaml#/Timestamp" }
+    reason: { type: string, enum: [screen_off, no_permission, sense_off, location_off, battery_saver, not_open, not_offered, not_known, too_late, trust_ended, taken_back] }
+    looked_at: { $ref: "./common.yaml#/Timestamp" }
+    answer: { type: string, enum: ["yes", "no", unsure] }
+
+PhoneRequests:
+  type: object
+  additionalProperties: false
+  required: [requests]
+  properties:
+    requests: { type: array, items: { $ref: "#/PhoneRequest" } }
+
+AskedRequests:
+  type: object
+  additionalProperties: false
+  required: [requests]
+  properties:
+    requests: { type: array, description: Of the last 24 hours, newest first, items: { $ref: "#/AskedRequest" } }
+
+NewRequest:
+  type: object
+  additionalProperties: false
+  required: [kind]
+  properties:
+    kind: { type: string, enum: [look, show, ask] }
+    look:
+      type: object
+      additionalProperties: false
+      required: [senses]
+      description: Without it, all senses that the phone says are on
+      properties:
+        senses: { type: array, minItems: 1, maxItems: 4, uniqueItems: true, items: { type: string, enum: [connection, cellular, wifi, bluetooth] } }
+    show: { $ref: "#/Show" }
+    ask: { $ref: "#/Question" }
+
+Fix:
+  description: Exactly where a phone is. It is only for root, and in no report, event, log or record
+  type: object
+  additionalProperties: false
+  required: [latitude, longitude, accuracy_m, found_at]
+  properties:
+    latitude: { type: number, minimum: -90, maximum: 90 }
+    longitude: { type: number, minimum: -180, maximum: 180 }
+    accuracy_m: { type: number, minimum: 0, maximum: 100000 }
+    found_at: { $ref: "./common.yaml#/Timestamp" }
+    battery_percent: { type: integer, minimum: 0, maximum: 100 }
+
+LastFix:
+  description: The same, once before the battery is empty
+  type: object
+  additionalProperties: false
+  required: [latitude, longitude, accuracy_m, found_at, battery_percent]
+  properties:
+    latitude: { type: number, minimum: -90, maximum: 90 }
+    longitude: { type: number, minimum: -180, maximum: 180 }
+    accuracy_m: { type: number, minimum: 0, maximum: 100000 }
+    found_at: { $ref: "./common.yaml#/Timestamp" }
+    battery_percent: { type: integer, minimum: 0, maximum: 100 }
+
+PhoneReply:
+  type: object
+  additionalProperties: false
+  required: [state]
+  properties:
+    state: { type: string, enum: [taken, done, refused, cannot] }
+    looked_at: { description: "Needed for a look that is done, and not before newer_than", $ref: "./common.yaml#/Timestamp" }
+    answer: { type: string, enum: ["yes", "no", unsure], description: Needed for a question that is done }
+    reason: { type: string, enum: [screen_off, no_permission, sense_off, location_off, battery_saver, not_open, not_offered, not_known], description: Needed for cannot }
+    found: { description: Only for find, $ref: "#/Fix" }
+    rang: { type: integer, minimum: 1, description: "Only for find: the number whose ringing is over" }
+
+PhoneReplied:
+  type: object
+  additionalProperties: false
+  required: [open]
+  properties:
+    open: { type: boolean, description: Whether the station still wants something of this request }
+    request: { description: "The request as it is now, while it is open", $ref: "#/PhoneRequest" }
+
+PhoneSearch:
+  type: object
+  additionalProperties: false
+  required: [searching]
+  properties:
+    searching: { type: boolean }
+    request: { description: "The search, or the last one of 24 hours", $ref: "#/AskedRequest" }
+    found: { description: "The last exact place, from a search or from before the battery was empty", $ref: "#/Fix" }
+    from: { type: string, enum: [search, low_battery], description: Where found comes from }
+    kept_until: { $ref: "./common.yaml#/Timestamp" }

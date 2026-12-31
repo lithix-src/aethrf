@@ -25,6 +25,11 @@ DeviceSaid:
         properties:
           sense: { $ref: "#/Sense" }
           state: { type: string, enum: [on, off, cannot], description: "cannot: it is on, and the device cannot look now" }
+    offers:
+      type: array
+      maxItems: 5
+      description: What the station may ask of it. One that is missing is not offered
+      items: { $ref: "./phones.yaml#/Offer" }
 
 DeviceAsked:
   description: >-
@@ -41,7 +46,7 @@ DeviceAsked:
 DeviceLogin:
   type: object
   additionalProperties: false
-  required: [client_id, name, may, keys, unlocked, sources, asked]
+  required: [client_id, name, may, keys, unlocked, sources, asked, trusted]
   properties:
     client_id: { type: string }
     name: { type: string, description: Of the login }
@@ -54,6 +59,7 @@ DeviceLogin:
     keys: { type: integer, minimum: 0, description: How many keys for root it has }
     unlocked: { type: boolean, description: Whether it has root now }
     sources: { type: array, description: What it reports as, items: { $ref: "./mesh.yaml#/Source" } }
+    trusted: { type: boolean, description: Whether root lets it answer without a tap }
     said: { description: Absent if it never said anything about itself, $ref: "#/DeviceSaid" }
     said_at: { $ref: "./common.yaml#/Timestamp" }
     asked: { $ref: "#/DeviceAsked" }

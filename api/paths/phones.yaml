@@ -1,0 +1,199 @@
+# Paths: what the station asks a phone for. The station never connects to a phone. Entry point: ../openapi.yaml
+me_requests:
+  get:
+    operationId: listMyRequests
+    summary: A device asks what the station wants from it
+    description: >-
+      All open requests, the oldest first. With wait_seconds the answer comes as soon as there is one that the device did not answer yet,
+      or that changed, and otherwise at the end. Only one waits for each login: a newer one ends the older. Reading takes nothing back.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP24
+    parameters:
+      - { name: wait_seconds, in: query, schema: { type: integer, minimum: 0, maximum: 300, default: 0 } }
+    responses:
+      "200":
+        description: What is open now
+        content:
+          application/json:
+            schema: { $ref: "../schemas/phones.yaml#/PhoneRequests" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+me_request:
+  post:
+    operationId: answerRequest
+    summary: A device says what became of a request
+    description: >-
+      The same again changes nothing, for a reply that was lost. 409 invalid_state means that the request is over: stop at once.
+      The reasons location_off, battery_saver and screen_off do not end a search.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP24
+    parameters:
+      - { name: request_id, in: path, required: true, schema: { type: string } }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/phones.yaml#/PhoneReply" }
+    responses:
+      "200":
+        description: Whether the station still wants something
+        content:
+          application/json:
+            schema: { $ref: "../schemas/phones.yaml#/PhoneReplied" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+me_last_place:
+  put:
+    operationId: keepLastPlace
+    summary: A phone says where it is, once before its battery is empty
+    description: >-
+      At 10 percent or less, for a trusted device that offers find, at a station where root is on. Otherwise it is 409 invalid_state.
+      Only root can read it, and it is forgotten after 24 hours. The same found_at again answers the same. Another one within an hour is
+      429 too_many_reports.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP24
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/phones.yaml#/LastFix" }
+    responses:
+      "200":
+        description: It is kept
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [kept_until]
+              properties:
+                kept_until: { $ref: "../schemas/common.yaml#/Timestamp" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+device_requests:
+  parameters:
+    - { name: client_id, in: path, required: true, schema: { type: string } }
+  get:
+    operationId: listPhoneRequests
+    summary: What was asked of a phone, and what became of it
+    description: Only for owners, because a phone is personal. It needs no root, and has no place in it
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP24
+    responses:
+      "200":
+        description: The requests of the last 24 hours
+        content:
+          application/json:
+            schema: { $ref: "../schemas/phones.yaml#/AskedRequests" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  post:
+    operationId: askPhone
+    summary: Ask a phone to look again, to show something, or to ask its person
+    description: >-
+      Only for owners. The phone gets it when it asks the next time. A look that is open, or that the phone made less than 2 minutes ago, is
+      returned instead of a new one. 409 invalid_state if the phone does not offer it, is paused, or has 8 open requests.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP24
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/phones.yaml#/NewRequest" }
+    responses:
+      "200":
+        description: There was such a look already
+        content:
+          application/json:
+            schema: { $ref: "../schemas/phones.yaml#/AskedRequest" }
+      "201":
+        description: The new request
+        content:
+          application/json:
+            schema: { $ref: "../schemas/phones.yaml#/AskedRequest" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+device_trust:
+  put:
+    operationId: trustDevice
+    summary: Let a device answer without a tap, or no longer
+    description: It works only for what the person at the device allows too. Taking it back ends the open requests at once. A new login is not trusted
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP24
+    parameters:
+      - { name: client_id, in: path, required: true, schema: { type: string } }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [trusted]
+            properties:
+              trusted: { type: boolean }
+    responses:
+      "200":
+        description: The device
+        content:
+          application/json:
+            schema: { $ref: "../schemas/device_logins.yaml#/DeviceLogin" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+device_find:
+  parameters:
+    - { name: client_id, in: path, required: true, schema: { type: string } }
+  get:
+    operationId: getPhoneSearch
+    summary: Where a phone is that is looked for
+    description: Only with root
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP24
+    responses:
+      "200":
+        description: The search, and the last exact place if one is known
+        content:
+          application/json:
+            schema: { $ref: "../schemas/phones.yaml#/PhoneSearch" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  put:
+    operationId: searchPhone
+    summary: Look for a phone, or let it ring
+    description: >-
+      The phone shows that it is looked for. It begins a search, or goes on with the one that runs. 409 invalid_state if root is off, or if the phone
+      is not trusted or does not offer it. Each call with ring true rings once more.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP24
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [ring]
+            properties:
+              ring: { type: boolean }
+    responses:
+      "200":
+        description: The search
+        content:
+          application/json:
+            schema: { $ref: "../schemas/phones.yaml#/PhoneSearch" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: endPhoneSearch
+    summary: End the search, and forget the exact place
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP24
+    responses:
+      "204": { description: Nothing is known any more }
+      default: { $ref: "./shared.yaml#/Problem" }

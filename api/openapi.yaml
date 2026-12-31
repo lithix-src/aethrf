@@ -40,6 +40,10 @@ paths:
   /v1/me/revoke: { $ref: "./paths/station.yaml#/me_revoke" }
   /v1/me/secret: { $ref: "./paths/station.yaml#/me_secret" }
   /v1/me/device: { $ref: "./paths/device_logins.yaml#/me_device" }
+  /v1/me/device/requests: { $ref: "./paths/phones.yaml#/me_requests" }
+  /v1/me/device/requests/{request_id}: { $ref: "./paths/phones.yaml#/me_request" }
+  /v1/me/device/last-place: { $ref: "./paths/phones.yaml#/me_last_place" }
+  /v1/device-logins/{client_id}/requests: { $ref: "./paths/phones.yaml#/device_requests" }
   /v1/root: { $ref: "./paths/root.yaml#/root" }
   /v1/root/challenge: { $ref: "./paths/root.yaml#/root_challenge" }
   /v1/root/unlock: { $ref: "./paths/root.yaml#/root_unlock" }
@@ -160,6 +164,8 @@ paths:
   /v1/admin/devices/{device_id}/code: { $ref: "./paths/devices.yaml#/admin_devices_device_id_code" }
   /v1/admin/device-logins: { $ref: "./paths/device_logins.yaml#/admin_device_logins" }
   /v1/admin/device-logins/{client_id}/asked: { $ref: "./paths/device_logins.yaml#/admin_device_login_asked" }
+  /v1/admin/device-logins/{client_id}/trust: { $ref: "./paths/phones.yaml#/device_trust" }
+  /v1/admin/device-logins/{client_id}/find: { $ref: "./paths/phones.yaml#/device_find" }
   /v1/admin/root: { $ref: "./paths/root.yaml#/admin_root" }
   /v1/admin/root/setup-code: { $ref: "./paths/root.yaml#/admin_root_setup_code" }
   /v1/admin/root/recovery-codes: { $ref: "./paths/root.yaml#/admin_root_recovery_codes" }

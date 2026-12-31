@@ -19,7 +19,7 @@ me_device:
         description: What the station asks of it now
         content:
           application/json:
-            schema: { $ref: "../schemas/device_logins.yaml#/DeviceAsked" }
+            schema: { $ref: "../schemas/phones.yaml#/DeviceAnswer" }
       default: { $ref: "./shared.yaml#/Problem" }
 
 admin_device_logins:

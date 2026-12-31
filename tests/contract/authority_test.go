@@ -83,6 +83,8 @@ func TestAuthorityMatrix(t *testing.T) {
 			"reportFindings":       append([]string{"reporter", "reporting agent"}, owners...),
 			"useCode":              {"one-time code"},
 			"describeMyDevice":     {"remote owner", "reporter"},
+			"listMyRequests":       {"remote owner", "reporter"}, "answerRequest": {"remote owner", "reporter"}, "keepLastPlace": {"remote owner", "reporter"},
+			"listPhoneRequests": owners, "askPhone": owners, // A phone is personal.
 			"endOwnLogin": {"remote owner", "broker", "blind broker", "standalone", "auditor", "manager", "discusser",
 				"arranger", "locator", "locating broker", "reporter", "idle standalone"},
 			// Whoever proves it gets root on their own login. The socket has it, and brokers and agents never do.

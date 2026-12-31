@@ -47,6 +47,7 @@ var documents = []string{
 	"docs/PEOPLE.md",
 	"docs/ROOT.md",
 	"docs/DEVICES.md",
+	"docs/PHONE_REQUESTS.md",
 	"docs/HIGHLIGHTS.md",
 	"docs/LOOKUP.md",
 	"docs/LIBRARY.md",

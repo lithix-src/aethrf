@@ -254,7 +254,7 @@ event.
 | `job.stopping`, `job.cancelled` | Any job was told to stop, or ended that way | `reason` |
 | `job.interrupted` | Station stopped during a job | `reason` |
 | `grant.minted`, `grant.revoked` | | `grant_id`, `scopes`, `profiles`, `max_jobs` |
-| `client.enrolled`, `client.revoked`, `client.asked` | The last: a [device](../DEVICES.md) shall report less, or no longer less | `name`, `kind`; or `asked_client_id`, the device, and `paused`, `pace_seconds`, `off` |
+| `client.enrolled`, `client.revoked`, `client.asked`, `client.trusted`, `client.searched` | The third: a [device](../DEVICES.md) shall report less, or no longer less. Then: root [trusts](../PHONE_REQUESTS.md) a phone or no longer, and a search for one began or ended | `name`, `kind`; or `asked_client_id`, the device, and `paused`, `pace_seconds`, `off`; or `trusted_client_id` and `trusted`; or `searched_client_id` and `change`: `began` or `ended`. Never where |
 | `root.changed`, `root.unlocked`, `root.locked`, `root.refused` | How [root](#root) is proven changed; a login unlocked it, or locked it before its time; 5 wrong attempts in a row, and each 5 after that | `change`: `on`, `off`, `key_added`, `key_removed` or `codes_made`, and `key_id`; `way` and `until`; nothing; `attempts`. Never from where |
 | `station.held`, `station.released` | Emergency stop, and its release | |
 | `retention.changed`, `limits.changed` | The owner changed the policy, or the limits | the policy, or `size` and `own` |

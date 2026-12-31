@@ -122,6 +122,9 @@ owner names these scopes separately.
 | Say what [device](../DEVICES.md) one is, and learn what is asked of it | operate | over the network | no | no | `report` |
 | See the owner's own [devices](../DEVICES.md) | admin | yes | `audit` | no | `audit` |
 | Ask a device to report less | admin | yes | `manage` | no | `manage` |
+| Ask [a phone](../PHONE_REQUESTS.md) to look again, to show something or to ask its person, and see what became of it | operate | yes, without root too | no | no | no |
+| Learn what a phone is asked for, answer, and keep its last place, which this does not read | operate | over the network | no | no | own, `report` |
+| Trust a phone, look for it, and see its exact place | admin | yes | no | no | no |
 | See their places | observe | yes | `locate` | `locate` | `locate` |
 | Take part, report, and leave | operate | any | no | own, `report` | own, `report` |
 | Swap a [one-time code](../CLIENTS.md#a-code-that-works-once) for a secret | operate | the code only | the code only | no | the code only |
