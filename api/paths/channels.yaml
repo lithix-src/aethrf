@@ -6,13 +6,14 @@ channels:
     description: >-
       A short list for people to choose from, the most useful first. From stored scans and receptions, so it never uses the receiver.
       A channel stays while one of the newest three scans that cover it shows it. `looked_at` says how fresh the list is, and
-      `look_with` names the recipes whose scans renew it. An empty list never means that nothing is there.
+      `look_with` names the recipes whose scans renew it. What only a phone or another source found is there too, and detected_by says who. An empty list never means that nothing is there.
     tags: [evidence]
     x-aetherrf-tier: observe
     x-aetherrf-package: WP15
     parameters:
       - { name: type, in: query, description: All three if absent, schema: { type: string, enum: [tv_broadcast, fm_broadcast, weather_radio] } }
-      - { name: limit, in: query, description: Of each type. Kept ones are always there, schema: { type: integer, minimum: 1, maximum: 50, default: 8 } }
+      - { name: limit, in: query, description: Of each type. Kept ones and those that another source found are always there, schema: { type: integer, minimum: 1, maximum: 50, default: 8 } }
+      - { name: q, in: query, description: "Any channel, frequency or station in someone's own words, such as 25, 9.1, 98.5 or 162.55 MHz. The answer has asked", schema: { type: string, minLength: 1, maxLength: 60 } }
     responses:
       "200":
         description: The list

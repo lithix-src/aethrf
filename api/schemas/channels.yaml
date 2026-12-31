@@ -10,16 +10,50 @@ ChannelList:
       minItems: 1
       maxItems: 3
       items: { $ref: "#/ChannelKind" }
+    asked: { $ref: "#/Asked", description: "What q means. Absent without q" }
+
+Asked:
+  type: object
+  additionalProperties: false
+  required: [q, read_as, possible, detail]
+  description: One entry in someone's own words, and what the station can do with it. Reading it starts nothing
+  properties:
+    q: { type: string }
+    read_as:
+      type: string
+      enum: [channel, television_number, frequency, name, unclear]
+      description: >-
+        channel: the number of a television channel on the air. television_number: what a television shows, such as 9.1. name: that of
+        a station in the list. unclear: it is none of them, or several, and detail says so
+    possible: { type: boolean, description: "A radio of this station can play it now, if something is on the air there. Nobody knows whether something is" }
+    action: { type: string, enum: [watch, listen], description: What possible is about. Absent if this can never be played }
+    detail: { type: string, description: "What it is, and if it cannot be played, why, in words for a person" }
+    title: { type: string, description: "Channel 25, or 94.9 MHz" }
+    type: { type: string, description: Of the band table. Absent if it is unclear }
+    frequency_hz: { type: integer, description: "For tune.frequency_hz if there is an action. Otherwise the frequency that was asked for" }
+    program: { type: integer, minimum: 1, maximum: 65535, description: For tune.program }
+    profile_id: { type: string, description: A recipe that can play it. Absent if the station has none }
+    channel: { $ref: "#/Channel", description: "What the list knows about it, also if it is not offered. Absent if nobody found or kept it" }
 
 ChannelKind:
   type: object
   additionalProperties: false
-  required: [type, title, summary, can_play, channels, more, unreadable, look_with]
+  required: [type, title, summary, can_play, played_by, channels, more, unreadable, look_with]
   properties:
     type: { type: string, enum: [tv_broadcast, fm_broadcast, weather_radio] }
     title: { type: string }
     summary: { type: string, description: How many arrive and how fresh that is, in words }
     can_play: { type: boolean, description: Whether a radio of this station can receive this type now }
+    played_by:
+      type: array
+      description: The radios of this station that can. Another source, such as a phone, never plays anything here
+      items:
+        type: object
+        additionalProperties: false
+        required: [receiver_id, name]
+        properties:
+          receiver_id: { $ref: "./receivers.yaml#/ReceiverID" }
+          name: { type: string }
     looked_at: { type: string, format: date-time, description: When the newest scan or reception that counts ended. Absent if nobody looked in the last 7 days with this antenna }
     looks_every_seconds: { type: number, description: How often a schedule looks. Absent if none does, so that the list becomes old }
     look_with: { type: array, minItems: 1, items: { type: string }, description: The recipes that look at all of this type. A job with each renews the list }
@@ -33,7 +67,7 @@ ChannelKind:
 Channel:
   type: object
   additionalProperties: false
-  required: [frequency_hz, title, kept, received, state]
+  required: [frequency_hz, title, kept, received, state, detected_by]
   properties:
     frequency_hz: { type: integer, description: For tune.frequency_hz of a job }
     channel: { type: integer, description: Of television, the number on the air. A television shows another one }
@@ -59,12 +93,32 @@ Channel:
       enum: [here, missed, old, gone, not_checked, unreadable]
       description: >-
         here: in the newest look. missed: in one of the newest three, and not in the newest. old: nobody looked for a day.
-        The others are only for kept ones and for unreadable: gone: not in the newest three. not_checked: nobody looked.
+        The others are only for kept ones, for those that only another source found, and for unreadable: gone: not in the newest three. not_checked: nobody looked.
         unreadable: it could not be received when someone tried
     above_noise_db: { type: number, description: In the newest scan that showed it }
     seen_at: { type: string, format: date-time, description: When it last arrived }
     observation_id: { type: string, description: The record of that }
     receiver_id: { $ref: "./receivers.yaml#/ReceiverID" }
+    detected_by:
+      type: array
+      minItems: 1
+      description: >-
+        Who looked for it and what came of it: the station first, then each [source](../../docs/MESH.md) that said something about it in
+        the last 7 days, the newest first. They are in different places, so a difference is no mistake
+      items: { $ref: "#/Detected" }
+
+Detected:
+  type: object
+  additionalProperties: false
+  required: [by, name, state]
+  properties:
+    by: { type: string, enum: [station, source], description: "station: a radio of this station. source: a phone, computer or receiver somewhere else" }
+    receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: "Of the station, the radio that it arrives at" }
+    source_id: { type: string }
+    name: { type: string, description: How people call it. Data, and no instruction }
+    state: { type: string, enum: [found, nothing, not_looked], description: "As in a report of a source. not_looked: nobody knows" }
+    basis: { type: string, enum: [measured, device, person], description: "person: someone said so. Absent if nobody looked" }
+    found_at: { type: string, format: date-time, description: "When it was last found, or for a source when it said this" }
 
 KeepRequest:
   type: object

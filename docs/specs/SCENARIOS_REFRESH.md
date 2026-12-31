@@ -1,7 +1,7 @@
 # Acceptance scenarios of what arrives here
 
 Continues [the scenarios](SCENARIOS.md). What is built is explained in [Channels](../CHANNELS.md) and [Refresh](../REFRESH.md). The tests are
-`tests/scenario/bp_*_test.go` and `bs_*_test.go`.
+`tests/scenario/bp_*_test.go`, `bs_*_test.go` and `cd_*_test.go`.
 
 ## BP. A short list of channels that stays current
 
@@ -36,3 +36,16 @@ Continues [the scenarios](SCENARIOS.md). What is built is explained in [Channels
 - asked in the chat, the local agent has the page start it with the login of who asks, or offers a button if it may not start things by itself. “Stop” ends it
   again. A question about what is new starts nothing;
 - reading any of it never uses the receiver.
+
+## CD. Any channel by hand, and who detected it
+
+**Given** a station with a radio, and a phone that takes part as another source.
+**When** someone types what they want to watch or hear, or reads who found what in the list.
+**Then**
+- a channel, a frequency with or without a unit, what a television shows and the name of a station in the list are understood, also if no list has it;
+- the answer says what to play it with, and can be used as it is. It does not claim that something is on the air there;
+- what can never be played says why, and what no radio of the station can play now says that. Typing changes nothing about what is allowed;
+- what is unclear is not guessed, and asking never uses the receiver;
+- each channel says who looked for it: the station and every source, with found, nothing and nobody looked apart, and whether a person said so;
+- a channel that only another source found is in the list, and never called one that arrives at the station. It goes when that source says otherwise or leaves;
+- only radios of the station are named as what plays it. Counts of cell towers, networks and devices are no channels, and no place is in the list.
