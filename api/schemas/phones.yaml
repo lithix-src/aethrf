@@ -87,7 +87,7 @@ AskedRequest:
     state: { type: string, enum: [waiting, taken, done, refused, cannot, ended], description: "waiting: the phone did not ask for it yet. ended: its time ran out, or it was taken back. None of them means that nothing was found" }
     open: { type: boolean, description: Whether the station still waits for something }
     state_at: { description: When the phone or the station said so, $ref: "./common.yaml#/Timestamp" }
-    reason: { type: string, enum: [screen_off, no_permission, sense_off, location_off, battery_saver, not_open, not_offered, not_known, too_late, trust_ended, taken_back] }
+    reason: { type: string, enum: [screen_off, no_permission, sense_off, location_off, battery_saver, not_open, not_offered, not_known, try_later, too_late, trust_ended, taken_back] }
     looked_at: { $ref: "./common.yaml#/Timestamp" }
     answer: { type: string, enum: ["yes", "no", unsure] }
 
@@ -153,7 +153,7 @@ PhoneReply:
     state: { type: string, enum: [taken, done, refused, cannot] }
     looked_at: { description: "Needed for a look that is done, and not before newer_than", $ref: "./common.yaml#/Timestamp" }
     answer: { type: string, enum: ["yes", "no", unsure], description: Needed for a question that is done }
-    reason: { type: string, enum: [screen_off, no_permission, sense_off, location_off, battery_saver, not_open, not_offered, not_known], description: Needed for cannot }
+    reason: { type: string, enum: [screen_off, no_permission, sense_off, location_off, battery_saver, not_open, not_offered, not_known, try_later], description: Needed for cannot }
     found: { description: Only for find, $ref: "#/Fix" }
     rang: { type: integer, minimum: 1, description: "Only for find: the number whose ringing is over" }
 

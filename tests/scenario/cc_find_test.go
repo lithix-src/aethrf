@@ -35,6 +35,9 @@ func TestCC_FindIt(t *testing.T) {
 		if req.Kind != "find" || req.Tap || req.Find.Every != 60 || req.Find.Ring != 0 || req.Until.Sub(w.Now()) < 23*time.Hour {
 			t.Errorf("%+v", req)
 		}
+		if got := answers(phone, req.ID, map[string]any{"state": "cannot", "reason": "try_later"}); !got.Open {
+			t.Error("a search ended because the phone gave no place just then")
+		}
 		if got := answers(phone, req.ID, map[string]any{"state": "cannot", "reason": "location_off"}); !got.Open {
 			t.Error("a search ended because the location is off just now")
 		}

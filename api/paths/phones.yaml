@@ -25,7 +25,7 @@ me_request:
     summary: A device says what became of a request
     description: >-
       The same again changes nothing, for a reply that was lost. 409 invalid_state means that the request is over: stop at once.
-      The reasons location_off, battery_saver and screen_off do not end a search.
+      The reasons location_off, battery_saver, screen_off and try_later do not end a search.
     tags: [station]
     x-aetherrf-tier: operate
     x-aetherrf-package: WP24

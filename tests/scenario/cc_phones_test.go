@@ -189,6 +189,13 @@ func TestCC_ASilentPhone(t *testing.T) {
 		if got[1].Answer != "yes" || got[0].State != "cannot" || got[0].Reason != "not_open" {
 			t.Errorf("%+v", got)
 		}
+		looks := testkit.Want[phoneAsked](everyday, 201, "POST", ask, "", anyLook)
+		answers(phone, looks.ID, map[string]any{"state": "cannot", "reason": "try_later"})
+		if again := testkit.Want[phoneAsked](everyday, 201, "POST", ask, "", anyLook); again.ID == looks.ID {
+			t.Error("a phone that could not look counts as one that just looked")
+		} else {
+			answers(phone, again.ID, map[string]any{"state": "refused"})
+		}
 		for _, bad := range []map[string]any{
 			{"kind": "find"}, {"kind": "run"}, {"kind": "look", "show": map[string]any{"screen": "map"}}, {"kind": "ask"},
 			{"kind": "ask", "ask": map[string]any{"question": "Who are you?", "frequency_hz": 98_500_000}},
