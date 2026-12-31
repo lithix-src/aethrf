@@ -1,0 +1,148 @@
+Way:
+  description: How root was or can be proven. A code is a recovery code or one that was made at the station
+  type: string
+  enum: [passkey, device_key, code]
+
+RootState:
+  type: object
+  additionalProperties: false
+  required: [on, unlocked, ways]
+  properties:
+    on: { type: boolean, description: Whether owners have to unlock their rights over the network }
+    unlocked: { type: boolean, description: Whether this request came with root. Always true on the local socket }
+    until: { description: When that ends, $ref: "./common.yaml#/Timestamp" }
+    ways:
+      description: What this login can prove it with now. A passkey counts only at the address it was made for
+      type: array
+      items: { $ref: "#/Way" }
+    passkeys_here:
+      description: Whether a browser can make a passkey at the address in Origin. Not for an IP address, and only for one that is configured
+      type: boolean
+
+ChallengeRequest:
+  type: object
+  additionalProperties: false
+  required: [purpose]
+  properties:
+    purpose: { type: string, enum: [unlock, enroll] }
+
+Challenge:
+  type: object
+  additionalProperties: false
+  required: [challenge_id, sign, expires_in_seconds]
+  properties:
+    challenge_id: { type: string }
+    sign: { type: string, description: The exact text that a device key signs }
+    expires_in_seconds: { type: integer }
+    passkey:
+      description: >-
+        What the browser's PublicKeyCredential.parseRequestOptionsFromJSON takes, or parseCreationOptionsFromJSON to enroll.
+        Absent if there is no passkey to ask for at this address
+      type: object
+
+Signature:
+  description: DER as Android's SHA256withECDSA gives it, in standard base64
+  type: string
+  minLength: 1
+  maxLength: 400
+
+UnlockRequest:
+  description: Exactly one of code, passkey with its challenge_id, or key_id with signature and challenge_id
+  type: object
+  additionalProperties: false
+  required: [way]
+  properties:
+    way: { $ref: "#/Way" }
+    code: { type: string, minLength: 1, maxLength: 100 }
+    challenge_id: { type: string, minLength: 1, maxLength: 100 }
+    key_id: { type: string, minLength: 1, maxLength: 100 }
+    signature: { $ref: "#/Signature" }
+    credential: { type: object, description: The browser's PublicKeyCredential as toJSON gives it }
+
+Unlocked:
+  type: object
+  additionalProperties: false
+  required: [token, until, expires_in_seconds]
+  properties:
+    token: { type: string, description: Send it as AetherRF-Root. Keep it in memory and never store it }
+    until: { $ref: "./common.yaml#/Timestamp" }
+    expires_in_seconds: { type: integer }
+
+SetupCodeRequest:
+  type: object
+  additionalProperties: false
+  required: [lasts]
+  properties:
+    lasts:
+      description: How long the session lasts that this code opens. usual is 15 minutes, day is 12 hours and only for the local socket
+      type: string
+      enum: [usual, day]
+
+SetupCode:
+  type: object
+  additionalProperties: false
+  required: [code, expires_at]
+  properties:
+    code: { type: string }
+    expires_at: { $ref: "./common.yaml#/Timestamp" }
+
+RecoveryCodesRequest:
+  type: object
+  additionalProperties: false
+  required: [replace]
+  properties:
+    replace: { type: boolean, description: Without true, 409 while older ones still work }
+
+RecoveryCodes:
+  type: object
+  additionalProperties: false
+  required: [codes]
+  properties:
+    codes: { type: array, items: { type: string } }
+
+KeyRequest:
+  type: object
+  additionalProperties: false
+  required: [kind, name, challenge_id]
+  properties:
+    kind: { type: string, enum: [passkey, device_key] }
+    name: { type: string, minLength: 1, maxLength: 64, description: What the owner calls it, such as “My phone” }
+    challenge_id: { type: string, minLength: 1, maxLength: 100 }
+    public_key: { type: string, maxLength: 400, description: Of a device key. P-256 as SubjectPublicKeyInfo in DER, in standard base64 }
+    signature: { $ref: "#/Signature" }
+    credential: { type: object, description: Of a passkey. The browser's PublicKeyCredential as toJSON gives it }
+
+Key:
+  type: object
+  additionalProperties: false
+  required: [id, kind, name, client_id, client_name, added_at]
+  properties:
+    id: { type: string }
+    kind: { type: string, enum: [passkey, device_key] }
+    name: { type: string }
+    client_id: { type: string }
+    client_name: { type: string }
+    address: { type: string, description: Of a passkey. The only name of the station at which it works }
+    added_at: { $ref: "./common.yaml#/Timestamp" }
+
+Session:
+  type: object
+  additionalProperties: false
+  required: [id, client_id, client_name, way, since, until]
+  properties:
+    id: { type: string }
+    client_id: { type: string }
+    client_name: { type: string }
+    way: { $ref: "#/Way" }
+    since: { $ref: "./common.yaml#/Timestamp" }
+    until: { $ref: "./common.yaml#/Timestamp" }
+
+RootDetails:
+  type: object
+  additionalProperties: false
+  required: [on, keys, sessions, codes_left]
+  properties:
+    on: { type: boolean }
+    keys: { type: array, items: { $ref: "#/Key" } }
+    sessions: { type: array, items: { $ref: "#/Session" } }
+    codes_left: { type: integer, minimum: 0, maximum: 10 }

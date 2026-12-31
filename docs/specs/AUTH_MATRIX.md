@@ -21,6 +21,21 @@ cannot create another.
 A broker's scopes are its own right to `observe` and the most it can put in a grant. A
 broker never submits jobs itself.
 
+## Root
+
+An owner can decide that nobody has an owner's rights over the network by a login alone ([how](../ROOT.md)). Until then nothing here applies.
+
+| Who | Without root | With root |
+| --- | --- | --- |
+| The local socket | It always has root | Everything |
+| A login of kind `owner` | Everything but what is for owners only, which answers `403 root_needed`. Also the emergency stop, but not its release | Everything |
+| A standalone client with a key for root | What its scopes allow, and the emergency stop | Everything, as itself |
+| A standalone client without one | What its scopes allow. With a code it can prove root too | Everything, as itself |
+| Brokers, agents, MCP, the local agent | What they may | Never |
+
+Changing how root is proven takes root itself, also while it is off: so a login that somebody copied cannot set it up. Enrolling
+another `owner` stays with the socket.
+
 ## Managing clients
 
 An owner can trust an enrolled client, for example an agent system such as Soma, with two
@@ -143,7 +158,11 @@ owner names these scopes separately.
 | Enroll or revoke a client | admin | yes | no | no | no |
 | Enroll an owner credential | admin | socket only | no | no | no |
 | Turn agent access (MCP) on or off, and [speech](../VOICE.md#turn-it-on) | admin | yes | no | no | no |
-| Emergency stop and release | admin | yes | no | no | no |
+| Emergency stop | admin | yes, without root too | no | no | with a key for root |
+| Release it | admin | yes | no | no | no |
+| See whether root is on, prove it, lock it | operate | yes | no | no | yes |
+| See its keys and sessions | admin | yes | `audit` | no | `audit` |
+| Change how root is proven, turn it on or off | admin | with root | no | no | no |
 
 The [MCP tools](MCP.md#tools) are these operations under other names. They add no rights.
 

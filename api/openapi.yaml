@@ -27,6 +27,7 @@ tags:
   - name: discussions
   - name: voice
   - name: grants
+  - name: root
   - name: admin
 
 paths:
@@ -38,6 +39,10 @@ paths:
   /v1/me: { $ref: "./paths/station.yaml#/me" }
   /v1/me/revoke: { $ref: "./paths/station.yaml#/me_revoke" }
   /v1/me/secret: { $ref: "./paths/station.yaml#/me_secret" }
+  /v1/root: { $ref: "./paths/root.yaml#/root" }
+  /v1/root/challenge: { $ref: "./paths/root.yaml#/root_challenge" }
+  /v1/root/unlock: { $ref: "./paths/root.yaml#/root_unlock" }
+  /v1/root/lock: { $ref: "./paths/root.yaml#/root_lock" }
   /v1/outputs: { $ref: "./paths/outputs.yaml#/outputs" }
   /v1/capabilities: { $ref: "./paths/station.yaml#/capabilities" }
   /v1/profiles: { $ref: "./paths/station.yaml#/profiles" }
@@ -152,6 +157,12 @@ paths:
   /v1/admin/devices/discovery: { $ref: "./paths/devices.yaml#/admin_devices_discovery" }
   /v1/admin/devices/{device_id}: { $ref: "./paths/devices.yaml#/admin_devices_device_id" }
   /v1/admin/devices/{device_id}/code: { $ref: "./paths/devices.yaml#/admin_devices_device_id_code" }
+  /v1/admin/root: { $ref: "./paths/root.yaml#/admin_root" }
+  /v1/admin/root/setup-code: { $ref: "./paths/root.yaml#/admin_root_setup_code" }
+  /v1/admin/root/recovery-codes: { $ref: "./paths/root.yaml#/admin_root_recovery_codes" }
+  /v1/admin/root/keys: { $ref: "./paths/root.yaml#/admin_root_keys" }
+  /v1/admin/root/keys/{key_id}: { $ref: "./paths/root.yaml#/admin_root_key" }
+  /v1/admin/root/sessions/{session_id}: { $ref: "./paths/root.yaml#/admin_root_session" }
   /v1/admin/emergency-stop: { $ref: "./paths/admin.yaml#/admin_emergency_stop" }
 
 components:
