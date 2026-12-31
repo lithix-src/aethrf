@@ -292,6 +292,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Work package 20 plan](docs/plans/WP20.md) | See how talking with the station works, which programs were measured, and what each radio service allows | Everyone |
 | [Work package 21 plan](docs/plans/WP21.md) | See how the local agent knows the page and the stations, and why it never guesses a name | Developers, agents |
 | [Work package 22 plan](docs/plans/WP22.md) | See how the station learns where people are only from them, and how other phones will share it | Everyone |
+| [Work package 24 plan](docs/plans/WP24.md) | See how the owner will administer the station from away, and what a phone will offer the local agent. Nothing of it is built | Everyone |
 | [Speed plan](docs/plans/SPEED.md) | See what was measured, what became faster and why, and what was left alone | Developers, agents |
 | [Quick on a phone, plan](docs/plans/QUICK_ON_A_PHONE.md) | See what a phone waited for, what became faster, and how an update still shows at once | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |

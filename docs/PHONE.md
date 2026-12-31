@@ -122,6 +122,8 @@ the computer itself reaches the port. Then use Tailscale, or install Rancher Des
 
 ## Not from the internet
 
+A second step before anything only an owner may do is [planned](plans/WP24.md), and does not change this section.
+
 The one exception is the small page behind [links for other people](PEOPLE.md#the-public-port), which has a port of its own.
 
 Do not forward port 8443 or 8437 in your router, and do not turn on Tailscale Funnel for these ports. Anyone in the world could then
