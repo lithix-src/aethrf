@@ -56,7 +56,7 @@ export function waterfall(data, onPick) {
     for (const row of rows) {
       if (row.gap) {
         const long = span(row.gap.to - row.gap.from);
-        const words = inner > 480 ? ` ${gap(row.gap, kindOf(row.gap.receiver_id))} · ${clock(row.gap.from)} – ${clock(row.gap.to)} · ${long} ` : ` ${long} not observed `;
+        const words = inner > 480 ? ` ${gap(row.gap, kindOf(row.gap.receiver_id))} · ${clock(row.gap.from)} – ${clock(row.gap.to)} · ${long} ` : inner > 200 ? ` ${long} not observed ` : ` ${long} `;
         over.push(s('rect', { x: LEFT, y, width: inner, height: BAND, class: 'band', fill: `url(#w-${row.gap.state})` }),
           s('rect', { x: LEFT + (inner - words.length * 6.8) / 2, y, width: words.length * 6.8, height: BAND, class: 'band-back' }),
           s('text', { x: LEFT + inner / 2, y: y + 12, class: 'band-label', 'text-anchor': 'middle' }, words));
