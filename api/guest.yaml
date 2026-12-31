@@ -1,0 +1,52 @@
+# The contract of the port for links, which is apart from openapi.yaml: it has nothing else of the station, and answers only while a
+# link is in use. internal/guest implements it, for the page that a link opens. See docs/plans/WP22.md.
+openapi: 3.1.0
+info: { title: AetherRF, what a link can do, version: "1" }
+security: [{ link: [] }]
+paths:
+  /share/link:
+    get:
+      operationId: readLink
+      summary: Who asks, for how long, and whether it is on
+      description: With the secret of the link, or with the key that the phone got when it agreed.
+      responses:
+        "200": { description: The link, content: { application/json: { schema: { $ref: "#/components/schemas/Shown" } } } }
+        "404": { description: There is no such link, or it ended, or another phone uses it. The answer is the same for all }
+    post:
+      operationId: agree
+      summary: Agree to share. Only the first phone can
+      responses:
+        "200": { description: The key of this phone, content: { application/json: { schema: { $ref: "#/components/schemas/Agreed" } } } }
+        "404": { description: As above }
+    put:
+      operationId: tellPlace
+      summary: Say where this phone is, with its key
+      requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Told" } } } }
+      responses:
+        "204": { description: It replaces the place before }
+        "400": { description: The place makes no sense }
+        "404": { description: As above }
+    delete:
+      operationId: stop
+      summary: Stop, or say no. The link ends, and the place is forgotten
+      responses:
+        "204": { description: Done, content: {} }
+        "404": { description: As above }
+components:
+  securitySchemes: { link: { type: http, scheme: bearer } }
+  schemas:
+    Shown:
+      type: object
+      additionalProperties: false
+      required: [from, minutes, state]
+      properties: { from: { type: string }, minutes: { type: integer }, state: { type: string, enum: [asked, sharing] }, ends_at: { type: string, format: date-time } }
+    Agreed:
+      type: object
+      additionalProperties: false
+      required: [key, ends_at]
+      properties: { key: { type: string }, ends_at: { type: string, format: date-time } }
+    Told:
+      type: object
+      additionalProperties: false
+      required: [latitude, longitude, accuracy_m]
+      properties: { latitude: { type: number, minimum: -90, maximum: 90 }, longitude: { type: number, minimum: -180, maximum: 180 }, accuracy_m: { type: number, minimum: 0, maximum: 100000 } }

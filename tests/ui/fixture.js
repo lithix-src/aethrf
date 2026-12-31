@@ -84,4 +84,7 @@ async function go(page, view) {
   await ready(page, view);
 }
 
-module.exports = { test, expect: base.expect, open, go, ready, views };
+// part opens one part of the panel beside the map.
+const part = (page, name) => page.getByTestId('map-side').getByRole('tab', { name: new RegExp(`^${name}`) }).click();
+
+module.exports = { part, test, expect: base.expect, open, go, ready, views };

@@ -30,7 +30,7 @@ News are gone after two hours. The first looks at a place bring none, because th
 ### If the station moves
 
 Open **Each kind, and how often** and press **We are somewhere else now**. The lists start empty and fill up with what arrives at the new place.
-Records stay. Without it, a channel of the last place goes after three looks. Radios on [another computer](RECEIVERS.md#on-another-computer) keep theirs.
+Records stay. Without it, a channel of the last place goes after three looks. The map [asks by itself](PLACE.md#did-the-station-come-along) if you share where you are and it is far away. Radios on [another computer](RECEIVERS.md#on-another-computer) keep theirs.
 
 ## What it costs
 

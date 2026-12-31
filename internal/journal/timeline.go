@@ -194,7 +194,7 @@ func (r *Reader) Events(ctx context.Context, caller authority.Principal, after s
 	// That someone shared where we are is only for who may know the place.
 	places := caller.Has(authority.Locate) || caller.SeesAll()
 	events, more, err := list(ctx, tx, `SELECT seq, type, occurred_at, COALESCE(job_id, ''), COALESCE(observation_id, ''), COALESCE(duty_id, ''), data, `+whoColumns+`
-		FROM events WHERE seq > ? AND (substr(type, 1, instr(type, '.')) NOT IN ('job.', 'grant.', 'client.') OR `+seen+`) AND (? OR type NOT LIKE 'place.%')
+		FROM events WHERE seq > ? AND (substr(type, 1, instr(type, '.')) NOT IN ('job.', 'grant.', 'client.') OR `+seen+`) AND (? OR (type NOT LIKE 'place.%' AND type NOT LIKE 'people.%'))
 		ORDER BY seq LIMIT ?`, append(append([]any{seq}, args...), places), limit, func(rows *sql.Rows) (Event, error) {
 		var e Event
 		var data string

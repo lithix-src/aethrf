@@ -28,6 +28,7 @@
 @media (max-width: 600px) { .worldmap { height: 56vh; min-height: 320px; } }
 /* Where we are, how exactly that is known, and the cross to point at it. */
 .marks g[data-kind="us"] { --tone: #fff; }
+.marks g[data-kind="them"] { --tone: #c9b8ff; }
 .marks g[data-kind="goal"] { --tone: var(--lime); }
 .marks .reach { fill: rgb(255 255 255 / 9%); stroke: rgb(255 255 255 / 35%); pointer-events: none; }
 .map-frame.aiming::before, .map-frame.aiming::after { content: ""; position: absolute; z-index: 1; left: 50%; top: 50%; background: var(--lime); pointer-events: none; }
@@ -40,3 +41,11 @@
 .look-for { align-items: end; }
 .look-for .button { min-height: 42px; }
 .look-for[hidden] { display: none; }
+/* Places where other sources found something. A place without a network has another color, and says so. */
+.marks g[data-kind="mesh"] { --tone: #a5b4fc; }
+.marks g[data-kind="mesh-none"] { --tone: #fb7185; }
+.marks g[data-kind^="mesh"] path { fill-opacity: .55; }
+.map-key + .map-key:empty { display: none; }
+.told { gap: 4px; justify-items: start; }
+.people li { display: grid; gap: 8px; }
+.people .plain { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; display: grid; gap: 2px; }

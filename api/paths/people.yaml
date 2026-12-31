@@ -1,0 +1,102 @@
+# Operations: other people who may be asked where they are. Entry point: ../openapi.yaml
+people:
+  get:
+    operationId: listPeople
+    summary: People that an owner added, and where those are who share it now
+    description: >-
+      Needs the scope locate, or an owner. A place is here only while its person shares it, from their own phone and after they agreed.
+      Numbers are only for owners.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP22
+    responses:
+      "200":
+        description: The people, by name
+        content:
+          application/json:
+            schema: { $ref: "../schemas/people.yaml#/People" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_people:
+  post:
+    operationId: addPerson
+    summary: Add someone who may be asked where they are
+    description: >-
+      For owners. It asks nobody and finds nobody: a number does not say where a phone is. The number only fills in the message that an owner
+      sends from their own phone. At most 50 people.
+    tags: [station]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP22
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/people.yaml#/PersonRequest" }
+    responses:
+      "201":
+        description: The person
+        content:
+          application/json:
+            schema: { $ref: "../schemas/people.yaml#/Person" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_people_person_id:
+  delete:
+    operationId: removePerson
+    summary: Remove someone, with their number, their link and where they are
+    tags: [station]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP22
+    parameters: [{ $ref: "#/PersonID" }]
+    responses:
+      "204": { description: Removed }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_people_person_id_link:
+  post:
+    operationId: askPerson
+    summary: Make a link with which this person can share where they are
+    description: >-
+      For owners. The station sends it to nobody. It opens one page that says who asks and for how long, and nothing else of the station. The
+      first phone that agrees is the only one that can use it. It goes stale after 24 hours if nobody agrees, and ends when the agreed time is
+      over or when the person stops. A new link ends the one before. `409` with the reason `no_door` means that the station has no address for it.
+    tags: [station]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP22
+    parameters: [{ $ref: "#/PersonID" }]
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/people.yaml#/LinkRequest" }
+    responses:
+      "201":
+        description: The link. It is shown only once
+        content:
+          application/json:
+            schema: { $ref: "../schemas/people.yaml#/Link" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: endLink
+    summary: End the link of this person, and forget where they are
+    description: Repeating it changes nothing.
+    tags: [station]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP22
+    parameters: [{ $ref: "#/PersonID" }]
+    responses:
+      "204": { description: Nobody can share with it any more }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+PersonID:
+  name: person_id
+  in: path
+  required: true
+  schema: { type: string, maxLength: 64 }

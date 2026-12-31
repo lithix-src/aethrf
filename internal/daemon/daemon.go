@@ -71,6 +71,10 @@ func Run(ctx context.Context, opts station.Options) (err error) {
 		log.Write(logs.AgentsCutOff, logs.Fields{})
 	}
 
+	if n.GuestListen != "" {
+		servers.Go(func() { serveGuests(serving, n.GuestListen, st, log) })
+	}
+
 	runErr := st.Run(running)
 	stopServing()
 	servers.Wait()

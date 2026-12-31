@@ -29,6 +29,8 @@ type Station interface {
 	Now() time.Time
 	// PlaceKnown is whether someone shared where we are.
 	PlaceKnown() bool
+	// Sharing are the names of those who share where they are.
+	Sharing() []string
 	// Keep is how long a discussion is kept after its last question.
 	Keep() time.Duration
 	// Limits are those in force. Each answer keeps the ones it began with.

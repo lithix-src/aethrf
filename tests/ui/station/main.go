@@ -65,6 +65,7 @@ func run() error {
 	attic := flag.Bool("attic", false, "plug in a second made-up HackRF, and a radio that cannot be used")
 	stick := flag.Bool("stick", false, "plug in a made-up RTL-SDR")
 	far := flag.Bool("far", false, "put a made-up RTL-SDR on another computer, 192.168.1.20:1234")
+	people := flag.Bool("people", false, "also open the port for links to other people's phones")
 	direct := flag.Bool("direct", false, "also open the encrypted port for other devices")
 	hears := flag.String("hears", "", "connect a scripted speech program that takes every sound for these words")
 	mumbling := flag.Bool("mumbling", false, "connect a speech program that does not answer")
@@ -103,6 +104,14 @@ func run() error {
 		}
 		cfg.Network.DirectListen, cfg.Network.DirectNames, phone = at, []string{"127.0.0.1"}, "https://"+at
 		cfg.Network.Addresses = []string{"https://my-pc.example.net"}
+	}
+	guest := ""
+	if *people {
+		at, err := freeAddress()
+		if err != nil {
+			return err
+		}
+		cfg.Network.GuestListen, cfg.Network.GuestAddress, guest = at, "https://my-pc.example.net:8443", "http://"+at
 	}
 	if !*mute {
 		cfg.Profiles = append(cfg.Profiles, profile.Profile{
@@ -191,7 +200,7 @@ func run() error {
 	}
 	go func() { _ = http.Serve(control, controls(rx)) }() //nolint:gosec // Local and short-lived.
 	if err := json.NewEncoder(os.Stdout).Encode(map[string]string{
-		"url": "http://" + addr, "control": "http://" + control.Addr().String(), "token": token, "phone": phone,
+		"url": "http://" + addr, "control": "http://" + control.Addr().String(), "token": token, "phone": phone, "guest": guest,
 	}); err != nil {
 		return err
 	}

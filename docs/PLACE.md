@@ -7,14 +7,15 @@ an airport, a port, an aircraft or a ship. Back to the [README](../README.md).
 | --- | --- |
 | Share your own place from the map, once or while the page is open | **Built.** Tested in a browser with a made-up location, **not yet** with a real phone |
 | Ask the [local agent](DISCUSS.md) “where are we?” or “how far is it to the airport?” | **Built.** Tested with a scripted model, **not yet** with a real one |
-| Other people share where they are, from a link that you send them | [Planned](plans/WP22.md#part-2-other-peoples-phones) |
-| The list of channels looks again after a move, and roads without the internet | [Planned](plans/WP22.md#parts) |
+| Other people share where they are, from a link that you send them | **Built**, off until it is set up: [See where other people are](PEOPLE.md) |
+| [After a move](#did-the-station-come-along), one question: did the station come along? | **Built.** Tested in the same way |
+| Roads without the internet | [Not planned yet](plans/WP22.md#parts) |
 
 **Nothing is shared until someone presses a button.** A HackRF cannot tell where it is, and the station never looks it up.
 
 ## Share it
 
-1. Open **Map**. The card **Where we are** is there for the owner and for logins that [may know it](#who-may-know-it).
+1. Open **Map**, and the tab **Us** beside it. It is there for the owner and for logins that [may know it](#who-may-know-it).
 2. Choose **How exact**. The browser rounds before it sends anything, so the station never gets more than you chose.
 3. Press **Use my location**, and allow it when the browser asks.
 
@@ -38,6 +39,19 @@ does the station's own computer at `localhost`.
 
 Distances are in a straight line. The names are those of the [built-in map](MAP.md), exact to about 1 km. It knows larger towns only,
 so a smaller one may be nearer. If something is closer than the two positions are exact, no direction is given.
+
+## Did the station come along?
+
+If you are more than about 10 km from where the station was, the card asks. While you keep sharing, it waits until you have been at one
+place for 10 minutes.
+
+| You press | Then |
+| --- | --- |
+| **Yes, look anew here** | The lists of channels and stations start empty, and the station [looks at everything](REFRESH.md#if-the-station-moves), about 3 minutes |
+| **No, it stayed** | Nothing changes, and it does not ask again at this place |
+
+Where you are is not where the station is, so nothing looks anew without a yes. Owners are asked, and logins with `manage` that may scan. Where
+the station was is remembered on your own device only, to about 10 km, and **Forget it** or signing out removes it. So a second device may ask too.
 
 ## Ask the local agent
 
@@ -98,7 +112,7 @@ curl -s -H "$AUTH" "$AETHERRF/v1/place/around?name=dover" | jq '.around[0]'
 
 | Parameter | Default | |
 | --- | --- | --- |
-| `kind` | All | `towns`, `airports`, `ports`, `aircraft` or `ships` |
+| `kind` | All | `towns`, `airports`, `ports`, `contacts`, which are [people who share it](PEOPLE.md), `aircraft` or `ships` |
 | `name` | All | A part of the name |
 | `limit` | 3 | Of each kind, 1 to 50, the nearest first |
 | `hours` | 1 | How far to look back for aircraft and ships, up to 168. `looked` says how many records there were |
