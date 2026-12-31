@@ -117,6 +117,9 @@ report, and `401` that its access was ended: stop, and say so.
 | Which logins can use the call? | Every login with `report`, also one that can only report, and an owner's |
 | The person changes something after the station asked. What counts? | Whichever is less, for each thing by itself. What the person turned off stays off, and what the station asked for holds until an owner takes it back. Then the person's choice counts again, as it is by then. So keep the two apart, and never write the station's request over the person's setting |
 | Which paces are there? | Any from 1 second to a day. An app with fixed ones, such as 2, 5 and 15 minutes, sends the one in use, and if asked for a slower one leaves out reports |
+| A version such as 0.5.0-beta.1? | Send its numbers, `0.5.0` |
+| A sense that stops for now, such as Bluetooth with the screen off? | `cannot`, with the next usual check |
+| Reports from before a pause? | Keep them and send them after it, if they are less than 24 hours old then |
 | Something that the app shows only on the phone, such as the magnetic field? | Leave it out. The station refuses a sense that it does not know, and learns nothing of one that never reaches it |
 | Which name counts? | The login's, which the owner gave and can end. Offer it as the name of the source when joining, if the login may read it from `GET /v1/me` |
 

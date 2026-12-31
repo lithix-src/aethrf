@@ -20,11 +20,13 @@
 
 ## Handoff
 
-HANDOFF_RUN
+The linter, all tests with the race detector and all tests of the page passed on Linux x86-64. After that `main` was merged, and the linter, the contract and the scenarios
+of devices, root and the mesh were run again. No radio and no real phone was connected.
 
 - Scenario CB is new: `tests/scenario/cb_devices_test.go` and `tests/ui/specs/devicelist.spec.js`.
 - `tests/contract/authority_test.go` got one more operation, and `tests/ui/specs/fit.spec.js` one more page. Both check all that they did before.
 - Migration `0024_devices.sql`.
+- [What an app and the station will say to each other](../docs/plans/WP24_REQUESTS.md) about looking again and finding a phone is a draft, and nothing of it is built.
 
 ### Not verified
 

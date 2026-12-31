@@ -38,3 +38,6 @@
   .top > .button.quiet { flex: none; height: 48px; justify-content: flex-start; padding-left: 18px; border: 0; border-radius: 0 0 0 40px; background: var(--frame); }
   .top > .button.quiet:hover { color: var(--ink); }
 }
+
+/* In a low window the names of the groups make room for the menu itself. */
+@media (min-width: 1101px) and (max-height: 700px) { .screen-group .says { display: none; } }
