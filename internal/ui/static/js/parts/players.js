@@ -1,5 +1,5 @@
 // What the page does when the local agent answers with an action: it opens the player or the view
-// that fits, above the chat, with the login of the person. The station decides what fits
+// that fits on the page, with the login of the person. The station decides what fits
 // (see internal/discuss/do.go), and this file has one entry for each name that it uses.
 import { h, region } from '../lib/dom.js';
 import { get } from '../lib/api.js';
@@ -78,7 +78,7 @@ const does = {
   },
 };
 
-// carryOut does one action. It returns what to place above the chat, or null for nothing.
+// carryOut does one action. It returns what to place on the page, or null for nothing.
 export async function carryOut(action) {
   if (!does[action.action] || (action.player && !players[action.player])) throw new Error('This page cannot do that yet. Reload it to get the version of the station.');
   return does[action.action](action);

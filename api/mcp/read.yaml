@@ -25,11 +25,11 @@ read:
             state: { type: string, enum: [unknown, ok, error, unavailable], description: unknown until its first attempt since the start has ended }
             reason: { type: string }
             detail: { type: string }
-            free: { type: boolean, description: Nothing is running and the owner has not stopped it. A duty or a waiting job may still go first }
+            free: { type: boolean, description: "Nothing is running that a scan would have to wait for, and the owner has not stopped it. A duty or a waiting job may still go first" }
             held_by:
               type: string
-              enum: [nobody, you, your_run, standing_duty, other, owner_stop]
-              description: "other is someone else's work; job_id is there only if you may see it. owner_stop ends only when the owner releases it"
+              enum: [nobody, refresh, you, your_run, standing_duty, other, owner_stop]
+              description: "refresh stops at once for any other scan. other is someone else's work; job_id is there only if you may see it. owner_stop ends only when the owner releases it"
             job_id: { type: string, description: Present if you may see the job }
             receiving: *receiving
         receivers:

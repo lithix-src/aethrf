@@ -36,6 +36,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/research"
 	"github.com/lithix-src/aetherrf/internal/speech"
 	"github.com/lithix-src/aetherrf/internal/toolservers"
+	"github.com/lithix-src/aetherrf/internal/voices"
 	"github.com/lithix-src/aetherrf/internal/whereabouts"
 )
 
@@ -55,6 +56,8 @@ type Options struct {
 	Outside models.Network
 	// Speech is the program that hears and speaks. Nil is normal.
 	Speech speech.Program
+	// Voices are what that program needs. Nil means the real ones.
+	Voices []voices.Piece
 }
 
 // Station owns the radios and the journal.
@@ -84,6 +87,7 @@ type Station struct {
 	held         bool
 	keep         config.Retention
 	radios       []*radio             // main first, then the registered ones in their order.
+	fresh        refreshing           // Keeps everything that arrives here current.
 	search       *search              // For an owner's remote. Nil if there is none.
 	mine         []devices.Registered // Remotes that owners registered.
 	found        chan struct{}        // Tells Run that the search is over.
@@ -118,6 +122,8 @@ type liveState struct {
 	ui                     config.UI
 	agentAccess            bool
 	limits                 limits.Settings
+	movedMS                int64
+	refresh                api.Refresh
 	viewID                 string                   // Of the view on the first page. Empty for the usual page.
 	decoding               int                      // How many decoders are at work.
 	sessions               map[string]*live.Session // Of the active jobs that can be watched.
@@ -175,6 +181,9 @@ func open(ctx context.Context, opts Options, lock *dirLock, log *logs.Log) (*Sta
 	if err := s.begin(ctx); err != nil {
 		return nil, errors.Join(err, s.Close())
 	}
+	if err := s.openVoice(ctx); err != nil {
+		return nil, errors.Join(fmt.Errorf("load speech: %w", err), s.Close())
+	}
 	beside := filepath.Dir(journal.Path(cfg.DataDir, cfg.Mode)) // Live and simulated stay apart here too.
 	if s.place, err = whereabouts.Open(beside); err != nil {
 		return nil, errors.Join(fmt.Errorf("load the place: %w", err), s.Close())
@@ -184,7 +193,6 @@ func open(ctx context.Context, opts Options, lock *dirLock, log *logs.Log) (*Sta
 		return nil, errors.Join(fmt.Errorf("load what other sources found: %w", err), s.Close())
 	}
 	s.forgetOldFindings(ctx)
-	s.speech = speech.New(opts.Speech, log)
 	s.api = api.New(cfg, opts.Version, j.Reader(), s, s, log)
 	searchable, err := j.Reader().Research(ctx, cfg.Research.Services)
 	if err != nil {
@@ -255,6 +263,10 @@ func (s *Station) begin(ctx context.Context) error {
 	if err := s.loadDashboard(ctx); err != nil {
 		return fmt.Errorf("load the dashboard: %w", err)
 	}
+	if err := s.loadRefresh(ctx); err != nil {
+		return fmt.Errorf("load the refresh: %w", err)
+	}
+	s.showRefresh(now)
 	s.offlineUntil, s.lastWall, s.lastMono = offlineUntil, now, time.Now()
 	s.live.sessions, s.unexamined = map[string]*live.Session{}, true
 	s.newSession(now)
@@ -311,7 +323,7 @@ func (s *Station) Live() api.Live {
 	l := api.Live{
 		NowMS: s.wall().UnixMilli(), SessionID: s.live.sessionID, StartedMS: s.live.startedMS,
 		HeartbeatMS: s.live.heartbeatMS, Radios: slices.Clone(s.live.radios),
-		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep, Recipes: s.live.recipes, UI: s.live.ui, AgentAccess: s.live.agentAccess, Limits: s.live.limits, Decoding: s.live.decoding, DashboardView: s.live.viewID,
+		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep, Recipes: s.live.recipes, UI: s.live.ui, AgentAccess: s.live.agentAccess, Limits: s.live.limits, Decoding: s.live.decoding, DashboardView: s.live.viewID, MovedMS: s.live.movedMS, Refresh: s.live.refresh,
 	}
 	if err := errors.Join(s.live.evidenceErr, s.live.beatErr); err != nil {
 		l.JournalDetail = err.Error()

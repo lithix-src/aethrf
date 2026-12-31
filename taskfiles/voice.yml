@@ -1,21 +1,21 @@
-# Speaking with the station: a second container that hears and speaks, without a network. Off until
-# it is turned on here. See docs/VOICE.md.
+# Speaking with the station. An owner turns it on in the page, under Settings, Voice. These do the same
+# from a terminal. See docs/VOICE.md.
 version: "3"
 
 tasks:
   "on":
-    desc: Let the station hear and speak, with programs on this computer only. Downloads about 500 MB once
+    desc: Let the station hear and speak, like the button under Settings, Voice. Downloads about 500 MB once
     cmds:
-      - task: :config:init
-      - sh taskfiles/voice.sh on
-      - task: :station:up
+      - docker compose exec station aetherrf voice on
+      - echo "The page shows how far it is, under Settings, Voice. So does task voice:status"
 
   "off":
-    desc: Turn it off, and remove its container
-    cmds:
-      - docker compose rm --stop --force speech
-      - sh taskfiles/voice.sh off
-      - task: :station:up
+    desc: Turn it off. The voices stay on the disk
+    cmd: docker compose exec station aetherrf voice off
+
+  status:
+    desc: Print whether the station hears and speaks, and how far a download is
+    cmd: docker compose exec station aetherrf voice
 
   test:
     desc: Test the program that hears and speaks, without its models. Needs a C compiler

@@ -6,6 +6,7 @@ const client = (id) => state.clients.find((c) => c.id === id);
 // who returns a short name and a kind for the origin of a job.
 export function who(job) {
   if (job.duty_id) return { name: 'Standing duty', detail: job.duty_id, kind: 'duty' };
+  if (job.refresh_id && !job.client_id) return { name: 'The station', detail: 'refresh', kind: 'station' };
   const known = client(job.client_id);
   if (job.agent_id) {
     return { name: `Agent ${job.agent_id}`, detail: [job.run_id, job.team_id && `team ${job.team_id}`, known && `via ${known.name}`].filter(Boolean).join(' · '), kind: 'agent' };

@@ -20,6 +20,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/mesh"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/refresh"
 	"github.com/lithix-src/aetherrf/internal/toolservers"
 	"github.com/lithix-src/aetherrf/internal/whereabouts"
 )
@@ -48,6 +49,8 @@ type Control interface {
 	PutProfile(ctx context.Context, p authority.Principal, recipe profile.Profile) error
 	RemoveProfile(ctx context.Context, p authority.Principal, profileID string) error
 	SetUI(ctx context.Context, p authority.Principal, ui config.UI) error
+	// SetVoice turns speech on or off, and forget deletes its voices.
+	SetVoice(ctx context.Context, p authority.Principal, on, forget bool) error
 	// SetAgentAccess turns the MCP endpoint on or off.
 	SetAgentAccess(ctx context.Context, p authority.Principal, on bool) error
 	// SetLimits replaces the size and the limits that differ from it. What runs keeps its own.
@@ -75,6 +78,12 @@ type Control interface {
 	// KeepChannel keeps a broadcast in the list of channels, and ForgetChannel no longer.
 	KeepChannel(ctx context.Context, p authority.Principal, c channels.Kept) error
 	ForgetChannel(ctx context.Context, p authority.Principal, hz int64) error
+	// StartRefresh looks at everything of these kinds, or of all of them. started is false if a round runs
+	// already, and declined says why there is none.
+	StartRefresh(ctx context.Context, p authority.Principal, kinds []refresh.Kind, moved bool) (started bool, declined string, err error)
+	StopRefresh(ctx context.Context, p authority.Principal) error
+	// SetRefresh chooses how often the station does so by itself.
+	SetRefresh(ctx context.Context, p authority.Principal, every time.Duration) error
 	// PutReview keeps that someone looked at a highlight. It never changes the record.
 	PutReview(ctx context.Context, p authority.Principal, v journal.Review) (journal.Review, error)
 	// RemoveReviews takes back the reviews that hold for one highlight of a record.

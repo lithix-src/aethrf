@@ -72,6 +72,7 @@ paths:
   /v1/mesh/sources/{source_id}: { $ref: "./paths/mesh.yaml#/mesh_source" }
   /v1/mesh/sources/{source_id}/reports: { $ref: "./paths/mesh.yaml#/mesh_reports" }
   /v1/visuals: { $ref: "./paths/visuals.yaml#/visuals" }
+  /v1/refresh: { $ref: "./paths/refresh.yaml#/refresh" }
   /v1/channels: { $ref: "./paths/channels.yaml#/channels" }
   /v1/signals: { $ref: "./paths/lookup.yaml#/signals" }
   /v1/processing: { $ref: "./paths/lookup.yaml#/processing" }
@@ -105,6 +106,7 @@ paths:
   /v1/discussions/{discussion_id}/sources/{number}: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_sources_number" }
   /v1/discussions/{discussion_id}/questions/{number}/speech: { $ref: "./paths/voice.yaml#/discussions_discussion_id_questions_number_speech" }
   /v1/voice: { $ref: "./paths/voice.yaml#/voice" }
+  /v1/voice/sample: { $ref: "./paths/voice.yaml#/voice_sample" }
   /v1/voice/transcriptions: { $ref: "./paths/voice.yaml#/voice_transcriptions" }
   /v1/grants: { $ref: "./paths/work.yaml#/grants" }
   /v1/grants/{grant_id}: { $ref: "./paths/work.yaml#/grants_grant_id" }
@@ -113,6 +115,7 @@ paths:
   /v1/admin/profiles/{profile_id}: { $ref: "./paths/admin.yaml#/admin_profiles_profile_id" }
   /v1/admin/grants: { $ref: "./paths/admin.yaml#/admin_grants" }
   /v1/admin/agent-access: { $ref: "./paths/admin.yaml#/admin_agent_access" }
+  /v1/admin/voice: { $ref: "./paths/voice.yaml#/admin_voice" }
   /v1/admin/agent-name/check: { $ref: "./paths/voice.yaml#/admin_agent_name_check" }
   /v1/admin/ui-settings: { $ref: "./paths/admin.yaml#/admin_ui_settings" }
   /v1/admin/limits: { $ref: "./paths/limits.yaml#/admin_limits" }
@@ -134,6 +137,7 @@ paths:
   /v1/admin/hardware-defaults: { $ref: "./paths/admin.yaml#/admin_hardware_defaults" }
   /v1/admin/antenna: { $ref: "./paths/finder.yaml#/admin_antenna" }
   /v1/admin/receiver: { $ref: "./paths/admin.yaml#/admin_receiver" }
+  /v1/admin/refresh: { $ref: "./paths/refresh.yaml#/admin_refresh" }
   /v1/admin/channels/{frequency_hz}: { $ref: "./paths/channels.yaml#/admin_channels_frequency_hz" }
   /v1/admin/receivers/connected: { $ref: "./paths/receivers.yaml#/admin_receivers_connected" }
   /v1/admin/receivers/{receiver_id}: { $ref: "./paths/receivers.yaml#/admin_receivers_receiver_id" }

@@ -6,9 +6,13 @@ Voice:
   properties:
     state:
       type: string
-      enum: ["off", ready, unavailable]
-      description: "off: nobody turned speech on. unavailable: it is on, and its program does not answer, for example because it is still starting"
+      enum: ["off", downloading, starting, ready, unavailable]
+      description: >-
+        off: nobody turned speech on. downloading: it is on, and the voices are on their way. starting: they are being loaded, up to a
+        minute. unavailable: it is on and does not work, and detail says why
     detail: { type: string, description: What is wrong or what to do. Absent if it is ready }
+    can_switch: { type: boolean, description: "Whether an owner can turn it on and off with PUT /v1/admin/voice. If absent, this station was started without its speech program, or with one that is always on" }
+    download: { $ref: "#/VoiceDownload" }
     longest_seconds: { type: integer, minimum: 1, description: The longest sound that can be sent at once }
     languages: { type: array, items: { type: string }, description: That it understands, such as en }
     voices:
@@ -20,6 +24,10 @@ Voice:
         properties:
           id: { $ref: "./common.yaml#/Slug" }
           title: { type: string }
+          group: { type: string, description: "What it has in common with others, such as American, female. Absent if it is not known" }
+    usual:
+      allOf: [{ $ref: "#/UsualVoice" }]
+      description: What a person hears who did not choose another one. Absent unless state is ready
     wake_words:
       type: array
       description: What a page that listens all the time can wait for. The same whether speech is ready or not
@@ -30,6 +38,38 @@ Voice:
         properties:
           id: { $ref: "#/WakeWord" }
           title: { type: string, description: What someone says }
+
+VoiceDownload:
+  type: object
+  additionalProperties: false
+  description: The voices, which are not part of AetherRF. Absent if can_switch is
+  required: [bytes, total_bytes, disk_bytes]
+  properties:
+    bytes: { type: integer, minimum: 0, description: What is here already }
+    total_bytes: { type: integer, minimum: 1, description: "What has to be downloaded altogether. If bytes is the same, nothing is needed any more" }
+    disk_bytes: { type: integer, minimum: 1, description: What they take on the disk afterwards }
+    unpacking: { type: boolean, description: Whether something that arrived is being checked and unpacked. Absent otherwise }
+    failed: { type: boolean, description: "Whether it gave up. detail says why. Absent otherwise" }
+
+VoiceSwitch:
+  type: object
+  additionalProperties: false
+  required: ["on"]
+  properties:
+    "on": { type: boolean }
+    delete_download: { type: boolean, default: false, description: "Only when turning it off: also delete the voices from the disk" }
+
+Speed: { type: integer, minimum: 70, maximum: 130, description: "In percent of how the voice usually speaks. A deep voice may stay below it, so that no word is lost" }
+Pitch: { type: integer, minimum: 85, maximum: 115, description: "In percent. Lower is deeper. The speed stays" }
+
+UsualVoice:
+  type: object
+  additionalProperties: false
+  required: [voice, speed, pitch]
+  properties:
+    voice: { $ref: "./common.yaml#/Slug" }
+    speed: { $ref: "#/Speed" }
+    pitch: { $ref: "#/Pitch" }
 
 WakeWord:
   type: string

@@ -23,7 +23,7 @@ test('a station opens by its name, and words about its sound do what they say', 
   await ask(page, 'connect us to target station KALW');
   const player = page.getByTestId('on-air').getByTestId('listening');
   await expect(player).toContainText('91.7 MHz');
-  await expect(page.getByTestId('shown')).toContainText('Listen to KALW, 91.7 MHz');
+  await expect(page.getByTestId('opened')).toContainText('Listen to KALW, 91.7 MHz');
 
   const body = await ask(page, 'mute');
   expect(body.page).toMatchObject({ screen: 'station', playing: { player: 'audio', state: 'playing', live: true, frequency_hz: 91700000 } });
@@ -44,9 +44,9 @@ test('a station opens by its name, and words about its sound do what they say', 
 test('a visual opens by its name, and the page says with the next question what it shows', async ({ page, station }) => {
   await open(page, station);
   await ask(page, 'show me the level of 98.5 for the last 6 hours');
-  await expect(page.getByTestId('shown')).toContainText('Level over time');
+  await expect(turn(page).getByTestId('in-chat').getByTestId('over-time')).toBeVisible();
   const body = await ask(page, 'What am I looking at?');
-  expect(body.page).toMatchObject({ screen: 'station', visual: 'level', frequency_hz: 98500000, panels: false });
+  expect(body.page).toMatchObject({ screen: 'station', visual: 'level', frequency_hz: 98500000, panels: true });
   expect(await jobs(station)).toHaveLength(0);
 });
 

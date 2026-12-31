@@ -118,10 +118,10 @@ async function context(p) {
   const changes = o?.profile.spectrum_sweep && await changesOf(o.id).catch(() => null);
   const near = p.frequency_hz && changes?.changes.filter((c) => c.subject !== 'signal' || Math.abs(c.frequency_hz - p.frequency_hz) <= 200_000);
   const sweep = o?.profile.spectrum_sweep;
-  return [h('h3', {}, 'What changed'), !changes ? small('Nothing here was scanned yet, or its levels are gone.')
+  return [h('div', { class: 'stack', 'data-testid': 'changes' }, h('h3', {}, 'What changed'), !changes ? small('Nothing here was scanned yet, or its levels are gone.')
     : near ? near.length ? changeList({ ...changes, changes: near, summary: `Near ${hertz(p.frequency_hz)}, in the scan of ${when(o.started_at)}:` }, profile(o.profile.id) || o.profile) : h('p', {}, `Nothing changed near ${hertz(p.frequency_hz)} in the scan of ${when(o.started_at)}, as far as the station can tell. ${changes.state === 'compared' ? '' : changes.summary}`)
-      : changeList(changes, profile(o.profile.id) || o.profile),
-  h('h3', {}, 'What lives here'), p.frequency_hz ? place(p.frequency_hz) : sweep ? bandAbout(sweep.start_hz, sweep.stop_hz) : small('This record is of no scan.'), o && h('div', { class: 'actions' }, toRecord(o.id))];
+      : changeList(changes, profile(o.profile.id) || o.profile)),
+  h('h3', {}, 'What lives here'), p.frequency_hz ? place(p.frequency_hz) : p.from_hz ? bandAbout(p.from_hz, p.to_hz) : sweep ? bandAbout(sweep.start_hz, sweep.stop_hz) : small('This record is of no scan.'), o && h('div', { class: 'actions' }, toRecord(o.id))];
 }
 
 const TONES = { good: ['good', 'Good'], attention: ['warn', 'Look here'], unknown: ['', 'Not known'] };

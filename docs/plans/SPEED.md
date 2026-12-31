@@ -22,6 +22,8 @@ On a server with four cores at 2.3 GHz, without a radio.
 The year of records was made up: the four duties of the example configuration, 280,000 observations, of which the newest 90 days
 have a spectrum. The journal was 476 MB. For each question, the old and the new program gave the same answers from it.
 
+How the page became quicker over the connection of a phone has [a plan of its own](QUICK_ON_A_PHONE.md).
+
 ## Decisions
 
 | Question | Decision | Why |

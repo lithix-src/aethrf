@@ -16,6 +16,7 @@ const (
 	keyExpectedSerial   = "expected_serial"
 	keyHardwareDefaults = "hardware_defaults"
 	keyAgentAccess      = "agent_access"
+	keyVoice            = "voice"
 	keyResearch         = "research"
 	keyToolServers      = "tool_servers"
 )
@@ -84,17 +85,35 @@ type storedAccess struct{ Configured, Setting bool }
 
 // SetAgentAccess turns the endpoint for agents on or off, whatever the config says.
 func (j *Journal) SetAgentAccess(ctx context.Context, now time.Time, by authority.Attribution, configured, setting bool) error {
+	return j.setSwitch(ctx, now, by, keyAgentAccess, configured, setting, "agent_access.changed", "mcp")
+}
+
+// SetVoice turns speech on or off, whatever the config says.
+func (j *Journal) SetVoice(ctx context.Context, now time.Time, by authority.Attribution, configured, setting bool) error {
+	return j.setSwitch(ctx, now, by, keyVoice, configured, setting, "voice.changed", "on")
+}
+
+func (j *Journal) setSwitch(ctx context.Context, now time.Time, by authority.Attribution, key string, configured, setting bool, event, field string) error {
 	return j.write(ctx, now, func(w writer) error {
-		if err := w.exec(setMetaSQL, keyAgentAccess, marshal(storedAccess{configured, setting})); err != nil {
+		if err := w.exec(setMetaSQL, key, marshal(storedAccess{configured, setting})); err != nil {
 			return err
 		}
-		return w.event("agent_access.changed", ref{who: by}, map[string]any{"mcp": setting})
+		return w.event(event, ref{who: by}, map[string]any{field: setting})
 	})
 }
 
 // AgentAccess returns whether the endpoint for agents is on, given what the config says.
 func (r *Reader) AgentAccess(ctx context.Context, configured bool) (bool, error) {
-	raw, err := text(ctx, r.db, keyAgentAccess)
+	return r.switched(ctx, keyAgentAccess, configured)
+}
+
+// Voice returns whether speech is on, given what the config says.
+func (r *Reader) Voice(ctx context.Context, configured bool) (bool, error) {
+	return r.switched(ctx, keyVoice, configured)
+}
+
+func (r *Reader) switched(ctx context.Context, key string, configured bool) (bool, error) {
+	raw, err := text(ctx, r.db, key)
 	if err != nil || raw == "" {
 		return configured, err
 	}

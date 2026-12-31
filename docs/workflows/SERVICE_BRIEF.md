@@ -51,6 +51,7 @@ THREE WAYS TO CONNECT
    Start with aetherrf_get_status. tools/list shows only what the credential may do.
    Main tools: aetherrf_read_library (how to do a task well), aetherrf_find_signals, aetherrf_read_observations,
    aetherrf_read_signals, aetherrf_list_channels, aetherrf_read_changes, aetherrf_read_coverage, aetherrf_submit_scan, aetherrf_read_jobs,
+   aetherrf_read_refresh (what is new or busier than usual), aetherrf_refresh (look again at everything, returns at once),
    aetherrf_show_visual, aetherrf_read_logs (why something failed), aetherrf_read_limits.
    A refused call has isError: true and a "retry" of no | fix_arguments | same_arguments | later. Obey it.
 2. HTTP API, for Mycelis' own code: grants, scans, live streams, sound and video files, events.
@@ -77,7 +78,7 @@ station_text, answer, map, spectrum, waterfall, level, activity, pictures, alert
 - Offer in Mycelis only what is in this list, and no fixed menu. Tell your user once when something is added.
 - To pick the picture that fits one signal or record: GET /v1/visuals?frequency_hz=.. or ?observation_id=..
 - Agents get the same from aetherrf_list_outputs (name for one in full, after for what is new), and give people a link
-  from aetherrf_show_visual. With the scope arrange, aetherrf_set_dashboard_view puts one to three panels on the station's first
+  from aetherrf_show_visual. With the scope arrange, aetherrf_set_dashboard_view puts one to three panels, or up to eight with the layout free, on the station's first
   page for everyone (docs/DASHBOARD.md). Send pointers, never values, and repeat the summary that it answers with.
 - 404 for /v1/outputs: the station is older. Then use records, sound and messages as docs/CLIENTS.md shows, and say that the
   owner can update the station.

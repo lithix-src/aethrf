@@ -39,6 +39,8 @@ func environment(f *file, getenv func(string) string) (map[string]string, error)
 	set("log_level", "AETHERRF_LOG_LEVEL", text(&f.LogLevel))
 	set("limits.size", "AETHERRF_LIMITS_SIZE", text(&f.Limits.Size))
 	set("speech.socket", "AETHERRF_SPEECH_SOCKET", text(&f.Speech.Socket))
+	set("speech.directory", "AETHERRF_SPEECH_DIR", text(&f.Speech.Directory))
+	set("speech.enabled", "AETHERRF_VOICE", yes("AETHERRF_VOICE", &f.Speech.Enabled))
 	set("research.contact", "AETHERRF_RESEARCH_CONTACT", text(&f.Research.Contact))
 	set("network.listen", "AETHERRF_LISTEN", text(&f.Network.Listen))
 	set("network.addresses", "AETHERRF_ADDRESSES", list(&f.Network.Addresses))
@@ -46,5 +48,11 @@ func environment(f *file, getenv func(string) string) (map[string]string, error)
 	set("network.direct_names", "AETHERRF_DIRECT_NAMES", list(&f.Network.DirectNames))
 	set("network.allow_plaintext", "AETHERRF_ALLOW_PLAINTEXT", yes("AETHERRF_ALLOW_PLAINTEXT", &f.Network.AllowPlaintext))
 	set("mcp.enabled", "AETHERRF_MCP", yes("AETHERRF_MCP", &f.MCP.Enabled))
+	set("refresh.every", "AETHERRF_REFRESH_EVERY", func(v string) {
+		f.Refresh.Every = new(duration)
+		if f.Refresh.Every.UnmarshalText([]byte(v)) != nil {
+			wrong = fmt.Errorf("AETHERRF_REFRESH_EVERY %q must be a time such as 30m, or 0s for never", v)
+		}
+	})
 	return from, wrong
 }

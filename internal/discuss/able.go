@@ -126,7 +126,7 @@ func (a able) list(act bool) string {
 	}
 	line("Measure how strong signals are, once or live, anywhere from %s to %s. %s", mhz(profile.MinHz), mhz(profile.MaxHz), scan)
 	shown, told := results()
-	line("Show above the chat, from what was recorded: %s.", strings.Join(shown, ", "))
+	line("Show on the page, from what was recorded: %s.", strings.Join(shown, ", "))
 	line("Tell from what was recorded: %s. Also how a result came about.", strings.Join(told, ", "))
 	if act {
 		line("You do these for the person with %s: play a station or a television channel, play a recording, go live, stop, change the sound of what plays, open another page. Station names and numbers are those of aetherrf_list_channels, and it finds them.", doName)

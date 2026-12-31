@@ -1,0 +1,63 @@
+# The MCP tools for how current everything here is, and to look again. See docs/REFRESH.md.
+# A name with a * in front is defined in shared.yaml.
+refresh:
+  - name: aetherrf_read_refresh
+    title: How current it is, and what is new
+    needs: observe
+    description: >-
+      What is new here or suddenly busier than usual, and when somebody last looked for television, FM, weather radio, aircraft, ships,
+      sensors and everything else. Use it for “anything new?”, “is there more traffic than usual?” and before you say that something
+      does not arrive here. While a refresh runs it says how far it is. An empty news list never means that nothing is there. It
+      never starts a scan.
+    inputSchema: { type: object, additionalProperties: false, properties: {} }
+    outputSchema: &refresh
+      type: object
+      additionalProperties: false
+      required: [as_of, summary, every_seconds, kinds, news, news_summary, next_actions]
+      properties:
+        as_of: { type: string, format: date-time }
+        summary: { type: string }
+        looked_at: { type: string, format: date-time, description: The oldest of the newest looks }
+        every_seconds: { type: integer, description: How often the station looks by itself. 0 if it does not }
+        next_at: { type: string, format: date-time }
+        moved_at: { type: string, format: date-time, description: Nothing from before this moment counts as arriving here }
+        round:
+          type: object
+          additionalProperties: false
+          required: [id, state, by, started_at, done, total, steps]
+          properties:
+            id: { type: string }
+            state: { type: string, enum: [running, waiting, done, ended], description: "waiting: someone uses the radio, and it goes on afterwards" }
+            by: { type: string, enum: [station, request] }
+            started_at: { type: string, format: date-time }
+            ended_at: { type: string, format: date-time }
+            reason: { type: string }
+            done: { type: integer }
+            total: { type: integer }
+            seconds_left: { type: integer }
+            steps: { type: array, items: { type: object, additionalProperties: false, required: [kind, title, profile_id, state], properties: {
+              kind: { type: string }, title: { type: string }, profile_id: { type: string }, state: { type: string }, reason: { type: string }, job_id: { type: string }, observation_id: { type: string } } } }
+        kinds: { type: array, items: { type: object, additionalProperties: false, required: [kind, title, can, summary], properties: {
+          kind: { type: string }, title: { type: string }, can: { type: boolean, description: Whether a radio can look for it now },
+          looked_at: { type: string, format: date-time, description: Absent if nobody looked }, observation_id: { type: string },
+          now: { type: integer }, usual: { type: number, description: The middle number of earlier looks }, summary: { type: string } } } }
+        news: { type: array, items: { type: object, additionalProperties: false, required: [kind, state, title, why, seen_at, observation_id, actions], properties: {
+          kind: { type: string }, state: { type: string, enum: [new, busier, changed] }, title: { type: string }, why: { type: string, description: The numbers behind it. Add no cause that is not in it },
+          now: { type: integer }, usual: { type: number }, signal_type: { type: string }, frequency_hz: { type: integer }, from_hz: { type: integer }, to_hz: { type: integer },
+          seen_at: { type: string, format: date-time }, observation_id: { type: string }, actions: { type: array, items: { type: string } } } } }
+        news_summary: { type: string }
+        next_actions: *next_actions
+  - name: aetherrf_refresh
+    title: Look again at everything here
+    needs: submit
+    description: >-
+      Looks again at everything that can be received here, or at the kinds that you name, in short steps of about 3 minutes in all. Use it
+      if someone asks to refresh, or what arrives at a new place. It returns at once: ask aetherrf_read_refresh until its round is done.
+      Every other job goes first. If a round runs already, you get that one. Each step is a scan and counts against your grant.
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        kinds: { type: array, minItems: 1, uniqueItems: true, description: All if absent, items: { type: string, enum: [television, fm_radio, weather_radio, aircraft, ships, sensors, everything] } }
+    outputSchema: *refresh

@@ -1,42 +1,72 @@
-/* The first page when someone arranged it, and what always stays in sight there: the strip with the
-   emergency stop, and on a wide screen the receiver. */
-.panels-box { container-type: inline-size; }
-.panels { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
-.panel { height: 100%; }
-.panel h3 { margin-top: 4px; }
-.panel .worldmap { height: 380px; }
-.shown .actions > * { margin-top: 0; }
-.situation > li { align-items: flex-start; }
-.situation > li > div { display: grid; gap: 3px; }
-.situation .badge { flex: none; }
-@container (min-width: 720px) {
-  .panels[data-layout="side_by_side"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .panels[data-layout="main_left"] { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); grid-template-rows: auto 1fr; }
-  .panels[data-layout="main_left"] > :first-child { grid-row: span 2; }
-}
-@container (min-width: 900px) { .panels[data-layout="columns"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-
+/* The first page: what always stays in sight there, which is the strip with the emergency stop, then the chat as the
+   largest block, what is detected now beside it, and the panels below. The panels are in css/board.css. */
 html:has(main[data-view="station"]) { scroll-padding-top: calc(var(--strip, 47px) + 8px); }
 body:has(main[data-view="station"]) .strip-box { position: sticky; top: 0; z-index: 15; }
+.side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
+.side > div:empty { display: none; }
+.first > .in-reach { min-width: 0; }
 @media (min-width: 1001px) {
-  .side { position: sticky; top: calc(var(--strip, 47px) + 14px); max-height: calc(100dvh - var(--strip, 47px) - 28px); overflow-y: auto; scrollbar-width: thin; }
+  .split.first { grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 400px); grid-template-rows: auto 1fr; }
+  .first > .in-reach { grid-area: 1 / 1; }
+  .first > .board { grid-area: 2 / 1; }
+  .first > .side { grid-area: 1 / 2 / span 2; position: sticky; top: calc(var(--strip, 47px) + 14px); max-height: calc(100dvh - var(--strip, 47px) - 28px); overflow-y: auto; scrollbar-width: thin; }
+  .first:has(> .in-reach[data-folded]) { grid-template-rows: 0 1fr; row-gap: 0; }
 }
 @media (max-width: 1100px) {
   html:has(main[data-view="station"]) { scroll-padding-top: calc(56px + var(--strip, 47px) + 8px); }
   body:has(main[data-view="station"]) .strip-box { top: 56px; }
 }
-@media (min-width: 1001px) and (max-width: 1100px) { .side { top: calc(56px + var(--strip, 47px) + 14px); max-height: calc(100dvh - 56px - var(--strip, 47px) - 28px); } }
+@media (min-width: 1001px) and (max-width: 1100px) { .first > .side { top: calc(56px + var(--strip, 47px) + 14px); max-height: calc(100dvh - 56px - var(--strip, 47px) - 28px); } }
+/* In one column the receiver comes last, so that the panels are not below it. */
+@media (max-width: 1000px) {
+  .first > .side { display: contents; }
+  .first [data-testid="rail"] { order: 1; }
+}
 
-/* The usual page: the spectrum, and next to it how things are and what is worth a look now. */
-.panels-beside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
-.panels.usual > * { min-width: 0; }
-.panels.usual .panel { height: auto; }
-/* In a glance: only what needs someone is explained there. */
-.panels.usual .situation > li { padding: 8px 0; }
-.panels.usual .situation > li:not([data-state="attention"]) > div > :not(strong) { display: none; }
-.arranged-box:not(:has(> .stack > :not(:empty))) { display: none; }
+/* What is detected now, in a narrow column. */
+.side .refresh .card > header { gap: 10px; }
+.side .refresh .here > * { padding: 5px 8px; font-size: 12px; }
+.strongest > li { padding: 3px 0; gap: 8px; flex-wrap: nowrap; }
+.strongest .button { margin: 0; flex: none; }
+.signal { flex: 1; min-width: 0; display: grid; grid-template-columns: 1fr auto; gap: 0 10px; padding: 5px 8px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.signal > .dim { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.signal:hover, .signal:focus-visible { background: var(--raised); }
+.signal[aria-pressed="true"] { border-color: var(--lime); color: var(--lime); }
 
-/* Changing it by hand: a small copy of the page. */
-.place { display: grid; gap: 10px; align-content: start; padding: 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--ground); }
-.place .actions > * { margin-top: 0; }
-.editor .actions .icon { width: 14px; height: 14px; vertical-align: -2px; }
+/* The chat on the page: as high as leaves the beginning of the panels in sight. */
+.in-reach .ask { height: clamp(430px, calc(100dvh - var(--strip, 47px) - 190px), 900px); }
+.in-reach .ask > header { flex-wrap: wrap; gap: 6px 10px; }
+.in-reach .ask > .talk { padding-block: 10px; }
+.in-reach:not([data-folded]) :is(.folds, .keeps), .in-reach[data-folded] .folds-away { display: none; }
+.parts { display: contents; }
+.parts > * { margin: 0; }
+.framed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.framed[hidden] { display: none; }
+.framed[data-open] { padding: 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--ground); }
+.framed .card { padding: 0; border: 0; background: none; box-shadow: none; }
+.framed .card::before, .framed .card::after { display: none; }
+.framed .actions > * { margin-top: 0; }
+.framed .worldmap { height: 340px; min-height: 0; }
+.opened { margin: 0; display: flex; align-items: center; gap: 8px; }
+.opened .icon { width: 16px; height: 16px; flex: none; }
+.to-chat { position: fixed; z-index: 14; right: 24px; bottom: 20px; box-shadow: 0 8px 24px rgb(0 0 0 / 55%); }
+.to-chat[hidden] { display: none; }
+
+/* Folded away it is a bar at the bottom that opens over the page. The page ends above it. */
+body:has(.in-reach[data-folded] .ask) { padding-bottom: var(--dock, 76px); }
+.in-reach[data-folded]:has(.ask) { position: fixed; z-index: 16; inset: auto 0 0; pointer-events: none; }
+.in-reach[data-folded] .ask { pointer-events: auto; position: relative; max-width: 860px; margin-inline: auto; height: auto; padding: 10px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); border-radius: 16px 6px 0 0; box-shadow: 0 -10px 30px rgb(0 0 0 / 55%), 0 -1px 0 var(--line-2); }
+.in-reach[data-folded] .compose { flex-wrap: nowrap; }
+.in-reach[data-folded] .compose textarea { flex-basis: 0; }
+.in-reach[data-folded] .compose .mic { flex: none; min-width: 100px; min-height: 48px; }
+.in-reach[data-folded] .compose .button:not(.mic) { min-height: 48px; }
+.in-reach[data-folded][data-open] .ask { height: min(calc(100dvh - 56px - var(--strip, 47px) - 12px), 700px); }
+.in-reach[data-folded]:not([data-open]) .ask::before, .in-reach[data-folded]:not([data-open]) .ask > :not(.compose) { display: none; }
+.in-reach[data-folded]:not([data-open]) .compose textarea { height: 48px; overflow: hidden; white-space: nowrap; }
+.in-reach[data-folded]:not([data-open]) .controls .button + .button { display: none; }
+@media (max-width: 1000px) { .in-reach:not([data-folded]) .ask { height: clamp(400px, 60svh, 620px); } }
+@media (max-width: 700px) {
+  .in-reach[data-folded][data-open] .compose { flex-wrap: wrap; }
+  .in-reach[data-folded][data-open] .compose textarea { flex-basis: 100%; }
+  .to-chat { right: 14px; bottom: 14px; }
+}

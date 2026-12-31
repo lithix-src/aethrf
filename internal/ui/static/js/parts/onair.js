@@ -1,6 +1,6 @@
 // What the live session of this page shows and does, in pieces: the bar with Stop,
 // television, pictures, the sound, the messages, and the levels as they come in. The Live screen has all
-// of them, and the first page has them above the chat. Showing them starts nothing.
+// of them, and the first page has them on the page. Showing them starts nothing.
 import { h, region, swap, ticking } from '../lib/dom.js';
 import { reads } from '../lib/bands.js';
 import { fault, isFault, why } from '../lib/faults.js';

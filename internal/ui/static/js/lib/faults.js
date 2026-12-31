@@ -64,6 +64,8 @@ const refusals = {
   follow_up_too_deep: 'Too many scans in a row led to one another. An owner can start it, or allow longer chains in the configuration.',
   live_finished: 'It was stopped, and what it measured is kept.', live_unattended: 'Nobody was watching any more, so it ended by itself. What it measured is kept.',
   live_time_limit: 'It reached the longest time this station allows. What it measured is kept. An owner can allow more under Settings, Limits.',
+  made_way: 'It made way for someone who asked for the radio, and is taken up again afterwards.', round_ended: 'The refresh that it belonged to was ended.', permission_ended: 'The permission behind it ended.', station_moved: 'The station moved meanwhile, so it began anew.',
+  forbidden: 'This login may not use its recipe.', budget_exhausted: 'The permission has no scans left.',
   unclean_shutdown: 'The station stopped during it.', planned_shutdown: 'The station was switched off during it.',
 };
 export const why = (reason) => refusals[reason] || `${fault(reason).short}.`;

@@ -38,6 +38,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Warnings of NOAA weather radio](docs/WEATHER_ALERTS.md) as text | Built, and tested with made-up signals but **not yet with a radio** |
 | [Television](docs/TELEVISION.md) with picture and sound, live and recorded | Built, and tested from the samples to the video with made-up channels but **not yet with a radio** |
 | [A short list of the channels that arrive here](docs/CHANNELS.md), renewed with every scan, for the page, the API and agents | Built, and tested with made-up signals but **not yet with a radio** |
+| [Refresh](docs/REFRESH.md): look again at everything that arrives here, with one press or by itself, and see what is new or busier than usual | Built, and tested with made-up signals but **not yet with a radio** |
 | [Several broadcasts at once](docs/SEVERAL_BROADCASTS.md) from one radio: FM stations close to each other, the programs of a television channel, or two channels side by side | Built, and tested with made-up samples but **not yet with a radio**. Three channels are [planned](docs/plans/WP18.md) |
 | [Pictures from the space station](docs/PICTURES.md), line by line and in records | Built, and tested from the samples to the picture with made-up signals but **not yet with a radio** |
 | AM and shortwave radio | Not built. [Planned](docs/plans/WP15.md) |
@@ -58,7 +59,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Highlights](docs/HIGHLIGHTS.md) in each record, with their sources, and reviews | Works. Tested with made-up signals |
 | [Looking things up](docs/LOOKUP.md): which signals are strongest, what a frequency is, how strong it was over time, the shape of a spectrum, and how each value comes about, for programs and agents | Works. Tested with made-up signals. The page does not use it yet |
 | [Visuals](docs/VISUALS.md) that an agent shows: a map for what says where it is, and charts, timelines or sound for other signals | Works. Tested with made-up signals and a scripted model, **not yet** with a real one |
-| [Arranging the dashboard](docs/DASHBOARD.md): you, the local agent or a connected agent choose one to three panels for the first page, and one click brings the usual page back | Works. Tested with made-up signals and a scripted model, **not yet** with a real one. Doing it by voice is planned |
+| [Arranging the dashboard](docs/DASHBOARD.md): drag, size and add up to eight panels on the first page, or have the local agent or a connected agent arrange them, and one click brings the usual page back | Works. Tested with made-up signals and a scripted model, **not yet** with a real one. Doing it by voice is planned |
 | [Talking about what is on the page](docs/ON_THE_PAGE.md): ask for a station by name, a picture of a signal, “louder”, or what you are looking at | Works. Tested with a scripted model and made-up signals, **not yet** with a real model or a radio. Sending is not part of it |
 | [Scan library](docs/LIBRARY.md): for each task the steps, how long to listen, and how to read the result, for agents and programs | Works. Every step is tested with a scripted radio, and each method says what was tried with a real one |
 | [Snapshot](docs/SNAPSHOT.md): what is strongest in a record, whether it looks like its [kind](docs/KINDS.md), and where to look closer, for agents, small models and programs | Works. Tested with made-up signals, **not yet with a radio**. Made from records, and by the local agent from a live view |
@@ -66,7 +67,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Limits that you set](docs/LIMITS.md) for the size of your computer: what the local agent and the station may do | Works. The usual values are those from before. Tested with a scripted model, **not yet** with a real one that gets more context |
 | [Asking that model](docs/DISCUSS.md) on the first page about records and frequencies, with sources | Works. Asked about now, it [looks first](docs/DISCUSS.md#what-is-on-the-air-now), live or with a scan, unless you turn that off. [Sample questions](docs/ASK_SAMPLES.md) were tried once each with Qwen3.5 9B on simulated data. Most answers were right, and some were not. An owner can let it [search the internet](docs/DISCUSS.md#let-it-search-the-internet), which is off at first and **not tried** with the real services yet |
 | [Tools of your own](docs/TOOL_SERVERS.md) for that model: MCP servers and other programs, each tool off until you turn it on | Works. Tested with made-up servers and MCP's own example server, and **not tried** with a real model yet |
-| [Talking with the station](docs/VOICE.md): ask with your voice and hear a short answer, on a phone or a computer, without the internet | Built, off until `task voice:on`. Tested in a browser with a made-up voice and the real speech programs. **Not yet tried** with a person, a phone or a headset. Also [hands free](docs/VOICE.md#without-a-hand), with a wake word. Radios as a microphone are [planned](docs/plans/WP20.md) |
+| [Talking with the station](docs/VOICE.md): ask with your voice and hear a short answer, on a phone or a computer, without the internet | Built, off until you turn it on under Settings, Voice, also from a phone. Tested in a browser with a made-up voice and the real speech programs. **Not yet tried** with a person, a phone or a headset. Also [hands free](docs/VOICE.md#without-a-hand), with a wake word. Radios as a microphone are [planned](docs/plans/WP20.md) |
 | [Keeping an answer](docs/INTERPRETATIONS.md) with its record, apart from the evidence, and approving the scan that it recommends | Works. Tested with a scripted model and receiver |
 | Connections from the station to agent systems (such as Mycelis) | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
@@ -218,6 +219,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [How the station gets its results](docs/PROCESSING.md) | Follow each step from the antenna to a record, with its numbers and what it loses | Everyone, agents |
 | [Warnings of NOAA weather radio, as text](docs/WEATHER_ALERTS.md) | See what was sent while someone listened, for which counties and until when. With samples | Everyone, agents |
 | [Listen, and read what a station sends](docs/STATION_TEXT.md) | See the name and the song of an FM station, on the page, over the API or as an agent. With samples | Everyone, agents |
+| [Refresh](docs/REFRESH.md) | See what arrives here now, what is new or busier than usual, and look again, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Channels](docs/CHANNELS.md) | What can be watched and heard here now, how that list is made, kept and renewed. With samples | Everyone, agents |
 | [Several broadcasts at once](docs/SEVERAL_BROADCASTS.md) | Play and record more than one at a time, and see what fits, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Watch television](docs/TELEVISION.md) | See and record a television channel, on the page, over the API or as an agent, and what it needs. With samples | Everyone, agents |
@@ -289,6 +291,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Work package 21 plan](docs/plans/WP21.md) | See how the local agent knows the page and the stations, and why it never guesses a name | Developers, agents |
 | [Work package 22 plan](docs/plans/WP22.md) | See how the station learns where people are only from them, and how other phones will share it | Everyone |
 | [Speed plan](docs/plans/SPEED.md) | See what was measured, what became faster and why, and what was left alone | Developers, agents |
+| [Quick on a phone, plan](docs/plans/QUICK_ON_A_PHONE.md) | See what a phone waited for, what became faster, and how an update still shows at once | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
 | [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 8 | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |

@@ -103,7 +103,7 @@ test('the chat arranges and resets, and what was just asked for is shown at once
   await ask(page, 'reset the view');
   await expect(panels(page)).toHaveCount(0);
   await expect(usual(page)).toBeVisible();
-  await page.getByRole('button', { name: 'Situation board' }).click();
+  await page.getByRole('button', { name: 'Situation board', exact: true }).click();
   await expect(panels(page)).toHaveAttribute('data-panel', 'situation_board');
 });
 

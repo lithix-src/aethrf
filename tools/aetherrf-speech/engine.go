@@ -2,19 +2,10 @@ package main
 
 import (
 	"errors"
+	"math"
 
 	sherpa "github.com/k2-fsa/sherpa-onnx-go/v2/sherpa_onnx"
 )
-
-// voices are those of Kokoro, in the order of its file, and one that is quicker and plainer.
-var voices = []voice{
-	{"af", "American, a mix of Bella and Sarah"}, {"af_bella", "Bella, American"}, {"af_nicole", "Nicole, American, whispering"},
-	{"af_sarah", "Sarah, American"}, {"af_sky", "Sky, American"}, {"am_adam", "Adam, American"}, {"am_michael", "Michael, American"},
-	{"bf_emma", "Emma, British"}, {"bf_isabella", "Isabella, British"}, {"bm_george", "George, British"}, {"bm_lewis", "Lewis, British"},
-	{quick, "Quick, for a slow computer"},
-}
-
-const quick = "quick"
 
 type engine struct {
 	models  string
@@ -39,7 +30,7 @@ func open(models string, threads int) (*engine, error) {
 	var c sherpa.OfflineTtsConfig
 	c.Model.Kokoro = sherpa.OfflineTtsKokoroModelConfig{
 		Model: models + "/kokoro/model.onnx", Voices: models + "/kokoro/voices.bin", Tokens: models + "/kokoro/tokens.txt",
-		Lexicon: e.lexicon(), LengthScale: 1,
+		Lexicon: models + "/" + words, LengthScale: 1,
 	}
 	if e.mouth = e.load(c); e.mouth == nil {
 		return nil, errors.New("the model that speaks could not be loaded")
@@ -47,7 +38,11 @@ func open(models string, threads int) (*engine, error) {
 	return e, nil
 }
 
-func (e *engine) lexicon() string { return e.models + "/lexicon-en-us.txt" }
+// The lists of the words that the voices can speak.
+const (
+	words      = "kokoro/lexicon-us-en.txt"
+	quickWords = "lexicon/lexicon-en-us.txt"
+)
 
 func (e *engine) load(c sherpa.OfflineTtsConfig) *sherpa.OfflineTts {
 	c.Model.NumThreads, c.MaxNumSentences = e.threads, 1
@@ -57,16 +52,16 @@ func (e *engine) load(c sherpa.OfflineTtsConfig) *sherpa.OfflineTts {
 // hear returns the words. The model writes nothing at all if a voice begins after half a second of
 // hiss, as over a radio whose speaker waits for a breath. So it gets the voice alone then.
 func (e *engine) hear(s []float32) string {
-	text := e.words(s)
+	text := e.understand(s)
 	if text == "" {
-		if voice := loudPart(s); len(voice) > 0 {
-			text = e.words(voice)
+		if part := loudPart(s); len(part) > 0 {
+			text = e.understand(part)
 		}
 	}
 	return text
 }
 
-func (e *engine) words(s []float32) string {
+func (e *engine) understand(s []float32) string {
 	stream := sherpa.NewOfflineStream(e.ear)
 	defer sherpa.DeleteOfflineStream(stream)
 	stream.AcceptWaveform(16000, level(s))
@@ -74,30 +69,31 @@ func (e *engine) words(s []float32) string {
 	return stream.GetResult().Text
 }
 
-func (e *engine) say(text, name string) ([]float32, int, error) {
-	mouth, number := e.mouth, 0
-	for i, v := range voices {
-		if v.ID == name {
-			number = i
-		}
-	}
-	if name == quick {
+// mostSpeed was measured with every kind of voice, whose sentences the station heard itself.
+const mostSpeed = 1.3
+
+// say speaks a text. A model has a speed and no pitch. So it speaks slower for a higher voice, and
+// the sound then plays quicker, which brings the speed back. Spoken quicker than mostSpeed, words get
+// lost, such as the 90 in 90.3, so a deep voice may be slower than what was asked for.
+func (e *engine) say(text string, v voice, speed, pitch float64) ([]float32, int, error) {
+	mouth := e.mouth
+	if v.ID == quick {
 		if e.quick == nil {
 			var c sherpa.OfflineTtsConfig
 			c.Model.Vits = sherpa.OfflineTtsVitsModelConfig{
-				Model: e.models + "/ljspeech/en_US-ljspeech-medium.onnx", Tokens: e.models + "/ljspeech/tokens.txt", Lexicon: e.lexicon(),
+				Model: e.models + "/ljspeech/en_US-ljspeech-medium.onnx", Tokens: e.models + "/ljspeech/tokens.txt", Lexicon: e.models + "/" + quickWords,
 				NoiseScale: 0.667, NoiseScaleW: 0.8, LengthScale: 1,
 			}
 			e.quick = e.load(c)
 		}
-		mouth, number = e.quick, 0
+		mouth = e.quick
 	}
 	if mouth == nil {
 		return nil, 0, errors.New("this voice could not be loaded")
 	}
-	sound := mouth.Generate(text, number, 1)
+	sound := mouth.Generate(text, v.number, float32(min(speed/pitch, mostSpeed)))
 	if sound == nil || len(sound.Samples) == 0 {
 		return nil, 0, errors.New("the voice made no sound")
 	}
-	return sound.Samples, sound.SampleRate, nil
+	return sound.Samples, int(math.Round(float64(sound.SampleRate) * pitch)), nil
 }

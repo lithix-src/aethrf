@@ -21,7 +21,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `tools/image-clean` | Remove the images and build cache that earlier versions [left in Docker](DEPLOYMENT.md#disk-space) | Touch volumes, named images or other projects |
 | `tools/aetherrf-rx` | A small C program that receives around one public broadcast. With `-u adsb` it receives around 1090 MHz instead, with `-u ais` around the AIS channels, with `-u ism` around six frequencies of sensors, with `-u tv` one television channel, and with `-u iss` around the two frequencies of the space station's pictures | Transmit, or tune anywhere else |
 | `tools/aetherrf-rtl` | The same for an [RTL-SDR](RECEIVERS.md#rtl-sdr), without television. It also scans, and then only power leaves it. With `-t` it uses one [on another computer](RECEIVERS.md#on-another-computer) | Open a radio that has not exactly the named serial, look up a name, or write to a radio's memory |
-| `tools/aetherrf-speech` | A program of its own that [hears and speaks](VOICE.md), in a container without a network. A Go module of its own, because it needs C libraries | Keep or log what was said, or open a network, a radio or a sound device |
+| `tools/aetherrf-speech` | A program of its own that [hears and speaks](VOICE.md), in a container without a network. It sleeps until the station gives it the voices. A Go module of its own, because it needs C libraries | Keep or log what was said, or open a network, a radio or a sound device |
 | `tools/ffmpeg` | Builds the small FFmpeg of the container, which makes the video of [television](TELEVISION.md) | Open the network or a device |
 | `internal/demod` | Radio samples to sound and a live spectrum; pure | Keep samples |
 | `internal/same` | The sound of weather radio to [warnings and tests](WEATHER_ALERTS.md); pure | Take a header for certain that was heard once |
@@ -57,12 +57,15 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/discuss` | [Answers questions](DISCUSS.md) with the owner's model, from the tools of `internal/mcp` and the rights of the person who asks | Use the receiver, act on what the model says, or change evidence |
 | `internal/models` | Looks for a model when an owner asks, connects to the one that was set up, and tests it. The only package that connects to anything outside | Read records, use the receiver, or go to an address that nobody allowed |
 | `internal/speech` | [Hears and speaks](VOICE.md): checks the sound, writes figures as words and back, one job at a time. `internal/models` reaches its program over a socket | Keep a sound or what was said, or speak a text that is no answer |
+| `internal/voices` | Downloads the voices when an owner [turns speech on](VOICE.md#turn-it-on), checks them, and hands them to the speech program | Use a file whose checksum is wrong, or take out of an archive what is not on its list |
 | `internal/research` | Searches Wikipedia or Brave for the local agent, through `internal/models`, if an owner turned that on. Refuses searches with positions, serial numbers or codes | Search without being asked, or keep anything |
 | `internal/toolservers` | [Tools of the owner's own](TOOL_SERVERS.md) for the local agent: MCP servers and other programs, through `internal/models`. Checks what is sent, and keeps the tokens in a file of their own | Use a tool that an owner did not turn on, send a call twice, or give a token to anything but its address |
-| `internal/ui` | The web page's files, embedded, with a strict content policy | Know anything about the station |
+| `internal/ui` | The web page's files, embedded, with a strict content policy, and [under the address of their version](plans/QUICK_ON_A_PHONE.md) | Know anything about the station |
+| `internal/packed` | Packs answers and files with gzip for whoever can unpack them; pure | Pack live data, sound or video |
 | `internal/coverage` | Turn overlapping facts into one timeline; pure | Do I/O |
 | `internal/reception` | Which broadcasts one radio can receive together, and which radio takes which; pure | Know what is running |
 | `internal/channels` | Which public broadcasts [arrive here](CHANNELS.md), from the newest scans and what was watched or heard; pure | Read the journal, or use a radio |
+| `internal/refresh` | Which looks a [refresh](REFRESH.md) takes, when one is due, how a round goes on, and what “busier than usual” means; pure | Start a job, or read the journal |
 | `internal/whereabouts` | The last [place that someone shared](PLACE.md), distances, directions and the names of the map | Write a place anywhere but into its own file |
 | `internal/mesh` | What [other sources](MESH.md) reported: kinds of findings, squares, and one file for each source | Hold anything that identifies a phone, network or device, or write into the journal |
 | `internal/profile` | Typed profiles and HackRF limits | |
@@ -130,7 +133,10 @@ nothing that the [authority matrix](specs/AUTH_MATRIX.md) does not allow. In `st
 In `static/css`, `base.css` has the colors and letters, `frame.css` the frame with the menu, `parts.css` the blocks and what is in
 them, and `narrow.css`, the last one, what a phone changes.
 
-`lib/store.js` polls once a second, with reads. Only `lib/scan.js` starts a scan and only
+The station serves these files under the address of their version and names those of the first screen in the page, so a new
+import needs no list to be kept. [Why](plans/QUICK_ON_A_PHONE.md).
+
+`lib/store.js` polls once a second, with reads, and on a phone every 3 seconds while no radio works. Only `lib/scan.js` starts a scan and only
 `lib/live.js` starts a live session, with one idempotency key per intention.
 
 ### The map

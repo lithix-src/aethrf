@@ -58,7 +58,7 @@ test.describe('with senders', () => {
     await expect.poll(async () => (await station.call('GET', `/v1/observations?profile_id=${id}`)).observations.length).toBe(1);
   }
 
-  test('the local agent puts a map above the chat, and one goes back', async ({ page, station, traffic }) => {
+  test('the local agent puts a map into the chat, which closes and comes back', async ({ page, station, traffic }) => {
     await station.idle();
     await read(station, 'find-aircraft-messages');
     await open(page, station);
@@ -67,20 +67,30 @@ test.describe('with senders', () => {
     const before = (await chat.boundingBox()).height;
     await page.getByRole('textbox', { name: 'Your question' }).fill('Show me {"visual":"map"}');
     await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    const shown = page.getByTestId('turn').last().getByTestId('in-chat');
+    await expect(shown.getByTestId('map')).toBeInViewport();
+    await shown.getByRole('button', { name: /KLM1023/ }).press('Enter');
+    await expect(shown.getByTestId('picked')).toContainText('38,000 ft');
+    expect((await chat.boundingBox()).height).toBe(before);
+    // It stays while the talk goes on.
+    await page.getByRole('textbox', { name: 'Your question' }).fill('What stands out?');
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect(page.getByTestId('turn')).toHaveCount(2);
+    await expect(page.getByTestId('turn').last()).toHaveAttribute('data-state', 'answered');
+    const first = page.getByTestId('turn').first().getByTestId('in-chat');
+    await expect(first.getByTestId('map')).toBeVisible();
+    // The page keeps its spectrum, unless someone wants the map larger there.
+    await expect(page.getByTestId('stage').getByTestId('map')).toHaveCount(0);
+    await first.getByRole('button', { name: 'Larger, on the page' }).click();
     await expect(page.getByTestId('stage').getByTestId('map')).toBeVisible();
     await expect(page.getByTestId('shown')).toContainText('Map');
-    await expect(page.getByTestId('stage').getByRole('button', { name: /KLM1023/ })).toBeVisible();
-    await page.getByTestId('stage').getByRole('button', { name: /KLM1023/ }).press('Enter');
-    await expect(page.getByTestId('stage').getByTestId('picked')).toContainText('38,000 ft');
-    expect((await chat.boundingBox()).height).toBe(before);
-    const stage = await page.getByTestId('stage').boundingBox();
-    expect((await chat.boundingBox()).y).toBeGreaterThan(stage.y + stage.height - 1);
     await page.getByRole('button', { name: 'Back to the latest' }).click();
-    await expect(page.getByTestId('visuals')).toBeVisible();
     await expect(page.getByTestId('stage').getByTestId('map')).toHaveCount(0);
-    // The answer keeps a button for it.
-    await page.getByTestId('turn').last().getByRole('button', { name: 'Show in the visuals' }).click();
-    await expect(page.getByTestId('stage').getByTestId('map')).toBeVisible();
+    // Closed, the answer keeps a button for it.
+    await first.getByRole('button', { name: 'Close it' }).click();
+    await expect(first.getByTestId('map')).toHaveCount(0);
+    await first.getByRole('button', { name: 'Show it here' }).click();
+    await expect(first.getByTestId('map')).toBeVisible();
     expect(writes(traffic)).toEqual([]);
   });
 

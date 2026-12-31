@@ -125,8 +125,10 @@ func (s *Station) wouldWait(next waiting, now time.Time) bool {
 	for _, w := range s.line(now) {
 		free.give(w)
 	}
+	step := s.stepFlight() // It gives way, unless somebody else waits for that already.
+	yields := step != nil && !free.awaited[step.radio] && slices.Contains(next.radios, step.radio)
 	_, ok := free.give(next)
-	return !ok || time.Now().Before(s.pausedUntil)
+	return !ok && !yields || time.Now().Before(s.pausedUntil)
 }
 
 // untilStart is how long nobody can start anything, or a long time if that depends on the end

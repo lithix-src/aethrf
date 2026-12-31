@@ -1,13 +1,13 @@
 # Arrange the dashboard
 
-The first page can change its shape: one to three panels, chosen by you, by the [local agent](DISCUSS.md), or by an agent such as
+The first page can change its shape: up to eight panels, dragged to where you want them, or arranged by the [local agent](DISCUSS.md), or by an agent such as
 Mycelis. Back to the [README](../README.md).
 
 | | State |
 | --- | --- |
 | Views over the API and as the tool `aetherrf_set_dashboard_view` | **Built** |
 | The page shows them, and one click brings the usual page back | **Built.** Tested in a browser with made-up signals |
-| A usual page of panels, and **Change this page** to do it by hand | **Built.** Tested in a browser with made-up signals |
+| A usual page of panels, and [dragging, sizing and adding](#change-it-by-hand) them by hand | **Built.** Tested in a browser with made-up signals, with a mouse, a made-up finger and the keyboard |
 | The local agent arranges them when you ask | **Built.** Tested with a scripted model |
 | Asking for it [by voice](VOICE.md), and hearing the summary | **Built.** Tested in a browser with a made-up voice |
 
@@ -17,26 +17,41 @@ so it can choose an unhelpful view and never show a signal that is not there. Ar
 ## What never moves
 
 The strip on top with who has the receiver and **Emergency stop**, the **Receiver** card with the radio, its next sweep, what plays, and
-whether the local agent may scan, and the chat. No panel and no layout has a name for them, so no agent can hide or change them. On a
-phone the strip stays on top, and the card is below the panels.
+whether the local agent may scan, and [the chat](DISCUSS.md). No panel and no layout has a name for them, so no agent can hide or change them. On a
+phone the strip stays on top, and the card is below the panels. A person can [fold the chat away](DISCUSS.md#on-the-page), which leaves its room
+to the panels. That holds for their own browser, and an agent cannot do it.
 
 ## The usual page
 
-While nobody arranged it, the page shows three things that the station chooses by fixed rules from its records, without a model:
+First comes the chat, and beside it what is detected now: [what arrives here](REFRESH.md), and the five strongest signals with a link to
+[all of them](UI.md#see-what-arrives-here). Below the chat are the panels. While nobody arranged them, the station chooses three by fixed
+rules from its records, without a model, and the page adds what changed in the band of the first one:
 
 1. The newest scan of the first schedule, with its waterfall. You can choose another recipe above it.
-2. The [situation](#the-situation) in short. Only what needs you is explained there.
+2. The [situation](#the-situation) in short. Only what needs you is explained there, as in every narrow one. Pull it wider for all of it.
 3. What is worth a look now: the map if aircraft or ships said where they are in the last hour, else a player for the strongest
    station that can be played, else the waterfall.
 
 ## Change it by hand
 
-Press **Change this page**. A small copy of the page opens above it:
+Every panel has a button **Edit** at its top right.
 
-- Pick a layout. One with more places gets new panels, and one with fewer leaves out the last ones.
-- Each place has a list of panels, and one of what it shows: a band, a station, a kind of traffic, or **Another frequency**.
-- **Earlier** and **Later** change the order, **Remove** takes one away, and **Add a panel** puts one there.
-- Every change shows at once, on every open first page. **Previous view** takes one back, and **Reset view** all of them.
+| To | With a mouse | With a finger | With the keyboard |
+| --- | --- | --- | --- |
+| Move a panel | Drag it by its top. The others make room | Drag it by **Edit** | Tab to **Edit**, then the arrows |
+| Size it | Pull its right or lower edge, or the corner | On a wide screen the same, or press **Edit** | **Shift** and an arrow on **Edit** |
+| Add one | **Add a panel**, then drag one from the list to its place, or press it and it goes to the end | The same | Tab to one in the list, then Enter |
+| Remove it | Press **Edit**, then **Remove this panel** | The same | **Delete** on **Edit** |
+| Turn it into another kind | Press **Edit**, then **Panel**: a waterfall, a map, a player and so on | The same | The same |
+| Choose what it shows | Press **Edit**, then **Shows**: a band, a station, a kind of traffic, or **Another frequency** | The same | The same |
+
+- Up to eight panels fit, in any order and size. They line up on a grid by themselves, and each takes the first place where it fits.
+- Near the top or bottom of the screen the page moves along. **Escape** puts a panel back while you hold it.
+- What you let go of shows on every open first page. **Previous view** takes one step back, and **Reset view** brings the
+  [usual page](#the-usual-page) back.
+- A player goes on while panels move. While you hold one, nobody else's change takes it out of your hand.
+- The spectrum with its waterfall is a panel too. You can still pick a frequency in it.
+- A phone shows the panels below one another, so it has their order and not their size.
 
 A login needs `arrange` for it, like for everything that changes the page.
 
@@ -60,7 +75,7 @@ first page. A line above the panels says who arranged them and when:
 | `waterfall_slice` | The same without `baseline_id`. `hours`, or `from` with `to` | Up to 48 scans in that time, with every gap and fault named |
 | `live_tuner` | `frequency_hz` | The [player](VISUALS.md) for FM radio, NOAA weather radio or television, how it is received, and its [text](STATION_TEXT.md) or [warnings](WEATHER_ALERTS.md) |
 | `geo_map` | `kind`, `hours` or `observation_id` | [Aircraft and ships](MAP.md) at their last positions, and [us](PLACE.md) for logins that may know |
-| `band_context` | `frequency_hz` or `observation_id` | What changed, and what lives there |
+| `band_context` | `frequency_hz`, or `from_hz` with `to_hz`, or `observation_id` | What changed, and what lives there |
 | `situation_board` | None | [The situation](#the-situation) |
 
 - A pointer that a panel does not take is refused with `400`, and so is a panel that cannot fit, such as a tuner for aircraft. The
@@ -73,8 +88,10 @@ first page. A line above the panels says who arranged them and when:
 | `single` | 1 | |
 | `side_by_side`, `stacked` | 2 | Next to each other, or below one another |
 | `main_left`, `columns` | 3 | A large one and two to its right, or three alike |
+| `free` | 1 to 8 | Each with a `width` of 3 to 12 of 12 columns, normally 6, and a `height` of 2 to 12 rows of about 75 pixels, normally 5 |
 
-Without `layout` it is the first one for that number. A narrow screen puts the panels below one another.
+Without `layout` it is the first one for that number, or `free` if a panel has a size. More than three panels need `free`. In it each
+panel goes to the first place where it fits, from the left and from the top: [a sample](#panels-of-any-size). A narrow screen puts the panels below one another.
 
 ## As an agent
 
@@ -107,6 +124,18 @@ tool aetherrf_set_dashboard_view '{"action":"previous"}' | jq '{view, can_go_bac
 ```
 
 `{"action":"reset"}` brings the usual page back from anywhere.
+
+### Panels of any size
+
+A wide spectrum, and two small ones below it:
+
+<!-- sample, prints "free" -->
+```sh
+tool aetherrf_set_dashboard_view '{"layout":"free","panels":[
+  {"panel":"spectrum_focus","width":12,"height":6},
+  {"panel":"situation_board","width":4,"height":5},
+  {"panel":"geo_map","width":8,"height":5}]}' | jq '.view | {layout, panels: [.panels[] | {panel, width, height}]}'
+```
 
 ## Over the API
 

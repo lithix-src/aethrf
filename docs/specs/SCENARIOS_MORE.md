@@ -51,7 +51,7 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - the person can use it, and it leads to the records behind it;
 - choosing, opening and using one never starts the receiver, and made-up data says so;
 - no code of a remote is in it;
-- the page shows it above the chat, once, and the person can go back; a connected agent gets a link to it.
+- the page shows it in the chat, under the answer, and the person can close it and bring it back; a connected agent gets a link to it.
 
 ## AI. Several radios
 
@@ -90,10 +90,9 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - otherwise the station makes the scan that fits the question. After a scan of everything it listens shortly for aircraft, ships
   and sensors, or, asked for the strongest, looks closer at up to two places;
 - what it could not listen for is said, and none heard is never none there;
-- the visual that fits the new record appears above the chat, without the model asking for it;
+- the visual that fits the new record appears in the chat, without the model asking for it;
 - the model gets the looks measured, judged and ranked, with how many earlier scans had each signal;
-- the answer says whether it comes from the live view, a new scan or older records, and when that was. That does not
-  depend on the model;
+- the answer says whether it comes from the live view, a new scan or older records, and when that was. That does not depend on the model;
 - if the station cannot look, it says why, and does not pass off old records as new;
 - without permission to scan it proposes the look, and a click starts it;
 - a question about the past or about how something works uses the receiver for nothing;
@@ -111,8 +110,7 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a value outside of its range, an unknown name, and values that do not fit together are refused, and nothing changes;
 - a change holds after a restart, applies to the next answer and the next observation, and changes nothing that runs;
 - an answer that met a limit names it, with what was left out and where to change it;
-- the station suggests a size from what it can measure, with its reasons, only to who may see the configuration. It changes
-  nothing by itself;
+- the station suggests a size from what it can measure, with its reasons, only to who may see the configuration. It changes nothing by itself;
 - no limit gives a login more rights, plays another signal or touches the emergency stop.
 
 ## AS. What an FM station says about itself
@@ -184,7 +182,7 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 **Given** a person who asks the local agent on the page to play, watch, stop or open something, in everyday words.
 **When** they say “play 90.3”, “let me hear that station”, “play the last recording”, “show me the planes live” or “stop”.
 **Then**
-- the player that fits, for sound or for television, opens above the chat and starts, without waiting for the model, and the model says what was opened;
+- the player that fits, for sound or for television, opens in the chat and starts, without waiting for the model, and the model says what was opened;
 - what uses the receiver starts by itself only if the person allowed it for this question. Otherwise a button waits for them;
 - it runs with the login of the person, who can stop it, and it ends when they leave. The model gets no new right;
 - a frequency that cannot be played opens nothing, and the reason comes from the band table;
@@ -322,11 +320,14 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 **Given** a person with the first page open, a model of their own, and an agent that may arrange.
 **When** one of them asks for other panels, goes back, or resets the page.
 **Then**
-- one to three panels of six kinds take the place of the visuals, on every open first page, and each is filled from the station's records;
+- panels of six kinds take the place of the visuals, on every open first page, and each is filled from the station's records;
 - an agent sends only pointers. A value, a text or a pointer that a panel does not take is refused, and then nothing changes;
 - a panel that cannot fit is refused with the reason, and one without data is shown and says why it is empty;
 - the usual page has panels, too: the band of the first schedule, the situation, and what is worth a look now, by fixed rules that say why;
-- a person can do all of it by hand, also on a phone: choose a layout, and swap, add or remove a panel;
+- a person can do all of it by hand: drag a panel to its place, pull its edge to size it, and drag a new one from a list. The same works with
+  the keyboard and with a finger, and one step takes a drag back;
+- in a free layout there are up to eight panels, each as large as someone made it, also for an agent;
+- the chat is in reach without scrolling, on a computer and on a phone;
 - the strip with the emergency stop, the receiver, what plays, whether the agent may scan, and the chat stay, whatever is asked for;
 - it takes the scope `arrange`, which no level has. The local agent has it only if the person who asks has it;
 - going back shows the view before, and a reset the usual page. Both work in words without a model that understands them, and a restart
@@ -341,38 +342,26 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 **Given** someone with their hands full, a microphone, and a station whose owner turned speech on.
 **When** they say what they want, listen to the answer, or do it while something plays.
 **Then**
-- what was said becomes the same question as if it had been typed, with the same login, limits and switches, and can do nothing more;
+- what was said becomes the same question as if it had been typed, with the same login and limits, and can do nothing more;
 - a short answer is heard, and the page has the whole one with its sources. A figure that no source has is not heard as a fact;
 - “play 90.3” is answered at once, by the station itself, and an action that waits for a click says so;
-- what plays is silent while the microphone is open and quiet while the station speaks, and then as before. The receiver and recordings
-  notice nothing of it;
+- what plays is silent while the microphone is open and quiet while the station speaks, and then as before. The receiver goes on;
 - the sound of a voice is in no file, record, event or log. The words are in the discussion, apart from the evidence, and go with it;
-- nobody can have the station speak a text of their own;
-- speech that is off, still starting, busy or broken is named, typing goes on, and no duty waits for it;
+- nobody can have the station speak a text of their own. Speech that is off, still starting, busy or broken is named, typing goes on, and no duty waits for it;
 - nothing here transmits, and no sound goes anywhere but to the page of the person who asked.
+
+Turning it on:
+- an owner does it on the page, also on a phone, and needs no terminal. The page says how much is downloaded, how far it is, and what went wrong;
+- a download that breaks off goes on, also after a restart, and only what has the right checksum is used. The part that hears never has a network.
+- everyone can hear a voice before choosing it, with its speed and pitch, for their device. An owner, or a login with `manage`, chooses for the others.
 
 Without a hand:
 - the page listens all the time only after a press, and says so as long as it does. Closing it ends that;
 - the station's agent has one name, which the page shows and the owner can change. Saying it first begins a question, however it is spelled;
 - the station finds out how well it understands a name, and says so if it is often missed or an everyday word;
 - with a wake word, only what follows it becomes a question. What people say to each other is in no answer and no log;
-- without one, any voice that is loud enough counts, and the page does not listen while it plays or speaks itself;
-- each microphone keeps its own way, and how loud a voice has to be;
+- without one, any voice that is loud enough counts, and the page does not listen while it plays or speaks itself. Each microphone keeps its way and level;
 - the summary of a view is heard if whoever arranged it asked for that, once, and only on a page that was open and used.
-
-## BP. A short list of channels that stays current
-
-**Given** a station with a radio, which may move, get another antenna, or stay where it is.
-**When** someone wants to watch or listen, and looks at the channels that the page, the API or an agent offers.
-**Then**
-- only channels that arrive here or that someone keeps are offered, a few of them, the most useful first, and any other one can still be entered;
-- a new one appears with the next scan. One that a single scan missed stays, and says so. One that three in a row missed goes;
-- after another antenna was named, only what arrived since counts;
-- the list says when the station last looked and whether it does so regularly. Nobody looked is not “nothing there”;
-- a line in a television channel is no station, and a coarse look at everything takes nothing away;
-- a channel that is on the air and could not be read is named apart, and not offered for some hours;
-- a kept channel stays with its name, also when it does not arrive, and says that it does not. Only owners and logins with `manage` keep one;
-- the page, the API and agents have the same list. Reading it never uses the receiver, and renewing it never interrupts what someone watches.
 
 ## BQ. Agents that know the page
 

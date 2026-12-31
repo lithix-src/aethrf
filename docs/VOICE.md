@@ -13,18 +13,27 @@ with its sources meanwhile. Everything happens on the station's computer, withou
 
 ## Turn it on
 
-You need a [model](MODELS.md) that answers questions, about 1.3 GB on the disk and up to 1.5 GB of memory. In the folder of the station:
+You need a [model](MODELS.md) that answers questions. Then, on any device where you are signed in as the owner, also on your phone:
 
-```sh
-task voice:on
-```
+1. Open **Settings**, **Voice**, and press **Turn voice on**.
+2. The first time, the station downloads the voices: about 530 MB, once. The page shows how far it is. You can leave the page meanwhile.
+3. After up to a minute of loading, press **Talk** under **Try it**, and say something. The station writes down what it understood.
 
-The first time, it downloads about 500 MB and builds, which takes some minutes. It then starts the station with a second container that
-hears and speaks. That container has no network and shares only one socket file with the station. `task voice:off` removes it again, and `task
-voice:logs` shows its log, which never has what was said. Without Task, add `compose.voice.yaml` to `COMPOSE_FILE` in `.env`, and run
-`docker compose up -d --build`.
+| While voice is | It needs |
+| --- | --- |
+| Off | About 45 MB more in the image, and 3 MB of memory |
+| On | About 570 MB on the disk, up to 1.5 GB of memory, and 2 processors while someone speaks or is spoken to. 1.1 GB have to be free during the download |
 
-Then open **Settings**, **Voice**, press **Talk** under **Try it**, and say something. The station writes down what it understood.
+- **If the download breaks off**, it goes on where it was, also after a restart. If it does not work at all, the page says why and offers **Try again**.
+- **Turn voice off** is in the same place, and gives the memory back at once. The voices stay on the disk until you press **Delete the voices**.
+- **It comes from GitHub**: the station needs `github.com` and `release-assets.githubusercontent.com` for this, and tells them nothing but which file it wants. Every
+  file is checked before it is used, and a wrong one is thrown away. After that, nothing here needs the internet.
+- **Only an owner** can do this. Everyone else sees whether it is on.
+
+In a terminal, `task voice:on`, `task voice:off` and `task voice:status` do the same, and `task voice:logs` shows the log of the part that hears and
+speaks, which never has what was said. That part is a second container from the same image. It starts with the station and sleeps until you turn voice on. It has
+no network: the station puts the voices into a volume that it can only read, and they share one socket file. Without Docker, [the settings](CONFIGURATION.md#station)
+`speech.socket` and `speech.directory` say where those are.
 
 ## Talk
 
@@ -41,7 +50,7 @@ On the first page and on every record, **Talk** is next to the question.
 | “Play ninety point three” | The station says that it plays it, and it plays. The model is not asked, so this is quick |
 | “What is on the air right now?” | It [looks first](DISCUSS.md#what-is-on-the-air-now), as for a typed question |
 | “Stop” | What plays on this page stops |
-| “Show me the planes live” | The map opens above the chat |
+| “Show me the planes live” | The map opens on the page |
 
 What you said is a question like any other: it uses your login, the same limits, and the box **Let it start scans itself**. A voice can
 change no schedule, login or setting, because a question cannot. If the station misunderstood you, the words are there to read.
@@ -120,9 +129,23 @@ Settings, **Voice**. Each browser remembers its own choice, so the phone and the
 - **Speaker for the voice**: another one than for the broadcasts, if you like. Some browsers, such as those on an iPhone, do not offer the choice.
 - **Bluetooth**: most headsets sound worse while their microphone is open. Choose the microphone of the computer or phone, and use the
   headset only to listen, if that disturbs you.
-- **Voice**: eleven natural ones, and **Quick** for a slow computer.
+- **Voice, speed and pitch**: under [How it sounds](#how-it-sounds).
 
 It understands and speaks English only.
+
+## How it sounds
+
+Settings, **Voice**, **How it sounds**, also on a phone. There are 28 natural voices, American and British, female and male, and **Quick** for a slow computer.
+
+1. Choose a **Voice**, a **Speed** and a **Pitch**, and press **Hear this voice**. The station says who it is with exactly these. Try as many as you like.
+2. That is it for this device: it keeps its own choice, also after an update.
+3. **Use it for everyone** makes it the usual voice of the station, for every device that has no choice of its own. Only an owner, or a login with `manage`, sees that.
+4. **Back to the usual voice** forgets the choice of this device.
+
+- The speed goes from 70 to 130 percent, and the pitch from 85 to 115. Beyond that, our own test misheard figures such as 90.3. A deep voice that should also be quick
+  stays a little slower for the same reason.
+- The British voices sound British, and pronounce most words as the American ones do, because all of them share one list of words.
+- What a quick or a slow computer needs for a sentence is about the same for every voice but **Quick**.
 
 ## What happens to your voice
 
@@ -131,13 +154,15 @@ It understands and speaks English only.
 - The words are kept as a question, [as long as others](DISCUSS.md#who-may-ask-and-what-is-kept), apart from the evidence. The model that
   the owner chose gets them, and an internet search only if the owner turned that on.
 - The [log](LOGS.md) says that someone spoke and for how long, never what.
-- The station speaks only sentences of its answers. Nobody can have it speak a text of their own.
+- The station speaks only sentences of its answers, summaries of its views, and who it is. Nobody can have it speak a text of their own.
 
 ## When it does not work
 
 | The page says | Do this |
 | --- | --- |
-| Nothing: there is no **Talk** | Turn it on with `task voice:on`. Another login than an owner's needs the scope `discuss` |
+| Nothing: there is no **Talk** | [Turn it on](#turn-it-on). Another login than an owner's needs the scope `discuss` |
+| The download did not work | Read what the page says about it, and press **Try again**. A firewall or a full disk are the usual reasons |
+| This station was started without its speech program | Run `task up` in its folder: an older start did not have it yet |
 | Only over an encrypted connection | Use the [encrypted way in](PHONE.md), not `http://` with the address of the computer |
 | The browser does not let this page use the microphone | Allow it in the browser's settings for this page |
 | The microphone gave only silence | Unmute it, or choose another one under Settings, Voice |
@@ -156,7 +181,7 @@ export AETHERRF=http://127.0.0.1:8437
 export TOKEN=...      # the secret it printed
 ```
 
-Can this station hear and speak? `off` is normal, and `unavailable` has a `detail`:
+Can this station hear and speak? `off` is normal, `downloading` and `starting` pass, and `unavailable` has a `detail`:
 
 <!-- sample, prints "ready" -->
 ```sh
@@ -191,12 +216,21 @@ curl -s -H "$AUTH" "$AETHERRF/v1/discussions/$ID/questions/1/speech?sentence=1" 
 head -c 4 answer.wav
 ```
 
+`speed` and `pitch`, in percent, may be added. Whatever is left out is as the station usually sounds, which `usual` in `GET /v1/voice` says. To hear a voice before
+choosing it, let the station say who it is:
+
+<!-- sample, prints "RIFF" -->
+```sh
+curl -s -H "$AUTH" "$AETHERRF/v1/voice/sample?speed=90&pitch=110" -o sample.wav
+head -c 4 sample.wav
+```
+
 If it cannot, the answer is `409` with a `reason`:
 
 | `reason` | Meaning |
 | --- | --- |
 | `voice_off` | Nobody turned speech on |
-| `voice_unavailable` | Its program does not answer, or took too long |
+| `voice_unavailable` | Its voices are not complete, or its program does not answer or took too long |
 | `voice_busy` | It works for someone else. Try again in some seconds |
 
 `by_station` in an answer says that the station wrote it by itself, such as for “play 90.3”.
@@ -225,28 +259,48 @@ curl -s -H "$OWNER" -d '{"name":"Atlas"}' $AETHERRF/v1/admin/agent-name/check | 
 curl -s -X PUT -H "$OWNER" -d '{"advanced_rf_controls":false,"agent_name":"Atlas"}' $AETHERRF/v1/admin/ui-settings | jq -c .
 ```
 
+`agent_voice` in the same request chooses how the station sounds for everyone. If it is left out, that stays as it is:
+
+<!-- sample, prints "agent_voice" -->
+```sh
+VOICE=$(curl -s -H "$OWNER" $AETHERRF/v1/voice | jq -r '.voices[-1].id')
+curl -s -X PUT -H "$OWNER" -d "{\"advanced_rf_controls\":false,\"agent_voice\":{\"voice\":\"$VOICE\",\"speed\":90,\"pitch\":110}}" \
+  $AETHERRF/v1/admin/ui-settings | jq -c .
+```
+
+The same login turns speech on and off. `download` says how far it is, and `state` becomes `ready`. If `can_switch` is absent, as in a station without the
+speech program, the answer is `409` with the reason `voice_not_installed`:
+
+<!-- sample, prints "state" -->
+```sh
+curl -s -X PUT -H "$OWNER" -d '{"on":true}' $AETHERRF/v1/admin/voice | jq '{state, can_switch, download}'
+curl -s -H "$OWNER" $AETHERRF/v1/voice | jq '{state, download}'
+```
+
+`{"on":false,"delete_download":true}` turns it off and frees the disk.
+
 A view whose `speak_summary` is true has `say` too, and `GET /v1/dashboard/speech?view=ID&sentence=1` is the sound of it, as long as that
 view is shown.
 
 ## What it is made of
 
-[`tools/aetherrf-speech`](../tools/aetherrf-speech/main.go) runs these with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). Your computer
-downloads them when it builds the image, each with its checksum. The station does not distribute them.
+[`tools/aetherrf-speech`](../tools/aetherrf-speech/main.go) runs these with [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx). The programs
+are built into the image. The station downloads the models and the list when you turn voice on, each with its checksum, and does not distribute them.
 
 | Part | Does | License |
 | --- | --- | --- |
 | Moonshine Base, English | Hears | MIT |
-| Kokoro 0.19 | Speaks, eleven voices | Apache 2.0 |
+| Kokoro 1.0, with its own list of words | Speaks, 28 voices in English | Apache 2.0 |
 | Piper's voice “ljspeech” | Speaks quickly | Its recordings are in the public domain |
 | sherpa-onnx 2.0 | Runs the models | Apache 2.0 |
 | ONNX Runtime | Does its arithmetic | MIT |
-| [A list](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/lexicon-en-us.txt) of English words and their sounds | Pronounces. Other words are taken apart or spelled | It states none. [See below](#the-list-of-words) |
+| [A list](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/lexicon-en-us.txt) of English words and their sounds | Pronounces for “ljspeech” | It states none. [See below](#the-list-of-words) |
 
 ### The list of words
 
-The list says that it was made from CMUDict, which has a BSD license, and from `en_list`. We take that for the dictionary of
+Words that a list does not have are taken apart or spelled. The list of “ljspeech”, the voice **Quick**, says that it was made from CMUDict, which has a BSD license, and from `en_list`. We take that for the dictionary of
 [espeak-ng](https://github.com/espeak-ng/espeak-ng), which has the GPL, version 3 or later. That may be used together with the AGPL 3.0 of
-the station. No program of espeak-ng is in the image. If you pass an image on, treat the list as under the GPL.
+the station. Nothing of espeak-ng itself is in the image or unpacked. If you pass the volume `voices` on, treat the list as under the GPL.
 
 Measured with 2 threads of a 2.3 GHz server processor: a short question was understood in 0.2 s, and the first sentence of the answer was
 heard 0.8 s after the text was there. Longer sentences take about 0.6 s for each second of speech.

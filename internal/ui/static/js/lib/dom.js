@@ -1,6 +1,10 @@
 // Builds page elements. Text always goes in as text, so nothing that came from outside can
 // become markup.
 
+// The version of the page that is open, and the address of one of its files.
+export const version = /\/v-([^/]+)\//.exec(import.meta.url)?.[1] || '';
+export const asset = (name) => new URL(`../../${name}`, import.meta.url).pathname;
+
 const SVG = 'http://www.w3.org/2000/svg';
 
 function fill(el, props, children) {
@@ -90,6 +94,7 @@ const paths = {
   arrow: 'M5 12h14M13 6l6 6-6 6',
   tune: 'M5 4v7M5 15v5M12 4v3M12 11v9M19 4v9M19 17v3M3 13h4M10 9h4M17 15h4',
   link: 'M9 15l6-6M8 8H6a4 4 0 0 0 0 8h2M16 8h2a4 4 0 0 1 0 8h-2',
+  grip: 'M9 6v.01M15 6v.01M9 12v.01M15 12v.01M9 18v.01M15 18v.01',
   down: 'M12 4v11M7 11l5 5 5-5M4 20h16',
   lock: 'M6 11h12v9H6zM8 11V8a4 4 0 0 1 8 0v3',
 };

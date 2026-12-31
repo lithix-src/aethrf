@@ -40,7 +40,7 @@ is revoked, and work for any client.
   evidence for good, and a longer one can fill the disk. `audit` can read them.
 - Only an owner changes the [limits](../LIMITS.md) of the station and the local agent. They bind the logins, so a login with `manage`
   could otherwise raise its own. Everyone with `observe` can read them.
-- Enrolling and revoking clients, agent access, the address of a model or of a radio on another computer, registered remotes and their codes, and the
+- Enrolling and revoking clients, agent access, speech, the address of a model or of a radio on another computer, registered remotes and their codes, and the
   emergency stop, stay with owners. So no client can raise its own permissions or anyone else's.
 - Each change is an event that names the client.
 
@@ -95,7 +95,7 @@ owner names these scopes separately.
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
 | Station, its radios, limits, capabilities, whether it can speak, outputs, duties, profiles, [what fits together](../SEVERAL_BROADCASTS.md), who am I | observe | yes | `observe` | `observe` | `observe` |
-| Coverage, observations, spectra and their outlines, the strongest signals, [channels](../CHANNELS.md), frequencies and their levels, processing, the scan library, [the log](../LOGS.md#who-sees-what), kinds of signals, snapshots, visuals, sound, television, pictures, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, interpretations, estimates, events | observe | yes | `observe` | `observe` | `observe` |
+| Coverage, observations, spectra and their outlines, the strongest signals, [channels](../CHANNELS.md), [how current everything is, and what is new](../REFRESH.md), frequencies and their levels, processing, the scan library, [the log](../LOGS.md#who-sees-what), kinds of signals, snapshots, visuals, sound, television, pictures, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, interpretations, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | The [dashboard](../DASHBOARD.md), who changed it, [what the page can do](../ON_THE_PAGE.md), and the situation | observe | yes | `observe` | `observe` | `observe` |
 | Arrange the dashboard, go back, reset it | operate | yes | `arrange` | `arrange` | `arrange` |
@@ -105,12 +105,14 @@ owner names these scopes separately.
 | See their places | observe | yes | `locate` | `locate` | `locate` |
 | Take part, report, and leave | operate | any | no | own, `report` | own, `report` |
 | Submit job | operate | yes | no | `submit` | `submit` |
+| Start a [refresh](../REFRESH.md), or join it | operate | yes | no | `submit` | `submit` |
+| Stop a refresh | operate | any | no | own grant, `submit` | own, `submit` |
 | Submit with RF overrides | operate | yes | no | `submit` + `override_rf_params` | `submit` + `override_rf_params` |
 | Have a radio tuned anew with [`make_room`](../SEVERAL_BROADCASTS.md#two-television-channels) | operate | own only | no | own grant, `submit` | own, `submit` |
 | Go live | operate | yes | no | `submit` + `live` | `submit` + `live` |
 | [Ask a model](../DISCUSS.md), read, stop and delete discussions | operate | all | own, `observe` + `discuss` | no | own, `observe` + `discuss` |
 | Send a call of a [tool server](../TOOL_SERVERS.md#after-a-click-or-by-itself) that the model proposed | operate | all | own, if the server is open to everyone | no | own, if the server is open to everyone |
-| [Speak a question, and hear its answer or the summary of a view](../VOICE.md) | operate | yes | `observe` + `discuss` | no | `observe` + `discuss` |
+| [Speak a question, and hear its answer, the summary of a view, or how a voice sounds](../VOICE.md) | operate | yes | `observe` + `discuss` | no | `observe` + `discuss` |
 | [Let the model scan](../DISCUSS.md#let-it-scan) for a question | operate | yes | `observe` + `discuss` + `submit` | no | `observe` + `discuss` + `submit` |
 | Keep a text of one's own as an [interpretation](../INTERPRETATIONS.md) | operate | yes | no | `submit` | `submit` |
 | Keep an answer of the model, from an own discussion | operate | yes | `observe` + `discuss` | no | `observe` + `discuss` |
@@ -120,8 +122,9 @@ owner names these scopes separately.
 | Mint or revoke grant | operate | yes | own grants | no | no |
 | Read a grant | operate | any | own, or any with `audit` | no | no |
 | Read retention, configuration, hardware defaults, clients, grants and the radios that are plugged in | admin | yes | `audit` | no | `audit` |
-| Change duties, recipes, hardware defaults, the expected HackRF, [more radios](../RECEIVERS.md), the antennas, page settings with the [name of the agent](../VOICE.md#the-name-of-your-agent), reviews | admin | yes | `manage` | no | `manage` |
+| Change duties, recipes, hardware defaults, the expected HackRF, [more radios](../RECEIVERS.md), the antennas, page settings with the [name](../VOICE.md#the-name-of-your-agent) and [voice](../VOICE.md#how-it-sounds) of the agent, reviews | admin | yes | `manage` | no | `manage` |
 | Keep a [channel](../CHANNELS.md#keep-a-channel) in the list, or forget it | admin | yes | `manage` | no | `manage` |
+| Choose how often the station refreshes by itself, and say that it moved | admin | yes | `manage` | no | `manage` |
 | [Restart a HackRF](../RECEIVERS.md#restart-a-hackrf) | admin | yes | `manage` | no | `manage` |
 | Add a [radio on another computer](../RECEIVERS.md#on-another-computer), or change it | admin | yes | no | no | no |
 | See the address of one | observe | yes | `audit` | no | `audit` |
@@ -135,7 +138,7 @@ owner names these scopes separately.
 | Ask a server for its models, choose one, test a connection | admin | yes | `manage` | no | `manage` |
 | Enroll or revoke a client | admin | yes | no | no | no |
 | Enroll an owner credential | admin | socket only | no | no | no |
-| Turn agent access (MCP) on or off | admin | yes | no | no | no |
+| Turn agent access (MCP) on or off, and [speech](../VOICE.md#turn-it-on) | admin | yes | no | no | no |
 | Emergency stop and release | admin | yes | no | no | no |
 
 The [MCP tools](MCP.md#tools) are these operations under other names. They add no rights.

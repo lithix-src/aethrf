@@ -4,10 +4,14 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/speech"
+	"github.com/lithix-src/aetherrf/internal/voices"
 )
 
 // WAV is a body that is sent as sound and not as JSON.
@@ -28,6 +32,8 @@ type Speech struct {
 	Hears string
 	Down  bool
 	Took  time.Duration
+	// Dir is where the station puts its voices. It loads nothing without them, like the real one.
+	Dir string
 
 	mu    sync.Mutex
 	heard [][]byte
@@ -39,7 +45,12 @@ func (s *Speech) About(context.Context) (speech.About, error) {
 	if s.Down {
 		return speech.About{}, errors.New("nothing listens")
 	}
-	return speech.About{Languages: []string{"en"}, Voices: []speech.Voice{{ID: "anna", Title: "Anna"}, {ID: "ben", Title: "Ben"}}}, nil
+	if s.Dir != "" {
+		if _, err := os.Stat(filepath.Join(s.Dir, voices.OnFile)); err != nil {
+			return speech.About{Loading: true}, nil
+		}
+	}
+	return speech.About{Languages: []string{"en"}, Voices: []speech.Voice{{ID: "anna", Title: "Anna"}, {ID: "ben", Title: "Ben", Group: "British, male"}}}, nil
 }
 
 func (s *Speech) work(ctx context.Context) error {
@@ -63,14 +74,19 @@ func (s *Speech) Hear(ctx context.Context, wav []byte) (string, error) {
 }
 
 // Say implements speech.Program.
-func (s *Speech) Say(ctx context.Context, words, voice string) ([]byte, error) {
+func (s *Speech) Say(ctx context.Context, words string, how speech.Sound) ([]byte, error) {
 	s.mu.Lock()
+	voice := how.Voice
+	if how.Speed != 100 || how.Pitch != 100 {
+		voice += fmt.Sprintf(" %d/%d", how.Speed, how.Pitch)
+	}
 	s.said = append(s.said, voice+": "+words)
 	s.mu.Unlock()
 	return Sound(1), s.work(ctx)
 }
 
-// Said returns what it was asked to say, each with its voice in front.
+// Said returns what it was asked to say, each with its voice in front, and
+// speed and pitch if they are not the usual ones.
 func (s *Speech) Said() []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()

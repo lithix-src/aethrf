@@ -149,11 +149,13 @@ func (s *Server) getMesh(r *http.Request, caller authority.Principal) (any, erro
 		}
 	}
 	slices.SortStableFunc(all, func(a, b reported) int { return b.FoundAt.Compare(a.FoundAt) })
-	looks, err := s.journal.LastLooks(r.Context(), from.UnixMilli(), l.NowMS+1)
+	// What the station heard at another place says nothing about this one.
+	here := time.UnixMilli(max(from.UnixMilli(), l.MovedMS))
+	looks, err := s.journal.LastLooks(r.Context(), here.UnixMilli(), l.NowMS+1)
 	if err != nil {
 		return nil, err
 	}
-	compared, err := s.compared(r.Context(), l, from, looks, all)
+	compared, err := s.compared(r.Context(), l, here, looks, all)
 	if err != nil {
 		return nil, err
 	}
@@ -305,7 +307,7 @@ func (s *Server) ownLook(ctx context.Context, l Live, from time.Time, looks []jo
 				since = append(since, journal.Since{ReceiverID: one.ID, MS: from.UnixMilli()})
 			}
 			var err error
-			if scans, err = s.looksAt(ctx, k, since); err != nil {
+			if scans, err = s.looksAt(ctx, k, since, false); err != nil {
 				return nil, err
 			}
 			byKind[k.Title] = scans

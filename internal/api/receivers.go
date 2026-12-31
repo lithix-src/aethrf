@@ -22,7 +22,9 @@ type Radio struct {
 	Receiver
 }
 
-func (r Radio) busy() bool { return r.ActiveJobID != "" || r.StopRequested }
+// busy means that a request would have to wait.
+func (r Radio) busy() bool { return r.ActiveJobID != "" && !r.GivesWay || r.StopRequested }
+
 func (r Radio) can(p profile.Profile) bool {
 	return slices.Contains(r.Classes, p.Class) && r.Kind.Receives(p.Span())
 }
@@ -81,6 +83,7 @@ func stateOf(rx Receiver) object {
 	set(o, "found_serial", rx.Found)
 	set(o, "active_job_id", rx.ActiveJobID)
 	set(o, "stop_requested", rx.StopRequested)
+	set(o, "gives_way", rx.GivesWay)
 	if rx.SweepsTotal > 0 {
 		o["progress"] = object{"sweeps_done": rx.SweepsDone, "sweeps_total": rx.SweepsTotal}
 	}

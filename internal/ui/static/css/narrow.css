@@ -85,6 +85,19 @@
   .records td:nth-child(5) { grid-column: 2; }
   .records td:has(.player) { grid-column: 1 / -1; }
 
+  /* A detected signal: where and how strong, what it probably is and when, and what one can do. */
+  .detected tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
+  .detected td { display: block; padding: 0; text-align: left; }
+  .detected td::before { display: none; }
+  .detected td:nth-child(3), .detected td:nth-child(5) { font-size: 13px; }
+  .detected td:nth-child(5) { text-align: right; }
+  .detected td:nth-child(4) { display: none; }
+  .detected td:nth-child(6) { grid-column: 1 / -1; padding-top: 4px; }
+  /* The chat comes soon after the title: what one can do with the page is one row to swipe. */
+  .monitor .actions { flex-wrap: nowrap; overflow-x: auto; max-width: none; margin-inline: -14px; padding-inline: 14px; align-self: stretch; scrollbar-width: none; }
+  .monitor .actions > * { flex: none; }
+  .monitor .actions > :has(> .primary) { order: -1; }
+
   /* The search comes first, and what helps to search after it. */
   .side-first > .stack { display: contents; }
   .side-first .search { order: -3; }

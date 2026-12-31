@@ -32,6 +32,7 @@ var ownerCalls = map[string]func(*flag.FlagSet) func(args []string) (request, er
 	"release":       plain(http.MethodDelete, "/v1/admin/emergency-stop"),
 	"enroll":        enroll,
 	"revoke-client": revokeClient,
+	"voice":         voice,
 }
 
 func plain(method, path string) func(*flag.FlagSet) func([]string) (request, error) {
@@ -69,6 +70,19 @@ func enroll(flags *flag.FlagSet) func([]string) (request, error) {
 			body["profiles"] = split(*profiles)
 		}
 		return request{http.MethodPost, "/v1/admin/clients", body}, nil
+	}
+}
+
+// voice asks how speech is, or turns it on or off.
+func voice(*flag.FlagSet) func([]string) (request, error) {
+	return func(args []string) (request, error) {
+		switch {
+		case len(args) == 0:
+			return request{method: http.MethodGet, path: "/v1/voice"}, nil
+		case len(args) == 1 && (args[0] == "on" || args[0] == "off"):
+			return request{http.MethodPut, "/v1/admin/voice", map[string]any{"on": args[0] == "on"}}, nil
+		}
+		return request{}, errors.New("voice needs on or off, or nothing to see how it is")
 	}
 }
 

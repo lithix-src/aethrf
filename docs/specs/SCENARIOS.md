@@ -57,7 +57,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [BM. Tools of your own](SCENARIOS_MORE.md#bm-tools-of-your-own) | WP11 | all of it; the model and the servers are scripted |
 | [BN. Agents arrange the dashboard](SCENARIOS_MORE.md#bn-agents-arrange-the-dashboard) | WP19 | all of it; the model, the agent and the radio are scripted |
 | [BO. Talking with the station](SCENARIOS_MORE.md#bo-talking-with-the-station) | WP20 | parts 1 and 2; the speech program and the voice are scripted |
-| [BP. A short list of channels](SCENARIOS_MORE.md#bp-a-short-list-of-channels-that-stays-current) | WP15 | all of it; the radio is scripted |
+| [BP. A short list of channels](SCENARIOS_REFRESH.md#bp-a-short-list-of-channels-that-stays-current), [BS. One refresh for everything](SCENARIOS_REFRESH.md#bs-one-refresh-for-everything) | WP15, WP7 | all of both; the radio is scripted |
 | [BQ. Agents that know the page](SCENARIOS_MORE.md#bq-agents-that-know-the-page) | WP21 | all of it; the model and the radio are scripted |
 | [BR. Where we are](SCENARIOS_PLACE.md#br-where-we-are) | WP22 | part 1; the location and the model are made up |
 | [BT. Other sources report](SCENARIOS_MESH.md#bt-other-sources-report) | WP23 | part 1; the phone is a browser with a made-up location |
@@ -380,7 +380,7 @@ station works.
 - the login never crosses a network in the clear, and the owner can compare the certificate that the station made;
 - a login is needed on every way, and only the local socket makes one for an owner. Each phone has its own;
 - every page fits every screen from 360 pixels, and everything that a computer can do can be reached with a finger;
-- the discussion on the first page is a window of one size below the visuals. Whatever is said scrolls inside of it.
+- the discussion on the first page is a window of one size above the panels, or a bar that opens. What is said scrolls inside.
 
 ## AA. Discussing what was read
 

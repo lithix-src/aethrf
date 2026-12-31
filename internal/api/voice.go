@@ -16,7 +16,54 @@ func (s *Server) voice(r *http.Request) (any, error) {
 	if q := query(r); q.err != nil {
 		return nil, q.err
 	}
-	return s.source.Speech().State(r.Context(), s.source.Live().UI.Agent()), nil
+	return s.voiceState(r), nil
+}
+
+func (s *Server) usualSound() speech.Sound { return speech.Sound(s.source.Live().UI.AgentVoice) }
+
+func (s *Server) voiceState(r *http.Request) speech.State {
+	return s.source.Speech().State(r.Context(), s.source.Live().UI.Agent(), s.usualSound())
+}
+
+// sound reads how something is to be said. What is absent is as usual.
+func (p *params) sound() speech.Sound {
+	return speech.Sound{
+		Voice: p.values.Get("voice"),
+		Speed: p.integer("speed", 0, config.MinSpeed, config.MaxSpeed), Pitch: p.integer("pitch", 0, config.MinPitch, config.MaxPitch),
+	}
+}
+
+// sampleVoice says a sentence of the station, so that nobody can have it speak a text of their own.
+func (s *Server) sampleVoice(r *http.Request, _ authority.Principal) (any, error) {
+	q := query(r, "voice", "speed", "pitch")
+	how := q.sound()
+	if q.err != nil {
+		return nil, q.err
+	}
+	return s.aloud(r, speech.Sample(s.source.Live().UI.Agent()), how)
+}
+
+// putVoice answers at once. The download goes on by itself.
+func (o operations) putVoice(r *http.Request, p authority.Principal) (any, error) {
+	var b struct {
+		On     *bool `json:"on"`
+		Delete bool  `json:"delete_download"`
+	}
+	if err := decode(r, &b); err != nil {
+		return nil, err
+	}
+	f := &fields{}
+	on := given(f, "on", b.On)
+	if f.err != nil {
+		return nil, f.err
+	}
+	if on && b.Delete {
+		return nil, invalid("delete_download is only for turning it off")
+	}
+	if err := o.control.SetVoice(r.Context(), p, on, b.Delete); err != nil {
+		return nil, err
+	}
+	return o.voiceState(r), nil
 }
 
 // transcribe keeps nothing: the sound is gone once this returns.
@@ -67,8 +114,8 @@ func (s *Server) checkName(r *http.Request, _ authority.Principal) (any, error) 
 }
 
 func (o operations) speakAnswer(r *http.Request, p authority.Principal) (any, error) {
-	q := query(r, "sentence", "voice")
-	sentence, voice := q.integer("sentence", 1, 1, 10), q.values.Get("voice")
+	q := query(r, "sentence", "voice", "speed", "pitch")
+	sentence, how := q.integer("sentence", 1, 1, 10), q.sound()
 	if q.err != nil {
 		return nil, q.err
 	}
@@ -80,13 +127,13 @@ func (o operations) speakAnswer(r *http.Request, p authority.Principal) (any, er
 	if err != nil {
 		return nil, err
 	}
-	return o.aloud(r, text, voice)
+	return o.aloud(r, text, how)
 }
 
 // speakSummary says a sentence of the view that is shown, if whoever arranged it asked for that.
 func (s *Server) speakSummary(r *http.Request, p authority.Principal) (any, error) {
-	q := query(r, "view", "sentence", "voice")
-	view, sentence, voice := q.values.Get("view"), q.integer("sentence", 1, 1, 10), q.values.Get("voice")
+	q := query(r, "view", "sentence", "voice", "speed", "pitch")
+	view, sentence, how := q.values.Get("view"), q.integer("sentence", 1, 1, 10), q.sound()
 	if q.err != nil {
 		return nil, q.err
 	}
@@ -102,11 +149,11 @@ func (s *Server) speakSummary(r *http.Request, p authority.Principal) (any, erro
 	if shown["id"] != view || sentence > len(say) {
 		return nil, journal.ErrNotFound
 	}
-	return s.aloud(r, say[sentence-1], voice)
+	return s.aloud(r, say[sentence-1], how)
 }
 
-func (s *Server) aloud(r *http.Request, text, voice string) (any, error) {
-	wav, err := s.source.Speech().Say(r.Context(), text, voice)
+func (s *Server) aloud(r *http.Request, text string, how speech.Sound) (any, error) {
+	wav, err := s.source.Speech().Say(r.Context(), text, how, s.usualSound())
 	if errors.Is(err, speech.ErrNoVoice) {
 		return nil, invalid("voice: %v", err)
 	} else if err != nil {
