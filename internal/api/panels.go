@@ -45,6 +45,8 @@ func pointers(p dashboard.Panel) object {
 	set(out, "baseline_id", p.BaselineID)
 	set(out, "kind", p.Kind)
 	set(out, "hours", p.Hours)
+	set(out, "width", p.Width)
+	set(out, "height", p.Height)
 	if p.From != nil {
 		out["from"], out["to"] = journal.Stamp(p.From.UnixMilli()), journal.Stamp(p.To.UnixMilli())
 	}

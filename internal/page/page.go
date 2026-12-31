@@ -79,11 +79,11 @@ var Actions = []Action{
 	},
 	{"stop", "Ends what plays or runs live", []string{"stop"}, false, "POST /v1/jobs/{job_id}/finish keeps what was measured, and aetherrf_cancel_scan does not"},
 	{
-		"show", "Puts a visual above the chat, from the records", []string{"show me the waterfall of 98.5 for the last 6 hours", "show the spectrum of this"}, false,
+		"show", "Puts a visual on the page, from the records", []string{"show me the waterfall of 98.5 for the last 6 hours", "show the spectrum of this"}, false,
 		"aetherrf_show_visual gives a link for the person, and the values are in the tools that read records",
 	},
 	{
-		"arrange", "Puts one to three panels on the dashboard, for everyone who has it open", []string{"put the planes next to the FM band"}, false,
+		"arrange", "Puts one to three panels on the dashboard, or up to eight of any size, for everyone who has it open", []string{"put the planes next to the FM band"}, false,
 		"aetherrf_set_dashboard_view, with the scope arrange",
 	},
 	{"open", "Leads to another screen", []string{"open the history"}, false, "Give the person a link: the address of the page, and what is in page of a screen"},

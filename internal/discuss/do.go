@@ -330,15 +330,15 @@ func (w *writer) put(a *Action, why string) string {
 	case a.Action == actOpen:
 		return like("A button for the person was put below your answer: "+what+".", "Press "+a.Title+" below.")
 	case !a.Starts && w.one.doc.last().Operate:
-		return like("A button for the person was put below your answer: "+what+". It waits for a click, because this discussion has something from outside the station in it, and then nothing starts by itself.", "Press "+a.Title+" below, and it starts above the chat.")
+		return like("A button for the person was put below your answer: "+what+". It waits for a click, because this discussion has something from outside the station in it, and then nothing starts by itself.", "Press "+a.Title+" below, and it starts on the page.")
 	case !a.Starts:
-		return like("A button for the person was put below your answer: "+what+". It waits for a click, because they have not allowed you to start things by yourself.", "Press "+a.Title+" below, and it starts above the chat.")
+		return like("A button for the person was put below your answer: "+what+". It waits for a click, because they have not allowed you to start things by yourself.", "Press "+a.Title+" below, and it starts on the page.")
 	case a.Action == actListen:
-		return like("Done just now, because the person asked for it: "+what+". The player opened above the chat and plays it live.", a.called()+" is playing live above the chat. Press Stop there to end it.")
+		return like("Done just now, because the person asked for it: "+what+". The player opened on the page and plays it live.", a.called()+" is playing live on the page. Press Stop there to end it.")
 	case a.Action == actLive:
-		return like("Done just now, because the person asked for it: "+what+". The live view opened above the chat.", "The live view is open above the chat, and fills as signals come in. Press Stop there to end it.")
+		return like("Done just now, because the person asked for it: "+what+". The live view opened on the page.", "The live view is open on the page, and fills as signals come in. Press Stop there to end it.")
 	}
-	return like("Done just now, because the person asked for it: "+what+". The player opened above the chat.", "The recording is playing above the chat.")
+	return like("Done just now, because the person asked for it: "+what+". The player opened on the page.", "The recording is playing on the page.")
 }
 
 func arguments(name string, value any) json.RawMessage {

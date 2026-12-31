@@ -16,9 +16,9 @@ func describePage(c *call) (object, error) {
 		return nil, err
 	}
 	out := object{}
-	parts := map[string][]string{"now": {"now"}, "actions": {"actions"}, "panels": {"panels", "layouts", "visuals"}, "screens": {"screens"}}[a.Part]
+	parts := map[string][]string{"now": {"now"}, "actions": {"actions"}, "panels": {"panels", "layouts", "free_layout", "visuals"}, "screens": {"screens"}}[a.Part]
 	if a.Part == "" {
-		parts = []string{"screens", "visuals", "panels", "layouts", "actions", "now"}
+		parts = []string{"screens", "visuals", "panels", "layouts", "free_layout", "actions", "now"}
 	}
 	for _, name := range parts {
 		out[name] = all[name]

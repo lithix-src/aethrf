@@ -18,7 +18,7 @@ is unless you or the owner [turned that off](DISCUSS.md#what-is-on-the-air-now).
 | --- | --- | --- | --- |
 | What did the station record in the last hour? | Names recipes with times and sources, and says when nobody was looking | No | Mostly right: the bands, times and strongest signal. It left out how many scans there were, and called the level relative to the noise, which it is not |
 | Which aircraft did the station hear last, and how high was the highest? | Call signs and heights from one record, with its time. If none was recorded it says that, and not that none was there | No | Right: all five, the highest, and when |
-| Show me the aircraft on the map. | Puts the [map](VISUALS.md) above the chat, and says from when it is | No | Right: the map, and all five aircraft in words. It did not say that they were an hour old |
+| Show me the aircraft on the map. | Puts the [map](VISUALS.md) on the page, and says from when it is | No | Right: the map, and all five aircraft in words. It did not say that they were an hour old |
 | How strong was 100.7 MHz over the last hour, and was the station watching all the time? | Levels in dB, and the gaps by name | No | Right, with the gap |
 
 ### What a frequency is
@@ -55,7 +55,7 @@ Say plainly that you want a scan **now**, and name the recipe if you want a cert
 
 ### Play, watch, stop
 
-The [player or the live view](DISCUSS.md#play-watch-stop-open) opens above the chat before the model has answered. With the box
+The [player or the live view](DISCUSS.md#play-watch-stop-open) opens on the page before the model has answered. With the box
 ticked it starts at once, and without it a button waits for you.
 
 | Ask | A good answer | Scan | Tried |

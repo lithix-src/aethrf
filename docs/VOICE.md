@@ -41,7 +41,7 @@ On the first page and on every record, **Talk** is next to the question.
 | “Play ninety point three” | The station says that it plays it, and it plays. The model is not asked, so this is quick |
 | “What is on the air right now?” | It [looks first](DISCUSS.md#what-is-on-the-air-now), as for a typed question |
 | “Stop” | What plays on this page stops |
-| “Show me the planes live” | The map opens above the chat |
+| “Show me the planes live” | The map opens on the page |
 
 What you said is a question like any other: it uses your login, the same limits, and the box **Let it start scans itself**. A voice can
 change no schedule, login or setting, because a question cannot. If the station misunderstood you, the words are there to read.

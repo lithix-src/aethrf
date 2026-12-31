@@ -7,7 +7,7 @@ You can [ask for one by its name](ON_THE_PAGE.md#see-a-signal). To arrange sever
 | | State |
 | --- | --- |
 | Which visual fits which signal, over the API and as an agent's tool | **Built** |
-| The [local agent](DISCUSS.md) puts one above the chat | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it, with simulated data |
+| The [local agent](DISCUSS.md) puts one beside the chat | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it, with simulated data |
 | Another agent gives you a link to one | **Built.** Tested with a scripted agent |
 | The model sees the picture too | **Not built.** It reads the same data as text |
 | A picture inside of another agent's own window | **Not built.** The link opens the station's page |
