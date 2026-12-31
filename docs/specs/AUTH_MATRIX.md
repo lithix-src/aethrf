@@ -105,7 +105,7 @@ owner names these scopes separately.
 | Go live | operate | yes | no | `submit` + `live` | `submit` + `live` |
 | [Ask a model](../DISCUSS.md), read, stop and delete discussions | operate | all | own, `observe` + `discuss` | no | own, `observe` + `discuss` |
 | Send a call of a [tool server](../TOOL_SERVERS.md#after-a-click-or-by-itself) that the model proposed | operate | all | own, if the server is open to everyone | no | own, if the server is open to everyone |
-| [Speak a question, and hear its answer or the summary of a view](../VOICE.md) | operate | yes | `observe` + `discuss` | no | `observe` + `discuss` |
+| [Speak a question, and hear its answer, the summary of a view, or how a voice sounds](../VOICE.md) | operate | yes | `observe` + `discuss` | no | `observe` + `discuss` |
 | [Let the model scan](../DISCUSS.md#let-it-scan) for a question | operate | yes | `observe` + `discuss` + `submit` | no | `observe` + `discuss` + `submit` |
 | Keep a text of one's own as an [interpretation](../INTERPRETATIONS.md) | operate | yes | no | `submit` | `submit` |
 | Keep an answer of the model, from an own discussion | operate | yes | `observe` + `discuss` | no | `observe` + `discuss` |
@@ -115,7 +115,7 @@ owner names these scopes separately.
 | Mint or revoke grant | operate | yes | own grants | no | no |
 | Read a grant | operate | any | own, or any with `audit` | no | no |
 | Read retention, configuration, hardware defaults, clients, grants and the radios that are plugged in | admin | yes | `audit` | no | `audit` |
-| Change duties, recipes, hardware defaults, the expected HackRF, [more radios](../RECEIVERS.md), the antennas, page settings with the [name of the agent](../VOICE.md#the-name-of-your-agent), reviews | admin | yes | `manage` | no | `manage` |
+| Change duties, recipes, hardware defaults, the expected HackRF, [more radios](../RECEIVERS.md), the antennas, page settings with the [name](../VOICE.md#the-name-of-your-agent) and [voice](../VOICE.md#how-it-sounds) of the agent, reviews | admin | yes | `manage` | no | `manage` |
 | Keep a [channel](../CHANNELS.md#keep-a-channel) in the list, or forget it | admin | yes | `manage` | no | `manage` |
 | [Restart a HackRF](../RECEIVERS.md#restart-a-hackrf) | admin | yes | `manage` | no | `manage` |
 | Add a [radio on another computer](../RECEIVERS.md#on-another-computer), or change it | admin | yes | no | no | no |

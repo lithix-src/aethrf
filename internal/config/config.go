@@ -119,10 +119,10 @@ type AgentVoice struct {
 	Pitch int `yaml:"pitch"`
 }
 
-// Bounds of a voice, in percent. Beyond them it is hard to understand.
+// Bounds of a voice, in percent. Beyond them, a figure was sometimes misheard.
 const (
-	MinSpeed, MaxSpeed = 70, 150
-	MinPitch, MaxPitch = 80, 120
+	MinSpeed, MaxSpeed = 70, 130
+	MinPitch, MaxPitch = 85, 115
 )
 
 func (v AgentVoice) check() error {

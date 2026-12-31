@@ -59,8 +59,8 @@ VoiceSwitch:
     "on": { type: boolean }
     delete_download: { type: boolean, default: false, description: "Only when turning it off: also delete the voices from the disk" }
 
-Speed: { type: integer, minimum: 70, maximum: 150, description: "In percent of how the voice usually speaks" }
-Pitch: { type: integer, minimum: 80, maximum: 120, description: "In percent. Lower is deeper. The speed stays" }
+Speed: { type: integer, minimum: 70, maximum: 130, description: "In percent of how the voice usually speaks. A deep voice may stay below it, so that no word is lost" }
+Pitch: { type: integer, minimum: 85, maximum: 115, description: "In percent. Lower is deeper. The speed stays" }
 
 UsualVoice:
   type: object

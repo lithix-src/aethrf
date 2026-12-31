@@ -50,7 +50,7 @@ func (s *Speech) About(context.Context) (speech.About, error) {
 			return speech.About{Loading: true}, nil
 		}
 	}
-	return speech.About{Languages: []string{"en"}, Voices: []speech.Voice{{ID: "anna", Title: "Anna"}, {ID: "ben", Title: "Ben"}}}, nil
+	return speech.About{Languages: []string{"en"}, Voices: []speech.Voice{{ID: "anna", Title: "Anna"}, {ID: "ben", Title: "Ben", Group: "British, male"}}}, nil
 }
 
 func (s *Speech) work(ctx context.Context) error {

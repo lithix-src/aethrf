@@ -202,8 +202,9 @@ research:
 | --- | --- | --- |
 | `ui.advanced_rf_controls` | `false` | Shows manual tuning in the [web page](UI.md#rf-engineer-mode). It permits nothing: `policy` does |
 | `ui.agent_name` | `Maxwell` | What the station's agent [is called](VOICE.md#the-name-of-your-agent), 2 to 30 English letters |
+| `ui.agent_voice` | the first voice, as it is | How it [sounds](VOICE.md#how-it-sounds) for everyone who did not choose otherwise: `voice`, one of `GET /v1/voice`, `speed`, 70 to 130 percent, and `pitch`, 85 to 115 percent |
 
-Both can also be changed in the page. That lasts until you next edit it here: the latest
+All of them can also be changed in the page. That lasts until you next edit it here: the latest
 change wins.
 
 ## Limits

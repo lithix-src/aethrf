@@ -25,15 +25,11 @@ const (
 	mostText  = 8 << 10
 )
 
-type voice struct {
-	ID    string `json:"id"`
-	Title string `json:"title"`
-}
-
 type server struct {
 	mu     sync.Mutex // One thing at a time: it uses all threads that it may.
 	engine *engine    // Nil until the voices are loaded.
 	list   *lexicon
+	quick  *lexicon
 	state  atomic.Int32
 }
 
@@ -110,7 +106,11 @@ func (s *server) follow(ctx context.Context, models string, load func() error) {
 }
 
 func (s *server) load(models string, threads int) error {
-	list, err := readLexicon(models + "/" + lexiconFile)
+	list, err := readLexicon(models + "/" + words)
+	if err != nil {
+		return err
+	}
+	short, err := readLexicon(models + "/" + quickWords)
 	if err != nil {
 		return err
 	}
@@ -120,7 +120,7 @@ func (s *server) load(models string, threads int) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.engine, s.list = e, list
+	s.engine, s.list, s.quick = e, list, short
 	return nil
 }
 
@@ -168,7 +168,10 @@ func (s *server) hear(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *server) say(w http.ResponseWriter, r *http.Request) {
-	var b struct{ Text, Voice string }
+	var b struct {
+		Text, Voice  string
+		Speed, Pitch int // In percent. Zero is as usual.
+	}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, mostText)).Decode(&b); err != nil {
 		http.Error(w, "no text", http.StatusBadRequest)
 		return
@@ -178,11 +181,23 @@ func (s *server) say(w http.ResponseWriter, r *http.Request) {
 	if r.Context().Err() != nil {
 		return
 	}
-	sound, rate, err := s.engine.say(s.list.known(b.Text), b.Voice)
+	v, list := chosen(b.Voice), s.list
+	if v.ID == quick {
+		list = s.quick
+	}
+	sound, rate, err := s.engine.say(list.known(b.Text), v, percent(b.Speed), percent(b.Pitch))
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	w.Header().Set("Content-Type", "audio/wav")
 	_, _ = w.Write(encode(sound, rate))
+}
+
+// percent keeps a number within what a model can speak at all. The station has narrower bounds.
+func percent(n int) float64 {
+	if n == 0 {
+		n = 100
+	}
+	return float64(min(max(n, 50), 200)) / 100
 }

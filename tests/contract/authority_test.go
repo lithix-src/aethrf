@@ -60,6 +60,7 @@ func TestAuthorityMatrix(t *testing.T) {
 			"getDiscussionSource":  append([]string{"discusser"}, owners...),
 			"transcribe":           append([]string{"discusser"}, owners...),
 			"speakAnswer":          append([]string{"discusser"}, owners...),
+			"sampleVoice":          append([]string{"discusser"}, owners...),
 			"speakSummary":         append([]string{"discusser"}, owners...),
 			"addInterpretation":    append([]string{"working agent", "standalone", "discusser"}, owners...),
 			"removeInterpretation": append([]string{"working agent", "standalone", "discusser"}, owners...),
