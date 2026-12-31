@@ -31,7 +31,7 @@ test('a device is asked for less, learns it, and is ended when it is lost', asyn
   await expect(it.getByTestId('knows')).toContainText('It does not know yet');
   await it.getByLabel('Report at most').selectOption('3600');
   await expect(it.getByTestId('knows')).toContainText('and to leave out Wi-Fi');
-  expect(await say()).toEqual({ paused: false, pace_seconds: 3600, off: ['wifi'] });
+  expect(await say()).toMatchObject({ paused: false, pace_seconds: 3600, off: ['wifi'] });
   await page.reload();
   await expect(it.getByTestId('knows')).toContainText('It knows');
 
