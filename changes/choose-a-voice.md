@@ -21,7 +21,12 @@
 
 ## Handoff
 
-HANDOFF_PLACE
+All tests with the race detector and lint passed on Linux x86-64. 250 of 251 browser tests passed while the race run used the same computer. The other one
+(`recall.spec.js`, its station refused the first connection) passed 3 times of 3 afterwards. No radio was connected.
+
+The real speech program said “Hello, I am Maxwell. 90.3 megahertz is on the air.” with each of the 28 voices, and the model that hears wrote 90.3 for every one. With 5 of
+them the slowest and quickest, deepest and highest settings were tried too. One figure of those 20 was misheard, with the voice “Puck” at its deepest and quickest. The
+download was unpacked from the real archive over an older version, whose files were gone afterwards.
 
 ### Not verified
 

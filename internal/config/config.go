@@ -121,8 +121,10 @@ type AgentVoice struct {
 
 // Bounds of a voice, in percent. Beyond them, a figure was sometimes misheard.
 const (
-	MinSpeed, MaxSpeed = 70, 130
-	MinPitch, MaxPitch = 85, 115
+	MinSpeed = 70
+	MaxSpeed = 130
+	MinPitch = 85
+	MaxPitch = 115
 )
 
 func (v AgentVoice) check() error {
