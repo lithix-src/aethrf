@@ -66,7 +66,7 @@ export async function rootPage() {
       how.on && !how.unlocked && [h('p', { class: 'soft' }, 'This login does everyday work until you unlock it.'), h('div', { class: 'actions' }, button('Unlock root', did(askForRoot), { tone: 'primary', mark: 'lock' }))],
       how.on && how.unlocked && h('div', { class: 'actions' }, button('Turn root off', did(async () => { if (await confirm('Turn root off?', 'Every owner’s login then has all rights again, and every key and code is forgotten.', 'Turn it off')) { await remove(path); forgetRoot(); } }), { tone: 'quiet' })));
     const more = all && (how.on || how.unlocked);
-    swap(body, h('div', { class: 'stack' }, begin, problem, more && keysCard(all, how), more && how.unlocked && codesCard(all)), h('div', { class: 'stack' }, more && sessions(all), about(how.on)));
+    swap(body, h('div', { class: 'stack' }, begin, problem, more && keysCard(all, how), more && how.unlocked && codesCard(all), more && sessions(all)), h('div', { class: 'stack' }, about(how.on)));
   }
 
   await draw();
