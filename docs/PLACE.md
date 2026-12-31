@@ -5,6 +5,7 @@ an airport, a port, an aircraft or a ship. Back to the [README](../README.md).
 
 | | State |
 | --- | --- |
+| [See yourself and the station on the map](#you-and-the-station), with distance and direction | **Built.** Tested in a browser that behaves like a phone, **not yet** with a real one |
 | Share your own place from the map, once or while the page is open | **Built.** Tested in a browser with a made-up location, **not yet** with a real phone |
 | Ask the [local agent](DISCUSS.md) “where are we?” or “how far is it to the airport?” | **Built.** Tested with a scripted model, **not yet** with a real one |
 | Other people share where they are, from a link that you send them | **Built**, off until it is set up: [See where other people are](PEOPLE.md) |
@@ -12,6 +13,29 @@ an airport, a port, an aircraft or a ship. Back to the [README](../README.md).
 | Roads without the internet | [Not planned yet](plans/WP22.md#parts) |
 
 **Nothing is shared until someone presses a button.** A HackRF cannot tell where it is, and the station never looks it up.
+
+## You and the station
+
+The line above the **Map** says where you are, seen from the station: “You are 2.4 km (1.5 miles) northeast of the station”. Both are
+on the map with a line between them, and it keeps up while you move. It is made for a phone first.
+
+1. Open **Map** and press **Show where I am**. Allow the location when the browser asks. The blue dot is you.
+2. The first time it asks **Where is the station?** Press **It is here with me** if you stand beside it, or **Point at it on the map**,
+   move the map until the cross is right, and press **It is here**. You do this once, for every device.
+
+| | You | The station |
+| --- | --- | --- |
+| Where it is known | Only in the page that you look at. It is never sent, not even to the station | In the file `station-place.json` beside the journal, which only the station can read |
+| How exact | As exact as your device can | As you choose under **How exact**, at first to about 100 m. The page rounds before it sends |
+| How long | While the map is open. The next time it is there by itself, on this device | Until someone changes or removes it, or says that [the station moved](REFRESH.md#if-the-station-moves). Then it asks again |
+| Who sees it | You | Owners, and logins with [`locate`](#who-may-know-it) |
+| How to end it | Click the blue dot, **Stop showing me** | Click the station, **Change it** or **Remove it** |
+
+- The map stays on the two of you until you move it. The button with the pin, **Show both**, goes back.
+- Closer than both are exact, it says “within” and gives no direction. Outside of towns the map is empty at this size: it has
+  [no streets](MAP.md#what-you-see).
+- After **Not now** it does not ask again on this device, and **Where is the station?** waits in the line.
+- Seeing yourself tells nobody anything. To let the local agent use where you are, [share it](#share-it).
 
 ## Share it
 
@@ -112,7 +136,7 @@ curl -s -H "$AUTH" "$AETHERRF/v1/place/around?name=dover" | jq '.around[0]'
 
 | Parameter | Default | |
 | --- | --- | --- |
-| `kind` | All | `towns`, `airports`, `ports`, `contacts`, which are [people who share it](PEOPLE.md), `aircraft` or `ships` |
+| `kind` | All | `station`, if someone said where it is, `towns`, `airports`, `ports`, `contacts`, which are [people who share it](PEOPLE.md), `aircraft` or `ships` |
 | `name` | All | A part of the name |
 | `limit` | 3 | Of each kind, 1 to 50, the nearest first |
 | `hours` | 1 | How far to look back for aircraft and ships, up to 168. `looked` says how many records there were |
@@ -123,6 +147,26 @@ curl -s -H "$AUTH" "$AETHERRF/v1/place/around?name=dover" | jq '.around[0]'
 ```sh
 curl -s -X DELETE -H "$AUTH" "$AETHERRF/v1/place"
 curl -s -H "$AUTH" "$AETHERRF/v1/place" | jq .known
+```
+
+### Where the station is
+
+The same login may say it, and read it to work out distance and direction by itself, without sending where it is. Here is the pier of
+Brighton:
+
+<!-- sample, prints "set_at" -->
+```sh
+curl -s -X PUT -H "$AUTH" "$AETHERRF/v1/station/place" \
+  -d '{"latitude":50.817,"longitude":-0.137,"accuracy_m":90,"source":"map"}' | jq .
+curl -s -H "$AUTH" "$AETHERRF/v1/station/place" | jq .place
+```
+
+`known: false` is a normal answer: nobody said it, or the station moved since. It does not get too old. `DELETE` forgets it:
+
+<!-- sample, prints "false" -->
+```sh
+curl -s -X DELETE -H "$AUTH" "$AETHERRF/v1/station/place"
+curl -s -H "$AUTH" "$AETHERRF/v1/station/place" | jq .known
 ```
 
 ## As an agent

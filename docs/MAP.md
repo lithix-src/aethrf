@@ -25,6 +25,11 @@ messages regularly**. A record with positions has a button of its own, **Show on
 | **Show all** | See every marker again |
 | **Show**, **Period** | Choose a kind, and how far to look back: 15 minutes to 7 days |
 
+### Where you are
+
+The line above the map has **Show where I am**. Then you are the blue dot, and the line says how far you are from the station and in
+which direction. The first time it asks where the station is. See [You and the station](PLACE.md#you-and-the-station).
+
 ### Beside the map
 
 On a computer the map and the panel beside it fill the window, and only the panel scrolls. On a phone the panel is below the map. It has
@@ -56,7 +61,8 @@ Each sender is there once, at its last position in the period. Coasts and towns 
 kilometer, and there are no streets. Do not navigate with it.
 
 If you [share where you are](PLACE.md), it is on the map too, with how far away everything is. So are [people who share it](PEOPLE.md) from a link that you sent. Squares are places where
-a phone or [another source](MESH.md) found something.
+a phone or [another source](MESH.md) found something. Such a source says only in which square of about 1 km it was, so closer in the whole
+square is drawn, with its name, and no point in it.
 
 ### If there is nothing on it
 

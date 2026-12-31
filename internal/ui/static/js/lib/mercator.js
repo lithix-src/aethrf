@@ -18,16 +18,16 @@ export const zoomAt = (width) => Math.log2(width / TILE);
 // near returns x, or the same place one turn around the world, whichever is nearer to middle.
 export const near = (x, middle) => x - Math.round(x - middle);
 
-const LIMITS = [2, 12.5];
+const LIMITS = [2, 17];
 export function bound(view, w, h) {
   const width = Math.max(w, h, widthAt(LIMITS[0]), Math.min(view.width, widthAt(LIMITS[1])));
   const half = h / 2 / width;
   return { x: ((view.x % 1) + 1) % 1, y: Math.max(half, Math.min(1 - half, view.y)), width };
 }
 
-// around returns the view that has all places in it. It looks for the widest part of the
+// around returns the view that has all places in it, no closer than a zoom. It looks for the widest part of the
 // world without any, so that places on both sides of the 180th meridian stay together.
-export function around(places, w, h) {
+export function around(places, w, h, closest = 8.5) {
   if (!places.length) return null;
   const xs = places.map((p) => xOf(p.lon)).sort((a, b) => a - b);
   let [gap, first] = [1 - xs[xs.length - 1] + xs[0], 0];
@@ -35,7 +35,7 @@ export function around(places, w, h) {
   const ys = places.map((p) => yOf(p.lat));
   const [top, bottom] = [Math.min(...ys), Math.max(...ys)];
   const across = Math.max(1 - gap, 1e-9);
-  const width = Math.min(widthAt(8.5), (w * 0.72) / across, (h * 0.72) / Math.max(bottom - top, 1e-9));
+  const width = Math.min(widthAt(closest), (w * 0.72) / across, (h * 0.72) / Math.max(bottom - top, 1e-9));
   return bound({ x: xs[first] + across / 2, y: (top + bottom) / 2, width }, w, h);
 }
 

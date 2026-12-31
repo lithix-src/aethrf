@@ -17,9 +17,10 @@ export const markers = (list) => list.map((p) => {
   return { key: p.key, kind: p.kind, lat: p.sender.latitude, lon: p.sender.longitude, name: name(p.sender), turn, shape: shape(p.sender, turn), fresh: isNew(p), label: `${name(p.sender)}, ${kinds[p.kind].title}, position from ${when(p.at, true)}` };
 });
 
-// ours is the marker for us, if someone shared where we are, and one for a place that was looked up.
-export const ours = (goal) => [
-  us.place && { key: 'us', kind: 'us', shape: 'us', lat: us.place.latitude, lon: us.place.longitude, name: 'We are here', fresh: true, reach: us.place.accuracy_m, label: `We are here, within ${far(us.place.accuracy_m)}, shared ${age()} ago` },
+// ours is the marker for us, if someone shared where we are, and one for a place that was looked up. here is true if this device
+// is there and on the map itself.
+export const ours = (goal, here = false) => [
+  us.place && !here && { key: 'us', kind: 'us', shape: 'us', lat: us.place.latitude, lon: us.place.longitude, name: 'We are here', fresh: true, reach: us.place.accuracy_m, label: `We are here, within ${far(us.place.accuracy_m)}, shared ${age()} ago` },
   goal && { key: 'goal', kind: 'goal', shape: 'fixed', lat: goal.latitude, lon: goal.longitude, name: goal.name, fresh: true, label: `${goal.name}, ${away(goal.distance_m, goal.direction)}` },
 ].filter(Boolean);
 

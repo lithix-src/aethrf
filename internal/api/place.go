@@ -20,6 +20,8 @@ import (
 const (
 	worstAccuracyM = 100_000
 	contacts       = "contacts"
+	itself         = "station"
+	itsName        = "The station"
 	// Aircraft and ships know their own position much better than anyone who uses a phone.
 	senderAccuracyM = 100
 )
@@ -42,6 +44,18 @@ func (s *Server) getPlace(r *http.Request) (any, error) {
 }
 
 func (o operations) sharePlace(r *http.Request, caller authority.Principal) (any, error) {
+	p, err := readPlace(r)
+	if err != nil {
+		return nil, err
+	}
+	if err := o.control.SharePlace(r.Context(), caller, p); err != nil {
+		return nil, err
+	}
+	return o.getPlace(r)
+}
+
+// readPlace reads what a person said about where something is.
+func readPlace(r *http.Request) (whereabouts.Place, error) {
 	var b struct {
 		Latitude  *float64 `json:"latitude"`
 		Longitude *float64 `json:"longitude"`
@@ -49,7 +63,7 @@ func (o operations) sharePlace(r *http.Request, caller authority.Principal) (any
 		Source    *string  `json:"source"`
 	}
 	if err := decode(r, &b); err != nil {
-		return nil, err
+		return whereabouts.Place{}, err
 	}
 	f := &fields{}
 	p := whereabouts.Place{
@@ -60,17 +74,40 @@ func (o operations) sharePlace(r *http.Request, caller authority.Principal) (any
 	f.check(math.Abs(p.Longitude) <= 180, "longitude must be -180 to 180")
 	f.check(p.AccuracyM >= 0 && p.AccuracyM <= worstAccuracyM, "accuracy_m must be 0 to %d", worstAccuracyM)
 	f.check(p.Source == whereabouts.FromDevice || p.Source == whereabouts.FromMap, "source must be device or map")
-	if f.err != nil {
-		return nil, f.err
-	}
-	if err := o.control.SharePlace(r.Context(), caller, p); err != nil {
-		return nil, err
-	}
-	return o.getPlace(r)
+	return p, f.err
 }
 
 func (o operations) forgetPlace(r *http.Request, caller authority.Principal) (any, error) {
 	return &reply{status: http.StatusNoContent}, o.control.ForgetPlace(r.Context(), caller)
+}
+
+func (s *Server) getStationPlace(r *http.Request) (any, error) {
+	if q := query(r); q.err != nil {
+		return nil, q.err
+	}
+	p, known := s.source.StationPlace()
+	if !known {
+		return object{"known": false}, nil
+	}
+	return object{"known": true, "place": object{
+		"latitude": p.Latitude, "longitude": p.Longitude, "accuracy_m": p.AccuracyM, "source": p.Source,
+		"set_at": journal.Stamp(p.SharedAt.UnixMilli()),
+	}}, nil
+}
+
+func (o operations) placeStation(r *http.Request, caller authority.Principal) (any, error) {
+	p, err := readPlace(r)
+	if err != nil {
+		return nil, err
+	}
+	if err := o.control.PlaceStation(r.Context(), caller, p); err != nil {
+		return nil, err
+	}
+	return o.getStationPlace(r)
+}
+
+func (o operations) unplaceStation(r *http.Request, caller authority.Principal) (any, error) {
+	return &reply{status: http.StatusNoContent}, o.control.UnplaceStation(r.Context(), caller)
 }
 
 // from describes something as seen from us. A direction to what is closer than anyone can know is left out.
@@ -89,8 +126,8 @@ func (s *Server) surroundings(r *http.Request) (any, error) {
 	limit, hours := q.integer("limit", 3, 1, 50), q.integer("hours", 1, 1, 168)
 	kind, part := q.values.Get("kind"), strings.ToLower(q.values.Get("name"))
 	senders := []string{bands.ReadAircraft, bands.ReadShips}
-	if q.values.Has("kind") && !slices.Contains(slices.Concat(whereabouts.Kinds, senders, []string{contacts}), kind) {
-		q.fail("kind must be towns, airports, ports, contacts, aircraft or ships")
+	if q.values.Has("kind") && !slices.Contains(slices.Concat(whereabouts.Kinds, senders, []string{contacts, itself}), kind) {
+		q.fail("kind must be station, towns, airports, ports, contacts, aircraft or ships")
 	}
 	if q.values.Has("name") && (part == "" || len(part) > 200) {
 		q.fail("name must have 1 to 60 characters")
@@ -107,6 +144,9 @@ func (s *Server) surroundings(r *http.Request) (any, error) {
 		return nil, err
 	}
 	around, looked := []object{}, object{}
+	if at, known := s.source.StationPlace(); known && (kind == "" || kind == itself) && strings.Contains(strings.ToLower(itsName), part) {
+		around = append(around, from(us, itself, itsName, at.Point, at.AccuracyM))
+	}
 	for _, one := range whereabouts.Kinds {
 		if kind != "" && kind != one {
 			continue

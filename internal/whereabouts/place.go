@@ -15,7 +15,8 @@ import (
 )
 
 const (
-	fileName = "place.json"
+	fileName    = "place.json"
+	stationFile = "station-place.json"
 	// Lifetime is how long a place is known after it was shared last. It protects people who forget
 	// that they shared it, so it is no limit that can be raised.
 	Lifetime = 24 * time.Hour
@@ -46,14 +47,21 @@ type Place struct {
 
 // Store holds the last place, and nothing from before.
 type Store struct {
-	file string
-	mu   sync.Mutex
-	now  *Place
+	file  string
+	stays bool // It is no person's place, so it does not get too old.
+	mu    sync.Mutex
+	now   *Place
 }
 
 // Open reads what is in the directory. A file that cannot be understood is as good as none.
-func Open(dir string) (*Store, error) {
-	s := &Store{file: filepath.Join(dir, fileName)}
+func Open(dir string) (*Store, error) { return open(&Store{file: filepath.Join(dir, fileName)}) }
+
+// OpenStation reads where the station itself is. That stays until someone changes it.
+func OpenStation(dir string) (*Store, error) {
+	return open(&Store{file: filepath.Join(dir, stationFile), stays: true})
+}
+
+func open(s *Store) (*Store, error) {
 	raw, err := os.ReadFile(s.file)
 	if errors.Is(err, fs.ErrNotExist) {
 		return s, nil
@@ -73,7 +81,7 @@ func Open(dir string) (*Store, error) {
 func (s *Store) Get(now time.Time) (Place, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.now == nil || now.Sub(s.now.SharedAt) >= Lifetime {
+	if s.now == nil || s.old(now) {
 		return Place{}, false
 	}
 	return *s.now, true
@@ -119,11 +127,13 @@ func (s *Store) Forget() (bool, error) {
 func (s *Store) Expire(now time.Time) (bool, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.now == nil || now.Sub(s.now.SharedAt) < Lifetime {
+	if s.now == nil || !s.old(now) {
 		return false, nil
 	}
 	return s.forget()
 }
+
+func (s *Store) old(now time.Time) bool { return !s.stays && now.Sub(s.now.SharedAt) >= Lifetime }
 
 func (s *Store) forget() (bool, error) {
 	if s.now == nil {

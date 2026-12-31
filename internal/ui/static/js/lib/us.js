@@ -40,7 +40,7 @@ export function distance(a, b) {
 }
 
 const winds = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
-function toward(a, b) {
+export function toward(a, b) {
   const [p, q, turn] = [a.latitude * rad, b.latitude * rad, (b.longitude - a.longitude) * rad];
   const angle = Math.atan2(Math.sin(turn) * Math.cos(q), Math.cos(p) * Math.sin(q) - Math.sin(p) * Math.cos(q) * Math.cos(turn)) / rad;
   return winds[Math.round((angle + 360) / 45) % 8];
@@ -72,7 +72,7 @@ export async function share(found, source) {
   await arrived(place, rounded(found, ROUGH), distance).catch(() => {}); // Then it asks after the next one.
 }
 
-const reasons = { 1: 'The browser did not allow it. Allow the location for this page in the browser’s settings, and try again.', 2: 'This device cannot tell where it is at the moment.', 3: 'This device did not find out where it is in time. Try again, or point at the place on the map.' };
+export const reasons = { 1: 'The browser did not allow it. Allow the location for this page in the browser’s settings, and try again.', 2: 'This device cannot tell where it is at the moment.', 3: 'This device did not find out where it is in time. Try again, or point at the place on the map.' };
 
 // ask gets the location once.
 export async function ask() {

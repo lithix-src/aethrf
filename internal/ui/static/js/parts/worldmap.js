@@ -10,9 +10,12 @@ export const shapes = {
   dot: 'M-5 0A5 5 0 1 0 5 0A5 5 0 1 0-5 0',
   us: 'M0-8A8 8 0 1 0 0 8A8 8 0 1 0 0-8M0-4.5A4.5 4.5 0 1 1 0 4.5A4.5 4.5 0 1 1 0-4.5M0-2A2 2 0 1 0 0 2A2 2 0 1 0 0-2',
   square: 'M-7-7H7V7H-7z',
+  me: 'M-7 0A7 7 0 1 0 7 0A7 7 0 1 0-7 0',
+  station: 'M-1.6-3-7.5 10H-4.6L0-.6 4.6 10H7.5L1.6-3A4 4 0 1 0-1.6-3z',
   fixed: 'M0-6.5 6.5 0 0 6.5-6.5 0z',
 };
 const WORLD = { x: 0.5, y: 0.42, width: widthAt(2) };
+const TOP = 48; // Pixels that the scale and the buttons take.
 const nice = [1, 2, 3, 5];
 
 function scaleOf(view) {
@@ -31,7 +34,9 @@ export function worldMap(kept, pick) {
   let view = kept.view || WORLD;
   let asked = 0;
   const canvas = h('canvas', { 'aria-hidden': 'true' });
-  const marks = s('svg', { class: 'marks' });
+  const way = s('line', { class: 'way', hidden: true });
+  const marks = s('svg', { class: 'marks' }, way);
+  let ends = null; // Two places with a line between them.
   const scale = h('div', { class: 'map-scale mono', 'data-testid': 'scale' });
   const shown = new Map(); // The marker of each place. They stay the same elements, so that none loses the focus.
 
@@ -44,10 +49,11 @@ export function worldMap(kept, pick) {
   };
   const at = (p) => [(near(xOf(p.lon), view.x) - view.x) * view.width + w / 2, (yOf(p.lat) - view.y) * view.width + hi / 2];
 
-  function marker(key) {
+  function marker(key, area) {
     const el = s('g', { role: 'button', tabindex: 0, 'data-testid': 'marker', onclick: () => { if (!dragged) pick(key); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(key); } } },
-      s('circle', { r: 15, class: 'touch' }), s('circle', { r: 15, class: 'ring' }), s('path', {}), s('circle', { r: 0, class: 'reach' }), s('text', { x: 15, y: 4 }));
-    marks.append(el);
+      s('circle', { r: 15, class: 'touch' }), s('circle', { r: 15, class: 'ring' }), s('path', {}), s('circle', { r: 0, class: 'reach' }), s('rect', { class: 'area', hidden: true }), s('text', { x: 15, y: 4 }));
+    // An area lies below everything else, so that it covers nobody.
+    if (area) way.after(el); else marks.append(el);
     return el;
   }
 
@@ -62,6 +68,8 @@ export function worldMap(kept, pick) {
     const bar = scaleOf(view);
     scale.style.setProperty('--wide', `${bar.px}px`);
     if (scale.textContent !== bar.text) scale.textContent = bar.text;
+    way.toggleAttribute('hidden', !ends);
+    if (ends) ends.map(at).forEach(([x, y], i) => { way.setAttribute(`x${i + 1}`, x.toFixed(1)); way.setAttribute(`y${i + 1}`, y.toFixed(1)); });
     const boxes = [];
     for (const p of [...places].sort((a, b) => (b.key === chosen) - (a.key === chosen))) {
       const el = shown.get(p.key);
@@ -69,11 +77,18 @@ export function worldMap(kept, pick) {
       el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
       const wide = p.reach ? p.reach / metersPerPixel({ y: yOf(p.lat), width: view.width }) : 0;
       el.children[3].setAttribute('r', wide > 12 ? wide.toFixed(0) : 0);
+      // A place that is only known to be in a square is drawn as that square, as soon as it is large enough to see.
+      if (p.square) {
+        const [side, high] = [(p.square / 360) * view.width, (yOf(p.lat - p.square / 2) - yOf(p.lat + p.square / 2)) * view.width];
+        el.toggleAttribute('data-area', side > 18);
+        el.children[4].toggleAttribute('hidden', side <= 18);
+        for (const [name, v] of Object.entries({ x: -side / 2, y: -high / 2, width: side, height: high })) el.children[4].setAttribute(name, v.toFixed(1));
+      }
       // A name that would cover another one is left out. Choosing its marker shows it.
       const box = [x - 12, y - 9, x + 20 + p.name.length * 7.3, y + 9];
       const free = !boxes.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1]);
       if (free) boxes.push(box);
-      el.lastChild.toggleAttribute('hidden', !free);
+      el.lastChild.toggleAttribute('hidden', !free || Boolean(p.quiet && !el.hasAttribute('data-area')));
     }
   }
 
@@ -124,8 +139,14 @@ export function worldMap(kept, pick) {
     el,
     // middle is where the middle of the map is, and how far off that may be: about a finger's width.
     middle: () => ({ latitude: latOf(view.y), longitude: lonOf(view.x), accuracy: 20 * metersPerPixel(view) }),
-    // see fills the map with all of them, or only brings a single one into sight.
-    see: (some) => { const next = around(some, w, hi); if (next && (some.length > 1 || !some.every(visible))) move(next); },
+    // see fills the map with all of them, or only brings a single one into sight. It returns the view.
+    see(some, closest) {
+      const next = around(some, w - 60, hi - 2 * TOP, closest); // Nobody ends up under the buttons.
+      if (next && (closest || some.length > 1 || !some.every(visible))) move({ ...next, y: next.y - TOP / 2 / next.width });
+      return view;
+    },
+    view: () => view,
+    holds: (some) => some.every(visible),
     // clear moves the map if the chosen marker is under something that lies in its lower left corner, wide by high.
     clear(wide, high) {
       const p = places.find((one) => one.key === chosen);
@@ -134,13 +155,14 @@ export function worldMap(kept, pick) {
     },
     close: () => { sized.disconnect(); cancelAnimationFrame(asked); },
     // show replaces the places. Each has key, kind, shape, name, label, lat, lon, turn in degrees, fresh, and
-    // reach if it may be that many meters away.
-    show(next, selected) {
-      [places, chosen] = [next, selected];
+    // reach if it may be that many meters away, or square if it is in a square of that many degrees. The name of a quiet
+    // one is only shown in its square. between are two places to join with a line.
+    show(next, selected, between = null) {
+      [places, chosen, ends] = [next, selected, between];
       const keep = new Set(next.map((p) => p.key));
       for (const [key, one] of shown) if (!keep.has(key)) { one.remove(); shown.delete(key); }
       for (const p of next) {
-        if (!shown.has(p.key)) shown.set(p.key, marker(p.key));
+        if (!shown.has(p.key)) shown.set(p.key, marker(p.key, p.square));
         const one = shown.get(p.key);
         const values = { 'aria-label': p.label, 'data-kind': p.kind, 'data-age': p.fresh ? 'new' : 'old', 'aria-pressed': String(p.key === selected) };
         for (const [name, value] of Object.entries(values)) if (one.getAttribute(name) !== value) one.setAttribute(name, value);

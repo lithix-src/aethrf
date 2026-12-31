@@ -120,6 +120,9 @@ func (s *Station) moved(ctx context.Context, by authority.Attribution, now, sinc
 		return err
 	}
 	s.update(func(l *liveState) { l.movedMS = since.UnixMilli() })
+	if err := s.leavePlace(ctx, now, since, by); err != nil {
+		return err
+	}
 	if !s.fresh.round.Over() {
 		if err := s.leaveRound(ctx, now, refresh.MovedOn); err != nil {
 			return err

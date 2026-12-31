@@ -75,7 +75,8 @@ type Station struct {
 	speech   *speech.Set
 	tools    *toolservers.Set
 	links    *radiolink.Keys
-	place    *whereabouts.Store
+	place    *whereabouts.Store // Where the people are.
+	stands   *whereabouts.Store // Where the station is.
 	mesh     *mesh.Store
 	reports  mesh.Pace // Only for the goroutine that owns the station.
 	people   *whereabouts.People
@@ -193,6 +194,9 @@ func open(ctx context.Context, opts Options, lock *dirLock, log *logs.Log) (*Sta
 	beside := filepath.Dir(journal.Path(cfg.DataDir, cfg.Mode)) // Live and simulated stay apart here too.
 	if s.place, err = whereabouts.Open(beside); err != nil {
 		return nil, errors.Join(fmt.Errorf("load the place: %w", err), s.Close())
+	}
+	if s.stands, err = whereabouts.OpenStation(beside); err != nil {
+		return nil, errors.Join(fmt.Errorf("load the place of the station: %w", err), s.Close())
 	}
 	if s.people, err = whereabouts.OpenPeople(beside); err != nil {
 		return nil, errors.Join(fmt.Errorf("load the people: %w", err), s.Close())

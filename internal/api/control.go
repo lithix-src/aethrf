@@ -119,6 +119,9 @@ type Control interface {
 	// SharePlace says where we are, and ForgetPlace that nobody should know any more.
 	SharePlace(ctx context.Context, p authority.Principal, at whereabouts.Place) error
 	ForgetPlace(ctx context.Context, p authority.Principal) error
+	// PlaceStation says where the station itself is, and UnplaceStation that nobody should know any more.
+	PlaceStation(ctx context.Context, p authority.Principal, at whereabouts.Place) error
+	UnplaceStation(ctx context.Context, p authority.Principal) error
 	// JoinMesh lets a source take part, ReportFindings keeps what it found, and LeaveMesh deletes all of that.
 	JoinMesh(ctx context.Context, p authority.Principal, id, name, kind string, simulated bool) (mesh.Source, error)
 	ReportFindings(ctx context.Context, p authority.Principal, id string, foundAt time.Time, place *whereabouts.Point, found []mesh.Finding) (mesh.Source, error)

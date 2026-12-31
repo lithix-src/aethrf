@@ -6,18 +6,20 @@ import { why } from '../lib/faults.js';
 import { clock, plural, when } from '../lib/format.js';
 import { finish, forget, going, join, live, mayFinish, watch } from '../lib/live.js';
 import { located, ofRecord, recent, withLive } from '../lib/positions.js';
+import { base, me } from '../lib/me.js';
 import { mayKnow, us } from '../lib/us.js';
 import { allRunning, now, profile, state } from '../lib/store.js';
 import { alarm, badge, button, card, facts, link, page, select } from '../parts/fields.js';
 import { blockedLive, goLive, trouble } from '../parts/golive.js';
 import { heardList } from '../parts/heardlist.js';
 import { mapSide } from '../parts/mapside.js';
-import { mapKey, markers, ours, sender } from '../parts/markers.js';
+import { key as sign, mapKey, markers, ours, sender } from '../parts/markers.js';
 import { counted, kinds, messages } from '../parts/messages.js';
 import { otherPeople, sharers, someone } from '../parts/others.js';
 import { whereWeAre } from '../parts/us.js';
 import { found as foundThere, marks, meshKey, otherSources } from '../parts/mesh.js';
 import { mesh } from '../lib/mesh.js';
+import { between, own, same, whereAmI } from '../parts/whereami.js';
 import { worldMap } from '../parts/worldmap.js';
 
 const periods = [['0.25', 'Last 15 minutes'], ['1', 'Last hour'], ['24', 'Last 24 hours'], ['168', 'Last 7 days']];
@@ -48,6 +50,7 @@ export async function render({ query, go }) {
   const map = worldMap(record ? { view: null } : kept, (key) => choose(chosen === key ? '' : key));
   const frame = h('div', { class: 'map-frame' }, map.el);
   const here = !record && mayKnow() && whereWeAre(map, () => frame, () => draw(), query.get('near') || '');
+  const line = !record && whereAmI(map, frame, () => draw(), !query.get('near'));
   const others = !record && otherSources(() => draw());
 
   const them = !record && mayKnow() && otherPeople((p) => { map.see([us.place, p.place].filter(Boolean).map((at) => ({ lat: at.latitude, lon: at.longitude }))); choose(`them:${p.id}`); }, () => draw());
@@ -61,11 +64,13 @@ export async function render({ query, go }) {
     if (!sum('senders')) return ['None was heard', 'The station looked. That does not mean that nothing was there: the antenna needs a clear view.'];
     return ['None said where it was', `${both(some.map(([k, l]) => l.senders > 0 && word(k, l.senders)))} heard. A position needs a few more messages than a name does.`];
   }
-  const empty = region({ class: 'map-empty', 'data-testid': 'why-empty' }, () => places().length === 0 && reason(), () => { const [title, text] = places().length ? [] : reason(); return title && [h('strong', {}, title), h('p', { class: 'small' }, text)]; });
+  // The list says it too, so it does not cover the person who looks at themselves.
+  const bare = () => places().length === 0 && !me.at;
+  const empty = region({ class: 'map-empty', 'data-testid': 'why-empty' }, () => bare() && reason(), () => { const [title, text] = bare() ? reason() : []; return title && [h('strong', {}, title), h('p', { class: 'small' }, text)]; });
 
-  const picked = region({ class: 'map-picked', role: 'region', 'aria-label': 'Who was picked', 'data-testid': 'chosen' }, () => [places().find((p) => p.key === chosen) || '', us.place, them && sharers().find((p) => p.key === chosen), chosen.startsWith('mesh') && [chosen, mesh.now?.places]], () => {
+  const picked = region({ class: 'map-picked', role: 'region', 'aria-label': 'Who was picked', 'data-testid': 'chosen' }, () => [places().find((p) => p.key === chosen) || '', us.place, them && sharers().find((p) => p.key === chosen), chosen.startsWith('mesh') && [chosen, mesh.now?.places], chosen === 'me' && me.at, chosen === 'station' && base.place], () => {
     const p = places().find((one) => one.key === chosen);
-    const what = (!record && foundThere(chosen)) || (them && someone(chosen)) || (p && sender(p));
+    const what = (line && line.about(chosen)) || (!record && foundThere(chosen)) || (them && someone(chosen)) || (p && sender(p));
     return what && [button('Close', () => choose(''), { tone: 'small close', 'aria-label': 'Close what was picked' }), what];
   });
 
@@ -110,7 +115,7 @@ export async function render({ query, go }) {
 
   const list = heardList({ pick: (key) => choose(chosen === key ? '' : key, true), table: showTables, why: reason, records: !record });
   const squares = !record && meshKey();
-  const mapHelp = h('div', { class: 'stack' }, h('h2', {}, 'The markers'), mapKey(wanted), squares, h('p', { class: 'dim small' }, 'What each one said about itself, at the last place it named. Coasts and towns are exact to about a kilometer, from Natural Earth. The map is part of the station and loads nothing from the internet.'), looked);
+  const mapHelp = h('div', { class: 'stack' }, h('h2', {}, 'The markers'), mapKey(wanted), line && h('div', { class: 'map-key' }, sign('me', 'me', 'new', 'You, on this device'), sign('station', 'station', 'new', 'The station')), squares, h('p', { class: 'dim small' }, 'What each one said about itself, at the last place it named. Coasts and towns are exact to about a kilometer, from Natural Earth. The map is part of the station and loads nothing from the internet.'), looked);
   const side = mapSide([{ id: 'heard', title: 'Heard', el: list.el, count: () => places().length },
     here && { id: 'us', title: 'Us', el: here.el, needs: here.needs },
     them && { id: 'people', title: 'People', el: them.el, count: () => sharers().length, hidden: () => them.el.hidden },
@@ -146,7 +151,7 @@ export async function render({ query, go }) {
 
   const parts = [start, wrong, empty, picked, looked];
   function draw() {
-    map.show([...(record ? [] : marks()), ...ours(here && here.goal()), ...(them ? sharers() : []), ...markers(places())], chosen);
+    map.show([...(record ? [] : marks()), ...ours(here && here.goal(), same()), ...(them ? sharers() : []), ...markers(places()), ...(line ? own() : [])], chosen, line && between());
     parts.forEach((r) => r.update());
     list.update({ places: places(), chosen, left: unplaced() && `Not on the map: ${unplaced()} heard without a position.` });
     if (tables) tables.update();
@@ -169,12 +174,13 @@ export async function render({ query, go }) {
   return {
     el: h('div', { class: 'map-page', onkeydown: (e) => { if (e.key === 'Escape' && chosen) choose(''); } }, h('div', { class: 'map-top' }, page(record ? 'Map / positions as they were sent' : 'Map / last known positions', record ? 'Positions in one record' : 'Aircraft and ships', record ? [link(`#/record/${record}`, 'The record', '', 'records'), link('#/map', 'All recent positions', '', 'map')] : []),
         !record && h('div', { class: 'map-bar' }, select('Show', [['', 'Aircraft and ships'], ['aircraft', 'Only aircraft'], ['ships', 'Only ships']], kind, (k) => to({ kind: k })), select('Period', periods, hours, (n) => to({ hours: n })), start)), wrong,
-      h('div', { class: 'map-room' }, frame, side.el)),
+      h('div', { class: 'map-room' }, h('div', { class: 'map-main' }, line && line.el, frame), side.el)),
     update() {
       if (!record && state.latest?.id !== latest) { latest = state.latest?.id; again(); } else draw();
+      if (line) line.update();
       if (here) { here.update(); them.update(); }
       if (others) others.update();
     },
-    close() { closed = true; if (here) { here.close(); them.close(); } if (others) others.close(); off(); map.close(); document.querySelector('dialog.broad')?.close(); if (live.phase === 'over') forget(); },
+    close() { closed = true; if (line) line.close(); if (here) { here.close(); them.close(); } if (others) others.close(); off(); map.close(); document.querySelector('dialog.broad')?.close(); if (live.phase === 'over') forget(); },
   };
 }

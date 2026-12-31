@@ -37,7 +37,8 @@ The bar on top says **This device takes part** on every screen. **Stop** ends it
 
 ## What you see
 
-- On the map, a square for each place where something was found, and a red one with **No network** where there was none. Click it for the
+- On the map, a square for each place where something was found, and a red one with **No network** where there was none. Up close it covers
+  the whole area of about 1 km in which the source was, with its name. Click it for the
   details. **Show them on the map** hides them. Only the owner and logins with `locate` see them.
 - In the tab **Sources**, each source and when it reported last, and one line for each kind of finding.
 - For a frequency, what each source said beside what the newest scan of the station shows:

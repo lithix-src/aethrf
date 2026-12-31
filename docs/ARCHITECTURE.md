@@ -149,7 +149,7 @@ degrees, in `static/map`. They are committed, so building the station needs no i
 `task ui:basemap` makes them anew. `lib/basemap.js` loads the parts in view and draws them on a canvas,
 `parts/worldmap.js` moves it and places the markers, and `views/map.js` decides who is on it.
 `parts/mapside.js` is the panel of tabs beside it, and `parts/heardlist.js` the list in the first one, whose rows stay the same elements
-while they change. `parts/us.js` is the part that [shares where we are](PLACE.md), and `lib/us.js` rounds and sends it.
+while they change. `parts/us.js` is the part that [shares where we are](PLACE.md), and `lib/us.js` rounds and sends it. `parts/whereami.js` is the line above the map, and `lib/me.js` knows where this device is and never sends it.
 `parts/mesh.js` and `lib/mesh.js` do the same for [other sources](MESH.md).
 `lib/root.js` holds the proof of [root](ROOT.md) in memory, `parts/root.js` asks for it when an answer is `root_needed`, and `parts/rootpage.js` is its page.
 `parts/others.js` is the part for [other people](PEOPLE.md). The page that they see is in `internal/guest/static`.
@@ -266,6 +266,7 @@ rejects simulated rows in a live journal and any edit to evidence, through trigg
 <data_dir>/live/log.jsonl           the log of that station, and log.1.jsonl before it
 <data_dir>/live/place.json          where we are, if someone shared it, for 24 hours at most
 <data_dir>/live/mesh/*.json         what other sources reported, for 7 days at most
+<data_dir>/live/station-place.json  where the station is, if someone said it
 <data_dir>/live/people.json         who may be asked where they are, their links and last places
 <data_dir>/simulation/journal.db    simulated ones
 ```

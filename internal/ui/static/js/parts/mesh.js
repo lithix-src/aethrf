@@ -33,7 +33,7 @@ const keyOf = (p) => `mesh ${p.latitude} ${p.longitude}`;
 export const marks = () => (showing() && mesh.now?.places ? mesh.now.places : []).map((p) => {
   const reach = p.findings.find((f) => f.finding.kind === 'connection');
   const none = reach?.finding.state === 'nothing';
-  return { key: keyOf(p), kind: none ? 'mesh-none' : 'mesh', shape: 'square', lat: p.latitude, lon: p.longitude, name: none ? 'No network' : '', fresh: true,
+  return { key: keyOf(p), kind: none ? 'mesh-none' : 'mesh', shape: 'square', square: 0.01, lat: p.latitude, lon: p.longitude, name: none ? 'No network' : nameOf(p.findings[0].source_id), quiet: !none, fresh: true,
     label: `${inWords(p.findings[0].finding)}, ${nameOf(p.findings[0].source_id)}, ${when(p.findings[0].found_at)}` };
 });
 
@@ -51,7 +51,7 @@ const compared = {
 };
 
 // meshKey explains the squares.
-export const meshKey = () => region({ class: 'map-key' }, () => [marks().map((m) => m.kind)], () => [...new Set(marks().map((m) => m.kind))].sort().map((k) => key('square', k, 'new', k === 'mesh' ? 'Something found by another source, within about 1 km' : 'No network there')));
+export const meshKey = () => region({ class: 'map-key' }, () => [marks().map((m) => m.kind)], () => [...new Set(marks().map((m) => m.kind))].sort().map((k) => key('square', k, 'new', k === 'mesh' ? 'Something found by another source, somewhere in that square of about 1 km' : 'No network there')));
 
 export function otherSources(changed) {
   let [wrong, asked, closed, offered, saying] = ['', 0, false, [], ''];

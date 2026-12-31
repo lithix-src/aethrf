@@ -55,3 +55,40 @@ func (s *Station) forgetOldPlace(ctx context.Context) {
 		s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "forget a place that is too old", Err: err})
 	}
 }
+
+// StationPlace implements api.Source.
+func (s *Station) StationPlace() (whereabouts.Place, bool) { return s.stands.Get(s.wall()) }
+
+// PlaceStation implements api.Control. The place is in no event.
+func (s *Station) PlaceStation(ctx context.Context, p authority.Principal, at whereabouts.Place) error {
+	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		at.SharedAt, at.SharedBy = now, p.ClientID
+		if err := s.stands.Set(at); err != nil {
+			return err
+		}
+		return s.journal.StationPlaced(disk, now, p.Attribution)
+	})
+}
+
+// UnplaceStation implements api.Control.
+func (s *Station) UnplaceStation(ctx context.Context, p authority.Principal) error {
+	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		return s.unplace(disk, now, p.Attribution, "requested")
+	})
+}
+
+// leavePlace forgets where the station was before it moved.
+func (s *Station) leavePlace(ctx context.Context, now, since time.Time, by authority.Attribution) error {
+	if at, known := s.stands.Get(now); !known || at.SharedAt.After(since) {
+		return nil
+	}
+	return s.unplace(ctx, now, by, "moved")
+}
+
+func (s *Station) unplace(ctx context.Context, now time.Time, by authority.Attribution, reason string) error {
+	was, err := s.stands.Forget()
+	if err != nil || !was {
+		return err
+	}
+	return s.journal.StationUnplaced(ctx, now, by, reason)
+}

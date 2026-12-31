@@ -19,19 +19,10 @@ import (
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/library"
 	"github.com/lithix-src/aetherrf/internal/limits"
-	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/logs"
-	"github.com/lithix-src/aetherrf/internal/mesh"
-	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/packed"
 	"github.com/lithix-src/aetherrf/internal/profile"
-	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/refresh"
-	"github.com/lithix-src/aetherrf/internal/research"
-	"github.com/lithix-src/aetherrf/internal/root"
-	"github.com/lithix-src/aetherrf/internal/speech"
-	"github.com/lithix-src/aetherrf/internal/toolservers"
-	"github.com/lithix-src/aetherrf/internal/whereabouts"
 )
 
 // Live is a snapshot of what the station is doing.
@@ -77,34 +68,6 @@ type Receiver struct {
 	StopRequested bool
 	GivesWay      bool       // What runs is a step of a refresh, which stops for any request.
 	Receiving     *Receiving // Nil unless others can join what it does.
-}
-
-// Source provides live state. Asking for it never touches hardware.
-type Source interface {
-	Live() Live
-	// Session returns what can be watched of a job, or nil if there is nothing.
-	Session(jobID string) *live.Session
-	// Connected lists the radios that the system knows. It opens none of them.
-	Connected() ([]radios.Found, error)
-	// Connections lists the models that the owner configured. It connects to nothing.
-	Connections() []models.State
-	// Speech is how the station hears and speaks. It touches no radio.
-	Speech() *speech.Set
-	// Place is where we are, if someone shared it.
-	Place() (whereabouts.Place, bool)
-	// Sources are what takes part beside the station's own radios, with what they found.
-	Sources() []mesh.Source
-	// People are those who may be asked where they are. Door says whether a link of theirs leads here.
-	People() []whereabouts.Person
-	Door() string
-	// Root knows who has unlocked an owner's rights.
-	Root() *root.Set
-	// Research knows where on the internet the local agent may search. The API never searches.
-	Research() *research.Set
-	// ToolServers are programs of the owner's, without their tokens. UsableTools are those of
-	// their tools that the local agent has when p asks.
-	ToolServers() []toolservers.Server
-	UsableTools(p authority.Principal) []toolservers.Offer
 }
 
 // Server handles requests.
@@ -175,6 +138,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/dashboard/changes":                                                 {"GET": {authority.Read, s.dashboardChanges}},
 		"/v1/situation":                                                         {"GET": {authority.Read, anyone(s.situation)}},
 		"/v1/place":                                                             {"GET": {authority.ReadPlace, anyone(s.getPlace)}, "PUT": {authority.SharePlace, o.sharePlace}, "DELETE": {authority.SharePlace, o.forgetPlace}},
+		"/v1/station/place":                                                     {"GET": {authority.ReadPlace, anyone(s.getStationPlace)}, "PUT": {authority.SharePlace, o.placeStation}, "DELETE": {authority.SharePlace, o.unplaceStation}},
 		"/v1/place/around":                                                      {"GET": {authority.ReadPlace, anyone(s.surroundings)}},
 		"/v1/mesh":                                                              {"GET": {authority.Read, s.getMesh}},
 		"/v1/mesh/sources/{source_id}":                                          {"PUT": {authority.ReportMesh, o.joinMesh}, "DELETE": {authority.ReportMesh, o.leaveMesh}},

@@ -50,6 +50,8 @@ dialog.broad { width: min(1240px, calc(100vw - 32px)); max-width: none; max-heig
   body > main[data-view="map"] { display: flex; min-height: 0; padding-bottom: 6px; overflow-y: auto; }
   .map-page { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 440px; }
   .map-room { flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .map-main { display: flex; flex-direction: column; min-height: 0; }
+  .map-main .map-frame { flex: 1; min-height: 0; }
   .map-room .worldmap { height: 100%; min-height: 0; }
 }
 @media (max-width: 1500px) { .map-bar .now .hint { display: none; } }
@@ -67,7 +69,11 @@ dialog.broad { width: min(1240px, calc(100vw - 32px)); max-width: none; max-heig
   .map-bar > .now { flex-basis: 100%; justify-content: flex-start; }
   .map-bar .now > .button { flex: 1; padding-inline: 8px; }
   .map-room { gap: 10px; }
-  .map-room .worldmap { height: 38svh; min-height: 250px; }
+  .map-room .worldmap { height: 34svh; min-height: 240px; }
+  .where-am-i { padding: 4px 6px 4px 10px; margin-bottom: 6px; }
+  .where-am-i .button { min-height: 40px; }
+  .where-am-i [title="Show both"] span { display: none; }
+  .where-am-i .how .field { flex: 1; }
   .map-side > [role="tabpanel"] { padding: 12px; }
   /* Whoever is picked comes up from the bottom, over the page. */
   .map-picked { position: fixed; z-index: 15; left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); width: auto; max-height: 44svh; }
