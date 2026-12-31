@@ -1,6 +1,6 @@
 # Handoff
 
-Where the project stands after part 2 of work package 11, for whoever starts the next one. Back to the
+Where the project stands with `v0.2.0-beta.1`, for whoever works on it next. Back to the
 [README](README.md).
 
 What a pull request checked and left open is in its [note](changes/README.md), until a version is made.
@@ -35,6 +35,23 @@ This page is brought up to date then.
   record with their sources, reviews, and levels that jump, on the page, over the API and for agents.
 - [Work package 11, part 2](docs/plans/WP11.md#part-2-everything-a-model-can-look-up): [lookups](docs/LOOKUP.md) of a
   frequency, its levels, the outline of a spectrum and [the processing](docs/PROCESSING.md), over the API and for agents.
+- [Work package 11, the rest](docs/plans/WP11.md): a [model of your own](docs/MODELS.md), [asking it](docs/DISCUSS.md), letting it scan and
+  search, [tools of your own](docs/TOOL_SERVERS.md), and [kept answers](docs/INTERPRETATIONS.md) with follow-ups that end.
+- The rest of work package 5: [connecting an agent](docs/UI.md#agents) on the page, the [scan library](docs/LIBRARY.md),
+  [snapshots](docs/SNAPSHOT.md), [logs](docs/LOGS.md), and [services that ask](docs/ASK_FROM_A_SERVICE.md) and
+  [start things](docs/START_FROM_A_SERVICE.md).
+- [Work package 12](docs/plans/WP12.md), every screen size and [phones](docs/PHONE.md). [Work package 13](docs/plans/WP13.md),
+  [visuals](docs/VISUALS.md).
+- [Work package 14](docs/plans/WP14.md): [several radios](docs/RECEIVERS.md), RTL-SDRs, and one on another computer.
+- [Work package 15](docs/plans/WP15.md): [station text](docs/STATION_TEXT.md), [television](docs/TELEVISION.md),
+  [pictures](docs/PICTURES.md) and [warnings](docs/WEATHER_ALERTS.md). [Work package 18](docs/plans/WP18.md):
+  [several broadcasts at once](docs/SEVERAL_BROADCASTS.md).
+- Work packages [16](docs/plans/WP16.md) and [21](docs/plans/WP21.md), the local agent and [the page](docs/ON_THE_PAGE.md),
+  [17](docs/plans/WP17.md), [limits](docs/LIMITS.md), and [19](docs/plans/WP19.md), the [dashboard](docs/DASHBOARD.md).
+- [Work package 20, parts 1 and 2](docs/plans/WP20.md): [talking](docs/VOICE.md), with a press and hands free.
+- [Work package 22, parts 1 to 3](docs/plans/WP22.md): [where we are](docs/PLACE.md) and [other people](docs/PEOPLE.md).
+  [Work package 23, parts 1 and 2](docs/plans/WP23.md): [other sources](docs/MESH.md).
+- [Root](docs/ROOT.md), the first part of [work package 24](docs/plans/WP24.md), and [one refresh](docs/plans/REFRESH.md).
 
 ## Verified
 
@@ -58,107 +75,61 @@ and the decoder [were changed](docs/plans/WP9.md#sources), not yet tried. No shi
 
 On 2026-12-28 the owner watched a real television channel, commit `54f0bd3`: picture and sound came, so the way from the board to the
 video works. It stopped after a few seconds each time, and a recording had no video. The record of 3 minutes had 6577 losses of
-samples, and 209,327 of 318,136 packets were damaged. Reading [was too slow](docs/plans/WP15.md#keeping-up). What was done about it is not
-yet tried there.
+samples, and 209,327 of 318,136 packets were damaged. Reading [was too slow](docs/plans/WP15.md#keeping-up).
+
+On 2026-12-30, after [reading became quicker](docs/plans/SPEED.md), the owner wrote “tv works”. How long it plays on, and whether a recording has
+its video now, was not said.
+
+On 2026-12-30 the radio received only noise twice, on FM and television, until it was restarted. A likely cause was found in the
+firmware's source and [avoided since](docs/specs/HARDWARE_ADAPTER.md#hackrf_sweep-facts). Whether the signal stays is not known.
+
+### On the owner's computer and phone
+
+- 2026-12-28: a station on Rancher Desktop found Ollama on Windows and its 11 models, and a model answered on the page. Some of its first answers
+  were empty or wrong, and [what was done](docs/handoff/v0.2.0-beta.1-agent.md#better-answers-from-the-local-agent) was tried with made-up signals only.
+- 2026-12-29: reading a second of television took 0.40 s there, or 0.61 s if the signal is weak. On 2026-12-30, with the faster
+  reading, 0.19 and 0.25 s. No radio took part.
+- 2026-12-30: a real phone opened the page over Tailscale. 2026-12-31: speaking to the station from it worked. The wake word was
+  not reported.
 
 ### Without a radio
 
-#### Work package 11, highlights
+`v0.2.0-beta.1` on Linux x86-64, 2026-12-31: the linter (0 issues), all tests with the race detector, among them all
+570 scenario tests, the check of the example configuration, and the 299 tests of the page in Chromium. In the first run one test of the
+documents failed, because its station could get the same free port twice. The test now takes two that differ, and passed again. No radio
+was connected. The image was not built again: how it is built last changed on 2026-12-30, and it was built then.
 
-On Linux x86-64, 2026-12-27, each command by itself and the scenarios in four parts: `golangci-lint run`
-(0 issues), `go vet ./...`, all packages and all scenario tests with the race detector, the document samples
-and `tests/arch` without it, the example configuration, and the page tests (60 passed). An upgrade from an
-earlier journal failed once in these runs and was fixed. All signals were made up. The image was not built.
-
-#### The antenna setting
-
-On Linux x86-64, 2026-12-27: lint, all Go tests with the race detector, the document samples and the page
-tests (55 passed). How well the advice fits a real antenna was not tried.
-
-#### Work package 10, the map
-
-On Linux x86-64, 2026-12-27, each command by itself and the scenarios in four parts: `golangci-lint run`
-(0 issues), all packages and all 175 scenario tests with the race detector, the document samples and
-`tests/arch` without it, and the page tests (54 passed). The traffic was made up. `tools/basemap` gave
-the committed files again. A query over 160,000 made-up sightings in 7 days took half a second.
-
-#### Work package 9, sensors and remotes
-
-On Linux x86-64, 2026-12-27, each command by itself, because `task` was not installed there:
-`golangci-lint run` (0 issues), `go vet ./...`, `go test -race ./...` without the document samples,
-those samples without the race detector, and the page tests (50 passed).
-
-- The image was built, with changes only for that machine's proxy. `rtl_433` in it is 25.12, and it
-  has no `hackrf_transfer`. `task image:rx`'s test passed in Docker, with all cases of all decoders.
-- Recordings of real devices from rtl_433's own tests were mixed into made-up samples of a HackRF and
-  read through the whole adapter with rtl_433 23.11: a thermometer, a tire, an alarm sensor and two kinds of
-  remotes. All 242 recordings gave the same kinds with 23.11 and 25.12, but for three oddities.
-- No code of a remote was in any answer, in the log or in the journal of the scenario tests.
-
-#### Work package 9, aircraft and ships
-
-On Linux x86-64, 2026-12-26, in the same way. The decoders read published example messages of
-aircraft, and those that gpsd publishes for ships, from made-up samples with noise and, for ships, a
-frequency error. They read none from noise alone.
-
-#### Earlier work packages
-
-Work packages 3 to 8, on [a page of their own](docs/VERIFIED.md).
-
-### Changes to tests
-
-In part 1 of work package 11 no earlier test changed. The page tests' station can have a level that jumps, when
-it is asked to. One of the new tests was corrected after its commit: it searched the journal's file for
-the text of a removed review, which SQLite may leave in a free page, and now asks the database.
-
-In work package 9 one line of an earlier page test changed: a 433 MHz signal said “cannot be read yet”,
-and now says that the station can read its messages. The document tests know the new column and text,
-and the stand-in programs learned to send aircraft, ships and sensors. In the
-page tests' made-up FM band, the strongest station became 4 dB stronger: its random noise sometimes
-let the second one win.
-
-In work package 7 one earlier test changed, with the owner's approval: the band table has 19
-signal types instead of 15. New are shortwave, time signals, radar and satellite navigation.
-
-In the MCP part no earlier test was weakened. `boot` in `network_test.go` now calls a more
-general `bootWith`, with the same assertions.
-
-In work package 6 no earlier test was weakened. The stand-in programs learned to run without
-an end, and `authority_test.go` gained the new operations. One line of a new test was
-corrected after it was committed: it expected no FM channel for a peak at 107.98 MHz. A peak
-that close belongs to 107.9 MHz, so that line now uses 107.97 MHz and expects that channel.
-
-In work packages 3 and 4 no test from work package 1 or 2 changed. Of the new ones, three were
-corrected after their first commit without weakening an assertion: two races in the scripted
-receiver, and page tests that expected 400 bins where `hackrf_sweep` makes 404, or exactly one
-observation while the schedule adds its own.
+What each change was checked with is in the [notes of the version](docs/handoff/v0.2.0-beta.1.md). Earlier work packages are on
+[a page of their own](docs/VERIFIED.md).
 
 ## Not verified
 
-- **Reading ships, sensors and remotes with a radio**, how many aircraft are missed with the new gain,
-  and the gains for the others, which are a guess.
-- **Whether the rules for highlights suit real bands.** The limits for a jump, 10 dB and 3 scans, come from the
-  chart of one real FM station that the owner sent, and were tested with made-up signals.
-- **The map with real ships**, and on browsers other than Chromium or by touch on a real phone.
-- **The finder with a radio.** How long a real check takes, what it finds with an ANT500, and
-  whether 20 sweeps are enough. How easy each kind is to receive is a judgement.
-- **An agent doing real work over MCP**, whether models understand the tools well, and Soma or
-  any other agent system.
-- **MCP on Rancher Desktop** or on a station with a radio.
-- **Whether listening loses samples** on WSL, where USB must keep up with 16 MB per second. The
-  page shows it.
-- **Recordings, NOAA weather radio, and the live view of the spectrum alone** with a radio.
-- **How well a real station sounds**, and whether 10 dB is the right limit for “a station was heard”.
-- **Whether changes between real scans are judged well.** The limits, 6 or 8 dB and 8 of 10
-  earlier levels, were chosen with made-up signals. Real bands may need others.
-- **Whether the measurements are right.** No spectrum from the radio has been compared with a known
-  signal yet.
-- **Faults on a real board:** unplugging, replugging, a busy board, a different board.
-- **Restarting** Rancher Desktop, WSL or Windows with the board attached.
-- **The rest of the web page** on a station with a radio. Only listening was reported.
-- Browsers other than Chromium.
-- `task usb:check` with a board: its output was not sent.
-- The ARM64 image, TLS on the network port in an automated test, and the systemd unit.
+With a radio:
+
+- **Whether the signal stays** with the new way to start scans, and **Restart HackRF** on a real board.
+- **Ships, sensors and remotes**, how many aircraft are missed, and the gains for each, which are a guess.
+- **Warnings of weather radio, station text, pictures from the space station, and recordings** of sound and video.
+- **Several broadcasts at once**, and **any second radio**: another HackRF, an RTL-SDR, or one on another computer. The owner has one HackRF.
+- **Refresh**: how long a real round takes, and how often it calls something new or busier that is not.
+- **The finder and the reception check**, and how easy each kind is to receive, which is a judgement.
+- **Whether the rules for changes, highlights and snapshots suit real bands.** Their limits were chosen with made-up signals.
+- **Whether the measurements are right.** No spectrum has been compared with a known signal yet.
+- **Whether listening loses samples** on WSL. The page shows it.
+- **Faults on a real board:** unplugging, replugging, a busy board, a different board. And restarting Rancher Desktop, WSL or Windows with
+  the board attached.
+
+With real models, agents and people:
+
+- **How well a real model uses all of its tools**, and arranges the page. Qwen3.5 9B answered sample questions on simulated data.
+- **Searching the internet** with the real services, and tool servers beyond MCP's own example.
+- **An agent doing real work over MCP**, and Mycelis or any other agent system.
+- **Hands free**, a headset, and voices other than made-up ones.
+- **Sharing a location, links for other people, other sources and root** on a real phone, and Tailscale's public addresses.
+
+On other systems:
+
+- `install.cmd` on a real Windows, home Wi-Fi and a router's VPN from a phone, and MCP on Rancher Desktop.
+- Browsers other than Chromium, the ARM64 image, and the systemd unit.
 
 ## Still to try with a radio
 
@@ -183,12 +154,17 @@ observation while the schedule adds its own.
     of your own under **Settings**, **My remotes**.
 
 11. Open **Map** and press **Read ships live**. Expect ships on the water.
+12. Watch a television channel for some minutes, record 30 seconds of it and play them. Expect “Stop, save and open it” to lead there.
+13. Leave the station running for some days. If everything is noise, press **Restart HackRF** under Settings, Radios, and tell whether that helps.
+14. Press **Refresh** and note how long it takes, and what it calls new.
 
 Keep the amplifier and the bias-tee off unless you know what is on the antenna port.
 
 ## Open edge cases
 
-New in part 1 of work package 11:
+Those of the changes since `v0.1.0-beta.2` are in the [notes of the version](docs/handoff/v0.2.0-beta.1.md). The ones below are older.
+
+From part 1 of work package 11:
 
 - The journal is upgraded again at the first start, and older versions cannot open it any more.
 - A warning that comes back within 7 days of its review stays reviewed.
@@ -196,12 +172,12 @@ New in part 1 of work package 11:
 - Signals closer together than about 100 kHz are one thing in the list of what to review.
 - Highlights are worked out at each read. For 50 records that took 0.4 s on the development machine.
 
-New in work package 10:
+From work package 10:
 
 - The map shows the last position in a period and no path. It does not know where the station is.
 - An aircraft that changes its address is there twice, until the older one leaves the period.
 
-New in work package 9:
+From work package 9:
 
 - The journal is upgraded at the first start, and older versions cannot open it any more.
 - Messages that overlap are lost, and near a busy airport many do.
@@ -214,13 +190,13 @@ New in work package 9:
 - A backup contains the codes of registered remotes.
 - Heights in steps of 100 feet, positions on the ground and airspeed are not read.
 
-New in work package 8:
+From work package 8:
 
 - “Listen now” plays what is on the air at that moment. The scan it stands next to has no sound.
 - AM, shortwave and time signals cannot be played. [The plan](docs/plans/WP8.md#not-in-this-package)
   says what that would take.
 
-New in work package 7:
+From work package 7:
 
 - A strong transmitter can show up in other bands, and then counts as reception there.
 - A range counts as looked at only if one record covers all of it.
@@ -228,7 +204,7 @@ New in work package 7:
 - The strongest FM peak of a wide check is off by up to one bin (100 kHz). The page rounds it
   to the nearest channel.
 
-New in the MCP part:
+From the MCP part:
 
 - MCP clients that can only log in through OAuth cannot connect.
 - A client enrolled before a recipe was saved cannot scan with it, also if it saved the recipe.
@@ -236,7 +212,7 @@ New in the MCP part:
 - Work of others shows as `held_by: other`, so an agent cannot tell a standing duty from another
   caller's scan unless it has `audit`.
 
-New in work package 6:
+From work package 6:
 
 - A new signal that stays becomes usual once more than half of the last 200 scans have it.
 - `most_signals_changed` needs at least 4 signals, so a loose antenna in a quiet band shows as single
@@ -250,17 +226,16 @@ New in work package 6:
 - A `config/station.yaml` from before this package has no listening recipe. The first
   click on Listen adds one.
 
-New in work package 4:
+From work package 4:
 
 - Stopping a scan throws away its partial reading. A partial sweep is not evidence.
 - For a sweep, the page shows sample rate and filter as fixed, because `hackrf_sweep` fixes
   them. The number of sweeps comes from the recipe.
 - A sign-in link is an owner credential. It works until it is revoked under Settings.
-- Agent connections and stored interpretations are not there yet. The page says so.
 - A `.env` or `config/station.yaml` from before this package keeps working, but the first
   does not open the port and the second lacks the new recipes. See [the page](docs/UI.md).
 
-New in work package 3:
+From work package 3:
 
 - The station cannot recognize the antenna, so a diff cannot warn about it. The advice for it is a rule of thumb.
 - `hackrf_sweep` neither reads gains back nor reports a failure to set them.
@@ -272,9 +247,6 @@ New in work package 3:
 
 From earlier packages:
 
-- A follow-up names its parent job, but nothing limits how deep a chain goes until work
-  package 5 (scenario J).
-- A client with `manage` can shorten retention, which deletes evidence at the next cleanup.
 - A client enrolled with a level gets the profiles of that moment, not later ones.
 - A standalone client has no job budget, only a limit of 16 waiting jobs.
 - Time under an emergency stop reads as `idle`. The `station.held` events say why.
@@ -288,12 +260,13 @@ From earlier packages:
 What each pull request in a version checked, newest version first. They
 start with the version after `v0.1.0-beta.2`.
 
+- [v0.2.0-beta.1](docs/handoff/v0.2.0-beta.1.md)
+
 ## Next
 
-[Part 3 of work package 11](docs/plans/WP11.md#part-3-a-connection-to-a-model): the connection to a self-hosted
-model. Then the discussion, and stored interpretations, each as a pull request of its own.
-
-A try of all three decoders with a radio. Then the rest of work package 5:
-[optional connections](docs/specs/CONNECTIONS.md) from the station to agent systems and self-hosted
-models, which go beyond Mycelis, stored interpretations, and the follow-up limit of scenario J. The
-Mycelis side needs its repository.
+- The rest of [work package 24](docs/plans/WP24.md): a list of the owner's devices.
+- [Work package 23](docs/plans/WP23.md): networks that several stations share.
+- [Work package 14](docs/plans/WP14.md): what a second station recorded. [Work package 20](docs/plans/WP20.md): a radio as the microphone.
+- A warning when the usual signals are gone, which no scan alone can tell from a quiet band.
+- The connection to Mycelis, whose side needs its repository.
+- A try of everything above with a radio, before a release candidate.
