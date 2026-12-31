@@ -146,9 +146,10 @@ import needs no list to be kept. [Why](plans/QUICK_ON_A_PHONE.md).
 degrees, in `static/map`. They are committed, so building the station needs no internet;
 `task ui:basemap` makes them anew. `lib/basemap.js` loads the parts in view and draws them on a canvas,
 `parts/worldmap.js` moves it and places the markers, and `views/map.js` decides who is on it.
-`parts/us.js` is the card that [shares where we are](PLACE.md), and `lib/us.js` rounds and sends it.
+`parts/mapside.js` is the panel of tabs beside it, and `parts/heardlist.js` the list in the first one, whose rows stay the same elements
+while they change. `parts/us.js` is the part that [shares where we are](PLACE.md), and `lib/us.js` rounds and sends it.
 `parts/mesh.js` and `lib/mesh.js` do the same for [other sources](MESH.md).
-`parts/others.js` is the card for [other people](PEOPLE.md). The page that they see is in `internal/guest/static`.
+`parts/others.js` is the part for [other people](PEOPLE.md). The page that they see is in `internal/guest/static`.
 
 `GET /v1/positions` takes the newest position of each sender from `decoded_items`. `lib/positions.js`
 adds those of the page's own live session, and drops them when it ends: then the record has them, or

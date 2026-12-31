@@ -7,13 +7,14 @@ import { badge, facts, link } from './fields.js';
 import { kinds, tag } from './messages.js';
 import { shapes } from './worldmap.js';
 
-const fresh = (p) => now() - p.at <= kinds[p.kind].place.fresh;
+// isNew says whether a position is so new that its sender is probably still about there.
+export const isNew = (p) => now() - p.at <= kinds[p.kind].place.fresh;
 
 // markers turns places of lib/positions.js into what worldMap draws.
 export const markers = (list) => list.map((p) => {
   const { name, direction, shape } = kinds[p.kind].place;
   const turn = direction(p.sender);
-  return { key: p.key, kind: p.kind, lat: p.sender.latitude, lon: p.sender.longitude, name: name(p.sender), turn, shape: shape(p.sender, turn), fresh: fresh(p), label: `${name(p.sender)}, ${kinds[p.kind].title}, position from ${when(p.at, true)}` };
+  return { key: p.key, kind: p.kind, lat: p.sender.latitude, lon: p.sender.longitude, name: name(p.sender), turn, shape: shape(p.sender, turn), fresh: isNew(p), label: `${name(p.sender)}, ${kinds[p.kind].title}, position from ${when(p.at, true)}` };
 });
 
 // ours is the marker for us, if someone shared where we are, and one for a place that was looked up.

@@ -42,3 +42,15 @@ These belong to the [scenarios](SCENARIOS.md), whose rules hold here too. The [p
 - while someone keeps sharing, it waits until they have been at one place for 10 minutes;
 - only those who may say that the station moved are asked;
 - where the station was is on that device only, to about 10 km, until the place is forgotten. The station gets and keeps no more than before.
+
+## BW. New on the map, and in sight
+
+**Given** a person who watches the map while aircraft and ships come and go.
+**When** someone new is heard, they pick one, or they open another part of the page.
+**Then**
+- on a computer the map, the list and the buttons that use the receiver are in sight without scrolling, and stay there whichever part is open;
+- on a phone the map and the newest one are on the first screen;
+- whoever is new, or is heard again after a while, comes in at the top. The others keep their order, and the focus stays where it was;
+- who was picked is shown beside the list and not instead of it, and never covers their own marker;
+- a part that needs an answer says so while another one is open;
+- none of this uses the receiver.

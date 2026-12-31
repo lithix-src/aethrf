@@ -16,6 +16,9 @@ export const aircraft = {
   columns: ['Flight', 'Height', 'Speed', 'Position', 'Last heard'],
   // How one is drawn on the map. fresh is for how long a position counts as new.
   place: { name: (a) => a.callsign || a.address, direction: (a) => a.track_deg, shape: (a, turn) => (turn === undefined ? 'dot' : 'plane'), fresh: 60_000 },
+  // What one does, in a few words, for a list beside the map. Only what it sent.
+  brief: (a) => [a.on_ground ? 'on the ground' : a.altitude_ft !== undefined && `${whole(a.altitude_ft)} ft`, a.vertical_rate_fpm !== undefined && climb(a.vertical_rate_fpm).replace(/ [\d,]+ ft\/min$/, ''),
+    [a.ground_speed_kt !== undefined && `${whole(a.ground_speed_kt)} kt`, a.track_deg !== undefined && compass(a.track_deg)].filter(Boolean).join(' ')].filter(Boolean).join(', ') || 'Said only where it was',
   row(a) {
     const height = a.altitude_ft !== undefined ? `${whole(a.altitude_ft)} ft` : a.on_ground ? 'On the ground' : '';
     return [

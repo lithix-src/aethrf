@@ -1,5 +1,5 @@
 const path = require('node:path');
-const { test, expect, open } = require('../fixture');
+const { part, test, expect, open } = require('../fixture');
 
 const shot = (page, name) => page.screenshot({ path: path.join(process.env.SHOTS_DIR || 'test-results/shots', `${name}.png`), fullPage: true });
 
@@ -14,6 +14,7 @@ test('a phone among the sources', async ({ page, station }) => {
   await report('garden', 51.46, 0.04, [{ kind: 'connection', state: 'nothing', basis: 'device' }]);
   await report('garden', 51.52, -0.03, [{ kind: 'connection', state: 'found', basis: 'measured', via: 'cellular', delay_ms: 90 }]);
   await open(page, station, 'map');
+  await part(page, 'Sources');
   const card = page.getByTestId('mesh');
   await card.getByRole('button', { name: /^Take part/ }).click();
   await expect(card.getByTestId('sources')).toContainText('This computer');

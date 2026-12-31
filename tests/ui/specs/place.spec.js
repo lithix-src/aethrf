@@ -1,4 +1,4 @@
-const { test, expect, open, ready } = require('../fixture');
+const { part, test, expect, open, ready } = require('../fixture');
 
 // Scenario BR: where we are. The place is the Royal Observatory in Greenwich, and nobody's home.
 const greenwich = { latitude: 51.4779, longitude: 0, accuracy: 20 };
@@ -11,6 +11,7 @@ const place = async (station) => (await station.call('GET', '/v1/place')).place;
 test('opening the map asks nobody, and sharing once shows us and what is near', async ({ page, station, traffic }) => {
   await station.idle();
   await open(page, station, 'map');
+  await part(page, 'Us');
   await expect(card(page)).toContainText('does not know where we are');
   await expect(card(page).getByTestId('around')).toHaveCount(0);
   expect(traffic.requests.filter((r) => r.method !== 'GET')).toEqual([]);
@@ -38,6 +39,7 @@ test('opening the map asks nobody, and sharing once shows us and what is near', 
 
 test('it follows a move on every screen until someone stops it', async ({ page, context, station, traffic }) => {
   await open(page, station, 'map');
+  await part(page, 'Us');
   await card(page).getByLabel('How exact').selectOption('exact');
   await page.clock.install();
   await press(page, 'Keep sharing');
@@ -60,6 +62,7 @@ test('it follows a move on every screen until someone stops it', async ({ page, 
 
 test('pointing at it on the map needs no device', async ({ page, station, traffic }) => {
   await open(page, station, 'map');
+  await part(page, 'Us');
   await press(page, 'Point at it on the map');
   await expect(card(page)).toContainText('until the cross is where we are');
   await page.getByTestId('map').press('ArrowRight');
@@ -102,6 +105,7 @@ test('a login without the permission sees nothing of it', async ({ page, station
 test('a refusal of the browser says what to do', async ({ page, context, station, traffic }) => {
   await context.clearPermissions();
   await open(page, station, 'map');
+  await part(page, 'Us');
   await press(page, 'Use my location');
   await expect(card(page).getByRole('alert')).toContainText('did not allow it');
   expect(await place(station)).toBeUndefined();

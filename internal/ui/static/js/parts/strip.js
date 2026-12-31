@@ -65,8 +65,8 @@ export function strip() {
     const [job, more] = allRunning();
     const queued = waiting().length;
     return [h('div', { class: 'owner-now' }, headline()), h('div', { class: 'strip-actions' },
-      us.following && h('a', { href: '#/map', 'data-testid': 'following' }, 'Sharing where we are'),
-      part.on && h('a', { href: '#/map', 'data-testid': 'takes-part' }, 'This device takes part'),
+      us.following && h('a', { href: '#/map?panel=us', 'data-testid': 'following' }, 'Sharing where we are'),
+      part.on && h('a', { href: '#/map?panel=sources', 'data-testid': 'takes-part' }, 'This device takes part'),
       h('a', { href: '#/queue', class: queued ? 'mono' : 'mono none' }, queued ? `${queued} waiting` : 'Nothing waiting'),
       more ? h('a', { class: 'button', href: '#/queue' }, 'Stop one of them') : job && stopper(job),
       isOwner() && !state.station.hold && button('Emergency stop', hold, { tone: 'quiet-danger' }))];

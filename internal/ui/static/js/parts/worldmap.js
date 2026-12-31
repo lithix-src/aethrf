@@ -126,6 +126,12 @@ export function worldMap(kept, pick) {
     middle: () => ({ latitude: latOf(view.y), longitude: lonOf(view.x), accuracy: 20 * metersPerPixel(view) }),
     // see fills the map with all of them, or only brings a single one into sight.
     see: (some) => { const next = around(some, w, hi); if (next && (some.length > 1 || !some.every(visible))) move(next); },
+    // clear moves the map if the chosen marker is under something that lies in its lower left corner, wide by high.
+    clear(wide, high) {
+      const p = places.find((one) => one.key === chosen);
+      const [x, y] = p ? at(p) : [0, 0];
+      if (p && x < wide + 24 && y > hi - high - 24) move({ ...view, x: view.x - Math.min(w * 0.4, wide + 60 - x) / view.width });
+    },
     close: () => { sized.disconnect(); cancelAnimationFrame(asked); },
     // show replaces the places. Each has key, kind, shape, name, label, lat, lon, turn in degrees, fresh, and
     // reach if it may be that many meters away.
