@@ -52,6 +52,8 @@ Commands for the owner, through the running station's local socket:
                 add a client and print its secret, once
   revoke-client ID
                 end a client, its grants and its work
+  voice         [on|off]
+                turn hearing and speaking on or off, or print how it is
   hold          emergency stop: stop the receiver and keep it stopped
   release       end the emergency stop
 

@@ -25,9 +25,14 @@ services:
       # Only for searching the internet, if you want that: docs/DISCUSS.md.
       AETHERRF_BRAVE_TOKEN: ${AETHERRF_BRAVE_TOKEN:-}
       AETHERRF_RESEARCH_CONTACT: ${AETHERRF_RESEARCH_CONTACT:-}
+      # Hearing and speaking. An owner turns it on in the page: docs/VOICE.md.
+      AETHERRF_SPEECH_SOCKET: /run/aetherrf-speech/speech.sock
+      AETHERRF_SPEECH_DIR: /var/lib/aetherrf-speech
       TZ: UTC
     volumes:
       - journal:/var/lib/aetherrf
+      - speech:/run/aetherrf-speech
+      - voices:/var/lib/aetherrf-speech
       - usb:/dev/bus/usb
     device_cgroup_rules:
       - "c 189:* rmw" # USB devices, and no other kind.
@@ -44,8 +49,37 @@ services:
       driver: json-file
       options: { max-size: 10m, max-file: "3" }
 
+  # Hears and speaks, once an owner turns that on in the page. Until then it sleeps and has no voices.
+  # The station downloads them and puts them into the volume voices, because this one has no network.
+  speech:
+    image: aetherrf:local
+    pull_policy: never # The service above builds it.
+    depends_on: [station]
+    restart: unless-stopped
+    entrypoint: [aetherrf-speech]
+    command: []
+    environment:
+      LD_LIBRARY_PATH: /usr/lib/aetherrf-speech
+    healthcheck: { disable: true } # The page says how it is. The station does not need it.
+    network_mode: none # What is said cannot leave this computer.
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    # Live television and the receiver come first.
+    cpus: 2
+    cpu_shares: 512
+    mem_limit: 2g
+    volumes:
+      - speech:/run/aetherrf-speech
+      - voices:/usr/share/aetherrf-speech:ro
+    logging:
+      driver: json-file
+      options: { max-size: 1m, max-file: "2" }
+
 volumes:
   journal:
+  speech:
+  voices:
   # The host's USB devices. The directory, not one device: a HackRF gets a new device file
   # on every replug. A volume, not a bind mount: Rancher Desktop undoes bind mounts from WSL
   # once a container runs, so it could not restart. If the engine says that the directory

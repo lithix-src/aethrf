@@ -98,7 +98,9 @@ type file struct {
 		Contact  string   `yaml:"contact"`
 	} `yaml:"research"`
 	Speech struct {
-		Socket string `yaml:"socket"`
+		Enabled   bool   `yaml:"enabled"`
+		Socket    string `yaml:"socket"`
+		Directory string `yaml:"directory"`
 	} `yaml:"speech"`
 	Policy struct {
 		AllowManualOverrides bool `yaml:"allow_manual_overrides"`
@@ -229,7 +231,7 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 		UI:       UI{AdvancedRFControls: f.UI.AdvancedRFControls, AgentName: f.UI.AgentName},
 		Research: Research{f.Research.Services, f.Research.Contact, Secret(getenv("AETHERRF_BRAVE_TOKEN"))},
 
-		SpeechSocket: f.Speech.Socket,
+		SpeechSocket: f.Speech.Socket, SpeechDir: f.Speech.Directory, SpeechOn: f.Speech.Enabled,
 
 		FromEnvironment: slices.Sorted(maps.Values(from)),
 	}

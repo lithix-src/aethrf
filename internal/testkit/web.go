@@ -28,6 +28,8 @@ type WebCall struct {
 type Web struct {
 	// Answers by host. Status is 200 if it is zero.
 	Answers map[string]WebAnswer
+	// Instead answers for all of them, if it is there.
+	Instead http.Handler
 
 	mu    sync.Mutex
 	calls []WebCall
@@ -110,6 +112,10 @@ func (w *Web) answer(out http.ResponseWriter, r *http.Request) {
 	w.calls = append(w.calls, WebCall{r.Host, r.URL.Path, r.URL.Query(), r.Header.Clone()})
 	a := w.Answers[r.Host]
 	w.mu.Unlock()
+	if w.Instead != nil {
+		w.Instead.ServeHTTP(out, r)
+		return
+	}
 	for name, values := range a.Header {
 		out.Header()[name] = values
 	}

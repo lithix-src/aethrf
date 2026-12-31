@@ -11,4 +11,5 @@
 !deploy/aetherrf.example.yaml
 !config/station.yaml
 !tools/aetherrf-rtl
+!tools/aetherrf-speech
 !tests/rtl-tool

@@ -3,7 +3,7 @@ voice:
   get:
     operationId: getVoice
     summary: Whether this station can hear and speak, and with which voices
-    description: Asks the speech program on the station's own computer, and nothing else.
+    description: Asks the speech program on the station's own computer, and nothing else. While it is being turned on, ask every second or two.
     tags: [voice]
     x-aetherrf-tier: observe
     x-aetherrf-package: WP20
@@ -126,6 +126,32 @@ admin_agent_name_check:
         content:
           application/json:
             schema: { $ref: "../schemas/voice.yaml#/NameCheck" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_voice:
+  put:
+    operationId: putVoice
+    summary: Turn speech on or off, at once
+    description: >-
+      The first time, the station downloads the voices from the internet and hands them to its speech program, which has no network
+      itself. GET /v1/voice says how far it is. The same request again starts a download that failed once more; what already arrived is
+      kept. A restart goes on with it. 409 voice_not_installed: this station was started without its speech program, so nobody can turn it on here.
+    tags: [voice, admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-package: WP20
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/voice.yaml#/VoiceSwitch" }
+    responses:
+      "200":
+        description: Saved. How it is now
+        content:
+          application/json:
+            schema: { $ref: "../schemas/voice.yaml#/Voice" }
       "400": { $ref: "./shared.yaml#/Problem" }
       "409": { $ref: "./shared.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }

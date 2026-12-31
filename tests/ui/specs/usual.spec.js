@@ -222,4 +222,27 @@ test.describe('on a phone', () => {
     const b = await grip(page, 'geo_map').boundingBox();
     expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(40);
   });
+
+  test('a tap right after a panel was dropped counts', async ({ page, station }) => {
+    await station.idle();
+    await station.call('PUT', '/v1/dashboard/view', { panels: [{ panel: 'situation_board' }, { panel: 'live_tuner', frequency_hz: 98500000 }] });
+    await open(page, station);
+    await expect(tile(page, 'live_tuner').getByRole('button', { name: 'Listen live' })).toBeVisible();
+    const touch = await page.context().newCDPSession(page);
+    const send = (type, x, y) => touch.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+    // Letting go while the finger still moves is no swipe, after which a browser swallows the next tap.
+    for (const press of ['true', 'false', 'true']) {
+      await page.evaluate(() => scrollTo({ top: 1e6, behavior: 'instant' }));
+      const [last] = (await names(page)).slice(-1);
+      await grip(page, last).scrollIntoViewIfNeeded();
+      const [gx, gy] = await middle(grip(page, last));
+      await send('touchStart', gx, gy);
+      for (let i = 1; i <= 12; i++) await send('touchMove', gx, gy + ((160 - gy) * i) / 12);
+      await expect.poll(async () => (await names(page))[0]).toBe(last);
+      await send('touchEnd');
+      await expect.poll(async () => (await view(station)).panels[0].panel).toBe(last);
+      await page.getByRole('button', { name: 'Add a panel' }).tap();
+      await expect(page.getByRole('button', { name: 'Add a panel' })).toHaveAttribute('aria-expanded', press, { timeout: 1000 });
+    }
+  });
 });

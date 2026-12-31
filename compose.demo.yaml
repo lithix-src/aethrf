@@ -17,4 +17,6 @@ services:
       AETHERRF_PAGE_URL: http://127.0.0.1:8438 # What a browser on this computer uses.
     volumes: !override
       - journal:/var/lib/aetherrf # No USB: there is no way to reach a radio.
+      - speech:/run/aetherrf-speech
+      - voices:/var/lib/aetherrf-speech
     device_cgroup_rules: !reset []

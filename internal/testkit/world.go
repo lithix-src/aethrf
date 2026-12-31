@@ -23,6 +23,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/station"
+	"github.com/lithix-src/aetherrf/internal/voices"
 )
 
 // World is one station in a synctest bubble, with its own disk and wall clock.
@@ -38,6 +39,8 @@ type World struct {
 	Model *Model
 	// Speech is the speech program. Without one the station neither hears nor speaks.
 	Speech *Speech
+	// Voices are what it needs, if Cfg.SpeechDir is set.
+	Voices []voices.Piece
 
 	skew   atomic.Int64 // Nanoseconds; the station reads it while a test steps it.
 	logged logged
@@ -114,7 +117,7 @@ func (w *World) Open() (*station.Station, error) {
 		rx = w.Other
 	}
 	opts := station.Options{
-		Config: w.Cfg, Receiver: rx, Host: w.Host, Version: "test", Now: w.Now,
+		Config: w.Cfg, Receiver: rx, Host: w.Host, Voices: w.Voices, Version: "test", Now: w.Now,
 		Logger: w.log(),
 	}
 	if w.Model != nil {

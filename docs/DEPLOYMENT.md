@@ -73,10 +73,10 @@ Rancher Desktop a mounted certificate is lost at the next restart.
 
 With the port open the container is on Docker's bridge network. Other containers there
 can reach it too, and it could reach the internet. The station itself connects to nothing, except to
-[a model of your own](MODELS.md) if you configure one, which needs this network.
+[a model of your own](MODELS.md) and other services if you set them up, and to GitHub for the voices when you [turn voice on](VOICE.md#turn-it-on).
 
-[Speech](VOICE.md), if you turn it on, is a second container without any network. It shares a socket file with the station through the
-volume `speech`.
+A second container, `speech`, [hears and speaks](VOICE.md) once you turn that on in the page. Until then it sleeps. It has no network and no radio, and comes from the
+same image. The volume `speech` has the socket file that the two share, and `voices` what the station downloads for it.
 
 ## Stop the radio in a hurry
 
@@ -108,12 +108,12 @@ The image builds natively on x86-64 and ARM64. The ARM64 image has not been run 
 | `cap_drop: ALL`, `no-new-privileges`, `read_only` | Takes away what root could otherwise do |
 | `network_mode: none` | The station itself needs no network. `compose.network.yaml` changes it for the web page and the API |
 
-The image holds five programs besides the station. `hackrf_info` and `hackrf_sweep` find the board and
+The image holds six programs besides the station. `hackrf_info` and `hackrf_sweep` find the board and
 sweep. [`aetherrf-rx`](../tools/aetherrf-rx/aetherrf-rx.c), which is compiled in the build, receives
 public broadcasts and the messages of aircraft, ships and sensors, and cannot transmit. [`aetherrf-rtl`](RECEIVERS.md#rtl-sdr) is ours too, and works with an RTL-SDR, here or on another computer. `rtl_433`
 [reads sensors](SENSORS.md) from what it is given, and opens no radio. `ffmpeg` makes the video of
 [television](TELEVISION.md) from what it is given. It is a small one without network and devices, which the build
-[makes](../tools/ffmpeg/build.sh) from the source of Ubuntu, and has the GPL: if you pass the image on, so do its terms. `hackrf_transfer`, which can
+[makes](../tools/ffmpeg/build.sh) from the source of Ubuntu, and has the GPL: if you pass the image on, so do its terms. [`aetherrf-speech`](../tools/aetherrf-speech/main.go) hears and speaks in its own container. `hackrf_transfer`, which can
 transmit, and `hackrf_spiflash`, which can replace firmware, are left out on purpose.
 `task image:check` verifies that.
 

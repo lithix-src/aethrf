@@ -354,6 +354,11 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - speech that is off, still starting, busy or broken is named, typing goes on, and no duty waits for it;
 - nothing here transmits, and no sound goes anywhere but to the page of the person who asked.
 
+Turning it on:
+- an owner does it on the page, also on a phone, and needs no terminal. The page says how much is downloaded, how far it is, and what went wrong;
+- a download that breaks off goes on where it was, also after a restart, and only what has the right checksum is used;
+- the part that hears and speaks never has a network, and the station gets no power over other programs for this;
+
 Without a hand:
 - the page listens all the time only after a press, and says so as long as it does. Closing it ends that;
 - the station's agent has one name, which the page shows and the owner can change. Saying it first begins a question, however it is spelled;
