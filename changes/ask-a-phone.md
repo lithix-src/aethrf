@@ -15,6 +15,8 @@
 
 ## Handoff
 
+The linter, all tests with the race detector and all 314 tests of the page passed on Linux x86-64, together with v0.2.0-beta.1. No radio and no real phone was connected.
+
 - Scenario CC is new: `tests/scenario/cc_phones_test.go`, `cc_find_test.go`, `cc_agent_test.go` and `tests/ui/specs/phoneasks.spec.js`. Migration `0025_trusted_devices.sql`.
 - `tests/contract/authority_test.go` and `tests/docs/outputs_test.go` got the new operations. Both check all that they did before.
 
