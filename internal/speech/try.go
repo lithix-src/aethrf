@@ -46,7 +46,7 @@ func (s *Set) TryName(ctx context.Context, name string) (Tried, error) {
 			continue // The one for slow computers speaks less clearly than a person.
 		}
 		err := s.work(ctx, "hearing", func(ctx context.Context) error {
-			said, err := s.program.Say(ctx, name+", what is on the air?", one.ID)
+			said, err := s.program.Say(ctx, name+", what is on the air?", Sound{one.ID, 100, 100})
 			if err != nil {
 				return err
 			}

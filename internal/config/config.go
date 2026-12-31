@@ -106,7 +106,31 @@ type UI struct {
 	// this way round so that settings of older versions keep their meaning.
 	AgentStaysOff bool
 	// AgentName is empty if nobody chose one: see Agent.
-	AgentName string
+	AgentName  string
+	AgentVoice AgentVoice
+}
+
+// AgentVoice is how the station sounds for everyone who did not choose otherwise. The zero value is
+// the first voice as it is.
+type AgentVoice struct {
+	Voice string `yaml:"voice"`
+	// In percent. Zero is as usual.
+	Speed int `yaml:"speed"`
+	Pitch int `yaml:"pitch"`
+}
+
+// Bounds of a voice, in percent. Beyond them it is hard to understand.
+const (
+	MinSpeed, MaxSpeed = 70, 150
+	MinPitch, MaxPitch = 80, 120
+)
+
+func (v AgentVoice) check() error {
+	in := func(n, low, high int) bool { return n == 0 || n >= low && n <= high }
+	if v.Voice != "" && !profile.ValidSlug(v.Voice) || !in(v.Speed, MinSpeed, MaxSpeed) || !in(v.Pitch, MinPitch, MaxPitch) {
+		return fmt.Errorf("voice must be a lowercase name, speed %d to %d and pitch %d to %d, in percent", MinSpeed, MaxSpeed, MinPitch, MaxPitch)
+	}
+	return nil
 }
 
 // Agent is what the station's agent is called. Among 16 names, this one was understood best.
@@ -200,6 +224,9 @@ func (c Config) validate() error {
 		fail("heartbeat %v must be between %v and %v", c.Heartbeat, minHeartbeat, maxHeartbeat)
 	}
 	c.Network.validate(fail)
+	if err := c.UI.AgentVoice.check(); err != nil {
+		fail("ui.agent_voice: %v", err)
+	}
 	if err := CheckAgentName(c.UI.Agent()); err != nil {
 		fail("ui.agent_name: %v", err)
 	}

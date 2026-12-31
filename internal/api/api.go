@@ -189,6 +189,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/discussions/{discussion_id}/questions/{number}/speech": {"GET": {authority.Converse, o.speakAnswer}},
 		"/v1/voice":                                                 {"GET": {authority.Read, anyone(s.voice)}},
 		"/v1/voice/transcriptions":                                  {"POST": {authority.Converse, s.transcribe}},
+		"/v1/voice/sample":                                          {"GET": {authority.Converse, s.sampleVoice}},
 		"/v1/admin/agent-name/check":                                {"POST": {authority.ManageStation, s.checkName}},
 		"/v1/admin/ui-settings":                                     {"PUT": {authority.ManageStation, o.putUI}},
 		"/v1/admin/retention":                                       {"GET": {authority.Inspect, anyone(s.retention)}, "PUT": {authority.Administer, o.putRetention}},
