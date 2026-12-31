@@ -48,7 +48,8 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Reading the messages of aircraft](docs/DECODERS.md): who, where and how fast | **Works with a HackRF One**, as the owner showed on 2026-12-27. How many are missed is not known yet |
 | [Reading the messages of ships](docs/SHIPS.md), in the same way | Built, and tested with made-up signals. **No real ship has been read yet** |
 | [Map](docs/MAP.md) of those aircraft and ships, live or from records, without the internet | Works: it showed real aircraft on 2026-12-27. **No real ship yet** |
-| [Where we are](docs/PLACE.md): share your location from the map, and see or ask how far away things are and in which direction | Works, off until you press a button. Tested in a browser with a made-up location, **not yet** with a real phone or a real model. Other people's phones are [planned](docs/plans/WP22.md) |
+| [Where we are](docs/PLACE.md): share your location from the map, and see or ask how far away things are and in which direction | Works, off until you press a button. Tested in a browser with a made-up location, **not yet** with a real phone or a real model |
+| [Where other people are](docs/PEOPLE.md): send a link from your phone, and whoever opens it shares their location if they agree, until they stop | Off until it is set up. Tested in a browser with a stand-in for Tailscale, **not yet** with a real phone or over the internet |
 | [Reading wireless sensors](docs/SENSORS.md), and recognizing car keys and garage remotes without ever showing their codes, except of remotes that an owner registers as their own | Built, and tested with recordings of real devices but **not yet with a radio** |
 | Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
 | [Installing with one script](docs/INSTALL.md) | Works on Linux. The Windows part is tested with stand-ins but **not yet on a real Windows** |
@@ -228,6 +229,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Read ship messages](docs/SHIPS.md) | See which ships are near, in the same ways. With samples | Everyone, agents |
 | [See aircraft and ships on a map](docs/MAP.md) | See where they were, what each marker means, and get the positions into your own program. With samples | Everyone, agents |
 | [Show where we are](docs/PLACE.md) | Share your location, see and ask how far away things are, and know who learns it and who does not. With samples | Everyone, agents |
+| [See where other people are](docs/PEOPLE.md) | Send someone a link with which they share where they are, know what they see, and set up the one public page for it. With samples | Owners |
 | [Read sensors and remotes](docs/SENSORS.md) | See what sensors near you measure and which remotes are pressed, what is never shown, and how to register a remote of your own. With samples | Everyone, agents |
 | [Connect a model](docs/MODELS.md) | Connect a model that you run yourself, test it, and see what can leave the station. With samples | Operators, agents |
 | [Set up a model server](docs/MODEL_SERVERS.md) | Set up Ollama on Windows or Linux, LM Studio, vLLM or another server for the station, check it, and fix the connection | Operators |

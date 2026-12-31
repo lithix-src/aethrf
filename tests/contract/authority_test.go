@@ -74,6 +74,7 @@ func TestAuthorityMatrix(t *testing.T) {
 			"resetDashboard":       append([]string{"arranger", "arranging agent"}, owners...),
 			"getPlace":             append([]string{"locator", "locating agent", "locating broker"}, owners...),
 			"getSurroundings":      append([]string{"locator", "locating agent", "locating broker"}, owners...),
+			"listPeople":           append([]string{"locator", "locating agent", "locating broker"}, owners...),
 			// Where someone is has to come from a person.
 			"sharePlace":   append([]string{"locator"}, owners...),
 			"forgetPlace":  append([]string{"locator"}, owners...),

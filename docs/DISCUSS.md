@@ -12,7 +12,7 @@ none**: without one everything else works as before. Back to the [README](../REA
 | [Have it play, watch, stop or open something](#play-watch-stop-open) on the page | **Built.** Tested with a scripted model and receiver, and with a real `qwen3.5:9b` on simulated data. **Not yet with a radio** |
 | [Stations by name, “louder”, and questions about what is on the page](ON_THE_PAGE.md) | **Built.** Tested with a scripted model and receiver |
 | [Have it arrange the first page](DASHBOARD.md), and reset it | **Built.** Tested with a scripted model |
-| [Ask where we are](PLACE.md#ask-the-local-agent), and how far something is | **Built.** Tested with a scripted model |
+| [Ask where we are](PLACE.md#ask-the-local-agent), and how far something or [someone](PEOPLE.md#ask-the-local-agent) is | **Built.** Tested with a scripted model |
 | Show a source on the page | **Built** |
 | An answer that [has the fitting visual in it](VISUALS.md#on-the-page), or the player | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it |
 | [Let it search the internet](#let-it-search-the-internet): Wikipedia without a token, Brave Search with one | **Built.** Tested with made-up answers of both, and **not yet with the real ones** |

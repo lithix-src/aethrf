@@ -38,7 +38,7 @@ messages regularly**. A record with positions has a button of its own, **Show on
 Each sender is there once, at its last position in the period. Coasts and towns are exact to about a
 kilometer, and there are no streets. Do not navigate with it.
 
-If you [share where you are](PLACE.md), it is on the map too, with how far away everything is.
+If you [share where you are](PLACE.md), it is on the map too, with how far away everything is. So are [people who share it](PEOPLE.md) from a link that you sent.
 
 ### If there is nothing on it
 

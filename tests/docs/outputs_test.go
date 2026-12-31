@@ -40,6 +40,7 @@ var notOutputs = map[string]string{
 	"/v1/channels":                       "picks among signals and records that are outputs themselves",
 	"/v1/situation":                      "one line each about results that are outputs themselves",
 	"/v1/place":                          "where the people are, and nothing received",
+	"/v1/people":                         "where people are, and nothing received",
 	"/v1/place/around":                   "distances to results that are outputs themselves",
 	"/v1/logs":                           "what failed, and no result",
 	"/v1/logs/problems":                  "what failed, and no result",

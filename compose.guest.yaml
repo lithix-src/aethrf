@@ -1,0 +1,12 @@
+# Opt-in: publishes the port for links to other people's phones on this computer's loopback, port
+# 8438. It has one small page and nothing else of the station, and the station answers there only
+# while a link is in use. `task phone:links` turns it on together with what leads to it from the
+# internet, and `task phone:links-off` turns both off. See docs/PEOPLE.md.
+services:
+  station:
+    network_mode: bridge
+    ports:
+      - "127.0.0.1:8438:8438"
+    environment:
+      AETHERRF_GUEST_LISTEN: 0.0.0.0:8438
+      AETHERRF_GUEST_ADDRESS: ${AETHERRF_GUEST_ADDRESS:?run task phone:links}
