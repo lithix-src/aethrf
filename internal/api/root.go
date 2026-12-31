@@ -14,8 +14,12 @@ import (
 // rootHeader carries the proof of root beside the credential. Nothing passes it on: an agent never has it.
 const rootHeader = "AetherRF-Root"
 
-func (o operations) rootRoutes() map[string]map[string]route {
+// loginRoutes are those about the logins of an owner: their devices, and root.
+func (o operations) loginRoutes() map[string]map[string]route {
 	return map[string]map[string]route{
+		"/v1/me/device":                             {"PUT": {authority.DescribeDevice, o.describeDevice}},
+		"/v1/admin/device-logins":                   {"GET": {authority.Inspect, anyone(o.deviceLogins)}},
+		"/v1/admin/device-logins/{client_id}/asked": {"PUT": {authority.ManageStation, o.askDevice}},
 		"/v1/root":                             {"GET": {authority.Unlock, o.rootState}},
 		"/v1/root/challenge":                   {"POST": {authority.Unlock, o.askRoot}},
 		"/v1/root/unlock":                      {"POST": {authority.Unlock, o.unlockRoot}},

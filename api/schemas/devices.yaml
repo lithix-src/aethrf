@@ -1,67 +1,129 @@
-# Schemas: the owner's own devices, which are logins. Entry point: ../openapi.yaml
-Sense:
-  description: What a device can find, as the kinds of findings, or its place
+# Schemas: wireless sensors and remotes. Entry point: ../openapi.yaml
+Group:
   type: string
-  enum: [connection, cellular, wifi, bluetooth, signal, place]
+  enum: [sensor, remote, other]
+  description: >-
+    remote is something that a person presses, such as a car key. other could not be placed: many cheap remotes end up here,
+    and the model of one is only a guess
 
-DeviceSaid:
-  description: What a device says about itself. It has no name, number or model of it
+Kind:
+  type: string
+  enum: [thermometer, weather, soil, air, tank, energy, meter, tire, leak, smoke, door, security, car_key, garage_remote, switch_remote, doorbell, tv_remote, alarm_remote, remote, unknown]
+  description: security is a part of an alarm system. unknown is always in the group other
+
+CodeType:
+  type: string
+  enum: [fixed, rolling, unknown]
+  description: "fixed: every press sends the same code. rolling: every press sends another one"
+
+Device:
   type: object
   additionalProperties: false
-  required: [kind, senses]
+  description: >-
+    What a wireless sensor or a remote sent. Each value is the last one it sent, and is absent if it was not received. The
+    station cannot check whether it is true. A code is never here, whoever asks: withheld says that one was received and left out
+  required: [number, group, kind, model, checked, messages, first_heard_at, last_heard_at, level_db]
   properties:
-    kind: { type: string, enum: [page, app, program], description: "page: the station's page in a browser" }
-    version: { type: string, pattern: "^[0-9]{1,5}(\\.[0-9]{1,5}){0,3}$", description: Of the app or program }
-    pace_seconds: { type: integer, minimum: 1, maximum: 86400, description: How often it reports now }
-    paused: { type: boolean, default: false, description: "It reports nothing now, for whatever reason" }
-    senses:
+    number: { type: integer, minimum: 1, description: "Tells apart the devices of this record, in the order in which they were first heard. It means nothing in another record" }
+    group: { $ref: "#/Group" }
+    kind: { $ref: "#/Kind" }
+    model: { type: string, minLength: 1, maxLength: 40, description: As the decoder rtl_433 names it. Devices of other brands often use the same messages }
+    id: { type: string, minLength: 1, maxLength: 24, description: The number that a sensor sends with every message. Never present for a remote }
+    channel: { type: string, minLength: 1, maxLength: 8, description: Often a switch in the battery compartment }
+    checked: { type: boolean, description: The message carried a checksum and it was right. Without one it is less sure what sent it }
+    values: { type: array, minItems: 1, items: { $ref: "#/Value" } }
+    states: { type: array, minItems: 1, uniqueItems: true, items: { type: string, enum: [battery_low, open, closed, motion, tampered, leak, dry, smoke, carbon_monoxide, alarm, test] } }
+    button: { type: string, minLength: 1, maxLength: 24, description: "Its name or number, if the kind of remote is known and its messages tell" }
+    code_type: { $ref: "#/CodeType" }
+    withheld:
+      type: string
+      enum: [remote, may_be_remote, unchecked]
+      description: >-
+        Why the number or code that it sent is not given. remote: it opens or switches something, and is not registered here.
+        may_be_remote: it cannot be told apart from a remote. unchecked: without a checksum it can be a remote that was mistaken for a sensor
+    registered_id: { type: string, description: An owner of this station registered it as their own }
+    name: { type: string, minLength: 1, maxLength: 60, description: That its owner gave it }
+    messages: { type: integer, minimum: 1, description: "Transmissions, such as presses of a button. Repeats within one are not counted" }
+    first_heard_at: { $ref: "./common.yaml#/Timestamp" }
+    last_heard_at: { $ref: "./common.yaml#/Timestamp" }
+    level_db: { type: number, description: "Of its strongest message, relative to full scale. Not calibrated dBm" }
+
+Value:
+  type: object
+  additionalProperties: false
+  required: [quantity, value]
+  properties:
+    quantity:
+      type: string
+      enum: [temperature, set_temperature, humidity, wind_speed, wind_gust, wind_direction, rain, rain_rate, pressure, light, uv_index, lightning_strikes, moisture, depth, co2, pm2_5, pm10, power, energy, current, voltage, volume, consumption, battery]
+      description: consumption is what a meter counts, in a unit that it does not say
+    number: { type: integer, minimum: 1, maximum: 8, description: "Which one, if a sensor measures the same in several places" }
+    value: { type: number }
+    unit: { type: string, enum: ["°C", "%", "km/h", "°", mm, mm/h, hPa, kPa, lx, cm, ppm, "µg/m³", W, kWh, A, V, "m³"] }
+
+RegisteredDevice:
+  type: object
+  additionalProperties: false
+  description: A remote that an owner registered as their own. Its code is a separate request
+  required: [id, name, kind, model, code_type, code_kept, registered_at]
+  properties:
+    id: { type: string }
+    name: { type: string, minLength: 1, maxLength: 60 }
+    kind: { $ref: "#/Kind" }
+    model: { type: string }
+    code_type: { $ref: "#/CodeType" }
+    code_kept: { type: boolean, description: False for a code that changes with every press. The station then only recognizes the remote }
+    registered_at: { $ref: "./common.yaml#/Timestamp" }
+
+Code:
+  type: object
+  additionalProperties: false
+  required: [device_id, code_type, parts]
+  properties:
+    device_id: { type: string }
+    code_type: { $ref: "#/CodeType" }
+    parts:
       type: array
-      maxItems: 6
-      description: Each at most once. One that is missing here is one that the device does not have
+      minItems: 1
+      description: What was the same in every press while it was registered, as the decoder names it
       items:
         type: object
         additionalProperties: false
-        required: [sense, state]
+        required: [name, value]
         properties:
-          sense: { $ref: "#/Sense" }
-          state: { type: string, enum: [on, off, cannot], description: "cannot: it is on, and the device cannot look now" }
+          name: { type: string }
+          value: { type: string }
 
-DeviceAsked:
-  description: >-
-    What the station asks of a device. It can only ever make it do less. A device goes on with what its own person chose as soon as
-    something is no longer asked
+Discovery:
   type: object
   additionalProperties: false
-  required: [paused, off]
+  description: The search for the owner's own remote. It is kept in memory only, and forgotten when the station stops
+  required: [state, presses, presses_needed, within_seconds]
   properties:
-    paused: { type: boolean, description: Report nothing }
-    pace_seconds: { type: integer, minimum: 60, maximum: 86400, description: Report at most this often }
-    off: { type: array, maxItems: 6, uniqueItems: true, items: { $ref: "#/Sense" }, description: Do not use these }
-
-DeviceLogin:
-  type: object
-  additionalProperties: false
-  required: [client_id, name, may, keys, unlocked, sources, asked]
-  properties:
-    client_id: { type: string }
-    name: { type: string, description: Of the login }
-    may:
+    id: { type: string, description: Absent while there is none }
+    state:
       type: string
-      enum: [report, everyday, owner]
-      description: "report: say what it finds, and read nothing. everyday: more, but never what is for owners only. owner: that too, once root is unlocked if root is on"
-    last_used_at: { description: Absent if it was not used since the station started, $ref: "./common.yaml#/Timestamp" }
-    code_expires_at: { description: Nobody has used its one-time code yet, $ref: "./common.yaml#/Timestamp" }
-    keys: { type: integer, minimum: 0, description: How many keys for root it has }
-    unlocked: { type: boolean, description: Whether it has root now }
-    sources: { type: array, description: What it reports as, items: { $ref: "./mesh.yaml#/Source" } }
-    said: { description: Absent if it never said anything about itself, $ref: "#/DeviceSaid" }
-    said_at: { $ref: "./common.yaml#/Timestamp" }
-    asked: { $ref: "#/DeviceAsked" }
-    asked_at: { description: When that last changed. The device knows it once said_at is later, $ref: "./common.yaml#/Timestamp" }
-
-DeviceLogins:
-  type: object
-  additionalProperties: false
-  required: [devices]
-  properties:
-    devices: { type: array, items: { $ref: "#/DeviceLogin" } }
+      enum: [idle, waiting, listening, found, several, no_code, nothing, failed]
+      description: >-
+        waiting: the receiver is still busy. several: more than one remote was pressed like that, so none is offered. no_code: only one that
+        sends no number of its own, which cannot be registered. nothing: the time is over. failed: the receiver did not work, or was stopped
+    presses: { type: integer, minimum: 0, description: How many presses in a row were heard of the remote that was heard most }
+    presses_needed: { type: integer, minimum: 1 }
+    within_seconds: { type: integer, minimum: 1 }
+    frequency_hz: { type: integer }
+    job_id: { type: string }
+    ends_at: { $ref: "./common.yaml#/Timestamp" }
+    candidate:
+      type: object
+      additionalProperties: false
+      description: Only with state found. It never holds the code
+      required: [kind, model, code_type, checked, level_db, expires_at]
+      properties:
+        kind: { $ref: "#/Kind" }
+        model: { type: string }
+        code_type: { $ref: "#/CodeType" }
+        button: { type: string }
+        checked: { type: boolean }
+        level_db: { type: number }
+        registered_as: { type: string, description: The name under which it is registered already }
+        expires_at: { $ref: "./common.yaml#/Timestamp" }

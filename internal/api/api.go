@@ -250,7 +250,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/admin/tool-servers/{tool_server}/look":                 {"POST": {authority.Administer, o.lookAtToolServer}},
 		"/v1/admin/tool-servers/{tool_server}/tools":                {"PUT": {authority.Administer, o.putToolServerTools}},
 	}
-	maps.Copy(s.routes, o.rootRoutes())
+	maps.Copy(s.routes, o.loginRoutes())
 	return s
 }
 

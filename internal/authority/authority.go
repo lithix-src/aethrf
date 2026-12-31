@@ -59,26 +59,27 @@ type Action int
 
 // Actions, by tier.
 const (
-	Public        Action = iota // Anyone, without a credential.
-	Read                        // observe
-	SubmitJob                   // operate
-	CancelJob                   // operate
-	SteerLive                   // operate: finish a live session, or record in it
-	Delegate                    // operate: mint, read and revoke grants
-	Converse                    // operate: ask the owner's model
-	Entrust                     // operate: let the owner's model scan while it answers
-	Interpret                   // operate: keep a text, or an answer of the owner's model, with a record
-	ArrangePage                 // operate: change what the first page shows
-	ReadPlace                   // operate: know where we are
-	SharePlace                  // operate: say where we are, or have it forgotten
-	ReportMesh                  // operate: take part as a source of the mesh
-	EndOwnLogin                 // operate: end the login that asks
-	UseCode                     // operate: swap a one-time code for a secret of one's own
-	Unlock                      // operate: prove that the owner holds this login
-	Inspect                     // admin, with audit
-	ManageStation               // admin, with manage
-	StopAll                     // admin: the emergency stop, which waits for no proof
-	Administer                  // admin, owners only
+	Public         Action = iota // Anyone, without a credential.
+	Read                         // observe
+	SubmitJob                    // operate
+	CancelJob                    // operate
+	SteerLive                    // operate: finish a live session, or record in it
+	Delegate                     // operate: mint, read and revoke grants
+	Converse                     // operate: ask the owner's model
+	Entrust                      // operate: let the owner's model scan while it answers
+	Interpret                    // operate: keep a text, or an answer of the owner's model, with a record
+	ArrangePage                  // operate: change what the first page shows
+	ReadPlace                    // operate: know where we are
+	SharePlace                   // operate: say where we are, or have it forgotten
+	ReportMesh                   // operate: take part as a source of the mesh
+	DescribeDevice               // operate: say what device the login is on
+	EndOwnLogin                  // operate: end the login that asks
+	UseCode                      // operate: swap a one-time code for a secret of one's own
+	Unlock                       // operate: prove that the owner holds this login
+	Inspect                      // admin, with audit
+	ManageStation                // admin, with manage
+	StopAll                      // admin: the emergency stop, which waits for no proof
+	Administer                   // admin, owners only
 )
 
 // SocketClientID stands for the owner's local socket where a client ID is needed.
@@ -158,6 +159,8 @@ func (p Principal) May(a Action) bool {
 		return p.Kind != Agent && p.Kind != Broker && p.Has(Locate)
 	case ReportMesh:
 		return p.Kind != Broker && p.Has(Report)
+	case DescribeDevice:
+		return p.Kind != Broker && p.Kind != Agent && !p.Local && p.Has(Report)
 	case EndOwnLogin:
 		return p.Kind != Agent && p.Kind != Code && !p.Local
 	case UseCode:

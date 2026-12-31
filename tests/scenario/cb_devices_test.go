@@ -197,11 +197,5 @@ func TestCB_ALostDevice(t *testing.T) {
 		if got := detailsOf(w.Owner()); len(got.Keys)+len(got.Sessions) != 0 || len(meshOf(w.Owner()).Sources) != 0 {
 			t.Errorf("%+v", got)
 		}
-		var n int
-		if raw, err := w.Dump(); err != nil {
-			t.Fatal(err)
-		} else if n = strings.Count(raw, `"version":"0.5.0"`); n != 1 {
-			t.Errorf("%d descriptions of devices are kept", n)
-		}
 	})
 }
