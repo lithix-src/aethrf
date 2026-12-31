@@ -27,6 +27,8 @@ var (
 	together []byte
 	//go:embed dashboard.yaml
 	dashboard []byte
+	//go:embed place.yaml
+	place []byte
 	//go:embed operate.yaml
 	operate []byte
 	//go:embed manage.yaml
@@ -36,7 +38,7 @@ var (
 // Document returns the files as one YAML document.
 func Document() []byte {
 	var out []byte
-	for _, part := range [][]byte{shared, read, find, lookup, channels, library, logs, visuals, outputs, together, dashboard, operate, manage} {
+	for _, part := range [][]byte{shared, read, find, lookup, channels, library, logs, visuals, outputs, together, dashboard, place, operate, manage} {
 		out = append(append(out, part...), '\n')
 	}
 	return out

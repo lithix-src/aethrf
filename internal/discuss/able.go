@@ -22,6 +22,8 @@ type able struct {
 	// What the asker may have done counts, and not only what they may do themselves: a broker never
 	// uses the receiver, and may give an agent a grant for whatever it holds.
 	asker authority.Principal
+	// lost says why the model cannot know where we are, or nothing.
+	lost string
 }
 
 // playing are the classes that receive what each player plays.
@@ -136,6 +138,7 @@ func (a able) list(act bool) string {
 	} else {
 		line("Playing and going live happen on the station's page. You cannot open it from here, so say where: Live, or Listen next to a station.")
 	}
+	line("Say where we are, what towns, airports, ports, aircraft and ships are around, how far and in which direction. It knows no roads. %s", or(a.lost))
 	line("Only the person can change schedules, recipes, settings, logins, how long records are kept, and the emergency stop.")
 	line(neverSends)
 	if a.Simulated {

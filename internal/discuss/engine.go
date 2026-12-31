@@ -27,6 +27,8 @@ type Station interface {
 	// AgentName is what the owner calls the one who answers.
 	AgentName() string
 	Now() time.Time
+	// PlaceKnown is whether someone shared where we are.
+	PlaceKnown() bool
 	// Keep is how long a discussion is kept after its last question.
 	Keep() time.Duration
 	// Limits are those in force. Each answer keeps the ones it began with.

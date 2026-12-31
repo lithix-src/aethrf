@@ -20,6 +20,7 @@ const away = (url, text) => h('a', { href: url, target: '_blank', rel: 'noopener
 function target(s) {
   const a = s.arguments;
   if (s.outside) return away(s.outside.url, 'Search there yourself');
+  if (s.tool === 'aetherrf_read_surroundings') return link(`#/map${a.name ? `?near=${encodeURIComponent(a.name)}` : ''}`, 'Show it on the map');
   if (a.observation_id) return link(`#/record/${a.observation_id}`, 'Open the record');
   if (a.frequency_hz) return link(`#/find?q=${megahertz(a.frequency_hz)}`, `About ${megahertz(a.frequency_hz)} MHz`);
   return null;

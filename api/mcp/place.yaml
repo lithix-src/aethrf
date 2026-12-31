@@ -1,0 +1,52 @@
+# The MCP tool that says what is around the people who use the station. It never uses the receiver and asks nobody on the
+# internet. See docs/PLACE.md. A name with a * in front is defined in shared.yaml.
+place:
+  - name: aetherrf_read_surroundings
+    title: Where we are and what is around
+    needs: locate
+    description: >-
+      Where the people who use the station are, as they shared it: the nearest towns, airports and ports, and the aircraft and ships that
+      were heard, each with its distance in a straight line and its direction from us. Use it for “where are we”, “how far”, “which way
+      to” and “what is near us”. Give name for one destination, such as a town. Say how old and how exact it is. It knows no
+      roads, no streets and only larger places. known false means that nobody shared it: ask the person to press “Use my location” on the
+      map of the station's page.
+    inputSchema:
+      type: object
+      additionalProperties: false
+      properties:
+        kind: { type: string, enum: [towns, airports, ports, aircraft, ships], description: Only these. Everything if absent }
+        name: { type: string, minLength: 1, maxLength: 60, description: "Only what has this in its name, however far away" }
+        hours: { type: integer, minimum: 1, maximum: 168, description: "How far back to look for aircraft and ships. 1 if absent" }
+        limit: { type: integer, minimum: 1, maximum: 20, description: "At most this many of each kind, the nearest first. 3 if absent" }
+    outputSchema:
+      type: object
+      additionalProperties: false
+      required: [known, next_actions]
+      properties:
+        known: { type: boolean }
+        shared_at: { type: string, format: date-time }
+        accuracy_km: { type: number, description: "How far off our own place may be" }
+        around:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [kind, name, distance_km]
+            properties:
+              kind: { type: string }
+              name: { type: string }
+              distance_km: { type: number }
+              distance_miles: { type: number }
+              direction: { type: string, description: "From us to it. Absent if it is too close to know" }
+              bearing_deg: { type: integer }
+              seen_at: { type: string, format: date-time, description: "When an aircraft or ship was there. It may be far away by now" }
+              observation_id: { type: string }
+              altitude_ft: { type: integer }
+        records_looked_in:
+          type: object
+          additionalProperties: false
+          description: "0 means that nobody looked for them, not that there are none"
+          properties:
+            aircraft: { type: integer }
+            ships: { type: integer }
+        next_actions: *next_actions
