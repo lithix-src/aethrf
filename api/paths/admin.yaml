@@ -238,6 +238,7 @@ admin_clients_client_id_revoke:
   post:
     operationId: revokeClient
     summary: Revoke a client and everything it minted
+    description: What it reported as a source of the mesh is deleted too.
     tags: [admin]
     x-aetherrf-tier: admin
     x-aetherrf-package: WP2

@@ -36,6 +36,7 @@ paths:
   /v1/receivers: { $ref: "./paths/receivers.yaml#/receivers" }
   /v1/limits: { $ref: "./paths/limits.yaml#/limits" }
   /v1/me: { $ref: "./paths/station.yaml#/me" }
+  /v1/me/secret: { $ref: "./paths/station.yaml#/me_secret" }
   /v1/outputs: { $ref: "./paths/outputs.yaml#/outputs" }
   /v1/capabilities: { $ref: "./paths/station.yaml#/capabilities" }
   /v1/profiles: { $ref: "./paths/station.yaml#/profiles" }

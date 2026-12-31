@@ -47,6 +47,7 @@ func TestAuthorityMatrix(t *testing.T) {
 			"reporting agent": w.As(w.As(w.Enroll("reporting", "broker", []string{"observe", "report"}, every).Secret).Mint("mint-reporting", testkit.ForRun("reporting", "report")).Token),
 			"idle standalone": w.As(w.Enroll("idle", "standalone", nil, nil).Secret),
 		}
+		callers["one-time code"] = w.As(testkit.Want[testkit.Client](w.Owner(), 201, "POST", "/v1/admin/clients", "", map[string]any{"name": "code", "kind": "owner", "one_time": true}).Secret)
 		owners := []string{"socket owner", "remote owner"}
 		observers := append([]string{"broker", "observing agent", "standalone", "discusser"}, owners...)
 		brokers := append([]string{"broker", "blind broker", "manager", "arranger", "locating broker"}, owners...)
@@ -78,6 +79,7 @@ func TestAuthorityMatrix(t *testing.T) {
 			"getSurroundings":      append([]string{"locator", "locating agent", "locating broker"}, owners...),
 			"joinMesh":             append([]string{"reporter", "reporting agent"}, owners...),
 			"reportFindings":       append([]string{"reporter", "reporting agent"}, owners...),
+			"useCode":              {"one-time code"},
 			"leaveMesh":            append([]string{"reporter", "reporting agent"}, owners...),
 			"listPeople":           append([]string{"locator", "locating agent", "locating broker"}, owners...),
 			// Where someone is has to come from a person.

@@ -45,6 +45,31 @@ me:
             schema: { $ref: "../schemas/jobs.yaml#/Me" }
       default: { $ref: "./shared.yaml#/Problem" }
 
+me_secret:
+  post:
+    operationId: useCode
+    summary: Swap a one-time code for a secret of one's own
+    description: >-
+      Only for the code of a login that was made with one_time, and the only thing that such a code can do. From then on the
+      login has the secret of this hash, and the code does nothing. The same request again within the 15 minutes answers the
+      same, for a reply that was lost. Another secret with a used code is 401: then somebody else used it first, and an owner
+      should revoke the login.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP23
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/jobs.yaml#/SecretRequest" }
+    responses:
+      "200":
+        description: The login, which now has that secret
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jobs.yaml#/Client" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
 capabilities:
   get:
     operationId: getCapabilities

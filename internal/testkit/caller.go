@@ -120,6 +120,12 @@ func (c Caller) Job(id string) Job {
 type Client struct {
 	ID, Name, Kind, State, Secret string
 	Level                         string
+	CodeUntil                     string `json:"code_until"`
+	Links                         []struct {
+		URL         string
+		Certificate string `json:"certificate_sha256"`
+		QR          []string
+	}
 	Scopes, Profiles              []string
 }
 
