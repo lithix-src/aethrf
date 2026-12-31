@@ -17,7 +17,8 @@
 
 ## Handoff
 
-HANDOFF
+The linter, all tests with the race detector, the check of the configuration, the samples of the documents and the tests of the page passed
+on Linux x86-64. No radio was connected, and every location is made up or a public landmark.
 
 - Scenario CC is new: `tests/scenario/cc_station_place_test.go` and `tests/ui/specs/whereami.spec.js`.
 - An earlier test that got more to check, and lost nothing: `tests/contract/authority_test.go` knows the three new operations.
