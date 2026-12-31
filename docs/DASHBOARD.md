@@ -74,7 +74,7 @@ first page. A line above the panels says who arranged them and when:
 | `spectrum_focus` | `frequency_hz`, or `from_hz` with `to_hz`, or `observation_id`. `baseline_id` | The newest scan there, or that record, with the usual level behind it, or the baseline. The difference at the marked frequency |
 | `waterfall_slice` | The same without `baseline_id`. `hours`, or `from` with `to` | Up to 48 scans in that time, with every gap and fault named |
 | `live_tuner` | `frequency_hz` | The [player](VISUALS.md) for FM radio, NOAA weather radio or television, how it is received, and its [text](STATION_TEXT.md) or [warnings](WEATHER_ALERTS.md) |
-| `geo_map` | `kind`, `hours` or `observation_id` | [Aircraft and ships](MAP.md) at their last positions |
+| `geo_map` | `kind`, `hours` or `observation_id` | [Aircraft and ships](MAP.md) at their last positions, and [us](PLACE.md) for logins that may know |
 | `band_context` | `frequency_hz`, or `from_hz` with `to_hz`, or `observation_id` | What changed, and what lives there |
 | `situation_board` | None | [The situation](#the-situation) |
 

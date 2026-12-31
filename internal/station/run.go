@@ -86,6 +86,7 @@ func (s *Station) beat(ctx context.Context) {
 }
 
 func (s *Station) prune(ctx context.Context) {
+	s.forgetOldPlace(ctx)
 	if err := s.journal.Prune(ctx, s.wall(), s.keep); err != nil {
 		s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "remove what is older than its limit", Err: err})
 	}

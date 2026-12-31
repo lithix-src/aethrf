@@ -14,6 +14,7 @@ import (
 type Toolbox struct {
 	tools   []*tool
 	arrange *tool // Not among the others, because it changes something.
+	guide   *tool // Not among the others, because reading alone is not enough for it.
 	as      func(authority.Principal) http.Handler
 	log     *logs.Log
 	limits  *limiter
@@ -39,6 +40,9 @@ func NewToolbox(as func(authority.Principal) http.Handler, log *logs.Log) *Toolb
 		}
 		if t.def.Name == setDashboardView {
 			b.arrange = t
+		}
+		if t.def.Name == readSurroundings {
+			b.guide = t
 		}
 	}
 	return b

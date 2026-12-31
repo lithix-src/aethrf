@@ -1,0 +1,88 @@
+# Operations: where the people who use the station are. Entry point: ../openapi.yaml
+place:
+  get:
+    operationId: getPlace
+    summary: Where we are, as someone shared it
+    description: >-
+      Needs the scope locate, or an owner. `known: false` means that nobody shared it, or longer ago than 24 hours. The station never
+      finds out by itself.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP22
+    responses:
+      "200":
+        description: The place, if it is known
+        content:
+          application/json:
+            schema: { $ref: "../schemas/place.yaml#/Known" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  put:
+    operationId: sharePlace
+    summary: Say where we are
+    description: >-
+      Needs the scope locate, or an owner. No agent and no broker can do it, because it has to come from a person. It replaces the place
+      before, which is not kept. Round it before you send it if the station should know less. It is stored apart from the journal, and is
+      in no event and no log.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP22
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/place.yaml#/PlaceRequest" }
+    responses:
+      "200":
+        description: The place as it is known now
+        content:
+          application/json:
+            schema: { $ref: "../schemas/place.yaml#/Known" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: forgetPlace
+    summary: Forget where we are
+    description: Needs the same as sharing it. Whoever may share may also forget what someone else shared. Repeating it changes nothing.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP22
+    responses:
+      "204": { description: Nothing is known any more }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+place_around:
+  get:
+    operationId: getSurroundings
+    summary: What is around us, how far and in which direction
+    description: >-
+      Needs the scope locate, or an owner. Towns, airports and ports come from the map in the station, exact to about 1 km, and it has only
+      the larger ones. Aircraft and ships come from the records of the last hours, where they were then. It asks nobody on the internet and
+      never uses the receiver.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP22
+    parameters:
+      - name: kind
+        in: query
+        description: Only these. Everything if absent
+        schema: { $ref: "../schemas/place.yaml#/AroundKind" }
+      - name: name
+        in: query
+        description: Only what has this in its name, in upper or lower case, however far away
+        schema: { type: string, minLength: 1, maxLength: 60 }
+      - name: hours
+        in: query
+        description: How far back to look for aircraft and ships
+        schema: { type: integer, minimum: 1, maximum: 168, default: 1 }
+      - name: limit
+        in: query
+        description: At most this many of each kind, the nearest first
+        schema: { type: integer, minimum: 1, maximum: 50, default: 3 }
+    responses:
+      "200":
+        description: What is around
+        content:
+          application/json:
+            schema: { $ref: "../schemas/place.yaml#/Surroundings" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

@@ -12,6 +12,7 @@ none**: without one everything else works as before. Back to the [README](../REA
 | [Have it play, watch, stop or open something](#play-watch-stop-open) on the page | **Built.** Tested with a scripted model and receiver, and with a real `qwen3.5:9b` on simulated data. **Not yet with a radio** |
 | [Stations by name, “louder”, and questions about what is on the page](ON_THE_PAGE.md) | **Built.** Tested with a scripted model and receiver |
 | [Have it arrange the first page](DASHBOARD.md), and reset it | **Built.** Tested with a scripted model |
+| [Ask where we are](PLACE.md#ask-the-local-agent), and how far something is | **Built.** Tested with a scripted model |
 | Show a source on the page | **Built** |
 | An answer that [has the fitting visual in it](VISUALS.md#on-the-page), or the player | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it |
 | [Let it search the internet](#let-it-search-the-internet): Wikipedia without a token, Brave Search with one | **Built.** Tested with made-up answers of both, and **not yet with the real ones** |
@@ -161,6 +162,7 @@ that up. **It is off until then**, and nothing leaves the station.
 | --- | --- |
 | What leaves | Up to 120 characters that the model wrote, the name and version of this program, and your internet address, as with every web page |
 | What never leaves | Records, and anything that looks like a position, serial number or code, or that names this station. The station checks each search and refuses it |
+| What ends it | A discussion in which [our place](PLACE.md) was read searches nothing |
 | What can still tell something | The words themselves. A search for a ship's name hints at what you receive |
 | What you see | Each search in the answer, word for word, also if it failed, with a link to do it yourself |
 | `[3]↗` | It comes from the internet. This station did not measure it, and nobody checked it |

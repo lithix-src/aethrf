@@ -9,13 +9,14 @@ import { db, megahertz, plural, when, zone } from '../lib/format.js';
 import { going, hearing, live, picturing, watch, watching } from '../lib/live.js';
 import { located, ofRecord, recent, withLive } from '../lib/positions.js';
 import { levelAt, sameRange, snap, spectraOf, spectrumOf, stopHz } from '../lib/spectra.js';
+import { load as loadUs } from '../lib/us.js';
 import { now, title } from '../lib/store.js';
 import { activity, scansOf, summary } from './activity.js';
 import { link } from './fields.js';
 import { listenButton, listenNote } from './golive.js';
 import { livePlayer } from './liveplayer.js';
 import { heardWhen } from './heardwhen.js';
-import { mapKey, markers, sender } from './markers.js';
+import { mapKey, markers, ours, sender } from './markers.js';
 import { messages } from './messages.js';
 import { gallery, livePictures, lookButton } from './pictures.js';
 import { player } from './player.js';
@@ -172,6 +173,7 @@ async function map(look, kept) {
   const wanted = kind ? [kind] : located;
   const since = now() - (look.hours || 0) * hour;
   const found = look.fixed ? await ofRecord(look.observation_id) : await recent(look.hours, kind, now());
+  await loadUs(); // With the login of whoever looks, so that it never comes with the panel.
   const places = () => (look.fixed ? found.list : withLive(found.list, kind).filter((p) => p.at >= since));
   const line = h('div', { 'data-testid': 'picked' });
   kept.map ||= { view: null };
@@ -179,7 +181,7 @@ async function map(look, kept) {
   let said = null;
   function draw() {
     const p = places().find((one) => one.key === kept.sender);
-    world.show(markers(places()), kept.sender);
+    world.show([...ours(), ...markers(places())], kept.sender);
     const next = p ? JSON.stringify(p) : '';
     if (next !== said) { said = next; swap(line, p ? h('div', { class: 'stack' }, h('hr'), sender(p)) : h('p', { class: 'soft small' }, 'Click a marker to see what it said about itself.')); }
   }

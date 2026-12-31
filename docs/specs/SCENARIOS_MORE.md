@@ -92,8 +92,7 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - what it could not listen for is said, and none heard is never none there;
 - the visual that fits the new record appears in the chat, without the model asking for it;
 - the model gets the looks measured, judged and ranked, with how many earlier scans had each signal;
-- the answer says whether it comes from the live view, a new scan or older records, and when that was. That does not
-  depend on the model;
+- the answer says whether it comes from the live view, a new scan or older records, and when that was. That does not depend on the model;
 - if the station cannot look, it says why, and does not pass off old records as new;
 - without permission to scan it proposes the look, and a click starts it;
 - a question about the past or about how something works uses the receiver for nothing;
@@ -111,8 +110,7 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a value outside of its range, an unknown name, and values that do not fit together are refused, and nothing changes;
 - a change holds after a restart, applies to the next answer and the next observation, and changes nothing that runs;
 - an answer that met a limit names it, with what was left out and where to change it;
-- the station suggests a size from what it can measure, with its reasons, only to who may see the configuration. It changes
-  nothing by itself;
+- the station suggests a size from what it can measure, with its reasons, only to who may see the configuration. It changes nothing by itself;
 - no limit gives a login more rights, plays another signal or touches the emergency stop.
 
 ## AS. What an FM station says about itself

@@ -158,6 +158,8 @@ type document struct {
 	Looks []int `json:"looks,omitempty"`
 	// Pressed are the numbers of calls that the person sent since the model last answered.
 	Pressed []int `json:"pressed,omitempty"`
+	// Around is the number of the newest source about what is around us that was read for a question.
+	Around int `json:"around,omitempty"`
 }
 
 func (d document) state() string { return d.Turns[len(d.Turns)-1].State }

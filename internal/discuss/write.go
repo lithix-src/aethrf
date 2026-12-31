@@ -140,7 +140,10 @@ func (w *writer) equip() {
 	if w.mayArrange() {
 		w.tools = append(w.tools, w.arrangingTool())
 	}
-	if on := w.station.On(); len(on) > 0 {
+	if w.lost() == "" {
+		w.tools = append(w.tools, w.guidingTool())
+	}
+	if on := w.station.On(); len(on) > 0 && !w.placed() {
 		w.tools = append(w.tools, searchTool(on))
 	}
 	w.tools = append(w.tools, w.ownTools()...)
@@ -192,10 +195,10 @@ func (w *writer) prepare(lookUp bool) {
 	if lookUp && len(w.own) > 0 {
 		own = ownRule(mostCalls)
 	}
-	w.talk = []models.Message{{Role: "system", Content: named(w.station.AgentName()) + rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0) + own + spokenRule(last) + w.able.list(w.one.act) + w.one.page.inWords()}}
+	w.talk = []models.Message{{Role: "system", Content: named(w.station.AgentName()) + rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0 && !w.placed()) + own + spokenRule(last) + w.able.list(w.one.act) + w.one.page.inWords()}}
 	var first strings.Builder
 	for i, s := range d.Sources {
-		if i < d.Opening && (len(d.Looks) == 0 || d.About != (About{})) || slices.Contains(d.Looks, i+1) {
+		if i < d.Opening && (len(d.Looks) == 0 || d.About != (About{})) || slices.Contains(d.Looks, i+1) || i+1 == d.Around {
 			first.WriteString(given(s.Number, s.Title, d.Texts[i], s.Shortened) + "\n\n")
 		}
 	}
@@ -327,6 +330,12 @@ func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
 	if w.full() {
 		w.lookedEnough()
 		return "You have looked up enough. Answer now with what you have.", nil
+	}
+	if name == w.guidingTool().Name {
+		w.fresh++
+		told, err := w.surroundings(ctx, raw)
+		w.equip()
+		return told, err
 	}
 	if o, ok := w.own[name]; ok {
 		w.fresh++

@@ -48,6 +48,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Reading the messages of aircraft](docs/DECODERS.md): who, where and how fast | **Works with a HackRF One**, as the owner showed on 2026-12-27. How many are missed is not known yet |
 | [Reading the messages of ships](docs/SHIPS.md), in the same way | Built, and tested with made-up signals. **No real ship has been read yet** |
 | [Map](docs/MAP.md) of those aircraft and ships, live or from records, without the internet | Works: it showed real aircraft on 2026-12-27. **No real ship yet** |
+| [Where we are](docs/PLACE.md): share your location from the map, and see or ask how far away things are and in which direction | Works, off until you press a button. Tested in a browser with a made-up location, **not yet** with a real phone or a real model. Other people's phones are [planned](docs/plans/WP22.md) |
 | [Reading wireless sensors](docs/SENSORS.md), and recognizing car keys and garage remotes without ever showing their codes, except of remotes that an owner registers as their own | Built, and tested with recordings of real devices but **not yet with a radio** |
 | Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
 | [Installing with one script](docs/INSTALL.md) | Works on Linux. The Windows part is tested with stand-ins but **not yet on a real Windows** |
@@ -226,6 +227,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Read messages](docs/DECODERS.md) | See what can be read and how it is shown, and which aircraft are near, on the page, over the API or as an agent. With samples | Everyone, agents |
 | [Read ship messages](docs/SHIPS.md) | See which ships are near, in the same ways. With samples | Everyone, agents |
 | [See aircraft and ships on a map](docs/MAP.md) | See where they were, what each marker means, and get the positions into your own program. With samples | Everyone, agents |
+| [Show where we are](docs/PLACE.md) | Share your location, see and ask how far away things are, and know who learns it and who does not. With samples | Everyone, agents |
 | [Read sensors and remotes](docs/SENSORS.md) | See what sensors near you measure and which remotes are pressed, what is never shown, and how to register a remote of your own. With samples | Everyone, agents |
 | [Connect a model](docs/MODELS.md) | Connect a model that you run yourself, test it, and see what can leave the station. With samples | Operators, agents |
 | [Set up a model server](docs/MODEL_SERVERS.md) | Set up Ollama on Windows or Linux, LM Studio, vLLM or another server for the station, check it, and fix the connection | Operators |
@@ -285,6 +287,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Work package 19 plan](docs/plans/WP19.md) | See why agents arrange the first page with pointers, and what they can never move | Developers, agents |
 | [Work package 20 plan](docs/plans/WP20.md) | See how talking with the station works, which programs were measured, and what each radio service allows | Everyone |
 | [Work package 21 plan](docs/plans/WP21.md) | See how the local agent knows the page and the stations, and why it never guesses a name | Developers, agents |
+| [Work package 22 plan](docs/plans/WP22.md) | See how the station learns where people are only from them, and how other phones will share it | Everyone |
 | [Speed plan](docs/plans/SPEED.md) | See what was measured, what became faster and why, and what was left alone | Developers, agents |
 | [Quick on a phone, plan](docs/plans/QUICK_ON_A_PHONE.md) | See what a phone waited for, what became faster, and how an update still shows at once | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |

@@ -26,3 +26,17 @@
 .map-key span { display: inline-flex; align-items: center; gap: 6px; }
 .map-key svg { width: 18px; height: 18px; overflow: visible; }
 @media (max-width: 600px) { .worldmap { height: 56vh; min-height: 320px; } }
+/* Where we are, how exactly that is known, and the cross to point at it. */
+.marks g[data-kind="us"] { --tone: #fff; }
+.marks g[data-kind="goal"] { --tone: var(--lime); }
+.marks .reach { fill: rgb(255 255 255 / 9%); stroke: rgb(255 255 255 / 35%); pointer-events: none; }
+.map-frame.aiming::before, .map-frame.aiming::after { content: ""; position: absolute; z-index: 1; left: 50%; top: 50%; background: var(--lime); pointer-events: none; }
+.map-frame.aiming::before { width: 2px; height: 44px; margin: -22px -1px; }
+.map-frame.aiming::after { width: 44px; height: 2px; margin: -1px -22px; }
+.map-frame.aiming .map-empty { display: none; }
+.near li { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.near .plain { display: grid; gap: 2px; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.near .plain[aria-pressed="true"] strong { color: var(--lime); }
+.look-for { align-items: end; }
+.look-for .button { min-height: 42px; }
+.look-for[hidden] { display: none; }
