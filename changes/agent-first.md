@@ -19,14 +19,16 @@
 
 ## Handoff
 
-HANDOFF_RESULTS
+The linter, all tests with the race detector, the samples of the documents, the check of the configuration and the 267 page tests passed on Linux
+x86-64. In the full run of the page tests one of them still looked for a player beside the chat. It was adapted and passed on its own. No radio
+was connected. One of the new tests found that nothing could be changed on the usual page once it had four panels. That was fixed here.
 
 Changed page tests, because the owner asked for another first page on 2026-12-31 (“the agent interaction should be the initial primary with
 the various detections on the side”, visuals “in it's chat window”, and five signals with a link to the rest):
 
 - `reach.spec.js` said that the chat is right of the panels, and a bar on narrow screens. It now says that the chat is large, that the signals
   are to its right, and that it folds away to a bar on every screen.
-- `act.spec.js`, `visuals.spec.js`, `chat.spec.js` and `knows.spec.js` looked for players and visuals beside the chat. They now look in the
+- `act.spec.js`, `visuals.spec.js`, `chat.spec.js`, `knows.spec.js` and `television.spec.js` looked for players and visuals beside the chat. They now look in the
   answer. The page also says that its panels are still there. On narrow screens the chat has its size without a tap.
 - `usual.spec.js` counts four panels on the usual page, and calls the grip **Edit** and the button **Remove this panel**. Where the mouse drags, the
   chat is folded away, so that the panels are on the screen.
