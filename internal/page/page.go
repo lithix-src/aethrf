@@ -16,7 +16,7 @@ type Screen struct {
 
 // Screens lists them in the order of the menu, and after them those that only a link leads to.
 var Screens = []Screen{
-	{Name: "station", Title: "Station", Shows: "The dashboard: what arrives here now with one button to refresh all of it, what was measured last, the situation, the receiver, and the chat with the local agent", Words: []string{"dashboard", "home", "start"}},
+	{Name: "station", Title: "Station", Shows: "The chat with the local agent, what arrives here now with one button to refresh all of it, the strongest signals, and the panels of the dashboard", Words: []string{"dashboard", "home", "start"}},
 	{Name: "find", Title: "Find", Shows: "Known kinds of signals, what arrives here now, and a button to look, listen or watch for each", Words: []string{"finder"}},
 	{Name: "live", Title: "Live", Shows: "What the receiver takes in now: levels, sound, television, or who is heard"},
 	{Name: "map", Title: "Map", Shows: "Aircraft and ships at the last position that they sent"},
@@ -30,6 +30,7 @@ var Screens = []Screen{
 	{Name: "health", Title: "Health", Shows: "Whether the station is all right, and what to do if not"},
 	{Name: "record", Title: "Record", Shows: "One record: what was measured, how, and what stands out", Of: "observation_id"},
 	{Name: "setup", Title: "Set up", Shows: "The first steps of a new station"},
+	{Name: "signals", Title: "Detected signals", Shows: "Every signal of the newest look at each frequency: what it probably is, how strong, and a button to listen or watch", Words: []string{"detected signals", "all signals", "detections"}},
 	{Name: "look", Title: "One visual", Shows: "A single visual, for a link that an agent gives a person"},
 }
 
@@ -79,7 +80,7 @@ var Actions = []Action{
 	},
 	{"stop", "Ends what plays or runs live", []string{"stop"}, false, "POST /v1/jobs/{job_id}/finish keeps what was measured, and aetherrf_cancel_scan does not"},
 	{
-		"show", "Puts a visual on the page, from the records", []string{"show me the waterfall of 98.5 for the last 6 hours", "show the spectrum of this"}, false,
+		"show", "Puts a visual into the chat, from the records", []string{"show me the waterfall of 98.5 for the last 6 hours", "show the spectrum of this"}, false,
 		"aetherrf_show_visual gives a link for the person, and the values are in the tools that read records",
 	},
 	{

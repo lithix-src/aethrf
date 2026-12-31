@@ -114,6 +114,15 @@ export function optionsMenu(does) {
     });
   }
 
+  // another turns the panel into one of another kind, at its place and in its size.
+  const another = () => select('Panel', KINDS.map(([name, text]) => [name, text]), tile.p.panel, async (name) => {
+    const mine = tile;
+    shut(true);
+    if (name === 'live_tuner' && !heard.length) await listen();
+    const p = await first(name);
+    if (p) does.point(mine, p);
+  });
+
   function draw() {
     const [place, count] = [does.place(tile), does.count()];
     const next = JSON.stringify([about(tile.p), place, count, heard]);
@@ -121,10 +130,10 @@ export function optionsMenu(does) {
     drawn = next;
     const had = document.activeElement?.closest('.tile-menu') && document.activeElement.textContent;
     const step = (text, work, props) => button(text, work, { tone: 'small', ...props });
-    swap(el, shows(), h('div', { class: 'actions' }, step('Earlier', () => does.shift(tile, -1), { disabled: place === 0 }), step('Later', () => does.shift(tile, 1), { disabled: place === count - 1 })),
-      !does.single() && h('div', { class: 'actions' }, step('Narrower', () => does.grow(tile, [-1, 0])), step('Wider', () => does.grow(tile, [1, 0])), step('Shorter', () => does.grow(tile, [0, -1])), step('Taller', () => does.grow(tile, [0, 1]))),
-      count > 1 && h('div', { class: 'actions' }, button('Remove', () => { const mine = tile; shut(); does.remove(mine); }, { tone: 'small quiet-danger' })),
-      h('p', { class: 'dim small keys' }, 'Keys on the handle: arrows move it, Shift and an arrow change its size, Delete removes it.'));
+    swap(el, another(), shows(), h('div', { class: 'actions' }, h('span', { class: 'label' }, 'Move'), step('Earlier', () => does.shift(tile, -1), { disabled: place === 0 }), step('Later', () => does.shift(tile, 1), { disabled: place === count - 1 })),
+      !does.single() && h('div', { class: 'actions' }, h('span', { class: 'label' }, 'Size'), step('Narrower', () => does.grow(tile, [-1, 0])), step('Wider', () => does.grow(tile, [1, 0])), step('Shorter', () => does.grow(tile, [0, -1])), step('Taller', () => does.grow(tile, [0, 1]))),
+      count > 1 && h('div', { class: 'actions' }, button('Remove this panel', () => { const mine = tile; shut(); does.remove(mine); }, { tone: 'small quiet-danger' })),
+      h('p', { class: 'dim small keys' }, 'Or drag this panel by its Edit button, and pull its edges. Keys on that button: arrows move it, Shift and an arrow change its size, Delete removes it.'));
     if (had) [...el.querySelectorAll('button')].find((b) => b.textContent === had && !b.disabled)?.focus();
   }
 

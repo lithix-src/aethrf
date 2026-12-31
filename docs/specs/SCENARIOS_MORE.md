@@ -51,7 +51,7 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - the person can use it, and it leads to the records behind it;
 - choosing, opening and using one never starts the receiver, and made-up data says so;
 - no code of a remote is in it;
-- the page shows it above the chat, once, and the person can go back; a connected agent gets a link to it.
+- the page shows it in the chat, under the answer, and the person can close it and bring it back; a connected agent gets a link to it.
 
 ## AI. Several radios
 
@@ -90,7 +90,7 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - otherwise the station makes the scan that fits the question. After a scan of everything it listens shortly for aircraft, ships
   and sensors, or, asked for the strongest, looks closer at up to two places;
 - what it could not listen for is said, and none heard is never none there;
-- the visual that fits the new record appears above the chat, without the model asking for it;
+- the visual that fits the new record appears in the chat, without the model asking for it;
 - the model gets the looks measured, judged and ranked, with how many earlier scans had each signal;
 - the answer says whether it comes from the live view, a new scan or older records, and when that was. That does not
   depend on the model;
@@ -184,7 +184,7 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 **Given** a person who asks the local agent on the page to play, watch, stop or open something, in everyday words.
 **When** they say “play 90.3”, “let me hear that station”, “play the last recording”, “show me the planes live” or “stop”.
 **Then**
-- the player that fits, for sound or for television, opens above the chat and starts, without waiting for the model, and the model says what was opened;
+- the player that fits, for sound or for television, opens in the chat and starts, without waiting for the model, and the model says what was opened;
 - what uses the receiver starts by itself only if the person allowed it for this question. Otherwise a button waits for them;
 - it runs with the login of the person, who can stop it, and it ends when they leave. The model gets no new right;
 - a frequency that cannot be played opens nothing, and the reason comes from the band table;

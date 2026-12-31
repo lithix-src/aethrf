@@ -1,6 +1,7 @@
 package discuss
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -46,7 +47,7 @@ func garbled(err error) bool {
 	return errors.As(err, &f) && f.Reason == "server_error" && strings.Contains(strings.ToLower(f.Detail), "syntax error")
 }
 
-func (w *writer) finish(got models.Reply) error {
+func (w *writer) finish(ctx context.Context, got models.Reply) error {
 	w.cutShort(got)
 	text := tidy(got.Text)
 	if text == "" {
@@ -54,6 +55,9 @@ func (w *writer) finish(got models.Reply) error {
 	}
 	if w.offer != nil && len(w.one.doc.Turns[len(w.one.doc.Turns)-1].Proposals) == 0 {
 		w.propose(w.offer)
+	}
+	if err := w.showWhatWasAsked(ctx); err != nil {
+		return err
 	}
 	w.change(w.one, func(d *document, t *Turn) {
 		t.Parts, t.Cut = parts(text, len(d.Sources), d.known()), got.Cut

@@ -28,6 +28,9 @@ export function asked() {
   return both;
 }
 
+// whole adds to the usual page what changed in its band, and what lives there.
+const whole = ({ panels, ...rest }) => ({ ...rest, panels: [...panels, { panel: 'band_context', from_hz: panels[0].from_hz, to_hz: panels[0].to_hz, title: 'What changed, and what lives here', ready: true }] });
+
 // arranged follows the station's view, or its usual page. busy() is when a person last chose something on the
 // page, or Infinity while something is open that must stay. changed(news) is called whenever the board was
 // drawn, with whether another view is on it now.
@@ -68,7 +71,7 @@ export function arranged({ busy, changed }) {
     const next = left ? null : v || null;
     const news = next?.id !== shown?.id;
     shown = next;
-    on.show(next || answer.usual, !next);
+    on.show(next || whole(answer.usual), !next);
     changed(news);
     // An answer of the local agent is heard by itself.
     if (news && next && !opening && next.by !== 'local_agent') announce(next);
@@ -76,7 +79,7 @@ export function arranged({ busy, changed }) {
     else swap(bar, v ? h('div', { class: 'note shown', 'data-testid': 'arranged', role: 'status' }, icon('agent'), h('p', {}, `Arranged by ${whom(v)}, ${when(v.set_at)}`), h('div', { class: 'actions' }, may
       ? [answer.can_go_back && button('Previous view', () => act(() => post('/v1/dashboard/back')), { tone: 'small' }), button('Reset view', () => act(() => remove('/v1/dashboard/view')), { tone: 'small' })]
       : button('Leave it on this page', () => { left = v.id; draw(); }, { tone: 'small' })))
-      : may && h('p', { class: 'dim small how' }, 'Drag a panel by its handle to move it.', h('span', {}, ' Pull its edge to size it.')));
+      : may && h('p', { class: 'dim small how' }, 'Press ', h('strong', {}, 'Edit'), ' on a panel to change, size or remove it.', h('span', {}, ' Drag it there to move it.')));
     list?.update();
     if (opener) opener.hidden = v?.panels.length === 1 && v.panels[0].panel === 'situation_board' && !left;
   }

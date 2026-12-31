@@ -132,7 +132,7 @@ export function board({ may, keep }) {
     const tile = { p, own, part: null, body: h('div', { class: 'tile-body' }) };
     tile.el = h('div', { class: 'tile', 'data-testid': 'tile', 'data-tile': p.panel, 'data-new': nameOf(p.panel) }, tile.body);
     if (!may) return tile;
-    tile.grip = h('button', { type: 'button', class: 'grip', title: 'Drag it to another place, or press it for more', 'aria-label': `Move or change ${p.title || nameOf(p.panel)}`, 'aria-haspopup': 'dialog', onclick: () => menu.toggle(tile), onkeydown: (e) => onKey(e, tile), onpointerdown: (e) => drag.lift(e, tile) }, icon('grip'));
+    tile.grip = h('button', { type: 'button', class: 'grip', title: 'Press it to change, size or remove this panel. Drag it to move the panel', 'aria-label': `Edit ${p.title || nameOf(p.panel)}`, 'aria-haspopup': 'dialog', onclick: () => menu.toggle(tile), onkeydown: (e) => onKey(e, tile), onpointerdown: (e) => drag.lift(e, tile) }, icon('grip'), h('span', {}, 'Edit'));
     const edge = (name, way) => h('div', { class: `size ${name}`, 'aria-hidden': 'true', onpointerdown: (e) => drag.pull(e, tile, way) });
     tile.el.append(tile.grip, edge('right', [1, 0]), edge('bottom', [0, 1]), edge('corner', [1, 1]));
     // With a mouse the whole top of a panel moves it. A finger scrolls there.
@@ -144,7 +144,7 @@ export function board({ may, keep }) {
   function fill(tile, p, own, testid) {
     if (tile.own !== own || (tile.part && tile.is !== about(p))) { tile.part?.close(); tile.part = null; swap(tile.body); }
     Object.assign(tile, { p, is: about(p), own });
-    tile.grip?.setAttribute('aria-label', `Move or change ${p.title || nameOf(p.panel)}`);
+    tile.grip?.setAttribute('aria-label', `Edit ${p.title || nameOf(p.panel)}`);
     if (tile.own) return;
     if (!tile.part) { tile.part = panel(bare(p), testid); swap(tile.body, tile.part.el); }
     tile.part.el.dataset.testid = testid;

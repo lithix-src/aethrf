@@ -31,6 +31,7 @@
   .panels[data-layout="free"] .panel > .stack > .map-frame .worldmap { height: 100%; }
   .panels[data-layout="free"] .chart > svg { display: block; }
 }
+.panels.usual > .tile:nth-child(n + 4) { grid-column: 1 / -1; }
 @container page (min-width: 900px) { .panels[data-layout="columns"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* In a glance: only what needs someone is explained there. A wider panel says all of it. */
@@ -56,11 +57,11 @@
 .tools > div:empty { flex: 1; display: block; }
 .tools > .button { flex: none; }
 .how { margin: 0; }
-.arranges .tile .card > header { padding-right: 34px; }
+.arranges .tile .card > header { padding-right: 82px; }
 .arranges .tile .card > header ~ header { padding-right: 0; }
-.grip { position: absolute; z-index: 2; top: 10px; right: 8px; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--dim); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.grip { position: absolute; z-index: 2; top: 10px; right: 8px; display: flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px 0 7px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--raised); color: var(--ink); font: 600 12px Inter, sans-serif; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .grip .icon { stroke-width: 3; }
-.grip:hover, .grip:focus-visible { background: var(--raised); color: var(--ink); }
+.grip:hover, .grip:focus-visible { border-color: var(--lime); color: var(--lime); }
 .size { display: none; position: absolute; z-index: 1; touch-action: none; }
 @media (hover: hover) {
   .arranges .tile .card > header:first-of-type { cursor: grab; user-select: none; }
@@ -93,7 +94,7 @@ body.holding:has([data-sized]) * { cursor: inherit !important; }
 .unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
 
 /* What a handle opens, and the list of what can be added. */
-.tile-menu { position: absolute; z-index: 6; top: 46px; right: 8px; display: grid; gap: 10px; width: min(300px, calc(100% - 16px)); padding: 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--raised); box-shadow: 0 14px 34px rgb(0 0 0 / 55%); }
+.tile-menu { position: absolute; z-index: 6; top: 52px; right: 8px; display: grid; gap: 10px; width: min(300px, calc(100% - 16px)); padding: 12px; border: 1px solid var(--line-2); border-radius: 10px; background: var(--raised); box-shadow: 0 14px 34px rgb(0 0 0 / 55%); }
 .tile:has(> .tile-menu) { z-index: 6; }
 .tile-menu > * { margin: 0; }
 .tile-menu .actions { gap: 6px; }
@@ -117,4 +118,4 @@ body.holding:has([data-sized]) * { cursor: inherit !important; }
   .tools:has(.note) { flex-wrap: wrap; justify-content: flex-end; }
   .tools:has(.note) > div { flex-basis: 100%; }
 }
-@media (pointer: coarse) { .keys { display: none; } .grip { width: 44px; height: 44px; top: 6px; right: 4px; } .arranges .tile .card > header { padding-right: 44px; } }
+@media (pointer: coarse) { .keys { display: none; } .grip { height: 44px; padding: 0 14px 0 9px; top: 6px; right: 6px; } .arranges .tile .card > header { padding-right: 92px; } }

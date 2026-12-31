@@ -379,7 +379,7 @@ station works.
 - the login never crosses a network in the clear, and the owner can compare the certificate that the station made;
 - a login is needed on every way, and only the local socket makes one for an owner. Each phone has its own;
 - every page fits every screen from 360 pixels, and everything that a computer can do can be reached with a finger;
-- the discussion on the first page is a window of one size beside the panels, or a bar that opens. What is said scrolls inside.
+- the discussion on the first page is a window of one size above the panels, or a bar that opens. What is said scrolls inside.
 
 ## AA. Discussing what was read
 

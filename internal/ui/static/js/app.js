@@ -14,8 +14,8 @@ import { signInPage } from './views/signin.js';
 // The menu, in three groups: what is there now, what was kept, and how the station is set up.
 const menu = [['station', 'Station', 'pulse'], ['find', 'Find', 'search'], ['live', 'Live', 'live'], ['map', 'Map', 'map'], ['history', 'History', 'history'], ['queue', 'Queue', 'queue'], ['records', 'Records', 'records'], ['recipes', 'Recipes', 'recipes'], ['agents', 'Agents', 'agent'], ['settings', 'Settings', 'settings']];
 const parts = [['Now', menu.slice(0, 4)], ['Kept', menu.slice(4, 7)], ['Set up', menu.slice(7)]];
-const under = { plan: 'station', health: 'health', record: 'records', setup: 'settings', look: 'station' };
-const names = [...menu.map(([name]) => name), 'plan', 'health', 'record', 'setup', 'look'];
+const under = { plan: 'station', health: 'health', record: 'records', setup: 'settings', look: 'station', signals: 'station' };
+const names = [...menu.map(([name]) => name), 'plan', 'health', 'record', 'setup', 'look', 'signals'];
 
 let frame = null;
 let view = null;
