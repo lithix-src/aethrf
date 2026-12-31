@@ -33,6 +33,7 @@ var notOutputs = map[string]string{
 	"/v1/grants/{grant_id}":              "about access",
 	"/v1/visuals":                        "picks among outputs",
 	"/v1/dashboard":                      "how the first page is arranged, over results that are outputs themselves",
+	"/v1/voice/sample":                   "a sentence of the station, to choose a voice",
 	"/v1/dashboard/speech":               "the summary of a view read aloud, and nothing that was received",
 	"/v1/dashboard/changes":              "who arranged the first page",
 	"/v1/page":                           "what the page can show and do, and no result",

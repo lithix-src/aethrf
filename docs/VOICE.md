@@ -16,13 +16,13 @@ with its sources meanwhile. Everything happens on the station's computer, withou
 You need a [model](MODELS.md) that answers questions. Then, on any device where you are signed in as the owner, also on your phone:
 
 1. Open **Settings**, **Voice**, and press **Turn voice on**.
-2. The first time, the station downloads the voices: about 500 MB, once. The page shows how far it is. You can leave the page meanwhile.
+2. The first time, the station downloads the voices: about 530 MB, once. The page shows how far it is. You can leave the page meanwhile.
 3. After up to a minute of loading, press **Talk** under **Try it**, and say something. The station writes down what it understood.
 
 | While voice is | It needs |
 | --- | --- |
 | Off | About 45 MB more in the image, and 3 MB of memory |
-| On | About 560 MB on the disk, up to 1.5 GB of memory, and 2 processors while someone speaks or is spoken to. 1.1 GB have to be free during the download |
+| On | About 570 MB on the disk, up to 1.5 GB of memory, and 2 processors while someone speaks or is spoken to. 1.1 GB have to be free during the download |
 
 - **If the download breaks off**, it goes on where it was, also after a restart. If it does not work at all, the page says why and offers **Try again**.
 - **Turn voice off** is in the same place, and gives the memory back at once. The voices stay on the disk until you press **Delete the voices**.
@@ -129,9 +129,23 @@ Settings, **Voice**. Each browser remembers its own choice, so the phone and the
 - **Speaker for the voice**: another one than for the broadcasts, if you like. Some browsers, such as those on an iPhone, do not offer the choice.
 - **Bluetooth**: most headsets sound worse while their microphone is open. Choose the microphone of the computer or phone, and use the
   headset only to listen, if that disturbs you.
-- **Voice**: eleven natural ones, and **Quick** for a slow computer.
+- **Voice, speed and pitch**: under [How it sounds](#how-it-sounds).
 
 It understands and speaks English only.
+
+## How it sounds
+
+Settings, **Voice**, **How it sounds**, also on a phone. There are 28 natural voices, American and British, female and male, and **Quick** for a slow computer.
+
+1. Choose a **Voice**, a **Speed** and a **Pitch**, and press **Hear this voice**. The station says who it is with exactly these. Try as many as you like.
+2. That is it for this device: it keeps its own choice, also after an update.
+3. **Use it for everyone** makes it the usual voice of the station, for every device that has no choice of its own. Only an owner, or a login with `manage`, sees that.
+4. **Back to the usual voice** forgets the choice of this device.
+
+- The speed goes from 70 to 130 percent, and the pitch from 85 to 115. Beyond that, our own test misheard figures such as 90.3. A deep voice that should also be quick
+  stays a little slower for the same reason.
+- The British voices sound British, and pronounce most words as the American ones do, because all of them share one list of words.
+- What a quick or a slow computer needs for a sentence is about the same for every voice but **Quick**.
 
 ## What happens to your voice
 
@@ -140,7 +154,7 @@ It understands and speaks English only.
 - The words are kept as a question, [as long as others](DISCUSS.md#who-may-ask-and-what-is-kept), apart from the evidence. The model that
   the owner chose gets them, and an internet search only if the owner turned that on.
 - The [log](LOGS.md) says that someone spoke and for how long, never what.
-- The station speaks only sentences of its answers. Nobody can have it speak a text of their own.
+- The station speaks only sentences of its answers, summaries of its views, and who it is. Nobody can have it speak a text of their own.
 
 ## When it does not work
 
@@ -202,6 +216,15 @@ curl -s -H "$AUTH" "$AETHERRF/v1/discussions/$ID/questions/1/speech?sentence=1" 
 head -c 4 answer.wav
 ```
 
+`speed` and `pitch`, in percent, may be added. Whatever is left out is as the station usually sounds, which `usual` in `GET /v1/voice` says. To hear a voice before
+choosing it, let the station say who it is:
+
+<!-- sample, prints "RIFF" -->
+```sh
+curl -s -H "$AUTH" "$AETHERRF/v1/voice/sample?speed=90&pitch=110" -o sample.wav
+head -c 4 sample.wav
+```
+
 If it cannot, the answer is `409` with a `reason`:
 
 | `reason` | Meaning |
@@ -236,6 +259,15 @@ curl -s -H "$OWNER" -d '{"name":"Atlas"}' $AETHERRF/v1/admin/agent-name/check | 
 curl -s -X PUT -H "$OWNER" -d '{"advanced_rf_controls":false,"agent_name":"Atlas"}' $AETHERRF/v1/admin/ui-settings | jq -c .
 ```
 
+`agent_voice` in the same request chooses how the station sounds for everyone. If it is left out, that stays as it is:
+
+<!-- sample, prints "agent_voice" -->
+```sh
+VOICE=$(curl -s -H "$OWNER" $AETHERRF/v1/voice | jq -r '.voices[-1].id')
+curl -s -X PUT -H "$OWNER" -d "{\"advanced_rf_controls\":false,\"agent_voice\":{\"voice\":\"$VOICE\",\"speed\":90,\"pitch\":110}}" \
+  $AETHERRF/v1/admin/ui-settings | jq -c .
+```
+
 The same login turns speech on and off. `download` says how far it is, and `state` becomes `ready`. If `can_switch` is absent, as in a station without the
 speech program, the answer is `409` with the reason `voice_not_installed`:
 
@@ -258,15 +290,15 @@ are built into the image. The station downloads the models and the list when you
 | Part | Does | License |
 | --- | --- | --- |
 | Moonshine Base, English | Hears | MIT |
-| Kokoro 0.19 | Speaks, eleven voices | Apache 2.0 |
+| Kokoro 1.0, with its own list of words | Speaks, 28 voices in English | Apache 2.0 |
 | Piper's voice “ljspeech” | Speaks quickly | Its recordings are in the public domain |
 | sherpa-onnx 2.0 | Runs the models | Apache 2.0 |
 | ONNX Runtime | Does its arithmetic | MIT |
-| [A list](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/lexicon-en-us.txt) of English words and their sounds | Pronounces. Other words are taken apart or spelled | It states none. [See below](#the-list-of-words) |
+| [A list](https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/lexicon-en-us.txt) of English words and their sounds | Pronounces for “ljspeech” | It states none. [See below](#the-list-of-words) |
 
 ### The list of words
 
-The list says that it was made from CMUDict, which has a BSD license, and from `en_list`. We take that for the dictionary of
+Words that a list does not have are taken apart or spelled. The list of “ljspeech”, the voice **Quick**, says that it was made from CMUDict, which has a BSD license, and from `en_list`. We take that for the dictionary of
 [espeak-ng](https://github.com/espeak-ng/espeak-ng), which has the GPL, version 3 or later. That may be used together with the AGPL 3.0 of
 the station. Nothing of espeak-ng itself is in the image or unpacked. If you pass the volume `voices` on, treat the list as under the GPL.
 

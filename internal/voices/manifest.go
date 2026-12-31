@@ -36,9 +36,9 @@ func Pieces() []Piece {
 			Files: []string{"encoder_model.ort", "decoder_model_merged.ort", "tokens.txt", "LICENSE"},
 		},
 		{
-			Name: "kokoro", URL: from + "tts-models/kokoro-en-v0_19.tar.bz2",
-			SHA256: "912804855a04745fa77a30be545b3f9a5d15c4d66db00b88cbcd4921df605ac7", Bytes: 319625534, Disk: 351323831,
-			Files: []string{"model.onnx", "voices.bin", "tokens.txt", "LICENSE"},
+			Name: "kokoro", URL: from + "tts-models/kokoro-multi-lang-v1_0.tar.bz2",
+			SHA256: "554078e536e7f426be00f3bda601307dbc26b3baa3607af962abe61fe167c25c", Bytes: 349894751, Disk: 359730446,
+			Files: []string{"model.onnx", "voices.bin", "tokens.txt", "lexicon-us-en.txt", "LICENSE"},
 		},
 		{
 			Name: "ljspeech", URL: from + "tts-models/vits-piper-en_US-ljspeech-medium.tar.bz2",

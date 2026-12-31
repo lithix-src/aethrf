@@ -102,6 +102,7 @@ paths:
   /v1/discussions/{discussion_id}/sources/{number}: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_sources_number" }
   /v1/discussions/{discussion_id}/questions/{number}/speech: { $ref: "./paths/voice.yaml#/discussions_discussion_id_questions_number_speech" }
   /v1/voice: { $ref: "./paths/voice.yaml#/voice" }
+  /v1/voice/sample: { $ref: "./paths/voice.yaml#/voice_sample" }
   /v1/voice/transcriptions: { $ref: "./paths/voice.yaml#/voice_transcriptions" }
   /v1/grants: { $ref: "./paths/work.yaml#/grants" }
   /v1/grants/{grant_id}: { $ref: "./paths/work.yaml#/grants_grant_id" }
