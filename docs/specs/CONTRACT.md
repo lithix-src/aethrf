@@ -35,9 +35,9 @@ All errors are `application/problem+json` with a stable `code`. Clients branch o
 | 410 | `cursor_expired` | Events after this cursor were removed by retention |
 | 410 | `cursor_unknown_journal` | Cursor came from a different journal |
 | 410 | `audio_expired`, `video_expired`, `audio_deleted`, `video_deleted` | The record is kept; retention removed its sound or video, or an owner [deleted](../RECORDINGS.md) it |
-| 410 | `spectrum_expired` | Observation is kept; retention removed its spectrum |
+| 410 | `spectrum_expired`; `code_used`, `code_expired` | Observation is kept; retention removed its spectrum. A [one-time code](../CLIENTS.md#a-code-that-works-once) that somebody used, or that is over |
 | 422 | `declined` | Understood and refused, with `reason` |
-| 429 | `budget_exhausted` | Grant has no jobs left |
+| 429 | `budget_exhausted`, `too_many_reports` | Grant has no jobs left. A login [reports](../MESH.md#from-a-program) more than 60 times a minute |
 | 500 | `internal` | Station failure |
 | 503 | `shutting_down` | The station is stopping and did not act on the request |
 | 501 | `not_implemented` | Owned by a later work package. No operation is today |
@@ -375,7 +375,7 @@ what the channel sent; `received: false` is not “no television”. What is enc
 the `api` ones. A recipe that a standing duty or a waiting job uses cannot change: `409 invalid_state`. Save it
 under another ID. So a baseline never changes silently, and an accepted job runs what was accepted.
 
-`GET /v1/me` tells a caller its own kind, scopes, recipes and attribution. For an agent, `grant` also says when its
+`POST /v1/me/secret` swaps a [one-time code](../CLIENTS.md#a-code-that-works-once) for a secret. `GET /v1/me` tells a caller its own kind, scopes, recipes and attribution. For an agent, `grant` also says when its
 access ends and how many scans it used. `ui` in the configuration only shows and hides controls. The station
 enforces `policy`. `PUT /v1/admin/agent-access` turns MCP on or off at once, until `mcp.enabled` changes in the config.
 `last_used_at` of a client is absent if it was not used since the station started.

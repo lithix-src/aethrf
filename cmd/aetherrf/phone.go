@@ -22,8 +22,9 @@ Or type the link:
 
   %s
 
-Whoever sees the code or the link controls the station, so clear this window afterwards. The login is
-called %s. End it in the page under Settings, or with: aetherrf revoke-client %s
+It works once, and for 15 minutes. If the phone says that the code was used before and it was not you, end the login
+at once, because whoever used it controls the station. The login is called %s.
+End it in the page under Settings, or with: aetherrf revoke-client %s
 `
 
 const warningText = `
@@ -46,7 +47,7 @@ func signInPhone(cfg config.Config, given string, out io.Writer) error {
 			return err
 		}
 	}
-	link, name, id, err := newLogin(cfg.Socket, "phone", base)
+	link, name, id, err := newLogin(cfg.Socket, "phone", base, true)
 	if err != nil {
 		return err
 	}
@@ -60,6 +61,41 @@ func signInPhone(cfg config.Config, given string, out io.Writer) error {
 	if isDirect {
 		_, err = fmt.Fprintf(out, warningText, mark)
 	}
+	return err
+}
+
+const appText = `
+Scan this code with the AetherRF app on your phone. The app can then report and view, and control nothing.
+
+%s
+Or paste the link in the app:
+
+  %s
+
+The app that exists today keeps this code as its login, so whoever sees it can do the same until you end
+it. Clear this window afterwards. The login is called %s.
+End it in the page under Settings, or with: aetherrf revoke-client %s
+`
+
+// signInApp prints a login for the Android app: not an owner's, and just what its first versions take. They know no
+// one-time codes yet. Once they do, this becomes one.
+func signInApp(cfg config.Config, given string, out io.Writer) error {
+	base, isDirect, err := phoneAddress(cfg.Network, given)
+	if err != nil {
+		return err
+	}
+	if isDirect {
+		return errors.New("the app does not know the certificate that the station made itself. It needs an address in front, such as Tailscale's: see docs/PHONE.md")
+	}
+	link, name, id, err := enrolled(cfg.Socket, "app", base, map[string]any{"kind": "standalone", "scopes": []string{"observe", "locate", "report"}, "profiles": []string{}})
+	if err != nil {
+		return err
+	}
+	code, err := qr.Encode(link, qr.L)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(out, appText, draw(code), link, name, id)
 	return err
 }
 

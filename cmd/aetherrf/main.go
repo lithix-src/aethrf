@@ -40,9 +40,9 @@ Commands:
   speed         measure how fast this computer reads television, without a radio
 
 Commands for the owner, through the running station's local socket:
-  sign-in       [--phone] [--url URL]
+  sign-in       [--phone | --app] [--url URL]
                 print a link that opens the web page, signed in as the owner; with --phone
-                for another device, with a code to scan
+                for another device, with a code to scan; with --app for the Android app
   status        how the station is
   problems      what went wrong in the last 24 hours, and what to do about it
   health        exit 0 if the station answers (for health checks)
@@ -89,9 +89,10 @@ func run(args []string, out io.Writer) error {
 	}
 	flags := flag.NewFlagSet(command, flag.ContinueOnError)
 	path := flags.String("config", defaultConfig(), "configuration file")
-	page, phone := new(string), new(bool)
+	page, phone, app := new(string), new(bool), new(bool)
 	if command == "sign-in" {
 		phone = flags.Bool("phone", false, "a link for another device, with a code to scan")
+		app = flags.Bool("app", false, "a code for the Android app, which can report and view, and is no owner")
 		page = flags.String("url", defaultPage(), "address of the web page, if not this computer")
 	}
 	call, isCall := ownerCalls[command]
@@ -125,13 +126,16 @@ func run(args []string, out io.Writer) error {
 	}
 	switch command {
 	case "sign-in":
-		if *phone {
+		if *phone || *app {
 			given := ""
 			flags.Visit(func(f *flag.Flag) {
 				if f.Name == "url" {
 					given = *page
 				}
 			})
+			if *app {
+				return signInApp(cfg, given, out)
+			}
 			return signInPhone(cfg, given, out)
 		}
 		return signIn(cfg, *page, out)

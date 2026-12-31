@@ -69,3 +69,41 @@ func TestSigningInAPhone(t *testing.T) {
 		}
 	}
 }
+
+func TestTheCodeForTheApp(t *testing.T) {
+	w := testkit.NewWorld(t)
+	w.Cfg.Network = config.Network{Listen: "127.0.0.1:18444", Addresses: []string{"https://my-pc.example.net"}}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		done <- daemon.Run(ctx, station.Options{Config: w.Cfg, Receiver: w.Rx, Version: "test", Logger: slog.New(slog.DiscardHandler)})
+	}()
+	defer func() { cancel(); <-done }()
+	var out bytes.Buffer
+	var err error
+	for range 100 {
+		out.Reset()
+		if err = signInApp(w.Cfg, "", &out); err == nil {
+			break
+		}
+		time.Sleep(50 * time.Millisecond)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text := out.String(); !regexp.MustCompile(`https://my-pc\.example\.net/#sign-in=rfc_\w+`).MatchString(text) || strings.Contains(text, "rfc_once_") {
+		t.Errorf("%s", text)
+	}
+	body, err := call(w.Cfg.Socket, request{method: "GET", path: "/v1/admin/clients"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	made := body.(map[string]any)["clients"].([]any)[0].(map[string]any)
+	if made["kind"] != "standalone" || len(made["scopes"].([]any)) != 3 {
+		t.Errorf("%v", made)
+	}
+	// The app does not know the station's own certificate.
+	if err := signInApp(config.Config{Network: config.Network{DirectListen: "0.0.0.0:8443", DirectNames: []string{"192.168.1.20"}}}, "", &out); err == nil {
+		t.Error("a code that the app cannot use")
+	}
+}

@@ -26,6 +26,10 @@ tasks:
     desc: Print a code that signs one more phone in. With several addresses, name one, such as -- https://192.168.1.20:8443
     cmd: { task: sign-in, vars: { URL: "{{.CLI_ARGS}}" } }
 
+  app:
+    desc: Print a code for the Android app, which can then report and view, and control nothing
+    cmd: docker compose exec station aetherrf sign-in --app {{if .CLI_ARGS}}--url {{.CLI_ARGS}}{{end}}
+
   links:
     desc: Let links lead other people's phones to their one page, over Tailscale Funnel, and to nothing else
     cmds:

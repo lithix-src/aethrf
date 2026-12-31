@@ -26,6 +26,8 @@ type Client struct {
 	Scopes   []authority.Scope
 	Profiles []string
 	Revoked  bool
+	// CodeUntil is when its one-time code ends, or 0 if it has none or someone used it.
+	CodeUntil int64
 }
 
 func (c Client) event(w writer, kind string) error {
@@ -40,12 +42,13 @@ func marshal(v any) string {
 	return string(raw)
 }
 
-const clientColumns = `id, name, kind, scopes, profiles, revoked_at IS NOT NULL`
+const clientColumns = `id, name, kind, scopes, profiles, revoked_at IS NOT NULL,
+	CASE WHEN secret_hash = code_hash THEN code_until ELSE 0 END`
 
 func scanClient(row interface{ Scan(...any) error }) (Client, error) {
 	var c Client
 	var scopes, profiles string
-	if err := row.Scan(&c.ID, &c.Name, &c.Kind, &scopes, &profiles, &c.Revoked); err != nil {
+	if err := row.Scan(&c.ID, &c.Name, &c.Kind, &scopes, &profiles, &c.Revoked, &c.CodeUntil); err != nil {
 		return c, missing(err)
 	}
 	return c, errors.Join(json.Unmarshal([]byte(scopes), &c.Scopes), json.Unmarshal([]byte(profiles), &c.Profiles))
@@ -63,7 +66,8 @@ func (r *Reader) Client(ctx context.Context, id string) (Client, error) {
 	return scanClient(r.db.QueryRowContext(ctx, `SELECT `+clientColumns+` FROM clients WHERE id = ?`, id))
 }
 
-// Enroll stores a client and the hash of its secret, and returns it with its ID.
+// Enroll stores a client and the hash of its secret, and returns it with its ID. With CodeUntil the
+// secret is a one-time code.
 func (j *Journal) Enroll(ctx context.Context, now time.Time, c Client, hash []byte) (Client, error) {
 	c.ID = newID("cli")
 	err := j.write(ctx, now, func(w writer) error {
@@ -74,8 +78,9 @@ func (j *Journal) Enroll(ctx context.Context, now time.Time, c Client, hash []by
 		if taken {
 			return ErrNameTaken
 		}
-		err := w.exec(`INSERT INTO clients (id, name, kind, scopes, profiles, secret_hash, enrolled_at) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-			c.ID, c.Name, c.Kind, marshal(c.Scopes), marshal(c.Profiles), hash, w.now)
+		err := w.exec(`INSERT INTO clients (id, name, kind, scopes, profiles, secret_hash, enrolled_at, code_hash, code_until)
+			VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, CASE WHEN ?8 > 0 THEN ?6 END, NULLIF(?8, 0))`,
+			c.ID, c.Name, c.Kind, marshal(c.Scopes), marshal(c.Profiles), hash, w.now, c.CodeUntil)
 		if err != nil {
 			return err
 		}
@@ -106,11 +111,14 @@ func (j *Journal) RevokeClient(ctx context.Context, now time.Time, id string) (C
 	return c, err
 }
 
-// Authenticate finds who a credential belongs to, by its hash.
+// Authenticate finds who a credential belongs to, by its hash. A one-time code belongs to nobody who may do
+// anything but use it.
 func (r *Reader) Authenticate(ctx context.Context, hash []byte, now int64) (authority.Principal, error) {
 	var p authority.Principal
 	var scopes, profiles string
-	err := r.db.QueryRowContext(ctx, `SELECT kind, id, '', '', '', '', scopes, profiles FROM clients WHERE secret_hash = ?1 AND revoked_at IS NULL
+	err := r.db.QueryRowContext(ctx, `SELECT kind, id, '', '', '', '', scopes, profiles FROM clients WHERE secret_hash = ?1 AND code_hash IS NOT ?1 AND revoked_at IS NULL
+		UNION ALL
+		SELECT 'code', id, '', '', '', '', '[]', '[]' FROM clients WHERE code_hash = ?1
 		UNION ALL
 		SELECT 'agent', client_id, id, agent_id, team_id, run_id, scopes, profiles FROM grants
 		WHERE token_hash = ?1 AND revoked_at IS NULL AND expires_at > ?2`, hash, now).
@@ -129,7 +137,7 @@ func (r *Reader) StillValid(ctx context.Context, p authority.Principal, now int6
 	var ok bool
 	var err error
 	switch {
-	case p.Local:
+	case p.Local, p.Kind == authority.Code: // UseCode says what is wrong with a code.
 		return nil
 	case p.GrantID != "":
 		err = r.db.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM grants WHERE id = ? AND revoked_at IS NULL AND expires_at > ?)`, p.GrantID, now).Scan(&ok)

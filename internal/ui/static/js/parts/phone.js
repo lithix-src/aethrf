@@ -26,7 +26,7 @@ export function phone() {
   return h('div', { class: 'split' }, h('div', { class: 'stack' },
     location.protocol === 'https:' && !onlyHere(location.hostname) && note('This device is connected', `It uses ${location.origin}.`, 'good', 'check'),
     inFront(net.addresses), direct(net.direct)),
-  h('div', { class: 'stack' }, card({ is: 'set' }, h('h2', {}, 'Sign a phone in'), any ? [h('p', { class: 'soft' }, 'Run this on the station’s computer, and scan the code that it prints with the phone’s camera:'), run('task phone:link')]
+  h('div', { class: 'stack' }, card({ is: 'set' }, h('h2', {}, 'Sign a phone in'), any ? [h('p', { class: 'soft' }, 'Run this on the station’s computer, and scan the code that it prints with the phone’s camera. The code works once, and for 15 minutes:'), run('task phone:link')]
     : h('p', { class: 'soft' }, 'First turn on one of the two ways. Then a command prints a code to scan: task phone:link.'),
   h('p', { class: 'dim small' }, 'Each phone gets a login of its own, so that you can end one without the others. This page cannot make it: only the station’s computer can make a login for an owner.'),
   h('div', { class: 'actions' }, link('#/settings/access', 'Logins', '', 'link'))),

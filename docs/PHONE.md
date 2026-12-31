@@ -91,6 +91,7 @@ the computer itself reaches the port. Then use Tailscale, or install Rancher Des
 | You want to | Do |
 | --- | --- |
 | Sign in one more phone or tablet | `task phone:link`. If both ways are on, name one: `task phone:link -- https://192.168.1.20:8443` |
+| Let the [Android app](MESH.md#add-a-device) report and view | `task phone:app`, and scan the code with the app. It needs [Tailscale](#tailscale) |
 | Open it like an app | Choose **Add to Home screen** in the phone's browser |
 | See what is on | Settings, **Phone** |
 | End the access of a phone, for example a lost one | Settings, **Access & agents**: **Revoke** the login `phone-…`. The others stay |
@@ -98,8 +99,9 @@ the computer itself reaches the port. Then use Tailscale, or install Rancher Des
 | Let other people share where they are | [See where other people are](PEOPLE.md) |
 | Turn both off, and links | `task phone:off`. Then end the logins too, if nobody needs them |
 
-- The code and its link are an owner's login. Whoever sees them controls the station, so clear the window after scanning. Each
-  run makes a new login. Only the station's computer can make one, not the page.
+- The code and its link work once, for 15 minutes. The phone then makes a secret of its own, so a picture of the code is worth nothing.
+  Open it in the browser that you will use. Whoever is quicker than you controls the station, so if the phone says that the code was used
+  before, [end that login](#every-day) at once. Each run makes a new login. Only the station's computer can make one, not the page.
 - A live view ends 20 s after the phone's screen goes dark, because nobody watches it any more. What was measured is kept. The
   time is [a setting](CONFIGURATION.md#live-view).
 - The computer has to be awake. Turn its sleep off in the energy settings if the phone should always find it.
@@ -118,6 +120,7 @@ the computer itself reaches the port. Then use Tailscale, or install Rancher Des
 | A certificate warning that you have seen before | Compare the fingerprint again. It changes only if you named other addresses, if the certificate is over, after 5 years, or if the station lost its data |
 | `This port is only for private networks` | The phone came with an address of the internet. Connect it to the Wi-Fi or to the VPN |
 | The page asks for a login | That login was revoked. Run `task phone:link` |
+| “This code was used before, or is older than 15 minutes” | Run `task phone:link` again. If nobody of yours used it, revoke its login |
 | `Port is already allocated` | Another program uses 8443. Stop it, or use Tailscale |
 
 ## Not from the internet
