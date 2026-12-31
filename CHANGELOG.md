@@ -66,6 +66,7 @@ This is the short list. Every change, with its settings, API and tools, by subje
 - History said “Nothing to explain” next to a level far from the typical one. It now says why the two differ.
 - **The last seconds** on the live page leaves the time in which nothing arrived empty.
 - After choosing another recipe on the Station screen, **Go live** still started the first one.
+- **Here now** and every other card fit the width that they have, also beside the chat. Buttons no longer lie on the text.
 
 ### Upgrading
 
