@@ -3,6 +3,7 @@ package hackrf
 import (
 	"encoding/hex"
 	"fmt"
+	"io"
 	"math"
 	"math/rand/v2"
 	"os"
@@ -22,6 +23,13 @@ import (
 func (f fake) stick() int {
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, syscall.SIGTERM)
+	if arg("-t") == "fd:3" {
+		hello := make([]byte, 12)
+		if _, err := io.ReadFull(os.NewFile(3, "link"), hello); err != nil || string(hello[:4]) != "RTL0" {
+			fmt.Fprintln(os.Stderr, "network failed: no greeting")
+			return 1
+		}
+	}
 	switch f.Rx {
 	case "denied":
 		fmt.Fprintln(os.Stderr, "open failed: not allowed to ask a radio for its serial")

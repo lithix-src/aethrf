@@ -9,6 +9,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/devices"
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
 )
 
 // Request asks for one bounded observation with a station-owned profile.
@@ -17,6 +18,8 @@ type Request struct {
 	Profile profile.Profile
 	// Serial is the only device that may be used. Empty means none is expected yet.
 	Serial string
+	// Key opens a radio on another computer that is shared with one. Without it the link is not protected.
+	Key radios.Key
 	// Others are the serials of the station's other radios, which this one must not touch.
 	Others []string
 	// CenterHz is where to tune for a public broadcast. The station gives the same one to all that

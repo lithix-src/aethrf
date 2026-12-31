@@ -24,6 +24,8 @@ type Radio struct {
 	Name    string
 	Antenna Antenna
 	Added   int64
+	// Protected and NewKey are only for the event. The key itself is in no journal.
+	Protected, NewKey bool
 }
 
 // which names it for a message, without its address.
@@ -101,9 +103,11 @@ func (j *Journal) PutRadio(ctx context.Context, now time.Time, by authority.Attr
 		if err != nil {
 			return err
 		}
-		if !used || old.Name != next.Name {
+		if !used || old.Name != next.Name || next.NewKey {
 			data := map[string]any{"kind": next.Kind, "name": next.Name}
-			if !next.Kind.Remote() {
+			if next.Kind.Remote() {
+				data["protected"] = next.Protected
+			} else {
 				data["serial"] = next.Serial
 			}
 			if err := w.event("receiver.registered", about, data); err != nil {

@@ -40,8 +40,10 @@ type Adapter struct {
 	board   string
 	classes []profile.Class
 	// at is where a radio on another computer is, as a number that was checked.
-	at   netip.AddrPort
-	gate gate // Shared with the adapters of the other boards.
+	at netip.AddrPort
+	// protected says that the program gets a link instead of the address.
+	protected bool
+	gate      gate // Shared with the adapters of the other boards.
 
 	mu sync.Mutex
 	on *reception // The broadcasts that are received now, or nil.
@@ -107,22 +109,23 @@ func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.E
 	case req.Profile.Sweep == nil:
 		return evidence.Evidence{}, fmt.Errorf("profile %s has nothing that this receiver can do", req.Profile.ID)
 	}
-	path, err := a.ready(ctx, name, req)
+	what, err := a.ready(ctx, name, req)
 	if err != nil {
 		return evidence.Evidence{}, err
 	}
+	defer what.done()
 	var e evidence.Evidence
 	switch {
 	case req.Profile.SSTV != nil:
-		e, err = a.lookForPictures(ctx, path, a.board, req)
+		e, err = a.lookForPictures(ctx, what, a.board, req)
 	case req.Profile.Reading() != nil:
-		e, err = a.read(ctx, path, a.board, req)
+		e, err = a.read(ctx, what, a.board, req)
 	case req.Live:
-		e, err = a.sweepOn(ctx, path, a.board, req)
+		e, err = a.sweepOn(ctx, what, a.board, req)
 	case a.kind.Tuner():
-		e, err = a.tunerSweep(ctx, path, a.board, *req.Profile.Sweep, req.Progress)
+		e, err = a.tunerSweep(ctx, what, a.board, *req.Profile.Sweep, req.Progress)
 	default:
-		e, err = a.sweep(ctx, path, a.board, *req.Profile.Sweep, req.Progress)
+		e, err = a.sweep(ctx, what, a.board, *req.Profile.Sweep, req.Progress)
 	}
 	if err == nil {
 		return e, nil
@@ -130,22 +133,25 @@ func (a *Adapter) Observe(ctx context.Context, req receiver.Request) (evidence.E
 	return evidence.Evidence{}, a.failed(ctx, req, err)
 }
 
-// ready returns the path of the program that does the work, once the radio passed its checks.
-func (a *Adapter) ready(ctx context.Context, name string, req receiver.Request) (string, error) {
+// ready returns the program that does the work, once the radio passed its checks. The caller must call done.
+func (a *Adapter) ready(ctx context.Context, name string, req receiver.Request) (program, error) {
 	if a.kind.Tuner() {
 		name = tunerTool
 	}
 	path, err := a.tool(name)
 	if err != nil {
-		return "", err
+		return program{}, err
 	}
 	if a.board == "" || req.Serial != "" && req.Serial != a.board {
 		a.board = ""
 		if a.board, err = a.check(ctx, req); err != nil {
-			return "", err
+			return program{}, err
 		}
 	}
-	return path, nil
+	if a.protected = a.kind.Remote() && req.Key.Given(); a.protected {
+		return linked(ctx, path, a.at.String(), req.Key)
+	}
+	return program{path: path}, nil
 }
 
 // failed says why there is no evidence. The radio is checked again before its next use.
@@ -240,13 +246,13 @@ func gainArgs(serial string, g profile.Gains) []string {
 	}
 }
 
-func (a *Adapter) sweep(ctx context.Context, path, serial string, s profile.Sweep, progress func(int)) (evidence.Evidence, error) {
+func (a *Adapter) sweep(ctx context.Context, what program, serial string, s profile.Sweep, progress func(int)) (evidence.Evidence, error) {
 	want := s.Sweeps + warmup(s.Gains)
 	rests, err := a.rest(ctx, serial, s.Gains)
 	if err != nil {
 		return evidence.Evidence{}, err
 	}
-	return a.counted(ctx, path, serial, s, s.Sweeps, warmup(s.Gains), progress, append(sweepArgs(serial, s, rests), "-N", strconv.Itoa(want)))
+	return a.counted(ctx, what, serial, s, s.Sweeps, warmup(s.Gains), progress, append(sweepArgs(serial, s, rests), "-N", strconv.Itoa(want)))
 }
 
 // rows reads what the program of this kind of radio prints.
@@ -259,7 +265,7 @@ func (a *Adapter) rows(s profile.Sweep, skip int, progress func(int)) *rows {
 }
 
 // counted sweeps a number of times, after some that are left out.
-func (a *Adapter) counted(ctx context.Context, path, serial string, s profile.Sweep, sweeps, skip int, progress func(int), args []string) (evidence.Evidence, error) {
+func (a *Adapter) counted(ctx context.Context, what program, serial string, s profile.Sweep, sweeps, skip int, progress func(int), args []string) (evidence.Evidence, error) {
 	want := sweeps + skip
 	data := a.rows(s, skip, progress)
 	read, ended, err := a.gate.open(ctx, data.read)
@@ -267,7 +273,7 @@ func (a *Adapter) counted(ctx context.Context, path, serial string, s profile.Sw
 		return evidence.Evidence{}, err
 	}
 	defer ended()
-	out, err := run(ctx, path, read, args...)
+	out, err := run(ctx, what, read, args...)
 	if err == nil {
 		// The exit code alone proves nothing: it is 0 even if the board was unplugged.
 		if done := out.sweeps(); done != want {

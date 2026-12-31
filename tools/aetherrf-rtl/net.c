@@ -102,11 +102,23 @@ static int address(const char *text, struct sockaddr_storage *a, socklen_t *size
 	return inet_pton(AF_INET, host, &four->sin_addr) == 1;
 }
 
-static int open_net(const char *where)
+/* The station connected a radio whose link is protected, and passes on what is inside of it. */
+static int inherited(void)
+{
+	int kind = 0;
+	socklen_t n = sizeof kind;
+	sock = 3;
+	if (getsockopt(sock, SOL_SOCKET, SO_TYPE, &kind, &n) || kind != SOCK_STREAM || fcntl(sock, F_SETFL, O_NONBLOCK) || fcntl(sock, F_SETFD, FD_CLOEXEC)) {
+		sock = -1;
+		return wrong("no socket");
+	}
+	return 0;
+}
+
+static int connected(const char *where, double until)
 {
 	struct sockaddr_storage a;
 	socklen_t size = 0;
-	double until = now() + ANSWER_S;
 	if (!address(where, &a, &size))
 		return wrong("no IP address with a port");
 	sock = socket(a.ss_family, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
@@ -119,6 +131,14 @@ static int open_net(const char *where)
 		return wrong("no answer");
 	if (!ready(POLLOUT, until) || getsockopt(sock, SOL_SOCKET, SO_ERROR, &error, &n) || error)
 		return wrong("no answer");
+	return 0;
+}
+
+static int open_net(const char *where)
+{
+	double until = now() + ANSWER_S;
+	if (strcmp(where, "fd:3") ? connected(where, until) : inherited())
+		return 1;
 	unsigned char hello[12];
 	for (size_t got = 0; got < sizeof hello;) {
 		if (!ready(POLLIN, until))

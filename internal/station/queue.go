@@ -267,7 +267,7 @@ func (s *Station) launch(ctx context.Context, now time.Time, f *flight) {
 		s.show(f.radio.id, func(r *api.Receiver) { r.SweepsDone, r.SweepsTotal = 0, f.profile.Sweep.Sweeps })
 	}
 	s.openSession(f)
-	req := receiver.Request{JobID: f.jobID, Profile: f.profile, Serial: f.radio.serial, Others: s.others(f.radio), Live: f.live, Finish: f.finish, Registered: s.mine, Progress: func(done int) {
+	req := receiver.Request{JobID: f.jobID, Profile: f.profile, Serial: f.radio.serial, Key: s.keyOf(f.radio), Others: s.others(f.radio), Live: f.live, Finish: f.finish, Registered: s.mine, Progress: func(done int) {
 		s.show(f.radio.id, func(r *api.Receiver) {
 			if r.ActiveJobID == f.jobID {
 				r.SweepsDone = min(done, r.SweepsTotal)

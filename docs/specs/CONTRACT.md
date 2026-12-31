@@ -268,7 +268,7 @@ event.
 | `receiver.recovered` | First success after a fault | `receiver_id`, `hardware_serial` if it has one |
 | `receiver.expected_changed` | A HackRF was accepted as the station's own | `expected_serial`, `previous_serial` if there was one |
 | `hardware_defaults.changed` | The default gains for new profiles changed | the gains |
-| `device.registered`, `device.removed`, `receiver.registered`, `receiver.removed`, `receiver.restarted` | Someone registered, changed or removed a remote or a [radio](../RECEIVERS.md), or restarted a HackRF | `device_id` or `receiver_id`, and `name` when registered. For a radio also `kind`, and `serial` if it has one |
+| `device.registered`, `device.removed`, `receiver.registered`, `receiver.removed`, `receiver.restarted` | Someone registered, changed or removed a remote or a [radio](../RECEIVERS.md), or restarted a HackRF | `device_id` or `receiver_id`, and `name` when registered. For a radio also `kind`, and `serial` if it has one, or `protected` on another computer |
 | `connection.changed`, `research.changed` | Someone chose a model or its address, or an owner where the local agent [may search](../DISCUSS.md#let-it-search-the-internet) | `connection`, its name, and nothing else; or `services` |
 | `tool_server.changed` | An owner registered, changed or removed a [tool server](../TOOL_SERVERS.md), or chose its tools | `tool_server`, its name, and `change`: `registered`, `removed` or `tools` |
 | `interpretation.added`, `interpretation.removed` | Someone kept or removed an [interpretation](../INTERPRETATIONS.md) of a record | `interpretation_id`, and `author` when added. Not the text |

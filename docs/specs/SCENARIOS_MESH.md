@@ -33,3 +33,15 @@ These belong to the [scenarios](SCENARIOS.md), whose rules hold here too. The [p
 - what waited for a day without a network is taken at once, one device that sends more is told to wait, and the others are not slowed;
 - a phone that an owner signs in with a code also makes a secret of its own, and the code is worth nothing afterwards;
 - no secret or code is in the journal or in the log.
+
+## BZ. A radio on another computer that only this station can use
+
+**Given** an RTL-SDR on another computer, where `aetherrf share-radio` stands in front of `rtl_tcp`.
+**When** an owner enters its address and its key, uses it, and somebody else in the network tries to use it, to listen or to take its place.
+**Then**
+- it does what it did without a key, and the receiver says that it is protected;
+- whoever has no key gets nothing, not even the greeting of `rtl_tcp`, and the key crosses the network only encrypted, to a computer that proved who it is;
+- another computer at the same address gets no key and is never used: `source_not_trusted`, and the station does not go on without protection;
+- an owner can give a key to a radio that was added without one, and its ID and records stay. Without a key in a request the old one stays;
+- the key is in no answer, event, log or journal, and is forgotten with the radio;
+- `share-radio` passes on only what the station needs, and never the supply for an antenna amplifier.

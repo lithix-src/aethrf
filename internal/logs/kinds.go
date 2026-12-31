@@ -185,6 +185,11 @@ var (
 	ModelAskedAgain = add(Kind{
 		Code: "model_asked_again", Part: Models, Level: Info, Seen: Auditors, Message: "The model gave nothing that can be used, and was asked again.",
 	})
+	RadioKeysLost = add(Kind{
+		Code: "radio_keys_unreadable", Part: Receiver, Level: Error, Seen: Auditors, Message: "The keys of radios on other computers cannot be read.",
+		Means:  "The file radio-keys.json beside the journal is damaged. Those radios cannot be used until their keys are entered again.",
+		Advice: "Delete the file, start the station again, and enter each key under Settings, Radios.",
+	})
 	ToolServerFailed = add(Kind{
 		Code: "tool_server_failed", Part: Models, Level: Warn, Seen: Auditors, Message: "A tool server of the owner's could not be used.",
 		Means:  "The way to it failed, for the reason in reason. connection is its name. Nothing of the call is in this log.",

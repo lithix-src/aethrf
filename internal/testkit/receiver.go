@@ -22,6 +22,7 @@ type Call struct {
 	Audio     profile.Audio
 	Live      bool
 	Expected  string // The serial that the station asked for.
+	Key       string // For a radio on another computer. Empty if there is none.
 	At        time.Time
 	CenterHz  int64 // Where the station wants a broadcast received. Zero is up to the receiver.
 }
@@ -160,6 +161,9 @@ func (r *Receiver) Peak() int {
 // Observe implements receiver.Receiver.
 func (r *Receiver) Observe(ctx context.Context, req receiver.Request) (evidence.Evidence, error) {
 	call := Call{ProfileID: req.Profile.ID, JobID: req.JobID, Live: req.Live, Expected: req.Serial, At: r.Now(), CenterHz: req.CenterHz}
+	if req.Key.Given() {
+		call.Key = req.Key.Reveal()
+	}
 	if req.Profile.Sweep != nil {
 		call.Sweep = *req.Profile.Sweep
 	}

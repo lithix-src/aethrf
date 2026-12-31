@@ -150,6 +150,19 @@ test.describe('with a receiver on another computer', () => {
     await expect(card).toContainText('192.168.1.20:1234');
     await expect(form.getByLabel('Name', { exact: true })).toHaveValue('');
 
+    // It can get its key later, and the page never shows one.
+    await expect(card).toContainText('Not protected');
+    await card.getByText('Protect this link').click();
+    await card.getByLabel('Its key').fill('rfr_no');
+    await card.getByRole('button', { name: 'Use this key' }).click();
+    await expect(page.getByRole('alert')).toContainText('share-radio');
+    const key = `rfr_${'A'.repeat(85)}Q`;
+    await card.getByLabel('Its key').fill(key);
+    await card.getByRole('button', { name: 'Use this key' }).click();
+    await expect(card).toContainText('Encrypted, and only for your station');
+    await expect(card.getByText('Enter a new key')).toBeVisible();
+    expect(await page.content()).not.toContain(key);
+
     await visit(page, station, 'plan?recipe=focused_check');
     await page.getByTestId('radio').selectOption({ label: 'On the roof' });
     await page.getByRole('button', { name: 'Start scan' }).click();

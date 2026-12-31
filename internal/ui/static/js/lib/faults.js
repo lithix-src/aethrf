@@ -32,6 +32,7 @@ const far = {
   ...stick,
   source_unreachable: ['Receiver not reached', 'The other computer does not answer', 'Check that it is on, that rtl_tcp runs there, and that the network works. The radio itself is not known to be at fault.'],
   address_not_private: ['Address on the internet', 'Its name leads to the internet', 'The station connects only inside private networks. Correct the name in your router, or add the radio again with its IP address.'],
+  source_not_trusted: ['Receiver not trusted', 'It could not prove that it is the right one', 'The station sent nothing. Check that share-radio runs on the other computer, and that its key is the one under Settings, Radios.'],
   network_too_slow: ['Network too slow', 'The samples came too late', 'The station needs about 5 MB each second from there. Use a cable, or a better Wi-Fi.'],
   device_busy: ['Receiver in use elsewhere', 'Another program is using the receiver', 'rtl_tcp serves one program at a time. Close the other one.'],
 };
