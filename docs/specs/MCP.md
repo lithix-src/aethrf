@@ -65,6 +65,7 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_check_together` | `observe` | `GET /v1/together` |
 | `aetherrf_read_logs` | `observe` | `GET /v1/logs/problems`, `/v1/logs` |
 | `aetherrf_describe_page` | `observe` | `GET /v1/page`. What the page can show and do. Not what one person looks at |
+| `aetherrf_read_surroundings` | `locate` | `GET /v1/place/around`, without coordinates. The [distance and direction](../PLACE.md#as-an-agent) of what is near |
 | `aetherrf_set_dashboard_view` | `arrange` | `PUT` and `DELETE /v1/dashboard/view`, `POST /v1/dashboard/back`. It changes the first page and starts nothing |
 | `aetherrf_add_interpretation` | `submit` | `POST /v1/observations/{id}/interpretations`. It starts nothing |
 | `aetherrf_submit_scan` | `submit` | `POST /v1/jobs` |
@@ -78,7 +79,7 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_set_antenna` | `manage` | `PUT /v1/admin/antenna` |
 
 Only `aetherrf_submit_scan` can lead to a new observation. A new duty does so as well, on its
-schedule. Every tool that needs `observe` or `audit` only reads, and says so with `readOnlyHint`.
+schedule. Every tool that needs `observe`, `locate` or `audit` only reads, and says so with `readOnlyHint`.
 
 ### Not tools, on purpose
 

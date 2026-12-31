@@ -20,6 +20,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/toolservers"
+	"github.com/lithix-src/aetherrf/internal/whereabouts"
 )
 
 // Control changes what the station does. Every method checks again that the caller's
@@ -90,6 +91,9 @@ type Control interface {
 	// StepBack shows the view before, and ShowUsualPage none.
 	StepBack(ctx context.Context, p authority.Principal) error
 	ShowUsualPage(ctx context.Context, p authority.Principal) error
+	// SharePlace says where we are, and ForgetPlace that nobody should know any more.
+	SharePlace(ctx context.Context, p authority.Principal, at whereabouts.Place) error
+	ForgetPlace(ctx context.Context, p authority.Principal) error
 	// TestConnection starts to find out whether a configured model can be used.
 	TestConnection(ctx context.Context, p authority.Principal, name string) (models.State, error)
 	// OfferedModels connects to the server and asks. A failure to do so is in the list.

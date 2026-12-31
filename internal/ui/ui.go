@@ -26,6 +26,15 @@ var static embed.FS
 const policy = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob:; " +
 	"connect-src 'self'; media-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 
+// Map has the files of the built-in map, which also know the names of towns, airports and ports.
+func Map() fs.FS {
+	sub, err := fs.Sub(static, "static/map")
+	if err != nil {
+		panic("embedded files: " + err.Error()) // They are part of the binary.
+	}
+	return sub
+}
+
 const prefix = "/assets/"
 
 var types = map[string]string{

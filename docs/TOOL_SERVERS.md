@@ -61,6 +61,7 @@ that. `[4]↗` in an answer marks what came from there: this station did not mea
 
 - Serial numbers, codes of remotes, tokens and the name of the station are never sent. The station checks every call and refuses it.
 - A server that may get what was recorded waits for your click once something from another place is in the discussion.
+- No tool is used in a discussion that knows [where we are](PLACE.md#ask-the-local-agent). Where you are is not read either after a tool answered.
 - It stays on this computer and in private networks, unless you allow the internet for this server. Then it must be `https`.
 - The station goes only to the address that you typed, and follows no redirect.
 - **The token** goes only there. No answer, log, record or model gets it. It is in the file `tool-keys.json` next to the journal, which

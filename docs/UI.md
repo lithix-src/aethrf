@@ -172,7 +172,7 @@ covers every type.
 | Station | What did the last sweep show? What changed from the usual level? What does [my own model](DISCUSS.md) say about it? |
 | Find | What can I receive, and where is it? What does my antenna pick up? |
 | Live | What is there right now, and how does it sound? |
-| Map | Where were the aircraft and ships that the station heard, and how old is each position? |
+| Map | Where were the aircraft and ships that the station heard, and how old is each position? And [where are we](PLACE.md)? |
 | History | How did one frequency behave? When did its level jump, and did others jump with it? When was nobody watching, and why? |
 | Queue | Who has the receiver, who is next, what ran lately? |
 | Records | What is worth a look? What does each observation hold? Then its highlights, sound, signals, settings, who asked for it, and a comparison. Export as JSON |
