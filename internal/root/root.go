@@ -238,10 +238,15 @@ func (s *Set) Reset() {
 // AddKey and RemoveKey follow the journal.
 func (s *Set) AddKey(k Key) { s.mu.Lock(); defer s.mu.Unlock(); s.keys = append(s.keys, k) }
 
-// RemoveKey drops one key.
+// RemoveKey drops one key, and ends what keys like it have unlocked for its login.
 func (s *Set) RemoveKey(id string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	for _, k := range s.keys {
+		if k.ID == id {
+			s.sessions = slices.DeleteFunc(s.sessions, func(one Session) bool { return one.ClientID == k.ClientID && one.Way == k.Kind })
+		}
+	}
 	s.keys = slices.DeleteFunc(s.keys, func(k Key) bool { return k.ID == id })
 }
 

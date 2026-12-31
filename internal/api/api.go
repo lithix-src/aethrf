@@ -262,8 +262,11 @@ func (s *Server) OwnerHandler() http.Handler {
 	return s.mux(func(*http.Request) (authority.Principal, error) { return authority.SocketOwner(), nil })
 }
 
-// HandlerAs serves p, whom the station has recognized already.
+// HandlerAs serves p, whom the station has recognized already, for the local agent. It never has root, also while p does.
 func (s *Server) HandlerAs(p authority.Principal) http.Handler {
+	if p.Root != "" {
+		p.Root, p.Locked = "", true
+	}
 	return s.mux(func(*http.Request) (authority.Principal, error) { return p, nil })
 }
 
@@ -276,7 +279,7 @@ func (s *Server) WithLogin(h func(w http.ResponseWriter, r *http.Request, p auth
 			s.fail(w, r, err)
 			return
 		}
-		h(w, r, p)
+		h(w, r, s.source.Root().Judge(p, ""))
 	})
 }
 

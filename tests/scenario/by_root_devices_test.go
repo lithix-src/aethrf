@@ -174,3 +174,15 @@ func TestBY_APasskeyInTheBrowser(t *testing.T) {
 		}
 	})
 }
+
+// BY. A key that is removed ends what it had unlocked, at once.
+func TestBY_ARemovedKeyEndsItsRoot(t *testing.T) {
+	world(t, func(w *testkit.World) {
+		w.Start()
+		defer w.Stop()
+		phone, key, id, _ := rooted(w)
+		root := unlock(phone, byKey(phone, key, id))
+		testkit.Want[any](w.Owner(), 204, "DELETE", rootAdmin+"/keys/"+id, "", nil)
+		root.Refused(403, "root_needed", "GET", "/v1/admin/devices", "", nil)
+	})
+}

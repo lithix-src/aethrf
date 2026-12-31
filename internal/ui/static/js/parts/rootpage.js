@@ -45,7 +45,7 @@ export async function rootPage() {
 
   const keysCard = (all, how) => card({ is: 'set', 'data-testid': 'root-keys' }, h('h2', {}, 'Devices that can unlock it'),
     all.keys.length ? table(['Device', 'Login', 'Kind', 'Added', ''], all.keys.map((k) => h('tr', {}, h('td', {}, k.name, mine(k) && ' ', mine(k) && badge('', 'This login')), h('td', {}, k.client_name), h('td', {}, ways[k.kind], k.address && h('div', { class: 'dim small' }, k.address)), h('td', {}, when(k.added_at)),
-      h('td', {}, button('Remove', did(async () => { if (await confirm(`Remove ${k.name}?`, 'It cannot unlock root any more. Its login stays.', 'Remove')) await remove(`${path}/keys/${k.id}`); }), { tone: 'quiet' })))))
+      h('td', {}, button('Remove', did(async () => { if (await confirm(`Remove ${k.name}?`, 'It cannot unlock root any more. Its login stays.', 'Remove')) { await remove(`${path}/keys/${k.id}`); if (mine(k)) forgetRoot(); } }), { tone: 'quiet' })))))
       : h('p', { class: 'soft' }, 'None yet. Without one you need a code each time.'),
     how.unlocked && h('div', { class: 'actions' }, add(how), button('One more device', did(another))));
 

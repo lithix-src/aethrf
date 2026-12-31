@@ -133,7 +133,7 @@ curl -s -X DELETE -H "$AUTH" -H "$ROOT" "$AETHERRF/v1/admin/root"
 curl -s -H "$AUTH" "$AETHERRF/v1/root" | jq .on
 ```
 
-`DELETE /v1/admin/root/keys/{key_id}` removes one key with its sessions, `DELETE /v1/admin/root/sessions/{session_id}` ends one session, and
+`DELETE /v1/admin/root/keys/{key_id}` removes one key and ends what keys of that kind have unlocked for its login, `DELETE /v1/admin/root/sessions/{session_id}` ends one session, and
 `POST /v1/admin/root/setup-code` makes a code for one more device.
 
 | Answer | Means |
