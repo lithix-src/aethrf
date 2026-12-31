@@ -50,7 +50,7 @@ by itself.
 | `release:` | Join the notes, then check and publish a [version](RELEASES.md) | Git, and what `task check` needs |
 | `station:` | Start, stop, hold, watch and back up the station | Docker |
 | `access:` | List, enroll and revoke network clients | Docker, and a running station |
-| `phone:` | Let your phone [reach the station](PHONE.md), and sign it in | Docker, and Tailscale for `phone:tailscale` |
+| `phone:` | Let your phone [reach the station](PHONE.md), sign it in, and print a code for the app | Docker, and Tailscale for `phone:tailscale` |
 | `voice:` | Let the station [hear and speak](VOICE.md), as the page does too, and test the program for it | Docker, and a running station; a C compiler for `voice:test` |
 | `ui:` | Sign in to the web page, and test it in a browser | Docker for `sign-in`; Go and Node.js for the rest |
 | `demo:` | Run a second, simulated station that needs no radio | Docker, and Python 3 and Ollama for `try-model` |

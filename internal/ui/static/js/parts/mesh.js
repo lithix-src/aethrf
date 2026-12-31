@@ -4,6 +4,7 @@ import { get } from '../lib/api.js';
 import { clock, hertz, plural, span, when } from '../lib/format.js';
 import { canStayAwake, isPhone, keepAwake, leave, loadMesh, mayReport, mesh, part, say, stop, takePart, usualName } from '../lib/mesh.js';
 import { isOwner, now, state } from '../lib/store.js';
+import { addDevice } from './adddevice.js';
 import { key } from './markers.js';
 import { alarm, badge, button, card, confirm, select, toggle } from './fields.js';
 
@@ -109,6 +110,8 @@ export function otherSources(changed) {
   const shownAgain = () => { shown.querySelector('[role="switch"]')?.setAttribute('aria-checked', String(showing())); changed(); };
   const trouble = region({}, () => [part.problem, wrong], () => (part.problem || wrong) && alarm(part.problem || wrong));
 
+  const added = isOwner() && addDevice();
+
   const parts = [mine, list, shown, trouble];
   function draw() {
     if (closed) return;
@@ -121,8 +124,8 @@ export function otherSources(changed) {
   }
   load();
   return {
-    el: card({ is: ['heard', 'Mesh'], 'data-testid': 'mesh' }, h('h2', {}, 'Other sources'), mine, start, receive, trouble, list, shown),
+    el: card({ is: ['heard', 'Mesh'], 'data-testid': 'mesh' }, h('h2', {}, 'Other sources'), mine, start, receive, trouble, list, shown, added && added.el),
     update() { parts.forEach((r) => r.update()); if (Date.now() - asked > AGAIN) load(); },
-    close() { closed = true; },
+    close() { closed = true; added?.close?.(); },
   };
 }

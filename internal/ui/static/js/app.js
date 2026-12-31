@@ -1,7 +1,7 @@
 // Starts the page: sign-in, the frame around every screen, and which screen to show.
 import { asset, h, icon, region, swap, ticking } from './lib/dom.js';
 import { forget } from './lib/live.js';
-import { NoAnswer, signedIn, signIn, signOut, whenLoginEnds } from './lib/api.js';
+import { NoAnswer, ownSecret, signedIn, signIn, signOut, whenLoginEnds } from './lib/api.js';
 import { signedOut as forgetPeople } from './lib/others.js';
 import { signedOut } from './lib/us.js';
 import { signedOut as leaveMesh } from './lib/mesh.js';
@@ -36,9 +36,11 @@ function route() {
 // address at once.
 function takeLink() {
   const found = new URLSearchParams(location.hash.slice(1));
-  if (!found.has('sign-in')) return;
+  if (found.has('device')) return 'This code is for a device or program that reports to the station, and not for a browser. Scan it there.';
+  if (!found.has('sign-in')) return undefined;
   signIn(found.get('sign-in'), true);
   history.replaceState(null, '', `/#/${found.get('to') || 'station'}`);
+  return undefined;
 }
 
 function health() {
@@ -131,6 +133,7 @@ function leave(message) {
 }
 
 async function enter() {
+  await ownSecret();
   import(`./views/${route().name}.js`).catch(() => {}); // While the station answers. show asks again and says what is wrong.
   await start();
   build();
@@ -152,6 +155,7 @@ addEventListener('hashchange', () => {
   if (location.hash.includes('sign-in=')) { takeLink(); swap(document.body); enter().catch((err) => leave(err.message)); } else show();
 });
 
-takeLink();
-if (signedIn()) enter().catch((err) => { if (signedIn()) leave(err.message); });
+const wrongCode = takeLink();
+if (wrongCode) leave(wrongCode);
+else if (signedIn()) enter().catch((err) => { if (signedIn()) leave(err.message); });
 else leave();

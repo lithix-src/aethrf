@@ -71,7 +71,8 @@ mesh_reports:
       Only the login that registered the source. The station keeps the newest finding of each kind in each place, so sending the same
       report again changes nothing. A place is moved to the middle of a square of 0.01 degrees before it is kept. There is no field for
       a name, a number or a text about a phone, network or device, and unknown fields are refused. It never starts anything.
-      A login may send 60 reports a minute, and 300 at once after a time without a network. More are 429 too_many_reports.
+      A login may send 60 reports a minute, and 1000 at once after a time without a network. More are
+      429 too_many_reports with Retry-After: keep them and send them later.
     tags: [evidence]
     x-aetherrf-tier: operate
     x-aetherrf-package: WP23

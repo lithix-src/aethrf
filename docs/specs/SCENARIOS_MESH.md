@@ -24,11 +24,12 @@ These belong to the [scenarios](SCENARIOS.md), whose rules hold here too. The [p
 **When** the owner makes the code, the device uses it, and the device is lost later.
 **Then**
 - the code works once and for 15 minutes, and does nothing but set the secret that the device made;
-- the same request again answers the same, and everybody else with the code gets `401`;
+- the same request again answers the same, and who comes later is told that the code was used, or that it is over;
 - a code that nobody used ends with its login, also over a restart;
 - the code names the encrypted ways to the station and the fingerprint of a certificate that the station made itself;
 - a device that may only report reads nothing, and is one source;
 - revoking its login ends it at once and deletes what it reported, and nothing of others;
-- one device that sends too much is refused, and the others are not slowed;
+- a device can end its own login, with the same effect;
+- what waited for a day without a network is taken at once, one device that sends more is told to wait, and the others are not slowed;
 - a phone that an owner signs in with a code also makes a secret of its own, and the code is worth nothing afterwards;
 - no secret or code is in the journal or in the log.

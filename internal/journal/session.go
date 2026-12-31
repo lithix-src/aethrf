@@ -128,6 +128,9 @@ func (w writer) turnBack(ms int64) error {
 	if err := w.exec(`UPDATE grants SET expires_at = expires_at - ? WHERE revoked_at IS NULL`, ms); err != nil {
 		return err
 	}
+	if err := w.exec(`UPDATE clients SET code_until = code_until - ? WHERE revoked_at IS NULL`, ms); err != nil {
+		return err
+	}
 	return w.exec(`UPDATE jobs SET start_by = start_by - ?1, waiting_since = waiting_since - ?1 WHERE state = 'queued' AND `+unfinished, ms)
 }
 

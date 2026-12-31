@@ -126,7 +126,7 @@ type Client struct {
 		Certificate string `json:"certificate_sha256"`
 		QR          []string
 	}
-	Scopes, Profiles              []string
+	Scopes, Profiles []string
 }
 
 // Enroll adds a client as the owner and returns it with its secret.

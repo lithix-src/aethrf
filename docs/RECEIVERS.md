@@ -111,7 +111,8 @@ curl -s -X PUT -H "Authorization: Bearer $OWNER_SECRET" "$AETHERRF/v1/admin/rece
 ```
 
 - **`rtl_tcp` has no login and no encryption.** Everybody in your network can use that radio while it runs. Never open its port to the
-  internet. The station refuses addresses that are not private, also if a name leads to one.
+  internet. The station refuses addresses that are not private, also if a name leads to one. If both computers are in [Tailscale](PHONE.md#tailscale),
+  start it with `-a` and the Tailscale address of that computer: then all is encrypted on the way, and only your own devices reach it.
 - **Nobody can check which radio it is.** It does not say its serial, so its records have none. If you connect another one there, add it
   under a new name.
 - **It needs about 5 MB each second.** Use a cable if you can. If the samples come more than 2 seconds late, the observation ends and says so.

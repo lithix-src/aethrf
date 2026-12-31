@@ -52,11 +52,11 @@ func TestBX_ACodeWorksOnce(t *testing.T) {
 				t.Errorf("%+v", c)
 			}
 		}
-		code.Refused(401, "unauthenticated", "POST", secretPath, "", hashOf(madeByThief))
+		code.Refused(410, "code_used", "POST", secretPath, "", hashOf(madeByThief))
 		join(device, "garden", "Garden")
 		device.Refused(403, "forbidden", "POST", secretPath, "", hashOf(madeByThief))
 		w.Sleep(16 * time.Minute)
-		code.Refused(401, "unauthenticated", "POST", secretPath, "", hashOf(madeByDevice))
+		testkit.Want[testkit.Client](code, 200, "POST", secretPath, "", hashOf(madeByDevice))
 		sends(device, "garden", report(w, nil, reached))
 		raw, err := w.Dump()
 		if err != nil {
@@ -74,11 +74,12 @@ func TestBX_AnUnusedCodeEnds(t *testing.T) {
 		w.Start()
 		defer w.Stop()
 		first := invite(w, "garden", "report")
+		w.As("rfc_once_unknown").Refused(401, "unauthenticated", "POST", secretPath, "", hashOf(madeByDevice))
 		w.Owner().Refused(409, "invalid_state", "POST", loginsPath, "", map[string]any{"name": "garden", "kind": "standalone", "scopes": []string{"report"}, "profiles": []string{}})
 		w.Stop()
 		w.Start()
 		w.Sleep(16 * time.Minute)
-		w.As(first.Secret).Refused(401, "unauthenticated", "POST", secretPath, "", hashOf(madeByDevice))
+		w.As(first.Secret).Refused(410, "code_expired", "POST", secretPath, "", hashOf(madeByDevice))
 		second := invite(w, "garden", "report")
 		testkit.Want[testkit.Client](w.As(second.Secret), 200, "POST", secretPath, "", hashOf(madeByDevice))
 		for _, c := range testkit.Want[struct{ Clients []testkit.Client }](w.Owner(), 200, "GET", loginsPath, "", nil).Clients {
@@ -145,6 +146,25 @@ func TestBX_ALostDevice(t *testing.T) {
 	})
 }
 
+// BX. A device can end its own login, and nobody else's.
+func TestBX_ADeviceLeaves(t *testing.T) {
+	world(t, func(w *testkit.World) {
+		w.Start()
+		defer w.Stop()
+		device, phone := w.As(w.Enroll("garden", "standalone", []string{"report"}, nil).Secret), phoneOf(w, "phone")
+		join(device, "garden", "Garden")
+		sends(device, "garden", report(w, spot(51.48, 0), reached))
+		w.Owner().Refused(403, "forbidden", "POST", "/v1/me/revoke", "", nil)
+		if c := testkit.Want[testkit.Client](device, 200, "POST", "/v1/me/revoke", "", nil); c.State != "revoked" {
+			t.Errorf("%+v", c)
+		}
+		device.Refused(401, "unauthenticated", "POST", "/v1/me/revoke", "", nil)
+		if got := meshOf(phone); len(got.Sources) != 0 {
+			t.Errorf("%+v", got.Sources)
+		}
+	})
+}
+
 // BX. One device cannot flood the station, and the others are not slowed.
 func TestBX_AFloodOfReports(t *testing.T) {
 	world(t, func(w *testkit.World) {
@@ -155,15 +175,15 @@ func TestBX_AFloodOfReports(t *testing.T) {
 		join(noisy, "noisy", "Noisy")
 		join(phone, "pocket", "The phone")
 		// As many as wait after a time without a network are taken.
-		for i := range 300 {
+		for i := range 1000 {
 			sends(noisy, "noisy", report(w, spot(51.48+float64(i%3)/100, 0), reached))
 		}
 		noisy.Refused(429, "too_many_reports", "POST", sourcePath+"noisy/reports", "", report(w, nil, reached))
 		sends(phone, "pocket", report(w, nil, reached))
 		w.Sleep(2 * time.Second)
 		sends(noisy, "noisy", report(w, nil, reached))
-		w.Sleep(10 * time.Minute)
-		for i := range 300 {
+		w.Sleep(20 * time.Minute)
+		for i := range 1000 {
 			if s := sends(noisy, "noisy", report(w, nil, reached)); s.State != "reporting" {
 				t.Fatal(fmt.Sprint(i, s))
 			}

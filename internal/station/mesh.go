@@ -3,6 +3,7 @@ package station
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
@@ -36,6 +37,9 @@ func (s *Station) JoinMesh(ctx context.Context, p authority.Principal, id, name,
 		if err != nil && !fresh {
 			return err
 		}
+		if fresh && !p.Has(authority.Observe) && slices.ContainsFunc(s.mesh.Sources(now), func(one mesh.Source) bool { return p.Owns(one.Owner) }) {
+			return authority.WrongState("a login that can only report is one device, and it takes part already")
+		}
 		madeUp := s.opts.Config.Mode == evidence.ModeSimulation
 		if simulated && !madeUp {
 			return authority.Invalid("this station is live, and takes no findings that are made up")
@@ -61,6 +65,9 @@ func (s *Station) ReportFindings(ctx context.Context, p authority.Principal, id 
 		if !mesh.OnTime(now, foundAt) {
 			return authority.Invalid("found_at must be in the last 24 hours, and not in the future")
 		}
+		if !s.reports.Take(p.ID(), now) {
+			return &authority.Refusal{Code: "too_many_reports", Detail: "this login reports more than 60 times a minute. Wait a moment"}
+		}
 		out, err = s.mesh.Report(now, id, foundAt, place, found)
 		return err
 	})
@@ -78,6 +85,16 @@ func (s *Station) LeaveMesh(ctx context.Context, p authority.Principal, id strin
 		}
 		return s.journal.SourceLeft(disk, now, p.Attribution, id)
 	})
+}
+
+// dropSourcesOf removes what a client and its agents reported.
+func (s *Station) dropSourcesOf(ctx context.Context, now time.Time, by authority.Attribution, clientID string) (err error) {
+	for _, one := range s.mesh.Sources(now) {
+		if one.Owner.ClientID == clientID {
+			err = errors.Join(err, s.mesh.Leave(one.ID), s.journal.SourceLeft(ctx, now, by, one.ID))
+		}
+	}
+	return err
 }
 
 // forgetOldFindings removes what no source repeated for a week.

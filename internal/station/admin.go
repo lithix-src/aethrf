@@ -17,8 +17,11 @@ import (
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
 
+// codeWorks is how long someone has to scan a one-time code.
+const codeWorks = 15 * time.Minute
+
 // Enroll implements api.Control.
-func (s *Station) Enroll(ctx context.Context, p authority.Principal, c journal.Client) (enrolled journal.Client, secret string, err error) {
+func (s *Station) Enroll(ctx context.Context, p authority.Principal, c journal.Client, oneTime bool) (enrolled journal.Client, secret string, err error) {
 	if c.Kind == authority.Owner && !p.Local {
 		return c, "", authority.Forbidden("an owner can be enrolled only on the station itself, through its socket")
 	}
@@ -28,22 +31,45 @@ func (s *Station) Enroll(ctx context.Context, p authority.Principal, c journal.C
 		}
 		var hash []byte
 		secret, hash = authority.NewSecret("rfc")
+		if oneTime {
+			secret, hash = authority.NewSecret("rfc_once")
+			c.CodeUntil = now.Add(codeWorks).UnixMilli()
+		}
+		if err := s.journal.EndUnusedCodes(disk, now); err != nil {
+			return err
+		}
 		enrolled, err = s.journal.Enroll(disk, now, c, hash)
 		return err
 	})
 	return enrolled, secret, err
 }
 
+// UseCode implements api.Control.
+func (s *Station) UseCode(ctx context.Context, p authority.Principal, hash []byte) (c journal.Client, err error) {
+	err = s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		c, err = s.journal.UseCode(disk, now, p.ClientID, hash)
+		return err
+	})
+	return c, err
+}
+
 // RevokeClient implements api.Control.
 func (s *Station) RevokeClient(ctx context.Context, p authority.Principal, id string) (c journal.Client, err error) {
 	err = s.do(ctx, p, func(disk context.Context, now time.Time) error {
-		if c, err = s.journal.RevokeClient(disk, now, id); err != nil {
-			return err
-		}
-		s.reload(disk)
-		return nil
+		c, err = s.endLogin(disk, now, p.Attribution, id)
+		return err
 	})
 	return c, err
+}
+
+// endLogin ends a login and everything that hangs on it: its grants, its work, and what it reported to the mesh.
+func (s *Station) endLogin(disk context.Context, now time.Time, by authority.Attribution, id string) (journal.Client, error) {
+	c, err := s.journal.RevokeClient(disk, now, id)
+	if err != nil {
+		return c, err
+	}
+	s.reload(disk)
+	return c, s.dropSourcesOf(disk, now, by, id)
 }
 
 // checkDuty says why a duty cannot run with the profiles the station has.

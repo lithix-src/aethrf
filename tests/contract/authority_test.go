@@ -1,6 +1,7 @@
 package contract
 
 import (
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -80,22 +81,40 @@ func TestAuthorityMatrix(t *testing.T) {
 			"joinMesh":             append([]string{"reporter", "reporting agent"}, owners...),
 			"reportFindings":       append([]string{"reporter", "reporting agent"}, owners...),
 			"useCode":              {"one-time code"},
-			"leaveMesh":            append([]string{"reporter", "reporting agent"}, owners...),
-			"listPeople":           append([]string{"locator", "locating agent", "locating broker"}, owners...),
+			"endOwnLogin": {"remote owner", "broker", "blind broker", "standalone", "auditor", "manager", "discusser",
+				"arranger", "locator", "locating broker", "reporter", "idle standalone"},
+			"leaveMesh":  append([]string{"reporter", "reporting agent"}, owners...),
+			"listPeople": append([]string{"locator", "locating agent", "locating broker"}, owners...),
 			// Where someone is has to come from a person.
 			"sharePlace":   append([]string{"locator"}, owners...),
 			"forgetPlace":  append([]string{"locator"}, owners...),
 			"finishJob":    append([]string{"broker", "standalone"}, owners...),
 			"setRecording": append([]string{"broker", "standalone"}, owners...),
 		}
+		// Ending one's own login comes last, and those who may do it after those who may not.
+		last := func(o operation) bool { return o.op.OperationId == "endOwnLogin" }
+		slices.SortStableFunc(ops, func(a, b operation) int {
+			switch {
+			case last(a) == last(b):
+				return 0
+			case last(a):
+				return 1
+			}
+			return -1
+		})
 		for _, o := range ops {
 			path := o.path
 			for strings.Contains(path, "{") {
 				i, j := strings.Index(path, "{"), strings.Index(path, "}")
 				path = path[:i] + "unknown" + path[j+1:]
 			}
-			for name, c := range callers {
-				may := true
+			names := slices.Sorted(maps.Keys(callers))
+			if last(o) {
+				allowed := operate[o.op.OperationId]
+				names = append(slices.DeleteFunc(names, func(n string) bool { return slices.Contains(allowed, n) }), allowed...)
+			}
+			for _, name := range names {
+				c, may := callers[name], true
 				switch o.tier {
 				case "observe":
 					may = slices.Contains(observers, name)

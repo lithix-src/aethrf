@@ -73,6 +73,7 @@ type Station struct {
 	tools    *toolservers.Set
 	place    *whereabouts.Store
 	mesh     *mesh.Store
+	reports  mesh.Pace // Only for the goroutine that owns the station.
 	people   *whereabouts.People
 	api      *api.Server
 	// Other goroutines change the station only by sending a command to Run.

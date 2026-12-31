@@ -27,6 +27,31 @@ export function signIn(value, keep) {
   if (keep) localStorage.setItem(KEY, secret);
 }
 
+const ONCE = 'rfc_once_';
+const NEXT = 'aetherrf.next';
+const hex = (bytes) => [...bytes].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+// ownSecret swaps a code that works once for a secret that this browser makes. Only its hash goes to the station. The
+// secret is kept before it is sent, so that a lost answer is no lost login.
+export async function ownSecret() {
+  if (!secret.startsWith(ONCE)) return;
+  if (!crypto.subtle) throw new Error('This code works only over an encrypted connection. Open the address with https.');
+  const next = sessionStorage.getItem(NEXT) || `rfc_${hex(crypto.getRandomValues(new Uint8Array(20)))}`;
+  sessionStorage.setItem(NEXT, next);
+  const body = JSON.stringify({ secret_sha256: hex(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(next)))) });
+  let response;
+  try {
+    response = await fetch('/v1/me/secret', { method: 'POST', headers: { Authorization: `Bearer ${secret}`, 'Content-Type': 'application/json' }, body, credentials: 'omit', signal: AbortSignal.timeout(20_000) });
+  } catch { throw new NoAnswer(); }
+  if (!response.ok) {
+    sessionStorage.removeItem(NEXT);
+    throw new Error(response.status === 410 && (await response.json()).code === 'code_used' ? 'This code was used before. If it was not you, end its login at once, under Settings, Access & agents. Then make a new code.'
+      : response.status === 401 || response.status === 410 ? 'This code is over. It works for 15 minutes. Make a new one.' : `The station answered ${response.status}`);
+  }
+  signIn(next, localStorage.getItem(KEY) !== null);
+  sessionStorage.removeItem(NEXT);
+}
+
 export function signOut() {
   secret = '';
   sessionStorage.removeItem(KEY);
