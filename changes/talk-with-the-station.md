@@ -3,7 +3,7 @@
 ## Added
 
 - **Talk with the station**: hold **Talk** next to the question, or the key F8, say what you want, and hear a short answer while the page
-  shows the whole one. On a phone and on a computer, without the internet. It is off until `task voice:on`. See
+  shows the whole one. On a phone and on a computer, without the internet. It is off until you turn it on. See
   [Talk with the station](../docs/VOICE.md).
 - Settings, **Voice**: the microphone, the speaker, the voice and the key, for each device, and a test of them.
 - What plays on the page is silent while you talk, and in the background or silent while the station speaks.
@@ -27,7 +27,7 @@ scripted model. No radio was connected. No earlier test changed, except that the
 - A real phone, and whether it gives the microphone to a page with the station's own certificate.
 - Bluetooth headsets, sound cards, and switching between them while the page is open.
 - Safari and Firefox.
-- `task voice:on` with Rancher Desktop on Windows.
+- The container for speech with Rancher Desktop on Windows.
 - A real model that is told to be brief.
 
 ### Open

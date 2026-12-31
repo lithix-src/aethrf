@@ -11,6 +11,7 @@ import (
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/logs"
+	"github.com/lithix-src/aetherrf/internal/voices"
 )
 
 const (
@@ -47,6 +48,8 @@ type Program interface {
 type About struct {
 	Languages []string `json:"languages"`
 	Voices    []Voice  `json:"voices"`
+	// Loading says that it is there and cannot work yet.
+	Loading bool `json:"loading,omitempty"`
 }
 
 // Voice is one that speaks. The first one of a program is the usual one.
@@ -57,41 +60,95 @@ type Voice struct {
 
 // State is how it is, in the form of the contract.
 type State struct {
-	State   string `json:"state"`
-	Detail  string `json:"detail,omitempty"`
-	Longest int    `json:"longest_seconds"`
-	About
+	State     string     `json:"state"`
+	Detail    string     `json:"detail,omitempty"`
+	CanSwitch bool       `json:"can_switch,omitempty"`
+	Download  *Download  `json:"download,omitempty"`
+	Longest   int        `json:"longest_seconds"`
+	Languages []string   `json:"languages"`
+	Voices    []Voice    `json:"voices"`
 	WakeWords []WakeWord `json:"wake_words"`
+}
+
+// Download is how far the voices are.
+type Download struct {
+	Bytes     int64 `json:"bytes"`
+	Total     int64 `json:"total_bytes"`
+	Disk      int64 `json:"disk_bytes"`
+	Unpacking bool  `json:"unpacking,omitempty"`
+	Failed    bool  `json:"failed,omitempty"`
 }
 
 // Set is what the station has for speech. Without a program it refuses everything.
 type Set struct {
 	program Program
+	store   *voices.Store // Nil if the program has its own voices and is always on.
 	log     *logs.Log
 	turn    chan struct{} // Full while the program works.
 }
 
 // New starts nothing. A nil program is normal.
-func New(p Program, log *logs.Log) *Set {
-	return &Set{program: p, log: log, turn: make(chan struct{}, 1)}
+func New(p Program, store *voices.Store, log *logs.Log) *Set {
+	return &Set{program: p, store: store, log: log, turn: make(chan struct{}, 1)}
 }
 
 // State asks the program whether it is there. name is that of the agent.
 func (s *Set) State(ctx context.Context, name string) State {
-	out := State{State: "off", Longest: Longest, About: About{Languages: []string{}, Voices: []Voice{}}, WakeWords: wakeWords(name)}
+	out := State{State: "off", Longest: Longest, Languages: []string{}, Voices: []Voice{}, WakeWords: wakeWords(name)}
 	if s.program == nil {
 		out.Detail = "Nobody turned speech on for this station. docs/VOICE.md says how."
 		return out
 	}
+	recent := false
+	if s.store != nil {
+		now := s.store.Progress()
+		recent, out.CanSwitch = now.Starting, true
+		out.Download = &Download{now.Bytes, now.Total, now.Disk, now.Unpacking, now.Failed != ""}
+		switch {
+		case !now.On:
+			out.Detail = "An owner can turn it on under Settings, Voice."
+			return out
+		case now.Failed != "":
+			out.State, out.Detail = "unavailable", "Speech is on, but "+now.Failed+"."
+			return out
+		case !now.Ready:
+			out.State = "downloading"
+			return out
+		}
+	}
 	ctx, cancel := context.WithTimeout(ctx, lookTime)
 	defer cancel()
 	about, err := s.program.About(ctx)
-	if err != nil || len(about.Voices) == 0 {
+	switch {
+	case err == nil && about.Loading || err != nil && recent:
+		out.State = "starting"
+	case err != nil || len(about.Voices) == 0:
 		out.State, out.Detail = "unavailable", "The speech program does not answer. After a start it needs up to a minute."
-		return out
+	default:
+		out.State, out.Languages, out.Voices = "ready", about.Languages, about.Voices
 	}
-	out.State, out.About = "ready", about
 	return out
+}
+
+// ErrNoSwitch is for a station whose speech cannot be turned on or off while it runs.
+var ErrNoSwitch = refuse("voice_not_installed", "this station was started without its speech program, or with one that is always on. docs/VOICE.md says how to change that")
+
+// CanSwitch says whether Switch works.
+func (s *Set) CanSwitch() bool { return s.program != nil && s.store != nil }
+
+// Switch turns it on or off, and forget deletes the voices.
+func (s *Set) Switch(ctx context.Context, on, forget bool) error {
+	if !s.CanSwitch() {
+		return ErrNoSwitch
+	}
+	return s.store.Switch(ctx, on, forget)
+}
+
+// Run downloads the voices whenever they are needed, until ctx ends.
+func (s *Set) Run(ctx context.Context) {
+	if s.CanSwitch() {
+		s.store.Run(ctx)
+	}
 }
 
 func refuse(reason, detail string) error {
@@ -100,8 +157,11 @@ func refuse(reason, detail string) error {
 
 // work runs f alone, and for a limited time.
 func (s *Set) work(ctx context.Context, doing string, f func(ctx context.Context) error) error {
-	if s.program == nil {
+	if s.program == nil || s.store != nil && !s.store.Progress().On {
 		return refuse(off, "speech is off on this station. docs/VOICE.md says how to turn it on")
+	}
+	if s.store != nil && !s.store.Progress().Ready {
+		return refuse(unavailable, "the voices are not complete yet. GET /v1/voice says how far they are")
 	}
 	select {
 	case s.turn <- struct{}{}:
@@ -174,6 +234,9 @@ func (s *Set) Say(ctx context.Context, sentence, voice string) (wav []byte, err 
 		about, err := s.program.About(ctx)
 		if err != nil {
 			return err
+		}
+		if about.Loading {
+			return errors.New("it still loads its voices")
 		}
 		unknown = true
 		for i, one := range about.Voices {

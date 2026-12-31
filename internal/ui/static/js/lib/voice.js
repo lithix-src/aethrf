@@ -21,10 +21,20 @@ export function onVoice(f) { listeners.add(f); return () => listeners.delete(f);
 const tell = () => { for (const f of listeners) f(); };
 export const set = (change) => { Object.assign(voice, change); tell(); };
 
-// ask the station whether it can. Off is normal.
+let soon;
+// took keeps how the station says it is. Off is normal.
+export function took(about) {
+  clearTimeout(soon);
+  // While it is being turned on, someone waits for it.
+  if (['downloading', 'starting'].includes(about?.state)) soon = setTimeout(() => (listeners.size ? learn() : null), 1500);
+  set({ about });
+}
+// learn asks for it.
 export async function learn() {
-  try { set({ about: await get('/v1/voice') }); } catch { set({ about: null }); }
-  return voice.about;
+  let about = null;
+  try { about = await get('/v1/voice'); } catch { /* It is as if there were none. */ }
+  took(about);
+  return about;
 }
 
 let out = null; // Its own, so that a voice can come from another speaker than a broadcast.

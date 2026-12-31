@@ -36,6 +36,11 @@ func (s *Station) Run(ctx context.Context) error {
 	due := time.NewTimer(farAway)
 	defer due.Stop()
 
+	voice := make(chan struct{})
+	speaking, hush := context.WithCancel(ctx)
+	go func() { defer close(voice); s.speech.Run(speaking) }()
+	defer func() { hush(); <-voice }()
+
 	s.prune(disk)
 	for {
 		s.checkClock(disk)

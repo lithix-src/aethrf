@@ -46,16 +46,29 @@ RUN sed -i 's/^Types: deb$/Types: deb deb-src/' /etc/apt/sources.list.d/ubuntu.s
 COPY tools/ffmpeg /aetherrf-tools
 RUN mkdir /src && cd /src && apt-get source ffmpeg && cd ffmpeg-*/ && sh /aetherrf-tools/build.sh /usr/bin/ffmpeg
 
+# Hears and speaks, in a container of its own without a network. It has C++ in it, so it is built for the
+# computer that builds. The voices are not in the image: the station downloads them. See docs/VOICE.md.
+FROM golang:1.27.5-trixie AS speech
+WORKDIR /src/aetherrf-speech
+COPY tools/aetherrf-speech/go.mod tools/aetherrf-speech/go.sum ./
+RUN go mod download github.com/k2-fsa/sherpa-onnx-go/v2 github.com/k2-fsa/sherpa-onnx-go-linux/v2
+COPY tools/aetherrf-speech/*.go ./
+RUN mkdir -p /aetherrf-out/lib && go build -trimpath -ldflags "-s -w" -o /aetherrf-out/aetherrf-speech . \
+    && cp "$(go list -m -f '{{.Dir}}' github.com/k2-fsa/sherpa-onnx-go-linux/v2)/lib/$(uname -m)-unknown-linux-gnu/"*.so /aetherrf-out/lib/ \
+    && rm -f /aetherrf-out/lib/libsherpa-onnx-cxx-api.so
+
 # Only the receive-side tools are copied. The package's hackrf_transfer can transmit and
 # hackrf_spiflash can rewrite firmware, so neither is in the image.
 FROM ubuntu:26.04
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends ca-certificates libhackrf0 libfftw3-single3 librtlsdr0 libx264-165 rtl-433 \
+    && apt-get install -y --no-install-recommends ca-certificates libhackrf0 libfftw3-single3 librtlsdr0 libstdc++6 libx264-165 rtl-433 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=hackrf /aetherrf-tools/ /usr/bin/
 COPY --from=rx /usr/bin/aetherrf-rx /usr/bin/
 COPY --from=rtl /usr/bin/aetherrf-rtl /usr/bin/
 COPY --from=ffmpeg /usr/bin/ffmpeg /usr/bin/
+COPY --from=speech /aetherrf-out/lib/ /usr/lib/aetherrf-speech/
+COPY --from=speech /aetherrf-out/aetherrf-speech /usr/bin/
 COPY --from=build /out/aetherrf /usr/bin/aetherrf
 COPY LICENSE /usr/share/aetherrf/LICENSE
 # Copied, not mounted: see docs/DEPLOYMENT.md. The file is checked before it is used.

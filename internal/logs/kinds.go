@@ -198,6 +198,17 @@ var (
 	VoiceHeard = add(Kind{
 		Code: "voice_heard", Part: Models, Level: Info, Seen: Auditors, Message: "Someone spoke, and it was turned into words.",
 	})
+	VoiceSwitched = add(Kind{
+		Code: "voice_switched", Part: Models, Level: Info, Seen: Auditors, Message: "Someone turned speech on or off.",
+	})
+	VoicesReady = add(Kind{
+		Code: "voices_ready", Part: Models, Level: Info, Seen: Auditors, Message: "The voices are complete, and the speech program loads them.",
+	})
+	VoicesFailed = add(Kind{
+		Code: "voices_failed", Part: Models, Level: Warn, Seen: Auditors, OverBy: "voices_ready", Message: "The voices could not be downloaded or written.",
+		Means:  "Speech is on and does not work yet. Typing works as before.",
+		Advice: "Turn it on once more under Settings, Voice. What arrived is kept. docs/VOICE.md says which addresses it needs.",
+	})
 	VoiceFailed = add(Kind{
 		Code: "voice_failed", Part: Models, Level: Warn, Seen: Auditors, OverBy: "voice_heard", Message: "The speech program did not do its work.",
 		Means:  "It was still starting, was too slow, or has ended. Typing works as before.",
