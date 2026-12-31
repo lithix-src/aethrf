@@ -4,7 +4,8 @@ Your [local agent](DISCUSS.md), Maxwell unless you [renamed it](VOICE.md#the-nam
 remember, what happened at the station lately, and what you talked about before. It is on the station's disk, so it is there after a restart
 or a power cut. Back to the [README](../README.md).
 
-**State: built.** Tested with a scripted model and radio, and in a browser. **Not yet tried** with a real model.
+**State: built.** Tested with a scripted model and radio, and in a browser. Qwen3.5 9B answered three questions from its memory
+after a restart, once each, on a simulated station. **Not yet tried** with a real radio.
 
 | It knows | From | Until |
 | --- | --- | --- |

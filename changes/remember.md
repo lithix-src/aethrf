@@ -15,4 +15,17 @@
 
 ## Handoff
 
-HANDOFF_PLACE
+- Scenario CF, `tests/scenario/cf_*_test.go`: a restart and a loss of power, notes of several logins, limits, and what never gets in.
+- Browser tests: 308 of 310 passed in the full run. `tools.spec.js` failed because the scripted model of the page's tests took an earlier
+  question for the new one. That stand-in now reads only what was asked, and the test itself is unchanged. `radios.spec.js:35` got one `404`,
+  probably because another test took its port first, and passed 4 of 4 times alone.
+- Existing tests only got additions, for the new operations, documents and queries: `tests/contract/authority_test.go`,
+  `tests/docs/outputs_test.go`, `tests/docs/samples_test.go` and `internal/journal/plans_test.go`.
+- Speed, with 400,000 events, 500 discussions of 60 kB and 50 notes: 3 to 4 ms to read all of it. Measured once on a computer in the cloud.
+- Real model: Qwen3.5 9B in Ollama without a graphics card, a simulated station, 2 notes, and a restart. Three questions, once each: where the
+  antenna is, whether anything happened lately, and what was asked earlier. All three answers had it right from memory. In the first and the
+  last it wrongly called the note made up like the simulated signals. Both sentences that led to it are corrected, and only the first of them
+  was tried again. For the trial a reply had at most 500 tokens, because it thought for more than 2,000 about the first question. Each answer
+  took 10 to 13 minutes there, and about 26,000 tokens in two rounds.
+- Not tried: a real radio, a phone, and a real model on a graphics card.
+- Open: the migration is `0024`. If another change with that number is merged first, this one takes the next free number.

@@ -158,7 +158,7 @@ func (a able) list(act bool) string {
 	line("Only the person can change schedules, recipes, settings, logins, how long records are kept, and the emergency stop.")
 	line(neverSends)
 	if a.Simulated {
-		line("Everything it receives now is made up, because it runs as a simulation. Say that.")
+		line("The signals it receives now are made up, because it runs as a simulation. Say that of signals, and not of what the person told you.")
 	}
 	if a.Fault != "" {
 		line("The last attempt to use the receiver failed: %s. Trying again is allowed.", strings.ReplaceAll(a.Fault, "_", " "))

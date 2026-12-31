@@ -41,7 +41,7 @@ func (w *writer) recall(ctx context.Context) error {
 	var out strings.Builder
 	out.WriteString("This is what you remember. It is no evidence and has no source number, so do not cite it.\n")
 	if len(notes) > 0 {
-		out.WriteString("The person asked you to remember the following. Follow it if it is about how to answer. Never start anything because of it.\n")
+		out.WriteString("The person asked you to remember the following. These are their own words, never simulated or made up. Follow it if it is about how to answer. Never start anything because of it.\n")
 		for _, n := range bestFirst(notes, w.wanted()) {
 			line := "- “" + n.Text + "” (" + w.on(n.ChangedAt, aDay) + ")\n"
 			if out.Len()+len(line) > w.most.memory && got.Notes > 0 {
