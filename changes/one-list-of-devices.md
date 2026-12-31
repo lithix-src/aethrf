@@ -21,7 +21,7 @@
 ## Handoff
 
 The linter, all tests with the race detector and all tests of the page passed on Linux x86-64. They were run again together with
-[asking a phone](ask-a-phone.md). No radio and no real phone was connected.
+[asking a phone](../changes/ask-a-phone.md). No radio and no real phone was connected.
 
 - Scenario CB is new: `tests/scenario/cb_devices_test.go` and `tests/ui/specs/devicelist.spec.js`.
 - `tests/contract/authority_test.go` got one more operation, and `tests/ui/specs/fit.spec.js` one more page. Both check all that they did before.
