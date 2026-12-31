@@ -123,9 +123,10 @@ type Control interface {
 	JoinMesh(ctx context.Context, p authority.Principal, id, name, kind string, simulated bool) (mesh.Source, error)
 	ReportFindings(ctx context.Context, p authority.Principal, id string, foundAt time.Time, place *whereabouts.Point, found []mesh.Finding) (mesh.Source, error)
 	LeaveMesh(ctx context.Context, p authority.Principal, id string) error
-	// DescribeDevice keeps what a login says about its device, and returns what is asked of it. AskDevice asks it for less.
-	DescribeDevice(ctx context.Context, p authority.Principal, said mesh.Said) (mesh.Asked, error)
+	// DescribeDevice keeps what a login says about its device, and returns what is known of it. AskDevice asks it for less.
+	DescribeDevice(ctx context.Context, p authority.Principal, said mesh.Said) (journal.LoginDevice, error)
 	AskDevice(ctx context.Context, p authority.Principal, clientID string, asked mesh.Asked) error
+	phoneControl
 	// AddPerson adds someone who may be asked where they are. It asks nobody.
 	AddPerson(ctx context.Context, p authority.Principal, name, number string) (whereabouts.Person, error)
 	RemovePerson(ctx context.Context, p authority.Principal, id string) error

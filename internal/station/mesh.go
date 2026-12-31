@@ -75,15 +75,15 @@ func (s *Station) ReportFindings(ctx context.Context, p authority.Principal, id 
 }
 
 // DescribeDevice implements api.Control.
-func (s *Station) DescribeDevice(ctx context.Context, p authority.Principal, said mesh.Said) (asked mesh.Asked, err error) {
+func (s *Station) DescribeDevice(ctx context.Context, p authority.Principal, said mesh.Said) (d journal.LoginDevice, err error) {
 	err = s.do(ctx, p, func(disk context.Context, now time.Time) error {
 		if !s.reports.Take(p.ID(), now) {
 			return errTooManyReports
 		}
-		asked, err = s.journal.DeviceSaid(disk, now, p.ClientID, said)
+		d, err = s.journal.DeviceSaid(disk, now, p.ClientID, said)
 		return err
 	})
-	return asked, err
+	return d, err
 }
 
 // AskDevice implements api.Control.

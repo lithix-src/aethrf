@@ -70,7 +70,7 @@ func (s *Station) endLogin(disk context.Context, now time.Time, by authority.Att
 	}
 	s.root.Forget(id)
 	s.reload(disk)
-	return c, s.dropSourcesOf(disk, now, by, id)
+	return c, errors.Join(s.phones.Drop(id), s.dropSourcesOf(disk, now, by, id))
 }
 
 // checkDuty says why a duty cannot run with the profiles the station has.

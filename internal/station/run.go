@@ -88,6 +88,7 @@ func (s *Station) beat(ctx context.Context) {
 func (s *Station) prune(ctx context.Context) {
 	s.forgetOldPlace(ctx)
 	s.forgetOldFindings(ctx)
+	s.forgetOldRequests(ctx, s.wall())
 	if err := s.journal.EndUnusedCodes(ctx, s.wall()); err != nil {
 		s.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "end codes that nobody used", Err: err})
 	}

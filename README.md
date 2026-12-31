@@ -236,6 +236,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Other sources](docs/MESH.md) | Let a phone or a program of yours take part, read what they found together, and know what is kept. With samples | Everyone, agents |
 | [Root](docs/ROOT.md) | Let what only owners may do wait for your fingerprint, for 15 minutes at a time, and what to do when the phone is lost. With samples | Owners, client authors |
 | [Your devices](docs/DEVICES.md) | See every phone, browser and receiver that has a login, ask one to report less, and end a lost one. With samples, and what an app has to do | Owners, client authors |
+| [What a phone does for you](docs/PHONE_REQUESTS.md) | Ask your own phone to look again or to ask you, and find it when it is lost. With samples, and what an app has to do | Owners, client authors |
 | [Read sensors and remotes](docs/SENSORS.md) | See what sensors near you measure and which remotes are pressed, what is never shown, and how to register a remote of your own. With samples | Everyone, agents |
 | [Connect a model](docs/MODELS.md) | Connect a model that you run yourself, test it, and see what can leave the station. With samples | Operators, agents |
 | [Set up a model server](docs/MODEL_SERVERS.md) | Set up Ollama on Windows or Linux, LM Studio, vLLM or another server for the station, check it, and fix the connection | Operators |
@@ -296,7 +297,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Work package 20 plan](docs/plans/WP20.md) | See how talking with the station works, which programs were measured, and what each radio service allows | Everyone |
 | [Work package 21 plan](docs/plans/WP21.md) | See how the local agent knows the page and the stations, and why it never guesses a name | Developers, agents |
 | [Work package 22 plan](docs/plans/WP22.md) | See how the station learns where people are only from them, and how other phones will share it | Everyone |
-| [Work package 24 plan](docs/plans/WP24.md) | See how the owner will administer the station from away, and what a phone will offer the local agent. Root and the list of devices are built. The [draft of the contract](docs/plans/WP24_REQUESTS.md) for an app is there | Everyone |
+| [Work package 24 plan](docs/plans/WP24.md) | See how the owner will administer the station from away, and what a phone will offer the local agent. Root and the list of devices are built. | Everyone |
 | [Speed plan](docs/plans/SPEED.md) | See what was measured, what became faster and why, and what was left alone | Developers, agents |
 | [Quick on a phone, plan](docs/plans/QUICK_ON_A_PHONE.md) | See what a phone waited for, what became faster, and how an update still shows at once | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |

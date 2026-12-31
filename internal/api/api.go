@@ -28,7 +28,6 @@ import (
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/refresh"
 	"github.com/lithix-src/aetherrf/internal/research"
-	"github.com/lithix-src/aetherrf/internal/root"
 	"github.com/lithix-src/aetherrf/internal/speech"
 	"github.com/lithix-src/aetherrf/internal/toolservers"
 	"github.com/lithix-src/aetherrf/internal/whereabouts"
@@ -97,8 +96,7 @@ type Source interface {
 	// People are those who may be asked where they are. Door says whether a link of theirs leads here.
 	People() []whereabouts.Person
 	Door() string
-	// Root knows who has unlocked an owner's rights.
-	Root() *root.Set
+	loginSource
 	// Research knows where on the internet the local agent may search. The API never searches.
 	Research() *research.Set
 	// ToolServers are programs of the owner's, without their tokens. UsableTools are those of

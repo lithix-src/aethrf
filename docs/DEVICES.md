@@ -8,7 +8,7 @@ ask one to report less, or end one that is lost. For owners, and for authors of 
 | The list, asking for less, and ending one, on the page and over the API | **Built** |
 | The station's own page as a device: it says what it does while it takes part, and does what it is asked | **Built.** Tested in a browser with a made-up location |
 | An app that does the same | The station's side is built. The Android app does not do it yet |
-| Asking a phone for a new look, and finding one | [Planned](plans/WP24.md#decisions-for-part-3-what-a-phone-offers-the-agent) |
+| [Asking a phone for a new look, and finding one](PHONE_REQUESTS.md) | The station's side is built. The app and the page do not do it yet |
 
 ## Connect a phone
 
@@ -123,5 +123,7 @@ report, and `401` that its access was ended: stop, and say so.
 | Something that the app shows only on the phone, such as the magnetic field? | Leave it out. The station refuses a sense that it does not know, and learns nothing of one that never reaches it |
 | Which name counts? | The login's, which the owner gave and can end. Offer it as the name of the source when joining, if the login may read it from `GET /v1/me` |
 
-Each request to a device is an [event](specs/CONTRACT.md#events-and-cursors), `client.asked`. The contract is in
+An app can also [offer to look again, to ask its person, and to be found](PHONE_REQUESTS.md#what-an-app-has-to-do).
+
+Each change of what is asked of a device is an [event](specs/CONTRACT.md#events-and-cursors), `client.asked`. The contract is in
 [`api/paths/device_logins.yaml`](../api/paths/device_logins.yaml), the reasons in the [plan](plans/WP24.md#decisions-for-part-2-the-devices).

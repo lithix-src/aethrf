@@ -1,6 +1,7 @@
 package mesh
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"slices"
@@ -35,6 +36,36 @@ type Said struct {
 	PaceSeconds *int    `json:"pace_seconds,omitempty"`
 	Paused      bool    `json:"paused"`
 	Senses      []Sense `json:"senses"`
+	Offers      []Offer `json:"offers,omitempty"`
+}
+
+// How a device does what is asked of it: by itself, if root trusts it too, or after a tap.
+const (
+	Itself = "itself"
+	Tap    = "tap"
+)
+
+// Offer is something that the person at a device lets the station ask for.
+type Offer struct {
+	Offer string `json:"offer"`
+	How   string `json:"how"`
+}
+
+// offered has every offer, and how it can be done.
+var offered = map[string][]string{"look": {Itself, Tap}, "find": {Itself}, "show": {Tap}, "tell": {Itself}, "ask": {Tap}}
+
+func checkOffers(all []Offer) error {
+	for i, one := range all {
+		switch {
+		case offered[one.Offer] == nil:
+			return fmt.Errorf("an offer must be look, find, show, tell or ask")
+		case !slices.Contains(offered[one.Offer], one.How):
+			return fmt.Errorf("how of %s must be one of %v", one.Offer, offered[one.Offer])
+		case slices.ContainsFunc(all[:i], func(o Offer) bool { return o.Offer == one.Offer }):
+			return fmt.Errorf("%s is there twice", one.Offer)
+		}
+	}
+	return nil
 }
 
 // Check says what is wrong with it.
@@ -56,7 +87,7 @@ func (d Said) Check() error {
 		}
 		names = append(names, one.Sense)
 	}
-	return checkSenses(names)
+	return errors.Join(checkSenses(names), checkOffers(d.Offers))
 }
 
 // Asked is what the station asks of a device: only ever less than it does by itself.

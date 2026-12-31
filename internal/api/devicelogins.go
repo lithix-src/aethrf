@@ -35,7 +35,7 @@ func (s *Server) ownDevices(r *http.Request) ([]object, error) {
 			continue
 		}
 		o := object{
-			"client_id": c.ID, "name": c.Name, "may": deviceMay(c), "keys": held, "asked": askedJSON(d.Asked),
+			"client_id": c.ID, "name": c.Name, "may": deviceMay(c), "keys": held, "asked": askedJSON(d.Asked), "trusted": d.Trusted,
 			"unlocked": slices.ContainsFunc(sessions, func(one root.Session) bool { return one.ClientID == c.ID }),
 		}
 		from := []object{}
@@ -95,8 +95,16 @@ func (o operations) describeDevice(r *http.Request, p authority.Principal) (any,
 	if err := said.Check(); err != nil {
 		return nil, invalid("%v", err)
 	}
-	asked, err := o.control.DescribeDevice(r.Context(), p, said)
-	return askedJSON(asked), err
+	d, err := o.control.DescribeDevice(r.Context(), p, said)
+	if err != nil {
+		return nil, err
+	}
+	c, err := o.journal.Client(r.Context(), p.ClientID)
+	return struct {
+		mesh.Asked
+		Name    string `json:"name"`
+		Trusted bool   `json:"trusted"`
+	}{askedJSON(d.Asked), c.Name, d.Trusted}, err
 }
 
 func (o operations) askDevice(r *http.Request, p authority.Principal) (any, error) {
@@ -116,21 +124,23 @@ func (o operations) askDevice(r *http.Request, p authority.Principal) (any, erro
 		return nil, invalid("%v", err)
 	}
 	id := r.PathValue("client_id")
-	find := func() (object, error) {
-		all, err := o.ownDevices(r)
-		if i := slices.IndexFunc(all, func(d object) bool { return d["client_id"] == id }); i >= 0 {
-			return all[i], err
-		}
-		if err == nil {
-			err = journal.ErrNotFound
-		}
-		return nil, err
-	}
-	if _, err := find(); err != nil {
+	if _, err := o.ownDevice(r, id); err != nil {
 		return nil, err
 	}
 	if err := o.control.AskDevice(r.Context(), p, id, b.Asked); err != nil {
 		return nil, err
 	}
-	return find()
+	return o.ownDevice(r, id)
+}
+
+// ownDevice is one of the devices, or not found.
+func (s *Server) ownDevice(r *http.Request, id string) (object, error) {
+	all, err := s.ownDevices(r)
+	if i := slices.IndexFunc(all, func(d object) bool { return d["client_id"] == id }); i >= 0 {
+		return all[i], err
+	}
+	if err == nil {
+		err = journal.ErrNotFound
+	}
+	return nil, err
 }

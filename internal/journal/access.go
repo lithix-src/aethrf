@@ -103,7 +103,8 @@ func (j *Journal) RevokeClient(ctx context.Context, now time.Time, id string) (C
 		if err := w.exec(`UPDATE grants SET revoked_at = ? WHERE client_id = ? AND revoked_at IS NULL`, w.now, id); err != nil {
 			return err
 		}
-		if err := errors.Join(w.exec(`DELETE FROM root_keys WHERE client_id = ?`, id), w.exec(`DELETE FROM login_devices WHERE client_id = ?`, id)); err != nil {
+		if err := errors.Join(w.exec(`DELETE FROM root_keys WHERE client_id = ?`, id), w.exec(`DELETE FROM login_devices WHERE client_id = ?`, id),
+			w.exec(`DELETE FROM trusted_devices WHERE client_id = ?`, id)); err != nil {
 			return err
 		}
 		if err := w.withdraw("client_revoked", `client_id = ?`, id); err != nil {

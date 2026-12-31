@@ -30,6 +30,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/mcp"
 	"github.com/lithix-src/aetherrf/internal/mesh"
 	"github.com/lithix-src/aetherrf/internal/models"
+	"github.com/lithix-src/aetherrf/internal/phones"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/radiolink"
 	"github.com/lithix-src/aetherrf/internal/radios"
@@ -77,6 +78,7 @@ type Station struct {
 	links    *radiolink.Keys
 	place    *whereabouts.Store
 	mesh     *mesh.Store
+	phones   *phones.Store
 	reports  mesh.Pace // Only for the goroutine that owns the station.
 	people   *whereabouts.People
 	api      *api.Server
@@ -202,6 +204,9 @@ func open(ctx context.Context, opts Options, lock *dirLock, log *logs.Log) (*Sta
 		return nil, errors.Join(fmt.Errorf("load what other sources found: %w", err), s.Close())
 	}
 	s.forgetOldFindings(ctx)
+	if s.phones, err = phones.Open(filepath.Join(beside, "phones")); err != nil {
+		return nil, errors.Join(fmt.Errorf("load what phones are asked for: %w", err), s.Close())
+	}
 	s.api = api.New(cfg, opts.Version, j.Reader(), s, s, log)
 	searchable, err := j.Reader().Research(ctx, cfg.Research.Services)
 	if err != nil {

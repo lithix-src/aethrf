@@ -73,6 +73,7 @@ const (
 	SharePlace                   // operate: say where we are, or have it forgotten
 	ReportMesh                   // operate: take part as a source of the mesh
 	DescribeDevice               // operate: say what device the login is on
+	AskPhone                     // operate: ask one of the owner's phones for something
 	EndOwnLogin                  // operate: end the login that asks
 	UseCode                      // operate: swap a one-time code for a secret of one's own
 	Unlock                       // operate: prove that the owner holds this login
@@ -161,6 +162,8 @@ func (p Principal) May(a Action) bool {
 		return p.Kind != Broker && p.Has(Report)
 	case DescribeDevice:
 		return p.Kind != Broker && p.Kind != Agent && !p.Local && p.Has(Report)
+	case AskPhone:
+		return p.Kind == Owner // A phone is personal. It needs no root, so that somebody who is away can ask it.
 	case EndOwnLogin:
 		return p.Kind != Agent && p.Kind != Code && !p.Local
 	case UseCode:
