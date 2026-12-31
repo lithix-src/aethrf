@@ -8,6 +8,7 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"slices"
 	"strings"
 	"time"
@@ -103,7 +104,7 @@ func (s *Set) Check(clientID string, p Proof) (proven Proven, wrong int, err err
 	} else {
 		proven, err = Proven{Way: p.Way, Lasts: Usual}, s.checkKey(clientID, p)
 	}
-	if err == errWrong {
+	if errors.Is(err, errWrong) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		s.wrong[clientID]++

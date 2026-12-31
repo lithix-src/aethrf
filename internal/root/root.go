@@ -205,7 +205,7 @@ func (s *Set) EndSession(id string) {
 }
 
 // EndOf ends the sessions of a login.
-func (s *Set) EndOf(clientID string) (any bool) {
+func (s *Set) EndOf(clientID string) (ended bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.forgetOld()
