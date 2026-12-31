@@ -3,7 +3,8 @@
 ## Added
 
 - An owner can ask a phone of their own to look again, to open something, or to ask its person a question, and find it when it is lost. The person at the phone turns each of
-  these on, and root [trusts](../docs/PHONE_REQUESTS.md) the phone. So far over the API, and no app answers yet.
+  these on, and root [trusts](../docs/PHONE_REQUESTS.md) the phone. It is under **Settings, Devices**, and no app answers yet.
+- The local agent asks an owner's phone while it answers that owner, for example “Which networks are around my phone now?”.
 - `GET /v1/me/device/requests`, `POST /v1/me/device/requests/{request_id}` and `PUT /v1/me/device/last-place` for an app, and `offers` in `PUT /v1/me/device`. Its answer has `name` and `trusted`.
 - `/v1/device-logins/{client_id}/requests`, `/v1/admin/device-logins/{client_id}/trust` and `/v1/admin/device-logins/{client_id}/find` for owners. The events are `client.trusted` and
   `client.searched`, and never have a place.
@@ -14,12 +15,12 @@
 
 ## Handoff
 
-- Scenario CC is new: `tests/scenario/cc_phones_test.go` and `tests/scenario/cc_find_test.go`, also run with the race detector. Migration `0025_trusted_devices.sql`.
+- Scenario CC is new: `tests/scenario/cc_phones_test.go`, `cc_find_test.go`, `cc_agent_test.go` and `tests/ui/specs/phoneasks.spec.js`. Migration `0025_trusted_devices.sql`.
 - `tests/contract/authority_test.go` and `tests/docs/outputs_test.go` got the new operations. Both check all that they did before.
 
 ### Not verified
 
-- An app that answers, and a real phone.
+- An app that answers, a real phone, and a real model that uses `ask_phone`.
 
 ### Open edge cases
 

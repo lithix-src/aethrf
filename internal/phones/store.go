@@ -131,6 +131,23 @@ func (s *Store) Wait(ctx context.Context, now time.Time, id string, long time.Du
 	}
 }
 
+// Listening reports whether a phone waits for a request at this moment, so that it gets one at once.
+func (s *Store) Listening(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.waits[id] != nil
+}
+
+// Request returns one that was asked for.
+func (s *Store) Request(now time.Time, id, request string) (Request, bool) {
+	all := s.List(now, id)
+	i := slices.IndexFunc(all, func(r Request) bool { return r.ID == request })
+	if i < 0 {
+		return Request{ID: request}, false
+	}
+	return all[i], true
+}
+
 func (s *Store) wake(id string) {
 	if c, ok := s.waits[id]; ok {
 		close(c)

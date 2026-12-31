@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/discuss"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/phones"
@@ -13,6 +14,31 @@ import (
 
 // Phones implements api.Source.
 func (s *Station) Phones() *phones.Store { return s.phones }
+
+// OwnPhones implements discuss.Phones.
+func (s *Station) OwnPhones(ctx context.Context) ([]discuss.OwnPhone, error) {
+	clients, err := s.journal.Reader().Clients(ctx)
+	if err != nil {
+		return nil, err
+	}
+	known, err := s.journal.Reader().LoginDevices(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []discuss.OwnPhone
+	for _, c := range clients {
+		if d := known[c.ID]; !c.Revoked && len(d.Said.Offers) > 0 {
+			one := discuss.OwnPhone{ID: c.ID, Name: c.Name, Offers: d.Said.Offers, Trusted: d.Trusted}
+			for _, from := range s.Sources() {
+				if from.Owner.ClientID == c.ID && from.LastReportAt.After(one.ReportedAt) {
+					one.ReportedAt = from.LastReportAt
+				}
+			}
+			out = append(out, one)
+		}
+	}
+	return out, nil
+}
 
 // toPhone is do with what is known about the device of a login that still works.
 func (s *Station) toPhone(ctx context.Context, p authority.Principal, id string, f func(disk context.Context, now time.Time, d journal.LoginDevice) error) error {

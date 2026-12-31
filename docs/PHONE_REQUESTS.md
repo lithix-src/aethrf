@@ -7,7 +7,7 @@ Back to [your devices](DEVICES.md) and the [README](../README.md).
 | --- | --- |
 | The station's side, over the API | **Built.** Tested with made-up phones |
 | An app that answers | Not yet. The Android app needs a new version, and until then nothing can be asked of a phone |
-| Buttons on the page, and the local agent asking by itself | Planned next, in the [plan](plans/WP24.md#order) |
+| Buttons on the page, and the local agent asking for its owner | **Built.** Tested in a browser and with a scripted model, not with a real one |
 | `tell`: a card with a notification | An app can offer it. The station sends none yet |
 
 ## Who allows what
@@ -18,7 +18,26 @@ Back to [your devices](DEVICES.md) and the [README](../README.md).
 
 Trust ends at once from either side, and with the login. A phone that joins again is not trusted.
 
+## On the page
+
+Open **Settings**, **Devices**. A phone that offers something shows what, and under it:
+
+- **Trust it**, which asks for [root](ROOT.md) if that is on;
+- **Look again** and **Ask its person**, and what became of the last three requests;
+- **Find it**, and **Its last place**. The place is on a small map there, with how exact and how old it is. **Let it ring** and **End the search** come with it.
+
+## With the local agent
+
+Ask as you would ask a person: “Which networks are around my phone now?” or “Can they hear 98.5 where the phone is?”. The [local agent](DISCUSS.md) asks the phone if that helps, only
+while it answers an owner, and at most 3 times for one answer.
+
+- If the phone is trusted and listens at that moment, because its app is open or **Answer at once** is on, the agent waits up to 20 seconds and answers with what the phone found.
+- Otherwise it does not wait. It says that the phone was asked and when it last reported, and never that nothing was found. Ask again later.
+- It never learns where a phone is. “Where is my phone?” leads to **Find it**.
+- After a search on the internet, or an answer from a [tool server](TOOL_SERVERS.md), it asks no phone in that discussion.
+
 ## Ask for a new look
+
 
 Here `$OWNER_SECRET` is a login of an owner, and a made-up phone plays its own part:
 

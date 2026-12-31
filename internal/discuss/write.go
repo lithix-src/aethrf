@@ -51,6 +51,8 @@ type writer struct {
 	// searches are those that left the station for this answer.
 	searches int
 	own      map[string]toolservers.Offer // The owner's tools, by the names that the model knows.
+	phones   []OwnPhone                   // Those that can be asked for this person.
+	asked    int                          // How often one was.
 }
 
 // write asks the model, and gives it what it looks up, until it answers.
@@ -66,6 +68,9 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 	}
 	if w.itself() {
 		return nil
+	}
+	if err := w.callPhones(ctx); err != nil {
+		return err
 	}
 	w.equip()
 	e.change(one, func(_ *document, t *Turn) { t.LookedUp = true })
@@ -139,6 +144,9 @@ func (w *writer) equip() {
 	}
 	if w.mayArrange() {
 		w.tools = append(w.tools, w.arrangingTool())
+	}
+	if w.mayAskPhones() {
+		w.tools = append(w.tools, w.phoneTool())
 	}
 	if w.lost() == "" {
 		w.tools = append(w.tools, w.guidingTool())
@@ -324,6 +332,8 @@ func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
 		return w.do(ctx, raw)
 	case name == w.arrangingTool().Name && w.mayArrange():
 		return w.arrange(ctx, raw)
+	case name == phoneName && w.mayAskPhones():
+		return w.askPhone(ctx, raw)
 	case name == showName:
 		return w.show(ctx, raw)
 	}

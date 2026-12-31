@@ -8,7 +8,7 @@ ask one to report less, or end one that is lost. For owners, and for authors of 
 | The list, asking for less, and ending one, on the page and over the API | **Built** |
 | The station's own page as a device: it says what it does while it takes part, and does what it is asked | **Built.** Tested in a browser with a made-up location |
 | An app that does the same | The station's side is built. The Android app does not do it yet |
-| [Asking a phone for a new look, and finding one](PHONE_REQUESTS.md) | The station's side is built. The app and the page do not do it yet |
+| [Asking a phone for a new look, and finding one](PHONE_REQUESTS.md) | Built in the station and on the page. The Android app does not do it yet |
 
 ## Connect a phone
 

@@ -52,6 +52,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Where other people are](docs/PEOPLE.md): send a link from your phone, and whoever opens it shares their location if they agree, until they stop | Off until it is set up. Tested in a browser with a stand-in for Tailscale, **not yet** with a real phone or over the internet |
 | [Root](docs/ROOT.md): a login does everyday work, and what only an owner may do waits for a fingerprint or a code | Works, off until you turn it on. Tested with a made-up fingerprint reader, **not yet with a real phone** |
 | [Your devices](docs/DEVICES.md) in one list: what each may do and reports, asking one for less, and ending a lost one | Works. Tested in a browser and over the API, **not yet** with an app or a real phone |
+| [Asking a phone](docs/PHONE_REQUESTS.md) to look again or to ask you, also through the local agent, and finding a lost one | The station's side is built and tested with made-up phones. **No app answers yet** |
 | [Other sources](docs/MESH.md): a phone or a program takes part, and reports where there is a network and what comes in there | Works, off until you press a button. Tested in a browser with a made-up location, **not yet** with a real phone. More than a web page can sense is [planned](docs/plans/WP23.md) |
 | [Reading wireless sensors](docs/SENSORS.md), and recognizing car keys and garage remotes without ever showing their codes, except of remotes that an owner registers as their own | Built, and tested with recordings of real devices but **not yet with a radio** |
 | Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
@@ -297,7 +298,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Work package 20 plan](docs/plans/WP20.md) | See how talking with the station works, which programs were measured, and what each radio service allows | Everyone |
 | [Work package 21 plan](docs/plans/WP21.md) | See how the local agent knows the page and the stations, and why it never guesses a name | Developers, agents |
 | [Work package 22 plan](docs/plans/WP22.md) | See how the station learns where people are only from them, and how other phones will share it | Everyone |
-| [Work package 24 plan](docs/plans/WP24.md) | See how the owner will administer the station from away, and what a phone will offer the local agent. Root and the list of devices are built. | Everyone |
+| [Work package 24 plan](docs/plans/WP24.md) | See how the owner will administer the station from away, and what a phone offers the local agent. The station's side is built | Everyone |
 | [Speed plan](docs/plans/SPEED.md) | See what was measured, what became faster and why, and what was left alone | Developers, agents |
 | [Quick on a phone, plan](docs/plans/QUICK_ON_A_PHONE.md) | See what a phone waited for, what became faster, and how an update still shows at once | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |

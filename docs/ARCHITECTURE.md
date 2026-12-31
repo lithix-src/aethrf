@@ -153,7 +153,7 @@ degrees, in `static/map`. They are committed, so building the station needs no i
 while they change. `parts/us.js` is the part that [shares where we are](PLACE.md), and `lib/us.js` rounds and sends it.
 `parts/mesh.js` and `lib/mesh.js` do the same for [other sources](MESH.md).
 `lib/root.js` holds the proof of [root](ROOT.md) in memory, `parts/root.js` asks for it when an answer is `root_needed`, and `parts/rootpage.js` is its page.
-`parts/mydevices.js` is the list of [your devices](DEVICES.md). `lib/mesh.js` says what this page does as one of them, and does what it is asked.
+`parts/mydevices.js` is the list of [your devices](DEVICES.md), and `parts/phoneasks.js` what one is [asked for](PHONE_REQUESTS.md). `lib/mesh.js` says what this page does as one of them, and does what it is asked.
 `parts/others.js` is the part for [other people](PEOPLE.md). The page that they see is in `internal/guest/static`.
 
 `GET /v1/positions` takes the newest position of each sender from `decoded_items`. `lib/positions.js`

@@ -25,7 +25,7 @@ var Screens = []Screen{
 	{Name: "records", Title: "Records", Shows: "Everything that was recorded, with filters, sound, video and pictures", Words: []string{"recordings"}},
 	{Name: "recipes", Title: "Recipes", Shows: "The recipes for scans, and how to make one"},
 	{Name: "agents", Title: "Agents", Shows: "How to connect an agent, a program or a model"},
-	{Name: "settings", Title: "Settings", Shows: "Radios, models, tools, limits, how long records are kept, logins, the owner's devices, and root, which owners unlock with a fingerprint or a code"},
+	{Name: "settings", Title: "Settings", Shows: "Radios, models, tools, limits, how long records are kept, logins, the owner's devices with a button to find a lost phone, and root, which owners unlock with a fingerprint or a code"},
 	{Name: "plan", Title: "New observation", Shows: "What one scan would cost, before it is started"},
 	{Name: "health", Title: "Health", Shows: "Whether the station is all right, and what to do if not"},
 	{Name: "record", Title: "Record", Shows: "One record: what was measured, how, and what stands out", Of: "observation_id"},
