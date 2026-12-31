@@ -5,6 +5,7 @@ import { get } from '../lib/api.js';
 import { channel } from '../lib/bands.js';
 import { extent, megahertz } from '../lib/format.js';
 import { state } from '../lib/store.js';
+import { whatIs } from './anychannel.js';
 import { ask, button, card, select } from './fields.js';
 
 const KINDS = [
@@ -19,8 +20,9 @@ const about = ({ title, ready, missing, width, height, panel, ...rest }) => JSON
 
 // typed asks for a frequency in words, and answers in hertz, or nothing if someone
 // thinks better of it.
-const typed = (title) => new Promise((done) => {
-  ask(title, 'Frequency in MHz', 'Show it', async (text) => {
+const typed = (title, player) => new Promise((done) => {
+  ask(title, player ? 'Frequency in MHz, or television channel' : 'Frequency in MHz', 'Show it', async (text) => {
+    if (player) { done((await whatIs(text)).frequency_hz); return; }
     const hz = Math.round(Number(text.replace(',', '.')) * 1e6);
     if (!(hz > 0)) throw new Error('Write a frequency in MHz, such as 98.5.');
     done(hz);
@@ -49,7 +51,7 @@ function options(name) {
 // first is what a new panel points to: a station that was heard, or else one that someone names.
 async function first(name) {
   if (name !== 'live_tuner') return { panel: name };
-  const hz = heard[0] || await typed('Which station?');
+  const hz = heard[0] || await typed('Which station?', true);
   return hz && { panel: name, frequency_hz: hz };
 }
 
@@ -109,7 +111,7 @@ export function optionsMenu(does) {
     return select('Shows', [...list.map(([, text], i) => [String(i), text]), ...(other ? [other] : [])], String(at), async (value) => {
       const mine = tile;
       shut(true);
-      const p = value === 'other' ? { frequency_hz: await typed('Another frequency') } : list[Number(value)][0];
+      const p = value === 'other' ? { frequency_hz: await typed('Another frequency', name === 'live_tuner') } : list[Number(value)][0];
       if (p && (value !== 'other' || p.frequency_hz)) does.point(mine, { panel: name, ...p });
     });
   }

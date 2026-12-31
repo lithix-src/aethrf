@@ -92,6 +92,7 @@ func TestCD_AnythingCanBeAskedFor(t *testing.T) {
 			{"162.55", "frequency", "listen", "162.55 MHz", 162_550_000, true, ""},
 			{"162550 kHz", "frequency", "listen", "162.55 MHz", 162_550_000, true, ""},
 			{"channel 40", "channel", "", "", 0, false, "2 to 36"},
+			{"40", "channel", "", "", 0, false, "2 to 36"},
 			{"5.1", "television_number", "", "", 0, false, "on the air"},
 			{"121.5", "frequency", "", "121.5 MHz", 121_500_000, false, "never plays"},
 			{"1090", "frequency", "", "1090 MHz", 1_090_000_000, false, ""},

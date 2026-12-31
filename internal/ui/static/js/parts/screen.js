@@ -9,9 +9,10 @@ import { describe, gone, plays, televised } from '../lib/nowplaying.js';
 import { onRadio, radioName, several } from '../lib/radios.js';
 import { can, canWatch, now, profile, refresh, state, viewer } from '../lib/store.js';
 import { tube } from '../lib/tube.js';
+import { anyChannel } from './anychannel.js';
 import { channelList } from './channels.js';
 import { alarm, badge, button, card, note, select } from './fields.js';
-import { blockedLive, starting, trouble } from './golive.js';
+import { blockedListening, blockedLive, listenTo, starting, trouble } from './golive.js';
 import { deleteButton, recordedNote, removed } from './keep.js';
 import { filePlayer } from './player.js';
 import { playButton, transport, volume } from './transport.js';
@@ -129,6 +130,10 @@ export function blockedWatching() {
   return blockedLive(viewer() || { class: 'broadcast_tv' });
 }
 
+// playFound and blockedFound are for what someone typed, which may be either.
+export const blockedFound = (found) => (found.action === 'watch' ? blockedWatching() : blockedListening());
+export const playFound = (found, props) => (found.action === 'watch' ? watchTelevision(found.frequency_hz, found.program, props) : listenTo(found.frequency_hz, props));
+
 // With stay, the page that asked shows the player itself.
 export async function watchTelevision(hz, program, { stay = false } = {}) {
   const { middle } = tvChannel(hz);
@@ -164,21 +169,19 @@ tube.watch(() => {
   else describe(air, false);
 });
 
-// anyChannel is the field for a channel that no list offers.
-export function anyChannel() {
-  const field = h('input', { type: 'number', min: 2, max: 36, step: 1, required: true, 'aria-label': 'Television channel', placeholder: '25' });
-  const middle = (n) => (n < 5 ? 57 + 6 * (n - 2) : n < 7 ? 79 + 6 * (n - 5) : n < 14 ? 177 + 6 * (n - 7) : 473 + 6 * (n - 14)) * 1e6;
-  return region({ 'data-testid': 'any-channel' }, () => Boolean(blockedWatching()), () => !blockedWatching() && h('div', { class: 'stack tight' }, h('p', { class: 'label' }, 'Any other channel'),
-    h('form', { class: 'inline', onsubmit: (event) => { event.preventDefault(); watchTelevision(middle(Number(field.value))); } }, field, h('button', { class: 'button' }, 'Watch')),
-    h('p', { class: 'dim small' }, 'This is the channel on the air, 2 to 36. It is often another number than the one on a television.')));
-}
+// anyTelevision is the field for a channel that no list offers.
+export const anyTelevision = () => anyChannel({
+  label: 'Type any channel', name: 'Television channel', verb: 'Watch', example: '25', play: playFound, blocked: blockedFound,
+  hint: 'The channel on the air, 2 to 36, or what a television shows, such as 9.1, if the station has read it before. The two are often different.',
+});
 
 // screenTuner lets someone choose a channel: one that arrives here, or any other. It has an update().
 export function screenTuner() {
   const list = channelList({ tv_broadcast: 'Channels that arrive here' }, { play: (hz) => watchTelevision(hz), tuned: () => (watching() ? tuned() : 0), blocked: blockedWatching, verb: 'Watch' });
   const why = region({}, () => [blockedWatching(), mayAdd()], () => { const words = blockedWatching() || (mayAdd() && 'The first click also adds a recipe for television to the station.'); return words && h('p', { class: 'soft small' }, words); });
-  const parts = [why, list, anyChannel()];
+  const any = anyTelevision();
+  const parts = [why, any, list];
   const el = h('div', { class: 'stack', 'data-testid': 'screen-tuner' }, parts);
-  el.update = () => { for (const part of parts) part.update(); };
+  el.update = () => { why.update(); list.update(); };
   return el;
 }

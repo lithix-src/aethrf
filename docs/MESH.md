@@ -30,7 +30,8 @@ Browsers do not let a page work while it is out of sight. So it pauses when you 
 close or reload the page. On an iPhone the browser does not say which network it uses.
 
 **What do you receive here?** adds what you hear or see on a radio or television where you are. Choose a channel that arrives at the station,
-or type a frequency, and press **It comes in** or **It does not**.
+or type a frequency, and press **It comes in** or **It does not**. A channel that comes in is then also in
+[the lists on **Live**](CHANNELS.md#what-your-phone-and-other-devices-detect), with the name of the phone.
 
 The bar on top says **This device takes part** on every screen. **Stop** ends it, and what it reported stays for up to 7 days.
 **Stop and delete what it reported** deletes that at once. **Remove** in the list does so later, or for a phone that you lost.

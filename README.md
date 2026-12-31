@@ -37,7 +37,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [What FM stations say about themselves](docs/STATION_TEXT.md): name, kind of program, song | Built, and tested with made-up signals but **not yet with a radio** |
 | [Warnings of NOAA weather radio](docs/WEATHER_ALERTS.md) as text | Built, and tested with made-up signals but **not yet with a radio** |
 | [Television](docs/TELEVISION.md) with picture and sound, live and recorded | Built, and tested from the samples to the video with made-up channels but **not yet with a radio** |
-| [A short list of the channels that arrive here](docs/CHANNELS.md), renewed with every scan, for the page, the API and agents | Built, and tested with made-up signals but **not yet with a radio** |
+| [A short list of the channels that arrive here](docs/CHANNELS.md), renewed with every scan, with what your phone detects, and a field for any other one, for the page, the API and agents | Built, and tested with made-up signals but **not yet with a radio** |
 | [Refresh](docs/REFRESH.md): look again at everything that arrives here, with one press or by itself, and see what is new or busier than usual | Built, and tested with made-up signals but **not yet with a radio** |
 | [Several broadcasts at once](docs/SEVERAL_BROADCASTS.md) from one radio: FM stations close to each other, the programs of a television channel, or two channels side by side | Built, and tested with made-up samples but **not yet with a radio**. Three channels are [planned](docs/plans/WP18.md) |
 | [Pictures from the space station](docs/PICTURES.md), line by line and in records | Built, and tested from the samples to the picture with made-up signals but **not yet with a radio** |

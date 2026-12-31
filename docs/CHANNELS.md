@@ -17,7 +17,31 @@ Open **Live**. Each button is a channel that arrives here, or one that someone k
 | “On the air, but could not be received” | A try in the last 6 hours failed. You can still enter it |
 
 Below the list it says when the station last looked. [**Refresh**](REFRESH.md), at the top of the page, looks again at television, radio and everything else, and
-the station does that by itself every 30 minutes while the radio is free. **Any other channel** goes into the field beside **Watch** or **Listen**.
+the station does that by itself every 30 minutes while the radio is free. **… more** shows the rest of a type.
+
+### Type any other channel
+
+The field on top of each list takes what no list has. The panel **Player** of the first page takes the same words under **Another frequency**.
+
+| You type | It plays |
+| --- | --- |
+| `25`, `channel 7` | That television channel on the air, 2 to 36 |
+| `9.1` | What a television shows, if the station read that channel in the last 7 days. Before that it asks for the channel on the air |
+| `98.5`, `162.55 MHz`, `fm 98,5` | FM radio or NOAA weather radio at that frequency |
+| A name from the list | That station, if only one has it |
+
+It tries what you type, and does not know whether something is on the air there. Everything else says why it cannot be played: only these public
+broadcasts can become sound or picture, whoever asks.
+
+### What your phone and other devices detect
+
+A channel that comes in at [another source](MESH.md), such as your phone, is in the list too, with the name of that source. **All …** says for each
+channel who found it, and when. Press it to try it with the station's radio, which may not receive it: the two are in different places.
+
+- Only a radio of the station plays anything here. A phone has no receiver for television or radio that a program may use, so its person says
+  what [comes in](MESH.md#take-part-with-a-phone).
+- **What your devices detect**, below the lists, has the rest: how many cell towers, Wi-Fi networks and Bluetooth devices. Those are counts, and nothing of
+  them can be played or read.
 
 You can also ask the local agent for a station [by its name](ON_THE_PAGE.md#connect-to-a-station). It takes the names from this list only.
 
@@ -44,7 +68,8 @@ An empty list never means that nothing is there. `summary` says whether anybody 
 
 ## Over the API
 
-`GET /v1/channels` needs `observe`, and never uses the receiver. `type` asks for one type, and `limit` for more than 8 of each.
+`GET /v1/channels` needs `observe`, and never uses the receiver. `type` asks for one type, and `limit` for more than 8 of each,
+up to 50. `more` says how many were left out.
 
 <!-- sample, prints "Nobody has looked" -->
 ```sh
@@ -61,7 +86,22 @@ curl -s -H "$AUTH" "$AETHERRF/v1/channels" |
 | `channels[].programs` | Of television, what the channel sent when somebody last watched it: `number` for `tune.program`, and what a television shows, such as 9.1 |
 | `look_with` | A job with each of these recipes renews the list. [A refresh](REFRESH.md#over-the-api) does all of them |
 | `looks_every_seconds` | How often a schedule or the station itself does that. Without it the list becomes old |
-| `can_play` | Whether a radio of the station can receive this type now |
+| `can_play`, `played_by` | Whether a radio of the station can play this type now, and which ones |
+| `channels[].detected_by` | The station first, then each source that said something in the last 7 days. `state` is `found`, `nothing` or `not_looked`, and `basis: person` means that someone said so |
+| `asked` | What `q` means, see below |
+
+A channel that only a source found has the state `gone` or `not_checked`, which is about the station, and is there whatever `limit` says.
+
+Give `q` what a person typed or said, and use `asked` as it is. It starts nothing:
+
+<!-- sample, prints "98500000" -->
+```sh
+curl -s -G -H "$AUTH" "$AETHERRF/v1/channels" --data-urlencode "q=98.5" |
+  jq '.asked | {title, possible, action, detail, profile_id, tune: {frequency_hz}}'
+```
+
+If `possible` is true, send `profile_id` and `tune` to `POST /v1/jobs`, with `live: true` to [follow it](START_FROM_A_SERVICE.md). If it is false,
+show `detail`: `action` is there if only a radio is missing, and absent if this is never played. A `program` belongs into `tune.program`.
 
 Look for television once, and see what arrives:
 
@@ -82,4 +122,4 @@ curl -s -X PUT -H "Authorization: Bearer $MANAGER_SECRET" -H "Content-Type: appl
   $AETHERRF/v1/admin/channels/539000000 -d '{"name":"Local news"}'
 ```
 
-Why it is like this: [the plan](plans/CHANNELS.md).
+Why it is like this: [the plan](plans/CHANNELS.md), and [that of the field and the sources](plans/ANY_CHANNEL.md).

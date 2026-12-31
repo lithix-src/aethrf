@@ -11,7 +11,7 @@ its own way and does not use these answers yet. Back to the [README](../README.m
 | What is this frequency, and what can be done there? | `GET /v1/frequencies/{hz}` | `aetherrf_explain_frequency` |
 | Which kinds of signals are there, over all bands, and which are strongest? | `GET /v1/signals` | `aetherrf_read_signals` |
 | Is anything new here, or busier than usual? How old is the newest look? [More](REFRESH.md) | `GET /v1/refresh` | `aetherrf_read_refresh` |
-| Which channels and stations can be watched or heard here now? [More](CHANNELS.md) | `GET /v1/channels` | `aetherrf_list_channels` |
+| Which channels and stations can be watched or heard here now, who detected them, and can “25” or “98.5” be played? [More](CHANNELS.md) | `GET /v1/channels`, with `q` for one | `aetherrf_list_channels` |
 | How strong was it over time? | `GET /v1/frequencies/{hz}/levels` | `aetherrf_read_history` |
 | What does a spectrum look like, in short? | `GET /v1/observations/{id}/spectrum/outline` | `aetherrf_read_spectrum` |
 | How does a value come about, and what is lost on the way? | `GET /v1/processing`, or [as a page](PROCESSING.md) | `aetherrf_read_processing` |

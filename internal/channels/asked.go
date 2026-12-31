@@ -5,8 +5,6 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
-
-	"github.com/lithix-src/aetherrf/internal/bands"
 )
 
 // Reading is how the words of a person are understood.
@@ -41,6 +39,9 @@ var (
 // The lowest television channel is at 54 MHz. A number with a point below it is one that a television shows.
 const lowestTelevisionMHz = 54
 
+// Televisions once had channels up to this one. Whoever types such a number means a channel.
+const oldTelevisionChannel = 69
+
 // Understand reads what someone typed. known says whether a television shows a number for a channel in the list.
 func Understand(q string, known func(shown string) bool) Asked {
 	q = strings.Join(strings.Fields(strings.ToLower(q)), " ")
@@ -63,7 +64,7 @@ func Understand(q string, known func(shown string) bool) Asked {
 	}
 	value := number(m[1])
 	switch whole := value == math.Trunc(value) && m[2] == ""; {
-	case whole && (tv || value <= bands.LastTelevisionChannel) && value < 1000:
+	case whole && (tv || value <= oldTelevisionChannel) && value < 1000:
 		return Asked{As: AsChannel, Number: int(value)}
 	case m[2] != "":
 		return frequency(value * units[m[2]])

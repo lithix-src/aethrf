@@ -1,16 +1,18 @@
 // What the receiver measures right now, until someone presses Stop. Opening this screen
 // starts nothing: only the buttons on it do.
-import { h, region, swap } from '../lib/dom.js';
-import { bandAt, channel, describe, tvChannel } from '../lib/bands.js';
+import { h, region } from '../lib/dom.js';
+import { channel, describe, tvChannel } from '../lib/bands.js';
 import { db, extent, megahertz } from '../lib/format.js';
 import { load } from '../lib/known.js';
 import { forget, going, hearing, join, live, mayFinish, picturing, watching } from '../lib/live.js';
 import { stopHz } from '../lib/spectra.js';
 import { allRunning, canListen, profile, state, title } from '../lib/store.js';
 import { restore } from '../lib/beside.js';
+import { anyChannel } from '../parts/anychannel.js';
 import { about, place } from '../parts/band.js';
 import { playBeside } from '../parts/beside.js';
 import { channelList } from '../parts/channels.js';
+import { detected } from '../parts/detected.js';
 import { block, card, link, note, page } from '../parts/fields.js';
 import { blockedListening, blockedLive, goLive, listenButton, listenNote, listenTo, soundNote, trouble } from '../parts/golive.js';
 import { instead } from '../parts/instead.js';
@@ -18,7 +20,7 @@ import { onAir, over } from '../parts/onair.js';
 import { pictureChooser } from '../parts/pictures.js';
 import { radioField } from '../parts/radios.js';
 import { refreshCard } from '../parts/refresh.js';
-import { screenTuner, watchButton, watchNote } from '../parts/screen.js';
+import { blockedFound, playFound, screenTuner, watchButton, watchNote } from '../parts/screen.js';
 
 export async function render({ again, query }) {
   const here = refreshCard();
@@ -44,17 +46,9 @@ export async function render({ again, query }) {
   const listening = (hz) => live.status?.frequency_hz === hz;
   const channels = screenTuner();
   const stations = channelList({ fm_broadcast: 'FM stations that arrive here, MHz', weather_radio: 'NOAA weather radio, MHz' }, { play: (hz) => listenTo(hz), tuned: () => live.status?.frequency_hz, blocked: blockedListening, verb: 'Listen' });
-  const tuner = () => {
-    const field = h('input', { type: 'number', min: 87.5, max: 162.55, step: 'any', 'aria-label': 'Frequency in MHz', placeholder: '98.1' });
-    const problem = h('div', {});
-    const submit = (event) => {
-      event.preventDefault();
-      const hz = Math.round(Number(field.value) * 1e6);
-      if (!bandAt(hz).playable) { swap(problem, h('p', { class: 'soft small', role: 'alert' }, 'Only FM radio, 87.5 to 108 MHz, and NOAA weather radio, 162.4 to 162.55 MHz, can be played.')); return; }
-      listenTo(hz);
-    };
-    return h('div', { class: 'stack', 'data-testid': 'tuner' }, stations, h('div', { class: 'stack tight' }, h('p', { class: 'label' }, 'Any other station, MHz'), h('form', { class: 'inline', onsubmit: submit }, field, h('button', { class: 'button' }, 'Listen')), problem));
-  };
+  const any = anyChannel({ label: 'Type any station', name: 'Frequency in MHz', verb: 'Listen', example: '98.5', play: playFound, blocked: blockedFound, hint: 'FM radio, 87.5 to 108 MHz, or NOAA weather radio, 162.4 to 162.55 MHz.' });
+  const tuner = () => h('div', { class: 'stack', 'data-testid': 'tuner' }, any, stations);
+  const devices = detected();
 
   const selected = region({ ...block('measured', 'Selected frequency'), class: 'card' }, () => [air.picked()?.hz, live.status?.frequency_hz, hearing(), canListen(), blockedLive(), state.profiles.length], () => {
     const picked = air.picked();
@@ -71,7 +65,7 @@ export async function render({ again, query }) {
   const choose = () => h('div', { class: 'stack' }, blockedLive() && note('Cannot go live now', blockedLive(), 'warn', 'lock'), !blockedLive() && trouble() && note('The receiver had a problem', trouble(), 'warn', 'warn'), here,
     h('div', { class: 'pair' }, card({ is: ['act', 'Watch'] }, h('h2', {}, 'Watch television'), h('p', { class: 'soft' }, 'With picture and sound.'), channels),
       card({ is: ['act', 'Listen'] }, h('h2', {}, 'Listen to a broadcast'), h('p', { class: 'soft' }, 'FM radio and NOAA weather radio. Nothing else becomes sound.'), soundNote(0, again) || tuner())),
-    card({ is: ['act', 'Pictures'] }, h('h2', {}, 'Pictures from space'), pictureChooser()),
+    devices, card({ is: ['act', 'Pictures'] }, h('h2', {}, 'Pictures from space'), pictureChooser()),
     card({ is: ['act', 'Look'] }, h('header', {}, h('div', {}, h('h2', {}, 'See the signals of a band'), h('p', { class: 'soft' }, 'How strong each signal is, and not what is in it. Runs until you press Stop. Nothing else can use the receiver meanwhile.')), link('#/find', 'Find more kinds', '', 'search')),
       radioField(), h('ul', { class: 'list' }, recipes.map((p) => h('li', {}, h('div', {}, h('strong', {}, p.title || p.id), h('span', { class: 'soft small' }, describe(p))), h('span', { class: 'mono dim small' }, extent(p)), goLive(p))))));
 
@@ -85,7 +79,7 @@ export async function render({ again, query }) {
   });
   const head = region({}, () => [going(), live.job?.profile_id, live.job?.tune], () => page('Live / the receiver works until you stop it', !going() || !live.job ? 'Live view' : picturing() ? 'Looking for pictures from space' : watching() ? 'Watching live' : hearing() ? 'Listening live' : `Live: ${title(live.job.profile_id)}`));
 
-  const mine = [here, head, selected, range, offer, body, channels, stations];
+  const mine = [here, head, selected, range, offer, body, channels, stations, devices];
   return {
     el: h('div', {}, head, air.bar, air.problem, body),
     update() { air.update(); also.update(); mine.forEach((r) => r.update()); },
