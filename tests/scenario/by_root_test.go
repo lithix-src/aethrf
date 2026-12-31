@@ -2,6 +2,7 @@ package scenario
 
 import (
 	"fmt"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -39,6 +40,10 @@ type challenge struct {
 
 func stateOf(c testkit.Caller) rootState {
 	return testkit.Want[rootState](c, 200, "GET", rootPath, "", nil)
+}
+
+func stateAt(c testkit.Caller, page string) rootState {
+	return testkit.Want[rootState](c, 200, "GET", rootPath+"?at="+url.QueryEscape(page), "", nil)
 }
 
 func detailsOf(c testkit.Caller) rootDetails {

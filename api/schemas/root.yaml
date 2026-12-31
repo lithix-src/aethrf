@@ -16,7 +16,7 @@ RootState:
       type: array
       items: { $ref: "#/Way" }
     passkeys_here:
-      description: Whether a browser can make a passkey at the address in Origin. Not for an IP address, and only for one that is configured
+      description: Whether a browser can make a passkey at the address in at. Not for an IP address, and only for one that is configured
       type: boolean
 
 ChallengeRequest:
@@ -85,6 +85,17 @@ SetupCode:
   properties:
     code: { type: string }
     expires_at: { $ref: "./common.yaml#/Timestamp" }
+    links:
+      description: The page at each encrypted way into the station, which unlocks the login of the browser that opens it. Empty if there is none
+      type: array
+      items:
+        type: object
+        additionalProperties: false
+        required: [url, qr]
+        properties:
+          url: { type: string }
+          qr: { type: array, items: { type: string }, description: The same to scan, as in the login of a device }
+          certificate_sha256: { type: string }
 
 RecoveryCodesRequest:
   type: object

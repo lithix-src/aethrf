@@ -140,11 +140,11 @@ func TestBY_APasskeyInTheBrowser(t *testing.T) {
 		defer w.Stop()
 		plain, _, _, _ := rooted(w)
 		phone, key := plain.From(page), testkit.NewKey(t)
-		if !stateOf(phone).PasskeysHere {
+		if !stateAt(phone, page).PasskeysHere {
 			t.Error("no passkeys at a configured address")
 		}
 		for _, elsewhere := range []string{"https://evil.example.net", "https://192.168.1.20:8443", "http://127.0.0.1:8437", "http://" + name} {
-			if stateOf(plain.From(elsewhere)).PasskeysHere {
+			if stateAt(phone, elsewhere).PasskeysHere {
 				t.Errorf("passkeys at %s", elsewhere)
 			}
 		}
@@ -163,7 +163,7 @@ func TestBY_APasskeyInTheBrowser(t *testing.T) {
 			q := challengeFor(phone, "unlock")
 			return map[string]any{"way": "passkey", "challenge_id": q.ID, "credential": key.Used(name, origin, q.Passkey.Challenge, checked)}
 		}
-		if got := stateOf(phone).Ways; !slices.Contains(got, "passkey") {
+		if got := stateAt(phone, page).Ways; !slices.Contains(got, "passkey") {
 			t.Errorf("%v", got)
 		}
 		phone.Refused(403, "forbidden", "POST", rootPath+"/unlock", "", used("https://evil.example.net", true))

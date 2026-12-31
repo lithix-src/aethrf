@@ -33,6 +33,8 @@ var ownerCalls = map[string]func(*flag.FlagSet) func(args []string) (request, er
 	"enroll":        enroll,
 	"revoke-client": revokeClient,
 	"voice":         voice,
+	"root":          plain(http.MethodGet, "/v1/admin/root"),
+	"root-reset":    plain(http.MethodDelete, "/v1/admin/root"),
 }
 
 func plain(method, path string) func(*flag.FlagSet) func([]string) (request, error) {
@@ -105,6 +107,10 @@ func ask(socket string, r request, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	if body == nil {
+		_, err = fmt.Fprintln(out, "Done.")
+		return err
+	}
 	pretty, err := json.MarshalIndent(body, "", "  ")
 	if err != nil {
 		return err
@@ -137,6 +143,9 @@ func call(socket string, r request) (any, error) {
 		return nil, err
 	}
 	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode == http.StatusNoContent {
+		return nil, nil
+	}
 	var body any
 	if err := json.NewDecoder(resp.Body).Decode(&body); err != nil {
 		return nil, err

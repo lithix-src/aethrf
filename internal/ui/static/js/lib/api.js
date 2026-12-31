@@ -5,6 +5,8 @@
 const KEY = 'aetherrf.login';
 let secret = sessionStorage.getItem(KEY) || localStorage.getItem(KEY) || '';
 let onEnd = () => {};
+let root = ''; // Proves that the owner holds this login. See root.js.
+let onRootNeeded = async () => false;
 
 export class Refused extends Error {
   constructor(status, problem) {
@@ -20,6 +22,11 @@ export class NoAnswer extends Error {
 
 export const signedIn = () => secret !== '';
 export const whenLoginEnds = (f) => { onEnd = f; };
+export const rootToken = () => root;
+export const setRootToken = (token) => { root = token; };
+// f asks the person to prove it, and says whether they did. method is what the page tried.
+export const whenRootNeeded = (f) => { onRootNeeded = f; };
+const login = () => ({ Authorization: `Bearer ${secret}`, ...(root && { 'AetherRF-Root': root }) });
 
 export function signIn(value, keep) {
   secret = value.trim();
@@ -53,6 +60,7 @@ export async function ownSecret() {
 }
 
 export function signOut() {
+  root = '';
   secret = '';
   sessionStorage.removeItem(KEY);
   localStorage.removeItem(KEY);
@@ -62,7 +70,7 @@ export function signOut() {
 async function begin(path, signal) {
   let response;
   try {
-    response = await fetch(path, { headers: { Authorization: `Bearer ${secret}` }, credentials: 'omit', signal });
+    response = await fetch(path, { headers: login(), credentials: 'omit', signal });
   } catch { throw new NoAnswer(); }
   if (response.ok) return response;
   if (response.status === 401 && secret) onEnd();
@@ -90,8 +98,8 @@ export const blob = async (path) => {
   try { return await response.blob(); } catch { throw new NoAnswer(); }
 };
 
-async function send(method, path, body, key) {
-  const headers = { Authorization: `Bearer ${secret}` };
+async function send(method, path, body, key, again = true) {
+  const headers = login();
   const file = body instanceof Blob;
   if (body !== undefined) headers['Content-Type'] = file ? body.type : 'application/json';
   if (key) headers['Idempotency-Key'] = key;
@@ -107,6 +115,8 @@ async function send(method, path, body, key) {
   let problem = {};
   try { problem = JSON.parse(text); } catch { /* Not from the station. The status says enough. */ }
   if (response.status === 401 && secret) onEnd();
+  // Nothing was done, so the same request can be sent once more.
+  if (problem.code === 'root_needed' && again && await onRootNeeded(method)) return send(method, path, body, key, false);
   throw new Refused(response.status, problem);
 }
 

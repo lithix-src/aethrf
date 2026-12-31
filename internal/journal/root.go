@@ -18,7 +18,7 @@ func (r *Reader) Root(ctx context.Context) (on bool, keys []root.Key, recovery [
 	if err != nil {
 		return false, nil, nil, err
 	}
-	keys, _, err = list(ctx, r.db, `SELECT id, client_id, name, kind, address, data, added_at FROM root_keys ORDER BY added_at, id LIMIT ?`, nil, 1_000_000,
+	keys, _, err = list(ctx, r.db, `SELECT id, client_id, name, kind, address, data, added_at FROM root_keys ORDER BY rowid LIMIT ?`, nil, 1_000_000,
 		func(rows *sql.Rows) (k root.Key, err error) {
 			return k, rows.Scan(&k.ID, &k.ClientID, &k.Name, &k.Kind, &k.Address, &k.Data, &k.AddedMS)
 		})

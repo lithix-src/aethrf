@@ -78,6 +78,12 @@ export async function refresh() {
   notify();
 }
 
+// whoAmI asks again who the station takes this page for, after root was unlocked or locked.
+export async function whoAmI() {
+  state.me = await get('/v1/me');
+  await refresh();
+}
+
 function notify() { for (const f of listeners) f(); }
 
 // Each question wakes the radio of a phone, so there it asks less often while nothing goes on.

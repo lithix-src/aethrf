@@ -59,6 +59,7 @@ main:focus { outline: none; }
 
 .banner { padding-block: 10px; border-bottom: 1px solid; }
 .banner.fault { background: var(--amber-ground); color: var(--amber-ink); border-color: var(--amber-line); }
+.banner.root { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: var(--red-ground); color: var(--ink); border-color: var(--red-line); }
 .banner.simulated { background: #24163a; color: var(--purple-ink); border-color: #5b3591; }
 
 main { flex: 1; padding-block: 22px 28px; width: 100%; }

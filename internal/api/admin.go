@@ -114,7 +114,7 @@ func (o operations) enroll(r *http.Request, p authority.Principal) (any, error) 
 	out := clientJSON(c)
 	out["secret"] = secret
 	if b.OneTime && c.Kind != authority.Owner {
-		if out["links"], err = o.deviceLinks(secret); err != nil {
+		if out["links"], err = o.deviceLinks("device", secret); err != nil {
 			return nil, err
 		}
 	}

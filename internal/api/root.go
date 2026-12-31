@@ -29,9 +29,9 @@ func (o operations) rootRoutes() map[string]map[string]route {
 	}
 }
 
-// site is where the browser that asks has the page from.
-func (s *Server) site(r *http.Request) root.Site {
-	return root.SiteOf(r.Header.Get("Origin"), slices.Concat(s.cfg.Network.Addresses, s.cfg.Network.DirectAddresses()))
+// site is an address of the page, if it is one that the station is known by.
+func (s *Server) site(origin string) root.Site {
+	return root.SiteOf(origin, slices.Concat(s.cfg.Network.Addresses, s.cfg.Network.DirectAddresses()))
 }
 
 // lastsUntil is the wall clock's time when something ends that is measured in time that passed.
@@ -40,10 +40,11 @@ func (s *Server) lastsUntil(end time.Time) string {
 }
 
 func (s *Server) rootState(r *http.Request, p authority.Principal) (any, error) {
-	if q := query(r); q.err != nil {
+	q := query(r, "at")
+	if q.err != nil {
 		return nil, q.err
 	}
-	set, at := s.source.Root(), s.site(r)
+	set, at := s.source.Root(), s.site(q.values.Get("at"))
 	out := object{"on": set.On(), "unlocked": p.Rooted(), "ways": []root.Way{}, "passkeys_here": at.Name != ""}
 	if one, ok := set.Session(p.Root); ok {
 		out["until"] = s.lastsUntil(one.Until)
@@ -100,7 +101,7 @@ func (o operations) askRoot(r *http.Request, p authority.Principal) (any, error)
 	if f.err != nil {
 		return nil, f.err
 	}
-	q, err := o.control.AskRoot(r.Context(), p, purpose, o.site(r))
+	q, err := o.control.AskRoot(r.Context(), p, purpose, o.site(r.Header.Get("Origin")))
 	if err != nil {
 		return nil, err
 	}
@@ -204,7 +205,11 @@ func (o operations) makeSetupCode(r *http.Request, p authority.Principal) (any, 
 	if err != nil {
 		return nil, err
 	}
-	return &reply{http.StatusCreated, object{"code": code, "expires_at": journal.Stamp(until.UnixMilli())}}, nil
+	links, err := o.deviceLinks("root", code)
+	if err != nil {
+		return nil, err
+	}
+	return &reply{http.StatusCreated, object{"code": code, "links": links, "expires_at": journal.Stamp(until.UnixMilli())}}, nil
 }
 
 func (o operations) makeRecoveryCodes(r *http.Request, p authority.Principal) (any, error) {

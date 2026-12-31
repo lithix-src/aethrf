@@ -1,0 +1,23 @@
+# Root: proving with a fingerprint or a code that an owner's login over the network is in the owner's hands. These
+# commands use the station's own socket, which is always root. See docs/ROOT.md.
+version: "3"
+
+vars:
+  AETHERRF: docker compose exec station aetherrf
+
+tasks:
+  setup:
+    desc: Print a link that begins setting root up in this computer's browser, or adds it as one more device
+    cmd: "{{.AETHERRF}} root-setup"
+
+  phone:
+    desc: The same for a phone, with a code to scan. With several addresses, name one, such as -- https://192.168.1.20:8443
+    cmd: "{{.AETHERRF}} root-setup --phone {{if .CLI_ARGS}}--url {{.CLI_ARGS}}{{end}}"
+
+  status:
+    desc: Show whether root is on, its keys, and who has unlocked it now
+    cmd: "{{.AETHERRF}} root"
+
+  reset:
+    desc: Turn root off and forget every key and code. Every owner's login then has all rights again
+    cmd: "{{.AETHERRF}} root-reset"

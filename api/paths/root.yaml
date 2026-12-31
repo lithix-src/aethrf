@@ -9,6 +9,11 @@ root:
     tags: [root]
     x-aetherrf-tier: operate
     x-aetherrf-package: WP24
+    parameters:
+      - name: at
+        in: query
+        description: The address of the page that asks, such as https://my-pc.example.net. Browsers do not say it by themselves when they read
+        schema: { type: string, minLength: 1, maxLength: 300 }
     responses:
       "200":
         description: How it is for this login
