@@ -81,6 +81,8 @@ person requests it with their login. So it works only for who holds `submit` and
 page tells the station what it shows only for the answer, and nobody else sees it. A
 broker with both gets the `action` too, and [an agent with its grant](../START_FROM_A_SERVICE.md#5-let-the-local-agent-find-out-what-to-start) carries it out.
 
+It [asks a phone](../PHONE_REQUESTS.md#with-the-local-agent) for something only while it answers an owner, and never where that phone is.
+
 It [arranges the dashboard](../DASHBOARD.md) for whoever asks, only if they may do it themselves. The change names it and the discussion.
 
 ## Permission levels

@@ -41,5 +41,6 @@ These belong to the [scenarios](SCENARIOS.md), whose rules hold here too. The [p
 - a phone that waits gets a request at once, and any other one with its next check, also after a restart of the station;
 - a look that it just made is the answer, and a phone that did not answer within an hour is never “nothing found”;
 - only root looks for a phone, only one that is trusted and can be found, and the phone gets told. The search waits a day for it, and ends 30 minutes after the first place;
+- the local agent asks a phone only while it answers an owner. It waits a moment for one that listens, for no other, and never learns where it is;
 - before its battery is empty the phone says once where it is, and cannot read it back;
 - the exact place is with root alone, for at most a day: in no report, event, log, journal or answer to anyone else. It goes with the search, the trust, the login and root.
