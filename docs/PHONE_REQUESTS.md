@@ -14,7 +14,8 @@ Back to [your devices](DEVICES.md) and the [README](../README.md).
 
 - **The person at the phone** turns each kind on in the app, and chooses whether it needs a tap. Everything is off at first.
 - **Root at the station** trusts the phone. Without that, a look needs a tap at the phone, and the phone cannot be found.
-- **Only an owner** asks. No agent, program or other login can, whatever its scopes. The station never connects to a phone: the phone comes and asks.
+- **Only an owner** asks: a login of an owner, also while [root](ROOT.md) is locked, and any login of another kind while it has unlocked root. Afterwards that one cannot. No agent,
+  program or other login can, whatever its scopes, and `manage` is not enough. The station never connects to a phone: the phone comes and asks.
 
 Trust ends at once from either side, and with the login. A phone that joins again is not trusted.
 

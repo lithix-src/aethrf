@@ -235,6 +235,36 @@ func TestCC_OnlyItsOwner(t *testing.T) {
 	})
 }
 
+// CC. A login of another kind may ask a phone while it has unlocked root, and neither before nor afterwards.
+func TestCC_WhoUnlockedRootMayAsk(t *testing.T) {
+	world(t, func(w *testkit.World) {
+		w.Start()
+		defer w.Stop()
+		_, _, phone, id := askable(w)
+		ask := "/v1/device-logins/" + id + "/requests"
+		tells(phone, offering("look", "tap"))
+		manager := w.As(w.Enroll("tablet", "standalone", []string{"observe", "audit", "manage"}, nil).Secret)
+		refused := func(when string) {
+			manager.Refused(403, "forbidden", "POST", ask, "", anyLook)
+			manager.Refused(403, "forbidden", "GET", ask, "", nil)
+			if n := len(pending(phone)); n != 0 {
+				t.Errorf("%s: %d requests", when, n)
+			}
+		}
+		refused("locked")
+		root := unlock(manager, byCode(setupCode(w.Owner(), "usual")))
+		if got := testkit.Want[phoneAsked](root, 201, "POST", ask, "", anyLook); got.For != "owner" {
+			t.Errorf("%+v", got)
+		}
+		answers(phone, pending(phone)[0].ID, map[string]any{"state": "refused"})
+		refused("without the proof")
+		w.Sleep(16 * time.Minute)
+		if status, _ := root.Call("POST", ask, "", anyLook); status != 403 || len(pending(phone)) != 0 {
+			t.Errorf("after root ended: %d", status)
+		}
+	})
+}
+
 // CC. A phone that waits gets a request at once, and the end of its login too.
 func TestCC_AnswerAtOnce(t *testing.T) {
 	world(t, func(w *testkit.World) {
