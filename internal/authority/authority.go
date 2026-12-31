@@ -39,12 +39,14 @@ const (
 	Discuss Scope = "discuss"
 	// Arrange allows changing what the first page shows. No level includes it.
 	Arrange Scope = "arrange"
+	// Locate allows knowing where the people who use the station are. No level includes it.
+	Locate Scope = "locate"
 )
 
 // GrantScopes are the scopes a grant can carry, and ClientScopes those an enrolled
 // client can.
 var (
-	GrantScopes  = []Scope{Observe, Submit, Cancel, OverrideRFParams, Live, Arrange}
+	GrantScopes  = []Scope{Observe, Submit, Cancel, OverrideRFParams, Live, Arrange, Locate}
 	ClientScopes = append([]Scope{Audit, Manage, Discuss}, GrantScopes...)
 )
 
@@ -63,6 +65,8 @@ const (
 	Entrust                     // operate: let the owner's model scan while it answers
 	Interpret                   // operate: keep a text, or an answer of the owner's model, with a record
 	ArrangePage                 // operate: change what the first page shows
+	ReadPlace                   // operate: know where we are
+	SharePlace                  // operate: say where we are, or have it forgotten
 	Inspect                     // admin, with audit
 	ManageStation               // admin, with manage
 	Administer                  // admin, owners only
@@ -132,6 +136,10 @@ func (p Principal) May(a Action) bool {
 		return p.May(SubmitJob) || p.May(Converse)
 	case ArrangePage:
 		return p.Has(Arrange)
+	case ReadPlace:
+		return p.Has(Locate)
+	case SharePlace:
+		return p.Kind != Agent && p.Kind != Broker && p.Has(Locate)
 	case Inspect:
 		return p.Has(Audit)
 	case ManageStation:
@@ -157,6 +165,14 @@ func (p Principal) Arranging(agent, run string) Principal {
 	out := p.Reading()
 	out.Scopes = append(out.Scopes, Arrange)
 	out.AgentID, out.RunID = agent, run
+	return out
+}
+
+// Locating is p with the right to know where we are, which the caller has checked, for the owner's
+// model while it answers p.
+func (p Principal) Locating() Principal {
+	out := p.Reading()
+	out.Scopes = append(out.Scopes, Locate)
 	return out
 }
 

@@ -19,7 +19,7 @@ var Screens = []Screen{
 	{Name: "station", Title: "Station", Shows: "The dashboard: what arrives here now with one button to refresh all of it, what was measured last, the situation, the receiver, and the chat with the local agent", Words: []string{"dashboard", "home", "start"}},
 	{Name: "find", Title: "Find", Shows: "Known kinds of signals, what arrives here now, and a button to look, listen or watch for each", Words: []string{"finder"}},
 	{Name: "live", Title: "Live", Shows: "What the receiver takes in now: levels, sound, television, or who is heard"},
-	{Name: "map", Title: "Map", Shows: "Aircraft and ships at the last position that they sent"},
+	{Name: "map", Title: "Map", Shows: "Aircraft and ships at the last position that they sent, and where we are if someone shared it"},
 	{Name: "history", Title: "History", Shows: "One frequency over time, when nobody looked, and what stands out"},
 	{Name: "queue", Title: "Queue", Shows: "Who has the receiver, who is next, and the schedule", Words: []string{"schedule", "schedules"}},
 	{Name: "records", Title: "Records", Shows: "Everything that was recorded, with filters, sound, video and pictures", Words: []string{"recordings"}},

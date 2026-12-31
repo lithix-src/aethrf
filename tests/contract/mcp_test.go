@@ -49,7 +49,7 @@ func TestMCPToolsAreWellDefined(t *testing.T) {
 		if tool.InputSchema["additionalProperties"] != false {
 			t.Errorf("%s accepts unknown arguments", tool.Name)
 		}
-		reads := tool.Needs == "observe" || tool.Needs == "audit"
+		reads := tool.Needs == "observe" || tool.Needs == "audit" || tool.Needs == "locate"
 		if writes := tool.Annotations != nil && !tool.Annotations["readOnlyHint"]; reads == writes {
 			t.Errorf("%s needs %s but has the hints %v", tool.Name, tool.Needs, tool.Annotations)
 		}
@@ -102,13 +102,14 @@ func TestMCPAuthorityMatrix(t *testing.T) {
 			name, token string
 			needs       []string
 		}{
-			{"owner", w.Enroll("remote", "owner", nil, nil).Secret, []string{"observe", "submit", "cancel", "audit", "manage", "arrange"}},
+			{"owner", w.Enroll("remote", "owner", nil, nil).Secret, []string{"observe", "submit", "cancel", "audit", "manage", "arrange", "locate"}},
 			{"broker", enroll("agents", "broker", "observe", "submit", "cancel"), []string{"observe", "cancel"}},
 			{"managing broker", enroll("soma", "broker", "observe", "audit", "manage", "submit"), []string{"observe", "cancel", "audit", "manage"}},
 			{"standalone", enroll("alone", "standalone", "observe", "submit", "cancel"), []string{"observe", "submit", "cancel"}},
 			{"reader", grant("reader", "observe"), []string{"observe"}},
 			{"worker", grant("worker", "submit"), []string{"submit"}},
 			{"arranger", grant("arranger", "arrange"), []string{"arrange"}},
+			{"locator", enroll("locator", "standalone", "locate"), []string{"locate"}},
 			{"nobody", enroll("idle", "standalone"), nil},
 		} {
 			agent, want := w.Agent(c.token), names(tools, c.needs...)

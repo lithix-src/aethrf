@@ -38,6 +38,8 @@ messages regularly**. A record with positions has a button of its own, **Show on
 Each sender is there once, at its last position in the period. Coasts and towns are exact to about a
 kilometer, and there are no streets. Do not navigate with it.
 
+If you [share where you are](PLACE.md), it is on the map too, with how far away everything is.
+
 ### If there is nothing on it
 
 | It says | It means |
@@ -105,7 +107,7 @@ The [rules for answering](DECODERS.md#as-an-agent) hold here too. A position is 
 
 ## Not there yet
 
-Paths over time, streets, and the station's own place with distances from it. Why it was built this
+Paths over time, and streets. Why it was built this
 way: [the plan](plans/WP10.md). How it works inside: [Architecture](ARCHITECTURE.md#the-map).
 
 The coasts, borders, towns, ports and airports are from [Natural Earth](https://www.naturalearthdata.com),

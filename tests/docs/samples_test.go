@@ -42,6 +42,7 @@ var documents = []string{
 	"docs/SHIPS.md",
 	"docs/SENSORS.md",
 	"docs/MAP.md",
+	"docs/PLACE.md",
 	"docs/HIGHLIGHTS.md",
 	"docs/LOOKUP.md",
 	"docs/LIBRARY.md",

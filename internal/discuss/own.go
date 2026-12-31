@@ -55,6 +55,9 @@ var unusual = regexp.MustCompile(`[^A-Za-z0-9_]+`)
 // ownTools gives the model the owner's tools, under names that no tool of the station has.
 func (w *writer) ownTools() (out []models.Tool) {
 	w.own = map[string]toolservers.Offer{}
+	if w.placed() {
+		return nil // Where people are goes to nobody else.
+	}
 	for _, o := range w.station.UsableTools(w.one.asker) {
 		name := unusual.ReplaceAllString(ownPrefix+o.Server.Name+"_"+o.Tool.Name, "_")
 		name = name[:min(len(name), 60)]

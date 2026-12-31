@@ -28,6 +28,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/research"
 	"github.com/lithix-src/aetherrf/internal/speech"
 	"github.com/lithix-src/aetherrf/internal/toolservers"
+	"github.com/lithix-src/aetherrf/internal/whereabouts"
 )
 
 // Live is a snapshot of what the station is doing.
@@ -86,6 +87,8 @@ type Source interface {
 	Connections() []models.State
 	// Speech is how the station hears and speaks. It touches no radio.
 	Speech() *speech.Set
+	// Place is where we are, if someone shared it.
+	Place() (whereabouts.Place, bool)
 	// Research knows where on the internet the local agent may search. The API never searches.
 	Research() *research.Set
 	// ToolServers are programs of the owner's, without their tokens. UsableTools are those of
@@ -159,6 +162,8 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/dashboard/back":                                                    {"POST": {authority.ArrangePage, o.stepBack}},
 		"/v1/dashboard/changes":                                                 {"GET": {authority.Read, s.dashboardChanges}},
 		"/v1/situation":                                                         {"GET": {authority.Read, anyone(s.situation)}},
+		"/v1/place":                                                             {"GET": {authority.ReadPlace, anyone(s.getPlace)}, "PUT": {authority.SharePlace, o.sharePlace}, "DELETE": {authority.SharePlace, o.forgetPlace}},
+		"/v1/place/around":                                                      {"GET": {authority.ReadPlace, anyone(s.surroundings)}},
 		"/v1/visuals":                                                           {"GET": {authority.Read, anyone(s.visuals)}},
 		"/v1/library":                                                           {"GET": {authority.Read, anyone(s.methods)}},
 		"/v1/library/{method_id}":                                               {"GET": {authority.Read, anyone(s.method)}},

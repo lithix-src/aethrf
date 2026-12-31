@@ -1,0 +1,73 @@
+# Schemas: where the people who use the station are. Entry point: ../openapi.yaml
+PlaceSource:
+  type: string
+  enum: [device, map]
+  description: "device: the browser of a phone or computer said it. map: someone pointed at it on the map"
+
+PlaceRequest:
+  type: object
+  additionalProperties: false
+  required: [latitude, longitude, accuracy_m, source]
+  properties:
+    latitude: { type: number, minimum: -90, maximum: 90 }
+    longitude: { type: number, minimum: -180, maximum: 180 }
+    accuracy_m: { type: number, minimum: 0, maximum: 100000, description: "How far off it may be, in meters. Add what you rounded away" }
+    source: { $ref: "#/PlaceSource" }
+
+Known:
+  type: object
+  additionalProperties: false
+  required: [known]
+  properties:
+    known: { type: boolean }
+    place:
+      type: object
+      additionalProperties: false
+      required: [latitude, longitude, accuracy_m, source, shared_at, forgotten_at]
+      properties:
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        accuracy_m: { type: number, minimum: 0 }
+        source: { $ref: "#/PlaceSource" }
+        shared_at: { $ref: "./common.yaml#/Timestamp" }
+        forgotten_at: { description: When the station forgets it by itself, $ref: "./common.yaml#/Timestamp" }
+
+AroundKind:
+  type: string
+  enum: [towns, airports, ports, aircraft, ships]
+
+Around:
+  type: object
+  additionalProperties: false
+  required: [kind, name, latitude, longitude, distance_m]
+  properties:
+    kind: { $ref: "#/AroundKind" }
+    name: { type: string, description: "Of an aircraft its callsign, else its address. Of a ship its name, else its number" }
+    latitude: { type: number, minimum: -90, maximum: 90 }
+    longitude: { type: number, minimum: -180, maximum: 180 }
+    distance_m: { type: integer, minimum: 0, description: "In a straight line, rounded to 100 m, and from 10 km on to 1 km" }
+    bearing_deg: { type: integer, minimum: 0, maximum: 359, description: "From us to it, clockwise from true north. Absent if it is too close to know" }
+    direction:
+      type: string
+      enum: [north, northeast, east, southeast, south, southwest, west, northwest]
+      description: The same in words
+    seen_at: { description: "For aircraft and ships: when it was there. It may be far away by now", $ref: "./common.yaml#/Timestamp" }
+    observation_id: { type: string, description: "For aircraft and ships: the record that has it" }
+    altitude_ft: { type: integer }
+
+Surroundings:
+  type: object
+  additionalProperties: false
+  required: [known]
+  properties:
+    known: { type: boolean, description: "If false, nothing else is here" }
+    shared_at: { $ref: "./common.yaml#/Timestamp" }
+    accuracy_m: { type: number, minimum: 0 }
+    around: { type: array, items: { $ref: "#/Around" } }
+    looked:
+      type: object
+      additionalProperties: false
+      description: "How many records there are in which aircraft and ships could be. 0 means that nobody looked"
+      properties:
+        aircraft: { type: integer, minimum: 0 }
+        ships: { type: integer, minimum: 0 }
