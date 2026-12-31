@@ -120,7 +120,7 @@ type Fields struct {
 	Error      string `json:"error,omitempty"`
 	ClientID   string `json:"client_id,omitempty"`
 	Path       string `json:"path,omitempty"` // The pattern of an operation, never what a caller sent.
-	Port       string `json:"port,omitempty"` // Which of the two: network or direct.
+	Port       string `json:"port,omitempty"` // network, direct or links.
 	Address    string `json:"address,omitempty"`
 	Connection string `json:"connection,omitempty"`
 

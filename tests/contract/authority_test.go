@@ -79,6 +79,7 @@ func TestAuthorityMatrix(t *testing.T) {
 			"joinMesh":             append([]string{"reporter", "reporting agent"}, owners...),
 			"reportFindings":       append([]string{"reporter", "reporting agent"}, owners...),
 			"leaveMesh":            append([]string{"reporter", "reporting agent"}, owners...),
+			"listPeople":           append([]string{"locator", "locating agent", "locating broker"}, owners...),
 			// Where someone is has to come from a person.
 			"sharePlace":   append([]string{"locator"}, owners...),
 			"forgetPlace":  append([]string{"locator"}, owners...),

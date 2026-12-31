@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -33,6 +34,7 @@ func checkName(name string) string {
 
 // validateDevices checks the ways in for the owner's other devices.
 func (n Network) validateDevices(fail func(format string, args ...any)) {
+	n.validateGuests(fail)
 	if len(n.Addresses) > 0 && n.Listen == "" {
 		fail("network.addresses lead to network.listen, which is not set")
 	}
@@ -113,5 +115,25 @@ func (n Network) validate(fail func(format string, args ...any)) {
 		fail("network.listen %q can be reached from other machines, and credentials would cross the network in the clear: "+
 			"set network.tls_cert and network.tls_key, or listen on 127.0.0.1. "+
 			"Set network.allow_plaintext only if something else protects the port", n.Listen)
+	}
+}
+
+// validateGuests keeps the public door apart from the others.
+func (n Network) validateGuests(fail func(format string, args ...any)) {
+	if n.GuestListen == "" && n.GuestAddress == "" {
+		return
+	}
+	if !validListen(n.GuestListen) {
+		fail("network.guest_listen %q must be an address and a port, such as 127.0.0.1:8438", n.GuestListen)
+	}
+	if n.GuestListen == n.Listen || n.GuestListen == n.DirectListen {
+		fail("network.guest_listen needs a port of its own, because it leads to the internet and the others must not")
+	}
+	u, err := url.Parse(n.GuestAddress)
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.Path != "" || u.RawQuery != "" || u.Fragment != "" || u.User != nil {
+		fail("network.guest_address: %q must look like https://my-pc.example.ts.net:8443, and nothing after it", n.GuestAddress)
+	}
+	if slices.Contains(n.Addresses, n.GuestAddress) {
+		fail("network.guest_address is also in network.addresses, and that one leads to the whole page")
 	}
 }

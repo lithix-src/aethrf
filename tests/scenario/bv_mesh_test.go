@@ -106,8 +106,8 @@ func phoneOf(w *testkit.World, name string) testkit.Caller {
 	return w.As(w.Enroll(name, "standalone", []string{"observe", "locate", "report"}, nil).Secret)
 }
 
-// BT. A phone takes part, moves, loses its network, and leaves nothing behind when it stops.
-func TestBT_APhoneTakesPart(t *testing.T) {
+// BV. A phone takes part, moves, loses its network, and leaves nothing behind when it stops.
+func TestBV_APhoneTakesPart(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Start()
 		defer w.Stop()
@@ -188,8 +188,8 @@ func TestBT_APhoneTakesPart(t *testing.T) {
 	})
 }
 
-// BT. What a source found goes after a week, on the disk too.
-func TestBT_ForgottenAfterAWeek(t *testing.T) {
+// BV. What a source found goes after a week, on the disk too.
+func TestBV_ForgottenAfterAWeek(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Cfg.Duties = nil
 		w.Start()
@@ -214,8 +214,8 @@ func TestBT_ForgottenAfterAWeek(t *testing.T) {
 	})
 }
 
-// BT. A frequency is compared with the station's own look, and a difference has no reason.
-func TestBT_SourcesAgreeOrDiffer(t *testing.T) {
+// BV. A frequency is compared with the station's own look, and a difference has no reason.
+func TestBV_SourcesAgreeOrDiffer(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Cfg.Duties = nil
 		a := &air{lines: []int64{90_300_000}}
@@ -254,8 +254,8 @@ func TestBT_SourcesAgreeOrDiffer(t *testing.T) {
 	})
 }
 
-// BT. Who may not know where people are gets the rest of the meshView, and an agent no coordinates.
-func TestBT_PlacesOnlyForWhoMayKnow(t *testing.T) {
+// BV. Who may not know where people are gets the rest of the meshView, and an agent no coordinates.
+func TestBV_PlacesOnlyForWhoMayKnow(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Start()
 		defer w.Stop()
@@ -291,8 +291,8 @@ func TestBT_PlacesOnlyForWhoMayKnow(t *testing.T) {
 	})
 }
 
-// BT. What makes no sense is refused, and there is no place for a name of somebody's device.
-func TestBT_WhatIsRefused(t *testing.T) {
+// BV. What makes no sense is refused, and there is no place for a name of somebody's device.
+func TestBV_WhatIsRefused(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Start()
 		defer w.Stop()
@@ -340,8 +340,8 @@ func TestBT_WhatIsRefused(t *testing.T) {
 	})
 }
 
-// BT. In a simulation everything says that it is made up.
-func TestBT_ASimulationSaysSo(t *testing.T) {
+// BV. In a simulation everything says that it is made up.
+func TestBV_ASimulationSaysSo(t *testing.T) {
 	world(t, func(w *testkit.World) {
 		w.Cfg.Mode = evidence.ModeSimulation
 		w.Other = simulated.New(w.Now)

@@ -2,6 +2,7 @@
 import { asset, h, icon, region, swap, ticking } from './lib/dom.js';
 import { forget } from './lib/live.js';
 import { NoAnswer, signedIn, signIn, signOut, whenLoginEnds } from './lib/api.js';
+import { signedOut as forgetPeople } from './lib/others.js';
 import { signedOut } from './lib/us.js';
 import { signedOut as leaveMesh } from './lib/mesh.js';
 import { fault } from './lib/faults.js';
@@ -122,6 +123,7 @@ function leave(message) {
   forget();
   signedOut();
   leaveMesh();
+  forgetPeople();
   view?.close?.();
   [view, frame] = [null, null];
   turn++;

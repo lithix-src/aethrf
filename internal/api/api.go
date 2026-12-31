@@ -92,6 +92,9 @@ type Source interface {
 	Place() (whereabouts.Place, bool)
 	// Sources are what takes part beside the station's own radios, with what they found.
 	Sources() []mesh.Source
+	// People are those who may be asked where they are. Door says whether a link of theirs leads here.
+	People() []whereabouts.Person
+	Door() string
 	// Research knows where on the internet the local agent may search. The API never searches.
 	Research() *research.Set
 	// ToolServers are programs of the owner's, without their tokens. UsableTools are those of
@@ -170,6 +173,10 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/mesh":                                                              {"GET": {authority.Read, s.getMesh}},
 		"/v1/mesh/sources/{source_id}":                                          {"PUT": {authority.ReportMesh, o.joinMesh}, "DELETE": {authority.ReportMesh, o.leaveMesh}},
 		"/v1/mesh/sources/{source_id}/reports":                                  {"POST": {authority.ReportMesh, o.reportFindings}},
+		"/v1/people":                                                            {"GET": {authority.ReadPlace, s.people}},
+		"/v1/admin/people":                                                      {"POST": {authority.Administer, o.addPerson}},
+		"/v1/admin/people/{person_id}":                                          {"DELETE": {authority.Administer, o.removePerson}},
+		"/v1/admin/people/{person_id}/link":                                     {"POST": {authority.Administer, o.askPerson}, "DELETE": {authority.Administer, o.endLink}},
 		"/v1/visuals":                                                           {"GET": {authority.Read, anyone(s.visuals)}},
 		"/v1/library":                                                           {"GET": {authority.Read, anyone(s.methods)}},
 		"/v1/library/{method_id}":                                               {"GET": {authority.Read, anyone(s.method)}},

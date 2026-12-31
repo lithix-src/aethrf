@@ -1,4 +1,4 @@
-# The ways to the station from a phone, and signing it in. Both are off until one is turned
+# The ways to the station from a phone, signing it in, and links for other people. All are off until one is turned
 # on here. See docs/PHONE.md.
 version: "3"
 
@@ -26,13 +26,27 @@ tasks:
     desc: Print a code that signs one more phone in. With several addresses, name one, such as -- https://192.168.1.20:8443
     cmd: { task: sign-in, vars: { URL: "{{.CLI_ARGS}}" } }
 
+  links:
+    desc: Let links lead other people's phones to their one page, over Tailscale Funnel, and to nothing else
+    cmds:
+      - task: :config:init
+      - sh taskfiles/phone.sh links
+      - task: :station:up
+
+  links-off:
+    desc: Let no link lead to the station any more
+    cmds:
+      - sh taskfiles/phone.sh links-off
+      - task: :station:up
+
   sign-in:
     internal: true
     cmd: docker compose exec station aetherrf sign-in --phone {{if .URL}}--url {{.URL}}{{end}}
 
   off:
-    desc: Turn both ways off. "task phone:tailscale-off" and "task phone:direct-off" turn off one
+    desc: Turn both ways off, and links. "task phone:tailscale-off", "task phone:direct-off" and "task phone:links-off" turn off one
     cmds:
+      - sh taskfiles/phone.sh links-off
       - sh taskfiles/phone.sh direct-off
       - sh taskfiles/phone.sh tailscale-off
       - task: :station:up

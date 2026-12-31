@@ -18,6 +18,9 @@ case "$*" in
   "serve status") cat served 2>/dev/null || echo "No serve config" ;;
   "serve --bg --https=443 8437") printf 'https://my-pc.example.ts.net (tailnet only)\n|-- / proxy http://127.0.0.1:8437\n\n' >>served ;;
   "serve --bg --https=10443 8437") printf 'https://my-pc.example.ts.net:10443 (tailnet only)\n|-- / proxy http://127.0.0.1:8437\n\n' >>served ;;
+  "funnel --bg --https=8443 8438") printf 'https://my-pc.example.ts.net:8443 (Funnel on)\n|-- / proxy http://127.0.0.1:8438\n\n' >>served ;;
+  "funnel --bg --https=10000 8438") printf 'https://my-pc.example.ts.net:10000 (Funnel on)\n|-- / proxy http://127.0.0.1:8438\n\n' >>served ;;
+  "funnel --https=8443 off"|"funnel --https=10000 off") awk '/Funnel on/ { skip = 1 } !skip { print } /^$/ { skip = 0 }' served >rest; mv rest served ;;
   "serve --https=443 off"|"serve --https=10443 off") rm served ;;
   *) exit 2 ;;
 esac

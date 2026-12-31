@@ -71,6 +71,7 @@ paths:
   /v1/mesh: { $ref: "./paths/mesh.yaml#/mesh" }
   /v1/mesh/sources/{source_id}: { $ref: "./paths/mesh.yaml#/mesh_source" }
   /v1/mesh/sources/{source_id}/reports: { $ref: "./paths/mesh.yaml#/mesh_reports" }
+  /v1/people: { $ref: "./paths/people.yaml#/people" }
   /v1/visuals: { $ref: "./paths/visuals.yaml#/visuals" }
   /v1/refresh: { $ref: "./paths/refresh.yaml#/refresh" }
   /v1/channels: { $ref: "./paths/channels.yaml#/channels" }
@@ -142,6 +143,9 @@ paths:
   /v1/admin/receivers/connected: { $ref: "./paths/receivers.yaml#/admin_receivers_connected" }
   /v1/admin/receivers/{receiver_id}: { $ref: "./paths/receivers.yaml#/admin_receivers_receiver_id" }
   /v1/admin/receivers/{receiver_id}/restart: { $ref: "./paths/receivers.yaml#/admin_receivers_receiver_id_restart" }
+  /v1/admin/people: { $ref: "./paths/people.yaml#/admin_people" }
+  /v1/admin/people/{person_id}: { $ref: "./paths/people.yaml#/admin_people_person_id" }
+  /v1/admin/people/{person_id}/link: { $ref: "./paths/people.yaml#/admin_people_person_id_link" }
   /v1/admin/devices: { $ref: "./paths/devices.yaml#/admin_devices" }
   /v1/admin/devices/discovery: { $ref: "./paths/devices.yaml#/admin_devices_discovery" }
   /v1/admin/devices/{device_id}: { $ref: "./paths/devices.yaml#/admin_devices_device_id" }

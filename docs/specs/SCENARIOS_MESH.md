@@ -2,7 +2,7 @@
 
 These belong to the [scenarios](SCENARIOS.md), whose rules hold here too. The [plan](../plans/WP23.md) says why.
 
-## BT. Other sources report
+## BV. Other sources report
 
 **Given** a station with a radio, a phone whose owner may report, and other logins that only read.
 **When** the phone takes part, moves, loses its network, says what its owner receives, and stops.

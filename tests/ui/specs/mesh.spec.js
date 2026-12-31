@@ -1,6 +1,6 @@
 const { test, expect, open, ready } = require('../fixture');
 
-// Scenario BT: other sources report. The place is the Royal Observatory in Greenwich, and nobody's home.
+// Scenario BV: other sources report. The place is the Royal Observatory in Greenwich, and nobody's home.
 const greenwich = { latitude: 51.4779, longitude: 0, accuracy: 20 };
 const exact = /51\.4779/;
 test.use({ geolocation: greenwich, permissions: ['geolocation'] });

@@ -106,6 +106,12 @@ type Control interface {
 	JoinMesh(ctx context.Context, p authority.Principal, id, name, kind string, simulated bool) (mesh.Source, error)
 	ReportFindings(ctx context.Context, p authority.Principal, id string, foundAt time.Time, place *whereabouts.Point, found []mesh.Finding) (mesh.Source, error)
 	LeaveMesh(ctx context.Context, p authority.Principal, id string) error
+	// AddPerson adds someone who may be asked where they are. It asks nobody.
+	AddPerson(ctx context.Context, p authority.Principal, name, number string) (whereabouts.Person, error)
+	RemovePerson(ctx context.Context, p authority.Principal, id string) error
+	// AskPerson makes the link that an owner sends them, and EndLink ends it.
+	AskPerson(ctx context.Context, p authority.Principal, id, from string, long time.Duration) (url string, stale time.Time, err error)
+	EndLink(ctx context.Context, p authority.Principal, id string) error
 	// TestConnection starts to find out whether a configured model can be used.
 	TestConnection(ctx context.Context, p authority.Principal, name string) (models.State, error)
 	// OfferedModels connects to the server and asks. A failure to do so is in the list.

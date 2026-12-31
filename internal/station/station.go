@@ -73,6 +73,7 @@ type Station struct {
 	tools    *toolservers.Set
 	place    *whereabouts.Store
 	mesh     *mesh.Store
+	people   *whereabouts.People
 	api      *api.Server
 	// Other goroutines change the station only by sending a command to Run.
 	commands chan func(disk context.Context)
@@ -187,6 +188,9 @@ func open(ctx context.Context, opts Options, lock *dirLock, log *logs.Log) (*Sta
 	beside := filepath.Dir(journal.Path(cfg.DataDir, cfg.Mode)) // Live and simulated stay apart here too.
 	if s.place, err = whereabouts.Open(beside); err != nil {
 		return nil, errors.Join(fmt.Errorf("load the place: %w", err), s.Close())
+	}
+	if s.people, err = whereabouts.OpenPeople(beside); err != nil {
+		return nil, errors.Join(fmt.Errorf("load the people: %w", err), s.Close())
 	}
 	s.forgetOldPlace(ctx)
 	if s.mesh, err = mesh.Open(filepath.Join(beside, "mesh")); err != nil {

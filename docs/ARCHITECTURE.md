@@ -68,6 +68,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/refresh` | Which looks a [refresh](REFRESH.md) takes, when one is due, how a round goes on, and what “busier than usual” means; pure | Start a job, or read the journal |
 | `internal/whereabouts` | The last [place that someone shared](PLACE.md), distances, directions and the names of the map | Write a place anywhere but into its own file |
 | `internal/mesh` | What [other sources](MESH.md) reported: kinds of findings, squares, and one file for each source | Hold anything that identifies a phone, network or device, or write into the journal |
+| `internal/guest` | The page behind a [link for someone else's phone](PEOPLE.md), on a port of its own that is open only while a link is in use | Know anything else of the station |
 | `internal/profile` | Typed profiles and HackRF limits | |
 | `internal/evidence` | What a receiver may report: evidence or a fault | |
 | `internal/limits` | The [limits](LIMITS.md) that an owner can change, with ranges, the values of each size and the suggestion | Hold a limit that protects rights or safety |
@@ -147,6 +148,7 @@ degrees, in `static/map`. They are committed, so building the station needs no i
 `parts/worldmap.js` moves it and places the markers, and `views/map.js` decides who is on it.
 `parts/us.js` is the card that [shares where we are](PLACE.md), and `lib/us.js` rounds and sends it.
 `parts/mesh.js` and `lib/mesh.js` do the same for [other sources](MESH.md).
+`parts/others.js` is the card for [other people](PEOPLE.md). The page that they see is in `internal/guest/static`.
 
 `GET /v1/positions` takes the newest position of each sender from `decoded_items`. `lib/positions.js`
 adds those of the page's own live session, and drops them when it ends: then the record has them, or
@@ -260,6 +262,7 @@ rejects simulated rows in a live journal and any edit to evidence, through trigg
 <data_dir>/live/log.jsonl           the log of that station, and log.1.jsonl before it
 <data_dir>/live/place.json          where we are, if someone shared it, for 24 hours at most
 <data_dir>/live/mesh/*.json         what other sources reported, for 7 days at most
+<data_dir>/live/people.json         who may be asked where they are, their links and last places
 <data_dir>/simulation/journal.db    simulated ones
 ```
 

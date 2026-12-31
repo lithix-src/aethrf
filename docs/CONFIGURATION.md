@@ -7,7 +7,7 @@ One settings file says what your station is, what it watches and what it may do.
 | Where | What is there | To change it |
 | --- | --- | --- |
 | `config/station.yaml`, the settings file | The name, [what it watches](PROFILES.md), how long records are kept, what it may do | Edit it, then run the [install script](INSTALL.md) again, or `task up` |
-| `.env`, for Docker | Whether the page's port is open, [ways in for your phone](PHONE.md), whether updates [copy the records](DEPLOYMENT.md#data), and what is secret, such as the key of a model | The same. `task phone:tailscale` and `task phone:direct` write it for you |
+| `.env`, for Docker | Whether the page's port is open, [ways in for your phone](PHONE.md), whether updates [copy the records](DEPLOYMENT.md#data), and what is secret, such as the key of a model | The same. `task phone:tailscale`, `task phone:direct` and `task phone:links` write it for you |
 | [The page](UI.md), kept with the records | Logins, [further radios](RECEIVERS.md), the antenna, [remotes of your own](SENSORS.md#register-a-remote-of-your-own), [tools of your own](TOOL_SERVERS.md) and their tokens, recipes and schedules that you add there | On the page or over the API, at once. None of these has a place in the file |
 | Either the file or the page | Limits, how long records are kept, how often it [refreshes](REFRESH.md), agents, [speech](VOICE.md#turn-it-on), a model of your own, searching the internet, manual tuning | The latest change wins, here or there |
 
@@ -107,13 +107,15 @@ If the port cannot open, the station logs why, keeps trying and keeps observing.
 
 ### Other devices
 
-For your phone. `task phone:tailscale` and `task phone:direct` set these for you: [Use the station from a phone](PHONE.md).
+For your phone, and for [links to other people's phones](PEOPLE.md). `task phone:tailscale`, `task phone:direct` and `task phone:links` set these for you: [Use the station from a phone](PHONE.md).
 
 | Setting | Variable | Meaning |
 | --- | --- | --- |
 | `network.addresses` | `AETHERRF_ADDRESSES` | What leads to `listen` from other devices, such as `https://my-pc.example.ts.net`. Only for links and for the page, and opens nothing. `https` only |
 | `network.direct_listen` | `AETHERRF_DIRECT_LISTEN` | Address and port of a second port, such as `0.0.0.0:8443`. Always encrypted, and refuses senders on the internet. None by default |
 | `network.direct_names` | `AETHERRF_DIRECT_NAMES` | What other devices call this computer, such as `192.168.1.20`. Required with `direct_listen`. The certificate is made for them, and made anew when they change |
+| `network.guest_listen` | `AETHERRF_GUEST_LISTEN` | Address and port for the one page that a link opens, such as `127.0.0.1:8438`. Open only while a link is in use. None by default |
+| `network.guest_address` | `AETHERRF_GUEST_ADDRESS` | What leads there from the internet, and encrypts, such as `https://my-pc.example.ts.net:8443`. Required with `guest_listen` |
 
 In a variable, commas separate several values. An address on the internet is refused in both lists. The certificate and its key are in
 `direct-port.pem` in the data directory.

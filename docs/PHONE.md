@@ -95,7 +95,8 @@ the computer itself reaches the port. Then use Tailscale, or install Rancher Des
 | See what is on | Settings, **Phone** |
 | End the access of a phone, for example a lost one | Settings, **Access & agents**: **Revoke** the login `phone-…`. The others stay |
 | Turn one way off | `task phone:tailscale-off` or `task phone:direct-off` |
-| Turn both off | `task phone:off`. Then end the logins too, if nobody needs them |
+| Let other people share where they are | [See where other people are](PEOPLE.md) |
+| Turn both off, and links | `task phone:off`. Then end the logins too, if nobody needs them |
 
 - The code and its link are an owner's login. Whoever sees them controls the station, so clear the window after scanning. Each
   run makes a new login. Only the station's computer can make one, not the page.
@@ -121,7 +122,9 @@ the computer itself reaches the port. Then use Tailscale, or install Rancher Des
 
 ## Not from the internet
 
-Do not forward port 8443 or 8437 in your router, and do not turn on Tailscale Funnel for the station. Anyone in the world could then
+The one exception is the small page behind [links for other people](PEOPLE.md#the-public-port), which has a port of its own.
+
+Do not forward port 8443 or 8437 in your router, and do not turn on Tailscale Funnel for these ports. Anyone in the world could then
 try to sign in, and the station was not built for that: it has no second factor and does not slow down who tries. The direct port refuses
 senders with an address of the internet, where Docker shows the station their address. It cannot see what stands in front of the other way.
 

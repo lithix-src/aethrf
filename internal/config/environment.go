@@ -46,6 +46,8 @@ func environment(f *file, getenv func(string) string) (map[string]string, error)
 	set("network.addresses", "AETHERRF_ADDRESSES", list(&f.Network.Addresses))
 	set("network.direct_listen", "AETHERRF_DIRECT_LISTEN", text(&f.Network.DirectListen))
 	set("network.direct_names", "AETHERRF_DIRECT_NAMES", list(&f.Network.DirectNames))
+	set("network.guest_listen", "AETHERRF_GUEST_LISTEN", text(&f.Network.GuestListen))
+	set("network.guest_address", "AETHERRF_GUEST_ADDRESS", text(&f.Network.GuestAddress))
 	set("network.allow_plaintext", "AETHERRF_ALLOW_PLAINTEXT", yes("AETHERRF_ALLOW_PLAINTEXT", &f.Network.AllowPlaintext))
 	set("mcp.enabled", "AETHERRF_MCP", yes("AETHERRF_MCP", &f.MCP.Enabled))
 	set("refresh.every", "AETHERRF_REFRESH_EVERY", func(v string) {

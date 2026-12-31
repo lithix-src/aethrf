@@ -4,6 +4,7 @@
 set -eu
 
 PORT=8437
+LINKS=8438 # Only the page for links, which may face the internet. Never PORT.
 
 wsl() { grep -qi microsoft "${AETHERRF_PROC_VERSION:-/proc/version}" 2>/dev/null; }
 
@@ -20,7 +21,7 @@ search_tailscale() {
   return 1
 }
 # The address whose first page is the station, out of what "serve status" says.
-served() { "$ts" serve status 2>/dev/null | tr -d '\r' | awk -v to="http://127.0.0.1:$PORT" '/^https:/ { at = $1; all = $0 } $2 == "/" && $NF == to { print at; if (all ~ /Funnel on/) print "funnel" }'; }
+served() { "$ts" serve status 2>/dev/null | tr -d '\r' | awk -v to="http://127.0.0.1:${1:-$PORT}" '/^https:/ { at = $1; all = $0 } $2 == "/" && $NF == to { print at; if (all ~ /Funnel on/) print "funnel" }'; }
 taken() { "$ts" serve status 2>/dev/null | tr -d '\r' | awk -v want="$1" '/^https:/ { at = $1; sub(/^https:\/\/[^:]*:?/, "", at); if (at == "") at = 443 } $1 == "|--" && at == want { print; exit }'; }
 
 tailscale_on() {
@@ -56,6 +57,44 @@ tailscale_off() {
     put AETHERRF_ADDRESSES "$(without "$(get AETHERRF_ADDRESSES)" , "$at")"
   fi
   say "Tailscale no longer leads to the station."
+}
+
+# Funnel leads from the internet to the page for links, on one of the two ports that it may use beside 443.
+links_on() {
+  find_tailscale
+  if [ -z "$(served "$LINKS")" ]; then
+    port=
+    for one in 8443 10000; do
+      case $one:$(get COMPOSE_FILE) in 8443:*compose.phone.yaml*) continue ;; esac
+      if [ -z "$(taken "$one")" ]; then port=$one; break; fi
+    done
+    [ -n "$port" ] || stop "Tailscale already serves something else at ports 8443 and 10000. Free one of them: tailscale serve status"
+    say "Asking Tailscale to lead from the internet to the page for links, and to nothing else. If it prints a link, open it to allow that."
+    "$ts" funnel --bg "--https=$port" "$LINKS" || stop "Tailscale refused. On Linux it may need: sudo tailscale set --operator=\$USER"
+  fi
+  at=$(served "$LINKS")
+  case $at in
+    *funnel*) ;;
+    *) stop "Tailscale does not lead there from the internet. See: tailscale funnel status" ;;
+  esac
+  at=$(say "$at" | head -n 1)
+  compose_with compose.network.yaml
+  compose_with compose.guest.yaml
+  put AETHERRF_GUEST_ADDRESS "$at"
+  say "Links lead to $at/share. The station answers there only while a link is in use. The rest of it stays as closed as it was."
+}
+
+links_off() {
+  at=$(get AETHERRF_GUEST_ADDRESS)
+  if search_tailscale; then
+    at=$(served "$LINKS" | head -n 1)
+    [ -z "$at" ] || "$ts" funnel "--https=${at##*:}" off || stop "Tailscale refused. See: tailscale funnel status"
+  elif [ -n "$at" ]; then
+    stop "Tailscale does not answer, so it could not be told to stop. Start it and run this again."
+  fi
+  compose_without compose.guest.yaml
+  put AETHERRF_GUEST_ADDRESS ""
+  say "No link leads to the station any more."
 }
 
 # The address of this computer in the home network. In WSL only Windows knows it.
@@ -98,9 +137,11 @@ what=${1:-}
 case $what in
   tailscale) tailscale_on "$@" ;;
   tailscale-off) tailscale_off ;;
+  links) links_on ;;
+  links-off) links_off ;;
   direct) direct_on "$@" ;;
   direct-off) direct_off ;;
   firewall) firewall ;;
   first-direct) say "https://$(get AETHERRF_DIRECT_NAMES | cut -d , -f 1):8443" ;;
-  *) stop "Usage: phone.sh tailscale | tailscale-off | direct | direct-off | firewall | first-direct" ;;
+  *) stop "Usage: phone.sh tailscale | tailscale-off | links | links-off | direct | direct-off | firewall | first-direct" ;;
 esac

@@ -50,7 +50,7 @@ Instead of a level you can pick single scopes with `--scopes`:
 | `override_rf_params` | Change gains or bin width for one job, if the station's [policy](CONFIGURATION.md#policy) allows that too |
 | `live` | Go live: hold the receiver until it finishes. No level includes it, so name it |
 | `arrange` | [Change what the first page shows](DASHBOARD.md), for everyone who has it open. Uses no receiver. No level includes it |
-| `locate` | [Know where we are](PLACE.md), if someone shared it. A program may also say it, a `broker` and its agents never. No level includes it |
+| `locate` | [Know where we are](PLACE.md), if someone shared it, and [who else shares it](PEOPLE.md). A program may also say it, a `broker` and its agents never. No level includes it |
 | `report` | [Take part as another source](MESH.md#from-a-program) and report what it finds itself. A `broker` only passes it on. No level includes it |
 | `discuss` | [Ask the owner's model](ASK_FROM_A_SERVICE.md), also as a `broker`. Needs `observe`, and no level includes it |
 | `audit` | See everything everyone did, plus settings and clients. No secrets |
