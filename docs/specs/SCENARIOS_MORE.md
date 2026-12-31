@@ -344,28 +344,25 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 **Given** someone with their hands full, a microphone, and a station whose owner turned speech on.
 **When** they say what they want, listen to the answer, or do it while something plays.
 **Then**
-- what was said becomes the same question as if it had been typed, with the same login, limits and switches, and can do nothing more;
+- what was said becomes the same question as if it had been typed, with the same login and limits, and can do nothing more;
 - a short answer is heard, and the page has the whole one with its sources. A figure that no source has is not heard as a fact;
 - “play 90.3” is answered at once, by the station itself, and an action that waits for a click says so;
-- what plays is silent while the microphone is open and quiet while the station speaks, and then as before. The receiver and recordings
-  notice nothing of it;
+- what plays is silent while the microphone is open and quiet while the station speaks, and then as before. The receiver goes on;
 - the sound of a voice is in no file, record, event or log. The words are in the discussion, apart from the evidence, and go with it;
-- nobody can have the station speak a text of their own;
-- speech that is off, still starting, busy or broken is named, typing goes on, and no duty waits for it;
+- nobody can have the station speak a text of their own. Speech that is off, still starting, busy or broken is named, typing goes on, and no duty waits for it;
 - nothing here transmits, and no sound goes anywhere but to the page of the person who asked.
 
 Turning it on:
 - an owner does it on the page, also on a phone, and needs no terminal. The page says how much is downloaded, how far it is, and what went wrong;
-- a download that breaks off goes on where it was, also after a restart, and only what has the right checksum is used;
-- the part that hears and speaks never has a network, and the station gets no power over other programs for this;
+- a download that breaks off goes on, also after a restart, and only what has the right checksum is used. The part that hears never has a network.
+- everyone can hear a voice before choosing it, with its speed and pitch, for their device. An owner, or a login with `manage`, chooses for the others.
 
 Without a hand:
 - the page listens all the time only after a press, and says so as long as it does. Closing it ends that;
 - the station's agent has one name, which the page shows and the owner can change. Saying it first begins a question, however it is spelled;
 - the station finds out how well it understands a name, and says so if it is often missed or an everyday word;
 - with a wake word, only what follows it becomes a question. What people say to each other is in no answer and no log;
-- without one, any voice that is loud enough counts, and the page does not listen while it plays or speaks itself;
-- each microphone keeps its own way, and how loud a voice has to be;
+- without one, any voice that is loud enough counts, and the page does not listen while it plays or speaks itself. Each microphone keeps its way and level;
 - the summary of a view is heard if whoever arranged it asked for that, once, and only on a page that was open and used.
 
 ## BP. A short list of channels that stays current

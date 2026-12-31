@@ -263,7 +263,7 @@ event.
 | `station.held`, `station.released` | Emergency stop, and its release | |
 | `retention.changed`, `limits.changed` | The owner changed the policy, or the limits | the policy, or `size` and `own` |
 | `recipe.saved`, `recipe.removed` | A custom recipe changed | `profile_id` |
-| `ui.changed` | The page's settings changed | `advanced_rf_controls`, `agent_looks_live`, `agent_name` |
+| `ui.changed` | The page's settings changed | `advanced_rf_controls`, `agent_looks_live`, `agent_name`, and `agent_voice` if someone chose one |
 | `dashboard.changed` | Someone [arranged the first page](../DASHBOARD.md), went back or reset it. No evidence | `action`: `set`, `back` or `reset`, `view_id` and `panels` if a view is shown |
 | `agent_access.changed`, `voice.changed` | An owner turned the [MCP endpoint](MCP.md), or [speech](../VOICE.md#turn-it-on), on or off | `mcp`, or `on` |
 | `receiver.fault` | A fault began or changed, not each retry | `receiver_id`, `state`, `reason`, `detail` |

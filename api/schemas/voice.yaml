@@ -24,6 +24,10 @@ Voice:
         properties:
           id: { $ref: "./common.yaml#/Slug" }
           title: { type: string }
+          group: { type: string, description: "What it has in common with others, such as American, female. Absent if it is not known" }
+    usual:
+      allOf: [{ $ref: "#/UsualVoice" }]
+      description: What a person hears who did not choose another one. Absent unless state is ready
     wake_words:
       type: array
       description: What a page that listens all the time can wait for. The same whether speech is ready or not
@@ -54,6 +58,18 @@ VoiceSwitch:
   properties:
     "on": { type: boolean }
     delete_download: { type: boolean, default: false, description: "Only when turning it off: also delete the voices from the disk" }
+
+Speed: { type: integer, minimum: 70, maximum: 150, description: "In percent of how the voice usually speaks" }
+Pitch: { type: integer, minimum: 80, maximum: 120, description: "In percent. Lower is deeper. The speed stays" }
+
+UsualVoice:
+  type: object
+  additionalProperties: false
+  required: [voice, speed, pitch]
+  properties:
+    voice: { $ref: "./common.yaml#/Slug" }
+    speed: { $ref: "#/Speed" }
+    pitch: { $ref: "#/Pitch" }
 
 WakeWord:
   type: string
