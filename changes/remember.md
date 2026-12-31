@@ -16,6 +16,7 @@
 ## Handoff
 
 - Scenario CF, `tests/scenario/cf_*_test.go`: a restart and a loss of power, notes of several logins, limits, and what never gets in.
+- Race suite on top of main at PR 106: every package passed, with all 581 scenario tests. Lint: 0 issues.
 - Browser tests: 308 of 310 passed in the full run. `tools.spec.js` failed because the scripted model of the page's tests took an earlier
   question for the new one. That stand-in now reads only what was asked, and the test itself is unchanged. `radios.spec.js:35` got one `404`,
   probably because another test took its port first, and passed 4 of 4 times alone.
