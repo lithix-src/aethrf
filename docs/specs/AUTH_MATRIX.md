@@ -119,6 +119,9 @@ owner names these scopes separately.
 | Add and remove people, make and end their links | admin | yes | no | no | no |
 | Say or forget where we are | operate | yes | no | no | `locate` |
 | Read what [other sources](../MESH.md) found | observe | yes | `observe` | `observe` | `observe` |
+| Say what [device](../DEVICES.md) one is, and learn what is asked of it | operate | over the network | no | no | `report` |
+| See the owner's own [devices](../DEVICES.md) | admin | yes | `audit` | no | `audit` |
+| Ask a device to report less | admin | yes | `manage` | no | `manage` |
 | See their places | observe | yes | `locate` | `locate` | `locate` |
 | Take part, report, and leave | operate | any | no | own, `report` | own, `report` |
 | Swap a [one-time code](../CLIENTS.md#a-code-that-works-once) for a secret | operate | the code only | the code only | no | the code only |

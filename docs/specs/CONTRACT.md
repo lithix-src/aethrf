@@ -254,7 +254,7 @@ event.
 | `job.stopping`, `job.cancelled` | Any job was told to stop, or ended that way | `reason` |
 | `job.interrupted` | Station stopped during a job | `reason` |
 | `grant.minted`, `grant.revoked` | | `grant_id`, `scopes`, `profiles`, `max_jobs` |
-| `client.enrolled`, `client.revoked` | | `name`, `kind` |
+| `client.enrolled`, `client.revoked`, `client.asked` | The last: a [device](../DEVICES.md) shall report less, or no longer less | `name`, `kind`; or `asked_client_id`, the device, and `paused`, `pace_seconds`, `off` |
 | `root.changed`, `root.unlocked`, `root.locked`, `root.refused` | How [root](#root) is proven changed; a login unlocked it, or locked it before its time; 5 wrong attempts in a row, and each 5 after that | `change`: `on`, `off`, `key_added`, `key_removed` or `codes_made`, and `key_id`; `way` and `until`; nothing; `attempts`. Never from where |
 | `station.held`, `station.released` | Emergency stop, and its release | |
 | `retention.changed`, `limits.changed` | The owner changed the policy, or the limits | the policy, or `size` and `own` |

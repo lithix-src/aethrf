@@ -1,4 +1,4 @@
-# Acceptance scenarios: root
+# Acceptance scenarios: root and devices
 
 These belong to the [scenarios](SCENARIOS.md), whose rules hold here too. The [plan](../plans/WP24.md) says why, and [Administer from away](../ROOT.md) how to use it.
 
@@ -18,3 +18,15 @@ These belong to the [scenarios](SCENARIOS.md), whose rules hold here too. The [p
 - ending a login ends its keys and sessions at once. Without any key left, root stays on;
 - the station's own computer is always root, opens a page for 12 hours, and turns root off when everything is lost;
 - each unlock, change and row of wrong attempts is an event, which who only reads does not see. No code or token is in the journal or in the log.
+
+## CB. One list of devices
+
+**Given** an owner with a phone, a browser and a receiver in the garden, each with a login of its own.
+**When** they look at the list, ask a device to report less, or lose one.
+**Then**
+- every device is there once, with what it may do, when it was used and reported last, its keys for root, and what it said about itself;
+- agent systems and programs that only read are not in it, and nobody without `audit` sees it;
+- the station can ask for a slower pace, for a pause, and for senses to stay off. It cannot turn one on, and has no way to say so;
+- a device learns this with its next check, also after a restart, and until then nobody claims that it knows;
+- what it says has no name, number or model of a device in it, and none is taken;
+- one press ends a lost device: its login, key, root, reports and what was asked of it, and no other one.
