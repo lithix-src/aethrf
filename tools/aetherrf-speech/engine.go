@@ -47,7 +47,9 @@ func open(models string, threads int) (*engine, error) {
 	return e, nil
 }
 
-func (e *engine) lexicon() string { return e.models + "/lexicon-en-us.txt" }
+const lexiconFile = "lexicon/lexicon-en-us.txt"
+
+func (e *engine) lexicon() string { return e.models + "/" + lexiconFile }
 
 func (e *engine) load(c sherpa.OfflineTtsConfig) *sherpa.OfflineTts {
 	c.Model.NumThreads, c.MaxNumSentences = e.threads, 1

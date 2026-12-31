@@ -51,7 +51,7 @@ by itself.
 | `station:` | Start, stop, hold, watch and back up the station | Docker |
 | `access:` | List, enroll and revoke network clients | Docker, and a running station |
 | `phone:` | Let your phone [reach the station](PHONE.md), and sign it in | Docker, and Tailscale for `phone:tailscale` |
-| `voice:` | Let the station [hear and speak](VOICE.md), and test the program for it | Docker; a C compiler for `voice:test` |
+| `voice:` | Let the station [hear and speak](VOICE.md), as the page does too, and test the program for it | Docker, and a running station; a C compiler for `voice:test` |
 | `ui:` | Sign in to the web page, and test it in a browser | Docker for `sign-in`; Go and Node.js for the rest |
 | `demo:` | Run a second, simulated station that needs no radio | Docker, and Python 3 and Ollama for `try-model` |
 | `usb:` | Connect the HackRF, and check the connection | Docker for `check`, usbipd for the rest |
@@ -68,8 +68,6 @@ update ──> station:update ───> station:renew ──┬──> config:i
            (gets the newest main)              └──> image:clean     (after starting; copies the records if .env says so)
 
 phone:tailscale, phone:direct ──> config:init, station:up
-
-voice:on ──> config:init, station:up
 
 demo ──> demo:up ───> image:build, image:clean
 demo:try-model ─────> image:build
@@ -97,7 +95,7 @@ image:rx         (builds only the test of aetherrf-rx)
 | `task station:renew` | The same without getting anything: start the version that is in this folder |
 | `task ui` | Print the link that opens the [web page](UI.md) |
 | `task phone:tailscale`, `task phone:direct`, `task phone:link`, `task phone:off` | Use the station [from a phone](PHONE.md) |
-| `task voice:on`, `task voice:off`, `task voice:logs` | [Talk with the station](VOICE.md) |
+| `task voice:on`, `task voice:off`, `task voice:status`, `task voice:logs` | [Talk with the station](VOICE.md). The page has the same under Settings, Voice |
 | `task demo`, `task demo:down` | Try the app, with its web page, on simulated data |
 | `task demo:try-model -- --model qwen3.5:9b` | [Try a model](MODEL_TRIAL.md) of yours with the station's questions, on simulated data |
 | `task check` | Everything that must pass before a change is done |

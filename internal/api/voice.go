@@ -19,6 +19,29 @@ func (s *Server) voice(r *http.Request) (any, error) {
 	return s.source.Speech().State(r.Context(), s.source.Live().UI.Agent()), nil
 }
 
+// putVoice answers at once. The download goes on by itself.
+func (o operations) putVoice(r *http.Request, p authority.Principal) (any, error) {
+	var b struct {
+		On     *bool `json:"on"`
+		Delete bool  `json:"delete_download"`
+	}
+	if err := decode(r, &b); err != nil {
+		return nil, err
+	}
+	f := &fields{}
+	on := given(f, "on", b.On)
+	if f.err != nil {
+		return nil, f.err
+	}
+	if on && b.Delete {
+		return nil, invalid("delete_download is only for turning it off")
+	}
+	if err := o.control.SetVoice(r.Context(), p, on, b.Delete); err != nil {
+		return nil, err
+	}
+	return o.source.Speech().State(r.Context(), o.source.Live().UI.Agent()), nil
+}
+
 // transcribe keeps nothing: the sound is gone once this returns.
 func (s *Server) transcribe(r *http.Request, _ authority.Principal) (any, error) {
 	q := query(r, "wake")

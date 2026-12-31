@@ -354,6 +354,11 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - speech that is off, still starting, busy or broken is named, typing goes on, and no duty waits for it;
 - nothing here transmits, and no sound goes anywhere but to the page of the person who asked.
 
+Turning it on:
+- an owner does it on the page, also on a phone, and needs no terminal. The page says how much is downloaded, how far it is, and what went wrong;
+- a download that breaks off goes on where it was, also after a restart, and only what has the right checksum is used;
+- the part that hears and speaks never has a network, and the station gets no power over other programs for this;
+
 Without a hand:
 - the page listens all the time only after a press, and says so as long as it does. Closing it ends that;
 - the station's agent has one name, which the page shows and the owner can change. Saying it first begins a question, however it is spelled;
@@ -362,20 +367,6 @@ Without a hand:
 - without one, any voice that is loud enough counts, and the page does not listen while it plays or speaks itself;
 - each microphone keeps its own way, and how loud a voice has to be;
 - the summary of a view is heard if whoever arranged it asked for that, once, and only on a page that was open and used.
-
-## BP. A short list of channels that stays current
-
-**Given** a station with a radio, which may move, get another antenna, or stay where it is.
-**When** someone wants to watch or listen, and looks at the channels that the page, the API or an agent offers.
-**Then**
-- only channels that arrive here or that someone keeps are offered, a few of them, the most useful first, and any other one can still be entered;
-- a new one appears with the next scan. One that a single scan missed stays, and says so. One that three in a row missed goes;
-- after another antenna was named, only what arrived since counts;
-- the list says when the station last looked and whether it does so regularly. Nobody looked is not “nothing there”;
-- a line in a television channel is no station, and a coarse look at everything takes nothing away;
-- a channel that is on the air and could not be read is named apart, and not offered for some hours;
-- a kept channel stays with its name, also when it does not arrive, and says that it does not. Only owners and logins with `manage` keep one;
-- the page, the API and agents have the same list. Reading it never uses the receiver, and renewing it never interrupts what someone watches.
 
 ## BQ. Agents that know the page
 

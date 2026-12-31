@@ -9,7 +9,7 @@
 # be removed is reported, and is no reason to stop.
 DOCKER=${DOCKER:-docker}
 here=$(dirname "$0")
-[ $# -gt 0 ] || set -- "$here/../../Dockerfile" "$here/../aetherrf-speech/Dockerfile"
+[ $# -gt 0 ] || set -- "$here/../../Dockerfile"
 
 # A new build takes the name aetherrf:local away from the one before it. The label tells ours from others.
 if ! $DOCKER image prune --force --filter label=org.opencontainers.image.title=aetherrf; then
