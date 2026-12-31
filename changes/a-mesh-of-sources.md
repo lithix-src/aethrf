@@ -30,4 +30,4 @@ and every location in them is a public landmark.
 
 - A browser stops the page when it is out of sight, so a walk with a locked phone leaves no findings.
 - The browser's word for “no network” is taken as it is. Some phones say so late.
-- What only an app or a script on the phone can sense is [planned](../docs/plans/WP23.md#parts).
+- What only an app on the phone can sense is [planned](../docs/plans/WP23.md#parts).
