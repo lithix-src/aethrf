@@ -102,7 +102,7 @@ test.describe('without a radio that can', () => {
 test.describe('asked of the local agent', () => {
   test.use({ flags: ['-model=agent', '-space'] });
 
-  test('they grow above the chat', async ({ page, station }) => {
+  test('they grow in the chat', async ({ page, station }) => {
     await station.idle();
     await open(page, station);
     await page.getByRole('textbox', { name: 'Your question' }).fill('look for pictures from the space station');

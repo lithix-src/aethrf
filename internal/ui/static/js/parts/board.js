@@ -1,7 +1,7 @@
 // The panels of the first page as one board: which there are, in which order and how large, and the ways to
 // change that by hand. parts/arranged.js says what the station wants to see on it and keeps what someone did.
 import { h, icon, swap } from '../lib/dom.js';
-import { high, MOST, rowsFor, sizeOf, wide, WIDE, widthIn } from '../lib/grid.js';
+import { COLUMNS, high, MOST, rowsFor, sizeOf, wide, WIDE, widthIn } from '../lib/grid.js';
 import { profile, state } from '../lib/store.js';
 import { dragging } from './drag.js';
 import { panel } from './panels.js';
@@ -36,7 +36,7 @@ export function board({ may, keep }) {
   const single = () => grid.clientWidth < WIDE;
   const needs = (tile) => (tile.own ? 11 : sizeOf(tile.p.panel).height);
   // freed is what lies there with the sizes that it has on this screen, so that nothing jumps when it is lifted.
-  const freed = () => (layout === 'free' ? list : list.map(({ tile }, i) => ({ tile, width: widthIn(layout, i, tile.p.panel), height: single() ? needs(tile) : rowsFor(tile.el.offsetHeight) })));
+  const freed = () => (layout === 'free' ? list : list.map(({ tile }, i) => ({ tile, width: layout === 'usual' && i > 2 ? COLUMNS : widthIn(layout, i, tile.p.panel), height: single() ? needs(tile) : rowsFor(tile.el.offsetHeight) })));
 
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   // lay shows a list, and lets everything glide to its place.
@@ -68,8 +68,8 @@ export function board({ may, keep }) {
   }
   const undo = () => { clearTimeout(timer); timer = 0; lay(saved.list, saved.as); };
 
-  // A narrow page has no sizes to change, so a fixed layout stays what it is there.
-  const named = () => (saved.as === 'usual' ? undefined : saved.as);
+  // A narrow page has no sizes to change, so a fixed layout stays what it is there. The usual page has more panels than one.
+  const named = () => (saved.as === 'usual' ? 'free' : saved.as);
   const asked = (next) => {
     const fixed = layout === 'free' && saved.as !== 'free' && single() && next.length === saved.list.length && next.every((o) => saved.list.some((s) => s.tile === o.tile));
     const as = fixed ? named() : 'free';
@@ -110,7 +110,7 @@ export function board({ may, keep }) {
       next[0].tile.grip?.focus({ preventScroll: true });
       return tell(`${nameOf(tile.p.panel)} removed. “Previous view” brings it back.`);
     },
-    point: (tile, p) => keep({ layout: named(), panels: list.map((o) => ({ ...pointers(o.tile === tile ? p : o.tile.p), ...(layout === 'free' && { width: o.width, height: o.height }) })) }),
+    point: (tile, p) => keep({ layout: named(), panels: (named() === 'free' ? freed() : list).map((o) => ({ ...pointers(o.tile === tile ? p : o.tile.p), ...(named() === 'free' && { width: o.width, height: o.height }) })) }),
     count: () => list.length,
     place: (tile) => list.findIndex((o) => o.tile === tile),
     single,
@@ -132,7 +132,7 @@ export function board({ may, keep }) {
     const tile = { p, own, part: null, body: h('div', { class: 'tile-body' }) };
     tile.el = h('div', { class: 'tile', 'data-testid': 'tile', 'data-tile': p.panel, 'data-new': nameOf(p.panel) }, tile.body);
     if (!may) return tile;
-    tile.grip = h('button', { type: 'button', class: 'grip', title: 'Drag it to another place, or press it for more', 'aria-label': `Move or change ${p.title || nameOf(p.panel)}`, 'aria-haspopup': 'dialog', onclick: () => menu.toggle(tile), onkeydown: (e) => onKey(e, tile), onpointerdown: (e) => drag.lift(e, tile) }, icon('grip'));
+    tile.grip = h('button', { type: 'button', class: 'grip', title: 'Press it to change, size or remove this panel. Drag it to move the panel', 'aria-label': `Edit ${p.title || nameOf(p.panel)}`, 'aria-haspopup': 'dialog', onclick: () => menu.toggle(tile), onkeydown: (e) => onKey(e, tile), onpointerdown: (e) => drag.lift(e, tile) }, icon('grip'), h('span', {}, 'Edit'));
     const edge = (name, way) => h('div', { class: `size ${name}`, 'aria-hidden': 'true', onpointerdown: (e) => drag.pull(e, tile, way) });
     tile.el.append(tile.grip, edge('right', [1, 0]), edge('bottom', [0, 1]), edge('corner', [1, 1]));
     // With a mouse the whole top of a panel moves it. A finger scrolls there.
@@ -144,7 +144,7 @@ export function board({ may, keep }) {
   function fill(tile, p, own, testid) {
     if (tile.own !== own || (tile.part && tile.is !== about(p))) { tile.part?.close(); tile.part = null; swap(tile.body); }
     Object.assign(tile, { p, is: about(p), own });
-    tile.grip?.setAttribute('aria-label', `Move or change ${p.title || nameOf(p.panel)}`);
+    tile.grip?.setAttribute('aria-label', `Edit ${p.title || nameOf(p.panel)}`);
     if (tile.own) return;
     if (!tile.part) { tile.part = panel(bare(p), testid); swap(tile.body, tile.part.el); }
     tile.part.el.dataset.testid = testid;

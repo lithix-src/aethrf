@@ -13,8 +13,8 @@ none**: without one everything else works as before. Back to the [README](../REA
 | [Stations by name, “louder”, and questions about what is on the page](ON_THE_PAGE.md) | **Built.** Tested with a scripted model and receiver |
 | [Have it arrange the first page](DASHBOARD.md), and reset it | **Built.** Tested with a scripted model |
 | [Ask where we are](PLACE.md#ask-the-local-agent), and how far something or [someone](PEOPLE.md#ask-the-local-agent) is | **Built.** Tested with a scripted model |
-| Show a source in the visuals beside the chat | **Built** |
-| An answer that [puts the fitting visual beside the chat](VISUALS.md) by itself | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it |
+| Show a source on the page | **Built** |
+| An answer that [has the fitting visual in it](VISUALS.md#on-the-page), or the player | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it |
 | [Let it search the internet](#let-it-search-the-internet): Wikipedia without a token, Brave Search with one | **Built.** Tested with made-up answers of both, and **not yet with the real ones** |
 | [Let it use tools of your own](TOOL_SERVERS.md): MCP servers and other programs | **Built.** Tested with made-up servers and MCP's own example server. **Not yet with a real model** |
 | [Ask from a record, a highlight or a frequency](#about-one-thing) on the page | **Built** |
@@ -33,13 +33,16 @@ In the question box, **↑** brings back earlier questions and **↓** goes forw
 press Enter to ask it. In a question of several lines the arrows move the cursor first. Of earlier discussions you get the first question,
 and all of one that you open. This browser keeps none of them: a deleted discussion takes its questions with it.
 
-The chat is a window of one size, and what is said scrolls inside of it. On a computer it is at the top right, next to the panels, and
-stays there when you scroll. On a narrow screen it is a bar at the bottom: tap it to open the chat, and **Close** makes room again. It
-also does so by itself when an answer starts a player.
+The chat is the large block at the top of the page, a window of one size, and what is said scrolls inside of it. **Fold away** makes it a
+bar at the bottom, and the panels get its room. The bar opens over the page when you use it, **Close** makes it a bar again, and **Keep it
+on the page** brings the large one back. This browser remembers which one you left. Far down the page, **Back to the chat** leads up again.
 
-**Show in the visuals**, next to a source about a record, a recipe or a frequency, draws it above: the spectrum and the waterfall, or
-the [visual](VISUALS.md) that fits. A line there says so, and **Back to the latest** ends it. It never uses the receiver, and something that no stored scan covers is not drawn.
-The model can choose one itself while it answers, unless you have chosen something meanwhile.
+What the agent shows opens in the chat, under the words of its answer: a [visual](VISUALS.md), or the player for what you asked to hear or to
+see. It stays there while you go on asking. **Larger, on the page** draws a visual below the chat as well, **Close it** ends it, and **Show it
+here** in the answer brings it back. A player ends when another one opens. A visual never uses the receiver.
+
+**Show on the page**, next to a source about a record, a recipe or a frequency, draws that below the chat: the spectrum and the waterfall, or
+the visual that fits. A line there says so, and **Back to the latest** ends it. What no stored scan covers is not drawn.
 
 You can look at other screens meanwhile, and the answer goes on. **Stop** ends it and keeps what was written.
 

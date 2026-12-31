@@ -272,6 +272,29 @@ func TestAH_TheLocalAgentShowsOne(t *testing.T) {
 	})
 }
 
+// AH. A model that only describes what someone asked to see does not leave them without it.
+func TestAH_TheStationShowsWhatTheModelForgot(t *testing.T) {
+	const words = "It is a steady station."
+	discussing(t, says(testkit.ModelSay{Text: words}, testkit.ModelSay{Text: words}, testkit.ModelSay{Text: words}, testkit.ModelSay{Text: words}), func(w *testkit.World) {
+		look := func(text string) *visual {
+			d := testkit.Want[struct {
+				State string
+				Turns []struct{ Show *visual }
+			}](w.Owner(), 200, "GET", discussPath+"/"+ask(w, w.Owner(), discussPath, question(text, nil)).ID, "", nil)
+			if d.State != "answered" {
+				t.Fatalf("%q: %+v", text, d)
+			}
+			return d.Turns[0].Show
+		}
+		if v := look("Show me the signal at 98.5 MHz, please"); v == nil || v.Hz != 98_500_000 || v.ObservationID == "" {
+			t.Errorf("shown: %+v", v)
+		}
+		if v := look("How strong is 98.5 MHz?"); v != nil {
+			t.Errorf("nobody asked to see something, and %+v is shown", v)
+		}
+	})
+}
+
 // AH. An answer without a visual has none, and what its sources are about can be shown.
 func TestAH_SourcesLeadToVisuals(t *testing.T) {
 	s := says(

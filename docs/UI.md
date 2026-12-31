@@ -58,6 +58,11 @@ Every block has a word above its heading and an edge that say what it is about. 
 **Refresh** looks again at all of it, and the station does so by itself while the radio is free. What is new or much busier than usual
 comes first, with the reason. [More](REFRESH.md), also for a station that moves.
 
+Below it on **Station** are the five strongest signals. Click one to see it in its scan. **All detected signals** opens a page with every one of
+the newest looks, up to 100: what it probably is, its level, when it was measured, and buttons to listen, watch or ask. Choose a kind, a
+time and the order there. It also says who was heard in messages, and where the station looked. Nothing in it uses the receiver except
+**Listen** and **Watch**.
+
 ## Find something to receive
 
 **Find** lists known kinds of signals, from FM radio to weather balloons. Search by name or
@@ -255,7 +260,7 @@ Each model is one line with what decides. A click on that line shows the rest.
 **Searching the internet** has a switch for each place where the local agent [may search](DISCUSS.md#let-it-search-the-internet). All are off at first, and only an owner turns them on.
 **Tools of your own** connects [MCP servers and other programs](TOOL_SERVERS.md), and has a choice for each of their tools. An answer shows each call, and a button for one that waits.
 
-With a model, **Ask Maxwell**, or [the name of your agent](VOICE.md#the-name-of-your-agent), is always in reach on the first page: on a computer at the top right, next to the panels, and on a narrow screen as a bar at the bottom that opens when you tap it. It answers from what the station recorded, with
+With a model, **Ask Maxwell**, or [the name of your agent](VOICE.md#the-name-of-your-agent), is the large block at the top of the first page, and [folds away](DISCUSS.md#on-the-page) to a bar at the bottom. It answers from what the station recorded, with
 sources. Asked about now, it looks first, unless the box next to the question is unticked: [Ask the local agent](DISCUSS.md#what-is-on-the-air-now).
 Ask it to “play 90.3”, “show me the planes live” or “stop”, and [the page does it](DISCUSS.md#play-watch-stop-open).
 It knows stations by name, takes “louder” and “mute”, and [knows what you have on the page](ON_THE_PAGE.md).
@@ -264,10 +269,10 @@ Settings, **Models** has the switch **Look at what is on the air** for that defa
 Each record has one too, and highlights and frequencies [lead to it](DISCUSS.md#about-one-thing). What you keep of its answers is on the page of the record, under [What agents made of it](INTERPRETATIONS.md).
 
 The first page opens with the band of your first schedule, the [situation](DASHBOARD.md#the-situation), and what is worth a look now: a map if
-aircraft or ships said where they are in the last hour, else a player for the strongest station. Drag
-a panel to move it, pull its edge to size it, and take another from **Add a panel**: [arrange the dashboard](DASHBOARD.md#change-it-by-hand). **Previous view** takes a step back, and **Reset view** brings the usual page back. **Emergency stop** and the card **Receiver**, which also says what plays, stay in sight whatever is arranged.
+aircraft or ships said where they are in the last hour, else a player for the strongest station. **Edit**
+on a panel changes, sizes, moves or removes it, and **Add a panel** has more: [arrange the dashboard](DASHBOARD.md#change-it-by-hand). **Previous view** takes a step back, and **Reset view** brings the usual page back. **Emergency stop** and the card **Receiver**, which also says what plays, stay in sight whatever is arranged.
 
-An answer can put a [visual](VISUALS.md) that fits the signal beside the chat, and another agent can give you a link to one, which opens on a
+An answer can have a [visual](VISUALS.md) in it that fits the signal, and another agent can give you a link to one, which opens on a
 screen of its own.
 
 ## Not there yet

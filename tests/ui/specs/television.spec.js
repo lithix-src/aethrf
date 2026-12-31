@@ -107,7 +107,7 @@ test.describe('without a radio that can', () => {
 test.describe('asked of the local agent', () => {
   test.use({ flags: ['-model=agent', '-television'] });
 
-  test('“watch channel 25” plays above the chat, and a recording opens in its player', async ({ page, station }) => {
+  test('“watch channel 25” plays in the chat, and a recording opens in its player', async ({ page, station }) => {
     const ask = async (question) => {
       await page.getByRole('textbox', { name: 'Your question' }).fill(question);
       await page.getByRole('button', { name: 'Ask', exact: true }).click();
@@ -120,7 +120,7 @@ test.describe('asked of the local agent', () => {
     await expect(card).toContainText('9.1 MADE-UP');
     await moves(card.getByTestId('live-video'));
     expect(await card.getByTestId('live-video').evaluate((v) => v.muted)).toBe(false);
-    await expect(page.getByTestId('shown')).toContainText('Watch television channel 25');
+    await expect(page.getByTestId('opened')).toContainText('Watch television channel 25');
     await card.getByLabel('Program').selectOption({ label: '9.2 KIDS' });
     await expect(card.locator('.big')).toHaveText('9.2 KIDS');
     await expect(page).toHaveURL(/station$/);

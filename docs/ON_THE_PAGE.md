@@ -54,7 +54,7 @@ If nothing plays, the answer says that.
 
 - “Show me the waterfall of 98.5 for the last 6 hours”, “show the spectrum of this”, “show the level of 162.55 since yesterday”. The first two
   open at once. The third takes the model, because it names a time in another way.
-- The [visual](VISUALS.md) is drawn from the records, on the page. The receiver is not used. If no scan covers the frequency, it says so.
+- The [visual](VISUALS.md) is drawn from the records, in the chat. The receiver is not used. If no scan covers the frequency, it says so.
 - To put several on the first page, ask for [panels](DASHBOARD.md).
 
 ## Ask about what you see
