@@ -33,7 +33,8 @@ Without Task, run the command that the task in `taskfiles/` names. The tests wit
    they get it when a [version](../RELEASES.md#publish-one) is made.
 8. **Pull request** to `main`, and nothing in it that belongs to another change. Say what was run,
    and what was not. On your own computer use `task gh:pr-create -- …`, never bare `gh`: [GitHub profiles](GITHUB.md).
-9. **Delete the branch** once it is merged.
+9. **The branch goes** once it is merged. GitHub deletes it, and `task branch:clean` what is left, also in your copy. Do not push to it
+   again: [Branches](../RELEASES.md#branches).
 
 While you work, run only what you touched:
 

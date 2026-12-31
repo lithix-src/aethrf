@@ -1,0 +1,14 @@
+# Branches of the code, on GitHub and in this copy. See docs/RELEASES.md, "Branches".
+version: "3"
+
+tasks:
+  list:
+    desc: List the branches, and say which are fully in main
+    silent: true
+    cmd: sh taskfiles/branches.sh list
+
+  clean:
+    desc: Delete the branches that are fully in main, on GitHub and in this copy
+    silent: true
+    prompt: Delete every branch on GitHub and in this copy that is fully in main? "task branch:list" shows them.
+    cmd: sh taskfiles/branches.sh clean

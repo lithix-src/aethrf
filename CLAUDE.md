@@ -66,7 +66,8 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   from it, and a change in behavior changes its document in the same commit.
 - A change that a user or client can notice is told in the change's own note, a new file in
   `changes/` ([how](changes/README.md)). Only a release edits `CHANGELOG.md`.
-  `docs/RELEASES.md` says how versions work. Branches are deleted once merged.
+  `docs/RELEASES.md` says how versions work. Branches are deleted once merged, never pushed to
+  afterwards, and cleared with `task branch:clean`. A version tag is never moved, deleted or used again.
 - Finish with the note's `Handoff` section: passing tests, command output, open edge cases. Only a release,
   or a result from a radio, edits `HANDOFF.md`.
 

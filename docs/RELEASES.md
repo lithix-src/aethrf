@@ -78,7 +78,22 @@ ticked when it was added to the repository on GitHub, and a key that lacks it ha
 again. `release:tag` tries this before the tests. If the tag was made and only the push failed,
 run `git push origin v0.2.0-beta.1`.
 
-A published tag is never moved or deleted. A mistake gets the next number.
+## A version never changes
+
+A published tag is never moved, deleted or used again. A mistake gets the next number. So a version always means the same code, for
+everybody who has it.
+
+`release:tag` refuses a version that exists. That GitHub refuses to change one, too, is a setting of the repository. An administrator turns
+it on once:
+
+```sh
+task gh:status           # the account has to be an administrator of the repository
+task release:protect
+```
+
+It makes the rule “Version tags never change” for every tag that begins with `v`, without an exception for anybody, and turns on
+immutable releases, which lock a release page and its files in the same way. New versions can still be published.
+Look at it, or take it back, under Settings, Rules, Rulesets.
 
 ## Run a certain version
 
@@ -97,7 +112,22 @@ a newer journal and leaves it as it is. Then
 
 ## Branches
 
-- `main` is the only branch that stays. Everything arrives through a pull request.
-- A branch holds one piece of work and is deleted when that is merged. GitHub does it by
-  itself if “Automatically delete head branches” is on, under Settings, General.
-- Versions are tags. There are no release branches.
+- `main` is the only branch that stays. Everything arrives through a pull request, with a merge commit.
+- A branch holds one piece of work and is deleted when that is merged. GitHub does it at the moment of the merge: “Automatically
+  delete head branches” is on, under Settings, General.
+- GitHub does that once. A push to the same name later makes the branch anew, and nothing deletes it until it is merged too. So do not
+  push to a branch after its merge, except to begin the next piece of work from the newest `main`.
+- Versions are tags. There are no release branches, and no branch is kept to remember an old state:
+  [run that version](#run-a-certain-version).
+
+Now and then, look at what is left:
+
+```sh
+task branch:list      # changes nothing
+task branch:clean     # asks first
+```
+
+`branch:clean` deletes a branch, on GitHub and in your copy, only if `main` has every one of its commits, so nothing is lost.
+It leaves the branch that you are on, and work that you never pushed. GitHub refuses if somebody pushed to the
+branch in the meantime. A branch with commits that `main` does not have is work that waits, or was given up: ask who made it.
+So merge without squashing: after a squash, `main` has a new commit instead of those of the branch, and the branch looks unmerged.

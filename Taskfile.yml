@@ -4,6 +4,7 @@ version: "3"
 
 includes:
   access: ./taskfiles/access.yml
+  branch: ./taskfiles/branch.yml
   code: ./taskfiles/code.yml
   config: ./taskfiles/config.yml
   demo: ./taskfiles/demo.yml
