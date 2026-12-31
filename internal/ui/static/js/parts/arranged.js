@@ -29,7 +29,7 @@ export function asked() {
 }
 
 // whole adds to the usual page what changed in its band, and what lives there.
-const whole = ({ panels, ...rest }) => ({ ...rest, panels: [...panels, { panel: 'band_context', from_hz: panels[0].from_hz, to_hz: panels[0].to_hz, title: 'What changed, and what lives here', ready: true }] });
+const whole = ({ panels, ...rest }) => ({ ...rest, panels: [...panels, { panel: 'band_context', from_hz: panels[0].from_hz, to_hz: panels[0].to_hz, title: 'About this band', ready: true }] });
 
 // arranged follows the station's view, or its usual page. busy() is when a person last chose something on the
 // page, or Infinity while something is open that must stay. changed(news) is called whenever the board was

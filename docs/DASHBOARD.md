@@ -75,7 +75,7 @@ first page. A line above the panels says who arranged them and when:
 | `waterfall_slice` | The same without `baseline_id`. `hours`, or `from` with `to` | Up to 48 scans in that time, with every gap and fault named |
 | `live_tuner` | `frequency_hz` | The [player](VISUALS.md) for FM radio, NOAA weather radio or television, how it is received, and its [text](STATION_TEXT.md) or [warnings](WEATHER_ALERTS.md) |
 | `geo_map` | `kind`, `hours` or `observation_id` | [Aircraft and ships](MAP.md) at their last positions |
-| `band_context` | `frequency_hz` or `observation_id` | What changed, and what lives there |
+| `band_context` | `frequency_hz`, or `from_hz` with `to_hz`, or `observation_id` | What changed, and what lives there |
 | `situation_board` | None | [The situation](#the-situation) |
 
 - A pointer that a panel does not take is refused with `400`, and so is a panel that cannot fit, such as a tuner for aircraft. The

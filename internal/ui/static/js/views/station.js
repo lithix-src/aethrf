@@ -250,7 +250,7 @@ export async function render({ query }) {
 
   const here = refreshCard();
   const live = region({}, () => [recipe?.id], () => recipe && goLive(recipe));
-  const head = h('div', {});
+  const head = h('div', { class: 'monitor' });
   const drawHead = () => live.update() || swap(head, page(`${state.station.station_id} / ${recipe?.id || 'no recipe'}`, 'Station monitor',
     view.opener, (!view.on() || view.home()) && duties.length > 1 && choice('Recipe shown', duties.map((d) => ({ value: d.profile_id, label: title(d.profile_id) })), recipe.id, async (id) => {
       touched = Date.now();

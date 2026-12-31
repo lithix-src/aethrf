@@ -5,7 +5,7 @@ import { get } from '../lib/api.js';
 import { db, hertz, plural, when, zone } from '../lib/format.js';
 import { state } from '../lib/store.js';
 import { canAsk } from '../parts/ask.js';
-import { alarm, badge, card, choice, link, page, select, table } from '../parts/fields.js';
+import { alarm, badge, card, link, page, select, table } from '../parts/fields.js';
 import { listenNote } from '../parts/golive.js';
 import { at, named, plays } from '../parts/strongest.js';
 
@@ -36,8 +36,8 @@ export async function render({ query, go }) {
       card({ is: ['measured', 'Detected'] }, h('div', { class: 'filters' },
         select('Kind', [['', `Every kind (${found.signals_total})`], ...found.kinds.map((k) => [k.type, `${k.title} (${k.signals})`])], chosen.type, (type) => to({ type })),
         select('Measured in the', periods, chosen.hours, (hours) => to({ hours })),
-        choice('Order', [{ value: 'strength', label: 'Strongest first' }, { value: 'frequency', label: 'By frequency' }], chosen.by, (by) => to({ by }))),
-      some.length ? table(columns(), some.map(row), { 'data-testid': 'detected' })
+        select('Order', [['strength', 'Strongest first'], ['frequency', 'By frequency']], chosen.by, (by) => to({ by }))),
+      some.length ? table(columns(), some.map(row), { class: 'detected', 'data-testid': 'detected' })
         : h('p', { class: 'soft' }, found.looked.length ? 'Nothing stood out here in the newest look. That does not mean that nothing was there.' : 'Nobody has looked in this time.'),
       found.signals_total > found.signals.length && h('p', { class: 'dim small' }, `The ${found.signals.length} strongest of ${found.signals_total}.`), listenNote(),
       h('p', { class: 'dim small' }, 'What a signal probably is comes from its frequency. At each frequency only the newest look counts, so what is gone since is not here.')),

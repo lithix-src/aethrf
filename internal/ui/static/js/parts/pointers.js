@@ -41,9 +41,9 @@ function options(name) {
   const everything = [{}, 'The newest scan'];
   if (name === 'geo_map') return [[{}, 'Aircraft and ships'], [{ kind: 'aircraft' }, 'Aircraft'], [{ kind: 'ships' }, 'Ships']];
   if (name === 'live_tuner') return heard.map((hz) => [{ frequency_hz: hz }, named(hz)]);
-  if (name === 'band_context') return [everything, ...heard.map((hz) => [{ frequency_hz: hz }, named(hz)])];
   if (name === 'situation_board') return [];
-  return [everything, ...bands.map((p) => [{ from_hz: p.spectrum_sweep.start_hz, to_hz: p.spectrum_sweep.stop_hz }, `${p.title || p.id}, ${extent(p)}`])];
+  return [everything, ...bands.map((p) => [{ from_hz: p.spectrum_sweep.start_hz, to_hz: p.spectrum_sweep.stop_hz }, `${p.title || p.id}, ${extent(p)}`]),
+    ...(name === 'band_context' ? heard.map((hz) => [{ frequency_hz: hz }, named(hz)]) : [])];
 }
 
 // first is what a new panel points to: a station that was heard, or else one that someone names.

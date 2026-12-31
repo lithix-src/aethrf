@@ -105,7 +105,7 @@ func (s *Server) tuner(hz int64) (what, missing string, err error) {
 	return what, missing, nil
 }
 
-// context is for what changed and what lives at a frequency, or in a record.
+// context is for what changed and what lives at a frequency, in a band or in a record.
 func (s *Server) context(ctx context.Context, p dashboard.Panel) (what, missing string, err error) {
 	what = "changes and signals of the newest scan"
 	switch {
@@ -113,13 +113,15 @@ func (s *Server) context(ctx context.Context, p dashboard.Panel) (what, missing 
 		what = "changes and signals around " + mhz(p.FrequencyHz) + " MHz"
 	case p.ObservationID != "":
 		what = "changes and signals of one record"
+	case p.FromHz > 0:
+		what = "changes and signals from " + mhz(p.FromHz) + " to " + mhz(p.ToHz) + " MHz"
 	}
 	if p.ObservationID != "" {
 		q := s.seeingFor(ctx, p)
 		_, err := q.settle(p.ObservationID, "")
 		return what, "", err
 	}
-	if p.FrequencyHz > 0 { // What lives there comes from the band table, also if nobody looked.
+	if p.Middle() > 0 { // What lives there comes from the band table, also if nobody looked.
 		return what, "", nil
 	}
 	found, _, err := s.journal.Observations(ctx, journal.ObservationFilter{Spectrum: true}, journal.Page{Limit: 1})
