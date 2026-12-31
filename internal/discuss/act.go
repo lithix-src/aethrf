@@ -16,6 +16,9 @@ func (w *writer) act(ctx context.Context) error {
 		w.did, w.direct = w.refused(why), true
 		return err
 	}
+	if w.meant.shows {
+		return nil
+	}
 	if c, _ := called(q); c.sure && !w.meant.none() {
 		return nil // “Connect us to Nimbus” is about the device, and no station has to be called so.
 	}

@@ -1,0 +1,66 @@
+# Paths: the owner's own devices, which are logins. Entry point: ../openapi.yaml
+me_device:
+  put:
+    operationId: describeMyDevice
+    summary: A device says what it is, and learns what the station asks of it
+    description: >-
+      For a login that reports to the mesh. A device sends it when it starts, when something about it changes and with its usual
+      checks. The answer can only make it do less. It never turns a sense on that its person turned off.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP24
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/device_logins.yaml#/DeviceSaid" }
+    responses:
+      "200":
+        description: What the station asks of it now
+        content:
+          application/json:
+            schema: { $ref: "../schemas/phones.yaml#/DeviceAnswer" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_device_logins:
+  get:
+    operationId: listDeviceLogins
+    summary: The owner's own devices, with what each may do, says and reports
+    description: >-
+      Every login of an owner, and every other one that can report, has a key for root or said something about itself. Agent
+      systems and programs that only read are under clients. Revoking its client ends a device, its key, its root and its reports at once.
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: audit
+    x-aetherrf-package: WP24
+    responses:
+      "200":
+        description: All of them, by name
+        content:
+          application/json:
+            schema: { $ref: "../schemas/device_logins.yaml#/DeviceLogins" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+admin_device_login_asked:
+  put:
+    operationId: askDevice
+    summary: Ask a device to report less, or nothing
+    description: The device learns it with its next check, and shows it. The body replaces what was asked before
+    tags: [admin]
+    x-aetherrf-tier: admin
+    x-aetherrf-scope: manage
+    x-aetherrf-package: WP24
+    parameters:
+      - { name: client_id, in: path, required: true, schema: { type: string } }
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/device_logins.yaml#/DeviceAsked" }
+    responses:
+      "200":
+        description: The device
+        content:
+          application/json:
+            schema: { $ref: "../schemas/device_logins.yaml#/DeviceLogin" }
+      default: { $ref: "./shared.yaml#/Problem" }

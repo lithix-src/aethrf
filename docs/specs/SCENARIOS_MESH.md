@@ -46,7 +46,7 @@ These belong to the [scenarios](SCENARIOS.md), whose rules hold here too. The [p
 - the key is in no answer, event, log or journal, and is forgotten with the radio;
 - `share-radio` passes on only what the station needs, and never the supply for an antenna amplifier.
 
-## CC. The local agent knows the devices by name
+## CG. The local agent knows the devices by name
 
 **Given** a station with two devices that people gave names, and the local agent with a small model.
 **When** someone asks about one by its name, goes on with “it”, or asks for something to happen there.
@@ -58,6 +58,7 @@ These belong to the [scenarios](SCENARIOS.md), whose rules hold here too. The [p
 - a live view on the page does not take the place of what a device reported;
 - a device that is quiet or never reported is that, and never “nothing found”;
 - no question about a device starts a scan or a player by itself, and what cannot be done on a device is said and not done somewhere else;
+- “look again” reaches a [phone that offers it](SCENARIOS_ROOT.md#cc-a-phone-that-is-asked), and only for its owner. Of any other device it says that it cannot be asked;
 - it gets no place of a device, and says where the person can see it;
 - a name is text from people: one that reads like an instruction is given as a name, and changes nothing;
 - the names of the agent's tools are in no answer.

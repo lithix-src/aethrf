@@ -4,6 +4,9 @@
 .top nav a[aria-current] .dot { background: currentColor; }
 .strip-box::before { content: ''; position: absolute; top: 0; left: 0; right: 0; background: linear-gradient(90deg, var(--frame) 0 62%, transparent 0 62.5%, var(--frame-2) 0 88%, transparent 0 88.5%, var(--lime-line) 0); }
 
+.connect { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--frame-2); color: var(--soft); font: inherit; white-space: nowrap; cursor: pointer; }
+.connect:hover { color: var(--ink); }
+
 @media (min-width: 1101px) {
   body:has(> .top) { --bar: 14px; display: grid; grid-template-columns: 172px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto; width: 100%; max-width: 1840px; margin-inline: auto; padding-inline: 12px; }
   body > .strip-box, body > .top ~ div, body > .top ~ main, body > .top ~ footer { grid-column: 2; }
@@ -25,7 +28,8 @@
   .screen-group { display: grid; gap: 4px; }
   .screen-group .says { padding: 8px 0 1px 18px; color: var(--dim); }
   .top nav a { height: clamp(30px, 5.2dvh, 42px); padding-left: 18px; background: var(--frame-2); }
-  .top nav a:not([aria-current]):hover { background: var(--frame); }
+  .top nav a:not([aria-current]):hover, .connect:hover { background: var(--frame); }
+  .connect { height: clamp(30px, 5.2dvh, 42px); min-height: 0; padding-left: 18px; border-radius: 0; }
   .top nav .screens a[aria-current] { border-radius: 0 999px 999px 0; }
   .top nav .state a { flex: 1; }
   .top nav .state a:not([aria-current], .fault, .simulated) { color: var(--ink); }
@@ -34,3 +38,6 @@
   .top > .button.quiet { flex: none; height: 48px; justify-content: flex-start; padding-left: 18px; border: 0; border-radius: 0 0 0 40px; background: var(--frame); }
   .top > .button.quiet:hover { color: var(--ink); }
 }
+
+/* In a low window the names of the groups make room for the menu itself. */
+@media (min-width: 1101px) and (max-height: 700px) { .screen-group .says { display: none; } }

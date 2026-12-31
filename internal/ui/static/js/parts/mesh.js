@@ -6,6 +6,7 @@ import { canStayAwake, isPhone, keepAwake, leave, loadMesh, mayReport, mesh, par
 import { isOwner, now, state } from '../lib/store.js';
 import { addDevice } from './adddevice.js';
 import { key } from './markers.js';
+import { askedOf } from './mydevices.js';
 import { alarm, badge, button, card, confirm, select, toggle } from './fields.js';
 
 const AGAIN = 15_000;
@@ -61,16 +62,23 @@ export function otherSources(changed) {
     try { await loadMesh(); wrong = ''; } catch (err) { wrong = err.message; }
     draw();
   }
-  const does = (f) => async () => { try { const doing = f(); draw(); await doing; } catch (err) { wrong = err.message; } if (!closed) { draw(); await load(); } };
+  // It says whether that worked. A reason why not stays in sight, also after the list came anew.
+  const does = (f) => async () => {
+    let failed = '';
+    try { const doing = f(); draw(); await doing; } catch (err) { failed = err.message; }
+    if (!closed) { await load(); wrong = failed || wrong; draw(); }
+    return !failed;
+  };
 
   const name = h('input', { type: 'text', value: usualName(), maxlength: 40, required: true });
   const start = h('form', { class: 'stack', onsubmit: (e) => { e.preventDefault(); if (name.value.trim()) does(() => takePart(name.value.trim()))(); } },
     h('label', { class: 'field' }, h('span', {}, 'Call it'), name), h('div', { class: 'actions' }, h('button', { class: 'button primary' }, `Take part with this ${isPhone() ? 'phone' : 'computer'}`)),
     h('p', { class: 'dim small' }, 'It tells the station where it reaches it and where there is no network, to about 1 km, only while this page is in sight. You can add what you receive there. Nobody’s phone or device is identified.'));
 
-  const mine = region({ class: 'stack', 'data-testid': 'taking-part' }, () => [part.on, part.busy, part.awake, part.waiting, part.sentAt, part.hint, part.placeless], () => part.on && [
+  const mine = region({ class: 'stack', 'data-testid': 'taking-part' }, () => [part.on, part.busy, part.awake, part.waiting, part.sentAt, part.hint, part.placeless, part.asked], () => part.on && [
     h('p', { role: 'status' }, h('span', { class: 'dot busy' }), h('strong', {}, ` ${part.name} takes part. `), part.sentAt ? h('span', { class: 'soft' }, 'Last report ', ticking(() => `${span(Date.now() - part.sentAt)} ago.`)) : h('span', { class: 'soft' }, 'No report yet.')),
     part.waiting > 0 && h('p', { class: 'soft small' }, `${plural(part.waiting, 'report')} will be sent when there is a network.`),
+    askedOf(part.asked) && h('p', { class: 'soft small', 'data-testid': 'asked' }, `An owner asked this device ${askedOf(part.asked)}.`),
     part.placeless && h('p', { class: 'soft small' }, part.placeless),
     part.hint && h('p', { class: 'soft small' }, part.hint),
     canStayAwake() && toggle('Keep the screen on', part.awake, (on) => { keepAwake(on).then(draw); }),
@@ -83,8 +91,8 @@ export function otherSources(changed) {
   const says = (received) => async () => {
     const hz = Math.round(Number(wanted.value) * 1e6);
     if (!(hz >= 1e6)) { saying = 'Choose a channel, or type a frequency in MHz.'; draw(); return; }
-    await does(() => say(hz, received))();
-    saying = part.waiting ? 'It is sent when there is a network.' : `Reported at ${clock(Date.now())}.`;
+    const worked = await does(() => say(hz, received))();
+    saying = !worked ? '' : part.waiting ? 'It is sent when there is a network.' : `Reported at ${clock(Date.now())}.`;
     draw();
   };
   const receive = h('div', { class: 'stack', 'data-testid': 'receive' }, h('h3', {}, 'What do you receive here?'), h('p', { class: 'soft small' }, 'On a radio or television where you are. The station compares it with its own antenna.'), pick,

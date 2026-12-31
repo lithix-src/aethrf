@@ -68,7 +68,8 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/channels` | Which public broadcasts [arrive here](CHANNELS.md), from the newest scans and what was watched or heard; pure | Read the journal, or use a radio |
 | `internal/refresh` | Which looks a [refresh](REFRESH.md) takes, when one is due, how a round goes on, and what “busier than usual” means; pure | Start a job, or read the journal |
 | `internal/whereabouts` | The last [place that someone shared](PLACE.md), distances, directions and the names of the map | Write a place anywhere but into its own file |
-| `internal/mesh` | What [other sources](MESH.md) reported: kinds of findings, squares, and one file for each source | Hold anything that identifies a phone, network or device, or write into the journal |
+| `internal/mesh` | What [other sources](MESH.md) reported: kinds of findings, squares, and one file for each source. Also what a [device](DEVICES.md) can say of itself and be asked for | Hold anything that identifies a phone, network or device, or write into the journal |
+| `internal/phones` | What an owner [asks of a phone](PHONE_REQUESTS.md), what became of it, and the last exact place of one that is looked for: one file for each, at most 24 hours | Connect to a phone, or write a place anywhere else |
 | `internal/root` | How an owner [proves that they hold their login](ROOT.md): passkeys, keys of apps, codes, sessions in memory and the wait after wrong codes | Decide what needs root, which is `internal/authority`, or keep a code or token in clear |
 | `internal/guest` | The page behind a [link for someone else's phone](PEOPLE.md), on a port of its own that is open only while a link is in use | Know anything else of the station |
 | `internal/profile` | Typed profiles and HackRF limits | |
@@ -152,6 +153,7 @@ degrees, in `static/map`. They are committed, so building the station needs no i
 while they change. `parts/us.js` is the part that [shares where we are](PLACE.md), and `lib/us.js` rounds and sends it.
 `parts/mesh.js` and `lib/mesh.js` do the same for [other sources](MESH.md).
 `lib/root.js` holds the proof of [root](ROOT.md) in memory, `parts/root.js` asks for it when an answer is `root_needed`, and `parts/rootpage.js` is its page.
+`parts/mydevices.js` is the list of [your devices](DEVICES.md), and `parts/phoneasks.js` what one is [asked for](PHONE_REQUESTS.md). `lib/mesh.js` says what this page does as one of them, and does what it is asked.
 `parts/others.js` is the part for [other people](PEOPLE.md). The page that they see is in `internal/guest/static`.
 
 `GET /v1/positions` takes the newest position of each sender from `decoded_items`. `lib/positions.js`

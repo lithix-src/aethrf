@@ -22,6 +22,9 @@ func (w *writer) begin(ctx context.Context) error {
 		return err
 	}
 	w.able = able{Now: now, asker: w.one.asker, lost: w.lost()}
+	if err := w.callPhones(ctx); err != nil {
+		return err
+	}
 	w.meant = w.devices()
 	if err := w.act(ctx); err != nil {
 		return err

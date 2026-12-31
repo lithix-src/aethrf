@@ -30,5 +30,6 @@ export function phone() {
     : h('p', { class: 'soft' }, 'First turn on one of the two ways. Then a command prints a code to scan: task phone:link.'),
   h('p', { class: 'dim small' }, 'Each phone gets a login of its own, so that you can end one without the others. This page cannot make it: only the station’s computer can make a login for an owner.'),
   h('div', { class: 'actions' }, link('#/settings/access', 'Logins', '', 'link'))),
+  card({ is: 'set' }, h('h2', {}, 'Use the Android app'), h('p', { class: 'soft' }, 'It gets a code of its own, here on the page.'), h('div', { class: 'actions' }, link('#/settings/devices', 'Connect a phone', '', 'link'))),
   card({ is: 'set' }, h('h2', {}, 'Turn both off'), run('task phone:off'), h('p', { class: 'dim small' }, 'Neither way is for the internet. Do not forward these ports in your router. The guide is docs/PHONE.md.'))));
 }

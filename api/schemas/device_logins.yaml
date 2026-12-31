@@ -1,0 +1,73 @@
+# Schemas: the owner's own devices, which are logins. Entry point: ../openapi.yaml
+Sense:
+  description: What a device can find, as the kinds of findings, or its place
+  type: string
+  enum: [connection, cellular, wifi, bluetooth, signal, place]
+
+DeviceSaid:
+  description: What a device says about itself. It has no name, number or model of it
+  type: object
+  additionalProperties: false
+  required: [kind, senses]
+  properties:
+    kind: { type: string, enum: [page, app, program], description: "page: the station's page in a browser" }
+    version: { type: string, pattern: "^[0-9]{1,5}(\\.[0-9]{1,5}){0,3}$", description: Of the app or program }
+    pace_seconds: { type: integer, minimum: 1, maximum: 86400, description: How often it reports now }
+    paused: { type: boolean, default: false, description: "It reports nothing now, for whatever reason" }
+    senses:
+      type: array
+      maxItems: 6
+      description: Each at most once. One that is missing here is one that the device does not have
+      items:
+        type: object
+        additionalProperties: false
+        required: [sense, state]
+        properties:
+          sense: { $ref: "#/Sense" }
+          state: { type: string, enum: [on, off, cannot], description: "cannot: it is on, and the device cannot look now" }
+    offers:
+      type: array
+      maxItems: 5
+      description: What the station may ask of it. One that is missing is not offered
+      items: { $ref: "./phones.yaml#/Offer" }
+
+DeviceAsked:
+  description: >-
+    What the station asks of a device. It can only ever make it do less. A device goes on with what its own person chose as soon as
+    something is no longer asked
+  type: object
+  additionalProperties: false
+  required: [paused, off]
+  properties:
+    paused: { type: boolean, description: Report nothing }
+    pace_seconds: { type: integer, minimum: 60, maximum: 86400, description: Report at most this often }
+    off: { type: array, maxItems: 6, uniqueItems: true, items: { $ref: "#/Sense" }, description: Do not use these }
+
+DeviceLogin:
+  type: object
+  additionalProperties: false
+  required: [client_id, name, may, keys, unlocked, sources, asked, trusted]
+  properties:
+    client_id: { type: string }
+    name: { type: string, description: Of the login }
+    may:
+      type: string
+      enum: [report, everyday, owner]
+      description: "report: say what it finds, and read nothing. everyday: more, but never what is for owners only. owner: that too, once root is unlocked if root is on"
+    last_used_at: { description: Absent if it was not used since the station started, $ref: "./common.yaml#/Timestamp" }
+    code_expires_at: { description: Nobody has used its one-time code yet, $ref: "./common.yaml#/Timestamp" }
+    keys: { type: integer, minimum: 0, description: How many keys for root it has }
+    unlocked: { type: boolean, description: Whether it has root now }
+    sources: { type: array, description: What it reports as, items: { $ref: "./mesh.yaml#/Source" } }
+    trusted: { type: boolean, description: Whether root lets it answer without a tap }
+    said: { description: Absent if it never said anything about itself, $ref: "#/DeviceSaid" }
+    said_at: { $ref: "./common.yaml#/Timestamp" }
+    asked: { $ref: "#/DeviceAsked" }
+    asked_at: { description: When that last changed. The device knows it once said_at is later, $ref: "./common.yaml#/Timestamp" }
+
+DeviceLogins:
+  type: object
+  additionalProperties: false
+  required: [devices]
+  properties:
+    devices: { type: array, items: { $ref: "#/DeviceLogin" } }

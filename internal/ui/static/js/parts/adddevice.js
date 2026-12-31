@@ -6,7 +6,7 @@ import { get, post } from '../lib/api.js';
 import { countdown } from '../lib/format.js';
 import { now, state } from '../lib/store.js';
 import { pick as picks } from './access.js';
-import { alarm, button, copy, link, note, select } from './fields.js';
+import { alarm, button, card, copy, link, note, select } from './fields.js';
 
 const LOOK = 3_000;
 const QUIET = 4; // The free border that a camera needs.
@@ -28,10 +28,13 @@ const offered = [['report', 'Report only', 'Say what it finds. It reads nothing.
 
 const hostOf = (url) => new URL(url).host;
 
-export function addDevice() {
+const wayIn = () => state.config.network.direct || state.config.network.addresses?.length > 0;
+
+// addDevice is folded on the map. For the app on a phone it is a card, and says first if no phone reaches the station.
+export function addDevice({ phone = false } = {}) {
   let [timer, closed] = [0, false];
-  const name = h('input', { type: 'text', required: true, maxlength: 40, autocomplete: 'off', placeholder: 'Garden receiver' });
-  let may = 'report';
+  const name = h('input', { type: 'text', required: true, maxlength: 40, autocomplete: 'off', placeholder: phone ? 'My phone' : 'Garden receiver' });
+  let may = phone ? 'view' : 'report';
   const body = h('div', { class: 'stack' });
 
   const form = h('form', { class: 'stack', onsubmit: async (e) => {
@@ -42,7 +45,7 @@ export function addDevice() {
       const made = await post('/v1/admin/clients', { name: slug(name.value), kind: 'standalone', scopes: rights[may].scopes, profiles: rights[may].profiles(), one_time: true });
       if (!closed) show(made);
     } catch (err) { swap(problem, alarm(err.message)); }
-  } }, h('p', { class: 'soft' }, 'For an app or a program of yours that reports what it finds. It gets a login of its own, and never an owner’s. A phone that only uses this page does not need it.'),
+  } }, h('p', { class: 'soft' }, phone ? 'For the Android app. It gets a code to scan with the app, or a link to paste there.' : 'For an app or a program of yours that reports what it finds. It gets a login of its own, and never an owner’s. A phone that only uses this page does not need it.'),
   h('label', { class: 'field' }, h('span', {}, 'What is it called?'), name),
   h('p', { class: 'label' }, 'What it may do'), picks('device-rights', offered, may, (v) => { may = v; }),
   h('div', { class: 'problem' }), h('div', { class: 'actions' }, h('button', { class: 'button primary' }, 'Make a code')));
@@ -53,11 +56,11 @@ export function addDevice() {
     const until = Date.parse(made.code_until);
     const cancel = async () => { again(); await post(`/v1/admin/clients/${made.id}/revoke`).catch(() => {}); };
     const picture = h('div', { class: 'stack' });
-    const pick = (i) => { const one = made.links[Number(i)]; swap(picture, drawn(one.qr), h('details', {}, h('summary', {}, 'As text'), h('div', { class: 'secret' }, one.url), h('div', { class: 'actions' }, copy(() => one.url)))); };
+    const pick = (i) => { const one = made.links[Number(i)]; swap(picture, drawn(one.qr), h('details', { open: phone }, h('summary', {}, phone ? 'The link' : 'As text'), h('div', { class: 'secret' }, one.url), h('div', { class: 'actions' }, copy(() => one.url)))); };
     if (made.links.length) pick(0);
     const left = region({}, () => [now() < until], () => h('p', { class: 'soft small' }, 'It works once, for ', ticking(() => countdown(until - now())), '.'));
     left.update();
-    swap(body, h('div', { class: 'stack', 'data-testid': 'device-code' }, h('p', {}, 'Scan this with ', h('strong', {}, made.name), '.'),
+    swap(body, h('div', { class: 'stack', 'data-testid': 'device-code' }, h('p', {}, phone ? 'Scan this inside the app on ' : 'Scan this with ', h('strong', {}, made.name), phone ? ', not with the phone’s camera. Or paste the link there.' : '.'),
       made.links.length > 1 && select('It reaches the station at', made.links.map((one, i) => [String(i), hostOf(one.url)]), '0', pick),
       made.links.length ? picture : [note('No other device reaches the station yet', 'Turn on an encrypted way in first. On this computer a program can use the code itself:', '', 'info'), h('div', { class: 'secret' }, made.secret), h('div', { class: 'actions' }, copy(() => made.secret), link('#/settings/phone', 'Ways in', '', 'link'))],
       left, h('div', { class: 'actions' }, button('Cancel', cancel))));
@@ -80,6 +83,12 @@ export function addDevice() {
     timer = setTimeout(look, LOOK);
   }
 
+  const close = () => { closed = true; clearTimeout(timer); };
+  if (phone) {
+    swap(body, wayIn() ? form : [h('p', { class: 'soft' }, 'No phone reaches the station yet. Turn on an encrypted way in first, and come back.'), h('div', { class: 'actions' }, link('#/settings/phone', 'Turn on a way in', 'primary', 'link'))]);
+    return { el: card({ is: 'act', 'data-testid': 'connect-phone' }, h('h2', {}, 'Connect a phone'), body,
+      h('p', { class: 'dim small' }, 'To use this page on a phone without the app, ', h('a', { href: '#/settings/phone' }, 'sign it in'), '.')), close };
+  }
   swap(body, form);
-  return { el: h('details', { 'data-testid': 'add-device' }, h('summary', {}, 'Add a device'), body), close() { closed = true; clearTimeout(timer); } };
+  return { el: h('details', { 'data-testid': 'add-device' }, h('summary', {}, 'Add a device'), body), close };
 }

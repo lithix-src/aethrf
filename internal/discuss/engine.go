@@ -24,6 +24,7 @@ import (
 type Station interface {
 	Internet
 	Workshop
+	Phones
 	Connections() []models.State
 	// AgentName is what the owner calls the one who answers.
 	AgentName() string

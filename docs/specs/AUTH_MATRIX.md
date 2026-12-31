@@ -81,6 +81,8 @@ person requests it with their login. So it works only for who holds `submit` and
 page tells the station what it shows only for the answer, and nobody else sees it. A
 broker with both gets the `action` too, and [an agent with its grant](../START_FROM_A_SERVICE.md#5-let-the-local-agent-find-out-what-to-start) carries it out.
 
+It [asks a phone](../PHONE_REQUESTS.md#with-the-local-agent) for something only while it answers an owner, and never where that phone is.
+
 It [arranges the dashboard](../DASHBOARD.md) for whoever asks, only if they may do it themselves. The change names it and the discussion.
 
 ## Permission levels
@@ -119,6 +121,12 @@ owner names these scopes separately.
 | Add and remove people, make and end their links | admin | yes | no | no | no |
 | Say or forget where we are | operate | yes | no | no | `locate` |
 | Read what [other sources](../MESH.md) found | observe | yes | `observe` | `observe` | `observe` |
+| Say what [device](../DEVICES.md) one is, and learn what is asked of it | operate | over the network | no | no | `report` |
+| See the owner's own [devices](../DEVICES.md) | admin | yes | `audit` | no | `audit` |
+| Ask a device to report less | admin | yes | `manage` | no | `manage` |
+| Ask [a phone](../PHONE_REQUESTS.md) to look again, to show something or to ask its person, and see what became of it | operate | yes, without root too | no | no | no |
+| Learn what a phone is asked for, answer, and keep its last place, which this does not read | operate | over the network | no | no | own, `report` |
+| Trust a phone, look for it, and see its exact place | admin | yes | no | no | no |
 | See their places | observe | yes | `locate` | `locate` | `locate` |
 | Take part, report, and leave | operate | any | no | own, `report` | own, `report` |
 | Swap a [one-time code](../CLIENTS.md#a-code-that-works-once) for a secret | operate | the code only | the code only | no | the code only |

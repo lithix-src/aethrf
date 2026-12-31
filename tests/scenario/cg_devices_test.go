@@ -72,8 +72,8 @@ func asked(a testkit.ModelAsk) string {
 	return ""
 }
 
-// CC. The picture says what each source found last, and of one source alone if asked.
-func TestCC_WhatADeviceFoundLast(t *testing.T) {
+// CG. The picture says what each source found last, and of one source alone if asked.
+func TestCG_WhatADeviceFoundLast(t *testing.T) {
 	twoDevices(t, says(fine), func(w *testkit.World) {
 		all := testkit.Want[newestView](w.Owner(), 200, "GET", meshPath, "", nil)
 		if len(all.Sources) != 2 {
@@ -103,8 +103,8 @@ func TestCC_WhatADeviceFoundLast(t *testing.T) {
 	})
 }
 
-// CC. A name in a question leads to the device, however it is written, and to no scan.
-func TestCC_ANameLeadsToTheDevice(t *testing.T) {
+// CG. A name in a question leads to the device, however it is written, and to no scan.
+func TestCG_ANameLeadsToTheDevice(t *testing.T) {
 	for _, q := range []string{
 		"When I reference Nimbus, what do you think I mean?", "is nimbus connected right now?", "What can nimbus’s signals tell us?",
 		"Maxwell, what does my phone see around it now?",
@@ -132,8 +132,8 @@ func TestCC_ANameLeadsToTheDevice(t *testing.T) {
 	}
 }
 
-// CC. All names are there with every question, and one that nobody gave leads nowhere.
-func TestCC_EveryQuestionKnowsTheNames(t *testing.T) {
+// CG. All names are there with every question, and one that nobody gave leads nowhere.
+func TestCG_EveryQuestionKnowsTheNames(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "It is for FM radio."})
 	twoDevices(t, s, func(w *testkit.World) {
 		sly := phoneOf(w, "sly")
@@ -153,8 +153,8 @@ func TestCC_EveryQuestionKnowsTheNames(t *testing.T) {
 	})
 }
 
-// CC. “It” goes on with the device, with what it says by then.
-func TestCC_ItGoesOn(t *testing.T) {
+// CG. “It” goes on with the device, with what it says by then.
+func TestCG_ItGoesOn(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "It is your phone [1]."})
 	twoDevices(t, s, func(w *testkit.World) {
 		d := askDevice(w, w.Owner(), discussPath, say("What is Nimbus?", false))
@@ -170,8 +170,8 @@ func TestCC_ItGoesOn(t *testing.T) {
 	})
 }
 
-// CC. Nothing happens on a device, and nothing happens somewhere else instead.
-func TestCC_WhatADeviceCannotDo(t *testing.T) {
+// CG. Nothing happens on a device, and nothing happens somewhere else instead.
+func TestCG_WhatADeviceCannotDo(t *testing.T) {
 	for _, q := range []string{"play 98.5 on Nimbus", "ask Nimbus to play 98.5", "Nimbus, play 98.5", "show me the planes live on my phone"} {
 		s := says(testkit.ModelSay{Text: "That does not work yet."})
 		twoDevices(t, s, func(w *testkit.World) {
@@ -197,8 +197,8 @@ func TestCC_WhatADeviceCannotDo(t *testing.T) {
 	}
 }
 
-// CC. A station is still played by its name if no device has it, also while there are devices.
-func TestCC_OtherRequestsStayAsTheyAre(t *testing.T) {
+// CG. A station is still played by its name if no device has it, also while there are devices.
+func TestCG_OtherRequestsStayAsTheyAre(t *testing.T) {
 	s := says(fine)
 	twoDevices(t, s, func(w *testkit.World) {
 		if d := askDevice(w, w.Owner(), discussPath, say("play 90.3", true)); d.action() == nil || d.action().Action != "listen" {
@@ -207,8 +207,8 @@ func TestCC_OtherRequestsStayAsTheyAre(t *testing.T) {
 	})
 }
 
-// CC. “Our network” is the station with everything that belongs to it, and reading about it scans nothing.
-func TestCC_OurNetwork(t *testing.T) {
+// CG. “Our network” is the station with everything that belongs to it, and reading about it scans nothing.
+func TestCG_OurNetwork(t *testing.T) {
 	for _, q := range []string{"How is our network doing right now?", "What does our mesh pick up now?", "are all of our devices online?"} {
 		s := says(testkit.ModelSay{Text: "Three parts [1]."})
 		twoDevices(t, s, func(w *testkit.World) {
@@ -239,8 +239,8 @@ func TestCC_OurNetwork(t *testing.T) {
 	}
 }
 
-// CC. A network without other devices is the station alone, and is said to be that.
-func TestCC_OurNetworkIsTheStation(t *testing.T) {
+// CG. A network without other devices is the station alone, and is said to be that.
+func TestCG_OurNetworkIsTheStation(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "It is this station alone [1]."})
 	onPage(t, s, func(w *testkit.World) {
 		d := askDevice(w, w.Owner(), discussPath, say("What is on our network?", false))
@@ -250,8 +250,8 @@ func TestCC_OurNetworkIsTheStation(t *testing.T) {
 	})
 }
 
-// CC. A live view on the page does not take the place of the device that was asked about.
-func TestCC_ALiveViewDoesNotTakeOver(t *testing.T) {
+// CG. A live view on the page does not take the place of the device that was asked about.
+func TestCG_ALiveViewDoesNotTakeOver(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "Nimbus reported a connection [1]."})
 	twoDevices(t, s, func(w *testkit.World) {
 		j := w.Owner().Submit("live-0001", testkit.Scan{ProfileID: "fm_baseline", Live: true, StartWithin: 60})
@@ -264,8 +264,8 @@ func TestCC_ALiveViewDoesNotTakeOver(t *testing.T) {
 	})
 }
 
-// CC. A device that never reported is said to be that.
-func TestCC_NothingReportedYet(t *testing.T) {
+// CG. A device that never reported is said to be that.
+func TestCG_NothingReportedYet(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "It has not reported yet."})
 	onPage(t, s, func(w *testkit.World) {
 		join(phoneOf(w, "pocket"), "pocket", "Nimbus")
@@ -276,8 +276,8 @@ func TestCC_NothingReportedYet(t *testing.T) {
 	})
 }
 
-// CC. With two phones nobody guesses which one “my phone” is.
-func TestCC_TwoPhones(t *testing.T) {
+// CG. With two phones nobody guesses which one “my phone” is.
+func TestCG_TwoPhones(t *testing.T) {
 	s := says(fine)
 	twoDevices(t, s, func(w *testkit.World) {
 		join(phoneOf(w, "second"), "second", "Cumulus")
@@ -291,8 +291,8 @@ func TestCC_TwoPhones(t *testing.T) {
 	})
 }
 
-// CC. The names of tools are for the model, and nobody reads them in an answer.
-func TestCC_NoNamesOfTools(t *testing.T) {
+// CG. The names of tools are for the model, and nobody reads them in an answer.
+func TestCG_NoNamesOfTools(t *testing.T) {
 	s := says(testkit.ModelSay{Text: "I can play it, including quietly [do_on_page], but not send [aetherrf_read_mesh]. It is a phone [1]."})
 	twoDevices(t, s, func(w *testkit.World) {
 		d := askDevice(w, w.Owner(), discussPath, say("What is Nimbus?", false))
@@ -300,4 +300,41 @@ func TestCC_NoNamesOfTools(t *testing.T) {
 			t.Errorf("%q", got)
 		}
 	})
+}
+
+// CG. “Look again” reaches a phone that offers it, before the model says anything, and the answer has the new look.
+func TestCG_LookAgainReachesThePhone(t *testing.T) {
+	for _, q := range []string{"ask Nimbus to look again", "Nimbus, check again what is around you"} {
+		s := says(testkit.ModelSay{Text: "It sees 12 networks [1]."})
+		withPhone(t, s, true, []string{"look", "itself"}, func(w *testkit.World, phone testkit.Caller, _ string) {
+			join(phone, "pocket", "Nimbus")
+			go func() {
+				_, _ = phone.Call("GET", requestsPath+"?wait_seconds=300", "", nil)
+				for _, r := range pending(phone) {
+					sends(phone, "pocket", report(w, nil, map[string]any{"kind": "wifi", "state": "found", "basis": "device", "count": 12}))
+					answers(phone, r.ID, map[string]any{"state": "done", "looked_at": w.Now().UTC().Format(time.RFC3339)})
+				}
+			}()
+			w.Sleep(time.Second)
+			d := askDevice(w, w.Owner(), discussPath, say(q, true))
+			got := asked(s.asks()[0])
+			if len(d.Sources) != 1 || !strings.Contains(got, "whisper looked at") || !strings.Contains(got, "Wi-Fi networks: 12") || strings.Contains(got, "cannot ask it") {
+				t.Errorf("%q: %+v, %s", q, d.Sources, got)
+			}
+		})
+	}
+}
+
+// CG. A phone that offers something still plays nothing, and what it can show does not open here instead.
+func TestCG_OnAPhoneThatCanShow(t *testing.T) {
+	for q, want := range map[string]string{"play 98.5 on Nimbus": "Nothing was opened", "show me the planes live on Nimbus": `as phone "whisper"`} {
+		s := says(testkit.ModelSay{Text: "Hm."})
+		withPhone(t, s, true, []string{"show", "tap"}, func(w *testkit.World, phone testkit.Caller, _ string) {
+			join(phone, "pocket", "Nimbus")
+			d := askDevice(w, w.Owner(), discussPath, say(q, true))
+			if got := asked(s.asks()[0]); d.action() != nil || !strings.Contains(got, want) {
+				t.Errorf("%q: %+v, %s", q, d.action(), got)
+			}
+		})
+	}
 }

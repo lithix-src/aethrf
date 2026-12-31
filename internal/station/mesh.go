@@ -66,13 +66,41 @@ func (s *Station) ReportFindings(ctx context.Context, p authority.Principal, id 
 			return authority.Invalid("found_at must be in the last 24 hours, and not in the future")
 		}
 		if !s.reports.Take(p.ID(), now) {
-			return &authority.Refusal{Code: "too_many_reports", Detail: "this login reports more than 60 times a minute. Wait a moment"}
+			return errTooManyReports
 		}
 		out, err = s.mesh.Report(now, id, foundAt, place, found)
 		return err
 	})
 	return out, err
 }
+
+// DescribeDevice implements api.Control.
+func (s *Station) DescribeDevice(ctx context.Context, p authority.Principal, said mesh.Said) (d journal.LoginDevice, err error) {
+	err = s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		if !s.reports.Take(p.ID(), now) {
+			return errTooManyReports
+		}
+		d, err = s.journal.DeviceSaid(disk, now, p.ClientID, said)
+		return err
+	})
+	return d, err
+}
+
+// AskDevice implements api.Control.
+func (s *Station) AskDevice(ctx context.Context, p authority.Principal, clientID string, asked mesh.Asked) error {
+	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
+		c, err := s.journal.Reader().Client(disk, clientID)
+		if err != nil {
+			return err
+		}
+		if c.Revoked {
+			return journal.ErrNotFound
+		}
+		return s.journal.AskDevice(disk, now, p.Attribution, clientID, asked)
+	})
+}
+
+var errTooManyReports = &authority.Refusal{Code: "too_many_reports", Detail: "this login reports more than 60 times a minute. Wait a moment"}
 
 // LeaveMesh implements api.Control.
 func (s *Station) LeaveMesh(ctx context.Context, p authority.Principal, id string) error {

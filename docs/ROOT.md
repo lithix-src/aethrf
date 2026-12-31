@@ -8,7 +8,8 @@ owners, and for authors of apps. Back to the [README](../README.md).
 | --- | --- |
 | Unlocking on the page and over the API, recovery codes, the commands | **Built.** Tested with a browser's made-up fingerprint reader and made-up keys, and never with a real finger |
 | A key in the Android app | The station's side is built. The app does not have it yet |
-| One list of your devices, and what a phone offers the agent | [Planned](plans/WP24.md) |
+| [One list of your devices](DEVICES.md), to ask one for less or to end a lost one | **Built**, not tried with an app |
+| What a phone offers the agent | [Planned](plans/WP24.md) |
 
 It is off until you turn it on. Until then every owner's login has all rights, wherever it is used.
 
@@ -56,7 +57,8 @@ for them.
 | “A browser can use a fingerprint only at an encrypted address with a name” | Open the page at Tailscale's address, or go on with codes |
 | It asks to wait | There were 5 wrong codes in a row. The wait doubles from 1 second to 15 minutes. Fingerprints, and codes from the station's computer, go on working |
 | You used most of your recovery codes | **Make new codes**. The older ones stop working |
-| Your phone is lost | From another device: Settings, **Access & agents**, **Revoke** its login. That ends its key and root too. Or `task access:revoke -- cli_…` |
+| Your phone is lost | From another device: Settings, [**Devices**](DEVICES.md#a-lost-device), **End its access**. That ends its key and root too. Or `task access:revoke -- cli_…` |
+| Two keys for one app | It was installed again, or the phone's screen lock was removed. Either destroys the old key on the phone. Remove the older one in Settings, **Root** |
 | Everything is lost | `task root:reset` on the station's computer turns root off and forgets every key and code. Then begin again |
 
 `task root:status` shows the state in the terminal. Without Docker the commands are `aetherrf root-setup`, `root-setup --phone`, `root` and
@@ -139,7 +141,8 @@ curl -s -H "$AUTH" "$AETHERRF/v1/root" | jq .on
 | Answer | Means |
 | --- | --- |
 | `403 root_needed` | This login may do it once it is unlocked. `403 forbidden` means never |
-| `403 forbidden` at `/v1/root/unlock` | The code, signature or question is wrong, used or over. It does not say which |
+| `403 forbidden` at `/v1/root/unlock` | The code or signature is wrong, or the code was used or is over. It does not say which |
+| `409 invalid_state` there | The question was used, is over or was for something else. Ask for a new one, and sign that |
 | `429 too_many_attempts` | Too many wrong codes. Wait |
 
 The contract is in [`api/paths/root.yaml`](../api/paths/root.yaml), the reasons in the [plan](plans/WP24.md#decisions-for-part-1-root).

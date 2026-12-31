@@ -3,7 +3,7 @@
 import { get, NoAnswer, post, remove, replace } from './api.js';
 import { isOwner, state } from './store.js';
 
-export const part = { on: false, busy: false, awake: false, name: '', id: '', sentAt: 0, waiting: 0, problem: '', placeless: '', hint: '' };
+export const part = { on: false, busy: false, awake: false, name: '', id: '', sentAt: 0, waiting: 0, problem: '', placeless: '', hint: '', asked: null };
 export const mayReport = () => state.me?.kind !== 'broker' && (isOwner() || Boolean(state.me?.scopes.includes('report')));
 export const mesh = { now: null };
 
@@ -20,11 +20,33 @@ export const usualName = () => kept().name || (isPhone() ? 'My phone' : 'This co
 
 let [watcher, timer, lock, at, last, working] = [null, 0, null, null, null, null];
 let queue = [];
+let toldAt = 0;
+
+// An owner can ask a device for less, and never for more. See PUT /v1/me/device.
+const refused = (sense) => Boolean(part.asked?.paused || part.asked?.off.includes(sense));
+const pace = () => Math.max(AGAIN, (part.asked?.pace_seconds || 0) * 1000);
+
+// itself is what this device says it does. It names nothing about the device.
+const itself = () => {
+  const sense = (name, can = true) => ({ sense: name, state: refused(name) ? 'off' : can ? 'on' : 'cannot' });
+  return { kind: 'page', pace_seconds: pace() / 1000, paused: Boolean(part.asked?.paused), senses: [sense('connection'), sense('signal'), sense('place', Boolean(at) || !part.placeless)] };
+};
+
+// tell says it, and learns what is asked of it. If that changes something, it says so once more.
+async function tell() {
+  if (Date.now() - toldAt < AGAIN) return;
+  try {
+    const told = itself();
+    part.asked = await replace('/v1/me/device', told);
+    if (JSON.stringify(itself()) !== JSON.stringify(told)) part.asked = await replace('/v1/me/device', itself());
+    toldAt = Date.now();
+  } catch (err) { if (!(err instanceof NoAnswer)) throw err; }
+}
 
 // The browser moves a place to the middle of a square of about 1 km, so the station never gets more.
 const middle = (v) => Number((Math.round(v * 100) / 100 + 0).toFixed(2));
 export function square(now = Date.now()) {
-  if (!at || now - at.when > OLD || at.accuracy > VAGUE) return undefined;
+  if (refused('place') || !at || now - at.when > OLD || at.accuracy > VAGUE) return undefined;
   return { latitude: middle(at.latitude), longitude: middle(at.longitude), accuracy_m: Math.ceil(at.accuracy) + 800 };
 }
 
@@ -79,12 +101,15 @@ async function send() {
 async function check() {
   if (!part.on || document.hidden) return;
   part.hint = '';
+  await tell();
+  if (refused('connection')) return;
   await still();
   const found = await look();
   if (found && part.on) {
     const place = square();
     const same = last && last.state === found.state && last.via === found.via && last.lat === place?.latitude && last.lon === place?.longitude;
-    if (!same || Date.now() - last.when >= AGAIN) {
+    const waited = !last || Date.now() - last.when >= pace();
+    if (waited || (!same && !part.asked?.pace_seconds)) {
       last = { state: found.state, via: found.via, lat: place?.latitude, lon: place?.longitude, when: Date.now() };
       put([found]);
     }
@@ -122,7 +147,7 @@ export async function takePart(name) {
     await join().catch((err) => { if (err.code !== 'forbidden' || !kept().id) throw err; id = fresh(); return join(); });
     localStorage.setItem(KEY, JSON.stringify({ id, name }));
     Object.assign(part, { on: true, id, name });
-    [last, queue, at, part.waiting] = [null, [], null, 0];
+    [last, queue, at, part.waiting, part.asked, toldAt] = [null, [], null, 0, null, 0];
     await new Promise((resolve) => { // The first place, or none.
       if (!isSecureContext || !navigator.geolocation) { part.placeless = 'A browser gives a location only to an encrypted page. This device reports without its place.'; resolve(); return; }
       const wait = setTimeout(resolve, 10_000);
@@ -161,6 +186,8 @@ export async function leave(id) {
 
 // say reports what someone receives at the place where this device is.
 export async function say(hz, received) {
+  await tell();
+  if (refused('signal')) throw new Error('An owner asked this device not to report that. See Settings, Devices.');
   put([{ kind: 'signal', state: received ? 'found' : 'nothing', basis: 'person', frequency_hz: hz }]);
   await send();
 }

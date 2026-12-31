@@ -13,7 +13,6 @@ import (
 	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
-	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/toolservers"
 )
 
@@ -53,6 +52,9 @@ type writer struct {
 	// searches are those that left the station for this answer.
 	searches int
 	own      map[string]toolservers.Offer // The owner's tools, by the names that the model knows.
+	phones   []OwnPhone                   // Those that can be asked for this person.
+	asked    int                          // How often one was.
+	ahead    bool                         // The station asks one, before the model answers.
 }
 
 // write asks the model, and gives it what it looks up, until it answers.
@@ -141,6 +143,9 @@ func (w *writer) equip() {
 	}
 	if w.mayArrange() {
 		w.tools = append(w.tools, w.arrangingTool())
+	}
+	if w.mayAskPhones() {
+		w.tools = append(w.tools, w.phoneTool())
 	}
 	if w.lost() == "" {
 		w.tools = append(w.tools, w.guidingTool())
@@ -329,6 +334,8 @@ func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
 		return w.do(ctx, raw)
 	case name == w.arrangingTool().Name && w.mayArrange():
 		return w.arrange(ctx, raw)
+	case name == phoneName && w.mayAskPhones():
+		return w.askPhone(ctx, raw)
 	case name == showName:
 		return w.show(ctx, raw)
 	}
@@ -358,35 +365,3 @@ func (w *writer) use(ctx context.Context, c models.Call) (string, error) {
 	w.fresh++
 	return w.add(name, raw, text), nil
 }
-
-func (w *writer) propose(raw json.RawMessage) string {
-	var a struct {
-		ProfileID string         `json:"profile_id"`
-		Why       string         `json:"why"`
-		Range     *profile.Range `json:"range"`
-	}
-	if json.Unmarshal(raw, &a) != nil || strings.TrimSpace(a.Why) == "" {
-		return "A proposal needs a profile_id and a why."
-	}
-	title, err := w.station.Recipe(a.ProfileID, a.Range)
-	if err != nil {
-		return "This cannot be proposed: " + err.Error() + ". Correct it."
-	}
-	why, _ := shorten(strings.Join(strings.Fields(a.Why), " "), 300)
-	full := false
-	w.change(w.one, func(_ *document, t *Turn) {
-		for _, p := range t.Proposals {
-			full = full || p.ProfileID == a.ProfileID && (a.Range == nil || *p.Range == *a.Range)
-		}
-		if full = full || len(t.Proposals) >= mostProposed; !full {
-			may := w.one.asker.May(authority.SubmitJob) && w.one.asker.MayUse(a.ProfileID)
-			t.Proposals = append(t.Proposals, Proposal{a.ProfileID, title, a.Range, why, may})
-		}
-	})
-	if full {
-		return "It was proposed already, or there are enough proposals. Answer now."
-	}
-	return "The person sees the proposal and decides. Nothing was started. Answer now."
-}
-
-// finish checks the answer.

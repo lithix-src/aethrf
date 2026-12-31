@@ -135,7 +135,7 @@ func (s *Station) ResetRoot(ctx context.Context, p authority.Principal) error {
 			return err
 		}
 		s.root.Reset()
-		return nil
+		return s.endSearches(disk, now, p.Attribution) // Without root every login of an owner would see the exact place.
 	})
 }
 

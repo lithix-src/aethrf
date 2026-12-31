@@ -14,18 +14,30 @@ import (
 // rootHeader carries the proof of root beside the credential. Nothing passes it on: an agent never has it.
 const rootHeader = "AetherRF-Root"
 
-func (o operations) rootRoutes() map[string]map[string]route {
+// loginRoutes are those about the logins of an owner: their devices, and root.
+func (o operations) loginRoutes() map[string]map[string]route {
 	return map[string]map[string]route{
-		"/v1/root":                             {"GET": {authority.Unlock, o.rootState}},
-		"/v1/root/challenge":                   {"POST": {authority.Unlock, o.askRoot}},
-		"/v1/root/unlock":                      {"POST": {authority.Unlock, o.unlockRoot}},
-		"/v1/root/lock":                        {"POST": {authority.Unlock, o.lockRoot}},
-		"/v1/admin/root":                       {"GET": {authority.Inspect, anyone(o.rootDetails)}, "POST": {authority.Administer, o.turnOnRoot}, "DELETE": {authority.Administer, o.resetRoot}},
-		"/v1/admin/root/setup-code":            {"POST": {authority.Administer, o.makeSetupCode}},
-		"/v1/admin/root/recovery-codes":        {"POST": {authority.Administer, o.makeRecoveryCodes}},
-		"/v1/admin/root/keys":                  {"POST": {authority.Administer, o.addRootKey}},
-		"/v1/admin/root/keys/{key_id}":         {"DELETE": {authority.Administer, o.removeRootKey}},
-		"/v1/admin/root/sessions/{session_id}": {"DELETE": {authority.Administer, o.endRootSession}},
+		"/v1/me/device":                             {"PUT": {authority.DescribeDevice, o.describeDevice}},
+		"/v1/admin/device-logins":                   {"GET": {authority.Inspect, anyone(o.deviceLogins)}},
+		"/v1/admin/device-logins/{client_id}/asked": {"PUT": {authority.ManageStation, o.askDevice}},
+		"/v1/admin/device-logins/{client_id}/trust": {"PUT": {authority.Administer, o.trustDevice}},
+		"/v1/admin/device-logins/{client_id}/find": {
+			"GET": {authority.Administer, o.phoneSearch}, "PUT": {authority.Administer, o.searchPhone}, "DELETE": {authority.Administer, o.endPhoneSearch},
+		},
+		"/v1/device-logins/{client_id}/requests": {"GET": {authority.AskPhone, o.phoneRequests}, "POST": {authority.AskPhone, o.askPhone}},
+		"/v1/me/device/requests":                 {"GET": {authority.DescribeDevice, o.myRequests}},
+		"/v1/me/device/requests/{request_id}":    {"POST": {authority.DescribeDevice, o.answerRequest}},
+		"/v1/me/device/last-place":               {"PUT": {authority.DescribeDevice, o.keepLastPlace}},
+		"/v1/root":                               {"GET": {authority.Unlock, o.rootState}},
+		"/v1/root/challenge":                     {"POST": {authority.Unlock, o.askRoot}},
+		"/v1/root/unlock":                        {"POST": {authority.Unlock, o.unlockRoot}},
+		"/v1/root/lock":                          {"POST": {authority.Unlock, o.lockRoot}},
+		"/v1/admin/root":                         {"GET": {authority.Inspect, anyone(o.rootDetails)}, "POST": {authority.Administer, o.turnOnRoot}, "DELETE": {authority.Administer, o.resetRoot}},
+		"/v1/admin/root/setup-code":              {"POST": {authority.Administer, o.makeSetupCode}},
+		"/v1/admin/root/recovery-codes":          {"POST": {authority.Administer, o.makeRecoveryCodes}},
+		"/v1/admin/root/keys":                    {"POST": {authority.Administer, o.addRootKey}},
+		"/v1/admin/root/keys/{key_id}":           {"DELETE": {authority.Administer, o.removeRootKey}},
+		"/v1/admin/root/sessions/{session_id}":   {"DELETE": {authority.Administer, o.endRootSession}},
 	}
 }
 

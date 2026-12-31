@@ -182,6 +182,10 @@ that up. **It is off until then**, and nothing leaves the station.
 **An answer is no evidence.** The marks catch invented numbers, and cannot tell whether a sentence is right. What counts
 is in the records.
 
+### Let it ask your phone
+
+Only for an owner, with a phone that [offers it](PHONE_REQUESTS.md#with-the-local-agent): it looks again, asks its person, or opens something there.
+
 ### Let it use tools of your own
 
 An owner can connect [MCP servers and other programs](TOOL_SERVERS.md). The model then looks things up there, or proposes to do something

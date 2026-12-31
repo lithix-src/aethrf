@@ -213,3 +213,34 @@ func (e *Engine) leave(agent authority.Principal) {
 		e.log.Write(logs.JournalWriteFailed, logs.Fields{Doing: "end the scans of an answer", Err: err})
 	}
 }
+
+// propose keeps a scan for the person to start.
+func (w *writer) propose(raw json.RawMessage) string {
+	var a struct {
+		ProfileID string         `json:"profile_id"`
+		Why       string         `json:"why"`
+		Range     *profile.Range `json:"range"`
+	}
+	if json.Unmarshal(raw, &a) != nil || strings.TrimSpace(a.Why) == "" {
+		return "A proposal needs a profile_id and a why."
+	}
+	title, err := w.station.Recipe(a.ProfileID, a.Range)
+	if err != nil {
+		return "This cannot be proposed: " + err.Error() + ". Correct it."
+	}
+	why, _ := shorten(strings.Join(strings.Fields(a.Why), " "), 300)
+	full := false
+	w.change(w.one, func(_ *document, t *Turn) {
+		for _, p := range t.Proposals {
+			full = full || p.ProfileID == a.ProfileID && (a.Range == nil || *p.Range == *a.Range)
+		}
+		if full = full || len(t.Proposals) >= mostProposed; !full {
+			may := w.one.asker.May(authority.SubmitJob) && w.one.asker.MayUse(a.ProfileID)
+			t.Proposals = append(t.Proposals, Proposal{a.ProfileID, title, a.Range, why, may})
+		}
+	})
+	if full {
+		return "It was proposed already, or there are enough proposals. Answer now."
+	}
+	return "The person sees the proposal and decides. Nothing was started. Answer now."
+}

@@ -8,8 +8,8 @@ Each can report to the station what it finds there, and the station puts it into
 | A phone or computer takes part from the web page: where it reaches the station, where there is no network, and what you receive there | **Built.** Tested in a browser with a made-up location, **not yet** with a real phone |
 | Any program reports with [two calls](#from-a-program) | **Built** |
 | A device gets a login that can only report, or a little more, [from a code that works once](#add-a-device) | **Built**, not tried with an app |
+| All [your devices in one list](DEVICES.md), and asking one to report less | **Built**, not tried with an app |
 | Your [local agent](#ask-about-a-device) knows each device by the name that you gave it | **Built**, tried with qwen3.5:9b and a made-up phone |
-| Asking a phone to look again, or to show or play something | [Planned](plans/WP24.md) |
 | An agent [reads the picture](#as-an-agent) | **Built**, not tried with a real model |
 | An Android phone also counts cell towers, Wi-Fi networks and Bluetooth devices | [Planned](plans/WP23.md#parts), with an app of our own. A web page cannot do that. The station already takes such counts from a program |
 | A small USB receiver on the phone, a second station as a source, and a panel on the first page | [Planned](plans/WP23.md#parts) |
@@ -62,8 +62,9 @@ Call a phone or computer by its name in the chat of your [local agent](DISCUSS.m
 | “What does Nimbus see around it?”, and then “Does it have a connection?” | What it found last of each kind, with the time |
 | “What does my phone say?” | The same, if only one phone takes part. With several it asks which one |
 | “How is our network doing?”, “What does our mesh pick up?”, “Are our devices online?” | The station with everything that belongs to it: its own radios and what they have on record, and each device with what it reported. It says which device each thing is from |
-| “Play 98.5 on Nimbus”, “Ask Nimbus to look again” | That this does not work yet. Nothing opens anywhere else instead. A player opens where you ask, so ask on the phone, without its name |
-| “Where is Nimbus?” | That it does not get the place. You see it on the **Map** |
+| “Ask Nimbus to look again” | It is [asked](PHONE_REQUESTS.md#with-the-local-agent), if you are its owner and it offers that. Otherwise the agent says that it cannot be asked |
+| “Play 98.5 on Nimbus” | That this does not work. Nothing opens anywhere else instead. A player opens where you ask, so ask on the phone, without its name |
+| “Where is Nimbus?” | That it does not get the place. You see it on the **Map**, to about 1 km. A phone that offers it can be [found exactly](PHONE_REQUESTS.md) |
 
 The station finds the name, reads that device and gives it to the model before the model answers. It does not scan for that and uses no live view, unless you ask to scan “our network”. Upper and lower case do not matter.
 A name that is only an everyday word of radio, such as “Radio” or “TV”, is not recognized in a question, because it would be in too many. So choose another one.
@@ -101,7 +102,8 @@ A [radio on another computer](RECEIVERS.md#on-another-computer) is protected by 
 For an app or a program on another device. It needs [an encrypted way in](PHONE.md) first. A phone that only uses the web page needs none of
 this.
 
-1. As an owner, open **Map, Sources, Add a device**, give it a name, and choose what it may do.
+1. As an owner, choose **Connect a phone** in the menu for the Android app. For anything else open **Map, Sources, Add a device**. Give it a name, and choose
+   what it may do.
 2. Scan the code with the device within 15 minutes. The page says when it is connected.
 
 | Choice | Scopes | Recipes |
@@ -110,9 +112,8 @@ this.
 | **Report and view** | `report`, `observe`, `locate` | None |
 | **Report, view and control** | Those, and `submit`, `cancel`, `live`, `discuss` | All of the station, and the finder |
 
-None of them is an owner. **The Android app as it is today** does not know these codes yet. For it, `task phone:app` prints a code with **Report and
-view** that the app takes, over Tailscale only. That code is not for one time: the app keeps it as its login, so clear the window afterwards. When the app
-knows one-time codes, this command prints one.
+None of them is an owner. The Android app knows these codes from version 0.5.0 on, as its developers say. For an older one, `task phone:app` prints a code with **Report and
+view** that the app takes, over Tailscale only. That code is not for one time: the app keeps it as its login, so clear the window afterwards.
 
 The code of **Add a device** is a link such as `https://192.168.1.20:8443/#device=rfc_once_…&cert=…`. What the device does with it:
 
