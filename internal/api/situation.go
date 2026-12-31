@@ -15,6 +15,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/changes"
 	"github.com/lithix-src/aetherrf/internal/coverage"
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/highlights"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/same"
 )
@@ -185,7 +186,7 @@ func (s *Server) comparedScans(ctx context.Context, scans []journal.Observation,
 				out.title, out.detail = "Most signals changed at once", inWords(x, len(c.scans))
 				return out, nil
 			case changes.MissingSignal:
-				gone = append(gone, mhz(x.Hz))
+				gone = append(gone, strings.TrimSuffix(highlights.Near(x.Hz, 25_000), " MHz")) // To 10 kHz.
 				out.detail = inWords(x, len(c.scans))
 			}
 		}

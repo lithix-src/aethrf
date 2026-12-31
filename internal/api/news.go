@@ -267,7 +267,7 @@ func (s *Server) unexplained(ctx context.Context, newest journal.Count, already 
 			continue
 		}
 		out = append(out, item{
-			kind: refresh.Everything, state: "changed", title: t.Title() + " at " + mhz(one.Hz) + " MHz", why: inWords(one, len(c.scans)), signal: t, hz: one.Hz,
+			kind: refresh.Everything, state: "changed", title: t.Title() + " at " + c.near(one.Hz), why: inWords(one, len(c.scans)), signal: t, hz: one.Hz,
 			at: newest.At, record: newest.ObservationID, actions: []string{"look_closer", "open_record"},
 		})
 	}

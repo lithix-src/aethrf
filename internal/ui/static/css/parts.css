@@ -1,7 +1,7 @@
 /* Cards, buttons, tables, fields and dialogs. */
 .split { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 22vw, 340px); gap: 14px; align-items: start; }
 .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; }
 /* A block: a quiet card with an edge and a word that say what it is about. The colors mean the same on every page:
    teal was measured, blue was received, lime is yours to start or choose, amber needs you, purple is from an agent. */
 .card { --edge: var(--state); background: var(--card); border: 0; border-left: 6px solid var(--edge); border-radius: 16px 6px 6px 16px; padding: 16px 18px; min-width: 0; }
@@ -76,9 +76,11 @@ tr.go:hover td { background: #141e24; }
 td a { color: var(--ink); font-weight: 600; text-decoration: none; }
 
 .list { list-style: none; margin: 0; padding: 0; }
-.list > li { display: flex; gap: 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+/* What does not fit beside the text goes below it, whatever the width of the list is. */
+.list > li { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
 .list > li:first-child { border-top: 0; }
-.list > li > div { flex: 1; min-width: 0; }
+.list > li > div { flex: 1 1 min(100%, 220px); min-width: 0; overflow-wrap: anywhere; }
+.list > li > .look-row { flex: 0 1 auto; }
 .list strong { display: block; }
 .mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 5px; background: var(--raised); color: var(--soft); flex: none; }
 .mark.good { background: var(--lime-ground); color: var(--lime); }
@@ -147,7 +149,7 @@ dialog::backdrop { background: rgb(4 7 9 / 70%); }
 .drawer .choice { display: flex; }
 .drawer .choice span { padding: 7px 2px; font-size: 12.5px; }
 @media (max-width: 1000px) { .split { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 600px) { .grid { grid-template-columns: minmax(0, 1fr); } .stats { gap: 10px; } .stats > div + div { padding-left: 10px; } .stats strong { font-size: 19px; } .choice span { padding-inline: 9px; } .page .actions { width: 100%; } }
+@media (max-width: 600px) { .page .actions { width: 100%; } }
 .after { margin: 28px 0 4px; }
 .after ~ .grid { margin-top: 12px; }
 .actions.end { justify-content: flex-end; }
@@ -189,7 +191,6 @@ td .player .setting p, td .player .setting strong { display: none; }
 .starts > .stack { display: contents; }
 .starts > .stack > p { flex-basis: 100%; }
 @media (max-width: 1000px) { .side-first > :last-child { order: -1; } }
-@media (max-width: 600px) { .finds > li { flex-direction: column; align-items: stretch; gap: 6px; } .finds > li > .aside { justify-items: start; } }
 
 /* The presses that were heard while someone registers a remote. */
 .presses { display: flex; gap: 12px; }
@@ -216,7 +217,7 @@ pre.secret { white-space: pre-wrap; margin: 0; line-height: 1.6; }
 .offer .first { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .offer .use { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 summary h2 { display: inline; }
-.pairs { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 32px; }
+.pairs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 8px 32px; }
 .checks > li { padding: 7px 0; }
 .steps { margin: 0; padding-left: 20px; display: grid; gap: 12px; }
 .steps pre { margin: 8px 0; }
@@ -279,8 +280,10 @@ td .player .screen { max-width: 340px; }
 .gallery figure { margin: 0; display: grid; gap: 8px; align-content: start; }
 
 /* The limits: a wide first column, and fields as long as their numbers. */
-@media (min-width: 701px) {
-  .limits td:first-child { min-width: 260px; }
+@container place (min-width: 672.1px) {
+  .limits td:first-child { min-width: 240px; }
+  .limits td:last-child { min-width: 130px; }
+  .limits td:nth-child(3) { min-width: 100px; }
   .limits .amount { width: 150px; }
 }
 .limits .amount .button { margin-top: 6px; }

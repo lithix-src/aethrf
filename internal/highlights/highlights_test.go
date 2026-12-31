@@ -90,3 +90,20 @@ func TestManyChangesStayShort(t *testing.T) {
 		}
 	}
 }
+
+func TestAFrequencyIsNamedAsFinelyAsTheBinsAllow(t *testing.T) {
+	for _, one := range []struct {
+		hz, bin int64
+		want    string
+	}{
+		{1_230_514_413, 1_000_000, "1230.5 MHz"},
+		{1_230_514_413, 100_000, "1230.5 MHz"},
+		{1_230_514_413, 25_000, "1230.51 MHz"},
+		{162_475_300, 5_000, "162.48 MHz"},
+		{162_475_300, 3_000, "162.475 MHz"},
+	} {
+		if got := Near(one.hz, one.bin); got != one.want {
+			t.Errorf("Near(%d, %d) = %s, want %s", one.hz, one.bin, got, one.want)
+		}
+	}
+}

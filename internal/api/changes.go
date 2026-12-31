@@ -11,6 +11,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/changes"
 	"github.com/lithix-src/aetherrf/internal/coverage"
 	"github.com/lithix-src/aetherrf/internal/evidence"
+	"github.com/lithix-src/aetherrf/internal/highlights"
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/spectrum"
 )
@@ -36,6 +37,11 @@ type comparison struct {
 	now       journal.Observation
 	reference string // The one record that was named, if any.
 	swings    changes.Swings
+}
+
+// near names a signal of the record as finely as its bins allow, as its highlights do.
+func (c comparison) near(hz int64) string {
+	return highlights.Near(hz, recipeOf(c.now).Sweep.BinWidthHz)
 }
 
 // compare looks at a record next to what is usual, or next to the baseline if one is named.
