@@ -8,6 +8,7 @@ Each can report to the station what it finds there, and the station puts it into
 | A phone or computer takes part from the web page: where it reaches the station, where there is no network, and what you receive there | **Built.** Tested in a browser with a made-up location, **not yet** with a real phone |
 | Any program reports with [two calls](#from-a-program) | **Built** |
 | A device gets a login that can only report, or a little more, [from a code that works once](#add-a-device) | **Built**, not tried with an app |
+| All [your devices in one list](DEVICES.md), and asking one to report less | **Built**, not tried with an app |
 | An agent [reads the picture](#as-an-agent) | **Built**, not tried with a real model |
 | An Android phone also counts cell towers, Wi-Fi networks and Bluetooth devices | [Planned](plans/WP23.md#parts), with an app of our own. A web page cannot do that. The station already takes such counts from a program |
 | A small USB receiver on the phone, a second station as a source, and a panel on the first page | [Planned](plans/WP23.md#parts) |

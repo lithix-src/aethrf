@@ -95,7 +95,7 @@ the computer itself reaches the port. Then use Tailscale, or install Rancher Des
 | Let a copied login do less: ask for your fingerprint | [Turn on root](ROOT.md#turn-it-on) |
 | Open it like an app | Choose **Add to Home screen** in the phone's browser |
 | See what is on | Settings, **Phone** |
-| End the access of a phone, for example a lost one | Settings, **Access & agents**: **Revoke** the login `phone-…`. The others stay |
+| End the access of a phone, for example a lost one | Settings, [**Devices**](DEVICES.md#a-lost-device): **End its access** at `phone-…`. The others stay |
 | Turn one way off | `task phone:tailscale-off` or `task phone:direct-off` |
 | Let other people share where they are | [See where other people are](PEOPLE.md) |
 | Turn both off, and links | `task phone:off`. Then end the logins too, if nobody needs them |
