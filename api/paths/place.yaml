@@ -86,3 +86,55 @@ place_around:
             schema: { $ref: "../schemas/place.yaml#/Surroundings" }
       "400": { $ref: "./shared.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }
+
+station_place:
+  get:
+    operationId: getStationPlace
+    summary: Where the station itself is
+    description: >-
+      Needs the scope locate, or an owner. `known: false` means that nobody said it, or that the station moved since. That is a normal
+      answer. It is another place than the one of the people who use the station, and stays until somebody changes or removes it. Whoever
+      knows their own place can work out the distance and direction alone, and does not have to send it.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP22
+    responses:
+      "200":
+        description: The station's place, if it is known
+        content:
+          application/json:
+            schema: { $ref: "../schemas/place.yaml#/StationKnown" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  put:
+    operationId: setStationPlace
+    summary: Say where the station is
+    description: >-
+      Needs the scope locate, or an owner. No agent and no broker can do it, because it has to come from a person. Round it before you send
+      it if the station should know less. It is stored apart from the journal, and is in no event and no log. This does not say that the
+      station moved: use `moved` of `POST /v1/refresh` for that first, which also forgets the place before.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP22
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/place.yaml#/PlaceRequest" }
+    responses:
+      "200":
+        description: The place as it is known now
+        content:
+          application/json:
+            schema: { $ref: "../schemas/place.yaml#/StationKnown" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: forgetStationPlace
+    summary: Forget where the station is
+    description: Needs the same as saying it. Repeating it changes nothing.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP22
+    responses:
+      "204": { description: Nothing is known any more }
+      default: { $ref: "./shared.yaml#/Problem" }

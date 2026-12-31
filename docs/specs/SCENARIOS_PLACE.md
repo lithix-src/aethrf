@@ -54,3 +54,19 @@ These belong to the [scenarios](SCENARIOS.md), whose rules hold here too. The [p
 - who was picked is shown beside the list and not instead of it, and never covers their own marker;
 - a part that needs an answer says so while another one is open;
 - none of this uses the receiver.
+
+## CC. You and the station on the map
+
+**Given** a person who opens the map on their phone, and a station that nobody told where it is.
+**When** they press **Show where I am**, say once where the station is, and walk on.
+**Then**
+- both are on the first screen of a phone with the distance and direction between them, without opening another part, and it keeps up;
+- nothing asks for the location before a press. After that it goes on by itself on that device, until they stop it;
+- where they are never leaves the page, and is not the place that is [shared](#br-where-we-are);
+- where the station is was said by a person, to about 100 m unless they choose otherwise. It stays until someone changes or removes it, and
+  after a move it is not known until someone says it anew;
+- it is only for owners and logins with `locate`, in no event, log, record or journal. No agent and no broker can say it, and agents get the distance only;
+- a map that someone moved stays where they put it;
+- closer than both are exact, there is no direction;
+- a source that only names a square of about 1 km is drawn as that square, and not as a point;
+- nothing of this uses the receiver.

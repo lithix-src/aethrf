@@ -42,6 +42,7 @@ var notOutputs = map[string]string{
 	"/v1/situation":                      "one line each about results that are outputs themselves",
 	"/v1/place":                          "where the people are, and nothing received",
 	"/v1/people":                         "where people are, and nothing received",
+	"/v1/station/place":                  "where the station stands, and nothing received",
 	"/v1/place/around":                   "distances to results that are outputs themselves",
 	"/v1/mesh":                           "what other sources say, which is no record of this station",
 	"/v1/logs":                           "what failed, and no result",

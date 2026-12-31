@@ -32,9 +32,26 @@ Known:
         shared_at: { $ref: "./common.yaml#/Timestamp" }
         forgotten_at: { description: When the station forgets it by itself, $ref: "./common.yaml#/Timestamp" }
 
+StationKnown:
+  type: object
+  additionalProperties: false
+  required: [known]
+  properties:
+    known: { type: boolean }
+    place:
+      type: object
+      additionalProperties: false
+      required: [latitude, longitude, accuracy_m, source, set_at]
+      properties:
+        latitude: { type: number, minimum: -90, maximum: 90 }
+        longitude: { type: number, minimum: -180, maximum: 180 }
+        accuracy_m: { type: number, minimum: 0, description: "How far off it may be, with what was rounded away" }
+        source: { $ref: "#/PlaceSource" }
+        set_at: { $ref: "./common.yaml#/Timestamp" }
+
 AroundKind:
   type: string
-  enum: [towns, airports, ports, contacts, aircraft, ships]
+  enum: [station, towns, airports, ports, contacts, aircraft, ships]
 
 Around:
   type: object

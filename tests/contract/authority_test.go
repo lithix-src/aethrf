@@ -89,10 +89,13 @@ func TestAuthorityMatrix(t *testing.T) {
 			"leaveMesh":  append([]string{"reporter", "reporting agent"}, owners...),
 			"listPeople": append([]string{"locator", "locating agent", "locating broker"}, owners...),
 			// Where someone is has to come from a person.
-			"sharePlace":   append([]string{"locator"}, owners...),
-			"forgetPlace":  append([]string{"locator"}, owners...),
-			"finishJob":    append([]string{"broker", "standalone"}, owners...),
-			"setRecording": append([]string{"broker", "standalone"}, owners...),
+			"getStationPlace":    append([]string{"locator", "locating agent", "locating broker"}, owners...),
+			"setStationPlace":    append([]string{"locator"}, owners...),
+			"forgetStationPlace": append([]string{"locator"}, owners...),
+			"sharePlace":         append([]string{"locator"}, owners...),
+			"forgetPlace":        append([]string{"locator"}, owners...),
+			"finishJob":          append([]string{"broker", "standalone"}, owners...),
+			"setRecording":       append([]string{"broker", "standalone"}, owners...),
 		}
 		// Ending one's own login comes last, and those who may do it after those who may not.
 		last := func(o operation) bool { return o.op.OperationId == "endOwnLogin" }

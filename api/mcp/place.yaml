@@ -6,7 +6,7 @@ place:
     needs: locate
     description: >-
       Where the people who use the station are, as they shared it: the nearest towns, airports and ports, and the aircraft and ships that
-      were heard, and people who share where they are, each with its distance in a straight line and its direction from us. Use it for “where are we”, “how far”, “which way
+      were heard, people who share where they are, and the station itself if someone said where it is, each with its distance in a straight line and its direction from us. Use it for “where are we”, “how far”, “which way
       to” and “what is near us”. Give name for one destination, such as a town. Say how old and how exact it is. It knows no
       roads, no streets and only larger places. known false means that nobody shared it: ask the person to press “Use my location” on the
       map of the station's page.
@@ -14,7 +14,7 @@ place:
       type: object
       additionalProperties: false
       properties:
-        kind: { type: string, enum: [towns, airports, ports, contacts, aircraft, ships], description: Only these. Everything if absent }
+        kind: { type: string, enum: [station, towns, airports, ports, contacts, aircraft, ships], description: Only these. Everything if absent }
         name: { type: string, minLength: 1, maxLength: 60, description: "Only what has this in its name, however far away" }
         hours: { type: integer, minimum: 1, maximum: 168, description: "How far back to look for aircraft and ships. 1 if absent" }
         limit: { type: integer, minimum: 1, maximum: 20, description: "At most this many of each kind, the nearest first. 3 if absent" }
