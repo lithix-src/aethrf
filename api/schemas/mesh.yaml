@@ -29,6 +29,21 @@ Source:
     last_report_at: { $ref: "./common.yaml#/Timestamp" }
     findings: { type: integer, minimum: 0, description: How many are kept }
     client_id: { type: string, description: "The login behind it, for who may see that" }
+    newest:
+      type: array
+      description: >-
+        Only in the picture: the newest finding of each kind in the time asked for, newest first, and for signals of up to 5
+        frequencies. Empty means that it reported nothing then. It says nothing about where
+      items: { $ref: "#/Newest" }
+
+Newest:
+  type: object
+  additionalProperties: false
+  required: [found_at, summary, finding]
+  properties:
+    found_at: { $ref: "./common.yaml#/Timestamp" }
+    summary: { type: string, description: The finding in words }
+    finding: { $ref: "#/Finding" }
 
 FindingKind:
   type: string

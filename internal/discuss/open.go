@@ -22,11 +22,15 @@ func (w *writer) begin(ctx context.Context) error {
 		return err
 	}
 	w.able = able{Now: now, asker: w.one.asker, lost: w.lost()}
+	w.meant = w.devices()
 	if err := w.act(ctx); err != nil {
 		return err
 	}
 	if w.plain() {
 		return nil // The station answers that by itself.
+	}
+	if err := w.device(ctx); err != nil {
+		return err
 	}
 	if err := w.guide(ctx); err != nil {
 		return err

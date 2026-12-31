@@ -15,6 +15,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/mcp"
+	"github.com/lithix-src/aetherrf/internal/mesh"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 )
@@ -31,6 +32,8 @@ type Station interface {
 	PlaceKnown() bool
 	// Sharing are the names of those who share where they are.
 	Sharing() []string
+	// Sources are the devices that report, by the names that people gave them.
+	Sources() []mesh.Source
 	// Keep is how long a discussion is kept after its last question.
 	Keep() time.Duration
 	// Limits are those in force. Each answer keeps the ones it began with.

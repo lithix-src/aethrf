@@ -58,6 +58,8 @@ If nothing plays, the answer says that.
 - The [visual](VISUALS.md) is drawn from the records, in the chat. The receiver is not used. If no scan covers the frequency, it says so.
 - To put several on the first page, ask for [panels](DASHBOARD.md).
 
+Nothing opens on another device yet, so “play 98.5 on Nimbus” says so and [opens nothing here](MESH.md#ask-about-a-device).
+
 ## Look again at everything
 
 “Refresh” or “look again at everything” does what the button **Refresh** does, for [everything that arrives here](REFRESH.md#in-the-chat). It says when the

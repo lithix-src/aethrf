@@ -55,6 +55,8 @@ You can look at other screens meanwhile, and the answer goes on. **Stop** ends i
 | Read 4,200 tokens and wrote 310 | What [this answer](MODELS.md#tokens-and-context) took. Each lookup is a request of its own and reads everything again |
 | Its context is 28% full | How much of the model's memory the discussion needs at its end. Near 100%, start a new one |
 
+Ask about a phone or another device by [the name that you gave it](MESH.md#ask-about-a-device), such as “Is Nimbus connected?”, or about all of them with “How is our network doing?”.
+
 ### What is on the air now
 
 Ask “What is on the air right now?” or “What are the strongest signals besides Wi-Fi?”. The station then looks **before** the

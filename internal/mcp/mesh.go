@@ -7,13 +7,19 @@ import (
 
 // readMesh leaves out every place: what is there and who says so answers the questions.
 func readMesh(c *call) (object, error) {
-	a, err := args[struct{ Hours int }](c)
+	a, err := args[struct {
+		Hours    int
+		SourceID string `json:"source_id"`
+	}](c)
 	if err != nil {
 		return nil, err
 	}
 	q := url.Values{}
 	if a.Hours != 0 {
 		q.Set("hours", strconv.Itoa(a.Hours))
+	}
+	if a.SourceID != "" {
+		q.Set("source_id", a.SourceID)
 	}
 	out := object{}
 	if err := c.get("/v1/mesh", q, &out); err != nil {

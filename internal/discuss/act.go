@@ -12,6 +12,13 @@ func (w *writer) act(ctx context.Context) error {
 		return nil
 	}
 	q := w.wanted()
+	if why, err := w.elsewhere(ctx, q); err != nil || why != "" {
+		w.did, w.direct = w.refused(why), true
+		return err
+	}
+	if c, _ := called(q); c.sure && !w.meant.none() {
+		return nil // “Connect us to Nimbus” is about the device, and no station has to be called so.
+	}
 	if raw := arranging(q); raw != nil {
 		told, err := w.arrange(ctx, raw)
 		w.did, w.direct = told, true

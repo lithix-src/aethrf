@@ -132,8 +132,8 @@ type reported struct {
 
 // getMesh puts what every source found beside what the station's own radios did.
 func (s *Server) getMesh(r *http.Request, caller authority.Principal) (any, error) {
-	p := query(r, "hours")
-	hours := p.integer("hours", 24, 1, 168)
+	p := query(r, "hours", "source_id")
+	hours, only := p.integer("hours", 24, 1, 168), p.slug("source_id")
 	if p.err != nil {
 		return nil, p.err
 	}
@@ -141,12 +141,18 @@ func (s *Server) getMesh(r *http.Request, caller authority.Principal) (any, erro
 	from := now.Add(-time.Duration(hours) * time.Hour)
 	sources, all := []object{}, []reported{}
 	for _, one := range s.source.Sources() {
-		sources = append(sources, sourceJSON(one, now, caller))
-		for _, k := range one.Findings {
-			if k.FoundAt.After(from) {
-				all = append(all, reported{one.ID, k})
-			}
+		if only != "" && one.ID != only {
+			continue
 		}
+		o, since := sourceJSON(one, now, caller), one.After(from)
+		o["newest"] = newestOf(since)
+		sources = append(sources, o)
+		for _, k := range since {
+			all = append(all, reported{one.ID, k})
+		}
+	}
+	if only != "" && len(sources) == 0 {
+		return nil, &problem{Status: http.StatusNotFound, Code: "not_found", Detail: "no such source"}
 	}
 	slices.SortStableFunc(all, func(a, b reported) int { return b.FoundAt.Compare(a.FoundAt) })
 	// What the station heard at another place says nothing about this one.
@@ -167,6 +173,15 @@ func (s *Server) getMesh(r *http.Request, caller authority.Principal) (any, erro
 		out["places"] = placesOf(all)
 	}
 	return out, nil
+}
+
+// newestOf leaves out where it was, so that everybody who may see the source may see it.
+func newestOf(found []mesh.Kept) []object {
+	out := []object{}
+	for _, k := range mesh.Newest(found) {
+		out = append(out, object{"found_at": journal.Stamp(k.FoundAt.UnixMilli()), "summary": k.Finding.InWords(), "finding": k.Finding})
+	}
+	return out
 }
 
 func radiosIn(l Live, looks []journal.LastLook) []object {

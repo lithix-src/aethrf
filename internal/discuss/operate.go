@@ -56,7 +56,7 @@ var asksToScan = regexp.MustCompile(`(?i)\b(re-?)?scan(ning)?\b|\bsweep\b|\b(rea
 // remind asks once for the scan that the person asked for and allowed, if there was none.
 func (w *writer) remind(got models.Reply) bool {
 	t := w.one.doc.Turns[len(w.one.doc.Turns)-1]
-	if !w.mayScan() || t.Looked != nil || w.reminded || w.scans > 0 || w.tools == nil || !asksToScan.MatchString(t.Question) {
+	if !w.mayScan() || t.Looked != nil || w.apart() || w.reminded || w.scans > 0 || w.tools == nil || !asksToScan.MatchString(t.Question) {
 		return false
 	}
 	w.reminded = true

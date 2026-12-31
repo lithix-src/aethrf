@@ -39,6 +39,8 @@ type writer struct {
 	tried  int
 	again  int
 	able   able
+	meant  meant           // The devices that the question is about.
+	told   string          // What the model is told about them.
 	did    string          // What the model is told about the action that its question led to.
 	offer  json.RawMessage // A look to propose, if the model proposes none.
 	whole  string          // The last thing that was read, before it was shortened.
@@ -195,14 +197,17 @@ func (w *writer) prepare(lookUp bool) {
 	if lookUp && len(w.own) > 0 {
 		own = ownRule(mostCalls)
 	}
-	w.talk = []models.Message{{Role: "system", Content: named(w.station.AgentName()) + rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0 && !w.placed()) + own + spokenRule(last) + w.able.list(w.one.act) + w.one.page.inWords()}}
+	w.talk = []models.Message{{Role: "system", Content: named(w.station.AgentName()) + rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil || w.apart(), lookUp && len(w.station.On()) > 0 && !w.placed()) + own + spokenRule(last) + w.able.list(w.one.act) + w.deviceList() + w.one.page.inWords()}}
 	var first strings.Builder
 	for i, s := range d.Sources {
-		if i < d.Opening && (len(d.Looks) == 0 || d.About != (About{})) || slices.Contains(d.Looks, i+1) || i+1 == d.Around {
+		if i < d.Opening && (len(d.Looks) == 0 || d.About != (About{})) || slices.Contains(d.Looks, i+1) || i+1 == d.Around || slices.Contains(d.With, i+1) {
 			first.WriteString(given(s.Number, s.Title, d.Texts[i], s.Shortened) + "\n\n")
 		}
 	}
 	first.WriteString(d.afterLook() + d.afterPress())
+	if w.told != "" {
+		first.WriteString(w.told + "\n\n")
+	}
 	if w.did != "" {
 		first.WriteString(w.did + "\n\n")
 	}
@@ -229,7 +234,7 @@ func (w *writer) prepare(lookUp bool) {
 		}
 	}
 	ask := last.Question
-	if lookUp && w.mayScan() && last.Looked == nil && asksToScan.MatchString(ask) {
+	if lookUp && w.mayScan() && last.Looked == nil && !w.apart() && asksToScan.MatchString(ask) {
 		ask += "\n\n(You may scan for this question. Start with " + scanName + ".)"
 	}
 	w.talk = append(w.talk, models.Message{Role: "user", Content: lead + ask})

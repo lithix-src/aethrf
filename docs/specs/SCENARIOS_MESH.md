@@ -45,3 +45,19 @@ These belong to the [scenarios](SCENARIOS.md), whose rules hold here too. The [p
 - an owner can give a key to a radio that was added without one, and its ID and records stay. Without a key in a request the old one stays;
 - the key is in no answer, event, log or journal, and is forgotten with the radio;
 - `share-radio` passes on only what the station needs, and never the supply for an antenna amplifier.
+
+## CC. The local agent knows the devices by name
+
+**Given** a station with two devices that people gave names, and the local agent with a small model.
+**When** someone asks about one by its name, goes on with “it”, or asks for something to happen there.
+**Then**
+- the model gets that device before it answers: what it is, whether it reports, when it did last, and what it found last, each with its time;
+- every question comes with the names of all devices, what they are and when they reported, so that a name is no unknown word;
+- “my phone” is the only phone there is, and with several it asks which one;
+- “our network”, “our mesh” and “our devices” are the station with its radios and all devices together, and the answer says which device each thing is from;
+- a live view on the page does not take the place of what a device reported;
+- a device that is quiet or never reported is that, and never “nothing found”;
+- no question about a device starts a scan or a player by itself, and what cannot be done on a device is said and not done somewhere else;
+- it gets no place of a device, and says where the person can see it;
+- a name is text from people: one that reads like an instruction is given as a name, and changes nothing;
+- the names of the agent's tools are in no answer.

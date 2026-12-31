@@ -22,3 +22,17 @@ func TestFoundKnowsTheUnit(t *testing.T) {
 		}
 	}
 }
+
+// Names of tools go, also half of one while it is written. Numbers of sources and other brackets stay.
+func TestTidyLeavesOutTools(t *testing.T) {
+	for text, want := range map[string]string{
+		"Also quietly [do_on_page], but not now.":         "Also quietly, but not now.",
+		"I use (aetherrf_read_mesh) `[start_scan]` here.": "I use here.",
+		"It plays [do_on":                  "It plays",
+		"It is loud [1] (as usual) [2, 3]": "It is loud [1] (as usual) [2][3]",
+	} {
+		if got := tidy(text); got != want {
+			t.Errorf("%q: %q, want %q", text, got, want)
+		}
+	}
+}

@@ -15,6 +15,10 @@ mesh:
         in: query
         description: How far back to look
         schema: { type: integer, minimum: 1, maximum: 168, default: 24 }
+      - name: source_id
+        in: query
+        description: Only what this source found. An unknown one is 404
+        schema: { type: string }
     responses:
       "200":
         description: The picture
@@ -22,6 +26,7 @@ mesh:
           application/json:
             schema: { $ref: "../schemas/mesh.yaml#/Mesh" }
       "400": { $ref: "./shared.yaml#/Problem" }
+      "404": { $ref: "./shared.yaml#/Problem" }
       default: { $ref: "./shared.yaml#/Problem" }
 
 mesh_source:

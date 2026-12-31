@@ -160,6 +160,8 @@ type document struct {
 	Pressed []int `json:"pressed,omitempty"`
 	// Around is the number of the newest source about what is around us that was read for a question.
 	Around int `json:"around,omitempty"`
+	// With are the numbers of the sources that belong to it.
+	With []int `json:"with,omitempty"`
 }
 
 func (d document) state() string { return d.Turns[len(d.Turns)-1].State }

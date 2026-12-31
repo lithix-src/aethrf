@@ -8,6 +8,8 @@ Each can report to the station what it finds there, and the station puts it into
 | A phone or computer takes part from the web page: where it reaches the station, where there is no network, and what you receive there | **Built.** Tested in a browser with a made-up location, **not yet** with a real phone |
 | Any program reports with [two calls](#from-a-program) | **Built** |
 | A device gets a login that can only report, or a little more, [from a code that works once](#add-a-device) | **Built**, not tried with an app |
+| Your [local agent](#ask-about-a-device) knows each device by the name that you gave it | **Built**, tried with qwen3.5:9b and a made-up phone |
+| Asking a phone to look again, or to show or play something | [Planned](plans/WP24.md) |
 | An agent [reads the picture](#as-an-agent) | **Built**, not tried with a real model |
 | An Android phone also counts cell towers, Wi-Fi networks and Bluetooth devices | [Planned](plans/WP23.md#parts), with an app of our own. A web page cannot do that. The station already takes such counts from a program |
 | A small USB receiver on the phone, a second station as a source, and a panel on the first page | [Planned](plans/WP23.md#parts) |
@@ -50,6 +52,22 @@ The bar on top says **This device takes part** on every screen. **Stop** ends it
 
 “Comes in”, “does not come in” and “could not try” are three different answers, and a place without a square is one where nobody was.
 
+## Ask about a device
+
+Call a phone or computer by its name in the chat of your [local agent](DISCUSS.md), and it knows which one you mean. For a phone called “Nimbus”:
+
+| You ask | You get |
+| --- | --- |
+| “What is Nimbus?”, “Is Nimbus connected?” | What it is, whether it reports, and when it was heard from last. “Quiet” means nothing for 10 minutes or more, not that it is broken |
+| “What does Nimbus see around it?”, and then “Does it have a connection?” | What it found last of each kind, with the time |
+| “What does my phone say?” | The same, if only one phone takes part. With several it asks which one |
+| “How is our network doing?”, “What does our mesh pick up?”, “Are our devices online?” | The station with everything that belongs to it: its own radios and what they have on record, and each device with what it reported. It says which device each thing is from |
+| “Play 98.5 on Nimbus”, “Ask Nimbus to look again” | That this does not work yet. Nothing opens anywhere else instead. A player opens where you ask, so ask on the phone, without its name |
+| “Where is Nimbus?” | That it does not get the place. You see it on the **Map** |
+
+The station finds the name, reads that device and gives it to the model before the model answers. It does not scan for that and uses no live view, unless you ask to scan “our network”. Upper and lower case do not matter.
+A name that is only an everyday word of radio, such as “Radio” or “TV”, is not recognized in a question, because it would be in too many. So choose another one.
+
 ## What it does with your data
 
 | | |
@@ -57,6 +75,7 @@ The bar on top says **This device takes part** on every screen. **Stop** ends it
 | How exact a place is | A square of 0.01 degrees, about 1 km. The page rounds before it sends, and the station rounds again |
 | What is kept | The newest finding of each kind in each square, for 7 days. Together they still tell roughly where a phone was |
 | Who sees places | The owner, and logins with `locate`. Others with `observe` see names of sources, counts and frequencies |
+| Who gets the names | With each question your [model](MODELS.md) gets the names of the devices and when they reported, and no place |
 | About other people | Counts, and how strong the strongest was. There is no field for a name, number or address of a phone, network or device, and a report with one is refused |
 | Where it is kept | In files of its own beside the journal. Never in records, the journal, the log, or on the internet |
 | What is in the events | That a source takes part or left, and never where |
@@ -175,6 +194,13 @@ curl -s -H "$AUTH" "$AETHERRF/v1/mesh?hours=24" |
   jq -c '(.sources[] | [.name, .state]), (.signals[] | [.frequency_hz, .comparison]), (.places[] | [.latitude, .longitude])'
 ```
 
+Each source has `newest`: its newest finding of each kind in that time, and of signals on up to 5 frequencies, also in words. `source_id` asks for one source alone:
+
+<!-- sample, prints "Cell towers: 3, 4G" -->
+```sh
+curl -s -H "$AUTH" "$AETHERRF/v1/mesh?source_id=garden-receiver" | jq '.sources[0] | {name, state, last_report_at, newest}'
+```
+
 `comparison` is `agree`, `differ`, `station_did_not_look` or `only_station`. End it, and delete all that it reported:
 
 <!-- sample, prints "204" -->
@@ -186,6 +212,7 @@ curl -s -o /dev/null -w '%{http_code}\n' -X DELETE -H "$AUTH" "$AETHERRF/v1/mesh
 
 `aetherrf_read_mesh` answers “what does my phone say?” and “do others receive this too?” with `observe`. It has no places.
 
+- If a word in a question could be the name of a device, look for it in `sources` before you ask back. Then `source_id` gives that one alone.
 - Say which source found something and when, and that a person said so if `basis` is `person`.
 - `sources` empty means that nobody looked, and never that there is nothing.
 - If the station and a source differ, say so and name no reason.

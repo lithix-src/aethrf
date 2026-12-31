@@ -7,7 +7,8 @@ mesh:
     description: >-
       What phones and other sources that take part reported, beside the station's own radios: whether mobile data works, how many cell
       towers, Wi-Fi networks and Bluetooth devices are around, and which frequencies come in for them. Use it for “what does my phone
-      say”, “do others receive this too” and “which sources are there”. signals compares each frequency with the station's newest look.
+      say”, “do others receive this too” and “which sources are there”. People call their phones and devices by the names in sources:
+      if a word could be one, look here before you ask. newest has what each found last, and source_id asks for one alone. signals compares each frequency with the station's newest look.
       If they differ, do not name a reason: they are in different places. A finding with basis person is what someone said. sources 0
       means that nobody looked. It has no places and never identifies a phone, network or device. Never starts a scan.
     inputSchema:
@@ -15,6 +16,7 @@ mesh:
       additionalProperties: false
       properties:
         hours: { type: integer, minimum: 1, maximum: 168, description: "How far back. 24 if absent" }
+        source_id: { type: string, maxLength: 64, description: "Only this source. Its id, not its name" }
     outputSchema:
       type: object
       additionalProperties: false

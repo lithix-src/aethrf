@@ -33,7 +33,7 @@ const (
 func (w *writer) look(ctx context.Context) error {
 	t := w.one.doc.Turns[len(w.one.doc.Turns)-1]
 	t.Question = w.wanted()
-	if w.did != "" || !w.one.look || w.one.doc.About.ObservationID != "" && !asksToScan.MatchString(t.Question) || !aboutNow(t.Question) {
+	if w.did != "" || w.apart() || !w.one.look || w.one.doc.About.ObservationID != "" && !asksToScan.MatchString(t.Question) || !aboutNow(t.Question) {
 		return nil
 	}
 	first := len(w.one.doc.Sources)

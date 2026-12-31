@@ -77,7 +77,7 @@ func (w *writer) guide(ctx context.Context) error {
 		return nil
 	}
 	who := w.someone(q)
-	if who == "" && !aboutUs.MatchString(q) {
+	if who == "" && (!w.meant.none() || !aboutUs.MatchString(q)) {
 		return nil
 	}
 	if name := cmp.Or(who, destination(q)); name != "" {
@@ -105,7 +105,7 @@ func (w *writer) guide(ctx context.Context) error {
 
 // first gives the model the newest source together with the question.
 func (w *writer) first() {
-	w.change(w.one, func(d *document, _ *Turn) { d.Around = len(d.Sources) })
+	w.change(w.one, func(d *document, _ *Turn) { d.Around, d.With = len(d.Sources), nil })
 }
 
 // surroundings reads them as the person who asks, and returns what the model is told.
