@@ -8,7 +8,7 @@ Back to [your devices](DEVICES.md) and the [README](../README.md).
 | The station's side, over the API | **Built.** Tested with made-up phones |
 | An app that answers | Not yet. The Android app needs a new version, and until then nothing can be asked of a phone |
 | Buttons on the page, and the local agent asking for its owner | **Built.** Tested in a browser and with a scripted model, not with a real one |
-| `tell`: a card with a notification | An app can offer it. The station sends none yet |
+| `tell`: a card with a notification | Planned. The station sends none yet, so an app leaves it out until `tell` is a kind of request in the [contract](../api/schemas/phones.yaml) |
 
 ## Who allows what
 
@@ -140,7 +140,7 @@ One more field in `PUT /v1/me/device`:
 | --- | --- | --- |
 | `look` | Looking again now, with the senses that are on | `itself`, `tap` |
 | `find` | **Can be found**: the exact place while root looks for it, ringing, and the last place before the battery is empty. Only with the permission for notifications, because a search must never be secret | `itself` |
-| `show` | A card that opens something of the station, while the app is open | `tap` |
+| `show` | A card that opens something of the station | `tap` |
 | `tell` | A card, and a notification | `itself` |
 | `ask` | A question with buttons | `tap` |
 
@@ -173,11 +173,11 @@ and is not trusted.
 | --- | --- | --- |
 | `look` | `senses`, of `connection`, `cellular`, `wifi` and `bluetooth`, and none that it said is off. `newer_than` | Looks once with them, sends its usual [report](MESH.md#from-a-program), and says `done` once that arrived. If it already looked with all of them after `newer_than` and that report arrived, it says `done` at once. The report brings the square of about 1 km, so there is no request for a place alone |
 | `find` | `ring`, a number, if it shall ring. `every_seconds`, 60, as a goal | See [below](#find) |
-| `show` | `screen`: `now`, `signals`, `map`, `ask`, or `record` with its `observation_id`. `signals` can have `frequency_hz` | Shows a card, if the app is in sight. A press opens it. Never starts a scan or a player that uses the receiver |
+| `show` | `screen`: `now`, `signals`, `map`, `ask`, or `record` with its `observation_id`. `signals` can have `frequency_hz` | Shows a card. A press opens it, and [without the app in sight](#when-the-app-is-not-in-sight) a notification does. Never starts a scan or a player that uses the receiver |
 | `tell`, not sent yet | `about`: `scan_done`, `look_wanted` or `warning`. `text`, at most 200 characters, which the station wrote and no model. Perhaps `show`, as above | Shows it as a card and as a notification. A press opens what `show` names. There is never a place or an address in it |
 | `ask` | `question`: `receive_here`, with `frequency_hz` | Shows a card with its own words, **Yes**, **No** and **I cannot say**. For yes and no it sends a report with a `signal`, `basis: person`, its time and square, as for “What do you receive here?”. Then it says `done` with the `answer`. The report is the finding, and the answer is not |
 
-Do not carry out a `kind`, `question`, `screen` or `about` that the app does not know or its login cannot open: answer `cannot` with `not_known`. So the station can learn new ones without breaking an older app.
+Do not carry out a `kind`, `question`, `screen` or `about` that the app does not know or its login cannot open: answer `cannot` with `not_known`. An app without a screen for a single record answers a `show` with `record` the same way. So the station can learn new ones without breaking an older app.
 
 ## Say what became of it
 
@@ -192,7 +192,7 @@ Do not carry out a `kind`, `question`, `screen` or `about` that the app does not
 | `taken` | The app has it and works on it, or waits for the tap | |
 | `done` | Finished | `look`: `looked_at`. `ask`: `answer`, which is `yes`, `no` or `unsure` |
 | `refused` | The person said no, or ended a search on the phone | |
-| `cannot` | Not possible now | `reason`: `screen_off`, `no_permission`, `sense_off`, `location_off`, `battery_saver`, `not_open`, `not_offered` or `not_known` |
+| `cannot` | Not possible now | `reason`: `screen_off`, `no_permission`, `sense_off`, `location_off`, `battery_saver`, `not_open`, `not_offered`, `not_known` or `try_later` |
 
 The station answers with the request as it is now, `{"open": true, "request": {…}}`, or `{"open": false}` when it is over. So what changed in it, such as `ring`, arrives here too. Sending the same again changes nothing, so repeat it if the answer was lost.
 
@@ -203,12 +203,19 @@ The station answers with the request as it is now, `{"open": true, "request": {�
 | `401` | The login ended. Stop everything |
 | `429` | Wait as `Retry-After` says |
 
-- A sense that could not look goes into the report as `not_looked`, as always. `cannot` is for a request of which nothing could be done.
+- A sense that could not look goes into the report as `not_looked`, as always. If at least one of the senses looked, the request is `done`.
+- If none did, send that report too, and then `cannot`. `try_later` is for a system that gave no answer, or allows no more looks just now. Never say `done` then: the station would take
+  it for a look, and answer with it for 2 minutes.
 - A request ends after an hour. The local agent does not wait for it. It says when the phone last reported and that a look was asked for. A silent phone is never “nothing found”.
 - At most one look in 2 minutes and 8 open requests for each phone. The station keeps to that, and the app may refuse more.
 - A look counts also if the station asked for a slower pace: that is about reports nobody asked for. A sense that is off stays off.
 - `paused` holds back looks and questions. `find` still comes, because a paused phone can be lost too. Reports from before a pause are kept and sent after it, if they are less
   than 24 hours old then.
+
+### When the app is not in sight
+
+A `look` that needs a tap, a `show` and an `ask` wait for the person. If the app is closed then, it answers `taken` and shows a notification in its own words, without a place. A press on it leads
+to the card. The app takes the notification away when the request is over: at `until`, or as soon as the station says so. Without the permission for notifications it answers `cannot` with `not_open`.
 
 ## Find
 
@@ -232,7 +239,7 @@ Only root can look for a phone, only a trusted one that offers `find`, and only 
 | The person takes the permission for notifications away, or turns **Can be found** off | `cannot`, with `no_permission` or `not_offered` |
 | Root ends it, or trust ends | Nothing. The station answers `{"open": false}` or `409` |
 
-If the phone cannot find its place, it says `cannot` with `location_off`, `battery_saver` or `screen_off`, and goes on trying: for `find` these three do not end the request. An exact place goes only into `found` and into the
+If the phone cannot find its place, it says `cannot` with `location_off`, `battery_saver` or `screen_off`, and goes on trying: for `find` these, and `try_later`, do not end the request. An exact place goes only into `found` and into the
 next call, never into a report.
 
 ### Before the battery is empty

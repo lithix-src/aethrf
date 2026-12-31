@@ -59,8 +59,8 @@ var (
 	Lookable  = []string{"connection", "cellular", "wifi", "bluetooth"}
 	screens   = []string{"now", "signals", "map", "ask", "record"}
 	answers   = []string{"yes", "no", "unsure"}
-	reasons   = []string{"screen_off", "no_permission", "sense_off", "location_off", "battery_saver", "not_open", "not_offered", "not_known"}
-	forAWhile = []string{"location_off", "battery_saver", "screen_off"}
+	reasons   = []string{"screen_off", "no_permission", "sense_off", "location_off", "battery_saver", "not_open", "not_offered", "not_known", "try_later"}
+	forAWhile = []string{"location_off", "battery_saver", "screen_off", "try_later"}
 )
 
 // Reasons why the station does not do something. Each says it in words for the person.

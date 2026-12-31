@@ -11,7 +11,7 @@ import { worldMap } from './worldmap.js';
 const SHOWN = 3;
 const offers = { look: 'looks again', ask: 'asks its person', show: 'opens something', tell: 'shows a message', find: 'can be found' };
 const whys = { screen_off: 'its screen is off', no_permission: 'a permission is missing there', sense_off: 'that sense is off there', location_off: 'its location is off', battery_saver: 'it saves battery',
-  not_open: 'its app is not open', not_offered: 'its person turned that off', not_known: 'its app does not know this yet' };
+  not_open: 'its app is not open', not_offered: 'its person turned that off', not_known: 'its app does not know this yet', try_later: 'its system gave no answer just then' };
 const ends = { too_late: 'It did not answer in an hour. That does not mean that nothing is there', trust_ended: 'Ended, because it is not trusted any more', taken_back: 'Taken back' };
 const said = { yes: 'Yes', no: 'No', unsure: 'They cannot say' };
 
