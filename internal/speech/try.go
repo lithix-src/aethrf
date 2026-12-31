@@ -38,7 +38,7 @@ func (s *Set) TryName(ctx context.Context, name string) (Tried, error) {
 	}
 	missed := map[string]int{}
 	began := time.Now()
-	for i, one := range voices {
+	for i, one := range spread(voices) {
 		if out.Tried > 0 && time.Since(began) > tryTime {
 			break
 		}
@@ -46,7 +46,7 @@ func (s *Set) TryName(ctx context.Context, name string) (Tried, error) {
 			continue // The one for slow computers speaks less clearly than a person.
 		}
 		err := s.work(ctx, "hearing", func(ctx context.Context) error {
-			said, err := s.program.Say(ctx, name+", what is on the air?", one.ID)
+			said, err := s.program.Say(ctx, name+", what is on the air?", Sound{one.ID, 100, 100})
 			if err != nil {
 				return err
 			}
@@ -85,6 +85,27 @@ func (s *Set) TryName(ctx context.Context, name string) (Tried, error) {
 		out.Problems = append(out.Problems, "everyday_word")
 	}
 	return out, nil
+}
+
+// spread takes one voice of each group after the other, so that the first ones differ. There may be
+// more than there is time for.
+func spread(all []Voice) []Voice {
+	groups, order := map[string][]Voice{}, []string{}
+	for _, v := range all {
+		if groups[v.Group] == nil {
+			order = append(order, v.Group)
+		}
+		groups[v.Group] = append(groups[v.Group], v)
+	}
+	out := make([]Voice, 0, len(all))
+	for i := 0; len(out) < len(all); i++ {
+		for _, g := range order {
+			if i < len(groups[g]) {
+				out = append(out, groups[g][i])
+			}
+		}
+	}
+	return out
 }
 
 // start is the first words of a text, one more than the name has.

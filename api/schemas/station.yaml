@@ -245,6 +245,9 @@ UISettings:
         Whether “Let it start scans itself” starts ticked on the page, until a person changes it there. It allows nothing:
         each question says what is allowed for it. If it is absent in a request, it stays as it is
     agent_name: { $ref: "./voice.yaml#/AgentName" }
+    agent_voice:
+      allOf: [{ $ref: "./voice.yaml#/UsualVoice" }]
+      description: How the station sounds for everyone who did not choose otherwise. Absent if nobody chose one. If it is absent in a request, it stays as it is
 
 ExpectedReceiver:
   type: object

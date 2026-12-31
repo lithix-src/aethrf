@@ -37,5 +37,5 @@ taller window, because the panels begin lower.
 ### Open edge cases
 
 - The look at everything counts at most 8 signals in a band. One that usually has 5 or more can never be called busier.
-- The local agent can read the refresh and not start one.
+- The local agent can read the refresh, but cannot start one.
 - Between two looks nothing is known. A short burst of traffic is missed.
