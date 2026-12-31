@@ -30,7 +30,7 @@ A phone that is not at home reaches the station over the internet. So the page f
 
 ## Ask someone
 
-1. Open **Map** on your phone. The card is **Other people**.
+1. Open **Map** on your phone, and the tab **People** below it.
 2. Press **Pick from contacts**, or **Add someone** to type a name. A number is optional.
 
    | Your browser | |

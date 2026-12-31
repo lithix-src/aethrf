@@ -44,7 +44,7 @@ export function whereWeAre(map, frame, changed, wanted) {
     draw();
     map.see([us.place, one].filter(Boolean).map((p) => ({ lat: p.latitude, lon: p.longitude })));
   }
-  function aim(on) { aiming = on; frame().classList.toggle('aiming', on); draw(); }
+  function aim(on) { aiming = on; frame().classList.toggle('aiming', on); if (on) frame().scrollIntoView({ block: 'nearest' }); draw(); }
   const here = async () => {
     us.problem = '';
     stopFollowing();
@@ -98,6 +98,7 @@ export function whereWeAre(map, frame, changed, wanted) {
   return {
     el: card({ is: ['station', 'Us'], 'data-testid': 'us' }, h('h2', {}, 'Where we are'), state, along, controls, trouble, search, near),
     goal: () => goal,
+    needs: () => (wasFar(us.following) > 0 ? 'Did the station come along?' : ''),
     update() { parts.forEach((r) => r.update()); if (Date.now() - asked > AGAIN) look(); },
     close() { closed = true; },
   };

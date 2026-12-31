@@ -15,7 +15,7 @@ an airport, a port, an aircraft or a ship. Back to the [README](../README.md).
 
 ## Share it
 
-1. Open **Map**. The card **Where we are** is there for the owner and for logins that [may know it](#who-may-know-it).
+1. Open **Map**, and the tab **Us** beside it. It is there for the owner and for logins that [may know it](#who-may-know-it).
 2. Choose **How exact**. The browser rounds before it sends anything, so the station never gets more than you chose.
 3. Press **Use my location**, and allow it when the browser asks.
 

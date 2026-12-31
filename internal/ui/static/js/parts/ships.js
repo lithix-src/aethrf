@@ -26,6 +26,7 @@ export const ships = {
     direction: (s) => s.heading_deg ?? (s.speed_kt > 0.5 ? s.course_deg : undefined),
     shape: (s, turn) => (['class_a', 'class_b'].includes(s.kind) ? (turn === undefined ? 'dot' : 'boat') : s.kind === 'rescue_aircraft' && turn !== undefined ? 'plane' : 'fixed'),
   },
+  brief: (s) => [s.category ? categories[s.category] || s.category : kinds[s.kind] || s.kind, s.status && statuses[s.status], s.speed_kt > 0.5 && `${s.speed_kt} kt`, s.destination && `to ${s.destination}`].filter(Boolean).join(', '),
   row: (s) => [
     h('td', {}, s.name ? h('strong', {}, s.name) : missing(), h('div', { class: 'dim small' }, h('span', { class: 'mono' }, s.mmsi), s.callsign && ` · ${s.callsign}`)),
     h('td', {}, [kinds[s.kind] || s.kind, s.category && (categories[s.category] || s.category).toLowerCase()].filter(Boolean).join(', '), s.virtual && ', only on charts', h('div', { class: 'dim small' }, size(s))),

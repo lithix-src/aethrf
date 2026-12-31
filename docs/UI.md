@@ -118,7 +118,7 @@ fast, and keeps a record. **What the values mean, and how sure they are** explai
 [Read messages](DECODERS.md) says what to do if none is heard, also [for ships](SHIPS.md).
 
 **Map** shows the same aircraft and ships where they were, from records or live.
-[See them on a map](MAP.md) explains the markers.
+[See them on a map](MAP.md) explains the markers and the panel beside the map, where whoever is new comes in at the top.
 
 The entries for sensors, car keys, garage doors and meters have **Read sensors and remotes**. Their
 records have a table each for sensors, remotes and what was not recognized. The code of a remote is

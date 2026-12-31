@@ -16,7 +16,7 @@ Each can report to the station what it finds there, and the station puts it into
 ## Take part with a phone
 
 1. Open the page on the phone, over an [encrypted way](PHONE.md) such as Tailscale. Otherwise the browser gives no location.
-2. Open **Map**. In the card **Other sources**, give the phone a name and press **Take part with this phone**. Allow the location.
+2. Open **Map**. In the tab **Sources**, give the phone a name and press **Take part with this phone**. Allow the location.
 3. Keep the page open and take the phone along. **Keep the screen on** helps, and needs battery.
 
 | It reports | When |
@@ -38,7 +38,7 @@ The bar on top says **This device takes part** on every screen. **Stop** ends it
 
 - On the map, a square for each place where something was found, and a red one with **No network** where there was none. Click it for the
   details. **Show them on the map** hides them. Only the owner and logins with `locate` see them.
-- In the card, each source and when it reported last, and one line for each kind of finding.
+- In the tab **Sources**, each source and when it reported last, and one line for each kind of finding.
 - For a frequency, what each source said beside what the newest scan of the station shows:
 
 | It says | It means |
