@@ -1,4 +1,4 @@
-const { test, expect, open, ready } = require('../fixture');
+const { part, test, expect, open, ready } = require('../fixture');
 
 // Scenario BU: did the station come along? The places are the observatory in Greenwich and the pier of
 // Brighton, 74 km apart, and nobody's home.
@@ -20,6 +20,7 @@ async function share(page, name = 'Update it') {
 test('after a move it asks once, and no changes nothing', async ({ page, context, station, traffic }) => {
   await station.idle();
   await open(page, station, 'map');
+  await part(page, 'Us');
   await share(page, 'Use my location');
   await expect(question(page)).toHaveCount(0);
   await context.setGeolocation(brighton);
@@ -43,6 +44,7 @@ test('after a move it asks once, and no changes nothing', async ({ page, context
 test('yes looks anew, and this device remembers it roughly and until it is forgotten', async ({ page, context, station, traffic }) => {
   await station.idle();
   await open(page, station, 'map');
+  await part(page, 'Us');
   await card(page).getByLabel('How exact').selectOption('exact');
   await share(page, 'Use my location');
   await context.setGeolocation(brighton);
@@ -63,6 +65,7 @@ test('yes looks anew, and this device remembers it roughly and until it is forgo
 test('while someone travels it waits until they have arrived', async ({ page, context, station, traffic }) => {
   await station.idle();
   await open(page, station, 'map');
+  await part(page, 'Us');
   await page.clock.install();
   await press(page, 'Keep sharing');
   const latitude = async () => (await station.call('GET', '/v1/place')).place?.latitude;
@@ -81,6 +84,7 @@ test('a login that may not say that the station moved is not asked', async ({ pa
   const person = await station.call('POST', '/v1/admin/clients', { name: 'phone', kind: 'standalone', scopes: ['observe', 'submit', 'locate'], profiles: ['fm_baseline'] });
   await page.goto(`${station.url}/#sign-in=${person.secret}&to=map`);
   await ready(page, 'map');
+  await part(page, 'Us');
   await share(page, 'Use my location');
   await context.setGeolocation(brighton);
   await share(page);

@@ -17,7 +17,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | L. Listening | WP6, reasons in WP8 | all of it; the sound comes from made-up samples |
 | R. Reading ships | WP9 | all of it, in the same way |
 | S. Reading sensors and remotes | WP9 | all of it; the receiver is scripted, with lines as rtl_433 prints them |
-| U. The map | WP10 | all of it; the traffic is scripted |
+| U. The map, and [BW. New on the map, and in sight](SCENARIOS_PLACE.md#bw-new-on-the-map-and-in-sight) | WP10 | all of both; the traffic is scripted |
 | V. Highlights and reviews | WP11 | all of it; the radio is scripted |
 | W. Looking things up | WP11 | all of it; the radio is scripted |
 | X. A model of your own | WP11 | all of it; the model is scripted |

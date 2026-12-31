@@ -1,4 +1,4 @@
-const { test, expect, open, ready } = require('../fixture');
+const { part, test, expect, open, ready } = require('../fixture');
 
 // Scenario BV: other sources report. The place is the Royal Observatory in Greenwich, and nobody's home.
 const greenwich = { latitude: 51.4779, longitude: 0, accuracy: 20 };
@@ -14,6 +14,7 @@ test('nothing takes part until someone presses, and stopping ends it', async ({ 
   const bodies = [];
   page.on('request', (r) => bodies.push(r.postData() || ''));
   await open(page, station, 'map');
+  await part(page, 'Sources');
   await expect(card(page).getByTestId('no-sources')).toBeVisible();
   expect(traffic.requests.filter((r) => r.method !== 'GET')).toEqual([]);
   expect((await mesh(station)).sources).toEqual([]);
@@ -57,6 +58,7 @@ test('nothing takes part until someone presses, and stopping ends it', async ({ 
 test('a place without a network is reported later, with its own time', async ({ page, context, station }) => {
   await page.clock.install();
   await open(page, station, 'map');
+  await part(page, 'Sources');
   await join(page);
   await expect(card(page).getByTestId('taking-part')).toContainText('Last report');
   await context.setOffline(true);
@@ -78,6 +80,7 @@ test('a place without a network is reported later, with its own time', async ({ 
 test('a station that does not answer is not called a place without a network', async ({ page, station }) => {
   await page.route('**/v1/health', (r) => r.abort());
   await open(page, station, 'map');
+  await part(page, 'Sources');
   await join(page);
   await expect(card(page).getByTestId('taking-part')).toContainText('does not answer, although this device has a network');
   expect((await mesh(station)).places).toEqual([]);
@@ -85,6 +88,7 @@ test('a station that does not answer is not called a place without a network', a
 
 test('what someone receives where they are is compared with the station', async ({ page, station }) => {
   await open(page, station, 'map');
+  await part(page, 'Sources');
   await join(page);
   const receive = card(page).getByTestId('receive');
   await receive.getByRole('button', { name: 'It comes in' }).click();
@@ -103,6 +107,7 @@ test.describe('on a phone', () => {
   test('it fits, and works without the location', async ({ page, context, station }) => {
     await context.clearPermissions();
     await open(page, station, 'map');
+    await part(page, 'Sources');
     await expect(card(page).getByLabel('Call it')).toHaveValue('My phone');
     await join(page);
     await expect(card(page)).toContainText('reports without its place');

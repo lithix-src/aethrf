@@ -1,4 +1,4 @@
-const { test, expect, open } = require('../fixture');
+const { part, test, expect, open } = require('../fixture');
 
 // Scenario BT: other people's phones. The places are in Greenwich, and nobody's home.
 const greenwich = { latitude: 51.4779, longitude: 0, accuracy: 20 };
@@ -23,6 +23,7 @@ test.describe('with an address for links', () => {
     await station.idle();
     await station.call('PUT', '/v1/place', { latitude: 51.5, longitude: -0.12, accuracy_m: 20, source: 'map' });
     await open(page, station, 'map');
+    await part(page, 'People');
     await expect(card(page)).toContainText('A phone number does not say where a phone is');
     await card(page).getByRole('button', { name: 'Add someone' }).click();
     await card(page).getByLabel('Name', { exact: true }).fill('Ana');
@@ -84,6 +85,7 @@ test.describe('with an address for links', () => {
       Object.defineProperty(navigator, 'contacts', { value: { select: async () => [{ name: ['Cy'], tel: ['+1 555 0111 ext. 5'] }, { name: ['Di'], tel: [] }] } });
     });
     await open(page, station, 'map');
+    await part(page, 'People');
     await card(page).getByRole('button', { name: 'Pick from contacts' }).click();
     await expect(card(page).getByTestId('people')).toContainText('Di');
     expect((await people(station)).map((p) => [p.name, p.number])).toEqual([['Cy', '+1 555 0111'], ['Di', undefined]]);
@@ -93,6 +95,7 @@ test.describe('with an address for links', () => {
 test('without an address it says what to do', async ({ page, station }) => {
   await station.call('POST', '/v1/admin/people', { name: 'Ana' });
   await open(page, station, 'map');
+  await part(page, 'People');
   await expect(card(page).getByTestId('no-door')).toContainText('task phone:links');
   await expect(card(page).getByRole('button', { name: 'Ask Ana' })).toHaveCount(0);
 });
