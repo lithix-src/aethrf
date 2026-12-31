@@ -136,6 +136,7 @@ agent of the station can see it.
 | `model_asked_again` | info | The model wrote nothing, or something that its server could not read |
 | `tool_server_failed` | warn | A [tool server](TOOL_SERVERS.md#when-it-does-not-work) of the owner's could not be used |
 | `answer_failed`, `answer_lost` | warn, error | The local agent gave no answer, or it could not be kept |
+| `voice_switched`, `voices_ready`, `voices_failed` | info, info, warn | Someone turned speech on or off, and the [download of its voices](VOICE.md#turn-it-on) is complete or did not work |
 | `voice_heard`, `voice_failed` | info, warn | Someone [spoke](VOICE.md), or the speech program did not do its work. What was said is never in the log |
 
 `means` and `advice` of each are in the answer of `/v1/logs/problems`.

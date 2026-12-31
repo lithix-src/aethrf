@@ -192,6 +192,7 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/limits":                                                {"GET": {authority.Read, s.limits}},
 		"/v1/admin/limits":                                          {"PUT": {authority.Administer, o.putLimits}},
 		"/v1/admin/agent-access":                                    {"PUT": {authority.Administer, o.putAgentAccess}},
+		"/v1/admin/voice":                                           {"PUT": {authority.Administer, o.putVoice}},
 		"/v1/discussions":                                           {"GET": {authority.Converse, o.discussions}, "POST": {authority.Converse, o.startDiscussion}},
 		"/v1/discussions/{discussion_id}":                           {"GET": {authority.Converse, o.discussion}, "DELETE": {authority.Converse, o.deleteDiscussion}},
 		"/v1/discussions/{discussion_id}/questions":                 {"POST": {authority.Converse, o.askAgain}},

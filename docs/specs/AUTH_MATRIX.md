@@ -40,7 +40,7 @@ is revoked, and work for any client.
   evidence for good, and a longer one can fill the disk. `audit` can read them.
 - Only an owner changes the [limits](../LIMITS.md) of the station and the local agent. They bind the logins, so a login with `manage`
   could otherwise raise its own. Everyone with `observe` can read them.
-- Enrolling and revoking clients, agent access, the address of a model or of a radio on another computer, registered remotes and their codes, [links for other people](../PEOPLE.md), and the
+- Enrolling and revoking clients, agent access, speech, the address of a model or of a radio on another computer, registered remotes and their codes, [links for other people](../PEOPLE.md), and the
   emergency stop, stay with owners. So no client can raise its own permissions or anyone else's.
 - Each change is an event that names the client.
 
@@ -134,7 +134,7 @@ owner names these scopes separately.
 | Ask a server for its models, choose one, test a connection | admin | yes | `manage` | no | `manage` |
 | Enroll or revoke a client | admin | yes | no | no | no |
 | Enroll an owner credential | admin | socket only | no | no | no |
-| Turn agent access (MCP) on or off | admin | yes | no | no | no |
+| Turn agent access (MCP) on or off, and [speech](../VOICE.md#turn-it-on) | admin | yes | no | no | no |
 | Emergency stop and release | admin | yes | no | no | no |
 
 The [MCP tools](MCP.md#tools) are these operations under other names. They add no rights.

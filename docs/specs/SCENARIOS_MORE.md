@@ -92,8 +92,7 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - what it could not listen for is said, and none heard is never none there;
 - the visual that fits the new record appears above the chat, without the model asking for it;
 - the model gets the looks measured, judged and ranked, with how many earlier scans had each signal;
-- the answer says whether it comes from the live view, a new scan or older records, and when that was. That does not
-  depend on the model;
+- the answer says whether it comes from the live view, a new scan or older records, and when that was. That does not depend on the model;
 - if the station cannot look, it says why, and does not pass off old records as new;
 - without permission to scan it proposes the look, and a click starts it;
 - a question about the past or about how something works uses the receiver for nothing;
@@ -111,8 +110,7 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - a value outside of its range, an unknown name, and values that do not fit together are refused, and nothing changes;
 - a change holds after a restart, applies to the next answer and the next observation, and changes nothing that runs;
 - an answer that met a limit names it, with what was left out and where to change it;
-- the station suggests a size from what it can measure, with its reasons, only to who may see the configuration. It changes
-  nothing by itself;
+- the station suggests a size from what it can measure, with its reasons, only to who may see the configuration. It changes nothing by itself;
 - no limit gives a login more rights, plays another signal or touches the emergency stop.
 
 ## AS. What an FM station says about itself
@@ -353,6 +351,11 @@ The second part of the [scenarios](SCENARIOS.md), with the same rules. The table
 - nobody can have the station speak a text of their own;
 - speech that is off, still starting, busy or broken is named, typing goes on, and no duty waits for it;
 - nothing here transmits, and no sound goes anywhere but to the page of the person who asked.
+
+Turning it on:
+- an owner does it on the page, also on a phone, and needs no terminal. The page says how much is downloaded, how far it is, and what went wrong;
+- a download that breaks off goes on where it was, also after a restart, and only what has the right checksum is used;
+- the part that hears and speaks never has a network, and the station gets no power over other programs for this;
 
 Without a hand:
 - the page listens all the time only after a press, and says so as long as it does. Closing it ends that;

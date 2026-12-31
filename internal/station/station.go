@@ -35,6 +35,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/research"
 	"github.com/lithix-src/aetherrf/internal/speech"
 	"github.com/lithix-src/aetherrf/internal/toolservers"
+	"github.com/lithix-src/aetherrf/internal/voices"
 	"github.com/lithix-src/aetherrf/internal/whereabouts"
 )
 
@@ -54,6 +55,8 @@ type Options struct {
 	Outside models.Network
 	// Speech is the program that hears and speaks. Nil is normal.
 	Speech speech.Program
+	// Voices are what that program needs. Nil means the real ones.
+	Voices []voices.Piece
 }
 
 // Station owns the radios and the journal.
@@ -174,6 +177,9 @@ func open(ctx context.Context, opts Options, lock *dirLock, log *logs.Log) (*Sta
 	if err := s.begin(ctx); err != nil {
 		return nil, errors.Join(err, s.Close())
 	}
+	if err := s.openVoice(ctx); err != nil {
+		return nil, errors.Join(fmt.Errorf("load speech: %w", err), s.Close())
+	}
 	if s.place, err = whereabouts.Open(filepath.Dir(journal.Path(cfg.DataDir, cfg.Mode))); err != nil {
 		return nil, errors.Join(fmt.Errorf("load the place: %w", err), s.Close())
 	}
@@ -181,7 +187,6 @@ func open(ctx context.Context, opts Options, lock *dirLock, log *logs.Log) (*Sta
 		return nil, errors.Join(fmt.Errorf("load the people: %w", err), s.Close())
 	}
 	s.forgetOldPlace(ctx)
-	s.speech = speech.New(opts.Speech, log)
 	s.api = api.New(cfg, opts.Version, j.Reader(), s, s, log)
 	searchable, err := j.Reader().Research(ctx, cfg.Research.Services)
 	if err != nil {

@@ -210,13 +210,19 @@ func startStation(t *testing.T, program string, logins map[string]string) []stri
 	if err != nil {
 		t.Fatal(err)
 	}
-	model := &testkit.Model{}
+	voices := filepath.Join(dir, "voices")
+	if err := os.Mkdir(voices, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	cfg.SpeechDir, cfg.SpeechOn = voices, true
+	model := &testkit.Model{Web: new(testkit.VoicePlace).Web()}
+	t.Cleanup(model.Web.Start())
 	model.Serve(t)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
 		done <- daemon.Run(ctx, station.Options{
-			Config: cfg, Receiver: simulated.New(time.Now), Host: simulated.Host{Now: time.Now}, Version: "test", Outside: model, Speech: &testkit.Speech{Hears: "What stands out?"}, Logger: slog.New(slog.DiscardHandler),
+			Config: cfg, Receiver: simulated.New(time.Now), Host: simulated.Host{Now: time.Now}, Version: "test", Outside: model, Speech: &testkit.Speech{Hears: "What stands out?", Dir: voices}, Voices: testkit.VoicePieces(), Logger: slog.New(slog.DiscardHandler),
 		})
 	}()
 	t.Cleanup(func() {

@@ -7,9 +7,9 @@ One settings file says what your station is, what it watches and what it may do.
 | Where | What is there | To change it |
 | --- | --- | --- |
 | `config/station.yaml`, the settings file | The name, [what it watches](PROFILES.md), how long records are kept, what it may do | Edit it, then run the [install script](INSTALL.md) again, or `task up` |
-| `.env`, for Docker | Whether the page's port is open, [ways in for your phone](PHONE.md), [speech](VOICE.md), whether updates [copy the records](DEPLOYMENT.md#data), and what is secret, such as the key of a model | The same. `task phone:tailscale`, `task phone:direct`, `task phone:links` and `task voice:on` write it for you |
+| `.env`, for Docker | Whether the page's port is open, [ways in for your phone](PHONE.md), whether updates [copy the records](DEPLOYMENT.md#data), and what is secret, such as the key of a model | The same. `task phone:tailscale`, `task phone:direct` and `task phone:links` write it for you |
 | [The page](UI.md), kept with the records | Logins, [further radios](RECEIVERS.md), the antenna, [remotes of your own](SENSORS.md#register-a-remote-of-your-own), [tools of your own](TOOL_SERVERS.md) and their tokens, recipes and schedules that you add there | On the page or over the API, at once. None of these has a place in the file |
-| Either the file or the page | Limits, how long records are kept, agents, a model of your own, searching the internet, manual tuning | The latest change wins, here or there |
+| Either the file or the page | Limits, how long records are kept, agents, [speech](VOICE.md#turn-it-on), a model of your own, searching the internet, manual tuning | The latest change wins, here or there |
 
 The page wins over the file only until you change that part of the file. A variable in `.env` wins over the file always.
 
@@ -61,7 +61,9 @@ Without Docker it is `aetherrf check-config --config station.yaml`. The program 
 | `mode` | required | `hackrf`, or [`simulation`](#simulation) for invented data. Each has its own journal |
 | `data_dir` | `/var/lib/aetherrf` | Absolute path for the journals and logs. With Docker leave it as it is |
 | `socket` | `/run/aetherrf/aetherrf.sock` | The owner's API socket. If `data_dir` is set and this is not, it is `aetherrf.sock` there |
-| `speech.socket` | none | The socket of the program that [hears and speaks](VOICE.md). `AETHERRF_SPEECH_SOCKET`, which `task voice:on` sets, replaces it |
+| `speech.enabled` | `false` | Whether [hearing and speaking](VOICE.md) is on at first. The page changes it too, and the latest change wins |
+| `speech.socket` | none | The socket of the program for it. With Docker it is set already |
+| `speech.directory` | none | The directory for its voices, which that program reads. Without it the page cannot turn speech on or off, and it is on whenever there is a socket |
 | `log_level` | `info` | `debug`, `info`, `warn` or `error`: what is shown. [What is kept](LOGS.md#where-it-is-kept) never has less than `info` |
 | `heartbeat` | `30s` | How precisely the start of a crash is known. 1s to 10m |
 
@@ -69,7 +71,8 @@ Durations are written like `30s`, `5m`, `36h` or `90d`.
 
 These environment variables override the file: `AETHERRF_STATION_ID`, `AETHERRF_MODE`,
 `AETHERRF_DATA_DIR`, `AETHERRF_SOCKET`, `AETHERRF_LOG_LEVEL`, `AETHERRF_LISTEN`,
-`AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`, `AETHERRF_LIMITS_SIZE`, `AETHERRF_RESEARCH_CONTACT`. Three more are for [other devices](#other-devices), three
+`AETHERRF_ALLOW_PLAINTEXT`, `AETHERRF_MCP`, `AETHERRF_LIMITS_SIZE`, `AETHERRF_RESEARCH_CONTACT`,
+`AETHERRF_VOICE`, `AETHERRF_SPEECH_SOCKET`, `AETHERRF_SPEECH_DIR`. Three more are for [other devices](#other-devices), three
 [connect a model](#models-of-your-own), and `AETHERRF_BRAVE_TOKEN` is for [searching the internet](#searching-the-internet). `AETHERRF_PAGE_URL` changes only the address in the link that
 `aetherrf sign-in` prints. Two in `.env` or the shell are for Docker Compose, and not for the station:
 `AETHERRF_CONFIG_FILE` names the file that goes into the image, and `AETHERRF_VERSION` the version that
