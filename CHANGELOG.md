@@ -6,65 +6,83 @@ numbered and released: [Releases](docs/RELEASES.md). Back to the [README](README
 What is on `main` and in no version yet is also in the [notes](changes/README.md), one file for each
 pull request. `task release:notes` prints all of it. Do not add lines here.
 
-## [Unreleased]
+## [0.2.0-beta.1]
+
+From a scanner of levels to a station that reads, plays, shows and explains what arrives, on a phone too, with a model of your own if you want one.
+
+**Proven with a HackRF One**, as the owner of one reported: listening, reading aircraft, the map of them, and television. Using the page from a
+phone over Tailscale, and speaking to the station from it, worked too. **Not yet proven**: ships, sensors, warnings of weather radio,
+pictures from space, several broadcasts at once, a second radio of any kind, and whether the signal now stays. It was lost twice on
+2026-12-30, until the HackRF was restarted. [All of it](HANDOFF.md#not-verified).
+
+This is the short list. Every change, with its settings, API and tools, by subject:
+[receive and play](docs/changelog/v0.2.0-beta.1-receive.md), [what arrives here](docs/changelog/v0.2.0-beta.1-find.md),
+[agent, models and voice](docs/changelog/v0.2.0-beta.1-agent.md), [page, map and phones](docs/changelog/v0.2.0-beta.1-page.md),
+[install and develop](docs/changelog/v0.2.0-beta.1-run.md).
 
 ### Added
 
-- **Read aircraft**: which aircraft are near, how high, how fast and where, from the messages they
-  broadcast on 1090 MHz. Once, live or on a schedule, on the page, over the API
-  (`GET /v1/observations/{id}/aircraft`) and through the agents' tools. It has read real
-  aircraft with a HackRF One. See [Read messages](docs/DECODERS.md).
-- **Read ships**, boats and buoys in the same ways, from their AIS messages
-  (`GET /v1/observations/{id}/ships`): name, kind, where, how fast and where to. Not yet tested
-  with a radio. See [Read ship messages](docs/SHIPS.md).
-- **Map**: where the aircraft and ships were, live or from the records of up to 7 days, with the age of
-  each position. The map is part of the station and needs no internet. Programs get the same from
-  `GET /v1/positions`. It has shown real aircraft, and not yet a real ship. See
-  [the map](docs/MAP.md).
-- **Highlights**: every record starts with what stands out in it, in plain or technical words, with how it is
-  known, where the data is and what does not follow from it. **To review** on the Records screen lists what
-  is unusual, until someone marks it as reviewed. Over the API (`GET /v1/observations/{id}/highlights`,
-  `GET /v1/highlights`) and in the agents' `aetherrf_read_observations`. See [Highlights](docs/HIGHLIGHTS.md).
-- **Levels that jump**: a steady signal that becomes much weaker and stronger again and again is highlighted.
-  History lists each jump, and how many other signals jumped with it.
-- **Read sensors and remotes** on six frequencies from 315 to 915 MHz: what thermometers, weather
-  stations, tires, doors, alarm systems and meters say, and that a car key, garage remote or doorbell
-  was pressed (`GET /v1/observations/{id}/devices`). The code of a remote is never kept or shown. Also
-  not yet tested with a radio. See [Read sensors and remotes](docs/SENSORS.md).
-- **My remotes**, under Settings: an owner registers a remote of their own by pressing it three
-  times. Records then call it by name, and its fixed code can be shown there. No other login and no
-  agent can do this.
-- The antenna setting knows short, coiled antennas of fixed length, and a range that nobody knows. Each
-  kind of signal says what your antenna means for it, and how far to pull out a telescopic one.
-  Programs: `from_hz` and `to_hz` of the antenna can now be absent in `GET /v1/finder`, and
-  `antenna` of an entry can be `unknown`.
-- Three more kinds in the finder: garage doors on 390 MHz, and alarm sensors on 319.5 and 345 MHz.
-- A thin line that the receiver makes itself, at a multiple of its clock, is marked as such in records of
-  messages and in the list of records, and no longer called an aircraft or an unknown signal
-  (`basis: receiver`).
-- Everything that was read is shown in the same way: a badge with its kind, what each value means,
-  when it was received and how sure it is.
-- The profile classes `aviation_adsb`, `maritime_ais` and `ism_sensors`, and the recipes
-  `find-aircraft-messages`, `find-ship-messages` and `find-devices-…`, which need no configuration.
-- Records can be filtered by what was read in them: `holds=aircraft`, `holds=ships` or `holds=devices`.
-  The page then shows the newest reading above the list.
+- **Read messages** of [aircraft](docs/DECODERS.md), [ships](docs/SHIPS.md) and [sensors and remotes](docs/SENSORS.md), once, live or on a
+  schedule, and see aircraft and ships on a [map](docs/MAP.md) that needs no internet. The code of a remote is never shown.
+- **[Television](docs/TELEVISION.md)** with picture and sound, live and recorded. [What FM stations say](docs/STATION_TEXT.md) about
+  themselves, [warnings of weather radio](docs/WEATHER_ALERTS.md) as text, and [pictures from the space station](docs/PICTURES.md).
+- **[Several broadcasts at once](docs/SEVERAL_BROADCASTS.md)** from one radio, and **[several radios](docs/RECEIVERS.md)**: HackRFs and
+  RTL-SDRs, also on another computer of the home network, over a link that only your station can use.
+- **[Refresh](docs/REFRESH.md)** looks again at everything that arrives here, by itself or when you press it, and says what is new or
+  busier than usual. The [list of channels](docs/CHANNELS.md) follows it.
+- **[Highlights](docs/HIGHLIGHTS.md)** say what matters in a record and how that is known. [Lookups](docs/LOOKUP.md),
+  [snapshots](docs/SNAPSHOT.md) and the [scan library](docs/LIBRARY.md) give programs and agents the same.
+- **[Ask a model of your own](docs/DISCUSS.md)**, such as one in Ollama, on the first page. It answers with sources, looks at what is on the
+  air, plays stations and works the page. An owner can let it [search the internet](docs/DISCUSS.md#let-it-search-the-internet) or use
+  [their own tools](docs/TOOL_SERVERS.md). None is needed. [Set one up](docs/MODELS.md) on the page.
+- **[Talk with the station](docs/VOICE.md)**, with a press or a wake word, in 28 voices. All of it runs on your computer.
+- **A first page that you arrange** by [dragging panels](docs/DASHBOARD.md), or have an agent arrange.
+- **[From a phone](docs/PHONE.md)**, at home and away. [Where we are](docs/PLACE.md), [where other people are](docs/PEOPLE.md) if they
+  agree, and [other sources](docs/MESH.md) that report what they find. All of it is off until you turn it on.
+- **[Root](docs/ROOT.md)**: a login does everyday work, and what only an owner may do waits for a fingerprint. Off until you turn it on.
+- **[Connect an agent](docs/UI.md#agents)** on one screen, and let [another service](docs/ASK_FROM_A_SERVICE.md) ask the local agent.
+  `GET /v1/outputs` tells services [everything that the station can give](docs/OUTPUTS.md).
+- **[Install with one script](docs/INSTALL.md)** on Linux and Windows, and update with `task update`.
+- **[Limits](docs/LIMITS.md)** for the size of your computer, and a [log](docs/LOGS.md) that says why something failed and what to do.
+- For those who work on the code: `task branch:list`, `task branch:clean` and `task release:protect`. A published version is
+  [locked](docs/RELEASES.md#a-version-never-changes).
+
+### Changed
+
+- AetherRF belongs to Makeintellex, LLC, and is under the [GNU Affero General Public License 3.0](LICENSE).
+  [What that means for you](docs/LICENSING.md).
+- The first page begins with the chat, with what is detected now beside it. Every page fits every screen from 360 pixels.
+- **Scans** switch the amplifier and the antenna's supply off before they start, and no longer right after. The old way could disturb
+  the chip that receives everything below 2.17 GHz. That is a likely cause of a HackRF that receives only noise until it is restarted,
+  and not proven. **[Restart HackRF](docs/RECEIVERS.md#restart-a-hackrf)** under Settings, Radios, does that without unplugging.
+- Only an owner changes how long data is kept. The MCP tool `aetherrf_set_retention` is gone.
+- The code that signs a phone in works once, for 15 minutes.
+- `task update` and the installer do not copy the records first, unless `.env` has `AETHERRF_COPY_RECORDS=true`.
+- `finder` in the recipes of a login also allows reading messages and `look-closer`.
 
 ### Fixed
 
-- History said “Nothing to explain” next to a level far from the typical one, because the two compare with
-  different sweeps. It now says which.
+- The page became slower with every day of records. With a made-up year of them its start took 25 seconds, and now less than a tenth.
+- History said “Nothing to explain” next to a level far from the typical one. It now says why the two differ.
+- **The last seconds** on the live page leaves the time in which nothing arrived empty.
+- After choosing another recipe on the Station screen, **Go live** still started the first one.
+- **Here now** and every other card fit the width that they have, also beside the chat. Buttons no longer lie on the text.
 
 ### Upgrading
 
-- The journal gets a new format at the first start, and older versions cannot open it any more.
-  Run `task station:backup` first.
-- The image has `rtl_433` in it. A station outside of the image needs the package `rtl-433` to read
-  sensors and remotes.
-- A backup contains the codes of the remotes that are registered. Keep it like a key.
-- Lists of allowed values grew: `aircraft`, `ships` and `devices` in `holds`, `data_only` in
-  `playback.reason`, `decoded` and `receiver` in a signal's `basis`, and `messages` in the `output`
-  of a type. A program that expects only the old ones needs a change.
-- A login that may use `finder` may also read aircraft, ships, sensors and remotes.
+- **There is no way back without a copy.** The journal gets a new format at the first start, and older versions cannot open it any more. If
+  you may want to go back, [copy the records](docs/DEPLOYMENT.md#data) first, with `task station:backup`. The copy holds logins and the codes
+  of registered remotes, so keep it like a key.
+- From `v0.1.0-beta.2`, get this version once by hand, because `task update` arrives with it: `git switch main && git pull --ff-only`, then
+  `task up`. The first build takes some minutes longer. It has to be `task up` and not a restart.
+- The station now looks by itself, about 3 minutes in every 30, and stores about 5 MB a day for it. **Never** on the page, or
+  `refresh.every: 0s`, turns it off.
+- Settings files of earlier versions mean the same as before. No port opens by itself.
+- Outside of the image a station needs the package `rtl-433` to read sensors and remotes.
+- Scripts that change how long data is kept with a `manage` login get `403`. Give them an owner's login.
+- **Programs**: lists of allowed values grew, such as `aircraft`, `ships`, `devices`, `video` and `pictures` in `holds`, and `data_only` and `audio_deleted` in
+  `playback.reason`. Records of an RTL-SDR have `tuner_gain_db` and no `lna_gain_db`. `dropouts` and `hardware_serial` can be absent.
+  `receiver.fault`, `receiver.recovered` and `antenna.changed` carry `receiver_id`. Each page above has its own list.
 
 ## [0.1.0-beta.2]
 

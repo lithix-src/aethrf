@@ -181,21 +181,26 @@ func run(t *testing.T, all []sample, env []string) {
 	}
 }
 
-func freeAddress(t *testing.T) string {
+// freeAddresses returns two that differ: both are taken before the first is given back.
+func freeAddresses(t *testing.T) (string, string) {
 	t.Helper()
-	l, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
+	var free [2]string
+	for i := range free {
+		l, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer func() { _ = l.Close() }()
+		free[i] = l.Addr().String()
 	}
-	defer func() { _ = l.Close() }()
-	return l.Addr().String()
+	return free[0], free[1]
 }
 
 // startStation runs the example configuration with a simulated receiver, creates the logins with
 // the station's own command, and returns the variables that the document tells readers to set.
 func startStation(t *testing.T, program string, logins map[string]string) []string {
 	t.Helper()
-	addr, links := freeAddress(t), freeAddress(t)
+	addr, links := freeAddresses(t)
 	dir := t.TempDir()
 	socket := filepath.Join(dir, "s.sock")
 	file := filepath.Join(testkit.Root(), "deploy/aetherrf.example.yaml")

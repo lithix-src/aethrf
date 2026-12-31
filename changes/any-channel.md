@@ -17,6 +17,8 @@
 
 - No migration and no new setting. What can become sound or picture is the same as before, and `internal/bands` alone decides it.
 - Scenario CD, in `tests/scenario/cd_any_channel_test.go` and `tests/ui/specs/anychannel.spec.js`. No earlier test changed.
+- Passed on Linux x86-64: the linter, all tests with the race detector, the tests of the page, and the container. After joining `main` with v0.2.0-beta.1 the race
+  detector and the container were not run again, and everything else was.
 - `/v1/channels` only reads what sources reported, and never says where.
 
 ### Not verified

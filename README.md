@@ -36,7 +36,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Live view](docs/UI.md#go-live), listening to FM and NOAA weather radio, recordings | Listening **works with a HackRF One**, as the owner reported on 2026-12-26. A live view of the spectrum alone and recordings are tested with simulated and made-up signals |
 | [What FM stations say about themselves](docs/STATION_TEXT.md): name, kind of program, song | Built, and tested with made-up signals but **not yet with a radio** |
 | [Warnings of NOAA weather radio](docs/WEATHER_ALERTS.md) as text | Built, and tested with made-up signals but **not yet with a radio** |
-| [Television](docs/TELEVISION.md) with picture and sound, live and recorded | Built, and tested from the samples to the video with made-up channels but **not yet with a radio** |
+| [Television](docs/TELEVISION.md) with picture and sound, live and recorded | Watching **works with a HackRF One**, as the owner reported on 2026-12-30. A recording with a radio is not confirmed yet |
 | [A short list of the channels that arrive here](docs/CHANNELS.md), renewed with every scan, with what your phone detects, and a field for any other one, for the page, the API and agents | Built, and tested with made-up signals but **not yet with a radio** |
 | [Refresh](docs/REFRESH.md): look again at everything that arrives here, with one press or by itself, and see what is new or busier than usual | Built, and tested with made-up signals but **not yet with a radio** |
 | [Several broadcasts at once](docs/SEVERAL_BROADCASTS.md) from one radio: FM stations close to each other, the programs of a television channel, or two channels side by side | Built, and tested with made-up samples but **not yet with a radio**. Three channels are [planned](docs/plans/WP18.md) |
@@ -56,7 +56,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | Container that restarts itself and is given the USB bus | Works on Linux, and on WSL with Rancher Desktop and a HackRF attached. Restarting and replugging there are not yet tried |
 | [Installing with one script](docs/INSTALL.md) | Works on Linux. The Windows part is tested with stand-ins but **not yet on a real Windows** |
 | [Web page](docs/UI.md) | Works, tested in a browser against simulated and made-up data, and used by the owner with a HackRF to listen, read aircraft and see them on the map |
-| [From a phone](docs/PHONE.md): every page fits every screen, over Tailscale, home Wi-Fi or a VPN of the router | Built, off until you turn a way in on. Tested with a browser that behaves like a phone. **Not yet tried** with a real phone, Tailscale or a router |
+| [From a phone](docs/PHONE.md): every page fits every screen, over Tailscale, home Wi-Fi or a VPN of the router | Built, off until you turn a way in on. A real phone reached it over Tailscale on 2026-12-30. Home Wi-Fi and a router's VPN are **not yet tried** |
 | [AI agents through MCP](docs/workflows/AGENTS.md), with the same logins and limits as every program, [set up on one screen](docs/UI.md#agents) | Works, off until you turn it on. Tried with Claude Code and the official Go and Python clients on simulated data |
 | [Highlights](docs/HIGHLIGHTS.md) in each record, with their sources, and reviews | Works. Tested with made-up signals |
 | [Looking things up](docs/LOOKUP.md): which signals are strongest, what a frequency is, how strong it was over time, the shape of a spectrum, and how each value comes about, for programs and agents | Works. Tested with made-up signals. The page does not use it yet |
@@ -69,7 +69,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Limits that you set](docs/LIMITS.md) for the size of your computer: what the local agent and the station may do | Works. The usual values are those from before. Tested with a scripted model, **not yet** with a real one that gets more context |
 | [Asking that model](docs/DISCUSS.md) on the first page about records and frequencies, with sources | Works. Asked about now, it [looks first](docs/DISCUSS.md#what-is-on-the-air-now), live or with a scan, unless you turn that off. [Sample questions](docs/ASK_SAMPLES.md) were tried once each with Qwen3.5 9B on simulated data. Most answers were right, and some were not. An owner can let it [search the internet](docs/DISCUSS.md#let-it-search-the-internet), which is off at first and **not tried** with the real services yet |
 | [Tools of your own](docs/TOOL_SERVERS.md) for that model: MCP servers and other programs, each tool off until you turn it on | Works. Tested with made-up servers and MCP's own example server, and **not tried** with a real model yet |
-| [Talking with the station](docs/VOICE.md): ask with your voice and hear a short answer, on a phone or a computer, without the internet | Built, off until you turn it on under Settings, Voice, also from a phone. Tested in a browser with a made-up voice and the real speech programs. **Not yet tried** with a person, a phone or a headset. Also [hands free](docs/VOICE.md#without-a-hand), with a wake word. Radios as a microphone are [planned](docs/plans/WP20.md) |
+| [Talking with the station](docs/VOICE.md): ask with your voice and hear a short answer, on a phone or a computer, without the internet | Built, off until you turn it on under Settings, Voice, also from a phone. Speaking to it from a real phone worked on 2026-12-31. **Not yet tried** with a headset. Also [hands free](docs/VOICE.md#without-a-hand), with a wake word. Radios as a microphone are [planned](docs/plans/WP20.md) |
 | [Keeping an answer](docs/INTERPRETATIONS.md) with its record, apart from the evidence, and approving the scan that it recommends | Works. Tested with a scripted model and receiver |
 | Connections from the station to agent systems (such as Mycelis) | Not yet: the rest of work package 5. [Planned](docs/specs/CONNECTIONS.md); the app never needs one |
 
@@ -298,7 +298,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Speed plan](docs/plans/SPEED.md) | See what was measured, what became faster and why, and what was left alone | Developers, agents |
 | [Quick on a phone, plan](docs/plans/QUICK_ON_A_PHONE.md) | See what a phone waited for, what became faster, and how an update still shows at once | Developers, agents |
 | [Handoff](HANDOFF.md) | See what was verified, what was not, and what comes next | Developers, agents |
-| [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 8 | Developers, agents |
+| [What was verified before](docs/VERIFIED.md) | See the checks of work packages 3 to 11 | Developers, agents |
 | [CLAUDE.md](CLAUDE.md) | Follow the rules for changing this repository | Agents |
 
 ## For coding agents

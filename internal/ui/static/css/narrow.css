@@ -1,5 +1,7 @@
 /* Screens that are narrower than a computer's, and fingers instead of a pointer. Loaded last.
-   1100 px: the menu folds. 700 px: tables become blocks, as lib/dom.js says too. */
+   1100 px of the window: the menu folds. 700 px: less room at the edges. What is in a card goes by the width
+   of that card, never by the window's: a card can be narrow on a wide screen, as beside the chat. */
+.card { container: place / inline-size; }
 .command { align-items: center; justify-content: space-between; padding: 6px 6px 6px 12px; border-radius: 6px; background: var(--ground); }
 .command code { background: none; padding: 0; overflow-wrap: anywhere; min-width: 0; }
 .wide td:first-child, .wide th:first-child { position: sticky; left: 0; background: var(--card); }
@@ -47,9 +49,6 @@
   .filters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   .picks { gap: 8px; }
   .pick { padding: 10px 12px; }
-  .list > li { flex-wrap: wrap; gap: 6px 12px; }
-  .list > li > div { flex-basis: 70%; }
-  .pairs { grid-template-columns: minmax(0, 1fr); }
   footer { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
 
   .ask { height: clamp(400px, 64svh, 620px); }
@@ -58,6 +57,20 @@
   .compose textarea { flex-basis: 100%; }
   .compose .mic { flex: 1; min-height: 48px; justify-content: center; }
 
+  /* The chat comes soon after the title: what one can do with the page is one row to swipe. */
+  .monitor .actions { flex-wrap: nowrap; overflow-x: auto; max-width: none; margin-inline: -14px; padding-inline: 14px; align-self: stretch; scrollbar-width: none; }
+  .monitor .actions > * { flex: none; }
+  .monitor .actions > :has(> .primary) { order: -1; }
+
+  /* The search comes first, and what helps to search after it. */
+  .side-first > .stack { display: contents; }
+  .side-first .search { order: -3; }
+  .side-first [data-testid="check"] { order: -2; }
+  .side-first .results { order: -1; }
+  .side-first > .stack > :not(.search, .results, [data-testid="check"]) { order: 0; }
+}
+
+@container place (max-width: 672px) {
   .offer .first { white-space: normal; }
   .offer .use, .offer > * { grid-column: 1 / -1; grid-row: auto; }
   .offer .use .button { width: 100%; }
@@ -93,18 +106,21 @@
   .detected td:nth-child(5) { text-align: right; }
   .detected td:nth-child(4) { display: none; }
   .detected td:nth-child(6) { grid-column: 1 / -1; padding-top: 4px; }
-  /* The chat comes soon after the title: what one can do with the page is one row to swipe. */
-  .monitor .actions { flex-wrap: nowrap; overflow-x: auto; max-width: none; margin-inline: -14px; padding-inline: 14px; align-self: stretch; scrollbar-width: none; }
-  .monitor .actions > * { flex: none; }
-  .monitor .actions > :has(> .primary) { order: -1; }
+}
+@container place (max-width: 560px) {
+  .stats { gap: 10px; }
+  .stats > div + div { padding-left: 10px; }
+  .stats strong { font-size: 19px; }
+  .choice span { padding-inline: 9px; }
+  .finds > li { flex-direction: column; align-items: stretch; gap: 3px; padding: 9px 0; }
+  .finds > li > .aside { justify-items: start; }
+}
 
-  /* The search comes first, and what helps to search after it. */
-  .side-first > .stack { display: contents; }
-  .side-first .search { order: -3; }
-  .side-first [data-testid="check"] { order: -2; }
-  .side-first .results { order: -1; }
-  .side-first > .stack > :not(.search, .results, [data-testid="check"]) { order: 0; }
-  .finds > li { padding: 9px 0; gap: 3px; }
+@media (max-width: 370px) {
+  .top { gap: 4px; padding-right: 6px; }
+  .top .brand { gap: 6px; padding-inline: 10px 8px; }
+  .top .menu-button { gap: 6px; padding-inline: 7px; }
+  .top nav .state a, .top nav .state a[aria-current] { padding-inline: 4px; }
 }
 
 /* Fingers need more room, and a phone zooms into a field with letters under 16 px. */

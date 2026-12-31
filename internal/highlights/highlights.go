@@ -292,12 +292,14 @@ func count(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
-// near names a measured frequency only as finely as the bins allow, so that the same signal
+func (f *finder) near(hz int64) string { return Near(hz, f.Recipe.Sweep.BinWidthHz) }
+
+// Near names a measured frequency only as finely as the bins allow, so that the same signal
 // has the same name in every scan.
-func (f *finder) near(hz int64) string {
+func Near(hz, binWidthHz int64) string {
 	step := int64(1_000)
 	for _, s := range []int64{10_000, 100_000} {
-		if f.Recipe.Sweep.BinWidthHz >= s/2 {
+		if binWidthHz >= s/2 {
 			step = s
 		}
 	}
