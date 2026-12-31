@@ -87,6 +87,13 @@ profiles:
       frequency_hz: 539_000_000 # channel 25
       seconds: 30            # of a timed recording
 
+# ---- What arrives here -------------------------------------------------------------------------
+
+# How often it looks by itself at everything it can receive, while the radio is free, for
+# 3 minutes or so. 0s turns that off. Refresh on the page always works. docs/REFRESH.md
+refresh:
+  every: 30m
+
 # ---- How long it keeps things -----------------------------------------------------------------
 
 # An owner can also change this on the page. The latest change wins, here or there.

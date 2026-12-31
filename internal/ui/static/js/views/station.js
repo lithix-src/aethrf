@@ -17,7 +17,9 @@ import { carryOut } from '../parts/players.js';
 import { watchButton, watchNote } from '../parts/screen.js';
 import { spectrumChart } from '../parts/spectrum.js';
 import { blind, parse } from '../parts/timeline.js';
+import { askedFresh } from '../lib/fresh.js';
 import { rail } from '../parts/rail.js';
+import { refreshCard } from '../parts/refresh.js';
 import { tuning } from '../parts/tuning.js';
 import { best, named, visual, visualsFor } from '../parts/visual.js';
 import { legend, waterfall } from '../parts/waterfall.js';
@@ -28,7 +30,7 @@ export async function render({ query }) {
   const duties = activeDuties();
   let recipe = profile(query.get('recipe')) || duties.map((d) => profile(d.profile_id)).find((p) => p?.spectrum_sweep) || state.profiles.find((p) => p.spectrum_sweep) || state.profiles[0];
   let first = recipe; // What the person chose.
-  const early = askedView();
+  const [early, news] = [askedView(), askedFresh()];
   let data = await load(recipe);
   let picked = data.latest && notable(data.latest, data.typical);
   let drawer = null;
@@ -266,6 +268,7 @@ export async function render({ query }) {
   }
   for (const what of ['pointerdown', 'keydown']) [alone, more, view.el].forEach((el) => el.addEventListener(what, () => { used = Date.now(); }));
 
+  const here = refreshCard();
   const live = region({}, () => [recipe?.id], () => recipe && goLive(recipe));
   const head = h('div', {});
   const drawHead = () => live.update() || swap(head, page(`${state.station.station_id} / ${recipe?.id || 'no recipe'}`, 'Station monitor',
@@ -283,13 +286,14 @@ export async function render({ query }) {
   swap(side, tuner, agent.el, receivers.el);
   drawHead();
   draw();
-  await view.start(early); // So that the usual page does not flash up before another view.
+  await Promise.all([view.start(early), here.start(news)]); // So that the usual page does not flash up before another view.
   settle();
   const asked = Number(query.get('ask'));
   if (asked && canAsk()) requestAnimationFrame(() => discuss(asked));
   return {
-    el: h('div', {}, head, banner, h('div', { class: 'split' }, h('div', { class: 'stack' }, why, alone, view.el, more), side)),
+    el: h('div', {}, head, banner, h('div', { class: 'split' }, h('div', { class: 'stack' }, here, why, alone, view.el, more), side)),
     update() {
+      here.update();
       receivers.update();
       view.update();
       drawer?.update();

@@ -25,9 +25,15 @@ const (
 )
 
 // Scans returns the sweeps that went over any of these ranges and still have their spectrum, newest
-// first, among the records that count.
-func (r *Reader) Scans(ctx context.Context, since []Since, ranges [][2]int64) ([]channels.Scan, error) {
+// first, among the records that count. With recipes, only those that were made with one of them.
+func (r *Reader) Scans(ctx context.Context, since []Since, ranges [][2]int64, recipes ...string) ([]channels.Scan, error) {
 	which, args := counts(since)
+	if len(recipes) > 0 {
+		which += " AND profile_id IN (?" + strings.Repeat(", ?", len(recipes)-1) + ")"
+		for _, id := range recipes {
+			args = append(args, id)
+		}
+	}
 	in := []string{}
 	for _, one := range ranges {
 		in = append(in, "(low < ? AND high > ?)")

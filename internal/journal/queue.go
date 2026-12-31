@@ -31,6 +31,7 @@ type Commission struct {
 	Overrides        *profile.Overrides
 	ReceiverID       string // Empty if any radio may do it.
 	StartWithin      time.Duration
+	RefreshID        string // Set for a step of a refresh.
 	// Declined says why the job is refused. If it is set, the job is recorded as
 	// declined, never queued, and uses no budget.
 	Declined string
@@ -58,15 +59,17 @@ func (j *Journal) Commission(ctx context.Context, now time.Time, c Commission) (
 			overrides = marshal(c.Overrides)
 		}
 		err := w.exec(`INSERT INTO jobs (id, kind, state, profile_id, requested_at, waiting_since, start_by, ended_at, reason, overrides,
-				receiver_id, parent_job_id, follow_up_depth, interpretation_id, client_id, grant_id, agent_id, team_id, run_id)
-			VALUES (?, 'commissioned', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+				receiver_id, parent_job_id, follow_up_depth, interpretation_id, client_id, grant_id, agent_id, team_id, run_id, refresh_id)
+			VALUES (?, 'commissioned', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			id, state, c.ProfileID, w.now, w.now, now.Add(c.StartWithin).UnixMilli(), ended, null(c.Declined), overrides, null(c.ReceiverID), null(c.ParentJobID), c.Depth, null(c.InterpretationID),
-			c.Who.ClientID, null(c.Who.GrantID), null(c.Who.AgentID), null(c.Who.TeamID), null(c.Who.RunID))
+			null(c.Who.ClientID), null(c.Who.GrantID), null(c.Who.AgentID), null(c.Who.TeamID), null(c.Who.RunID), null(c.RefreshID))
 		if err != nil {
 			return err
 		}
-		if err := w.remember(c.Request, id); err != nil {
-			return err
+		if c.Request.Key != "" { // A step has none, because the refresh can be repeated.
+			if err := w.remember(c.Request, id); err != nil {
+				return err
+			}
 		}
 		return w.event(kind, ref{job: id, who: c.Who}, data)
 	})
@@ -91,7 +94,7 @@ type Queued struct {
 
 // Queue lists the waiting jobs, first in line first.
 func (r *Reader) Queue(ctx context.Context) ([]Queued, error) {
-	out, _, err := list(ctx, r.db, `SELECT j.id, j.profile_id, COALESCE(j.overrides, ''), COALESCE(j.receiver_id, ''), j.client_id, COALESCE(j.grant_id, ''),
+	out, _, err := list(ctx, r.db, `SELECT j.id, j.profile_id, COALESCE(j.overrides, ''), COALESCE(j.receiver_id, ''), COALESCE(j.client_id, ''), COALESCE(j.grant_id, ''),
 			j.waiting_since, j.start_by, COALESCE(g.expires_at, 0),
 			j.grant_id IS NULL AND (j.client_id = '`+authority.SocketClientID+`' OR COALESCE(c.kind, '') = 'owner')
 		FROM jobs AS j LEFT JOIN grants AS g ON g.id = j.grant_id LEFT JOIN clients AS c ON c.id = j.client_id

@@ -52,6 +52,12 @@ Every block has a word above its heading and an edge that say what it is about. 
 | Gray | The station itself, its settings, and good to know |
 | Purple | What an agent wrote. It is no evidence |
 
+## See what arrives here
+
+**Here now**, at the top of **Station** and **Live**, counts what the newest looks found: channels, stations, aircraft, ships and more.
+**Refresh** looks again at all of it, and the station does so by itself while the radio is free. What is new or much busier than usual
+comes first, with the reason. [More](REFRESH.md), also for a station that moves.
+
 ## Find something to receive
 
 **Find** lists known kinds of signals, from FM radio to weather balloons. Search by name or

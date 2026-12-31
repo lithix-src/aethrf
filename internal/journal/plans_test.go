@@ -61,12 +61,18 @@ func TestNoFrequentQuestionReadsTheWholeJournal(t *testing.T) {
 		"scans that an answer recommended": func() error { _, err := r.ApprovedBy(ctx, "i"); return err },
 		"what the first page shows":        func() error { _, err := r.Shown(ctx); return err },
 		"scans of broadcasts":              func() error { _, err := r.Scans(ctx, since, [][2]int64{{470e6, 608e6}}); return err },
-		"what was played":                  func() error { _, err := r.Played(ctx, since); return err },
-		"warnings":                         func() error { _, err := r.Warned(ctx, from.UnixMilli(), 20); return err },
-		"the newest scans of duties":       func() error { _, err := r.LastScans(ctx, from.UnixMilli()); return err },
-		"records with sound":               about(ObservationFilter{Audio: true}),
-		"records with video":               about(ObservationFilter{Video: true}),
-		"records with a photo":             about(ObservationFilter{Pictures: true}),
+		"the scans of one kind": func() error {
+			_, err := r.Scans(ctx, since, [][2]int64{{470e6, 608e6}}, "find-television-uhf")
+			return err
+		},
+		"the newest look at each kind": func() error { _, err := r.NewestBy(ctx, since, []string{"reception-check"}); return err },
+		"what each look found":         func() error { _, err := r.Counts(ctx, since, "reception-check", 40, true); return err },
+		"what was played":              func() error { _, err := r.Played(ctx, since); return err },
+		"warnings":                     func() error { _, err := r.Warned(ctx, from.UnixMilli(), 20); return err },
+		"the newest scans of duties":   func() error { _, err := r.LastScans(ctx, from.UnixMilli()); return err },
+		"records with sound":           about(ObservationFilter{Audio: true}),
+		"records with video":           about(ObservationFilter{Video: true}),
+		"records with a photo":         about(ObservationFilter{Pictures: true}),
 		"coverage": func() error {
 			_, err := r.Coverage(ctx, from.UnixMilli(), to.UnixMilli(), to.UnixMilli(), "", "")
 			return err

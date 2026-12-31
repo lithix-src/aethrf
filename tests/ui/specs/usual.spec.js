@@ -78,6 +78,7 @@ test('Escape puts a panel back, and a click on the top of one moves nothing', as
 });
 
 test('an edge is pulled, and what is in the panel uses the room', async ({ page, station }) => {
+  await page.setViewportSize({ width: 1360, height: 1100 }); // Near the lower edge of the window the page would scroll along.
   await station.idle();
   await station.call('PUT', '/v1/dashboard/view', { layout: 'free', panels: [{ panel: 'spectrum_focus', frequency_hz: 98500000, width: 6, height: 5 }, { panel: 'situation_board', width: 6, height: 5 }] });
   await open(page, station);

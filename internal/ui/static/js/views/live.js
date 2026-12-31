@@ -17,10 +17,12 @@ import { instead } from '../parts/instead.js';
 import { onAir, over } from '../parts/onair.js';
 import { pictureChooser } from '../parts/pictures.js';
 import { radioField } from '../parts/radios.js';
+import { refreshCard } from '../parts/refresh.js';
 import { screenTuner, watchButton, watchNote } from '../parts/screen.js';
 
 export async function render({ again, query }) {
-  await load();
+  const here = refreshCard();
+  await Promise.all([load(), here.start()]);
   const own = allRunning().filter((j) => j.live && mayFinish(j));
   const theirs = own.find((j) => j.id === query.get('job')) || own[0];
   if (!going() && theirs) join(theirs);
@@ -66,7 +68,7 @@ export async function render({ again, query }) {
 
   const offer = instead();
   const recipes = state.profiles.filter((p) => p.spectrum_sweep);
-  const choose = () => h('div', { class: 'stack' }, blockedLive() && note('Cannot go live now', blockedLive(), 'warn', 'lock'), !blockedLive() && trouble() && note('The receiver had a problem', trouble(), 'warn', 'warn'),
+  const choose = () => h('div', { class: 'stack' }, blockedLive() && note('Cannot go live now', blockedLive(), 'warn', 'lock'), !blockedLive() && trouble() && note('The receiver had a problem', trouble(), 'warn', 'warn'), here,
     h('div', { class: 'pair' }, card({ is: ['act', 'Watch'] }, h('h2', {}, 'Watch television'), h('p', { class: 'soft' }, 'With picture and sound.'), channels),
       card({ is: ['act', 'Listen'] }, h('h2', {}, 'Listen to a broadcast'), h('p', { class: 'soft' }, 'FM radio and NOAA weather radio. Nothing else becomes sound.'), soundNote(0, again) || tuner())),
     card({ is: ['act', 'Pictures'] }, h('h2', {}, 'Pictures from space'), pictureChooser()),
@@ -83,7 +85,7 @@ export async function render({ again, query }) {
   });
   const head = region({}, () => [going(), live.job?.profile_id, live.job?.tune], () => page('Live / the receiver works until you stop it', !going() || !live.job ? 'Live view' : picturing() ? 'Looking for pictures from space' : watching() ? 'Watching live' : hearing() ? 'Listening live' : `Live: ${title(live.job.profile_id)}`));
 
-  const mine = [head, selected, range, offer, body, channels, stations];
+  const mine = [here, head, selected, range, offer, body, channels, stations];
   return {
     el: h('div', {}, head, air.bar, air.problem, body),
     update() { air.update(); also.update(); mine.forEach((r) => r.update()); },

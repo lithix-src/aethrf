@@ -51,6 +51,7 @@ THREE WAYS TO CONNECT
    Start with aetherrf_get_status. tools/list shows only what the credential may do.
    Main tools: aetherrf_read_library (how to do a task well), aetherrf_find_signals, aetherrf_read_observations,
    aetherrf_read_signals, aetherrf_list_channels, aetherrf_read_changes, aetherrf_read_coverage, aetherrf_submit_scan, aetherrf_read_jobs,
+   aetherrf_read_refresh (what is new or busier than usual), aetherrf_refresh (look again at everything, returns at once),
    aetherrf_show_visual, aetherrf_read_logs (why something failed), aetherrf_read_limits.
    A refused call has isError: true and a "retry" of no | fix_arguments | same_arguments | later. Obey it.
 2. HTTP API, for Mycelis' own code: grants, scans, live streams, sound and video files, events.

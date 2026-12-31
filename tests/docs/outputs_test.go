@@ -45,6 +45,7 @@ var notOutputs = map[string]string{
 	"/v1/logs/problems":                  "what failed, and no result",
 	"/v1/processing":                     "knowledge about the station, the same everywhere",
 	"/v1/bands":                          "a table of knowledge, the same everywhere",
+	"/v1/refresh":                        "how current everything is, and pointers to records",
 	"/v1/finder":                         "a table to choose from",
 	"/v1/library":                        "instructions for tasks",
 	"/v1/library/{method_id}":            "instructions for tasks",
@@ -68,6 +69,7 @@ var notOutputTools = map[string]string{
 	"aetherrf_read_processing":   "knowledge about the station",
 	"aetherrf_read_library":      "instructions for tasks",
 	"aetherrf_read_surroundings": "distances from the people to results that are outputs themselves",
+	"aetherrf_read_refresh":      "how current everything is, and pointers to records",
 }
 
 // Lines of the live stream about the stream itself. The status line also has what an FM station says,

@@ -65,6 +65,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/coverage` | Turn overlapping facts into one timeline; pure | Do I/O |
 | `internal/reception` | Which broadcasts one radio can receive together, and which radio takes which; pure | Know what is running |
 | `internal/channels` | Which public broadcasts [arrive here](CHANNELS.md), from the newest scans and what was watched or heard; pure | Read the journal, or use a radio |
+| `internal/refresh` | Which looks a [refresh](REFRESH.md) takes, when one is due, how a round goes on, and what “busier than usual” means; pure | Start a job, or read the journal |
 | `internal/whereabouts` | The last [place that someone shared](PLACE.md), distances, directions and the names of the map | Write a place anywhere but into its own file |
 | `internal/profile` | Typed profiles and HackRF limits | |
 | `internal/evidence` | What a receiver may report: evidence or a fault | |

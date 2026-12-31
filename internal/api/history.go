@@ -209,6 +209,7 @@ func jobJSON(j journal.Job) object {
 	set(o, "follow_up_depth", j.Depth)
 	set(o, "receiver_id", j.ReceiverID)
 	set(o, "reception_id", j.ReceptionID)
+	set(o, "refresh_id", j.RefreshID)
 	set(o, "live", j.Overrides.Live)
 	set(o, "make_room", j.Overrides.MakeRoom)
 	if j.Overrides.Tune != nil {
