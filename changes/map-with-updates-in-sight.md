@@ -9,7 +9,7 @@
 
 ## Handoff
 
-HANDOFF_TEXT
+All 288 browser tests passed on Linux x86-64, with made-up aircraft and ships. No radio was connected.
 
 The tests of scenarios BR, BT, BU and BV open the tab of their part first (`part` in `tests/ui/fixture.js`), because their cards are not all in
 sight at once any more. What they check is unchanged. Scenario BW is new, in `tests/ui/specs/mapside.spec.js`.
