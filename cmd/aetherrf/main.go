@@ -38,6 +38,8 @@ Commands:
   check-config  validate the configuration and exit
   version       print the version
   speed         measure how fast this computer reads television, without a radio
+  share-radio   --listen IP:PORT [--radio IP:PORT] [--show-key]
+                beside rtl_tcp on another computer: let only your station use that radio
 
 Commands for the owner, through the running station's local socket:
   sign-in       [--phone | --app] [--url URL]
@@ -83,6 +85,8 @@ func run(args []string, out io.Writer) error {
 		return err
 	case "speed":
 		return speed(out)
+	case "share-radio":
+		return shareRadio(args[1:], out)
 	case "help", "-h", "--help":
 		_, err := fmt.Fprint(out, usage)
 		return err

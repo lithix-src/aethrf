@@ -136,6 +136,7 @@ Run `task status`, or open Station health. Look up `receiver.reason`:
 | `firmware_too_old` | [Update it](../WINDOWS_WSL.md#update-old-firmware) |
 | `tool_missing`, `adapter_unavailable` | Run `task up` to build the image again. Without Docker, install the program that `detail` names |
 | `source_unreachable`, `network_too_slow`, `address_not_private` | Only of a radio [on another computer](../RECEIVERS.md#on-another-computer): check `rtl_tcp` there, and the network |
+| `source_not_trusted` | Something else answers at the address of a radio with a key: check that `share-radio` runs there, and [its key](../RECEIVERS.md#on-another-computer) |
 | Any other | Read `detail`, then `task station:problems`. [Restart the HackRF](../RECEIVERS.md#restart-a-hackrf), or unplug it and plug it in again |
 | None, but everything is noise | [Restart the HackRF](../RECEIVERS.md#restart-a-hackrf), then check the antenna |
 

@@ -7,6 +7,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 gcc -O2 -Wall -Wextra "$here/server.c" -o "$work/server" -lm
+gcc -O2 -Wall -Wextra "$here/inherit.c" -o "$work/inherit"
 wrong=0 port=17300
 
 # HOW and LATE_MS of the server, seconds until SIGTERM, wanted exit code, wanted text, arguments
@@ -50,6 +51,12 @@ for hz in 118300000 462562500 1090000000; do
 	must "it did not even connect" '[ ! -s "$work/heard" ]'
 done
 
+# The station connects a protected link, and the program gets it as its file 3.
+"$work/server" 17399 ok 0 2>"$work/heard" &
+sleep 0.2
+"$work/inherit" 17399 "$rtl" -t fd:3 $set_up -r 94:102 -n 24 -N 2 >"$work/out" 2>"$work/err" || true
+must "a link that was opened before" 'grep -q "Total sweeps: 2 in " "$work/err" && [ "$(wc -l <"$work/out")" = 8 ]'
+
 try busy 0 6 1 "network failed: no greeting" $set_up -f 98200000
 try other 0 6 1 "network failed: not rtl_tcp" $set_up -f 98200000
 try tuner 0 6 1 "network failed: unknown tuner" $set_up -f 98200000
@@ -64,6 +71,8 @@ refuse() {
 	if "$rtl" "$@" >"$work/out" 2>"$work/err"; then echo "FAIL $*: it worked"; wrong=1; else echo "ok   $*: $(tail -n 1 "$work/err" | cut -c 1-60)"; fi
 }
 refuse -t 127.0.0.1:1 $set_up -f 98200000
+refuse -t fd:3 $set_up -f 98200000
+refuse -t fd:4 $set_up -f 98200000
 refuse -t localhost:17300 $set_up -f 98200000
 refuse -t 127.0.0.1 $set_up -f 98200000
 refuse -t 127.0.0.1:1 -d 00000001 $set_up -f 98200000

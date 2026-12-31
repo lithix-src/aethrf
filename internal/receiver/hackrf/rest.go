@@ -29,7 +29,7 @@ func (a *Adapter) rest(ctx context.Context, serial string, g profile.Gains) (boo
 	defer leave()
 	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
 	defer cancel()
-	_, err = run(ctx, path, func(r io.Reader) error {
+	_, err = run(ctx, program{path: path}, func(r io.Reader) error {
 		_, err := io.Copy(io.Discard, r)
 		return err
 	}, "-d", serial, "-o")

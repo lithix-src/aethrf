@@ -65,7 +65,7 @@ func diagnoseRemote(failure error) error {
 		{"too slow", evidence.ReasonNetworkTooSlow, "The samples came more than 2 seconds late. The station needs about 5 MB each second from there, so use a cable instead of Wi-Fi, or a stronger Wi-Fi."},
 		{"no answer to a test", evidence.ReasonSourceUnreachable, "It greets like rtl_tcp and does not follow its commands. Use rtl_tcp from the package rtl-sdr."},
 		{"no answer", evidence.ReasonSourceUnreachable, "Nothing answers there. Check that the other computer is on, that rtl_tcp runs with -a and an address that others reach, and that the station has a network."},
-		{"not rtl_tcp", evidence.ReasonSourceUnreachable, "Something else answers there, and not rtl_tcp. Check the port."},
+		{"not rtl_tcp", evidence.ReasonSourceUnreachable, "Something else answers there, and not rtl_tcp. Check the port. If share-radio runs there, the station needs its key: enter it under Settings, Radios."},
 		{"unknown tuner", evidence.ReasonAdapterError, "The RTL-SDR there has a tuner that the station does not know."},
 		{"silent", evidence.ReasonSourceUnreachable, "It stopped sending. Check the other computer, its radio and the network."},
 		{"ended", evidence.ReasonSourceUnreachable, "It ended the connection. Check the other computer and its radio."},

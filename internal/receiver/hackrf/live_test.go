@@ -205,7 +205,7 @@ func TestASlowReaderIsNotASilentRadio(t *testing.T) {
 	dir := install(t, fake{Info: "info-ok"})
 	finish, enough := make(chan struct{}), make(chan struct{})
 	close(finish)
-	_, err := endless(context.Background(), finish, enough, filepath.Join(dir, listenTool), func(from io.Reader) error {
+	_, err := endless(context.Background(), finish, enough, program{path: filepath.Join(dir, listenTool)}, func(from io.Reader) error {
 		piece := make([]byte, 1<<10)
 		if _, err := io.ReadFull(from, piece); err != nil {
 			return err

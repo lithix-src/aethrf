@@ -31,6 +31,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/mesh"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radiolink"
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/research"
@@ -71,6 +72,7 @@ type Station struct {
 	research *research.Set
 	speech   *speech.Set
 	tools    *toolservers.Set
+	links    *radiolink.Keys
 	place    *whereabouts.Store
 	mesh     *mesh.Store
 	reports  mesh.Pace // Only for the goroutine that owns the station.

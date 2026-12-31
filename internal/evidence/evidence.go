@@ -185,6 +185,7 @@ const (
 	// Of a receiver on another computer.
 	ReasonSourceUnreachable = "source_unreachable"
 	ReasonNotPrivate        = "address_not_private"
+	ReasonNotTrusted        = "source_not_trusted"
 	ReasonNetworkTooSlow    = "network_too_slow"
 )
 

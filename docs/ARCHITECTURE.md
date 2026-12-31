@@ -13,6 +13,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/station` | Schedule, queue, admission, stopping, clock checks, judging evidence | Speak SQL or HTTP |
 | `internal/receiver` | The only path to hardware, and the only package that may start a process | Invent data |
 | `internal/radios` | The kinds of radio, and what the USB numbers of a device say it is; pure | Open a radio |
+| `internal/radiolink` | The protected way to a [radio on another computer](RECEIVERS.md#on-another-computer): `share-radio` there, the station's side of it, and the keys in a file of their own | Send a key or a command to a computer that did not prove who it is, or go on without protection |
 | `internal/receiver/hackrf` | Runs `hackrf_info`, `hackrf_sweep`, `aetherrf-rx`, `aetherrf-rtl`, `rtl_433` and `ffmpeg`, reads their output and explains faults | Fall back to simulation |
 | `tools/basemap`, `tools/notes` | Make the page's map, and check and join the [notes](../changes/README.md) of changes | Be part of the station |
 | `tools/model-trial` | Try a [model](MODEL_TRIAL.md) with questions whose answers are known, on a simulated station of its own | Touch the real station or its journal |

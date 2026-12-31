@@ -20,6 +20,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/mesh"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/refresh"
 	"github.com/lithix-src/aetherrf/internal/toolservers"
 	"github.com/lithix-src/aetherrf/internal/whereabouts"
@@ -63,7 +64,7 @@ type Control interface {
 	ExpectReceiver(ctx context.Context, p authority.Principal, serial string) error
 	// PutReceiver registers one more radio, or changes its name or its antenna, which stays as it
 	// is if none is given. It does not use the radio.
-	PutReceiver(ctx context.Context, p authority.Principal, r journal.Radio, antenna *finder.Antenna) error
+	PutReceiver(ctx context.Context, p authority.Principal, r journal.Radio, key radios.Key, antenna *finder.Antenna) error
 	RemoveReceiver(ctx context.Context, p authority.Principal, id string) error
 	// RestartReceiver restarts a HackRF and waits until it is back. left says why it is not.
 	RestartReceiver(ctx context.Context, p authority.Principal, id string) (left *evidence.Fault, err error)

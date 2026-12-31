@@ -39,7 +39,9 @@ func TestBZ_ALinkGetsItsKey(t *testing.T) {
 		}
 		owner.Submit("scan-0001", on("pi"))
 		w.Sleep(10 * time.Second)
-		put := func(b map[string]any) linked { return testkit.Want[linked](owner, 200, "PUT", "/v1/admin/receivers/pi", "", b) }
+		put := func(b map[string]any) linked {
+			return testkit.Want[linked](owner, 200, "PUT", "/v1/admin/receivers/pi", "", b)
+		}
 		if got := put(keyed("On the roof", piKey)); !got.is(true) || got.ID != "pi" || got.Address != pi {
 			t.Fatalf("%+v", got)
 		}
