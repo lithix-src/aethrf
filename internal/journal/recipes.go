@@ -62,7 +62,11 @@ func (j *Journal) SetUI(ctx context.Context, now time.Time, by authority.Attribu
 		if err != nil {
 			return err
 		}
-		return w.event("ui.changed", ref{who: by}, map[string]any{"advanced_rf_controls": setting.AdvancedRFControls, "agent_looks_live": !setting.AgentStaysOff, "agent_name": setting.Agent()})
+		data := map[string]any{"advanced_rf_controls": setting.AdvancedRFControls, "agent_looks_live": !setting.AgentStaysOff, "agent_name": setting.Agent()}
+		if v := setting.AgentVoice; v.Voice != "" {
+			data["agent_voice"] = map[string]any{"voice": v.Voice, "speed": v.Speed, "pitch": v.Pitch}
+		}
+		return w.event("ui.changed", ref{who: by}, data)
 	})
 }
 

@@ -86,6 +86,7 @@ type Station struct {
 	held         bool
 	keep         config.Retention
 	radios       []*radio             // main first, then the registered ones in their order.
+	fresh        refreshing           // Keeps everything that arrives here current.
 	search       *search              // For an owner's remote. Nil if there is none.
 	mine         []devices.Registered // Remotes that owners registered.
 	found        chan struct{}        // Tells Run that the search is over.
@@ -120,6 +121,8 @@ type liveState struct {
 	ui                     config.UI
 	agentAccess            bool
 	limits                 limits.Settings
+	movedMS                int64
+	refresh                api.Refresh
 	viewID                 string                   // Of the view on the first page. Empty for the usual page.
 	decoding               int                      // How many decoders are at work.
 	sessions               map[string]*live.Session // Of the active jobs that can be watched.
@@ -257,6 +260,10 @@ func (s *Station) begin(ctx context.Context) error {
 	if err := s.loadDashboard(ctx); err != nil {
 		return fmt.Errorf("load the dashboard: %w", err)
 	}
+	if err := s.loadRefresh(ctx); err != nil {
+		return fmt.Errorf("load the refresh: %w", err)
+	}
+	s.showRefresh(now)
 	s.offlineUntil, s.lastWall, s.lastMono = offlineUntil, now, time.Now()
 	s.live.sessions, s.unexamined = map[string]*live.Session{}, true
 	s.newSession(now)
@@ -313,7 +320,7 @@ func (s *Station) Live() api.Live {
 	l := api.Live{
 		NowMS: s.wall().UnixMilli(), SessionID: s.live.sessionID, StartedMS: s.live.startedMS,
 		HeartbeatMS: s.live.heartbeatMS, Radios: slices.Clone(s.live.radios),
-		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep, Recipes: s.live.recipes, UI: s.live.ui, AgentAccess: s.live.agentAccess, Limits: s.live.limits, Decoding: s.live.decoding, DashboardView: s.live.viewID,
+		HeldSinceMS: s.live.heldSinceMS, Retention: s.live.keep, Recipes: s.live.recipes, UI: s.live.ui, AgentAccess: s.live.agentAccess, Limits: s.live.limits, Decoding: s.live.decoding, DashboardView: s.live.viewID, MovedMS: s.live.movedMS, Refresh: s.live.refresh,
 	}
 	if err := errors.Join(s.live.evidenceErr, s.live.beatErr); err != nil {
 		l.JournalDetail = err.Error()

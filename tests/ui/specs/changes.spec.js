@@ -26,6 +26,7 @@ test('a record says the same, and can be compared with one other', async ({ page
 });
 
 test('every band comes with a guide, details last', async ({ page, station }) => {
+  await station.idle(); // A new scan draws the guide anew, and closes the details.
   await open(page, station);
   const band = page.getByTestId('band');
   await expect(band).toContainText('What it looks like');

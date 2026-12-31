@@ -6,7 +6,7 @@ import { hush } from './hush.js';
 import { listen, unable } from './mic.js';
 
 const KEY = 'aetherrf.voice';
-const usual = { key: 'F8', aloud: true, check: false, microphone: '', speaker: '', voice: '', wake: '', ways: {}, notices: true };
+const usual = { key: 'F8', aloud: true, check: false, microphone: '', speaker: '', voice: '', speed: 0, pitch: 0, wake: '', ways: {}, notices: true };
 let mine;
 try { mine = { ...usual, ...JSON.parse(localStorage.getItem(KEY)) }; } catch { mine = { ...usual }; }
 // prefers is what this browser remembers. It stays here, because each device has its own microphone.
@@ -47,6 +47,14 @@ async function toSpeaker() {
   await out.setSinkId(mine.speaker).catch(() => out.setSinkId('').catch(() => {})); // It was unplugged.
 }
 export const route = (type) => { if (navigator.audioSession) navigator.audioSession.type = type; };
+
+// sounds is how the station sounds here: as chosen for this device, and otherwise as for everyone.
+export function sounds() {
+  const all = voice.about?.usual;
+  if (!all) return {};
+  const known = voice.about.voices.some((v) => v.id === mine.voice);
+  return { voice: known ? mine.voice : all.voice, speed: mine.speed || all.speed, pitch: mine.pitch || all.pitch };
+}
 
 let turn = 0; // Each press and each answer is a new one, and what belongs to an older one is dropped.
 let mic = null;
@@ -119,13 +127,16 @@ export async function end() {
 }
 
 // say plays the sentences of an answer.
-export const say = (discussion, number, sentences) => speak(`/v1/discussions/${discussion}/questions/${number}/speech`, {}, sentences);
+export const say = (discussion, number, sentences) => speak(`/v1/discussions/${discussion}/questions/${number}/speech`, (i) => ({ sentence: i + 1 }), sentences);
+
+// sample plays a sentence of the station, to hear how it sounds.
+export const sample = () => speak('/v1/voice/sample', () => ({}), ['This is how I sound.']);
 
 // announce plays the summary of a view, unless something else is going on or nobody has used the page.
 export function announce(view) {
   if (!view.say || !mine.notices || voice.about?.state !== 'ready' || voice.phase !== 'idle' || voice.waiting === 'now') return;
   if (document.hidden || navigator.userActivation?.hasBeenActive === false) return;
-  speak('/v1/dashboard/speech', { view: view.id }, view.say);
+  speak('/v1/dashboard/speech', (i) => ({ view: view.id, sentence: i + 1 }), view.say);
 }
 
 // speak plays sentences, one after the other. The next one is fetched while one plays.
@@ -137,7 +148,7 @@ async function speak(path, query, sentences) {
   route(voice.waiting ? 'play-and-record' : 'playback');
   set({ phase: 'speaking', problem: '' });
   const fetched = async (i) => {
-    const q = new URLSearchParams({ ...query, sentence: i + 1, ...(voice.about?.voices.some((v) => v.id === mine.voice) && { voice: mine.voice }) });
+    const q = new URLSearchParams({ ...query(i), ...sounds() });
     return out.decodeAudioData(await (await blob(`${path}?${q}`)).arrayBuffer());
   };
   try {

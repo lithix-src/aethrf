@@ -53,6 +53,7 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_explain_frequency` | `observe` | `GET /v1/frequencies/{hz}` |
 | `aetherrf_read_spectrum` | `observe` | `GET /v1/observations/{id}/spectrum/outline` |
 | `aetherrf_list_channels` | `observe` | `GET /v1/channels` |
+| `aetherrf_read_refresh` | `observe` | `GET /v1/refresh` |
 | `aetherrf_read_signals` | `observe` | `GET /v1/signals` |
 | `aetherrf_read_history` | `observe` | `GET /v1/frequencies/{hz}/levels` |
 | `aetherrf_read_processing` | `observe` | `GET /v1/processing` |
@@ -69,6 +70,7 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_set_dashboard_view` | `arrange` | `PUT` and `DELETE /v1/dashboard/view`, `POST /v1/dashboard/back`. It changes the first page and starts nothing |
 | `aetherrf_add_interpretation` | `submit` | `POST /v1/observations/{id}/interpretations`. It starts nothing |
 | `aetherrf_submit_scan` | `submit` | `POST /v1/jobs` |
+| `aetherrf_refresh` | `submit` | `POST /v1/refresh`, without `moved` |
 | `aetherrf_cancel_scan` | `cancel` | `POST /v1/jobs/{id}/cancel` |
 | `aetherrf_read_settings` | `audit` | `GET /v1/admin/…` |
 | `aetherrf_set_duty`, `aetherrf_remove_duty` | `manage` | `/v1/admin/duties/{id}` |
@@ -78,7 +80,7 @@ and events are the same, and a tool cannot do what the API refuses.
 | `aetherrf_set_page_settings` | `manage` | `PUT /v1/admin/ui-settings` |
 | `aetherrf_set_antenna` | `manage` | `PUT /v1/admin/antenna` |
 
-Only `aetherrf_submit_scan` can lead to a new observation. A new duty does so as well, on its
+Only `aetherrf_submit_scan` and `aetherrf_refresh` can lead to a new observation. A new duty does so as well, on its
 schedule. Every tool that needs `observe`, `locate` or `audit` only reads, and says so with `readOnlyHint`.
 
 ### Not tools, on purpose
@@ -109,6 +111,7 @@ names only tools that the caller may use. The station never carries them out by 
 | Value | The receiver is |
 | --- | --- |
 | `nobody` | Free. A duty or a waiting job may still start first |
+| `refresh` | As good as free: a step of a [refresh](../REFRESH.md) runs, which stops at once for your scan |
 | `you`, `your_run` | Busy with your scan, or with one of another agent in your run |
 | `standing_duty` | Busy with a duty. Only callers with `audit` can tell this from `other` |
 | `other` | Busy with someone else's work. `job_id` is there only if you may see that job |

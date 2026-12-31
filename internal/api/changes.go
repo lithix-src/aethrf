@@ -58,7 +58,7 @@ func (s *Server) compare(ctx context.Context, id, baseline string) (c comparison
 	var earlier []changes.Reading
 	if scan {
 		var power []evidence.Spectrum
-		if c.scans, power, err = s.journal.Alike(ctx, o, now.Spectrum, changes.Most); err != nil {
+		if c.scans, power, err = s.journal.Alike(ctx, o, now.Spectrum, s.source.Live().MovedMS, changes.Most); err != nil {
 			return c, err
 		}
 		for i := range c.scans {

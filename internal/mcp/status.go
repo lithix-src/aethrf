@@ -25,6 +25,7 @@ type (
 			Detail        string `json:"detail"`
 			ActiveJobID   string `json:"active_job_id"`
 			StopRequested bool   `json:"stop_requested"`
+			GivesWay      bool   `json:"gives_way"`
 		} `json:"receiver"`
 		Hold *struct{} `json:"hold"`
 	}
@@ -110,7 +111,7 @@ func status(c *call) (object, error) {
 		return nil, err
 	}
 
-	rx := object{"state": st.Receiver.State, "free": holder.name == "nobody", "held_by": holder.name}
+	rx := object{"state": st.Receiver.State, "free": holder.name == "nobody" || holder.name == "refresh", "held_by": holder.name}
 	set(rx, "reason", st.Receiver.Reason)
 	set(rx, "detail", st.Receiver.Detail)
 	set(rx, "job_id", holder.jobID)
@@ -149,6 +150,8 @@ func (c *call) holder(st station) (holder, error) {
 		return holder{name: "owner_stop"}, nil
 	case id == "" && !st.Receiver.StopRequested:
 		return holder{name: "nobody"}, nil
+	case st.Receiver.GivesWay:
+		return holder{name: "refresh"}, nil
 	case id == "":
 		return holder{name: "other"}, nil
 	}

@@ -1,7 +1,7 @@
 # Plan: one short list of channels that stays current
 
 Back to the [README](../../README.md). Part of [work package 15](WP15.md), and proven by
-[scenario BP](../specs/SCENARIOS_MORE.md#bp-a-short-list-of-channels-that-stays-current).
+[scenario BP](../specs/SCENARIOS_REFRESH.md#bp-a-short-list-of-channels-that-stays-current).
 
 The owner on 2026-12-30: “there are a lot of preselectable channel buttons. we need to clean that up in the interface, and those buttons
 need to be for either known channels, or detected. this list should also remain refreshed since this could be on a node on the move or

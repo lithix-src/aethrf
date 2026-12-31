@@ -12,6 +12,13 @@ func TestOnlyKnownWords(t *testing.T) {
 	if err := os.WriteFile(path, []byte(list), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	other := filepath.Join(t.TempDir(), "words.txt")
+	if err := os.WriteFile(other, []byte("weather w ˈ ɛ\nradio ɹ\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if l, err := readLexicon(other); err != nil || l.known("Weather-radio") != "Weather radio" {
+		t.Error(err)
+	}
 	l, err := readLexicon(path)
 	if err != nil {
 		t.Fatal(err)

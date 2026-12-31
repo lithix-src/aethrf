@@ -19,6 +19,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/refresh"
 	"github.com/lithix-src/aetherrf/internal/toolservers"
 	"github.com/lithix-src/aetherrf/internal/whereabouts"
 )
@@ -76,6 +77,12 @@ type Control interface {
 	// KeepChannel keeps a broadcast in the list of channels, and ForgetChannel no longer.
 	KeepChannel(ctx context.Context, p authority.Principal, c channels.Kept) error
 	ForgetChannel(ctx context.Context, p authority.Principal, hz int64) error
+	// StartRefresh looks at everything of these kinds, or of all of them. started is false if a round runs
+	// already, and declined says why there is none.
+	StartRefresh(ctx context.Context, p authority.Principal, kinds []refresh.Kind, moved bool) (started bool, declined string, err error)
+	StopRefresh(ctx context.Context, p authority.Principal) error
+	// SetRefresh chooses how often the station does so by itself.
+	SetRefresh(ctx context.Context, p authority.Principal, every time.Duration) error
 	// PutReview keeps that someone looked at a highlight. It never changes the record.
 	PutReview(ctx context.Context, p authority.Principal, v journal.Review) (journal.Review, error)
 	// RemoveReviews takes back the reviews that hold for one highlight of a record.

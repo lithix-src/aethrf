@@ -94,7 +94,7 @@ func (s *Server) snapshot(r *http.Request) (any, error) {
 
 // earlier counts in which scans that were made alike there was a signal.
 func (s *Server) earlier(ctx context.Context, o journal.Observation, now changes.Reading, opts *snapshot.Options) error {
-	scans, power, err := s.journal.Alike(ctx, o, now.Spectrum, changes.Most)
+	scans, power, err := s.journal.Alike(ctx, o, now.Spectrum, s.source.Live().MovedMS, changes.Most)
 	if err != nil {
 		return err
 	}

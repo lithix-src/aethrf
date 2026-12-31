@@ -1,6 +1,7 @@
 package api
 
 import (
+	"cmp"
 	"math"
 	"net/http"
 	"time"
@@ -146,7 +147,11 @@ func (o operations) deleteProfile(r *http.Request, p authority.Principal) (any, 
 }
 
 func uiJSON(ui config.UI) object {
-	return object{"advanced_rf_controls": ui.AdvancedRFControls, "agent_looks_live": !ui.AgentStaysOff, "agent_name": ui.Agent()}
+	out := object{"advanced_rf_controls": ui.AdvancedRFControls, "agent_looks_live": !ui.AgentStaysOff, "agent_name": ui.Agent()}
+	if v := ui.AgentVoice; v.Voice != "" {
+		out["agent_voice"] = object{"voice": v.Voice, "speed": cmp.Or(v.Speed, 100), "pitch": cmp.Or(v.Pitch, 100)}
+	}
+	return out
 }
 
 func (o operations) putUI(r *http.Request, p authority.Principal) (any, error) {
@@ -154,6 +159,11 @@ func (o operations) putUI(r *http.Request, p authority.Principal) (any, error) {
 		Advanced *bool   `json:"advanced_rf_controls"`
 		Looks    *bool   `json:"agent_looks_live"`
 		Name     *string `json:"agent_name"`
+		Voice    *struct {
+			Voice *string `json:"voice"`
+			Speed *int64  `json:"speed"`
+			Pitch *int64  `json:"pitch"`
+		} `json:"agent_voice"`
 	}
 	if err := decode(r, &b); err != nil {
 		return nil, err
@@ -167,6 +177,13 @@ func (o operations) putUI(r *http.Request, p authority.Principal) (any, error) {
 	if b.Name != nil {
 		ui.AgentName = *b.Name
 		f.name(ui.AgentName)
+	}
+	if b.Voice != nil {
+		ui.AgentVoice = config.AgentVoice{
+			Voice: f.slug("voice", b.Voice.Voice),
+			Speed: int(f.integer("speed", b.Voice.Speed, config.MinSpeed, config.MaxSpeed)),
+			Pitch: int(f.integer("pitch", b.Voice.Pitch, config.MinPitch, config.MaxPitch)),
+		}
 	}
 	if f.err != nil {
 		return nil, f.err

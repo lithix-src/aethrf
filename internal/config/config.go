@@ -15,6 +15,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/library"
 	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/refresh"
 )
 
 // Config is a complete, validated station configuration.
@@ -31,6 +32,7 @@ type Config struct {
 	Policy    Policy
 	UI        UI
 	Live      Live
+	Refresh   Refresh
 	// Limits are what the owner chose for the size of the computer. See LimitSettings.
 	Limits   limits.Settings
 	Profiles []profile.Profile
@@ -103,6 +105,9 @@ type Live struct {
 	Unattended time.Duration
 }
 
+// Refresh is how often the station looks by itself at everything that can be received. 0 is never.
+type Refresh struct{ Every time.Duration }
+
 // UI says what the web page offers. It authorizes nothing.
 type UI struct {
 	AdvancedRFControls bool
@@ -110,7 +115,33 @@ type UI struct {
 	// this way round so that settings of older versions keep their meaning.
 	AgentStaysOff bool
 	// AgentName is empty if nobody chose one: see Agent.
-	AgentName string
+	AgentName  string
+	AgentVoice AgentVoice
+}
+
+// AgentVoice is how the station sounds for everyone who did not choose otherwise. The zero value is
+// the first voice as it is.
+type AgentVoice struct {
+	Voice string `yaml:"voice"`
+	// In percent. Zero is as usual.
+	Speed int `yaml:"speed"`
+	Pitch int `yaml:"pitch"`
+}
+
+// Bounds of a voice, in percent. Beyond them, a figure was sometimes misheard.
+const (
+	MinSpeed = 70
+	MaxSpeed = 130
+	MinPitch = 85
+	MaxPitch = 115
+)
+
+func (v AgentVoice) check() error {
+	in := func(n, low, high int) bool { return n == 0 || n >= low && n <= high }
+	if v.Voice != "" && !profile.ValidSlug(v.Voice) || !in(v.Speed, MinSpeed, MaxSpeed) || !in(v.Pitch, MinPitch, MaxPitch) {
+		return fmt.Errorf("voice must be a lowercase name, speed %d to %d and pitch %d to %d, in percent", MinSpeed, MaxSpeed, MinPitch, MaxPitch)
+	}
+	return nil
 }
 
 // Agent is what the station's agent is called. Among 16 names, this one was understood best.
@@ -203,7 +234,13 @@ func (c Config) validate() error {
 	if c.Heartbeat < minHeartbeat || c.Heartbeat > maxHeartbeat {
 		fail("heartbeat %v must be between %v and %v", c.Heartbeat, minHeartbeat, maxHeartbeat)
 	}
+	if e := c.Refresh.Every; e != 0 && (e < refresh.Least || e > refresh.Most) {
+		fail("refresh.every %v must be 0s for never, or between %v and %v", e, refresh.Least, refresh.Most)
+	}
 	c.Network.validate(fail)
+	if err := c.UI.AgentVoice.check(); err != nil {
+		fail("ui.agent_voice: %v", err)
+	}
 	if err := CheckAgentName(c.UI.Agent()); err != nil {
 		fail("ui.agent_name: %v", err)
 	}

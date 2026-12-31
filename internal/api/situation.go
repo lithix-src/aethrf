@@ -141,13 +141,13 @@ func (s *Server) usualSignals(ctx context.Context, l Live) (about, error) {
 		return out, err
 	}
 	// A comparison reads many scans, and pages ask often. Records never change, so it stays true.
-	key := ""
+	key := strconv.FormatInt(l.MovedMS, 10) + " " // What is usual starts anew at another place.
 	for _, o := range scans {
 		key += o.ID + " "
 	}
 	s.usual.Lock()
 	defer s.usual.Unlock()
-	if s.usual.key == key && key != "" {
+	if s.usual.key == key && len(scans) > 0 {
 		return s.usual.about, nil
 	}
 	if out, err = s.comparedScans(ctx, scans, out); err == nil {

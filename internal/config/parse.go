@@ -14,6 +14,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/library"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/refresh"
 )
 
 // duration reads Go durations plus whole days, such as 90d.
@@ -70,6 +71,9 @@ type file struct {
 		VideoBytes   *int64    `yaml:"video_max_bytes"`
 		Discussions  *duration `yaml:"discussions"`
 	} `yaml:"retention"`
+	Refresh struct {
+		Every *duration `yaml:"every"`
+	} `yaml:"refresh"`
 	Live struct {
 		MaxSession *duration `yaml:"max_session"`
 		Unattended *duration `yaml:"unattended"`
@@ -109,8 +113,9 @@ type file struct {
 		FollowUps            *int `yaml:"follow_up_depth"`
 	} `yaml:"policy"`
 	UI struct {
-		AdvancedRFControls bool   `yaml:"advanced_rf_controls"`
-		AgentName          string `yaml:"agent_name"`
+		AdvancedRFControls bool       `yaml:"advanced_rf_controls"`
+		AgentName          string     `yaml:"agent_name"`
+		AgentVoice         AgentVoice `yaml:"agent_voice"`
 	} `yaml:"ui"`
 	Profiles []struct {
 		ID          string        `yaml:"id"`
@@ -227,10 +232,11 @@ func Parse(data []byte, getenv func(string) string) (Config, error) {
 			MaxSession: time.Duration(or(f.Live.MaxSession, duration(defaultMaxSession))),
 			Unattended: time.Duration(or(f.Live.Unattended, duration(defaultUnattended))),
 		},
+		Refresh:  Refresh{time.Duration(or(f.Refresh.Every, duration(refresh.Usual)))},
 		Network:  Network(f.Network),
 		MCP:      MCP(f.MCP),
 		Policy:   Policy(f.Policy),
-		UI:       UI{AdvancedRFControls: f.UI.AdvancedRFControls, AgentName: f.UI.AgentName},
+		UI:       UI{AdvancedRFControls: f.UI.AdvancedRFControls, AgentName: f.UI.AgentName, AgentVoice: f.UI.AgentVoice},
 		Research: Research{f.Research.Services, f.Research.Contact, Secret(getenv("AETHERRF_BRAVE_TOKEN"))},
 
 		SpeechSocket: f.Speech.Socket, SpeechDir: f.Speech.Directory, SpeechOn: f.Speech.Enabled,

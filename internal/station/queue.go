@@ -34,7 +34,7 @@ func (s *Station) untilDue() time.Duration {
 		wait = max(0, time.Until(s.retryAt))
 	}
 	if !s.held {
-		wait = min(wait, s.untilStart(now))
+		wait = min(wait, s.untilStart(now), s.untilRefresh(now))
 	}
 	for _, f := range s.flights() {
 		if !f.abandoned {
@@ -150,6 +150,7 @@ func (s *Station) startDue(ctx, disk context.Context) {
 	for started := true; started; {
 		started = !s.held && ctx.Err() == nil && !time.Now().Before(s.pausedUntil) && s.startNext(ctx, disk, now)
 	}
+	s.refresh(ctx, disk, now)
 }
 
 // startNext starts the first in line that has a free radio. Who waits for a busy one holds up

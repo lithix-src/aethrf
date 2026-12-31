@@ -3,6 +3,7 @@
 package speech
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -41,7 +42,7 @@ type Program interface {
 	// Hear returns the words in a WAV file, or nothing if there are none.
 	Hear(ctx context.Context, wav []byte) (string, error)
 	// Say returns a WAV file. The words have no figures and no signs any more.
-	Say(ctx context.Context, words, voice string) ([]byte, error)
+	Say(ctx context.Context, words string, how Sound) ([]byte, error)
 }
 
 // About is what a program can do.
@@ -56,6 +57,26 @@ type About struct {
 type Voice struct {
 	ID    string `json:"id"`
 	Title string `json:"title"`
+	Group string `json:"group,omitempty"`
+}
+
+// Sound is how something is said. Speed and pitch are in percent, and zero is as usual.
+type Sound struct {
+	Voice string `json:"voice"`
+	Speed int    `json:"speed"`
+	Pitch int    `json:"pitch"`
+}
+
+// among fills in what nobody chose. It is false if there is no such voice.
+func (s Sound) among(all []Voice) (Sound, bool) {
+	s.Speed, s.Pitch = cmp.Or(s.Speed, 100), cmp.Or(s.Pitch, 100)
+	for i, one := range all {
+		if one.ID == s.Voice || s.Voice == "" && i == 0 {
+			s.Voice = one.ID
+			return s, true
+		}
+	}
+	return s, false
 }
 
 // State is how it is, in the form of the contract.
@@ -67,6 +88,7 @@ type State struct {
 	Longest   int        `json:"longest_seconds"`
 	Languages []string   `json:"languages"`
 	Voices    []Voice    `json:"voices"`
+	Usual     *Sound     `json:"usual,omitempty"`
 	WakeWords []WakeWord `json:"wake_words"`
 }
 
@@ -92,8 +114,9 @@ func New(p Program, store *voices.Store, log *logs.Log) *Set {
 	return &Set{program: p, store: store, log: log, turn: make(chan struct{}, 1)}
 }
 
-// State asks the program whether it is there. name is that of the agent.
-func (s *Set) State(ctx context.Context, name string) State {
+// State asks the program whether it is there. name is that of the agent, and usual
+// how it sounds.
+func (s *Set) State(ctx context.Context, name string, usual Sound) State {
 	out := State{State: "off", Longest: Longest, Languages: []string{}, Voices: []Voice{}, WakeWords: wakeWords(name)}
 	if s.program == nil {
 		out.Detail = "Nobody turned speech on for this station. docs/VOICE.md says how."
@@ -126,6 +149,8 @@ func (s *Set) State(ctx context.Context, name string) State {
 		out.State, out.Detail = "unavailable", "The speech program does not answer. After a start it needs up to a minute."
 	default:
 		out.State, out.Languages, out.Voices = "ready", about.Languages, about.Voices
+		usual = usual.known(about.Voices)
+		out.Usual = &usual
 	}
 	return out
 }
@@ -149,6 +174,15 @@ func (s *Set) Run(ctx context.Context) {
 	if s.CanSwitch() {
 		s.store.Run(ctx)
 	}
+}
+
+// known is how it sounds if the station's own choice may be of an older version, with other voices.
+func (s Sound) known(all []Voice) Sound {
+	out, ok := s.among(all)
+	if !ok {
+		out, _ = Sound{Speed: s.Speed, Pitch: s.Pitch}.among(all)
+	}
+	return out
 }
 
 func refuse(reason, detail string) error {
@@ -227,32 +261,33 @@ func (s *Set) hear(ctx context.Context, wav []byte, seconds float64, wake, name 
 // ErrNoVoice is for a voice that the program does not have.
 var ErrNoVoice = errors.New("there is no such voice. GET /v1/voice has them")
 
-// Say returns the sound of a sentence. An empty voice is the usual one.
-func (s *Set) Say(ctx context.Context, sentence, voice string) (wav []byte, err error) {
+// Say returns the sound of a sentence. What how leaves open is as usual.
+func (s *Set) Say(ctx context.Context, sentence string, how, usual Sound) (wav []byte, err error) {
 	unknown := false
 	err = s.work(ctx, "speaking", func(ctx context.Context) error {
 		about, err := s.program.About(ctx)
 		if err != nil {
 			return err
 		}
-		if about.Loading {
-			return errors.New("it still loads its voices")
+		if about.Loading || len(about.Voices) == 0 {
+			return errors.New("it has no voices yet")
+		}
+		usual = usual.known(about.Voices)
+		how = Sound{cmp.Or(how.Voice, usual.Voice), cmp.Or(how.Speed, usual.Speed), cmp.Or(how.Pitch, usual.Pitch)}
+		if how, ok := how.among(about.Voices); ok {
+			wav, err = s.program.Say(ctx, Words(sentence), how)
+			return err
 		}
 		unknown = true
-		for i, one := range about.Voices {
-			if one.ID == voice || voice == "" && i == 0 {
-				unknown, voice = false, one.ID
-				break
-			}
-		}
-		if unknown {
-			return nil
-		}
-		wav, err = s.program.Say(ctx, Words(sentence), voice)
-		return err
+		return nil
 	})
 	if err == nil && unknown {
 		err = ErrNoVoice
 	}
 	return wav, err
+}
+
+// Sample is what someone hears who chooses a voice.
+func Sample(agent string) string {
+	return "Hello, I am " + agent + ". 90.3 MHz is on the air."
 }

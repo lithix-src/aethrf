@@ -21,7 +21,11 @@ func readLexicon(path string) (*lexicon, error) {
 	lines := bufio.NewScanner(f)
 	lines.Buffer(nil, 1<<20)
 	for lines.Scan() {
-		if word, _, ok := strings.Cut(lines.Text(), " || "); ok && !strings.Contains(word, " ") {
+		word, _, ok := strings.Cut(lines.Text(), " || ") // Of the quick voice, where a line may have several words.
+		if !ok {
+			word, _, ok = strings.Cut(lines.Text(), " ")
+		}
+		if ok && !strings.Contains(word, " ") {
 			l.words[word] = true
 		}
 	}

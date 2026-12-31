@@ -47,6 +47,7 @@ Station:
           type: string
           description: Present with device_identity_mismatch; pass it to PUT /v1/admin/receiver to accept it
         active_job_id: { type: string }
+        gives_way: { type: boolean, description: "What it does is a step of a refresh, which stops at once for any other request. So it is as good as free" }
         progress:
           type: object
           additionalProperties: false
@@ -244,6 +245,9 @@ UISettings:
         Whether “Let it start scans itself” starts ticked on the page, until a person changes it there. It allows nothing:
         each question says what is allowed for it. If it is absent in a request, it stays as it is
     agent_name: { $ref: "./voice.yaml#/AgentName" }
+    agent_voice:
+      allOf: [{ $ref: "./voice.yaml#/UsualVoice" }]
+      description: How the station sounds for everyone who did not choose otherwise. Absent if nobody chose one. If it is absent in a request, it stays as it is
 
 ExpectedReceiver:
   type: object

@@ -19,6 +19,14 @@ import (
 // A deadline of 0 seconds still has to survive the way from request to receiver.
 const minStartWithin = time.Second
 
+// soonest is how long a request that wants the receiver now may take to get it: a step of a refresh has to stop first.
+func (s *Station) soonest() time.Duration {
+	if s.stepFlight() != nil {
+		return 2 * receiverGrace
+	}
+	return minStartWithin
+}
+
 // do runs f in the goroutine that owns the station, after checking there that the
 // caller's credential has not ended in the meantime. Once f has begun it finishes, even
 // if the caller goes away.
@@ -79,7 +87,7 @@ func (s *Station) Submit(ctx context.Context, p authority.Principal, key string,
 			}
 			id, err = s.journal.Commission(disk, now, journal.Commission{
 				Request: q, Who: p.Attribution, ProfileID: r.ProfileID, ParentJobID: from.parent, Depth: from.depth, InterpretationID: r.InterpretationID, Overrides: r.Overrides, ReceiverID: r.ReceiverID,
-				StartWithin: max(r.StartWithin, minStartWithin), Declined: declined,
+				StartWithin: max(r.StartWithin, s.soonest()), Declined: declined,
 			})
 			if err != nil {
 				return err
