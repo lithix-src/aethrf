@@ -21,7 +21,10 @@
 
 The linter, all tests with the race detector, the samples of the documents, the check of the configuration and the 267 page tests passed on Linux
 x86-64. In the full run of the page tests one of them still looked for a player beside the chat. It was adapted and passed on its own. No radio
-was connected. One of the new tests found that nothing could be changed on the usual page once it had four panels. That was fixed here.
+was connected. All of that ran before the choice of voices was merged into this. After it the linter, the samples, the contract tests, the
+scenarios AH, BN, BO, BQ and BS and the 41 page tests about voices, Refresh, panels and screen sizes ran again and passed.
+
+One of the new tests found that nothing could be changed on the usual page once it had four panels. That was fixed here.
 
 Changed page tests, because the owner asked for another first page on 2026-12-31 (“the agent interaction should be the initial primary with
 the various detections on the side”, visuals “in it's chat window”, and five signals with a link to the rest):
