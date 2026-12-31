@@ -12,7 +12,7 @@
 
 ## Handoff
 
-The linter, all tests with the race detector and all 241 tests of the page passed on Linux x86-64. No radio and no real phone was connected,
+The linter, all tests with the race detector and all 282 tests of the page passed on Linux x86-64. No radio and no real phone was connected,
 and every location in them is a public landmark.
 
 - Scenario BV is new: `tests/scenario/bv_mesh_test.go` and `tests/ui/specs/mesh.spec.js`.
