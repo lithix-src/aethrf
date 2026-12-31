@@ -12,7 +12,8 @@
 
 ## Handoff
 
-The tests of the page passed on Linux x86-64, with made-up locations. Scenario BU is new: `tests/ui/specs/along.spec.js`. Nothing changed in the API.
+The linter, all tests with the race detector and the tests of the page passed on Linux x86-64. No radio was connected, and every location in
+them is a public landmark. Scenario BU is new: `tests/ui/specs/along.spec.js`. Nothing changed in the API.
 
 ### Not verified
 
