@@ -14,7 +14,7 @@ PanelName:
   description: >-
     spectrum_focus: the newest scan of a band, with the usual level or a baseline behind it. waterfall_slice: the scans in some
     time, with gaps and faults. live_tuner: a player for a public broadcast, with its text. geo_map: aircraft and ships.
-    band_context: what changed and what lives at a frequency. situation_board: warnings, usual signals, who moves nearby, and
+    band_context: what changed and what lives at a frequency or in a band. situation_board: warnings, usual signals, who moves nearby, and
     how the station is
 
 PanelRequest:
@@ -27,7 +27,7 @@ PanelRequest:
   properties:
     panel: { $ref: "#/PanelName" }
     frequency_hz: { type: integer, minimum: 1000000, maximum: 6000000000, description: "The frequency to mark. live_tuner needs it. Also for spectrum_focus, waterfall_slice and band_context" }
-    from_hz: { type: integer, minimum: 1000000, maximum: 6000000000, description: "The band to show, with to_hz. For spectrum_focus and waterfall_slice" }
+    from_hz: { type: integer, minimum: 1000000, maximum: 6000000000, description: "The band to show, with to_hz. For spectrum_focus, waterfall_slice and band_context" }
     to_hz: { type: integer, minimum: 1000000, maximum: 6000000000 }
     observation_id: { type: string, minLength: 1, maxLength: 100, description: One record. Not for live_tuner and situation_board }
     baseline_id: { type: string, minLength: 1, maxLength: 100, description: "For spectrum_focus: the record to compare with, in place of what is usual" }

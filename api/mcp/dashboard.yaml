@@ -29,7 +29,7 @@ dashboard:
             properties:
               panel: { type: string, enum: [spectrum_focus, waterfall_slice, live_tuner, geo_map, band_context, situation_board] }
               frequency_hz: { type: integer, minimum: 1000000, maximum: 6000000000, description: "In Hz, so 98.5 MHz is 98500000" }
-              from_hz: { type: integer, minimum: 1000000, maximum: 6000000000, description: "A band for spectrum_focus or waterfall_slice, with to_hz" }
+              from_hz: { type: integer, minimum: 1000000, maximum: 6000000000, description: "A band for spectrum_focus, waterfall_slice or band_context, with to_hz" }
               to_hz: { type: integer, minimum: 1000000, maximum: 6000000000 }
               observation_id: { type: string, minLength: 1, maxLength: 80, description: "One record. Without it, the panel follows new ones" }
               baseline_id: { type: string, minLength: 1, maxLength: 80, description: "For spectrum_focus: the record to compare with" }
