@@ -4,6 +4,8 @@
 .top nav a[aria-current] .dot { background: currentColor; }
 .strip-box::before { content: ''; position: absolute; top: 0; left: 0; right: 0; background: linear-gradient(90deg, var(--frame) 0 62%, transparent 0 62.5%, var(--frame-2) 0 88%, transparent 0 88.5%, var(--lime-line) 0); }
 
+.menu-fold { display: none; }
+
 @media (min-width: 1101px) {
   body:has(> .top) { --bar: 14px; display: grid; grid-template-columns: 172px minmax(0, 1fr); grid-template-rows: auto auto auto 1fr auto; width: 100%; max-width: 1840px; margin-inline: auto; padding-inline: 12px; }
   body > .strip-box, body > .top ~ div, body > .top ~ main, body > .top ~ footer { grid-column: 2; }
@@ -33,4 +35,17 @@
   .station-name { display: none; }
   .top > .button.quiet { flex: none; height: 48px; justify-content: flex-start; padding-left: 18px; border: 0; border-radius: 0 0 0 40px; background: var(--frame); }
   .top > .button.quiet:hover { color: var(--ink); }
+  .menu-fold { position: absolute; top: 18px; right: 6px; display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 999px; background: none; color: var(--soft); cursor: pointer; }
+  .menu-fold:hover { background: var(--frame-2); color: var(--ink); }
+
+  /* Folded by hand to a strip of icons. The words stay for a screen reader, and as the tip of each icon. */
+  body[data-menu-folded] { grid-template-columns: 56px minmax(0, 1fr); }
+  [data-menu-folded] .menu-fold { right: 13px; }
+  [data-menu-folded] .top > .brand { justify-content: center; padding-left: 0; border-top-left-radius: 28px; font-size: 0; gap: 0; }
+  [data-menu-folded] .top :is(nav a, .screens button, .button.quiet) { justify-content: center; gap: 0; padding-inline: 0; font-size: 0; }
+  [data-menu-folded] .top > .button.quiet { border-bottom-left-radius: 28px; }
+  [data-menu-folded] .top nav .state a.fault { min-height: 38px; }
+  [data-menu-folded] .top .state .dot { width: 12px; height: 12px; }
+  [data-menu-folded] .screens { align-content: start; display: grid; gap: 12px; }
+  [data-menu-folded] .screen-group .says { display: none; }
 }

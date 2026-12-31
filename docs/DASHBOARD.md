@@ -19,7 +19,8 @@ so it can choose an unhelpful view and never show a signal that is not there. Ar
 The strip on top with who has the receiver and **Emergency stop**, the **Receiver** card with the radio, its next sweep, what plays, and
 whether the local agent may scan, and [the chat](DISCUSS.md). No panel and no layout has a name for them, so no agent can hide or change them. On a
 phone the strip stays on top, and the card is below the panels. A person can [fold the chat away](DISCUSS.md#on-the-page), which leaves its room
-to the panels. That holds for their own browser, and an agent cannot do it.
+to the panels, and [the menu and the column beside the chat](UI.md#find-your-way-around). That holds for their own browser, and an agent cannot do it.
+The strip on top cannot be folded.
 
 ## The usual page
 

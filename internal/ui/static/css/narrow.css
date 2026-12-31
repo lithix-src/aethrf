@@ -126,6 +126,9 @@
 /* Fingers need more room, and a phone zooms into a field with letters under 16 px. */
 @media (pointer: coarse) {
   .button, select, .field input, main input:not([type="checkbox"], [type="radio"], [type="range"]) { min-height: 44px; }
+  .menu-fold { top: 14px; right: 4px; width: 40px; height: 40px; }
+  [data-menu-folded] .menu-fold { right: 8px; }
+  .side .refresh .card::before { margin-bottom: 26px; }
   .button.small, .signals button, .switch { min-height: 40px; }
   main input, main select, main textarea { font-size: 16px !important; }
   input[type="checkbox"], input[type="radio"] { width: 20px; height: 20px; }

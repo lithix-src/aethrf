@@ -42,6 +42,10 @@ one, or in the column beside the chat, buttons stand below the text, also on a w
 The menu has three groups: **Now** is what there is at this moment, **Kept** is what the station remembers, and **Set up** is how it
 works. The bar on top says who has the receiver, and has the **Emergency stop**. It stays in sight on the first page.
 
+**More room.** On a wide screen the arrows at the top of the menu fold it to a strip of icons, on every page. Rest the pointer on an icon to read
+its name. On the first page **Fold away** does the same with the column *Here now*. The strip that stays says how much is new there, and a
+click brings the column back. This browser remembers both, and nobody else's page changes. An agent cannot fold them.
+
 Every block has a word above its heading and an edge that say what it is about. A color means the same on every page:
 
 | Edge | The block is about |

@@ -19,6 +19,7 @@ import { blind, parse } from '../parts/timeline.js';
 import { askedFresh } from '../lib/fresh.js';
 import { rail } from '../parts/rail.js';
 import { refreshCard } from '../parts/refresh.js';
+import { sideFold } from '../parts/sides.js';
 import { strongest } from '../parts/strongest.js';
 import { tuning } from '../parts/tuning.js';
 import { best, named, visual, visualsFor } from '../parts/visual.js';
@@ -96,7 +97,7 @@ export async function render({ query }) {
   function drawSide() {
     swap(tuner, drawer?.el);
   }
-  const tuner = h('div', {});
+  const tuner = h('div', { class: 'tuner' });
   const receivers = rail({ recipe: () => recipe, last: () => data.latest?.to, chosen: () => reload() });
 
   function tune() {
@@ -264,9 +265,11 @@ export async function render({ query }) {
     advanced() && recipe?.spectrum_sweep && button('Tune', tune, { mark: 'tune' }),
     link('#/history', 'View history', '', 'history'), link('#/plan', 'New observation', '', 'plus'), live));
   swap(side, tuner, here, signals, receivers.el);
+  const aside = sideFold(side);
   drawHead();
   draw();
   await Promise.all([view.start(early), here.start(news), signals.start()]); // So that the usual page does not flash up before another view.
+  aside.update();
   settle();
   const asked = Number(query.get('ask'));
   if (asked && canAsk()) requestAnimationFrame(() => discuss(asked));
@@ -274,6 +277,7 @@ export async function render({ query }) {
     el: h('div', {}, head, banner, h('div', { class: 'split first' }, agent.el, side, h('div', { class: 'stack board' }, why, alone, view.el))),
     update() {
       here.update();
+      aside.update();
       signals.update();
       agent.update();
       receivers.update();

@@ -5,11 +5,24 @@ body:has(main[data-view="station"]) .strip-box { position: sticky; top: 0; z-ind
 .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
 .side > div:empty { display: none; }
 .first > .in-reach { min-width: 0; }
+/* Folding is for two columns. */
+.side-fold, .side > .side-strip { display: none; }
 @media (min-width: 1001px) {
   .split.first { grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 400px); grid-template-rows: auto 1fr; }
   .first > .in-reach { grid-area: 1 / 1; }
   .first > .board { grid-area: 2 / 1; }
   .first > .side { grid-area: 1 / 2 / span 2; position: sticky; top: calc(var(--strip, 47px) + 14px); max-height: calc(100dvh - var(--strip, 47px) - 28px); overflow-y: auto; scrollbar-width: thin; }
+  .side > .side-fold { display: inline-flex; position: absolute; z-index: 1; top: 8px; right: 10px; }
+  .side:has(> .tuner > *) > .side-fold { display: none; }
+  .side .refresh .card::before { margin-bottom: 14px; }
+  /* Folded away it is a strip at the edge. What someone tunes there is never hidden. */
+  .first:has(> .side[data-folded]):not(:has(.tuner > *)) { grid-template-columns: minmax(0, 1fr) 44px; }
+  .side[data-folded]:not(:has(> .tuner > *)) > :not(.side-strip) { display: none; }
+  .side[data-folded]:not(:has(> .tuner > *)) > .side-strip { display: block; }
+  .side-strip > button { display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; min-height: 220px; padding: 14px 0; border: 0; border-left: 6px solid var(--near); border-radius: 16px 6px 6px 16px; background: var(--card); color: var(--soft); font: 600 13px Inter, sans-serif; cursor: pointer; }
+  .side-strip > button:hover { background: var(--raised); color: var(--ink); }
+  .side-strip b { min-width: 22px; padding: 2px 5px; border-radius: 999px; background: var(--lime); color: #11180b; font: 600 12px Mono, monospace; text-align: center; }
+  .side-strip span { writing-mode: vertical-rl; }
   .first:has(> .in-reach[data-folded]) { grid-template-rows: 0 1fr; row-gap: 0; }
 }
 @media (max-width: 1100px) {

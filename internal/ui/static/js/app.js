@@ -13,6 +13,7 @@ import { license } from './lib/source.js';
 import { now, simulated, start, state, stop, subscribe } from './lib/store.js';
 import { alarm, button } from './parts/fields.js';
 import { rootLine } from './parts/root.js';
+import { menuFold } from './parts/sides.js';
 import { strip } from './parts/strip.js';
 import { signInPage } from './views/signin.js';
 
@@ -54,7 +55,7 @@ function health() {
 }
 
 function header() {
-  const out = () => button('Sign out', () => { signOut(); leave(); }, { tone: 'quiet' });
+  const out = () => button('Sign out', () => { signOut(); leave(); }, { tone: 'quiet', mark: 'out' });
   // On a narrow screen the list of screens is folded into a button.
   const list = h('div', { class: 'screens', id: 'screens' }, parts.map(([title, screens]) =>
     h('div', { class: 'screen-group', role: 'group', 'aria-label': title }, h('span', { class: 'says', 'aria-hidden': 'true' }, title), screens.map(([name, text, mark]) => h('a', { href: `#/${name}` }, icon(mark), text)))), out());
@@ -62,9 +63,11 @@ function header() {
   unfold = (open) => { list.classList.toggle('open', open); opener.setAttribute('aria-expanded', String(open)); };
   list.addEventListener('click', () => unfold(false)); // Also for the screen that is shown already.
   const nav = h('nav', { 'aria-label': 'Screens' }, list,
-    region({ class: 'state' }, health, () => { const [tone, text] = health(); return h('a', { href: '#/health', class: tone }, h('span', { class: `dot ${tone === 'fault' ? 'fault' : tone}` }), text); }));
-  return h('header', { class: 'top' }, h('a', { class: 'brand', href: '#/station' }, h('img', { src: asset('icon.svg'), alt: '', width: 28, height: 28 }), 'AetherRF'), nav,
+    region({ class: 'state' }, health, () => { const [tone, text] = health(); return h('a', { href: '#/health', class: tone, title: text }, h('span', { class: `dot ${tone === 'fault' ? 'fault' : tone}` }), text); }));
+  const top = h('header', { class: 'top' }, h('a', { class: 'brand', href: '#/station' }, h('img', { src: asset('icon.svg'), alt: '', width: 28, height: 28 }), 'AetherRF'), nav,
     h('span', { class: 'station-name' }, state.station.station_id), out(), opener);
+  menuFold(top);
+  return top;
 }
 
 function build() {
