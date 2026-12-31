@@ -8,6 +8,7 @@ package api
 import (
 	"compress/gzip"
 	"encoding/json"
+	"maps"
 	"net/http"
 	"strings"
 	"time"
@@ -27,6 +28,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/refresh"
 	"github.com/lithix-src/aetherrf/internal/research"
+	"github.com/lithix-src/aetherrf/internal/root"
 	"github.com/lithix-src/aetherrf/internal/speech"
 	"github.com/lithix-src/aetherrf/internal/toolservers"
 	"github.com/lithix-src/aetherrf/internal/whereabouts"
@@ -95,6 +97,8 @@ type Source interface {
 	// People are those who may be asked where they are. Door says whether a link of theirs leads here.
 	People() []whereabouts.Person
 	Door() string
+	// Root knows who has unlocked an owner's rights.
+	Root() *root.Set
 	// Research knows where on the internet the local agent may search. The API never searches.
 	Research() *research.Set
 	// ToolServers are programs of the owner's, without their tokens. UsableTools are those of
@@ -239,13 +243,14 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/admin/clients":                                         {"GET": {authority.Inspect, anyone(s.clients)}, "POST": {authority.Administer, o.enroll}},
 		"/v1/admin/clients/{client_id}/revoke":                      {"POST": {authority.Administer, o.revokeClient}},
 		"/v1/admin/hardware-defaults":                               {"GET": {authority.Inspect, anyone(s.hardwareDefaults)}, "PUT": {authority.ManageStation, o.putHardwareDefaults}},
-		"/v1/admin/emergency-stop":                                  {"POST": {authority.Administer, o.hold}, "DELETE": {authority.Administer, o.release}},
+		"/v1/admin/emergency-stop":                                  {"POST": {authority.StopAll, o.hold}, "DELETE": {authority.Administer, o.release}},
 		"/v1/discussions/{discussion_id}/calls/{number}":            {"POST": {authority.Converse, o.approveCall}},
 		"/v1/admin/tool-servers":                                    {"GET": {authority.Inspect, anyone(s.toolServers)}},
 		"/v1/admin/tool-servers/{tool_server}":                      {"PUT": {authority.Administer, o.putToolServer}, "DELETE": {authority.Administer, o.deleteToolServer}},
 		"/v1/admin/tool-servers/{tool_server}/look":                 {"POST": {authority.Administer, o.lookAtToolServer}},
 		"/v1/admin/tool-servers/{tool_server}/tools":                {"PUT": {authority.Administer, o.putToolServerTools}},
 	}
+	maps.Copy(s.routes, o.rootRoutes())
 	return s
 }
 
@@ -263,7 +268,7 @@ func (s *Server) HandlerAs(p authority.Principal) http.Handler {
 }
 
 // WithLogin serves h to callers of the network port with a valid credential, and refuses
-// everyone else as the API does.
+// everyone else as the API does. Nobody has root there.
 func (s *Server) WithLogin(h func(w http.ResponseWriter, r *http.Request, p authority.Principal)) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p, err := s.bearer(r)
@@ -277,7 +282,15 @@ func (s *Server) WithLogin(h func(w http.ResponseWriter, r *http.Request, p auth
 
 // NetworkHandler serves everyone else. Every operation that is not public needs a
 // bearer credential.
-func (s *Server) NetworkHandler() http.Handler { return s.mux(s.bearer) }
+func (s *Server) NetworkHandler() http.Handler {
+	return s.mux(func(r *http.Request) (authority.Principal, error) {
+		p, err := s.bearer(r)
+		if err != nil {
+			return p, err
+		}
+		return s.source.Root().Judge(p, r.Header.Get(rootHeader)), nil
+	})
+}
 
 func (s *Server) mux(who identify) http.Handler {
 	mux := http.NewServeMux()
@@ -353,7 +366,7 @@ func (s *Server) perform(r *http.Request, op route, who identify) (any, error) {
 			return nil, err
 		}
 		if !p.May(op.needs) {
-			return nil, authority.Forbidden("this credential does not allow this operation")
+			return nil, authority.NotYet(p, "this credential does not allow this operation")
 		}
 	}
 	return op.handle(r, p)

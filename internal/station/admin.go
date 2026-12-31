@@ -68,6 +68,7 @@ func (s *Station) endLogin(disk context.Context, now time.Time, by authority.Att
 	if err != nil {
 		return c, err
 	}
+	s.root.Forget(id)
 	s.reload(disk)
 	return c, s.dropSourcesOf(disk, now, by, id)
 }

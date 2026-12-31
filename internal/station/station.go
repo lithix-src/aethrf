@@ -34,6 +34,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/receiver"
 	"github.com/lithix-src/aetherrf/internal/research"
+	"github.com/lithix-src/aetherrf/internal/root"
 	"github.com/lithix-src/aetherrf/internal/speech"
 	"github.com/lithix-src/aetherrf/internal/toolservers"
 	"github.com/lithix-src/aetherrf/internal/voices"
@@ -69,6 +70,7 @@ type Station struct {
 	models   *models.Set
 	discuss  *discuss.Engine
 	research *research.Set
+	root     *root.Set
 	speech   *speech.Set
 	tools    *toolservers.Set
 	place    *whereabouts.Store
@@ -261,6 +263,9 @@ func (s *Station) begin(ctx context.Context) error {
 	}
 	if err := s.loadLimits(ctx); err != nil {
 		return fmt.Errorf("load limits: %w", err)
+	}
+	if err := s.loadRoot(ctx); err != nil {
+		return fmt.Errorf("load root: %w", err)
 	}
 	if err := s.loadDevices(ctx); err != nil {
 		return fmt.Errorf("load registered devices: %w", err)

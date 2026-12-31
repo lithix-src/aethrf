@@ -84,8 +84,8 @@ func TestBY_WhoCanBeRoot(t *testing.T) {
 			c.WithRoot(token).Refused(403, "forbidden", "GET", "/v1/admin/devices", "", nil)
 		}
 		answer := w.Agent(made.Secret).Post("tools/list", "", map[string]any{}, func(r *http.Request) { r.Header.Set("AetherRF-Root", token) })
-		if body := answer.Body.String(); answer.Code != 200 || !strings.Contains(body, "aetherrf_get_status") || strings.Contains(body, "aetherrf_submit_scan") {
-			t.Errorf("%d %s", answer.Code, body)
+		if body := answer.Body.String(); answer.Code != 200 || !strings.Contains(body, `"name":"aetherrf_get_status"`) || strings.Contains(body, `"name":"aetherrf_submit_scan"`) {
+			t.Errorf("%d, and the token for root changed what the agent may do", answer.Code)
 		}
 	})
 }

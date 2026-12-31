@@ -74,8 +74,10 @@ const (
 	ReportMesh                  // operate: take part as a source of the mesh
 	EndOwnLogin                 // operate: end the login that asks
 	UseCode                     // operate: swap a one-time code for a secret of one's own
+	Unlock                      // operate: prove that the owner holds this login
 	Inspect                     // admin, with audit
 	ManageStation               // admin, with manage
+	StopAll                     // admin: the emergency stop, which waits for no proof
 	Administer                  // admin, owners only
 )
 
@@ -101,7 +103,14 @@ type Principal struct {
 	Profiles []string
 	// Local is true only for the station's own socket.
 	Local bool
+	// Locked is true if this login has an owner's rights only after somebody proved who they are. Root is then the ID of
+	// the session that unlocked it. See internal/root.
+	Locked bool
+	Root   string
 }
+
+// Rooted reports whether p may change how root is proven: somebody at the station, or who has proven it.
+func (p Principal) Rooted() bool { return p.Local || p.Root != "" }
 
 // SocketOwner is whoever can open the station's socket.
 func SocketOwner() Principal {
@@ -153,12 +162,16 @@ func (p Principal) May(a Action) bool {
 		return p.Kind != Agent && p.Kind != Code && !p.Local
 	case UseCode:
 		return p.Kind == Code
+	case Unlock:
+		return p.Kind == Owner || p.Kind == Standalone
+	case StopAll:
+		return p.Kind == Owner || p.Locked
 	case Inspect:
 		return p.Has(Audit)
 	case ManageStation:
 		return p.Has(Manage)
 	default:
-		return p.Kind == Owner
+		return p.Kind == Owner && !p.Locked
 	}
 }
 
@@ -235,6 +248,19 @@ func (r *Refusal) Error() string { return r.Code + ": " + r.Detail }
 
 // Forbidden refuses something the caller has no right to.
 func Forbidden(detail string) error { return &Refusal{Code: "forbidden", Detail: detail} }
+
+// NotYet refuses what p could do with root, or else what it has no right to.
+func NotYet(p Principal, detail string) error {
+	if p.Locked {
+		return RootNeeded()
+	}
+	return Forbidden(detail)
+}
+
+// RootNeeded refuses something until somebody proves that the owner holds this login.
+func RootNeeded() error {
+	return &Refusal{Code: "root_needed", Detail: "this needs root. Unlock it with your fingerprint or a code, and ask again"}
+}
 
 // Invalid refuses a request that makes no sense on this station.
 func Invalid(detail string) error { return &Refusal{Code: "invalid_parameter", Detail: detail} }

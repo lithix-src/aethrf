@@ -36,6 +36,9 @@ func (s *Station) do(ctx context.Context, p authority.Principal, f func(disk con
 		now := s.wall()
 		err := s.journal.Reader().StillValid(disk, p, now.UnixMilli())
 		if err == nil {
+			err = s.stillRoot(p)
+		}
+		if err == nil {
 			err = f(disk, now)
 		}
 		reply <- err
