@@ -101,6 +101,23 @@ It is an output, too.
 `region` takes `...block('measured')`. [What the colors mean](../UI.md#find-your-way-around) is the same on every page, so no block has a
 color in its own style, and `attention` is only for what needs someone. `tests/ui/specs/frame.spec.js` finds a block without a word.
 
+### The layout of a block
+
+A card can be narrow on a wide screen, as in the column beside the chat or in a small panel. So what is in a card goes by the width of
+that card, and only the frame of the page by the window. Every `.card` is a size container with the name `place`:
+
+```css
+@container place (max-width: 672px) { .blocks thead { display: none; } }
+```
+
+A row of a `.list` needs nothing: what does not fit beside its text goes below it. `tests/ui/specs/layout.spec.js` opens every page and
+every panel at widths from 360 to 1920 pixels, and fails if something leaves the window, text and buttons lie on each other, or
+text is squeezed into a column of words. Add a new page or panel to its lists. Zooming in is a narrower window, so it is covered too.
+
+```sh
+task ui:test -- layout.spec
+```
+
 ### An output
 
 An output is a form in which people take in what the station has: a text, a picture, sound or a list. Services such as Mycelis read
