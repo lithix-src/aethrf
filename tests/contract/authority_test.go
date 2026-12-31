@@ -66,6 +66,8 @@ func TestAuthorityMatrix(t *testing.T) {
 			"listDiscussions": append([]string{"discusser"}, owners...), "startDiscussion": append([]string{"discusser"}, owners...),
 			"getDiscussion": append([]string{"discusser"}, owners...), "deleteDiscussion": append([]string{"discusser"}, owners...),
 			"askAgain": append([]string{"discusser"}, owners...), "stopAnswer": append([]string{"discusser"}, owners...),
+			"getMemory": append([]string{"discusser"}, owners...), "addNote": append([]string{"discusser"}, owners...),
+			"changeNote": append([]string{"discusser"}, owners...), "forgetNote": append([]string{"discusser"}, owners...), "forgetNotes": append([]string{"discusser"}, owners...),
 			"approveCall":          append([]string{"discusser"}, owners...),
 			"getDiscussionSource":  append([]string{"discusser"}, owners...),
 			"transcribe":           append([]string{"discusser"}, owners...),
@@ -208,6 +210,8 @@ func TestRequestBodiesAreStrict(t *testing.T) {
 			{"a place off the globe", "PUT", "/v1/place", "", `{"latitude":91,"longitude":0,"accuracy_m":10,"source":"device"}`},
 			{"a place from an address", "PUT", "/v1/place", "", `{"latitude":51.4779,"longitude":0,"accuracy_m":10,"source":"ip"}`},
 			{"a place with a name", "PUT", "/v1/place", "", `{"latitude":51.4779,"longitude":0,"accuracy_m":10,"source":"device","name":"x"}`},
+			{"a note without words", "POST", "/v1/memory/notes", "", `{"text":""}`},
+			{"a note for someone else", "POST", "/v1/memory/notes", "", `{"text":"a","client_id":"x"}`},
 			{"no model", "PUT", "/v1/admin/connections/x/model", "", `{"name":""}`},
 			{"a model elsewhere", "PUT", "/v1/admin/connections/x/model", "", `{"name":"m","url":"http://203.0.113.9/v1"}`},
 		} {

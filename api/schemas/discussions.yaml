@@ -64,6 +64,7 @@ DiscussionRequest:
     act: { $ref: "#/Act" }
     page: { $ref: "./page.yaml#/OnPage" }
     spoken: { $ref: "#/Spoken" }
+    memory: { $ref: "./memory.yaml#/UseMemory" }
     time_zone: { $ref: "#/TimeZone" }
     about: { $ref: "#/DiscussionAbout" }
     connection: { $ref: "./common.yaml#/Slug" }
@@ -80,6 +81,7 @@ QuestionRequest:
     act: { $ref: "#/Act" }
     page: { $ref: "./page.yaml#/OnPage" }
     spoken: { $ref: "#/Spoken" }
+    memory: { $ref: "./memory.yaml#/UseMemory" }
     time_zone: { $ref: "#/TimeZone" }
 
 AnswerState:
@@ -128,6 +130,7 @@ Turn:
   properties:
     question: { type: string }
     depth: { $ref: "#/Depth" }
+    memory: { $ref: "./memory.yaml#/TurnMemory" }
     state: { $ref: "#/AnswerState" }
     model: { type: string, description: The name of the model that answered }
     asked_at: { $ref: "./common.yaml#/Timestamp" }

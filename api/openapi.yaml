@@ -113,6 +113,10 @@ paths:
   /v1/discussions/{discussion_id}/calls/{number}: { $ref: "./paths/toolservers.yaml#/discussions_discussion_id_calls_number" }
   /v1/discussions/{discussion_id}/sources/{number}: { $ref: "./paths/discussions.yaml#/discussions_discussion_id_sources_number" }
   /v1/discussions/{discussion_id}/questions/{number}/speech: { $ref: "./paths/voice.yaml#/discussions_discussion_id_questions_number_speech" }
+  /v1/lately: { $ref: "./paths/memory.yaml#/lately" }
+  /v1/memory: { $ref: "./paths/memory.yaml#/memory" }
+  /v1/memory/notes: { $ref: "./paths/memory.yaml#/memory_notes" }
+  /v1/memory/notes/{note_id}: { $ref: "./paths/memory.yaml#/memory_notes_note_id" }
   /v1/voice: { $ref: "./paths/voice.yaml#/voice" }
   /v1/voice/sample: { $ref: "./paths/voice.yaml#/voice_sample" }
   /v1/voice/transcriptions: { $ref: "./paths/voice.yaml#/voice_transcriptions" }

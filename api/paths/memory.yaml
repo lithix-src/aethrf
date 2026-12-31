@@ -1,0 +1,110 @@
+# Operations: what the local agent remembers, and what happened lately. Entry point: ../openapi.yaml
+lately:
+  get:
+    operationId: getLately
+    summary: What happened here in the last 7 days, in a few lines
+    description: >-
+      Made by the station from its records and events each time. It names outages, faults, who was heard, warnings and what was
+      changed, newest first, and guesses no cause. It never uses the receiver.
+    tags: [evidence]
+    x-aetherrf-tier: observe
+    x-aetherrf-package: WP25
+    responses:
+      "200":
+        description: The lines
+        content:
+          application/json:
+            schema: { $ref: "../schemas/memory.yaml#/Lately" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+memory:
+  get:
+    operationId: getMemory
+    summary: What the local agent remembers for you
+    description: >-
+      Your notes, and your earlier discussions as it gets them. Each login has its own, and all owners share one. With
+      `/v1/lately` this is all that a question with `memory` adds.
+    tags: [discussions]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP25
+    responses:
+      "200":
+        description: The memory
+        content:
+          application/json:
+            schema: { $ref: "../schemas/memory.yaml#/Memory" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+memory_notes:
+  post:
+    operationId: addNote
+    summary: Have the local agent remember something
+    description: >-
+      It is kept in your words until you delete it. The same words again return the note that is there. A position or a code is
+      400. At most 50, then 409. No event names it.
+    tags: [discussions]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP25
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/memory.yaml#/NoteRequest" }
+    responses:
+      "200":
+        description: It was remembered already
+        content:
+          application/json:
+            schema: { $ref: "../schemas/memory.yaml#/Note" }
+      "201":
+        description: It is remembered
+        content:
+          application/json:
+            schema: { $ref: "../schemas/memory.yaml#/Note" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "409": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: forgetNotes
+    summary: Delete all of your notes for good
+    description: Discussions stay, and what was said in them. Delete those by themselves.
+    tags: [discussions]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP25
+    responses:
+      "204": { description: They are gone }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+memory_notes_note_id:
+  parameters:
+    - { name: note_id, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 100 } }
+  put:
+    operationId: changeNote
+    summary: Correct a note
+    tags: [discussions]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP25
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/memory.yaml#/NoteRequest" }
+    responses:
+      "200":
+        description: The note as it is now
+        content:
+          application/json:
+            schema: { $ref: "../schemas/memory.yaml#/Note" }
+      "400": { $ref: "./shared.yaml#/Problem" }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }
+  delete:
+    operationId: forgetNote
+    summary: Delete a note for good
+    tags: [discussions]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP25
+    responses:
+      "204": { description: It is gone }
+      "404": { $ref: "./shared.yaml#/Problem" }
+      default: { $ref: "./shared.yaml#/Problem" }

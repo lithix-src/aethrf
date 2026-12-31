@@ -40,6 +40,8 @@ var notOutputs = map[string]string{
 	"/v1/page":                           "what the page can show and do, and no result",
 	"/v1/channels":                       "picks among signals and records that are outputs themselves",
 	"/v1/situation":                      "one line each about results that are outputs themselves",
+	"/v1/lately":                         "a line each about records and events",
+	"/v1/memory":                         "what a person told the local agent, and nothing received",
 	"/v1/place":                          "where the people are, and nothing received",
 	"/v1/people":                         "where people are, and nothing received",
 	"/v1/place/around":                   "distances to results that are outputs themselves",

@@ -1,0 +1,80 @@
+# Schemas: what the local agent remembers, and what happened lately. Entry point: ../openapi.yaml
+Lately:
+  type: object
+  additionalProperties: false
+  required: [as_of, from, simulated, items]
+  properties:
+    as_of: { $ref: "./common.yaml#/Timestamp" }
+    from: { $ref: "./common.yaml#/Timestamp" }
+    simulated: { type: boolean, description: Everything received was made up }
+    items:
+      type: array
+      description: Newest first. Without a line about a kind of sender, nobody looked for it
+      items:
+        type: object
+        additionalProperties: false
+        required: [topic, text, at]
+        properties:
+          topic: { type: string, enum: [outage, fault, heard, warning, signals, change] }
+          text: { type: string }
+          at: { description: When it was last so, $ref: "./common.yaml#/Timestamp" }
+
+NoteRequest:
+  type: object
+  additionalProperties: false
+  required: [text]
+  properties:
+    text: { type: string, minLength: 1, maxLength: 300, description: One or two sentences. Line breaks become spaces }
+
+Note:
+  type: object
+  additionalProperties: false
+  description: What a person asked the local agent to remember. It is no evidence
+  required: [id, text, created_at, changed_at]
+  properties:
+    id: { type: string }
+    text: { type: string }
+    created_at: { $ref: "./common.yaml#/Timestamp" }
+    changed_at: { $ref: "./common.yaml#/Timestamp" }
+
+Memory:
+  type: object
+  additionalProperties: false
+  required: [notes, most_notes, discussions]
+  properties:
+    notes: { type: array, description: Last changed first, items: { $ref: "#/Note" } }
+    most_notes: { type: integer, minimum: 1, description: How many there can be }
+    discussions:
+      type: array
+      description: The newest ones, without those that know where we are
+      items:
+        type: object
+        additionalProperties: false
+        required: [id, question, at]
+        properties:
+          id: { type: string }
+          question: { type: string, description: The first one in it that was not about the memory itself }
+          at: { $ref: "./common.yaml#/Timestamp" }
+
+UseMemory:
+  type: boolean
+  default: false
+  description: >-
+    Gives the model what it remembers for this login: the notes, what happened lately, and earlier discussions. “Remember
+    that …”, “forget …” and “what do you remember?” are then carried out by the station itself. A service that asks for several
+    people with one login leaves it out, because they would share it
+
+TurnMemory:
+  type: object
+  additionalProperties: false
+  description: What of the memory the model got for this answer, or what the station did with it. Absent without `memory`
+  required: [notes, lately, discussions]
+  properties:
+    notes: { type: integer, minimum: 0, description: How many notes }
+    lately: { type: integer, minimum: 0, description: How many lines of `/v1/lately` }
+    discussions: { type: array, items: { type: string }, description: The earlier discussions whose answers it got }
+    did:
+      type: string
+      enum: [kept, forgot, nothing, told]
+      description: What the station did because of the words of the question. nothing means that it could not, and the answer says why
+    note_id: { type: string, description: The note that was kept }
