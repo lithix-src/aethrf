@@ -250,7 +250,7 @@ func scripted(kind string, cfg *config.Config) models.Network {
 // source that it made up. It thinks long about a question with the word slowly, and after
 // “Show me” it uses the tool for visuals with what follows.
 func agent(a testkit.ModelAsk) testkit.ModelSay {
-	switch last := a.Last(); {
+	switch last := asked(a.Last()); {
 	case len(a.Tools) == 0:
 		return testkit.ModelSay{Text: "ready"}
 	case strings.Contains(last, "Show me "):
@@ -295,6 +295,16 @@ func agent(a testkit.ModelAsk) testkit.ModelSay {
 		return testkit.ModelSay{Text: "The newest scan covers FM radio from 88 to 108 MHz [2]. The strongest signal is most likely a broadcast station [2], and nothing says who sends it.\n\nA line at 123.4 MHz would be something else [9]."}
 	}
 	return testkit.ModelSay{Uses: []testkit.ModelUse{{Tool: "aetherrf_read_observations", Arguments: `{"profile_id":"fm_baseline","limit":1}`}}}
+}
+
+// asked is a message without what the station remembers, where earlier questions are quoted.
+func asked(text string) string {
+	before, rest, found := strings.Cut(text, "This is what you remember.")
+	if !found {
+		return text
+	}
+	_, after, _ := strings.Cut(rest, "\n\n")
+	return before + after
 }
 
 // controls lets a test break, heal and slow down the receiver.
