@@ -8,7 +8,7 @@ import { comparable, ENOUGH, levelAt, notable, sameRange, spectraOf, spectrumOf,
 import { shownRadio } from '../lib/radios.js';
 import { activeDuties, advanced, profile, state, title, working } from '../lib/store.js';
 import { badge, button, card, choice, facts, link, note, page } from '../parts/fields.js';
-import { arranged } from '../parts/arranged.js';
+import { arranged, asked as askedView } from '../parts/arranged.js';
 import { askPanel, canAsk } from '../parts/ask.js';
 import { changesCard, changesOf } from '../parts/changes.js';
 import { about as bandAbout, place as kindAt } from '../parts/band.js';
@@ -28,6 +28,7 @@ export async function render({ query }) {
   const duties = activeDuties();
   let recipe = profile(query.get('recipe')) || duties.map((d) => profile(d.profile_id)).find((p) => p?.spectrum_sweep) || state.profiles.find((p) => p.spectrum_sweep) || state.profiles[0];
   let first = recipe; // What the person chose.
+  const early = askedView();
   let data = await load(recipe);
   let picked = data.latest && notable(data.latest, data.typical);
   let drawer = null;
@@ -282,7 +283,7 @@ export async function render({ query }) {
   swap(side, tuner, agent.el, receivers.el);
   drawHead();
   draw();
-  await view.start(); // So that the usual page does not flash up before another view.
+  await view.start(early); // So that the usual page does not flash up before another view.
   settle();
   const asked = Number(query.get('ask'));
   if (asked && canAsk()) requestAnimationFrame(() => discuss(asked));

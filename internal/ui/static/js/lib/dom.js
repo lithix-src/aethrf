@@ -1,6 +1,10 @@
 // Builds page elements. Text always goes in as text, so nothing that came from outside can
 // become markup.
 
+// The version of the page that is open, and the address of one of its files.
+export const version = /\/v-([^/]+)\//.exec(import.meta.url)?.[1] || '';
+export const asset = (name) => new URL(`../../${name}`, import.meta.url).pathname;
+
 const SVG = 'http://www.w3.org/2000/svg';
 
 function fill(el, props, children) {
