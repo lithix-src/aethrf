@@ -38,7 +38,9 @@ type Control interface {
 	// Mint creates a grant. The token is empty if the key had already done so.
 	Mint(ctx context.Context, p authority.Principal, key string, r GrantRequest) (g journal.Grant, token string, err error)
 	RevokeGrant(ctx context.Context, p authority.Principal, grantID string) (journal.Grant, error)
-	Enroll(ctx context.Context, p authority.Principal, c journal.Client) (enrolled journal.Client, secret string, err error)
+	Enroll(ctx context.Context, p authority.Principal, c journal.Client, oneTime bool) (enrolled journal.Client, secret string, err error)
+	// UseCode gives the client of a one-time code the secret with this hash.
+	UseCode(ctx context.Context, p authority.Principal, hash []byte) (journal.Client, error)
 	RevokeClient(ctx context.Context, p authority.Principal, clientID string) (journal.Client, error)
 	PutDuty(ctx context.Context, p authority.Principal, d config.Duty) error
 	RetireDuty(ctx context.Context, p authority.Principal, dutyID string) error
@@ -164,7 +166,7 @@ func (s *Server) bearer(r *http.Request) (authority.Principal, error) {
 	}
 	now := s.source.Live().NowMS
 	p, err := s.journal.Authenticate(r.Context(), authority.Hash(secret), now)
-	if err == nil && p.Kind != authority.Agent {
+	if err == nil && p.Kind != authority.Agent && p.Kind != authority.Code {
 		s.used.note(p.ClientID, now)
 	}
 	if errors.Is(err, journal.ErrUnauthenticated) {

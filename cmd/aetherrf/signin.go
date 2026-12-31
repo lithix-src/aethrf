@@ -37,7 +37,7 @@ func signIn(cfg config.Config, base string, out io.Writer) error {
 		}
 		base = scheme + "://" + net.JoinHostPort("127.0.0.1", port)
 	}
-	link, name, id, err := newLogin(cfg.Socket, "browser", base)
+	link, name, id, err := newLogin(cfg.Socket, "browser", base, false)
 	if err != nil {
 		return err
 	}
@@ -45,10 +45,17 @@ func signIn(cfg config.Config, base string, out io.Writer) error {
 	return err
 }
 
-// newLogin creates an owner's login, which only the local socket can do.
-func newLogin(socket, prefix, base string) (link, name, id string, err error) {
+// newLogin creates an owner's login, which only the local socket can do. If it is for one time, whoever opens the
+// link first gets a secret of their own, and the link is worth nothing afterwards.
+func newLogin(socket, prefix, base string, oneTime bool) (link, name, id string, err error) {
+	return enrolled(socket, prefix, base, map[string]any{"kind": "owner", "one_time": oneTime})
+}
+
+// enrolled makes a login that may do what the fields say, and a link with it.
+func enrolled(socket, prefix, base string, login map[string]any) (link, name, id string, err error) {
 	name = prefix + "-" + time.Now().UTC().Format("20060102-150405")
-	body, err := call(socket, request{http.MethodPost, "/v1/admin/clients", map[string]string{"name": name, "kind": "owner"}})
+	login["name"] = name
+	body, err := call(socket, request{http.MethodPost, "/v1/admin/clients", login})
 	if err != nil {
 		return "", "", "", err
 	}

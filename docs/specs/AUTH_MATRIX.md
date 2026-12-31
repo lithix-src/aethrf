@@ -106,6 +106,8 @@ owner names these scopes separately.
 | Read what [other sources](../MESH.md) found | observe | yes | `observe` | `observe` | `observe` |
 | See their places | observe | yes | `locate` | `locate` | `locate` |
 | Take part, report, and leave | operate | any | no | own, `report` | own, `report` |
+| Swap a [one-time code](../CLIENTS.md#a-code-that-works-once) for a secret | operate | the code only | the code only | no | the code only |
+| End one's own login | operate | over the network | yes | no | yes |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Start a [refresh](../REFRESH.md), or join it | operate | yes | no | `submit` | `submit` |
 | Stop a refresh | operate | any | no | own grant, `submit` | own, `submit` |
@@ -175,7 +177,10 @@ In one step the station: refuses new calls with `401`, cancels the grant's queue
 jobs, and moves its running job to `stopping`. Output that arrives after that point is
 discarded at the process boundary, and the job ends `cancelled` with no observation.
 
-Revoking a client does the same for the client and for every grant it minted.
+Revoking a client does the same for the client and for every grant it minted, and deletes what they [reported](../MESH.md) as sources.
+
+A login made with `one_time` begins with a code. It works for 15 minutes and does one thing: it sets the secret that the device made. Until then the
+login can do nothing, and if nobody uses the code it is revoked. A login with `report` and without `observe` is one device, and can be one source.
 
 Expiry answers `401` to every call and cancels queued jobs. A running job may finish within
 its own bounded duration.

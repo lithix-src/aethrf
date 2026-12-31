@@ -120,7 +120,13 @@ func (c Caller) Job(id string) Job {
 type Client struct {
 	ID, Name, Kind, State, Secret string
 	Level                         string
-	Scopes, Profiles              []string
+	CodeUntil                     string `json:"code_until"`
+	Links                         []struct {
+		URL         string
+		Certificate string `json:"certificate_sha256"`
+		QR          []string
+	}
+	Scopes, Profiles []string
 }
 
 // Enroll adds a client as the owner and returns it with its secret.

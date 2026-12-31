@@ -14,12 +14,14 @@ import (
 // Kind is a kind of caller.
 type Kind string
 
-// The kinds of caller. Every kind but Agent is also a kind of enrolled client.
+// The kinds of caller. Every kind but Agent and Code is also a kind of enrolled client. A Code is a one-time code,
+// which can do nothing but give its login a secret.
 const (
 	Owner      Kind = "owner"
 	Broker     Kind = "broker"
 	Standalone Kind = "standalone"
 	Agent      Kind = "agent"
+	Code       Kind = "code"
 )
 
 // Scope is a right that an enrollment can carry, and in most cases a grant too.
@@ -70,6 +72,8 @@ const (
 	ReadPlace                   // operate: know where we are
 	SharePlace                  // operate: say where we are, or have it forgotten
 	ReportMesh                  // operate: take part as a source of the mesh
+	EndOwnLogin                 // operate: end the login that asks
+	UseCode                     // operate: swap a one-time code for a secret of one's own
 	Inspect                     // admin, with audit
 	ManageStation               // admin, with manage
 	Administer                  // admin, owners only
@@ -145,6 +149,10 @@ func (p Principal) May(a Action) bool {
 		return p.Kind != Agent && p.Kind != Broker && p.Has(Locate)
 	case ReportMesh:
 		return p.Kind != Broker && p.Has(Report)
+	case EndOwnLogin:
+		return p.Kind != Agent && p.Kind != Code && !p.Local
+	case UseCode:
+		return p.Kind == Code
 	case Inspect:
 		return p.Has(Audit)
 	case ManageStation:

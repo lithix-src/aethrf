@@ -45,6 +45,50 @@ me:
             schema: { $ref: "../schemas/jobs.yaml#/Me" }
       default: { $ref: "./shared.yaml#/Problem" }
 
+me_secret:
+  post:
+    operationId: useCode
+    summary: Swap a one-time code for a secret of one's own
+    description: >-
+      Only for the code of a login that was made with one_time, and the only thing that such a code can do. From then on the
+      login has the secret of this hash, and the code does nothing. The same request again answers the same for as long as the
+      login lasts, for a reply that was lost. Another secret with a used code is 410 code_used: then somebody else used it
+      first, and an owner should revoke the login. A code that nobody used in 15 minutes is 410 code_expired, and one that the
+      station does not know is 401.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP23
+    requestBody:
+      required: true
+      content:
+        application/json:
+          schema: { $ref: "../schemas/jobs.yaml#/SecretRequest" }
+    responses:
+      "200":
+        description: The login, which now has that secret
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jobs.yaml#/Client" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
+me_revoke:
+  post:
+    operationId: endOwnLogin
+    summary: End the login that asks
+    description: >-
+      For a device that leaves. It is like revokeClient, for no other login than the caller's own: its work ends, and what it
+      reported to the mesh is deleted. Not for an agent with a grant, and not on the local socket.
+    tags: [station]
+    x-aetherrf-tier: operate
+    x-aetherrf-package: WP23
+    responses:
+      "200":
+        description: The login, which is revoked
+        content:
+          application/json:
+            schema: { $ref: "../schemas/jobs.yaml#/Client" }
+      default: { $ref: "./shared.yaml#/Problem" }
+
 capabilities:
   get:
     operationId: getCapabilities

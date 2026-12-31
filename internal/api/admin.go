@@ -18,6 +18,9 @@ func clientJSON(c journal.Client) object {
 	if c.Revoked {
 		o["state"] = "revoked"
 	}
+	if c.CodeUntil > 0 && !c.Revoked {
+		o["code_until"] = journal.Stamp(c.CodeUntil)
+	}
 	set(o, "level", authority.LevelOf(c.Scopes))
 	return o
 }
@@ -73,6 +76,7 @@ func (o operations) enroll(r *http.Request, p authority.Principal) (any, error) 
 		Level    *string            `json:"level"`
 		Scopes   *[]authority.Scope `json:"scopes"`
 		Profiles *[]string          `json:"profiles"`
+		OneTime  bool               `json:"one_time"`
 	}
 	if err := decode(r, &b); err != nil {
 		return nil, err
@@ -103,12 +107,17 @@ func (o operations) enroll(r *http.Request, p authority.Principal) (any, error) 
 	if f.err != nil {
 		return nil, f.err
 	}
-	c, secret, err := o.control.Enroll(r.Context(), p, c)
+	c, secret, err := o.control.Enroll(r.Context(), p, c, b.OneTime)
 	if err != nil {
 		return nil, err
 	}
 	out := clientJSON(c)
 	out["secret"] = secret
+	if b.OneTime && c.Kind != authority.Owner {
+		if out["links"], err = o.deviceLinks(secret); err != nil {
+			return nil, err
+		}
+	}
 	return &reply{http.StatusCreated, out}, nil
 }
 

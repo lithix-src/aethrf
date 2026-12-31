@@ -67,6 +67,9 @@ Problem:
         - video_deleted
         - declined
         - budget_exhausted
+        - too_many_reports
+        - code_used
+        - code_expired
         - internal
         - shutting_down
         - not_implemented

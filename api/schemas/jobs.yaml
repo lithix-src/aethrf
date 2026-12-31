@@ -142,6 +142,11 @@ ClientRequest:
     level: { $ref: "#/PermissionLevel" }
     scopes: { type: array, uniqueItems: true, items: { $ref: "#/ClientScope" } }
     profiles: { type: array, uniqueItems: true, items: { $ref: "./common.yaml#/Slug" } }
+    one_time:
+      type: boolean
+      description: >-
+        The secret in the answer is a code that works once, for 15 minutes, and does nothing but set the real secret with
+        POST /v1/me/secret. So a picture of it is worth nothing afterwards
 
 Client:
   type: object
@@ -157,6 +162,9 @@ Client:
     last_used_at:
       $ref: "./common.yaml#/Timestamp"
       description: When this login was last used. Absent if it was not used since the station started. What its grants do does not count
+    code_until:
+      $ref: "./common.yaml#/Timestamp"
+      description: Present while nobody has used its one-time code. Then the login ends at this time
 
 EnrolledClient:
   allOf:
@@ -165,6 +173,40 @@ EnrolledClient:
       required: [secret]
       properties:
         secret: { type: string }
+        links:
+          type: array
+          description: >-
+            For a one-time code of a device or program, one for each encrypted way into the station. Empty without one, and
+            absent for every other login
+          items: { $ref: "#/DeviceLink" }
+
+DeviceLink:
+  type: object
+  additionalProperties: false
+  required: [url, qr]
+  properties:
+    url:
+      type: string
+      description: >-
+        The address of the station, and after the # the one-time code as device and, for a certificate that the station
+        made itself, its fingerprint as cert. A device connects only to a station with that certificate
+    certificate_sha256: { type: string, pattern: "^[0-9a-f]{64}$" }
+    qr:
+      type: array
+      description: The url as a code to scan, one text for each row. 1 is black and 0 is white
+      items: { type: string, pattern: "^[01]+$" }
+
+SecretRequest:
+  type: object
+  additionalProperties: false
+  required: [secret_sha256]
+  properties:
+    secret_sha256:
+      type: string
+      pattern: "^[0-9a-f]{64}$"
+      description: >-
+        SHA-256 of a secret that the device made with at least 128 random bits and keeps. The secret itself never leaves it
+        this way. Later calls send it as the bearer credential
 
 Me:
   type: object

@@ -7,6 +7,7 @@ Each can report to the station what it finds there, and the station puts it into
 | --- | --- |
 | A phone or computer takes part from the web page: where it reaches the station, where there is no network, and what you receive there | **Built.** Tested in a browser with a made-up location, **not yet** with a real phone |
 | Any program reports with [two calls](#from-a-program) | **Built** |
+| A device gets a login that can only report, or a little more, [from a code that works once](#add-a-device) | **Built**, not tried with an app |
 | An agent [reads the picture](#as-an-agent) | **Built**, not tried with a real model |
 | An Android phone also counts cell towers, Wi-Fi networks and Bluetooth devices | [Planned](plans/WP23.md#parts), with an app of our own. A web page cannot do that. The station already takes such counts from a program |
 | A small USB receiver on the phone, a second station as a source, and a panel on the first page | [Planned](plans/WP23.md#parts) |
@@ -61,6 +62,62 @@ The bar on top says **This device takes part** on every screen. **Stop** ends it
 | What is in the events | That a source takes part or left, and never where |
 
 No report starts a scan or an alarm, and none changes what the station says about its own records.
+
+## How it is protected
+
+| | |
+| --- | --- |
+| On the way | Other devices reach the station only over [an encrypted way](PHONE.md). Port 8437 answers only to programs on the station's own computer |
+| Who reports | Every report needs a login with `report`. A source can be changed only by the login that made it, and by an owner |
+| A device that you lost | Under **Settings, Access & agents**, revoke its login. It is refused at once, and what it reported is deleted, from the map too |
+| Somebody sees the code | It works once. If the device says that the code was used before, revoke that login and make a new code |
+| False reports | The station cannot check them. Each names its source, none becomes a record of the station, and none starts anything |
+| Too many reports | A login can send 60 a minute, and 1000 at once after a time without a network. More wait: `429 too_many_reports`, with `Retry-After`. A device that can only report is one source |
+
+**Not protected yet:** a [radio on another computer](RECEIVERS.md#on-another-computer), because `rtl_tcp` has no encryption and no login.
+[What was checked and why it is like this](plans/WP23_SECURE.md).
+
+## Add a device
+
+For an app or a program on another device. It needs [an encrypted way in](PHONE.md) first. A phone that only uses the web page needs none of
+this.
+
+1. As an owner, open **Map, Sources, Add a device**, give it a name, and choose what it may do.
+2. Scan the code with the device within 15 minutes. The page says when it is connected.
+
+| Choice | Scopes | Recipes |
+| --- | --- | --- |
+| **Report only**, the usual one | `report` | None |
+| **Report and view** | `report`, `observe`, `locate` | None |
+| **Report, view and control** | Those, and `submit`, `cancel`, `live`, `discuss` | All of the station, and the finder |
+
+None of them is an owner. **The Android app as it is today** does not know these codes yet. For it, `task phone:app` prints a code with **Report and
+view** that the app takes, over Tailscale only. That code is not for one time: the app keeps it as its login, so clear the window afterwards. When the app
+knows one-time codes, this command prints one.
+
+The code of **Add a device** is a link such as `https://192.168.1.20:8443/#device=rfc_once_…&cert=…`. What the device does with it:
+
+1. It takes the address, the code after `device`, and `cert` if there is one. That is the SHA-256 of the station's own certificate: the device
+   accepts this certificate there and no other. Without `cert` it checks the certificate as usual.
+2. It makes a secret with at least 128 random bits, and sends only its SHA-256:
+
+   ```sh
+   curl -s -X POST -H "Authorization: Bearer $CODE" "$STATION/v1/me/secret" -d "{\"secret_sha256\":\"$HASH\"}"
+   ```
+
+3. After `200` it forgets the code and sends its secret as the bearer credential, as [below](#from-a-program). It keeps the secret where other
+   apps cannot read it, such as the keystore of Android.
+
+| Answer to `POST /v1/me/secret` | What it means | What the device does |
+| --- | --- | --- |
+| None | Nobody knows whether it arrived | Send the same hash again, at any time. It keeps the secret from before the first try |
+| `410 code_used` | Somebody else used the code | Tell the person, who revokes the login |
+| `410 code_expired` | Nobody used it in 15 minutes, or an owner cancelled it | Ask for a new code |
+| `401` | The station does not know the code | Ask for a new code |
+
+Later, `401` means that the login ended, `403` that it may not do this, `404` that an owner removed the source, and `429` only that it has to
+wait: keep the reports. `POST /v1/me/revoke` ends the device's own login and deletes what it reported. Over the API, an owner makes the code with
+[`one_time`](CLIENTS.md#a-code-that-works-once).
 
 ## From a program
 

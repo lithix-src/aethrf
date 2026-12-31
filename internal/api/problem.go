@@ -28,6 +28,7 @@ var refusalStatus = map[string]int{
 	"invalid_parameter": http.StatusBadRequest,
 	"forbidden":         http.StatusForbidden,
 	"invalid_state":     http.StatusConflict,
+	"too_many_reports":  http.StatusTooManyRequests,
 	"shutting_down":     http.StatusServiceUnavailable,
 }
 
@@ -46,6 +47,8 @@ var known = []struct {
 	{journal.ErrVideoExpired, http.StatusGone, "video_expired"},
 	{journal.ErrAudioDeleted, http.StatusGone, "audio_deleted"},
 	{journal.ErrVideoDeleted, http.StatusGone, "video_deleted"},
+	{journal.ErrCodeUsed, http.StatusGone, "code_used"},
+	{journal.ErrCodeExpired, http.StatusGone, "code_expired"},
 	{journal.ErrBudget, http.StatusTooManyRequests, "budget_exhausted"},
 }
 
@@ -78,6 +81,9 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 	}
 	if p.Status == http.StatusUnauthorized {
 		w.Header().Set("WWW-Authenticate", "Bearer")
+	}
+	if p.Code == "too_many_reports" {
+		w.Header().Set("Retry-After", "5")
 	}
 	out := *p
 	out.Type, out.Title = "about:blank", http.StatusText(p.Status)

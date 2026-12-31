@@ -89,6 +89,30 @@ A program can do it over the API, with [samples](workflows/MANAGE.md#agents-from
 | `GET /v1/admin/grants` | List every grant, without its token | `audit` |
 | `GET /v1/admin/configuration` | Read the settings in force, without secrets | `audit` |
 
+### A code that works once
+
+With `"one_time": true` the secret in the answer is a code. It lasts 15 minutes and does only one thing: set the secret that the client made
+itself, of which the station gets the SHA-256. The code to sign in a phone, and that for [a device](MESH.md#add-a-device), are such codes. For a
+login that is not an owner's, `links` has the encrypted addresses of the station with the code, also to scan.
+
+<!-- login, sets OWNER_SECRET -->
+```sh
+task access:enroll -- --name me --kind owner
+export AETHERRF=http://127.0.0.1:8437
+export OWNER_SECRET=...   # the secret that it printed
+```
+
+<!-- sample, prints "active" -->
+```sh
+CODE=$(curl -s -X POST -H "Authorization: Bearer $OWNER_SECRET" "$AETHERRF/v1/admin/clients" \
+  -d '{"name":"garden","kind":"standalone","scopes":["report"],"profiles":[],"one_time":true}' | jq -r .secret)
+SECRET=rfc_$(od -An -N20 -tx1 /dev/urandom | tr -d ' \n')
+HASH=$(printf %s "$SECRET" | sha256sum | cut -d' ' -f1)
+curl -s -X POST -H "Authorization: Bearer $CODE" "$AETHERRF/v1/me/secret" -d "{\"secret_sha256\":\"$HASH\"}" | jq -r .state
+```
+
+While nobody used the code, the login has `code_until`. Afterwards it is revoked. A client ends its own login with `POST /v1/me/revoke`.
+
 ## 3. Mint a grant (brokers only)
 
 <!-- sample, prints "token" -->
@@ -129,6 +153,7 @@ Rules for a well-behaved client:
 | `409 idempotency_conflict` | This key was used for something else | Fix the bug that reused it |
 | `422 declined` | Refused, with a `reason` | Try later, with a new key |
 | `429 budget_exhausted` | The grant has no jobs left | Ask your broker for a new grant |
+| `429 too_many_reports` | This login [reports](MESH.md#from-a-program) more than 60 times a minute | Wait a moment and send it again |
 | `503`, or no answer | The station is restarting | Retry with the same key |
 
 `queued` is not a promise. If the receiver is busy for longer than
