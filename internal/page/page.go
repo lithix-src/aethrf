@@ -77,7 +77,7 @@ var Actions = []Action{
 		[]string{"louder", "mute", "pause", "set the volume to 30%", "record this"}, false,
 		"The sound of a page belongs to who sits there. Recording a live session of yours is PUT /v1/jobs/{job_id}/recording",
 	},
-	{"stop", "Ends what plays or runs live", []string{"stop"}, false, "POST /v1/jobs/{job_id}/finish keeps what was measured, and aetherrf_cancel_scan does not"},
+	{"stop", "Ends what plays or runs live, or else the refresh that was started here", []string{"stop"}, false, "POST /v1/jobs/{job_id}/finish keeps what was measured, and aetherrf_cancel_scan does not"},
 	{
 		"show", "Puts a visual on the page, from the records", []string{"show me the waterfall of 98.5 for the last 6 hours", "show the spectrum of this"}, false,
 		"aetherrf_show_visual gives a link for the person, and the values are in the tools that read records",
@@ -85,6 +85,10 @@ var Actions = []Action{
 	{
 		"arrange", "Puts one to three panels on the dashboard, or up to eight of any size, for everyone who has it open", []string{"put the planes next to the FM band"}, false,
 		"aetherrf_set_dashboard_view, with the scope arrange",
+	},
+	{
+		"refresh", "Looks again at everything that can be received here, for about 3 minutes, and gives way to whoever wants the radio", []string{"refresh", "look again at everything"}, true,
+		"aetherrf_refresh starts it, and aetherrf_read_refresh says how far it is and what is new",
 	},
 	{"open", "Leads to another screen", []string{"open the history"}, false, "Give the person a link: the address of the page, and what is in page of a screen"},
 }

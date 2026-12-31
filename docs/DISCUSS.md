@@ -101,7 +101,8 @@ it does not recognize, the model can still do with a tool of its own.
 | “louder”, “mute”, “pause”, “full screen”, “record this” | Changes [what plays](ON_THE_PAGE.md#change-what-plays) on this page. Muting leaves the receiver on |
 | “show me the waterfall of 98.5 for the last 6 hours” | That [visual](ON_THE_PAGE.md#see-a-signal), from the records |
 | “what am I looking at?”, “what is this?” | [What is on your page](ON_THE_PAGE.md#ask-about-what-you-see), looked up first |
-| “stop” | Ends what plays or runs live on this page. A live session is kept as a record, as with **Stop** |
+| “refresh”, “look again at everything” | [Looks again](REFRESH.md#in-the-chat) at everything that arrives here, for about 3 minutes. It counts as nine scans |
+| “stop” | Ends what plays or runs live on this page, or else the refresh that it started. A live session is kept as a record, as with **Stop** |
 | “open the settings”, or records, history, the queue and others | A button to that page |
 | “show me the situation board”, “put the planes next to the FM band” | The first page [changes](DASHBOARD.md), for everyone who has it open. The second one takes the model. Your login needs `arrange`, which owners have |
 | “previous view”, “reset the view” | One step back, or the usual page |

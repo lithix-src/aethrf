@@ -147,9 +147,9 @@ false for a broker.
 With "operate": true (needs submit) the agent may start some scans (normally up to 3) for that question; turns[-1].scans lists
 what really started, with agent_id "local-agent" and run_id = the discussion's id. Leave it out by default.
 With "look": true the station looks by itself first, if the question is about now and operate allows it; turns[-1].looked says how.
-With "act": true a request such as "play 98.5" or "stop" gives turns[-1].action: listen | go_live | play_recording | stop | open, with
+With "act": true a request such as "play 98.5" or "stop" gives turns[-1].action: listen | go_live | play_recording | refresh | stop | open, with
 profile_id, frequency_hz or observation_id. The station has started nothing. Carry it out through a grant with submit and live;
-if starts is false, ask the person first. No action: the answer says why.
+if starts is false, ask the person first. No action: the answer says why. "refresh" gives refresh: POST /v1/refresh (nine scans).
 A station can be asked for by name ("connect us to KQED"); the action then has name, and program for tune.program. Several or no match:
 no action, and the answer lists them. "louder", "mute", "pause" give action control, only if the question has page with what plays in
 your player: {"playing":{"player":"audio","state":"playing","live":true,"frequency_hz":98500000}}. Your player does it.

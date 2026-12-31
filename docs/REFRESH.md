@@ -94,6 +94,18 @@ The [events](specs/CONTRACT.md#events-and-cursors) `refresh.changed` and `statio
 | `aetherrf_read_refresh` | “Anything new?”, “more traffic than usual?”, and how old the answers of the other tools can be. Needs `observe` |
 | `aetherrf_refresh` | “Look again”, or what arrives at a new place. Needs `submit`. It returns at once, so ask the first tool until `round.state` is `done` |
 
-The [local agent](DISCUSS.md) reads the first one. It cannot start a refresh yet, only single scans.
+The [local agent](DISCUSS.md) reads the first one. It starts none by itself, but it does when you ask, as the next part says.
+
+## In the chat
+
+Say “refresh”, “refresh the signals here” or “look again at everything”. The page starts it with your login, as if you had pressed **Refresh**,
+and **Here now** shows how far it is. “Stop” ends it, if nothing plays or runs live on your page.
+
+- It starts by itself only if **Let it start scans itself** is ticked. Otherwise the answer has a button.
+- Your login needs `submit` and the recipes of the finder. If something is missing, or the emergency stop is on, the answer says so.
+- “Anything new?” and “what is busier than usual?” start nothing. The answer comes from the last looks.
+- For a single kind ask for that: “which planes are near?” looks for seconds.
+
+A program gets this as the action `refresh` and [carries it out itself](START_FROM_A_SERVICE.md#5-let-the-local-agent-find-out-what-to-start).
 
 Why it is like this: [the plan](plans/REFRESH.md).

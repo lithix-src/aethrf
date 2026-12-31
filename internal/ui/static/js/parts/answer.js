@@ -113,7 +113,8 @@ const basis = {
 // done offers what the page can do for the answer, or did. A click does it again.
 const done = (a, act) => h('div', { class: 'actions', 'data-testid': 'action' }, a.action === 'open' ? link(a.page, a.title, 'primary', 'arrow')
   : a.action === 'stop' ? h('span', { class: 'soft small' }, 'Stopped on this page.')
-    : [button(a.title, () => act(a), { tone: a.starts ? '' : 'primary', mark: a.player ? 'sound' : 'live' }), a.starts ? h('span', { class: 'soft small' }, 'Opened above.') : a.uses_receiver && h('span', { class: 'soft small' }, 'Uses the receiver until you stop.')]);
+    : [button(a.title, () => act(a), { tone: a.starts ? '' : 'primary', mark: a.player ? 'sound' : 'live' }), a.action === 'refresh' ? h('span', { class: 'soft small' }, a.starts ? 'Started. “Here now” shows how far it is.' : 'Takes about 3 minutes. “Here now” shows how far it is.')
+      : a.starts ? h('span', { class: 'soft small' }, 'Opened above.') : a.uses_receiver && h('span', { class: 'soft small' }, 'Uses the receiver until you stop.')]);
 
 // turn draws one question of the discussion d. show puts something into the visuals, and act does an action. Either can be absent.
 // record is the one that the page is about, if it is, and kept is called when an answer was kept.

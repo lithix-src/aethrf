@@ -8,6 +8,7 @@ its name, for a picture of a signal, or for “louder”. Back to the [README](.
 | Stations by name, by frequency or by the number on a television | **Built.** Tested with a scripted model and receiver |
 | Louder, mute, pause, full screen, recording, next station | **Built.** Tested in a browser with made-up sound |
 | A visual by its name | **Built.** Tested with made-up records |
+| Refresh by asking | **Built.** Tested in a browser with a made-up receiver |
 | “What am I looking at?” | **Built.** Tested with a scripted model, **not yet** with a real one |
 | The same description for other agents, over the API and MCP | **Built.** Tested with a scripted agent |
 | Sending to a station that you are connected to | **Not built.** [Planned](plans/WP20.md) for a separate radio, and never with the HackRF |
@@ -56,6 +57,11 @@ If nothing plays, the answer says that.
   open at once. The third takes the model, because it names a time in another way.
 - The [visual](VISUALS.md) is drawn from the records, on the page. The receiver is not used. If no scan covers the frequency, it says so.
 - To put several on the first page, ask for [panels](DASHBOARD.md).
+
+## Look again at everything
+
+“Refresh” or “look again at everything” does what the button **Refresh** does, for [everything that arrives here](REFRESH.md#in-the-chat). It says when the
+station looks, not what it will find. Ask “anything new?” afterwards.
 
 ## Ask about what you see
 

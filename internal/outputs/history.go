@@ -38,6 +38,7 @@ var History = []Change{
 	{12, Changed, []string{"sound", "video"}, "An owner can delete one. Its state is then deleted, its file answers 410 with audio_deleted or video_deleted, and the event recording.deleted names it. Delete your copy too, and do not offer it any more."},
 	{13, Changed, []string{"answer"}, "The local agent may use tools of the owner's own. calls in a turn has each one, and a source from there has tool_server: this station measured none of it. One that is waiting is sent with POST /v1/discussions/{discussion_id}/calls/{number}, only after a person saw its arguments."},
 	{14, Changed, []string{"answer"}, "An action can be control, such as louder or mute, for what plays in your player. You get it only if page in the question says what plays. listen can have name and program: put program into tune. GET /v1/page describes what the station's page can show and do."},
+	{15, Changed, []string{"answer"}, "An action can be refresh: look again at everything that arrives here. Carry it out with POST /v1/refresh, which needs submit and the finder's recipes, and follow it in round of GET /v1/refresh."},
 }
 
 // Revision is the number of the newest change.

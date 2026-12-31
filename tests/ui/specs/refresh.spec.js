@@ -105,3 +105,41 @@ test.describe('on a phone', () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   });
 });
+
+test.describe('asked in the chat', () => {
+  test.use({ flags: ['-television', '-model=agent'] });
+  const ask = async (page, question) => {
+    const turns = page.getByTestId('turn');
+    const n = await turns.count();
+    await page.getByRole('textbox', { name: 'Your question' }).fill(question);
+    await page.getByRole('button', { name: 'Ask', exact: true }).click();
+    await expect(turns).toHaveCount(n + 1);
+    await expect(turns.last()).toHaveAttribute('data-state', 'answered');
+  };
+
+  test('“refresh” does what the button does, and “stop” ends it, also after a reload', async ({ page, station, traffic }) => {
+    await station.idle();
+    await open(page, station);
+    await ask(page, 'refresh');
+    const here = page.getByTestId('refresh');
+    await expect(here.getByTestId('round')).toContainText(/\d of 9 done/);
+    await expect(page.getByTestId('action')).toContainText('Here now');
+    expect(begun(traffic).map((r) => new URL(r.url).pathname)).toEqual(['/v1/refresh']);
+    // Someone else holds the radio, so that the rest waits for as long as this test needs.
+    await station.call('POST', '/v1/jobs', { profile_id: 'fm_baseline', live: true, start_within_seconds: 60 }, { key: 'hold-the-radio' });
+    await page.reload();
+    await expect(here.getByRole('button', { name: 'Stop looking' })).toBeVisible();
+    await ask(page, 'stop');
+    await expect(here).toContainText('The last refresh ended early. It was stopped on request.');
+  });
+
+  test('without permission a button waits for a click', async ({ page, station, traffic }) => {
+    await station.idle();
+    await open(page, station);
+    await page.getByRole('checkbox', { name: 'Let it start scans itself' }).uncheck();
+    await ask(page, 'look again at everything');
+    expect(begun(traffic)).toHaveLength(0);
+    await page.getByTestId('action').getByRole('button', { name: 'Look again at everything' }).click();
+    await expect(page.getByTestId('refresh').getByTestId('round')).toContainText(/\d of 9 done/);
+  });
+});

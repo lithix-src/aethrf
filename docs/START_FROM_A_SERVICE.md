@@ -162,7 +162,8 @@ jq .action <<<"$TURN"
 | `go_live` | A live job with `profile_id`. If `kind` is there, it says whose messages or pictures come |
 | `play_recording` | Play the sound or video of the record `observation_id`. No radio is needed |
 | `control` | Do `control`, such as `louder`, with your player. Only if you sent [`page`](ON_THE_PAGE.md#from-a-program) with what plays |
-| `stop` | End the live session that you started for this person, and stop your player |
+| `refresh` | `POST /v1/refresh` with your grant, which has nine scans to pay for. `round` in `GET /v1/refresh` says how far it is |
+| `stop` | End the live session that you started for this person, and stop your player. Without one, end your refresh with `DELETE /v1/refresh` |
 | `open` | Link to `page` after the address of the station's page, for a person with a login there |
 
 - `starts` is true only if the question had `"operate": true`. Otherwise ask the person first. `title` is meant for the button. `name` is what the station is called,
