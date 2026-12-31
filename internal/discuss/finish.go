@@ -60,15 +60,15 @@ func (w *writer) finish(ctx context.Context, got models.Reply) error {
 		return err
 	}
 	w.change(w.one, func(d *document, t *Turn) {
-		t.Parts, t.Cut = parts(text, len(d.Sources), d.known()), got.Cut
+		t.Parts, t.Cut = parts(text, len(d.Sources), w.one.known()), got.Cut
 	})
 	return nil
 }
 
 // known are the figures that the model was given, also by the person.
-func (d document) known() []float64 {
-	all := append([]string(nil), d.Texts...)
-	for _, t := range d.Turns {
+func (a *answer) known() []float64 {
+	all := append([]string{a.given}, a.doc.Texts...)
+	for _, t := range a.doc.Turns {
 		all = append(all, t.Question)
 	}
 	return figures(all...)

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
+	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/models"
@@ -50,6 +51,8 @@ type writer struct {
 	pictured bool // A visual was shown because its name was in the question.
 	// searches are those that left the station for this answer.
 	searches int
+	memory   string // What it remembers for the one who asks, in words.
+	notes    []journal.Note
 	own      map[string]toolservers.Offer // The owner's tools, by the names that the model knows.
 }
 
@@ -66,6 +69,9 @@ func (e *Engine) write(ctx context.Context, one *answer) (err error) {
 	}
 	if w.itself() {
 		return nil
+	}
+	if err := w.recall(ctx); err != nil {
+		return err
 	}
 	w.equip()
 	e.change(one, func(_ *document, t *Turn) { t.LookedUp = true })
@@ -197,6 +203,7 @@ func (w *writer) prepare(lookUp bool) {
 	}
 	w.talk = []models.Message{{Role: "system", Content: named(w.station.AgentName()) + rules(last.Depth, w.station.Now().In(w.one.zone), lookUp, w.mayScan(), last.Looked != nil, lookUp && len(w.station.On()) > 0 && !w.placed()) + own + spokenRule(last) + w.able.list(w.one.act) + w.one.page.inWords()}}
 	var first strings.Builder
+	first.WriteString(w.memory)
 	for i, s := range d.Sources {
 		if i < d.Opening && (len(d.Looks) == 0 || d.About != (About{})) || slices.Contains(d.Looks, i+1) || i+1 == d.Around {
 			first.WriteString(given(s.Number, s.Title, d.Texts[i], s.Shortened) + "\n\n")
@@ -210,9 +217,10 @@ func (w *writer) prepare(lookUp bool) {
 		fmt.Fprintf(&first, "The person asks about the highlight with highlight_id %q in source [1].\n\n", d.About.HighlightID)
 	}
 	// The newest of what was said matters most.
-	from, size := len(d.Turns)-1, 0
+	said := d.talked()
+	from, size := len(said), 0
 	for from > 0 {
-		before := d.Turns[from-1]
+		before := said[from-1]
 		if size += len(before.Question) + len(before.text()); size > w.most.history {
 			break
 		}
@@ -222,9 +230,9 @@ func (w *writer) prepare(lookUp bool) {
 		first.WriteString("(The beginning of the conversation is left out here.)\n\n")
 	}
 	lead := first.String()
-	for _, t := range d.Turns[from : len(d.Turns)-1] {
-		if said := t.text(); said != "" {
-			w.talk = append(w.talk, models.Message{Role: "user", Content: lead + t.Question}, models.Message{Role: "assistant", Content: said})
+	for _, t := range said[from:] {
+		if text := t.text(); text != "" {
+			w.talk = append(w.talk, models.Message{Role: "user", Content: lead + t.Question}, models.Message{Role: "assistant", Content: text})
 			lead = ""
 		}
 	}

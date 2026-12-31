@@ -106,6 +106,9 @@ func (j *Journal) RevokeClient(ctx context.Context, now time.Time, id string) (C
 		if err := w.exec(`DELETE FROM root_keys WHERE client_id = ?`, id); err != nil {
 			return err
 		}
+		if err := w.exec(`DELETE FROM notes WHERE holder = ?`, id); err != nil { // Those of owners are not under it.
+			return err
+		}
 		if err := w.withdraw("client_revoked", `client_id = ?`, id); err != nil {
 			return err
 		}

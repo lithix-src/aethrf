@@ -24,6 +24,7 @@ type questionBody struct {
 	Look     bool            `json:"look"`
 	Act      bool            `json:"act"`
 	Spoken   bool            `json:"spoken"`
+	Memory   bool            `json:"memory"`
 	TimeZone *string         `json:"time_zone"`
 	Page     *discuss.OnPage `json:"page"`
 }
@@ -47,7 +48,7 @@ func (f *fields) question(b questionBody, p authority.Principal) discuss.Ask {
 	if err := b.Page.Check(); err != nil {
 		f.check(false, "%s", err.Error())
 	}
-	return discuss.Ask{Page: b.Page, Question: q, Depth: b.Depth, Operate: b.Operate, Look: b.Look, Act: b.Act, Spoken: b.Spoken, Zone: zone}
+	return discuss.Ask{Page: b.Page, Question: q, Depth: b.Depth, Operate: b.Operate, Look: b.Look, Act: b.Act, Spoken: b.Spoken, Memory: b.Memory, Zone: zone}
 }
 
 // optionalKey is the idempotency key, or "" if there is none.

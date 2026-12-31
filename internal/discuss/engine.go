@@ -42,6 +42,9 @@ type Station interface {
 	StillValid(ctx context.Context, p authority.Principal) error
 	// Recipe is the title of a recipe that a job can use, or why it cannot. A nil range is none.
 	Recipe(id string, at *profile.Range) (title string, err error)
+	// KeepNote has the station remember a text for p, and ForgetNote deletes one of theirs.
+	KeepNote(ctx context.Context, p authority.Principal, text string) (n journal.Note, added bool, err error)
+	ForgetNote(ctx context.Context, p authority.Principal, id string) error
 	// Permit lets the model start a few scans for p, and returns who it is while it does.
 	Permit(ctx context.Context, p authority.Principal, discussionID string, question int, within limits.Settings) (authority.Principal, error)
 	// Watched is the live session that runs now, or nil if there is none that p may see.
@@ -77,6 +80,8 @@ type answer struct {
 	look   bool
 	limits limits.Settings
 	act    bool
+	memory bool    // Whether it gets what is remembered for the asker.
+	given  string  // What it got of that. It counts as known, and is not kept.
 	page   *OnPage // What the person has in front of them. Used for this answer, and never kept.
 	cancel context.CancelCauseFunc
 	ended  chan struct{} // Closed once the answer is kept.
@@ -169,6 +174,8 @@ type Ask struct {
 	Act bool
 	// Spoken asks for an answer to listen to. Leaving it out of the hash of older requests keeps them known.
 	Spoken bool `json:",omitempty"`
+	// Memory gives the model what is remembered for the asker, and lets them add to it in their words.
+	Memory bool `json:",omitempty"`
 	// Page is what the page of the asker shows. Nil if it did not say.
 	Page *OnPage `json:",omitempty"`
 	// Key is empty, or makes sure that a request that is sent again asks only once.
@@ -240,7 +247,7 @@ func (e *Engine) begin(ctx context.Context, p authority.Principal, q journal.Req
 		return View{}, err
 	}
 	living, cancel := context.WithCancelCause(e.ctx)
-	one := &answer{row: row, doc: d, asker: p, model: model, zone: cmp.Or(a.Zone, time.UTC), look: a.Look, act: a.Act, page: a.Page, limits: e.station.Limits(), cancel: cancel, ended: make(chan struct{})}
+	one := &answer{row: row, doc: d, asker: p, model: model, zone: cmp.Or(a.Zone, time.UTC), look: a.Look, act: a.Act, memory: a.Memory, page: a.Page, limits: e.station.Limits(), cancel: cancel, ended: make(chan struct{})}
 	e.mu.Lock()
 	if e.now != nil || e.ctx.Err() != nil {
 		e.mu.Unlock()
@@ -295,7 +302,7 @@ func (e *Engine) run(ctx context.Context, one *answer) {
 			if !errors.Is(cause, errStopped) {
 				reason = errClosing.Error()
 			}
-			t.Parts = parts(tidy(t.text()), len(d.Sources), d.known())
+			t.Parts = parts(tidy(t.text()), len(d.Sources), one.known())
 			t.end(Stopped, reason, "", stamp(at))
 		case errors.Is(err, errAccess):
 			// What they may no longer read is not kept for them either.

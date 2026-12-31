@@ -99,6 +99,7 @@ type Turn struct {
 	Looked    *Looked   `json:"looked,omitempty"`
 	Scans     []Scan    `json:"scans,omitempty"`
 	Searches  []Search  `json:"searches,omitempty"`
+	Memory    *Recalled `json:"memory,omitempty"`
 	Calls     []OwnCall `json:"calls,omitempty"`
 	Tokens    *Tokens   `json:"tokens,omitempty"`
 	// Action is what the page does for the person. Nil if there is nothing to do.

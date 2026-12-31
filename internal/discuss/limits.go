@@ -18,6 +18,7 @@ type budget struct {
 	heard   int // The same, for each of up to three records that a general question starts with.
 	fresh   int // That are looked up for one answer.
 	history int // Of earlier questions and answers.
+	memory  int // Of the notes, and the same for each other part of what it remembers.
 }
 
 const (
@@ -31,7 +32,7 @@ const (
 func budgetOf(context, reply int) budget {
 	part := max(0.3, float64(context-overhead-reply)/(usualContext-overhead-usualReply))
 	of := func(usual int) int { return int(float64(usual) * part) }
-	return budget{text: of(8000), heard: of(5000), fresh: of(28000), history: of(8000)}
+	return budget{text: of(8000), heard: of(5000), fresh: of(28000), history: of(8000), memory: of(1600)}
 }
 
 // serves is how many tokens the server gives the model, or 0 if no test found out.

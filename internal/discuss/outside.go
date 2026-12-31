@@ -91,6 +91,9 @@ func (w *writer) searchOutside(ctx context.Context, raw json.RawMessage) (string
 	if w.placed() {
 		return "Nothing was searched for. This discussion knows where we are, so nothing of it leaves the station. Answer with what you have.", nil
 	}
+	if w.repeats(a.Query) {
+		return "Nothing was searched for. " + repeatsNote, nil
+	}
 	if w.searches >= mostSearches {
 		return "You have searched enough. Answer now with what you have.", nil
 	}

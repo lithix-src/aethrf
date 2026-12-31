@@ -116,6 +116,11 @@ type Control interface {
 	// StepBack shows the view before, and ShowUsualPage none.
 	StepBack(ctx context.Context, p authority.Principal) error
 	ShowUsualPage(ctx context.Context, p authority.Principal) error
+	// KeepNote has the local agent remember a text for p. added is false if it is there already.
+	KeepNote(ctx context.Context, p authority.Principal, text string) (n journal.Note, added bool, err error)
+	ChangeNote(ctx context.Context, p authority.Principal, id, text string) (journal.Note, error)
+	ForgetNote(ctx context.Context, p authority.Principal, id string) error
+	ForgetNotes(ctx context.Context, p authority.Principal) error
 	// SharePlace says where we are, and ForgetPlace that nobody should know any more.
 	SharePlace(ctx context.Context, p authority.Principal, at whereabouts.Place) error
 	ForgetPlace(ctx context.Context, p authority.Principal) error

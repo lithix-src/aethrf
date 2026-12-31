@@ -2,6 +2,7 @@ package mcp
 
 import (
 	"context"
+	"time"
 
 	"github.com/lithix-src/aetherrf/internal/authority"
 	"github.com/lithix-src/aetherrf/internal/profile"
@@ -25,6 +26,22 @@ type Now struct {
 	Held      bool   // By the emergency stop.
 	Simulated bool   // Everything it receives is made up.
 	Fault     string // Why the last attempt to use the receiver failed, if it did.
+}
+
+// Line is one of those about what happened lately.
+type Line struct {
+	Topic string    `json:"topic"`
+	Text  string    `json:"text"`
+	At    time.Time `json:"at"`
+}
+
+// Lately asks the API as p what happened in the last days, newest first.
+func (b *Toolbox) Lately(ctx context.Context, p authority.Principal) ([]Line, error) {
+	var got struct {
+		Items []Line `json:"items"`
+	}
+	err := b.asked(ctx, p.Reading()).get("/v1/lately", nil, &got)
+	return got.Items, err
 }
 
 // Now asks the API as p, so that nothing about the station is written down twice.

@@ -7,6 +7,7 @@ import { describe, intention } from '../lib/scan.js';
 import { isOwner, mayScan } from '../lib/store.js';
 import { alarm, button, link, note } from './fields.js';
 import { ownCall } from './owncall.js';
+import { given } from './memory.js';
 import { keeper } from './interpretations.js';
 
 // The page has a link instead of these words of the station.
@@ -143,6 +144,7 @@ function rest(d, t, { record, kept, sent, goOn }) {
     t.proposals.length > 0 && h('ul', { class: 'list' }, t.proposals.map(proposal)),
     over && !t.looked_up && t.parts.length > 0 && h('p', { class: 'small soft' }, 'This model cannot look things up. It knew only what it was given at the start, so ask about one record or choose a model that uses tools.'),
     over && crowded(t) && note('', 'The model’s memory for this discussion is nearly full. Start a new one, or give the model more context.', 'warn', 'warn'),
+    over && given(t.memory),
     keeper(d, t, { record, kept }),
     over && h('p', { class: 'dim small' }, t.by_station ? `Answered by the station itself, ${when(t.asked_at, true)}. The model was not asked.` : `${t.model}, ${when(t.asked_at, true)}. ${cost(t)}`)];
 }

@@ -12,6 +12,7 @@ import { alarm, badge, button, card, confirm, link } from './fields.js';
 import { folding } from './fold.js';
 import { frames } from './frames.js';
 import { depth, depthChoice } from './highlights.js';
+import { memoryPanel } from './memory.js';
 import { ready } from './players.js';
 import { playing } from './steer.js';
 import { recall } from './recall.js';
@@ -63,6 +64,7 @@ export function askPanel({ show, main = false, record = '', kept, looking = () =
   const shows = frames({ larger: show && ((look) => { unfold(false); show(look); }) });
   const answering = () => shown?.state === 'answering';
   const problem = h('div', {});
+  const agent = () => state.me.discuss?.agent_name || 'the local agent';
 
   const operate = h('input', { type: 'checkbox', checked: allowed(), onchange: () => allow(operate.checked) });
   const operates = () => mayScan() && operate.checked;
@@ -99,7 +101,7 @@ export function askPanel({ show, main = false, record = '', kept, looking = () =
     draw();
     await attempt(async () => {
       const more = shown && shown.turns.length < MOST;
-      put(await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), look: true, act: main, page: { ...looking(), ...shows.now(chosen()), playing: playing() }, ...(spoken && { spoken }), ...(operates() && { operate: true }), ...(!more && topic && { about: topic.about }) }).finally(() => { sending = false; }));
+      put(await post(more ? `${root}/${shown.id}/questions` : root, { question, depth: depth(), time_zone: zone(), look: true, memory: true, act: main, page: { ...looking(), ...shows.now(chosen()), playing: playing() }, ...(spoken && { spoken }), ...(operates() && { operate: true }), ...(!more && topic && { about: topic.about }) }).finally(() => { sending = false; }));
       field.value = '';
       before.reset();
     });
@@ -123,7 +125,7 @@ export function askPanel({ show, main = false, record = '', kept, looking = () =
         if (main && asked && action?.starts && !before.action) shows.act(key, action);
         if (asked && shown.turns.at(-1).say) say(id, shown.turns.length, shown.turns.at(-1).say);
         if (asked && look && JSON.stringify(look) !== had) shows.look(key, look);
-        if (!answering()) await list();
+        if (!answering()) { await list(); memory?.update(); }
       });
       follow();
     }, 1000);
@@ -214,8 +216,9 @@ export function askPanel({ show, main = false, record = '', kept, looking = () =
       button('Open', () => open(d.id), { tone: 'small' }), d.state !== 'answering' && button('Delete', () => drop(d.id), { tone: 'small quiet-danger', 'aria-label': `Delete “${d.first_question}”` })))));
   });
 
+  const memory = main && memoryPanel(agent);
   const still = () => { following = false; };
-  const said = h('div', { class: 'talk', 'data-testid': 'talk', tabindex: '0', role: 'group', 'aria-label': 'The discussion', onwheel: still, ontouchmove: still, onpointerdown: still, onkeydown: still }, subjects, talk, doing, problem, chips, main && limits, past);
+  const said = h('div', { class: 'talk', 'data-testid': 'talk', tabindex: '0', role: 'group', 'aria-label': 'The discussion', onwheel: still, ontouchmove: still, onpointerdown: still, onkeydown: still }, subjects, talk, doing, problem, chips, main && limits, past, memory);
 
   function draw() {
     [subjects, doing, controls, chips, past, limits].forEach((r) => r.update());
@@ -232,7 +235,7 @@ export function askPanel({ show, main = false, record = '', kept, looking = () =
   const none = () => !record && h('div', { class: 'note hint', 'data-testid': 'no-agent' }, icon('info'), h('p', {}, 'You can ask a model of your own about what the station records, for example one in Ollama. The station needs none. ',
     isOwner() || can('audit') ? h('a', { href: '#/settings/models' }, 'Set one up') : 'Its owner can set one up.'));
   const title = h('h2', {});
-  const named = () => { title.textContent = `Ask ${state.me.discuss?.agent_name || 'the local agent'}`; };
+  const named = () => { title.textContent = `Ask ${agent()}`; if (memory) memory.update(); };
   const box = () => card({ is: ['act', 'Your agent'], class: 'ask', 'data-testid': 'ask' }, h('header', {}, h('div', { class: 'actions' }, title, badge('', model)), h('div', { class: 'actions ways' }, depthChoice('Depth of the answers'), fold && fold.buttons())),
     said, h('div', { class: 'compose', onfocusin: () => unfold() }, field, mic.el, controls), line,
     h('div', { class: 'under-chart' }, mayScan() && h('label', { class: 'check' }, operate, 'Let it start scans itself'), hint), !main && limits);

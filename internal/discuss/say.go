@@ -141,6 +141,9 @@ func volumeIn(a Action) string {
 // many seconds to say the same.
 func (w *writer) itself() bool {
 	t := w.one.doc.last()
+	if t.ByStation {
+		return true
+	}
 	if t.Action == nil || !w.plain() && (!t.Spoken || !w.brief()) {
 		return false
 	}

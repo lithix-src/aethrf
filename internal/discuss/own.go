@@ -99,6 +99,9 @@ func (w *writer) callOwn(ctx context.Context, o toolservers.Offer, raw json.RawM
 	if len(w.one.doc.last().Calls) >= mostCalls {
 		return "You have used enough of these tools. Answer now with what you have.", nil
 	}
+	if o.Server.Shares != toolservers.Records && w.repeats(string(raw)) {
+		return "Nothing was sent. " + repeatsNote, nil
+	}
 	if why := w.station.MayCall(o, raw); why != "" {
 		return "Nothing was sent. " + why, nil
 	}

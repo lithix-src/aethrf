@@ -11,6 +11,9 @@ import (
 // begin collects what the question is about. A look at what is on the air takes the place of the
 // newest records.
 func (w *writer) begin(ctx context.Context) error {
+	if done, err := w.remember(ctx); done || err != nil {
+		return err // The station has answered that by itself.
+	}
 	fresh := len(w.one.doc.Sources) == 0
 	if fresh && w.one.doc.About != (About{}) {
 		if err := w.open(ctx); err != nil {

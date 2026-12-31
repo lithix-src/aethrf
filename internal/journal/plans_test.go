@@ -65,14 +65,21 @@ func TestNoFrequentQuestionReadsTheWholeJournal(t *testing.T) {
 			_, err := r.Scans(ctx, since, [][2]int64{{470e6, 608e6}}, "find-television-uhf")
 			return err
 		},
-		"the newest look at each kind": func() error { _, err := r.NewestBy(ctx, since, []string{"reception-check"}); return err },
-		"what each look found":         func() error { _, err := r.Counts(ctx, since, "reception-check", 40, true); return err },
-		"what was played":              func() error { _, err := r.Played(ctx, since); return err },
-		"warnings":                     func() error { _, err := r.Warned(ctx, from.UnixMilli(), 20); return err },
-		"the newest scans of duties":   func() error { _, err := r.LastScans(ctx, from.UnixMilli()); return err },
-		"records with sound":           about(ObservationFilter{Audio: true}),
-		"records with video":           about(ObservationFilter{Video: true}),
-		"records with a photo":         about(ObservationFilter{Pictures: true}),
+		"the newest look at each kind":   func() error { _, err := r.NewestBy(ctx, since, []string{"reception-check"}); return err },
+		"what each look found":           func() error { _, err := r.Counts(ctx, since, "reception-check", 40, true); return err },
+		"what was played":                func() error { _, err := r.Played(ctx, since); return err },
+		"warnings":                       func() error { _, err := r.Warned(ctx, from.UnixMilli(), 20); return err },
+		"the newest scans of duties":     func() error { _, err := r.LastScans(ctx, from.UnixMilli()); return err },
+		"what the local agent remembers": func() error { _, err := r.Notes(ctx, Holder(owner)); return err },
+		"earlier discussions":            func() error { _, err := r.Earlier(ctx, Holder(owner), "", 20); return err },
+		"events of a few types": func() error {
+			_, err := r.EventsOf(ctx, from.UnixMilli(), 20, "coverage.gap", "receiver.fault")
+			return err
+		},
+		"who was heard in a week": func() error { _, err := r.HeardSince(ctx, bands.ReadShips, from.UnixMilli()); return err },
+		"records with sound":      about(ObservationFilter{Audio: true}),
+		"records with video":      about(ObservationFilter{Video: true}),
+		"records with a photo":    about(ObservationFilter{Pictures: true}),
 		"coverage": func() error {
 			_, err := r.Coverage(ctx, from.UnixMilli(), to.UnixMilli(), to.UnixMilli(), "", "")
 			return err
@@ -103,7 +110,7 @@ func TestNoFrequentQuestionReadsTheWholeJournal(t *testing.T) {
 }
 
 // whole is how SQLite says that it reads all of a table that grows, in any order.
-var whole = regexp.MustCompile(`^SCAN (observations|jobs|j|signals|observation_spectra|dashboard_changes|coverage_intervals|events|decoded_items)\b`)
+var whole = regexp.MustCompile(`^SCAN (observations|jobs|j|signals|observation_spectra|dashboard_changes|coverage_intervals|events|decoded_items|notes)\b`)
 
 func steps(t *testing.T, db *sql.DB, q query) []string {
 	t.Helper()

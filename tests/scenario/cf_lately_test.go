@@ -94,7 +94,7 @@ func TestCF_WhatHappenedLately(t *testing.T) {
 func TestCF_WhoWasHeardLately(t *testing.T) {
 	onPage(t, says(testkit.ModelSay{Text: "Fine."}), func(w *testkit.World) {
 		scan := func(recipe string) {
-			testkit.Want[json.RawMessage](w.Owner(), 201, "POST", "/v1/jobs", "key-"+recipe, map[string]any{"profile_id": recipe, "start_within_seconds": 600})
+			testkit.Want[json.RawMessage](w.Owner(), 202, "POST", "/v1/jobs", "key-"+recipe, map[string]any{"profile_id": recipe, "start_within_seconds": 600})
 			w.Sleep(3 * time.Minute)
 		}
 		if got := latelyOf(w.Owner()).about("heard"); len(got) != 0 {
