@@ -23,15 +23,20 @@ const (
 	defaultChannels = 8
 	mostChannels    = 50
 	longestName     = 40
+	longestQuestion = 60
 )
 
 // channels lists the broadcasts that arrive here or are kept.
 func (s *Server) channels(r *http.Request) (any, error) {
-	p := query(r, "type", "limit")
+	p := query(r, "type", "limit", "q")
 	limit := p.integer("limit", defaultChannels, 1, mostChannels)
 	only := bands.Type(p.values.Get("type"))
 	if p.values.Has("type") && !slices.ContainsFunc(channels.Kinds, func(k channels.Kind) bool { return k.Type == only }) {
 		p.fail("type must be tv_broadcast, fm_broadcast or weather_radio")
+	}
+	q := strings.TrimSpace(p.values.Get("q"))
+	if p.values.Has("q") && (q == "" || utf8.RuneCountInString(p.values.Get("q")) > longestQuestion) {
+		p.fail("q must have 1 to %d characters", longestQuestion)
 	}
 	if p.err != nil {
 		return nil, p.err
@@ -53,9 +58,10 @@ func (s *Server) channels(r *http.Request) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	kinds := []object{}
+	reports := s.reportedChannels()
+	kinds, every := []object{}, map[bands.Type][]channels.Channel{}
 	for _, k := range channels.Kinds {
-		if only != "" && k.Type != only {
+		if only != "" && k.Type != only && q == "" {
 			continue
 		}
 		looks, err := s.looksAt(ctx, k, since, false)
@@ -63,10 +69,21 @@ func (s *Server) channels(r *http.Request) (any, error) {
 			return nil, err
 		}
 		here := func(hz int64) bool { _, ok := k.At(hz); return ok }
-		all, looked := k.List(looks, filter(tries, func(t channels.Try) bool { return here(t.Hz) }), filter(kept, func(c channels.Kept) bool { return here(c.Hz) }), l.NowMS)
-		kinds = append(kinds, s.kindOfChannel(k, all, looked, limit, l, s.renewed(k, duties)))
+		wanted := filter(kept, func(c channels.Kept) bool { return here(c.Hz) })
+		all, looked := k.List(looks, filter(tries, func(t channels.Try) bool { return here(t.Hz) }), reports.with(k, wanted), l.NowMS)
+		for i := range all {
+			all[i].Kept = slices.ContainsFunc(wanted, func(c channels.Kept) bool { return c.Hz == all[i].Hz })
+		}
+		every[k.Type] = all
+		if only == "" || k.Type == only {
+			kinds = append(kinds, s.kindOfChannel(k, all, looked, limit, l, s.renewed(k, duties), reports))
+		}
 	}
-	return object{"as_of": journal.Stamp(l.NowMS), "kinds": kinds}, nil
+	out := object{"as_of": journal.Stamp(l.NowMS), "kinds": kinds}
+	if q != "" {
+		out["asked"] = s.asked(q, l, every, reports)
+	}
+	return out, nil
 }
 
 func filter[T any](all []T, keep func(T) bool) []T {
@@ -121,11 +138,16 @@ func (s *Server) renewed(k channels.Kind, duties []journal.Duty) time.Duration {
 	return out
 }
 
-func (s *Server) kindOfChannel(k channels.Kind, all []channels.Channel, looked int64, limit int, l Live, every time.Duration) object {
-	offered, unreadable, more, here, before := []object{}, []object{}, 0, 0, 0
+func (s *Server) kindOfChannel(k channels.Kind, all []channels.Channel, looked int64, limit int, l Live, every time.Duration, by reports) object {
+	offered, unreadable, more, here, before, others := []object{}, []object{}, 0, 0, 0, 0
+	list := func(c channels.Channel) object {
+		out := channelJSON(k, c)
+		out["detected_by"] = by.on(c, l)
+		return out
+	}
 	for _, c := range all {
 		if c.State == channels.Unreadable && !c.Kept {
-			unreadable = append(unreadable, channelJSON(k, c))
+			unreadable = append(unreadable, list(c))
 			continue
 		}
 		switch c.State {
@@ -133,20 +155,25 @@ func (s *Server) kindOfChannel(k channels.Kind, all []channels.Channel, looked i
 			here++
 		case channels.Missed, channels.Old:
 			before++
+		case channels.Gone, channels.NotChecked, channels.Unreadable:
+			if by.found(c.Hz) {
+				others++
+			}
 		}
-		if len(offered) >= limit && !c.Kept {
+		if len(offered) >= limit && !c.Kept && !by.found(c.Hz) {
 			more++
 			continue
 		}
-		offered = append(offered, channelJSON(k, c))
+		offered = append(offered, list(c))
 	}
-	class := profile.BroadcastAudio
-	if k.Type == bands.TVBroadcast {
-		class = profile.BroadcastTV
+	players := playersOf(k, l)
+	summary := inShort(here, before, looked, l.NowMS)
+	if others > 0 {
+		summary += fmt.Sprintf(" Another source found %d more, somewhere else.", others)
 	}
 	out := object{
-		"type": k.Type, "title": k.Title, "can_play": slices.Contains(l.Classes(), class), "look_with": k.Recipes,
-		"channels": offered, "more": more, "unreadable": unreadable, "summary": inShort(here, before, looked, l.NowMS),
+		"type": k.Type, "title": k.Title, "can_play": len(players) > 0, "played_by": players, "look_with": k.Recipes,
+		"channels": offered, "more": more, "unreadable": unreadable, "summary": summary,
 	}
 	if looked != 0 {
 		out["looked_at"] = journal.Stamp(looked)

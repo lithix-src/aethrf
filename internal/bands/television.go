@@ -9,6 +9,9 @@ type Television struct {
 // WidthTelevisionHz is how wide a channel is.
 const WidthTelevisionHz = 6 * mhz
 
+// LastTelevisionChannel is the highest one that is still used.
+const LastTelevisionChannel = 36
+
 // The channels are in four pieces.
 var television = []struct {
 	fromHz, toHz int64

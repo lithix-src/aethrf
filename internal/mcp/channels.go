@@ -12,6 +12,7 @@ func listChannels(c *call) (object, error) {
 	a, err := args[struct {
 		Type  string `json:"type"`
 		Limit int    `json:"limit"`
+		Q     string `json:"q"`
 	}](c)
 	if err != nil {
 		return nil, err
@@ -23,13 +24,18 @@ func listChannels(c *call) (object, error) {
 	if a.Limit != 0 {
 		q.Set("limit", strconv.Itoa(a.Limit))
 	}
+	if a.Q != "" {
+		q.Set("q", a.Q)
+	}
 	var found struct {
+		Asked object `json:"asked"`
 		AsOf  string `json:"as_of"`
 		Kinds []struct {
 			Type       string   `json:"type"`
 			Title      string   `json:"title"`
 			Summary    string   `json:"summary"`
 			CanPlay    bool     `json:"can_play"`
+			PlayedBy   []object `json:"played_by"`
 			LookedAt   string   `json:"looked_at,omitempty"`
 			Every      float64  `json:"looks_every_seconds,omitempty"`
 			LookWith   []string `json:"look_with"`
@@ -51,5 +57,9 @@ func listChannels(c *call) (object, error) {
 			c.suggest("aetherrf_submit_scan", newScan(k.LookWith[0]), "Look for "+cmp.Or(map[string]string{"tv_broadcast": "television channels", "fm_broadcast": "FM stations"}[k.Type], "weather channels")+" now.")
 		}
 	}
-	return object{"as_of": found.AsOf, "kinds": found.Kinds}, nil
+	out := object{"as_of": found.AsOf, "kinds": found.Kinds}
+	if found.Asked != nil {
+		out["asked"] = found.Asked
+	}
+	return out, nil
 }
