@@ -52,7 +52,7 @@ These parts keep their own licenses. All of them allow being used together with 
 | `hackrf_info`, `hackrf_sweep`, `rtl_433`, FFmpeg with x264 | Programs of their own in the image, which the station only starts | GPL, version 2 or later |
 | sherpa-onnx, ONNX Runtime | In the image, for [the program that hears and speaks](VOICE.md#what-it-is-made-of) | Apache 2.0, MIT |
 | Moonshine, Kokoro, Piper's voice “ljspeech” | Its models, which the station downloads once you turn voice on. They are not in the image | MIT, Apache 2.0, and recordings in the public domain |
-| A list of English words and their sounds | Downloaded with them | States none. [Probably the GPL, version 3 or later, in part](VOICE.md#the-list-of-words) |
+| A list of English words and their sounds, for “ljspeech” only | Downloaded with them | States none. [Probably the GPL, version 3 or later, in part](VOICE.md#the-list-of-words) |
 
 Nobody distributes a built program or image of AetherRF today: your computer builds them. If you pass one on, the notices of
 these parts have to go with it, and the source of those under the GPL. This lists the Go modules in a program, each of which

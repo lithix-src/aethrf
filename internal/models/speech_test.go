@@ -1,6 +1,7 @@
 package models_test
 
 import (
+	"github.com/lithix-src/aetherrf/internal/speech"
 	"io"
 	"net"
 	"net/http"
@@ -48,10 +49,10 @@ func TestSpeechOverASocket(t *testing.T) {
 	if text, err := program.Hear(t.Context(), []byte("sound")); err != nil || text != "hello" {
 		t.Errorf("%q %v", text, err)
 	}
-	if wav, err := program.Say(t.Context(), "Hello there.", "anna"); err != nil || string(wav) != "RIFF" {
+	if wav, err := program.Say(t.Context(), "Hello there.", speech.Sound{Voice: "anna"}); err != nil || string(wav) != "RIFF" {
 		t.Errorf("%q %v", wav, err)
 	}
-	if _, err := program.Say(t.Context(), "my secret words", "ben"); err == nil || strings.Contains(err.Error(), "secret") {
+	if _, err := program.Say(t.Context(), "my secret words", speech.Sound{Voice: "ben"}); err == nil || strings.Contains(err.Error(), "secret") {
 		t.Errorf("%v", err)
 	}
 	broken = true

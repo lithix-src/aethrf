@@ -22,8 +22,8 @@
 
 ## Handoff
 
-On Linux x86-64: lint, all tests with the race detector, the samples of the documents and the page tests passed, and the container image was built. No
-radio was connected.
+On Linux x86-64: lint, all tests with the race detector, the samples of the documents and the 263 page tests passed, and the container image was built. No
+radio was connected. After the choice of voices was merged in, everything but the race detector and the image ran again.
 
 Earlier tests that changed: the page tests of the channel list press **Refresh** instead of the removed **Look now**, and no longer add a
 schedule. The count of an agent's tools went from 28 to 30. The authority matrix has the new operations. The test that pulls the edge of a panel has a
@@ -37,5 +37,5 @@ taller window, because the panels begin lower.
 ### Open edge cases
 
 - The look at everything counts at most 8 signals in a band. One that usually has 5 or more can never be called busier.
-- The local agent can read the refresh and not start one.
+- The local agent can read the refresh, but cannot start one.
 - Between two looks nothing is known. A short burst of traffic is missed.

@@ -79,8 +79,8 @@ func (s *Speech) Hear(ctx context.Context, wav []byte) (string, error) {
 }
 
 // Say implements speech.Program.
-func (s *Speech) Say(ctx context.Context, words, voice string) ([]byte, error) {
-	body, err := json.Marshal(map[string]string{"text": words, "voice": voice})
+func (s *Speech) Say(ctx context.Context, words string, how speech.Sound) ([]byte, error) {
+	body, err := json.Marshal(map[string]any{"text": words, "voice": how.Voice, "speed": how.Speed, "pitch": how.Pitch})
 	if err != nil {
 		return nil, err
 	}
