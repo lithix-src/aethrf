@@ -20,8 +20,10 @@
 
 ## Handoff
 
-HANDOFF_TEXT
+The linter, all tests with the race detector and all 299 tests of the page passed on Linux x86-64. No radio and no real phone was connected.
 
+- One earlier test failed first, the upgrade of an old journal in `r_ships_test.go`. The migration was wrong and not the test: it now makes its
+  tables only if they are missing, like the others. The test is unchanged, and it and the 69 beside it passed afterwards.
 - Scenario BY is new: `tests/scenario/by_root_test.go`, `by_root_devices_test.go` and `tests/ui/specs/root.spec.js`.
 - `tests/contract/authority_test.go` got callers with root. It checks all that it did before.
 - Migration `0023_root.sql`, and the module `github.com/go-webauthn/webauthn`, version 0.18.2.
