@@ -12,6 +12,7 @@ import { watchButton } from './screen.js';
 
 const MHZ = 1e6;
 const WIDEST = 200; // MHz, of a closer look.
+const FIRST = 2; // As many news are in sight. The rest opens, so that what is below stays in reach.
 const choices = [[0, 'Never'], [900, '15 min'], [1800, '30 min'], [3600, '1 h'], [10800, '3 h']];
 const names = { television: 'TV', fm_radio: 'FM', weather_radio: 'Weather radio', aircraft: 'Aircraft', ships: 'Ships', sensors: 'Sensors', everything: 'Other' };
 const pages = { television: '#/live', fm_radio: '#/live', weather_radio: '#/live', aircraft: '#/map', ships: '#/map' };
@@ -34,7 +35,7 @@ const acts = {
 };
 
 export function refreshCard() {
-  let [open, busy, problem] = [false, false, ''];
+  let [open, all, busy, problem] = [false, false, false, ''];
   const rows = new Map(); // By what they are about, so that a closer look in progress stays.
 
   const attempt = (act) => async () => {
@@ -78,7 +79,7 @@ export function refreshCard() {
   };
 
   // Next to the button: how old everything is, and when the station looks by itself.
-  const age = (f) => h('span', { class: 'dim small' }, f.looked_at ? ticking(() => `Looked ${span(Math.max(0, now() - Date.parse(f.looked_at)))} ago`) : 'Not everything was looked at yet',
+  const age = (f) => h('span', {}, f.looked_at ? ticking(() => `Looked ${span(Math.max(0, now() - Date.parse(f.looked_at)))} ago`) : 'Not everything was looked at yet',
     f.every_seconds ? `, looks by itself ${every(f.every_seconds)}` : ', does not look by itself');
 
   const settings = (f) => h('details', { open, ontoggle: (event) => { open = event.target.open; } }, h('summary', {}, 'Each kind, and how often'),
@@ -95,13 +96,13 @@ export function refreshCard() {
     for (const key of rows.keys()) if (!keys.includes(key)) rows.delete(key);
     const words = progress(f.round);
     return card({ is: ['heard', 'Here now'], 'data-testid': 'refresh' },
-      h('header', {}, h('div', { class: 'here' }, f.kinds.map(kind)), h('div', { class: 'look-row' }, !under() && age(f),
-        mayScan() && (under() ? [f.round.by === 'station' && button('Refresh now', attempt(() => begin()), { tone: 'small', disabled: busy }), button('Stop looking', attempt(end), { mark: 'stop', tone: 'small', disabled: busy })]
+      h('header', {}, h('div', { class: 'here' }, f.kinds.map(kind)), h('div', { class: 'look-row' }, mayScan() && (under() ? [f.round.by === 'station' && button('Refresh now', attempt(() => begin()), { tone: 'small', disabled: busy }), button('Stop looking', attempt(end), { mark: 'stop', tone: 'small', disabled: busy })]
           : button('Refresh', attempt(() => begin()), { mark: 'search', tone: 'primary', disabled: busy })))),
       under() && h('div', { class: 'progress', role: 'progressbar', 'aria-label': 'Looks done', 'aria-valuenow': f.round.done, 'aria-valuemin': 0, 'aria-valuemax': f.round.total, vars: { '--done': `${(100 * f.round.done) / f.round.total}%` } }, h('span', {})),
       words && h('p', { class: 'soft small', role: 'status', 'data-testid': 'round' }, words), problem && alarm(problem),
-      f.news.length ? h('ul', { class: 'list' }, f.news.map(row)) : !under() && h('p', { class: 'dim small' }, f.news_summary),
-      settings(f));
+      f.news.length > 0 && h('ul', { class: 'list news' }, f.news.slice(0, FIRST).map(row)),
+      f.news.length > FIRST && h('details', { open: all, ontoggle: (event) => { all = event.target.open; } }, h('summary', {}, `${f.news.length - FIRST} more`), h('ul', { class: 'list news' }, f.news.slice(FIRST).map(row))),
+      h('div', { class: 'here-foot' }, !under() && h('p', { class: 'dim small' }, age(f), !f.news.length && ['. ', f.news_summary]), settings(f)));
   });
   const redraw = el.update;
   el.update = () => {
@@ -111,6 +112,6 @@ export function refreshCard() {
     if (chosen && !el.contains(document.activeElement)) el.querySelector('.choice input:checked')?.focus(); // So that the arrow keys go on.
   };
   // start waits for the first answer, so that the page does not move when it comes.
-  el.start = () => load().then(redraw, () => {});
+  el.start = (asked = load()) => asked.then(redraw, () => {});
   return el;
 }

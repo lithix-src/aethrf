@@ -41,7 +41,7 @@ func arrangeDashboard(c *call) (object, error) {
 	switch a.Action {
 	case "", "set":
 		if len(a.Panels) == 0 {
-			return nil, badArgument("panels is needed: one to three of them, such as {\"panel\":\"geo_map\"}")
+			return nil, badArgument("panels is needed: one to three of them, or up to eight with the layout free, such as {\"panel\":\"geo_map\"}")
 		}
 		body := object{"panels": a.Panels, "speak_summary": a.Speak}
 		if a.Layout != "" {

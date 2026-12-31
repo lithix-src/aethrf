@@ -68,6 +68,9 @@ test('what is new comes first, with its reason and what to do', async ({ page, s
   await open(page, station);
   const news = page.getByTestId('refresh').getByTestId('news');
   await expect(news).toHaveCount(3);
+  await expect(news.nth(1)).toBeVisible();
+  await expect(news.nth(2)).toBeHidden(); // The first two are in sight, so that the panels stay in reach.
+  await page.getByTestId('refresh').getByText('1 more').click();
   await expect(news.nth(0)).toContainText('Channel 25 New');
   await expect(news.nth(0).getByRole('button', { name: 'Watch' })).toBeVisible();
   await expect(news.nth(1)).toContainText('usually it is 5');

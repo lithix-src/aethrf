@@ -36,10 +36,11 @@ func (s *Server) page(r *http.Request, caller authority.Principal) (any, error) 
 	for _, name := range dashboard.Layouts() {
 		layouts = append(layouts, object{"name": name, "panels": dashboard.Fits(name)})
 	}
+	free := object{"name": dashboard.Free, "most_panels": dashboard.MostFree, "columns": 12, "most_rows": 12}
 	for _, one := range page.Actions {
 		actions = append(actions, object{"name": one.Name, "does": one.Does, "say": one.Say, "uses_receiver": one.Uses, "from_a_program": one.Instead})
 	}
-	return object{"screens": screens, "visuals": visuals, "panels": panels, "layouts": layouts, "actions": actions, "now": now}, nil
+	return object{"screens": screens, "visuals": visuals, "panels": panels, "layouts": layouts, "free_layout": free, "actions": actions, "now": now}, nil
 }
 
 // onEveryPage is what all open pages have in common. The station does not know what one person looks at.

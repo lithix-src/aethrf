@@ -1,5 +1,5 @@
 // One visual with its frame: what it shows, how to read it, how old it is, and the others
-// that fit the same signal. The station's own model puts one above the chat, and an agent
+// that fit the same signal. The station's own model puts one on the page, and an agent
 // elsewhere gives a link to one. The station says what fits (GET /v1/visuals), and nothing
 // here uses the receiver.
 import { h, swap } from '../lib/dom.js';

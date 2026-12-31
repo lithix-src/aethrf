@@ -49,9 +49,14 @@ const quietly = (promise, fallback) => promise.catch((err) => {
   throw err;
 });
 
-async function slow() {
-  const [duties, profiles, latest] = await Promise.all([get('/v1/duties'), get('/v1/profiles'), get('/v1/observations', { limit: 1 })]);
+// slow asks for what changes rarely. `known` is when it is clear who is signed in.
+async function slow(known) {
+  const [duties, profiles, latest] = await Promise.all([get('/v1/duties'), get('/v1/profiles'), get('/v1/observations', { limit: 1 }), audit(known)]);
   Object.assign(state, { duties: duties.duties, profiles: profiles.profiles, latest: latest.observations[0] || null });
+}
+
+async function audit(known) {
+  await known;
   if (!can('audit')) return;
   const [config, clients, grants] = await Promise.all([get('/v1/admin/configuration'), get('/v1/admin/clients'), get('/v1/admin/grants')]);
   Object.assign(state, { config, clients: clients.clients, grants: grants.grants });
@@ -75,6 +80,10 @@ export async function refresh() {
 
 function notify() { for (const f of listeners) f(); }
 
+// Each question wakes the radio of a phone, so there it asks less often while nothing goes on.
+const fingers = matchMedia('(hover: none) and (pointer: coarse)');
+const resting = () => fingers.matches && !state.silentSince && !state.jobs.length && !state.radios.some((r) => r.active_job_id);
+
 async function poll(mine) {
   const working = () => state.radios.map((r) => r.active_job_id).join();
   const active = working();
@@ -88,15 +97,16 @@ async function poll(mine) {
   }
   if (mine !== generation) return;
   notify();
-  timer = setTimeout(() => poll(mine), document.hidden ? 5000 : 1000);
+  timer = setTimeout(() => poll(mine), document.hidden ? 5000 : resting() ? 3000 : 1000);
 }
 
 export async function start() {
   stop();
-  state.me = await get('/v1/me');
-  const [about, plan, finder] = await Promise.all([get('/v1/capabilities'), get('/v1/bands'), get('/v1/finder')]);
+  // All at once, because over a phone's connection each step takes as long as a whole answer.
+  const me = get('/v1/me').then((found) => { state.me = found; });
+  const [about, plan, finder] = await Promise.all([get('/v1/capabilities'), get('/v1/bands'), get('/v1/finder'), me, fast(), slow(me)]);
   Object.assign(state, { plan, finds: finder.entries, classes: about.profile_classes, levels: about.permission_levels });
-  await refresh();
+  notify();
   round = 1;
   const mine = ++generation;
   timer = setTimeout(() => poll(mine), 1000);

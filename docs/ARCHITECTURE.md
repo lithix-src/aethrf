@@ -59,7 +59,8 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/speech` | [Hears and speaks](VOICE.md): checks the sound, writes figures as words and back, one job at a time. `internal/models` reaches its program over a socket | Keep a sound or what was said, or speak a text that is no answer |
 | `internal/research` | Searches Wikipedia or Brave for the local agent, through `internal/models`, if an owner turned that on. Refuses searches with positions, serial numbers or codes | Search without being asked, or keep anything |
 | `internal/toolservers` | [Tools of the owner's own](TOOL_SERVERS.md) for the local agent: MCP servers and other programs, through `internal/models`. Checks what is sent, and keeps the tokens in a file of their own | Use a tool that an owner did not turn on, send a call twice, or give a token to anything but its address |
-| `internal/ui` | The web page's files, embedded, with a strict content policy | Know anything about the station |
+| `internal/ui` | The web page's files, embedded, with a strict content policy, and [under the address of their version](plans/QUICK_ON_A_PHONE.md) | Know anything about the station |
+| `internal/packed` | Packs answers and files with gzip for whoever can unpack them; pure | Pack live data, sound or video |
 | `internal/coverage` | Turn overlapping facts into one timeline; pure | Do I/O |
 | `internal/reception` | Which broadcasts one radio can receive together, and which radio takes which; pure | Know what is running |
 | `internal/channels` | Which public broadcasts [arrive here](CHANNELS.md), from the newest scans and what was watched or heard; pure | Read the journal, or use a radio |
@@ -129,7 +130,10 @@ nothing that the [authority matrix](specs/AUTH_MATRIX.md) does not allow. In `st
 In `static/css`, `base.css` has the colors and letters, `frame.css` the frame with the menu, `parts.css` the blocks and what is in
 them, and `narrow.css`, the last one, what a phone changes.
 
-`lib/store.js` polls once a second, with reads. Only `lib/scan.js` starts a scan and only
+The station serves these files under the address of their version and names those of the first screen in the page, so a new
+import needs no list to be kept. [Why](plans/QUICK_ON_A_PHONE.md).
+
+`lib/store.js` polls once a second, with reads, and on a phone every 3 seconds while no radio works. Only `lib/scan.js` starts a scan and only
 `lib/live.js` starts a live session, with one idempotency key per intention.
 
 ### The map

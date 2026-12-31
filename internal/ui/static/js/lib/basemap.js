@@ -1,5 +1,6 @@
 // The map below the markers: coasts, lakes, borders and names, from files that the station
 // itself serves. tools/basemap made them from Natural Earth. Nothing comes from elsewhere.
+import { version } from './dom.js';
 import { lonOf, latOf, xOf, yOf, zoomAt } from './mercator.js';
 
 const SIZE = 15; // Degrees. See tools/basemap.
@@ -32,7 +33,7 @@ function shape(west, south, tile) {
 async function fetched(name, west, south, done) {
   files.set(name, null);
   try {
-    const response = await fetch(`/assets/map/${name}.json`, { credentials: 'omit' });
+    const response = await fetch(`/assets/map/${name}.json?v=${version}`, { credentials: 'omit' });
     if (!response.ok) throw new Error(name);
     files.set(name, shape(west, south, await response.json()));
     done();

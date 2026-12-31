@@ -6,8 +6,8 @@ import { when } from '../lib/format.js';
 import { announce } from '../lib/voice.js';
 import { can, isOwner, refresh, state } from '../lib/store.js';
 import { alarm, button } from './fields.js';
-import { editor } from './editor.js';
-import { panel } from './panels.js';
+import { board } from './board.js';
+import { palette } from './pointers.js';
 
 const KEEP = 30_000; // So long nobody else takes away what a person has just chosen here.
 const mayArrange = () => isOwner() || can('arrange');
@@ -21,97 +21,83 @@ function whom(v) {
   return mine(v) ? 'you' : client || 'another login';
 }
 
-// about is what makes two panels the same: their pointers, and not what the station says about them now.
-const about = (p) => JSON.stringify({ ...p, title: 0, ready: 0, missing: 0 });
+// asked gets what arranged starts with. Whoever has other things to load first can ask for it meanwhile.
+export function asked() {
+  const both = Promise.all([get('/v1/dashboard'), get('/v1/dashboard/changes', { limit: 1 })]);
+  both.catch(() => {}); // follow finds out.
+  return both;
+}
 
-// arranged follows the station's view. busy() is when a person last chose something on the page, or
-// Infinity while something is open that must stay. changed(shown) is called when the panels come or go.
+// arranged follows the station's view, or its usual page. busy() is when a person last chose something on the
+// page, or Infinity while something is open that must stay. changed(news) is called whenever the board was
+// drawn, with whether another view is on it now.
 export function arranged({ busy, changed }) {
+  const may = mayArrange();
   const bar = h('div', {});
-  const grid = h('div', { class: 'panels-box' });
   const problem = h('div', {});
-  const beside = h('div', { class: 'panels-beside' }); // What the usual page has next to the spectrum.
-  let near = [];
-  const opener = mayArrange() && button('Situation board', () => act(() => replace('/v1/dashboard/view', { panels: [{ panel: 'situation_board' }] })), { mark: 'pulse' });
-  const edit = mayArrange() && editor({ view: () => (shown && { layout: shown.layout, panels: shown.panels }) || usualNow(), apply: (next) => act(() => replace('/v1/dashboard/view', next)) });
-  const el = h('div', { class: 'stack' }, bar, problem, edit?.el, grid);
   let known; // What the station shows, by its ID. Undefined until the first answer.
-  let board = null; // Its answer.
-  let shown = null; // The view that is drawn here.
+  let answer = null;
+  let shown = null; // The view that is drawn here. Null for the usual page.
   let left = null; // The one that someone left on this page only.
-  let parts = [];
   let asking = false;
   let record = state.latest?.id;
   let closed = false;
   let waits = false; // For someone who uses the page.
 
+  // act does what someone here asked for, and says whether the station took it.
   const act = async (work) => {
     swap(problem);
-    try { board = await work(); known = board.view?.id; left = null; waits = false; draw(); refresh().catch(() => {}); } catch (err) { swap(problem, alarm(err.message)); }
+    try {
+      answer = await work();
+      known = answer.view?.id;
+      left = null;
+      waits = false;
+      draw();
+      refresh().catch(() => {});
+      return true;
+    } catch (err) { swap(problem, alarm(err.message)); return false; }
   };
-
-  // The large panel of the usual page is the page's own spectrum, which someone may have moved to another recipe.
-  const usualNow = () => board && { layout: board.usual.layout, panels: board.usual.panels };
-
-  function clear() {
-    parts.forEach((p) => p.close());
-    parts = [];
-    swap(grid);
-  }
-
-  // drawUsual keeps a panel for as long as the station wants that kind, so that a player does not change its
-  // station by itself with every scan.
-  function drawUsual() {
-    const wanted = shown ? [] : board.usual.panels.slice(1);
-    if (wanted.map((p) => p.panel + (p.kind || '')).join() === near.map((p) => p.is).join()) return;
-    near.forEach((p) => p.close());
-    near = wanted.map((p) => Object.assign(panel(p, 'usual-panel'), { is: p.panel + (p.kind || '') }));
-    swap(beside, near.map((p) => p.el));
-  }
+  const on = board({ may, keep: (next) => act(() => replace('/v1/dashboard/view', next)) });
+  const list = may && palette(on);
+  const opener = may && button('Situation board', () => act(() => replace('/v1/dashboard/view', { panels: [{ panel: 'situation_board' }] })), { mark: 'pulse' });
+  const el = h('div', { class: 'stack' }, h('div', { class: 'tools' }, bar, list?.opener), problem, list?.el, on.el);
 
   function draw(opening = false) {
-    const v = board.view;
+    const v = answer.view;
     if (left && left !== v?.id) left = null;
-    const next = left ? null : v;
-    if (next?.id !== shown?.id) {
-      const before = parts;
-      parts = next ? next.panels.map((p) => before.find((one) => one.is === about(p)) || Object.assign(panel(p), { is: about(p) })) : [];
-      before.filter((one) => !parts.includes(one)).forEach((one) => one.close());
-      if (!next) swap(grid);
-      else {
-        swap(grid, h('div', { class: 'panels', 'data-layout': next.layout }, parts.map((p) => p.el)));
-      }
-      shown = next;
-      changed(Boolean(next));
-      // An answer of the local agent is heard by itself.
-      if (next && !opening && next.by !== 'local_agent') announce(next);
-    }
+    const next = left ? null : v || null;
+    const news = next?.id !== shown?.id;
+    shown = next;
+    on.show(next || answer.usual, !next);
+    changed(news);
+    // An answer of the local agent is heard by itself.
+    if (news && next && !opening && next.by !== 'local_agent') announce(next);
     if (left) offer(v, 'A view is arranged on this station.');
-    else swap(bar, v && h('div', { class: 'note shown', 'data-testid': 'arranged', role: 'status' }, icon('agent'), h('p', {}, `Arranged by ${whom(v)}, ${when(v.set_at)}`), h('div', { class: 'actions' }, mayArrange()
-      ? [board.can_go_back && button('Previous view', () => act(() => post('/v1/dashboard/back')), { tone: 'small' }), button('Reset view', () => act(() => remove('/v1/dashboard/view')), { tone: 'small' })]
-      : button('Leave it on this page', () => { left = v.id; draw(); }, { tone: 'small' }))));
-    drawUsual();
-    edit?.update();
+    else swap(bar, v ? h('div', { class: 'note shown', 'data-testid': 'arranged', role: 'status' }, icon('agent'), h('p', {}, `Arranged by ${whom(v)}, ${when(v.set_at)}`), h('div', { class: 'actions' }, may
+      ? [answer.can_go_back && button('Previous view', () => act(() => post('/v1/dashboard/back')), { tone: 'small' }), button('Reset view', () => act(() => remove('/v1/dashboard/view')), { tone: 'small' })]
+      : button('Leave it on this page', () => { left = v.id; draw(); }, { tone: 'small' })))
+      : may && h('p', { class: 'dim small how' }, 'Drag a panel by its handle to move it.', h('span', {}, ' Pull its edge to size it.')));
+    list?.update();
     if (opener) opener.hidden = v?.panels.length === 1 && v.panels[0].panel === 'situation_board' && !left;
   }
 
   const offer = (v, text) => swap(bar, h('div', { class: 'note shown', 'data-testid': 'offered', role: 'status' }, icon('agent'), h('p', {}, text), button('Show it', () => { left = null; waits = false; draw(); }, { tone: 'small' })));
 
   // Whoever asked for the change sees it at once. Anyone else may just be using the page.
-  // With `opening` nobody has seen anything here yet.
-  async function follow(opening = false) {
+  // With `opening` nobody has seen anything here yet. What someone holds is never taken out of their hand.
+  async function follow(opening = false, answers = null) {
     const id = state.station.dashboard_view_id;
-    if (closed || asking || state.silentSince) return;
+    if (closed || asking || state.silentSince || on.active()) return;
     if (waits && Date.now() - busy() >= KEEP) { waits = false; draw(); }
     const news = record !== state.latest?.id;
-    if (id === known && board && !news) return;
+    if (id === known && answer && !news) return;
     asking = true;
     try {
-      const [next, { changes }] = await Promise.all([get('/v1/dashboard'), get('/v1/dashboard/changes', { limit: 1 })]);
-      if (closed) return;
+      const [next, { changes }] = await (answers || asked());
+      if (closed || on.active()) return;
       record = state.latest?.id;
       const other = next.view?.id !== known;
-      board = next;
+      answer = next;
       known = next.view?.id;
       if (!opening && other && !(changes[0] && mine(changes[0])) && Date.now() - busy() < KEEP) {
         waits = true;
@@ -122,14 +108,15 @@ export function arranged({ busy, changed }) {
   }
 
   return {
-    el, opener, beside, changer: edit?.opener,
+    el, opener,
     on: () => Boolean(shown),
-    start: () => follow(true),
+    home: on.home,
+    move: on.move,
+    start: (answers) => follow(true, answers),
     update() {
       follow();
-      parts.forEach((p, i) => p.update(shown?.id === board.view?.id ? board.view?.panels[i] : undefined));
-      near.forEach((p) => p.update());
+      on.update(shown && shown.id === answer?.view?.id ? answer.view.panels : undefined);
     },
-    close() { closed = true; clear(); near.forEach((p) => p.close()); },
+    close() { closed = true; on.close(); },
   };
 }

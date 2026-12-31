@@ -26,7 +26,8 @@ On Linux x86-64: lint, all tests with the race detector, the samples of the docu
 radio was connected. After the last change to the code, only the tests of the refresh and of several radios ran again with the race detector.
 
 Earlier tests that changed: the page tests of the channel list press **Refresh** instead of the removed **Look now**, and no longer add a
-schedule. The count of an agent's tools went from 28 to 30. The authority matrix has the new operations.
+schedule. The count of an agent's tools went from 28 to 30. The authority matrix has the new operations. The test that pulls the edge of a panel has a
+taller window, because the panels begin lower.
 
 ### Not verified
 

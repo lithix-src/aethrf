@@ -60,7 +60,15 @@
 .look-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .look-row .button, .look-row > .small.small { margin: 0; }
 .look-row input { width: 14ch; }
-main > div > .refresh > .card { margin-bottom: 20px; }
+.refresh > .card { padding-block: 14px; }
+.refresh > .card > * { margin-block: 0 10px; }
+.refresh > .card > :last-child { margin-bottom: 0; }
+.here-foot { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; justify-content: space-between; }
+.here-foot > * { margin: 0; }
+.here-foot > details { font-size: 13px; overflow: hidden; padding: 2px; }
+.here-foot > details[open] { flex: 1 0 100%; }
+.news > li { padding: 6px 0; }
+.news > li > .look-row { flex: 0 1 auto; }
 .here { display: flex; flex-wrap: wrap; gap: 8px; }
 .here > * { padding: 6px 10px; border-radius: 6px; background: var(--raised); color: var(--soft); font-size: 13px; text-decoration: none; }
 .here a:hover { color: var(--ink); }

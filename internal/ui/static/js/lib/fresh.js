@@ -17,6 +17,13 @@ export async function load() {
   fresh.now = await get('/v1/refresh');
 }
 
+// askedFresh asks at once, for a page that has more to ask, and leaves a failure to whoever waits for it.
+export function askedFresh() {
+  const answer = load();
+  answer.catch(() => {});
+  return answer;
+}
+
 // renew asks again when something may have changed. Without an answer the old one stays.
 export function renew() {
   if (Date.now() - asked > (under() ? DURING : AGAIN) || (seen !== state.latest?.id && Date.now() - asked > DURING)) load().catch(() => {});

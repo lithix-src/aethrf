@@ -31,7 +31,7 @@ export function waterfall(data, onPick) {
     const place = places.find((p) => event.clientY - at.top >= p.top && event.clientY - at.top < p.end);
     if (place) onPick(place.sp, across(event.clientX - at.left));
   });
-  const redraw = sized(box, (width) => {
+  const redraw = sized(box, (width, room) => {
     places = [];
     const { spectra, gaps, picked, row: chosen } = data();
     if (!spectra.length) return;
@@ -42,7 +42,7 @@ export function waterfall(data, onPick) {
       if (older) gaps.filter((g) => g.from < sp.from && g.to > older.to).reverse().forEach((g) => rows.push({ gap: g }));
     });
     const bands = rows.filter((r) => r.gap).length;
-    const each = Math.max(2, Math.floor((HEIGHT - bands * BAND) / spectra.length));
+    const each = Math.max(2, Math.floor(((room || HEIGHT) - bands * BAND) / spectra.length));
     const height = each * spectra.length + bands * BAND;
     const inner = width - LEFT - RIGHT;
     const canvas = h('canvas', { width: inner, height, 'aria-hidden': 'true' });
@@ -84,7 +84,7 @@ export function waterfall(data, onPick) {
     }
     const x = linear(spectra[0].startHz, stopHz(spectra[0]), LEFT, width - RIGHT);
     across = linear(LEFT, width - RIGHT, spectra[0].startHz, stopHz(spectra[0]));
-    box.style.height = `${height}px`;
+    box.style.height = room ? '' : `${height}px`;
     swap(box, canvas, s('svg', { width, height, role: 'img', 'aria-label': `Heatmap of ${spectra.length} sweeps, newest on top` }, hatches('w-'), over,
       picked && s('line', { x1: x(picked.hz), x2: x(picked.hz), y1: 0, y2: height, class: 'lock-line' })));
   });

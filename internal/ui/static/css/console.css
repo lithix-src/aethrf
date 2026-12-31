@@ -1,42 +1,46 @@
-/* The first page when someone arranged it, and what always stays in sight there: the strip with the
-   emergency stop, and on a wide screen the receiver. */
-.panels-box { container-type: inline-size; }
-.panels { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-items: start; }
-.panel { height: 100%; }
-.panel h3 { margin-top: 4px; }
-.panel .worldmap { height: 380px; }
-.shown .actions > * { margin-top: 0; }
-.situation > li { align-items: flex-start; }
-.situation > li > div { display: grid; gap: 3px; }
-.situation .badge { flex: none; }
-@container (min-width: 720px) {
-  .panels[data-layout="side_by_side"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .panels[data-layout="main_left"] { grid-template-columns: minmax(0, 8fr) minmax(0, 5fr); grid-template-rows: auto 1fr; }
-  .panels[data-layout="main_left"] > :first-child { grid-row: span 2; }
-}
-@container (min-width: 900px) { .panels[data-layout="columns"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-
+/* The first page: what always stays in sight there, which is the strip with the emergency stop, and beside the
+   panels the chat and the receiver. The panels are in css/board.css. */
 html:has(main[data-view="station"]) { scroll-padding-top: calc(var(--strip, 47px) + 8px); }
 body:has(main[data-view="station"]) .strip-box { position: sticky; top: 0; z-index: 15; }
+.side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
+.side > div:empty { display: none; }
 @media (min-width: 1001px) {
   .side { position: sticky; top: calc(var(--strip, 47px) + 14px); max-height: calc(100dvh - var(--strip, 47px) - 28px); overflow-y: auto; scrollbar-width: thin; }
 }
+@media (min-width: 1101px) { .split:has(> .side) { grid-template-columns: minmax(0, 1fr) clamp(320px, 26vw, 420px); } }
 @media (max-width: 1100px) {
   html:has(main[data-view="station"]) { scroll-padding-top: calc(56px + var(--strip, 47px) + 8px); }
   body:has(main[data-view="station"]) .strip-box { top: 56px; }
 }
 @media (min-width: 1001px) and (max-width: 1100px) { .side { top: calc(56px + var(--strip, 47px) + 14px); max-height: calc(100dvh - 56px - var(--strip, 47px) - 28px); } }
 
-/* The usual page: the spectrum, and next to it how things are and what is worth a look now. */
-.panels-beside { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
-.panels.usual > * { min-width: 0; }
-.panels.usual .panel { height: auto; }
-/* In a glance: only what needs someone is explained there. */
-.panels.usual .situation > li { padding: 8px 0; }
-.panels.usual .situation > li:not([data-state="attention"]) > div > :not(strong) { display: none; }
-.arranged-box:not(:has(> .stack > :not(:empty))) { display: none; }
+/* The chat beside the panels: narrower than on a page of its own, and as high as leaves the receiver in sight. */
+.in-reach .folds { display: none; }
+.in-reach .ask { height: clamp(350px, calc(100dvh - var(--strip, 47px) - 270px), 640px); }
+.in-reach .ask > header { flex-wrap: wrap; gap: 6px 10px; }
+.in-reach .ask > .talk { padding-block: 10px; }
+.in-reach .compose { flex-wrap: wrap; }
+.in-reach .compose textarea { flex-basis: 100%; }
+.in-reach .compose .controls { margin-left: auto; }
 
-/* Changing it by hand: a small copy of the page. */
-.place { display: grid; gap: 10px; align-content: start; padding: 12px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--ground); }
-.place .actions > * { margin-top: 0; }
-.editor .actions .icon { width: 14px; height: 14px; vertical-align: -2px; }
+/* On a narrow screen it is a bar at the bottom that opens. The page ends above it. */
+@media (max-width: 1100px) {
+  body:has(.in-reach .ask) { padding-bottom: var(--dock, 76px); }
+  .in-reach:has(.ask) { position: fixed; z-index: 16; inset: auto 0 0; }
+  .in-reach .ask { max-width: 860px; margin-inline: auto; height: auto; padding: 10px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); border-radius: 16px 6px 0 0; box-shadow: 0 -10px 30px rgb(0 0 0 / 55%), 0 -1px 0 var(--line-2); }
+  .in-reach .compose { flex-wrap: nowrap; }
+  .in-reach .compose textarea { flex-basis: 0; }
+  .in-reach .compose .mic { flex: none; min-width: 100px; min-height: 48px; }
+  .in-reach .compose .button:not(.mic) { min-height: 48px; }
+  .in-reach[data-open] .ask { height: min(calc(100dvh - 56px - var(--strip, 47px) - 12px), 600px); }
+  .in-reach:not([data-open]) .ask::before, .in-reach:not([data-open]) .ask > :not(.compose) { display: none; }
+  .in-reach:not([data-open]) .compose textarea { height: 48px; overflow: hidden; white-space: nowrap; }
+  .in-reach:not([data-open]) .controls .button + .button { display: none; }
+  .in-reach .folds { display: inline-flex; position: absolute; top: 8px; right: max(12px, env(safe-area-inset-right)); margin: 0; }
+  .in-reach .ask { position: relative; }
+  .in-reach .ask > header { padding-top: 26px; }
+}
+@media (max-width: 700px) {
+  .in-reach[data-open] .compose { flex-wrap: wrap; }
+  .in-reach[data-open] .compose textarea { flex-basis: 100%; }
+}

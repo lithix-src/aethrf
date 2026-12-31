@@ -8,7 +8,7 @@ import { comparable, ENOUGH, levelAt, notable, sameRange, spectraOf, spectrumOf,
 import { shownRadio } from '../lib/radios.js';
 import { activeDuties, advanced, profile, state, title, working } from '../lib/store.js';
 import { badge, button, card, choice, facts, link, note, page } from '../parts/fields.js';
-import { arranged } from '../parts/arranged.js';
+import { arranged, asked as askedView } from '../parts/arranged.js';
 import { askPanel, canAsk } from '../parts/ask.js';
 import { changesCard, changesOf } from '../parts/changes.js';
 import { about as bandAbout, place as kindAt } from '../parts/band.js';
@@ -17,6 +17,7 @@ import { carryOut } from '../parts/players.js';
 import { watchButton, watchNote } from '../parts/screen.js';
 import { spectrumChart } from '../parts/spectrum.js';
 import { blind, parse } from '../parts/timeline.js';
+import { askedFresh } from '../lib/fresh.js';
 import { rail } from '../parts/rail.js';
 import { refreshCard } from '../parts/refresh.js';
 import { tuning } from '../parts/tuning.js';
@@ -29,6 +30,7 @@ export async function render({ query }) {
   const duties = activeDuties();
   let recipe = profile(query.get('recipe')) || duties.map((d) => profile(d.profile_id)).find((p) => p?.spectrum_sweep) || state.profiles.find((p) => p.spectrum_sweep) || state.profiles[0];
   let first = recipe; // What the person chose.
+  const [early, news] = [askedView(), askedFresh()];
   let data = await load(recipe);
   let picked = data.latest && notable(data.latest, data.typical);
   let drawer = null;
@@ -47,9 +49,10 @@ export async function render({ query }) {
   const banner = h('div', {});
   const visuals = h('div', { class: 'stack', 'data-testid': 'visuals' });
   const stage = h('div', { class: 'stack', 'data-testid': 'stage' }, visuals);
+  const alone = h('div', {}); // Where the stage is while its place on the board is not in sight.
   const more = h('div', { class: 'stack' });
   const why = h('div', {});
-  const side = h('div', { class: 'stack side' });
+  const side = h('div', { class: 'side' });
 
   function pick(peak) {
     if (Number.isNaN(peak.db)) return;
@@ -61,7 +64,7 @@ export async function render({ query }) {
   // looking is what the person sees, for the agent that they ask.
   function looking() {
     const at = { screen: 'station', panels: !held };
-    if (view.on() && !held) return at;
+    if (view.on() && !held && !view.home()) return at;
     if (placed) return { ...at, ...other };
     return { ...at, ...(data.latest && { visual: 'spectrum', profile_id: recipe.id }), ...(picked && { frequency_hz: Math.round(picked.hz) }), ...(held?.id && { observation_id: held.id }) };
   }
@@ -74,29 +77,31 @@ export async function render({ query }) {
     swap(signals, data.latest && strongest(data.latest, 10).sort((a, b) => a.hz - b.hz).map((p) => h('button', {
       type: 'button', 'aria-pressed': String(picked && Math.abs(p.hz - picked.hz) < 2 * data.latest.binHz), onclick: () => pick(p),
     }, `${megahertz(p.hz, data.latest.binHz)} MHz ${db(p.db)}`)));
-    swap(selected, picked && frequency());
+    swap(selected, picked && data.latest && frequency());
   }
 
   function frequency() {
     const typical = data.typical ? levelAt(data.latest, picked.hz, data.typical) : NaN;
     const off = picked.db - typical;
-    return card({ is: ['measured', 'Selected frequency'] }, h('p', { class: 'big' }, megahertz(picked.hz, data.latest.binHz), h('small', {}, ' MHz')),
-      facts([['Latest level', db(picked.db)], ['Typical level', data.typical ? db(typical) : 'Not known yet'], data.typical && ['Difference', change(off), Math.abs(off) >= 6 ? 'data' : '']]),
-      h('hr'), kindAt(picked.hz), channel(picked.hz) > 0 && [listenButton(channel(picked.hz)), listenNote()], tvChannel(picked.hz) && [watchButton(picked.hz), watchNote()],
-      h('hr'), link(`#/history?recipe=${recipe.id}&hz=${picked.hz}&span=6h`, 'Inspect change', 'wide', 'arrow'),
-      h('p', { class: 'dim small' }, 'Opens stored history. It does not use the receiver.'),
-      canAsk() && button(`Ask about ${megahertz(picked.hz, data.latest.binHz)} MHz`, () => discuss(picked.hz), { tone: 'wide', mark: 'agent' }));
+    return h('section', { class: 'selected', 'data-testid': 'selected', 'aria-label': 'Selected frequency' }, h('div', {}, h('p', { class: 'says' }, 'Selected frequency'), h('p', { class: 'big' }, megahertz(picked.hz, data.latest.binHz), h('small', {}, ' MHz'))),
+      h('div', {}, facts([['Latest level', db(picked.db)], ['Typical level', data.typical ? db(typical) : 'Not known yet'], data.typical && ['Difference', change(off), Math.abs(off) >= 6 ? 'data' : '']])),
+      h('div', {}, channel(picked.hz) > 0 && [listenButton(channel(picked.hz)), listenNote()], tvChannel(picked.hz) && [watchButton(picked.hz), watchNote()],
+      link(`#/history?recipe=${recipe.id}&hz=${picked.hz}&span=6h`, 'Inspect change', 'wide', 'arrow'),
+      canAsk() && button(`Ask about ${megahertz(picked.hz, data.latest.binHz)} MHz`, () => discuss(picked.hz), { tone: 'wide', mark: 'agent' })),
+      h('div', { class: 'all' }, kindAt(picked.hz)));
   }
 
   function drawSide() {
-    return swap(side, drawer?.el, receivers.el, !drawer && !placed && !view.on() && selected);
+    swap(tuner, drawer?.el);
   }
+  const tuner = h('div', {});
   const receivers = rail({ recipe: () => recipe, last: () => data.latest?.to, chosen: () => reload() });
 
   function tune() {
     if (drawer) return shut();
     drawer = tuning(recipe, { close: shut, dirty: showBanner });
-    return drawSide();
+    drawSide();
+    return drawer.el.scrollIntoView({ block: 'nearest' });
   }
   function shut() {
     drawer = null;
@@ -124,7 +129,7 @@ export async function render({ query }) {
     swap(visuals, card({ is: 'measured' }, h('header', {}, h('div', { class: 'actions' }, h('h2', {}, recipe.title || recipe.id), badge('', extent(recipe))),
       h('div', { class: 'keys' }, h('span', {}, h('i'), latestIsManual() ? 'Latest sweep (override)' : held?.id ? 'This record' : 'Latest sweep'), data.typical && h('span', {}, h('i', { class: 'usual' }), 'Typical level'))),
     h('div', { class: 'under-chart label' }, h('span', {}, 'Relative power · ', h('span', { class: 'exact' }, 'dB')), h('span', {}, `${when(data.latest.to, true)} ${zone()}`)), chart,
-    h('div', { class: 'under-chart dim small' }, h('span', {}, data.typical ? `Typical: the middle level of ${data.reference} earlier sweeps with the same settings` : `Building a baseline: ${data.reference} of ${ENOUGH} comparable sweeps`), h('span', {}, 'Frequency (MHz)')),
+    h('div', { class: 'under-chart dim small' }, h('span', {}, data.typical ? `Typical: the middle level of ${data.reference} earlier sweeps with the same settings` : `Building a baseline: ${data.reference} of ${ENOUGH} comparable sweeps`), h('span', {}, 'Frequency (MHz)')), selected,
     h('hr'), h('header', {}, h('div', { class: 'actions' }, h('h2', {}, 'Waterfall'), h('span', { class: 'dim' }, `${data.rows.length} stored ${data.rows.length === 1 ? 'sweep' : 'sweeps'} since ${when(older.from)}`)), legend()), map,
     h('p', { class: 'dim small' }, 'Newest sweep at the top. A labeled band is time when nothing could be measured.')));
     swap(more, changesCard(data.changes, recipe), card({ is: 'know' }, h('h2', {}, 'What lives here'), bandAbout(data.latest.startHz, stopHz(data.latest))),
@@ -152,8 +157,9 @@ export async function render({ query }) {
     stage.style.minHeight = visual && !near ? `${stage.offsetHeight}px` : '';
     placed?.close();
     placed = visual;
+    settle();
     swap(stage, visual ? visual.el : visuals);
-    settle(); // What is below is about the spectrum that is not shown now.
+    // What is below is about the spectrum that is not shown now.
     drawSide();
   }
   const shownFor = (text) => swap(why, h('div', { class: 'note shown', 'data-testid': 'shown', role: 'status' }, icon('agent'), h('p', {}, `Shown for the discussion: ${text}`),
@@ -229,20 +235,44 @@ export async function render({ query }) {
   }
 
   // An arranged view stands in place of the usual one. What a discussion shows for a moment comes before both.
-  const view = arranged({ busy: () => (drawer ? Infinity : Math.max(touched, used)), changed: () => { touched = 0; used = 0; if (held) { held = null; place(null); swap(why); } drawHead(); settle(); drawSide(); } });
-  const panels = h('div', { class: 'arranged-box' }, view.el);
-  const usualPage = h('div', { class: 'panels-box' }, h('div', { class: 'panels usual', 'data-layout': 'main_left' }, stage, view.beside));
+  const view = arranged({ busy: () => (drawer ? Infinity : Math.max(touched, used)), changed: (news) => {
+    if (news) {
+      [touched, used] = [0, 0];
+      if (held) { held = null; place(null); swap(why); }
+    }
+    settle();
+    follow();
+    drawHead();
+  } });
+  // settle puts the stage where it belongs: to its place on the board, or before the board for as long as a
+  // discussion shows something and the board is arranged.
   function settle() {
-    const other = view.on() && !held;
-    [usualPage.hidden, more.hidden, panels.hidden] = [other, other || Boolean(placed), Boolean(held)];
+    const home = view.home()?.body;
+    const before = Boolean(held) && (view.on() || !home);
+    const into = before || !home ? alone : home;
+    if (stage.parentNode !== into) view.move(into, stage);
+    [alone.hidden, view.el.hidden, more.hidden] = [!before && Boolean(home || view.on()), before, Boolean(placed) || Boolean(view.on() && !before && !home)];
   }
-  for (const what of ['pointerdown', 'keydown']) [usualPage, more, panels].forEach((el) => el.addEventListener(what, () => { used = Date.now(); }));
+  // follow shows the band that the panel on the board names, unless someone chose another recipe since.
+  let band = '';
+  function follow() {
+    const p = view.home()?.p;
+    const now = p?.from_hz ? `${p.from_hz}-${p.to_hz}` : '';
+    const was = band;
+    band = now;
+    const covers = (one) => one?.spectrum_sweep?.start_hz === p.from_hz && one.spectrum_sweep.stop_hz === p.to_hz;
+    if (!now || now === was || !view.on() || held || covers(recipe)) return;
+    [recipe, picked] = [state.profiles.find(covers), null];
+    first = recipe;
+    reload().catch(() => {});
+  }
+  for (const what of ['pointerdown', 'keydown']) [alone, more, view.el].forEach((el) => el.addEventListener(what, () => { used = Date.now(); }));
 
   const here = refreshCard();
   const live = region({}, () => [recipe?.id], () => recipe && goLive(recipe));
   const head = h('div', {});
   const drawHead = () => live.update() || swap(head, page(`${state.station.station_id} / ${recipe?.id || 'no recipe'}`, 'Station monitor',
-    view.changer, view.opener, !view.on() && duties.length > 1 && choice('Recipe shown', duties.map((d) => ({ value: d.profile_id, label: title(d.profile_id) })), recipe.id, async (id) => {
+    view.opener, (!view.on() || view.home()) && duties.length > 1 && choice('Recipe shown', duties.map((d) => ({ value: d.profile_id, label: title(d.profile_id) })), recipe.id, async (id) => {
       touched = Date.now();
       [recipe, first, picked, held] = [profile(id), profile(id), null, null];
       place(null);
@@ -253,13 +283,15 @@ export async function render({ query }) {
     }),
     advanced() && recipe?.spectrum_sweep && button('Tune', tune, { mark: 'tune' }),
     link('#/history', 'View history', '', 'history'), link('#/plan', 'New observation', '', 'plus'), live));
+  swap(side, tuner, agent.el, receivers.el);
   drawHead();
   draw();
-  await Promise.all([view.start(), here.start()]); // So that the usual page does not flash up before another view.
+  await Promise.all([view.start(early), here.start(news)]); // So that the usual page does not flash up before another view.
+  settle();
   const asked = Number(query.get('ask'));
   if (asked && canAsk()) requestAnimationFrame(() => discuss(asked));
   return {
-    el: h('div', {}, head, banner, here, h('div', { class: 'split' }, h('div', { class: 'stack' }, why, panels, usualPage, agent.el, more), side)),
+    el: h('div', {}, head, banner, h('div', { class: 'split' }, h('div', { class: 'stack' }, here, why, alone, view.el, more), side)),
     update() {
       here.update();
       receivers.update();

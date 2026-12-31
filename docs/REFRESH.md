@@ -20,6 +20,7 @@ The block **Here now** is at the top of **Station** and of **Live**.
 - **Refresh** does nine short looks, about 3 minutes in all. New channels show up as they are found. **Stop looking** ends it, and what was found stays.
 - **It never stands in the way.** Press **Watch** in the middle of it and the channel starts. The refresh waits, and goes on when the radio is free.
   Only your schedules take turns with it.
+- The two most important news are in sight, and **more** opens the rest, so that the panels below stay in reach.
 - **Watch**, **Listen**, **Show the map** and **Look closer** beside the news do what they say. Sound and pictures exist only for public
   broadcasts, as everywhere. For the rest you see how much is on the air, and not what it is about.
 - **Each kind, and how often** has the age of each look, and how often the station looks by itself: never, or every 15 minutes to 3 hours.

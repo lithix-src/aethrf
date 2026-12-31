@@ -63,7 +63,7 @@ func (w *writer) show(ctx context.Context, raw json.RawMessage) (string, error) 
 		return "", err
 	}
 	w.change(w.one, func(_ *document, t *Turn) { t.Show = shown })
-	told := "The person sees a visual above the chat now: " + v.Title + ". " + v.Read
+	told := "The person sees a visual on the page now: " + v.Title + ". " + v.Read
 	if fields["simulated"] == true {
 		told += " It is made up by the simulated receiver, so say that."
 	}
