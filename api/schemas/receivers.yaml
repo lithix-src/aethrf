@@ -22,6 +22,7 @@ Receiver:
     name: { type: string }
     serial: { type: string, description: "The only radio that is accepted here. Absent for main until one has worked, in simulation, and for an rtl_tcp" }
     address: { type: string, description: "Where an rtl_tcp is. Only for callers who may audit" }
+    protected: { type: boolean, description: "Only for an rtl_tcp: whether the station has its key. Then the link is encrypted, and the station uses no other program that answers at the address" }
     registered_at: { $ref: "./common.yaml#/Timestamp", description: Absent for main }
     state: { type: string, enum: [unknown, ok, error, unavailable], description: unknown until the first attempt of this session ends }
     reason: { type: string }
@@ -52,6 +53,7 @@ ReceiverRequest:
     kind: { $ref: "#/Kind" }
     serial: { type: string, minLength: 1, maxLength: 64, description: "As GET /v1/admin/receivers/connected shows it. Required, except for an rtl_tcp, which has none" }
     address: { type: string, minLength: 3, maxLength: 260, description: "Name or IP address and port of an rtl_tcp, such as pi.lan:1234. Required for it, and only for it. It must be in a private network. Only an owner can give one" }
+    key: { type: string, pattern: "^rfr_[A-Za-z0-9_-]{86}$", writeOnly: true, description: "What `aetherrf share-radio` showed beside the radio. Only for an rtl_tcp. The one that the station has stays if none is given, and no answer has it" }
     name: { type: string, minLength: 1, maxLength: 200, description: Such as where its antenna is }
     antenna: { $ref: "./finder.yaml#/AntennaRequest", description: Left as it is if it is not given }
 
