@@ -4,6 +4,7 @@
 import { h, region } from '../lib/dom.js';
 import { get } from '../lib/api.js';
 import { when } from '../lib/format.js';
+import { begin, end, mine } from '../lib/fresh.js';
 import { finish, forget, going, hearing, live, picturing, start, watch, watching } from '../lib/live.js';
 import { onRadio } from '../lib/radios.js';
 import { speaker } from '../lib/sound.js';
@@ -71,9 +72,14 @@ const does = {
     const [found] = await visualsFor({ visual: 'map', kind: action.kind });
     return session(await visual(found));
   },
+  async refresh() {
+    await begin(); // “Here now” shows how far it is, so nothing is placed.
+    return null;
+  },
   async stop() {
     document.querySelectorAll('audio, video').forEach((one) => one.pause());
     if (going() && live.job) await finish();
+    else if (await mine()) await end();
     return null;
   },
 };

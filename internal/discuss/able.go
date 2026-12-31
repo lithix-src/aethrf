@@ -11,6 +11,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/mcp"
 	"github.com/lithix-src/aetherrf/internal/outputs"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/refresh"
 	"github.com/lithix-src/aetherrf/internal/visual"
 )
 
@@ -54,6 +55,21 @@ func (a able) closed() string {
 		return "This person's login may not go live or listen live. The owner can give it the permission “live”."
 	case a.Held:
 		return "The emergency stop holds the receiver. The owner can release it at the top of the page."
+	}
+	return ""
+}
+
+// unfresh says why the asker cannot have everything looked at again now, or nothing. It takes no
+// permission to go live, because each step ends by itself.
+func (a able) unfresh() string {
+	usable := func(k refresh.About) bool { return slices.ContainsFunc(k.Recipes, a.asker.MayUse) }
+	switch {
+	case !a.asker.May(authority.Entrust) || !slices.ContainsFunc(refresh.Kinds, usable):
+		return "This person's login may not refresh. It takes the permission “submit” and the recipes of the finder, which the owner can give it."
+	case a.Held:
+		return "The emergency stop holds the receiver. The owner can release it at the top of the page."
+	case !a.Classes[profile.SpectrumSweep]:
+		return "No radio of this station can look now."
 	}
 	return ""
 }
@@ -129,7 +145,7 @@ func (a able) list(act bool) string {
 	line("Show on the page, from what was recorded: %s.", strings.Join(shown, ", "))
 	line("Tell from what was recorded: %s. Also how a result came about.", strings.Join(told, ", "))
 	if act {
-		line("You do these for the person with %s: play a station or a television channel, play a recording, go live, stop, change the sound of what plays, open another page. Station names and numbers are those of aetherrf_list_channels, and it finds them.", doName)
+		line("You do these for the person with %s: play a station or a television channel, play a recording, go live, stop, look again at everything that arrives here (refresh), change the sound of what plays, open another page. Station names and numbers are those of aetherrf_list_channels, and it finds them.", doName)
 		if a.asker.May(authority.ArrangePage) {
 			line("Arrange the dashboard, which is the first page: one to three panels with a spectrum, a waterfall, a player, a map, what lives at a frequency, or the situation board. Do it if they ask to see things side by side, to have something on the page, or to focus on it.")
 		} else {
