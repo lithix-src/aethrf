@@ -55,7 +55,7 @@ One process, one journal, one or [several radios](RECEIVERS.md). Back to the [RE
 | `internal/journal` | All SQL. One writer, and a separate read-only `Reader` | Decide policy |
 | `internal/api` | The HTTP contract. Reads use `Reader` and a status snapshot; changes go through `Control` | Import the receiver or station |
 | `internal/mcp` | Tools for agents. Turns each call into requests to `internal/api` with the caller's own credential | Reach the station, the journal or the receiver, or decide who may do what |
-| `internal/discuss` | [Answers questions](DISCUSS.md) with the owner's model, from the tools of `internal/mcp` and the rights of the person who asks | Use the receiver, act on what the model says, or change evidence |
+| `internal/discuss` | [Answers questions](DISCUSS.md) with the owner's model, and gives it [what it remembers](MEMORY.md), from the tools of `internal/mcp` and the rights of the person who asks | Use the receiver, act on what the model says, or change evidence |
 | `internal/models` | Looks for a model when an owner asks, connects to the one that was set up, and tests it. The only package that connects to anything outside | Read records, use the receiver, or go to an address that nobody allowed |
 | `internal/speech` | [Hears and speaks](VOICE.md): checks the sound, writes figures as words and back, one job at a time. `internal/models` reaches its program over a socket | Keep a sound or what was said, or speak a text that is no answer |
 | `internal/voices` | Downloads the voices when an owner [turns speech on](VOICE.md#turn-it-on), checks them, and hands them to the speech program | Use a file whose checksum is wrong, or take out of an archive what is not on its list |

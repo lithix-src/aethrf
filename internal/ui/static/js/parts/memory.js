@@ -54,8 +54,8 @@ export function memoryPanel(name) {
   const notes = region({}, () => [now, editing], () => now && [
     now.notes.length > 0 ? h('ul', { class: 'list' }, now.notes.map(note)) : h('p', { class: 'soft small' }, 'You have not asked it to remember anything yet.'),
     now.notes.length > 1 && button('Delete all', all, { tone: 'small quiet-danger' })]);
-  const lately = region({ 'data-testid': 'lately' }, () => [now], () => now && [h('h3', {}, 'Happened here in the last 7 days'),
-    now.lately.length > 0 ? h('ul', { class: 'list' }, now.lately.map((x) => h('li', {}, h('div', {}, x.text, h('span', { class: 'dim small' }, when(x.at)))))) : h('p', { class: 'soft small' }, 'Nothing that the station would tell it.')]);
+  const lately = region({ 'data-testid': 'lately', class: 'stack' }, () => [now], () => now && [h('h3', {}, 'Happened here in the last 7 days'),
+    now.lately.length > 0 ? h('ul', { class: 'list' }, now.lately.map((x) => h('li', {}, h('div', {}, x.text, h('div', { class: 'dim small' }, when(x.at)))))) : h('p', { class: 'soft small' }, 'Nothing that the station would tell it.')]);
   const adding = field('Something to remember', '', 'Remember it', (text) => post(root, { text }));
   const draw = () => { notes.update(); lately.update(); };
 

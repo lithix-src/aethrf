@@ -110,7 +110,7 @@ owner names these scopes separately.
 | --- | --- | --- | --- | --- | --- |
 | Health | public | yes | yes | yes | yes |
 | Station, its radios, limits, capabilities, whether it can speak, outputs, duties, profiles, [what fits together](../SEVERAL_BROADCASTS.md), who am I | observe | yes | `observe` | `observe` | `observe` |
-| Coverage, observations, spectra and their outlines, the strongest signals, [channels](../CHANNELS.md), [how current everything is, and what is new](../REFRESH.md), frequencies and their levels, processing, the scan library, [the log](../LOGS.md#who-sees-what), kinds of signals, snapshots, visuals, sound, television, pictures, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, interpretations, estimates, events | observe | yes | `observe` | `observe` | `observe` |
+| Coverage, observations, spectra and their outlines, the strongest signals, [channels](../CHANNELS.md), [how current everything is, and what is new](../REFRESH.md), [what happened lately](../MEMORY.md), frequencies and their levels, processing, the scan library, [the log](../LOGS.md#who-sees-what), kinds of signals, snapshots, visuals, sound, television, pictures, aircraft, ships, their positions, sensors and remotes, bands, finder, diffs, changes, highlights, interpretations, estimates, events | observe | yes | `observe` | `observe` | `observe` |
 | Read and watch jobs | observe | all | own grants, or all with `audit` | own run | own, or all with `audit` |
 | The [dashboard](../DASHBOARD.md), who changed it, [what the page can do](../ON_THE_PAGE.md), and the situation | observe | yes | `observe` | `observe` | `observe` |
 | Arrange the dashboard, go back, reset it | operate | yes | `arrange` | `arrange` | `arrange` |
@@ -134,6 +134,7 @@ owner names these scopes separately.
 | [Speak a question, and hear its answer, the summary of a view, or how a voice sounds](../VOICE.md) | operate | yes | `observe` + `discuss` | no | `observe` + `discuss` |
 | [Let the model scan](../DISCUSS.md#let-it-scan) for a question | operate | yes | `observe` + `discuss` + `submit` | no | `observe` + `discuss` + `submit` |
 | Keep a text of one's own as an [interpretation](../INTERPRETATIONS.md) | operate | yes | no | `submit` | `submit` |
+| Read, add, correct and delete [what the model remembers](../MEMORY.md) | operate | one for all owners | own, `observe` + `discuss` | no | own, `observe` + `discuss` |
 | Keep an answer of the model, from an own discussion | operate | yes | `observe` + `discuss` | no | `observe` + `discuss` |
 | Remove an interpretation | operate | any | own | own | own |
 | Finish a live session, switch its recording | operate | any | own grants, `live` | own, `live` | own, `live` |
@@ -196,7 +197,7 @@ In one step the station: refuses new calls with `401`, cancels the grant's queue
 jobs, and moves its running job to `stopping`. Output that arrives after that point is
 discarded at the process boundary, and the job ends `cancelled` with no observation.
 
-Revoking a client does the same for the client and for every grant it minted, and deletes what they [reported](../MESH.md) as sources.
+Revoking a client does the same for the client and for every grant it minted, and deletes what they [reported](../MESH.md) as sources and the client's [notes](../MEMORY.md).
 
 A login made with `one_time` begins with a code. It works for 15 minutes and does one thing: it sets the secret that the device made. Until then the
 login can do nothing, and if nobody uses the code it is revoked. A login with `report` and without `observe` is one device, and can be one source.

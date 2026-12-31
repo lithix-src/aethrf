@@ -13,6 +13,7 @@ none**: without one everything else works as before. Back to the [README](../REA
 | [Stations by name, “louder”, and questions about what is on the page](ON_THE_PAGE.md) | **Built.** Tested with a scripted model and receiver |
 | [Have it arrange the first page](DASHBOARD.md), and reset it | **Built.** Tested with a scripted model |
 | [Ask where we are](PLACE.md#ask-the-local-agent), and how far something or [someone](PEOPLE.md#ask-the-local-agent) is | **Built.** Tested with a scripted model |
+| [What it remembers](MEMORY.md): your notes, what happened lately and earlier discussions, also after a restart | **Built.** Tested with a scripted model |
 | Show a source on the page | **Built** |
 | An answer that [has the fitting visual in it](VISUALS.md#on-the-page), or the player | **Built.** Tested with a scripted model. A real one [showed the map](ASK_SAMPLES.md#what-was-recorded) when asked for it |
 | [Let it search the internet](#let-it-search-the-internet): Wikipedia without a token, Brave Search with one | **Built.** Tested with made-up answers of both, and **not yet with the real ones** |
@@ -109,6 +110,7 @@ it does not recognize, the model can still do with a tool of its own.
 | “open the settings”, or records, history, the queue and others | A button to that page |
 | “show me the situation board”, “put the planes next to the FM band” | The first page [changes](DASHBOARD.md), for everyone who has it open. The second one takes the model. Your login needs `arrange`, which owners have |
 | “previous view”, “reset the view” | One step back, or the usual page |
+| “remember that the antenna is on the balcony”, “forget …”, “what do you remember?” | Keeps a note, deletes it, or lists them: [its memory](MEMORY.md) |
 | “what can you do?” | What this station can do now, and what it cannot, with the reason |
 
 - What uses the receiver starts by itself only if **Let it start scans itself** is ticked. Otherwise the answer has a button for it. The
@@ -225,7 +227,7 @@ Owners may. Another login needs `observe` and the scope `discuss`, which is in n
 because it uses the owner's computer. Agents cannot have it. Everyone sees their own discussions, and owners see all.
 
 Discussions are kept apart from the records, for 30 days after their last question. `retention.discussions` in the
-[configuration](CONFIGURATION.md#retention) changes that. The [log](LOGS.md) and the events never contain a question. If the login
+[configuration](CONFIGURATION.md#retention) changes that. [Notes](MEMORY.md) that you asked it to remember stay until you delete them. The [log](LOGS.md) and the events never contain a question. If the login
 ends while the model answers, that answer is thrown away.
 
 You can also [say the question](VOICE.md) and hear a short answer. The same rules hold.
@@ -288,6 +290,8 @@ curl -s -X DELETE -H "$AUTH" $AETHERRF/v1/discussions/$ID
 
 With `submit`, a login can [let the model scan](#let-it-scan) for one question: `"operate": true` next to `question`. Without
 that scope the answer is `403`. `scans` in the answer names their jobs and records.
+
+`"memory": true` gives the model [what it remembers](MEMORY.md#over-the-api) for this login.
 
 `"look": true` makes the station [look first](#what-is-on-the-air-now), and `looked` in the answer says what came of it. The page sends it
 with every question. A program that leaves it out gets no look. This login may not scan, so it gets a proposal:

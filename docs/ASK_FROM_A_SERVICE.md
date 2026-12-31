@@ -104,7 +104,8 @@ Without `operate` the agent only reads. `proposals` then lists scans that it sug
 `"operate": true` it may start up to 3 scans for this one question, wait for them and read them. That needs `submit`.
 With `"look": true` the station itself [looks first](DISCUSS.md#what-is-on-the-air-now) if the question is about now. Without it, it does not. With `"act": true` the answer to “play 98.5” has an `action`, which [your
 system carries out](START_FROM_A_SERVICE.md#5-let-the-local-agent-find-out-what-to-start), also as a broker.
-All three are off whenever a request does not have them, also if the page has its box ticked.
+With `"memory": true` the agent gets [what it remembers](MEMORY.md#over-the-api) for this login, so leave it out if several people share the login.
+All of these are off whenever a request does not have them, also if the page has its box ticked.
 
 <!-- sample, prints "scans" -->
 ```sh

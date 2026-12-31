@@ -175,6 +175,11 @@ curl -s -H "$AUTH" "$AETHERRF/v1/events?limit=500" |
 
 `run_id` is the discussion. An empty list means that these events have no scan of it.
 
+### See what your agent remembers
+
+**Page:** Station, **What Maxwell remembers** at the end of the chat. Correct or delete your notes there. [Memory](../MEMORY.md) has the requests
+for it. You cannot see the notes of other logins. Revoking a login deletes its notes.
+
 [Choose a model](../MODELS.md#3-choose-a-model) and [test it](../MODELS.md#4-test-it) have the other requests.
 
 ## When something is wrong

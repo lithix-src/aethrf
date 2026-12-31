@@ -223,7 +223,7 @@ func (s *Server) changedLately(ctx context.Context, _ Live, since int64) (out []
 		"station.moved":             "Someone said that the station is at another place now. What was usual before does not count there.",
 		"receiver.registered":       "The radio “%s” was added or changed.",
 		"receiver.removed":          "A radio was removed.",
-		"receiver.expected_changed": "Another HackRF was accepted as the station’s own.",
+		"receiver.expected_changed": "A HackRF was accepted as the station’s own.",
 		"device.registered":         "The remote “%s” was registered.",
 		"station.held":              "Someone pressed the emergency stop.",
 		"station.released":          "The emergency stop was released.",

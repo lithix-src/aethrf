@@ -68,6 +68,7 @@ promises, and the [changelog](CHANGELOG.md) what is in it.
 | [Connecting a model of your own](docs/MODELS.md), with Ollama, LM Studio or vLLM, and testing it | Works with Ollama on Linux. A station in a container also found Ollama on Windows and its models. llama.cpp's server passed the station's test. LM Studio and vLLM are **not tried yet**. No model is needed for anything |
 | [Limits that you set](docs/LIMITS.md) for the size of your computer: what the local agent and the station may do | Works. The usual values are those from before. Tested with a scripted model, **not yet** with a real one that gets more context |
 | [Asking that model](docs/DISCUSS.md) on the first page about records and frequencies, with sources | Works. Asked about now, it [looks first](docs/DISCUSS.md#what-is-on-the-air-now), live or with a scan, unless you turn that off. [Sample questions](docs/ASK_SAMPLES.md) were tried once each with Qwen3.5 9B on simulated data. Most answers were right, and some were not. An owner can let it [search the internet](docs/DISCUSS.md#let-it-search-the-internet), which is off at first and **not tried** with the real services yet |
+| [What that model remembers](docs/MEMORY.md): your notes, what happened lately and earlier discussions, also after a restart | Works. Tested with a scripted model, **not yet** with a real one |
 | [Tools of your own](docs/TOOL_SERVERS.md) for that model: MCP servers and other programs, each tool off until you turn it on | Works. Tested with made-up servers and MCP's own example server, and **not tried** with a real model yet |
 | [Talking with the station](docs/VOICE.md): ask with your voice and hear a short answer, on a phone or a computer, without the internet | Built, off until you turn it on under Settings, Voice, also from a phone. Speaking to it from a real phone worked on 2026-12-31. **Not yet tried** with a headset. Also [hands free](docs/VOICE.md#without-a-hand), with a wake word. Radios as a microphone are [planned](docs/plans/WP20.md) |
 | [Keeping an answer](docs/INTERPRETATIONS.md) with its record, apart from the evidence, and approving the scan that it recommends | Works. Tested with a scripted model and receiver |
@@ -240,6 +241,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Try a model](docs/MODEL_TRIAL.md) | Find out with one command how well a model answers the station's questions, on simulated data | Operators |
 | [Limits](docs/LIMITS.md) | Let a large computer do more and a small one less, and see what each limit does. With samples | Operators, agents |
 | [Ask the local agent](docs/DISCUSS.md) | Ask your model about what was recorded, check its sources, and do it from a program. With samples | Everyone, client authors |
+| [What the local agent remembers](docs/MEMORY.md) | Have it remember something, see, correct and delete that, and use it from a program. With samples | Everyone, client authors |
 | [Tools of your own](docs/TOOL_SERVERS.md) | Connect MCP servers and other programs that the local agent works with, and decide what may be sent. With samples | Owners |
 | [Talk with the station](docs/VOICE.md) | Turn speech on, choose a microphone and a voice, and do it from a program. With samples | Everyone, client authors |
 | [Keep what someone made of a record](docs/INTERPRETATIONS.md) | Keep an answer or a text of an agent next to its record, and approve the scan that it recommends. With samples | Everyone, client authors, agents |
@@ -294,6 +296,7 @@ The samples in them that ask a station are run by the tests. Everything else, by
 | [Work package 20 plan](docs/plans/WP20.md) | See how talking with the station works, which programs were measured, and what each radio service allows | Everyone |
 | [Work package 21 plan](docs/plans/WP21.md) | See how the local agent knows the page and the stations, and why it never guesses a name | Developers, agents |
 | [Work package 22 plan](docs/plans/WP22.md) | See how the station learns where people are only from them, and how other phones will share it | Everyone |
+| [Work package 25 plan](docs/plans/WP25.md) | See why the local agent has the memory that it has | Everyone |
 | [Work package 24 plan](docs/plans/WP24.md) | See how the owner will administer the station from away, and what a phone will offer the local agent. Nothing of it is built | Everyone |
 | [Speed plan](docs/plans/SPEED.md) | See what was measured, what became faster and why, and what was left alone | Developers, agents |
 | [Quick on a phone, plan](docs/plans/QUICK_ON_A_PHONE.md) | See what a phone waited for, what became faster, and how an update still shows at once | Developers, agents |

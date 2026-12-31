@@ -266,6 +266,7 @@ sources. Asked about now, it looks first, unless the box next to the question is
 Ask it to “play 90.3”, “show me the planes live” or “stop”, and [the page does it](DISCUSS.md#play-watch-stop-open).
 It knows stations by name, takes “louder” and “mute”, and [knows what you have on the page](ON_THE_PAGE.md).
 With [speech](VOICE.md) turned on, **Talk** next to the question takes your voice, and the answer is spoken too. Settings, **Voice** turns it on and off, and has the microphone, the speaker and the voice.
+**What Maxwell remembers**, at the end of the chat, has [your notes and what happened lately](MEMORY.md), to correct and delete.
 Settings, **Models** has the switch **Look at what is on the air** for that default. Without one there is a line that leads to the setup.
 Each record has one too, and highlights and frequencies [lead to it](DISCUSS.md#about-one-thing). What you keep of its answers is on the page of the record, under [What agents made of it](INTERPRETATIONS.md).
 

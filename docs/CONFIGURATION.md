@@ -259,7 +259,7 @@ An owner, or a login with `manage`, can also change it on the page or over the A
 | `retention.audio_max_bytes` | `1_000_000_000` | The oldest sound, as soon as all of it together takes more bytes than this |
 | `retention.video` | `30d` | Recorded [television](TELEVISION.md). The rest of its record stays |
 | `retention.video_max_bytes` | `10_000_000_000` | The oldest television, as soon as all of it together takes more bytes than this. At least `10_000_000` |
-| `retention.discussions` | `30d` | [Questions to a model](DISCUSS.md) and its answers, counted from the last question |
+| `retention.discussions` | `30d` | [Questions to a model](DISCUSS.md) and its answers, counted from the last question. [Notes](MEMORY.md) stay until someone deletes them |
 | `retention.interval` | `1h` | How often this runs |
 
 Grants that have ended and idempotency keys go with the jobs they belong to.
