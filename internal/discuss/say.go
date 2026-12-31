@@ -119,6 +119,8 @@ func (a Action) coming() string {
 			"play": "Going on.", "pause": "Paused.", "mute": "The sound is off. The station goes on receiving.", "unmute": "The sound is on.", "louder": "Louder.", "quieter": "Quieter.",
 			"full_screen": "Full screen.", "start_recording": "Recording.", "stop_recording": "The recording has stopped. It is kept when the live session ends.",
 		}[a.Control] + volumeIn(a)
+	case a.Action == actRefresh:
+		return "Looking again at everything that can be received here. It takes about 3 minutes, and longer if someone uses the radio. “Here now” on the first page shows how far it is and what is new."
 	case a.Action == actListen:
 		name := a.called()
 		return strings.ToUpper(name[:1]) + name[1:] + ", coming up."
@@ -135,17 +137,23 @@ func volumeIn(a Action) string {
 	return "The volume is " + strconv.Itoa(*a.Volume) + " percent."
 }
 
-// itself answers what is only about the sound of the page, and a spoken request that asked for an action and nothing else. A model would take
+// itself answers what is only about the sound of the page, a refresh, and a spoken request, if they asked for an action and nothing else. A model would take
 // many seconds to say the same.
 func (w *writer) itself() bool {
 	t := w.one.doc.last()
-	if t.Action == nil || t.Action.Action != actControl && (!t.Spoken || !w.brief()) {
+	if t.Action == nil || !w.plain() && (!t.Spoken || !w.brief()) {
 		return false
 	}
 	w.change(w.one, func(_ *document, t *Turn) {
 		t.ByStation, t.Parts = true, []Part{{Text: t.Action.coming(), Kind: "text"}}
 	})
 	return true
+}
+
+// plain is whether the station has done all that was asked, and there is nothing to look up for it.
+func (w *writer) plain() bool {
+	a := w.one.doc.last().Action
+	return a != nil && (a.Action == actControl || a.Action == actRefresh && w.brief())
 }
 
 // Sentence is one of those that are heard of an answer in a discussion of p. All counts from 1.

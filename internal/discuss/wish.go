@@ -17,8 +17,13 @@ var (
 	aQuestion = regexp.MustCompile(`(?i)^\s*(what|which|who|whose|why|how|when|where|is|are|was|were|did|do|does|has|have)\b`)
 	declined  = regexp.MustCompile(`(?i)\b(don'?t|don’t|do not|never|not|without)\b`)
 
-	toStop = regexp.MustCompile(`(?i)^\s*(please\s+)?((can|could|would) you\s+)?(please\s+)?(stop|end|turn off|silence|mute)(\s+(it|this|that|the|playing|listening|live|music|sound|radio|audio|station|view|session|receiver|please|now))*\W*$`)
+	toStop = regexp.MustCompile(`(?i)^\s*(please\s+)?((can|could|would) you\s+)?(please\s+)?(stop|end|turn off|silence|mute)(\s+(it|this|that|the|playing|listening|looking|refresh|refreshing|live|music|sound|radio|audio|station|view|session|receiver|please|now))*\W*$`)
 	toOpen = regexp.MustCompile(`(?i)^\s*(please\s+)?((can|could|would) you\s+)?(please\s+)?(open|go to|take me to|switch to)\s+(the\s+|my\s+)?(\w+)(\s+(page|screen|tab))?(\s+please)?\W*$`)
+	// Only what is about everything that arrives here, and not “refresh the page”.
+	toRefresh = regexp.MustCompile(`(?i)^\s*(please\s+)?((can|could|would) you\s+)?(please\s+)?(` +
+		`refresh(\s+(it all|(all\s+)?(of\s+)?(the\s+)?(everything|all|signals?|channels?|stations?|lists?|bands?|what(ever)?( signals?)? (arrives|is|we have|we get|can be received))))?|` +
+		`(look|check)( again)?( at| for)? everything again|(look|check) again (at |for )?everything` +
+		`)([\s,]+(available|that|arrives|around|near|here|us|me|now|again|please))*\W*$`)
 	toPlay = regexp.MustCompile(`(?i)\bplay\b|\blisten to\b|\btune (in )?to\b|\bput on\b|\blet (me|us) (hear|listen)\b|\b(can|could) (i|we) (please )?(hear|listen)\b|\b(want|like|love) to (hear|listen)\b`)
 	toKeep = regexp.MustCompile(`(?i)^\s*(please\s+)?((can|could|would) you\s+)?(please\s+)?record\b`)
 	saved  = regexp.MustCompile(`(?i)\b(recordings?|recorded|play ?back)\b`)
@@ -85,6 +90,9 @@ func wished(q string) wish {
 		if page := screens[word]; page != "" && word != "map" && word != "live" {
 			return wish{do: actOpen, page: page}
 		}
+	}
+	if toRefresh.MatchString(q) {
+		return wish{do: actRefresh}
 	}
 	hz, why, screen := channelIn(q)
 	if !screen {

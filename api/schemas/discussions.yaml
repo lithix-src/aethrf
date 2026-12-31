@@ -254,7 +254,7 @@ PageAction:
     Something that the page of the caller does for them, with their own login. Only with `act`, and at most one for each
     question. The station has done nothing yet: listen and go_live become a job with live true once the caller requests it
   properties:
-    action: { type: string, enum: [listen, play_recording, go_live, stop, open, control], description: "control: something about what plays on the page already. It never reaches the receiver, except to record" }
+    action: { type: string, enum: [listen, play_recording, go_live, stop, open, control, refresh], description: "control: something about what plays on the page already. It never reaches the receiver, except to record. refresh: look again at everything, with POST /v1/refresh. stop ends that too, if nothing of the caller plays or runs live" }
     title: { type: string, description: "What it does, for a button" }
     starts: { type: boolean, description: "Whether to do it at once. If false, it waits for a click: without operate, whatever uses the receiver does" }
     uses_receiver: { type: boolean }

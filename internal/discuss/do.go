@@ -47,6 +47,7 @@ const (
 	actStop      = "stop"
 	actOpen      = "open"
 	actControl   = "control"
+	actRefresh   = "refresh"
 
 	keepSound = "record" // Not for the page: it is a scan that ends by itself.
 )
@@ -57,9 +58,9 @@ var doTool = models.Tool{
 		"listen: plays a station live, with frequency_mhz, or with station for its name or the number that a television shows. FM radio, NOAA weather radio, and television channels 2 to 36. " +
 		"play_recording: plays recorded sound or television, with observation_id of a record that holds audio or video, or the newest one. " +
 		"go_live: shows the receiver live, with kind for aircraft, ships, devices or pictures (those of the space station), or with frequency_mhz for a band. " +
-		"stop: ends what plays or runs live. control: changes what plays already, with control. open: leads to another page. " +
+		"stop: ends what plays or runs live. control: changes what plays already, with control. refresh: looks again at everything that arrives here, for about 3 minutes. open: leads to another page. " +
 		"The station answers with what happened, or why it is not possible.",
-	Parameters: json.RawMessage(`{"type":"object","properties":{"action":{"type":"string","enum":["listen","play_recording","go_live","stop","control","open"]},` +
+	Parameters: json.RawMessage(`{"type":"object","properties":{"action":{"type":"string","enum":["listen","play_recording","go_live","stop","control","refresh","open"]},` +
 		`"frequency_mhz":{"type":"number","description":"Such as 98.5"},` +
 		`"station":{"type":"string","maxLength":40,"description":"Such as KQED or 9.1"},` +
 		`"control":{"type":"string","enum":["` + strings.Join(page.Controls, `","`) + `"]},` +
@@ -152,6 +153,11 @@ func (w *writer) action(ctx context.Context, want wish, record string) (a *Actio
 	case actControl:
 		a, why := w.steer(want.control, want.volume)
 		return a, why, nil
+	case actRefresh:
+		if why := w.able.unfresh(); why != "" {
+			return nil, why, nil
+		}
+		return &Action{Action: want.do, Title: "Look again at everything", Starts: allowed, UsesReceiver: true}, "", nil
 	case actOpen:
 		if record != "" {
 			if _, ok, err := w.lookUp(ctx, "aetherrf_read_observations", arguments("observation_id", record)); err != nil || !ok {
@@ -165,7 +171,7 @@ func (w *writer) action(ctx context.Context, want wish, record string) (a *Actio
 		name := strings.TrimPrefix(want.page, "settings/")
 		return &Action{Action: want.do, Title: "Open " + strings.ToUpper(name[:1]) + name[1:], Page: "#/" + want.page}, "", nil
 	}
-	return nil, "There is no such action. There are listen, play_recording, go_live, stop, control and open.", nil
+	return nil, "There is no such action. There are listen, play_recording, go_live, stop, control, refresh and open.", nil
 }
 
 // live finds the recipe for a live view.
@@ -333,6 +339,8 @@ func (w *writer) put(a *Action, why string) string {
 		return like("A button for the person was put below your answer: "+what+". It waits for a click, because this discussion has something from outside the station in it, and then nothing starts by itself.", "Press "+a.Title+" below, and it starts on the page.")
 	case !a.Starts:
 		return like("A button for the person was put below your answer: "+what+". It waits for a click, because they have not allowed you to start things by yourself.", "Press "+a.Title+" below, and it starts on the page.")
+	case a.Action == actRefresh:
+		return like("Asked for just now, because the person wants it: "+what+". The page starts it, and nothing was received by it yet.", a.coming())
 	case a.Action == actListen:
 		return like("Done just now, because the person asked for it: "+what+". The player opened on the page and plays it live.", a.called()+" is playing live on the page. Press Stop there to end it.")
 	case a.Action == actLive:

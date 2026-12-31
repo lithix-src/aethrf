@@ -33,4 +33,6 @@ Continues [the scenarios](SCENARIOS.md). What is built is explained in [Channels
 - it is said when somebody last looked at each kind. Nobody looked is not “nothing there”, and a kind that no radio can receive is named;
 - what is busier is a number. It never gives sound, content, a cause or a sender;
 - once someone says that the station moved, only what was received since then arrives here. No place is stored or told;
+- asked in the chat, the local agent has the page start it with the login of who asks, or offers a button if it may not start things by itself. “Stop” ends it
+  again. A question about what is new starts nothing;
 - reading any of it never uses the receiver.
