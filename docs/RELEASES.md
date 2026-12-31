@@ -58,7 +58,9 @@ radio, wherever a radio takes part.
 
    It moves them into the changelog and into `docs/handoff/v0.2.0-beta.1.md`, lists that page in the
    [handoff](../HANDOFF.md#notes-of-each-version), and sets `info.version` in the contract.
-2. Read the result. Put a few lines under the version's heading that say what is proven with a radio and
+2. Read the result. No file may have more than 400 lines, so after many changes move the whole lists to pages by subject, as
+   [`v0.2.0-beta.1`](changelog/v0.2.0-beta.1-receive.md) did in `docs/changelog/` and `docs/handoff/`, and keep a short list in the changelog.
+   Better make a version before that many changes. Put a few lines under the version's heading that say what is proven with a radio and
    what is not. Join lines about the same thing. “Upgrading” says if the journal format changed. Bring the
    rest of the handoff up to date. Open a pull request with it.
    People who are not developers may use the version now, so decide about copies of the records before an

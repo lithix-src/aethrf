@@ -6,7 +6,7 @@ with its sources meanwhile. Everything happens on the station's computer, withou
 
 | What | State |
 | --- | --- |
-| Press to talk, spoken answers, choice of microphone, speaker and voice, quiet for what plays | **Built.** Tested in a browser with a made-up voice and the real speech programs. **Not tried yet** with a person's voice, a real phone or a Bluetooth headset |
+| Press to talk, spoken answers, choice of microphone, speaker and voice, quiet for what plays | **Built.** Tested in a browser with a made-up voice and the real speech programs. Speaking to it from a real phone **worked**, as the owner reported on 2026-12-31. **Not tried yet** with a Bluetooth headset |
 | [Hands free](#without-a-hand): after a wake word, or as soon as someone speaks. The summary of a [view](DASHBOARD.md) read aloud | **Built.** Tested in the same way. How often it reacts by mistake in a real room is not known |
 | A handheld or another radio as the microphone, through a sound card | [Planned](plans/WP20.md#target-and-state), part 3 |
 | Sending the answer over a radio of your own, after a setup with your registration | Planned, part 4. Off until you set it up, and never with the HackRF |

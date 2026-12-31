@@ -59,6 +59,11 @@
 .how { margin: 0; }
 .arranges .tile .card > header { padding-right: 82px; }
 .arranges .tile .card > header ~ header { padding-right: 0; }
+/* In a narrow panel the button stands above the title, and not beside it. */
+@container tile (max-width: 320px) {
+  .arranges .tile .card[data-says]::before { min-height: 28px; margin-bottom: 4px; letter-spacing: .04em; white-space: nowrap; }
+  .arranges .tile .card[data-says] > header { padding-right: 0; }
+}
 .grip { position: absolute; z-index: 2; top: 10px; right: 8px; display: flex; align-items: center; gap: 4px; height: 32px; padding: 0 12px 0 7px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--raised); color: var(--ink); font: 600 12px Inter, sans-serif; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .grip .icon { stroke-width: 3; }
 .grip:hover, .grip:focus-visible { border-color: var(--lime); color: var(--lime); }
@@ -119,3 +124,4 @@ body.holding:has([data-sized]) * { cursor: inherit !important; }
   .tools:has(.note) > div { flex-basis: 100%; }
 }
 @media (pointer: coarse) { .keys { display: none; } .grip { height: 44px; padding: 0 14px 0 9px; top: 6px; right: 6px; } .arranges .tile .card > header { padding-right: 92px; } }
+@media (pointer: coarse) { @container tile (max-width: 320px) { .arranges .tile .card[data-says]::before { min-height: 36px; } .arranges .tile .card[data-says] > header { padding-right: 0; } } }

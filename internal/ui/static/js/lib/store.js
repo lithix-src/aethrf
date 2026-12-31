@@ -32,7 +32,8 @@ export const working = () => !['error', 'unavailable'].includes(state.station?.r
 export const mayWork = () => state.radios.some((r) => !['error', 'unavailable'].includes(r.state));
 export const activeDuties = () => state.duties.filter((d) => d.state === 'active');
 export const profile = (id) => state.profiles.find((p) => p.id === id) || state.finds.flatMap((e) => [e.recipe, e.decoder]).find((p) => p?.id === id);
-export const title = (id) => profile(id)?.title || ({ 'reception-check': 'Reception check', 'look-closer': 'Closer look' }[id] || id);
+const shorts = { 'reception-check': 'Reception check', 'look-closer': 'Closer look', 'find-aircraft-short': 'Aircraft messages, short', 'find-ship-short': 'Ship messages (AIS), short', 'find-devices-433-short': 'Sensors and remotes, 433.92 MHz, short' };
+export const title = (id) => profile(id)?.title || shorts[id] || id;
 // Each radio does one thing at a time. The first of these started first.
 export const allRunning = () => state.jobs.filter((j) => j.state === 'running' || j.state === 'stopping').sort((a, b) => (a.started_at || '').localeCompare(b.started_at || ''));
 export const running = () => allRunning()[0];

@@ -1,7 +1,73 @@
-# What was verified in work packages 3 to 8
+# What was verified in work packages 3 to 11
 
-Moved here from the [handoff](../HANDOFF.md#verified), which has the newer ones and everything that was
+Moved here from the [handoff](../HANDOFF.md#verified), which has everything that was
 tried with a radio. All of this was without one. Back to the [README](../README.md).
+
+## Work package 11, highlights
+
+On Linux x86-64, 2026-12-27, each command by itself and the scenarios in four parts: `golangci-lint run`
+(0 issues), `go vet ./...`, all packages and all scenario tests with the race detector, the document samples
+and `tests/arch` without it, the example configuration, and the page tests (60 passed). An upgrade from an
+earlier journal failed once in these runs and was fixed. All signals were made up. The image was not built.
+
+## The antenna setting
+
+On Linux x86-64, 2026-12-27: lint, all Go tests with the race detector, the document samples and the page
+tests (55 passed). How well the advice fits a real antenna was not tried.
+
+## Work package 10, the map
+
+On Linux x86-64, 2026-12-27, each command by itself and the scenarios in four parts: `golangci-lint run`
+(0 issues), all packages and all 175 scenario tests with the race detector, the document samples and
+`tests/arch` without it, and the page tests (54 passed). The traffic was made up. `tools/basemap` gave
+the committed files again. A query over 160,000 made-up sightings in 7 days took half a second.
+
+## Work package 9, sensors and remotes
+
+On Linux x86-64, 2026-12-27, each command by itself, because `task` was not installed there:
+`golangci-lint run` (0 issues), `go vet ./...`, `go test -race ./...` without the document samples,
+those samples without the race detector, and the page tests (50 passed).
+
+- The image was built, with changes only for that machine's proxy. `rtl_433` in it is 25.12, and it
+  has no `hackrf_transfer`. `task image:rx`'s test passed in Docker, with all cases of all decoders.
+- Recordings of real devices from rtl_433's own tests were mixed into made-up samples of a HackRF and
+  read through the whole adapter with rtl_433 23.11: a thermometer, a tire, an alarm sensor and two kinds of
+  remotes. All 242 recordings gave the same kinds with 23.11 and 25.12, but for three oddities.
+- No code of a remote was in any answer, in the log or in the journal of the scenario tests.
+
+## Work package 9, aircraft and ships
+
+On Linux x86-64, 2026-12-26, in the same way. The decoders read published example messages of
+aircraft, and those that gpsd publishes for ships, from made-up samples with noise and, for ships, a
+frequency error. They read none from noise alone.
+
+## Changes to tests
+
+In part 1 of work package 11 no earlier test changed. The page tests' station can have a level that jumps, when
+it is asked to. One of the new tests was corrected after its commit: it searched the journal's file for
+the text of a removed review, which SQLite may leave in a free page, and now asks the database.
+
+In work package 9 one line of an earlier page test changed: a 433 MHz signal said “cannot be read yet”,
+and now says that the station can read its messages. The document tests know the new column and text,
+and the stand-in programs learned to send aircraft, ships and sensors. In the
+page tests' made-up FM band, the strongest station became 4 dB stronger: its random noise sometimes
+let the second one win.
+
+In work package 7 one earlier test changed, with the owner's approval: the band table has 19
+signal types instead of 15. New are shortwave, time signals, radar and satellite navigation.
+
+In the MCP part no earlier test was weakened. `boot` in `network_test.go` now calls a more
+general `bootWith`, with the same assertions.
+
+In work package 6 no earlier test was weakened. The stand-in programs learned to run without
+an end, and `authority_test.go` gained the new operations. One line of a new test was
+corrected after it was committed: it expected no FM channel for a peak at 107.98 MHz. A peak
+that close belongs to 107.9 MHz, so that line now uses 107.97 MHz and expects that channel.
+
+In work packages 3 and 4 no test from work package 1 or 2 changed. Of the new ones, three were
+corrected after their first commit without weakening an assertion: two races in the scripted
+receiver, and page tests that expected 400 bins where `hackrf_sweep` makes 404, or exactly one
+observation while the schedule adds its own.
 
 ## Work package 8
 
