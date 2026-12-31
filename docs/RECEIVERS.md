@@ -91,32 +91,49 @@ sudo install -m 755 aetherrf-rtl /usr/local/bin/
 An antenna is best where the computer is not. An RTL-SDR can hang on another computer there, such as a Raspberry Pi in the attic, and the
 station uses it over your home network. This was tested with a made-up `rtl_tcp`, and **never with a real one**.
 
-1. On the other computer, install the package `rtl-sdr` and start its server with the address of that computer:
+1. On the other computer, install the package `rtl-sdr`, and start its server. Without `-a`, only programs on that computer reach it:
 
    ```sh
    sudo apt install rtl-sdr
-   rtl_tcp -a 192.168.1.20
+   rtl_tcp
    ```
 
-2. Let the station reach your network, if it runs in Docker: the [network has to be on](CLIENTS.md#1-open-the-port). If you open the page
+2. Copy the program `aetherrf` there. `task code:build-pi` makes the one for a Raspberry Pi 4 or 5, `bin/aetherrf-linux-arm64`. Start it beside
+   `rtl_tcp` with the address of that computer. It needs no station and no configuration there, and shows a **key**:
+
+   ```sh
+   ./aetherrf-linux-arm64 share-radio --listen 192.168.1.20:1234
+   ```
+
+3. Let the station reach your network, if it runs in Docker: the [network has to be on](CLIENTS.md#1-open-the-port). If you open the page
    in your browser, it already is.
-3. Sign in as an owner, open **Settings, Radios, On another computer**, and enter `192.168.1.20:1234` and a name.
+4. Sign in as an owner, open **Settings, Radios, On another computer**, and enter `192.168.1.20:1234`, the key and a name.
+
+Both programs have to run while the station uses the radio. `share-radio` makes its key once and keeps it in
+`~/.config/aetherrf/share-radio.key`. `--show-key` prints it again. To make a new one, delete that file, start it again, and enter the new key at the
+radio under **Settings, Radios, Enter a new key**.
 
 Nothing connects until you use the radio. Then it does what an [RTL-SDR](#rtl-sdr) here does, in the same queue. Over the API an owner adds it with
 `"kind":"rtl_tcp"` and `"address"` in place of `"serial"`:
 
 ```sh
 curl -s -X PUT -H "Authorization: Bearer $OWNER_SECRET" "$AETHERRF/v1/admin/receivers/roof" \
-  -d '{"kind":"rtl_tcp","address":"192.168.1.20:1234","name":"On the roof"}'
+  -d '{"kind":"rtl_tcp","address":"192.168.1.20:1234","key":"'"$RADIO_KEY"'","name":"On the roof"}'
 ```
 
-- **`rtl_tcp` has no login and no encryption.** Everybody in your network can use that radio while it runs. Never open its port to the
-  internet. The station refuses addresses that are not private, also if a name leads to one. If both computers are in [Tailscale](PHONE.md#tailscale),
-  start it with `-a` and the Tailscale address of that computer: then all is encrypted on the way, and only your own devices reach it.
+No answer has the key, only `protected`. A request without `key` keeps the one that there is.
+
+- **With a key, only your station can use the radio.** All is encrypted on the way. The station recognizes the other computer by the key before it
+  sends anything, and never goes on without protection: `source_not_trusted` says that something else answers there.
+- **Without a key it also works**, with `rtl_tcp -a 192.168.1.20` there and no `share-radio`. But `rtl_tcp` has no login and no encryption, so everybody
+  in your network can use that radio while it runs. The page says **Not protected**. To change that, start both programs as above, with the same
+  address, and use **Protect this link** at the radio. Its ID and records stay.
+- Never open the port to the internet. The station refuses addresses that are not private, also if a name leads to one, and so does `share-radio`.
 - **Nobody can check which radio it is.** It does not say its serial, so its records have none. If you connect another one there, add it
   under a new name.
 - **It needs about 5 MB each second.** Use a cable if you can. If the samples come more than 2 seconds late, the observation ends and says so.
 - It scans more slowly than one here: about 6 seconds for 100 MHz.
+- The station keeps the key in `radio-keys.json` beside the journal, and in no journal, log or event.
 - It serves one program at a time. If another one has it, the station says that it is in use.
 - Give that computer a fixed address in your router. Names ending in `.local` often do not work in a container.
 - The supply for an antenna amplifier stays off, also if a recipe asks for it.

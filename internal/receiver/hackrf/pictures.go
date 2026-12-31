@@ -25,13 +25,13 @@ type pictures struct {
 	told    float64
 }
 
-func (a *Adapter) lookForPictures(ctx context.Context, path, serial string, req receiver.Request) (evidence.Evidence, error) {
+func (a *Adapter) lookForPictures(ctx context.Context, what program, serial string, req receiver.Request) (evidence.Evidence, error) {
 	s := *req.Profile.SSTV
 	d := &pictures{
 		to: req.Stream, view: demod.NewView(s.FrequencyHz), cut: demod.NewChannels(picturesPassHz, 0),
 		decoder: sstv.New(time.Now, req.Stream.Picture),
 	}
-	return a.tuned(ctx, path, serial, req, demod.CenterHz(s.FrequencyHz), s.Seconds, d, "-u", "iss")
+	return a.tuned(ctx, what, serial, req, demod.CenterHz(s.FrequencyHz), s.Seconds, d, "-u", "iss")
 }
 
 // Write takes any number of bytes.

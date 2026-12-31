@@ -112,5 +112,13 @@ limit of reports beyond the usual 60 a minute.
 Send it once more after a change, so that the owner sees the new state. Show the person at the phone that an owner asked for it. `403 forbidden` means that this login cannot
 report, and `401` that its access was ended: stop, and say so.
 
+| Question | Answer |
+| --- | --- |
+| Which logins can use the call? | Every login with `report`, also one that can only report, and an owner's |
+| The person changes something after the station asked. What counts? | Whichever is less, for each thing by itself. What the person turned off stays off, and what the station asked for holds until an owner takes it back. Then the person's choice counts again, as it is by then. So keep the two apart, and never write the station's request over the person's setting |
+| Which paces are there? | Any from 1 second to a day. An app with fixed ones, such as 2, 5 and 15 minutes, sends the one in use, and if asked for a slower one leaves out reports |
+| Something that the app shows only on the phone, such as the magnetic field? | Leave it out. The station refuses a sense that it does not know, and learns nothing of one that never reaches it |
+| Which name counts? | The login's, which the owner gave and can end. Offer it as the name of the source when joining, if the login may read it from `GET /v1/me` |
+
 Each request to a device is an [event](specs/CONTRACT.md#events-and-cursors), `client.asked`. The contract is in
 [`api/paths/device_logins.yaml`](../api/paths/device_logins.yaml), the reasons in the [plan](plans/WP24.md#decisions-for-part-2-the-devices).

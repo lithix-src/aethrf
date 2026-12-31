@@ -38,6 +38,11 @@ minutes. What is on the way for longer, for example in a server between the two,
 If the network is slower than the radio, samples come later and later. More than 2 seconds late ends the observation, with the
 reason `network_too_slow`.
 
+## With a key
+
+Since WP23 a link can be [protected](WP23_SECURE.md#a-radio-on-another-computer). The station then connects itself and passes the connection on as `-t fd:3`. All of
+the above stays as it is, because the bytes inside are those of `rtl_tcp`.
+
 ## Faults
 
 All are `receiver_unavailable`: that nothing answers says nothing about the radio.
@@ -46,6 +51,7 @@ All are `receiver_unavailable`: that nothing answers says nothing about the radi
 | --- | --- |
 | `source_unreachable` | The name leads nowhere, nothing answers, what answers is not `rtl_tcp` or ignores its commands, or the connection ended |
 | `address_not_private` | The name leads to an address on the internet. Nothing was sent there |
+| `source_not_trusted` | Only with a key: another computer answers, or one that does not protect the link or does not take the key. No secret and no command was sent to a stranger |
 | `device_busy` | Something accepts the connection and says nothing. `rtl_tcp` does so while it serves another program |
 | `network_too_slow` | The samples came more than 2 seconds late |
 

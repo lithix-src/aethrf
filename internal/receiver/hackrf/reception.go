@@ -226,10 +226,11 @@ func (r *reception) run(ctx context.Context) {
 }
 
 func (r *reception) start(ctx context.Context) (output, error) {
-	path, err := r.a.ready(ctx, listenTool, r.req)
+	what, err := r.a.ready(ctx, listenTool, r.req)
 	if err != nil {
 		return output{}, err
 	}
+	defer what.done()
 	if r.serial == "" { // Others may read it by now.
 		r.serial = r.a.board
 	}
@@ -246,7 +247,7 @@ func (r *reception) start(ctx context.Context) (output, error) {
 	ended := make(chan struct{})
 	defer close(ended)
 	stop := r.until(ended)
-	out, err := endlessSaying(ctx, stop, stop, &r.stderr, path, read, args...)
+	out, err := endlessSaying(ctx, stop, stop, &r.stderr, what, read, args...)
 	if err == nil {
 		_, err = r.a.applied(r.req.Profile.Gains(), out)
 	}

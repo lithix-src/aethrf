@@ -15,7 +15,7 @@ From reading the code of every link, on 2026-12-31. Nobody attacked a running st
 | [An app of our own](WP23.md#parts) | Yes, the same two calls | The same | There was no way to hand it a login safely | A code that works once, with the fingerprint of the station's certificate |
 | [Links for other people](../PEOPLE.md#the-public-port) | Yes, from phone to the station's computer | A link that works on one phone | Safe | The same |
 | [Another station](WP14.md) | Yes, and only to the certificate with the right fingerprint | A login that can only read | Built on another branch | The same |
-| [A radio on another computer](../RECEIVERS.md#on-another-computer) | **No.** `rtl_tcp` has neither encryption nor a login | Nobody can say | Open to everyone in the home network | **Still open.** Planned, [below](#still-open-a-radio-on-another-computer) |
+| [A radio on another computer](../RECEIVERS.md#on-another-computer) | Now | By a key that has the public key of that computer and a secret | Open to everyone in the home network: `rtl_tcp` has neither encryption nor a login | `aetherrf share-radio` stands in front of it. Without a key it works as before, and the page says that it is not protected |
 
 ## Decisions
 
@@ -38,8 +38,23 @@ From reading the code of every link, on 2026-12-31. Nobody attacked a running st
 
 Migration `0022_one_time_codes.sql`: `clients` gets the hash of the code and when it ends.
 
-## Still open: a radio on another computer
+## A radio on another computer
 
-**Planned.** A small program of the station beside `rtl_tcp` there takes the connection, with a certificate whose fingerprint the owner enters
-and a secret, and passes it on. Until then, give `rtl_tcp` only an address of a private network that encrypts, such as Tailscale's:
-[Radios](../RECEIVERS.md#on-another-computer).
+Built as a change of its own. Proven by [scenario BZ](../specs/SCENARIOS_MESH.md#bz-a-radio-on-another-computer-that-only-this-station-can-use).
+
+| Question | Decision | Why |
+| --- | --- | --- |
+| What protects it? | `aetherrf share-radio`, beside `rtl_tcp` there. It takes TLS 1.3 from outside, and `rtl_tcp` is reached only on that computer | The station's one program does both sides, and nothing else has to be installed |
+| What does the owner carry over? | One key of 90 characters: the public key of that computer, and a secret | The station recognizes the other side before it says anything, and the other side then recognizes the station |
+| Why no certificate with a date? | The certificate only carries the public key. It never expires | A radio in the attic must not stop one day because of a date |
+| What does share-radio say first? | One line in the clear, and the station sends nothing before it has read that | `rtl_tcp` takes whatever comes for commands, and one of them turns on the supply for an antenna amplifier |
+| How does `aetherrf-rtl` get at it? | The station makes the connection, and gives the program one end of a pair of sockets | No encryption is needed in the C program, and there is no local port that somebody else could use |
+| What passes? | Frequency, rate, gain, test mode, and switching the automatic gain and the supply off. Anything else ends the link | Not even a stolen key can put a voltage on the antenna |
+| What if there is no protection where a key is known? | The observation fails with `source_not_trusted` | It must not go on in the clear without anybody noticing |
+| Does it still work without a key? | Yes, and the page says that it is not protected | It may be on a computer where `aetherrf` cannot run |
+| Where is the key? | In `radio-keys.json` beside the journal, readable only for the station. The schema stays | Copies of the journal are given away |
+| May `internal/radiolink` connect? | Yes, `tests/arch` names it as one more exception. It sends the secret and commands for the radio, and no evidence | As with looking up the name of such a radio |
+
+## Later
+
+- Tell devices beforehand which certificate the station will have next, so that phones on its own port do not have to join again. Wish of the app's project.

@@ -78,7 +78,7 @@ func (a *Adapter) preflight(ctx context.Context, expected string, others []strin
 	check, cancel := context.WithTimeout(ctx, checkTimeout)
 	defer cancel()
 	var text strings.Builder
-	out, err := run(check, path, func(r io.Reader) error {
+	out, err := run(check, program{path: path}, func(r io.Reader) error {
 		_, err := io.Copy(&text, io.LimitReader(r, 64<<10))
 		return err
 	})

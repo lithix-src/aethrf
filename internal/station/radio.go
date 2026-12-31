@@ -11,6 +11,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/evidence"
 	"github.com/lithix-src/aetherrf/internal/finder"
 	"github.com/lithix-src/aetherrf/internal/journal"
+	"github.com/lithix-src/aetherrf/internal/logs"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/radios"
 	"github.com/lithix-src/aetherrf/internal/receiver"
@@ -114,12 +115,14 @@ func (s *Station) loadRadios(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("load radios: %w", err)
 	}
+	s.openRadioKeys()
 	s.radios = []*radio{{id: radios.Main, kind: radios.HackRF, serial: serial, rx: s.opts.Receiver}}
 	s.live.radios = []api.Radio{{
 		ID: radios.Main, Kind: radios.HackRF, Name: "Main radio", Serial: serial, Classes: s.opts.Receiver.Classes(),
 		Receiver: api.Receiver{State: "unknown", Expected: serial},
 	}}
 	for _, m := range more {
+		m.Protected = m.Kind.Remote() && s.links.Of(m.Serial).Given()
 		s.addRadio(m)
 	}
 	return nil
@@ -130,7 +133,7 @@ func (s *Station) addRadio(m journal.Radio) {
 	s.radios = append(s.radios, r)
 	s.update(func(l *liveState) {
 		l.radios = append(slices.Clone(l.radios), api.Radio{
-			ID: m.ID, Kind: m.Kind, Name: m.Name, Serial: m.Serial, AddedMS: m.Added, Classes: r.rx.Classes(),
+			ID: m.ID, Kind: m.Kind, Name: m.Name, Serial: m.Serial, AddedMS: m.Added, Protected: m.Protected, Classes: r.rx.Classes(),
 			Receiver: api.Receiver{State: "unknown", Expected: m.Serial},
 		})
 	})
@@ -143,7 +146,7 @@ func (s *Station) Connected() ([]radios.Found, error) {
 }
 
 // PutReceiver implements api.Control.
-func (s *Station) PutReceiver(ctx context.Context, p authority.Principal, m journal.Radio, antenna *finder.Antenna) error {
+func (s *Station) PutReceiver(ctx context.Context, p authority.Principal, m journal.Radio, key radios.Key, antenna *finder.Antenna) error {
 	return s.do(ctx, p, func(disk context.Context, now time.Time) error {
 		if m.ID == radios.Main {
 			return authority.WrongState("main is the station's first radio; change it with PUT /v1/admin/receiver and PUT /v1/admin/antenna")
@@ -151,7 +154,7 @@ func (s *Station) PutReceiver(ctx context.Context, p authority.Principal, m jour
 		if err := s.registrable(m); err != nil {
 			return err
 		}
-		if err := s.journal.PutRadio(disk, now, p.Attribution, m, antenna); err != nil {
+		if err := s.putRadio(disk, now, p, &m, key, antenna); err != nil {
 			return err
 		}
 		if s.radio(m.ID) == nil {
@@ -163,7 +166,7 @@ func (s *Station) PutReceiver(ctx context.Context, p authority.Principal, m jour
 			l.radios = slices.Clone(l.radios)
 			for i := range l.radios {
 				if l.radios[i].ID == m.ID {
-					l.radios[i].Name = m.Name
+					l.radios[i].Name, l.radios[i].Protected = m.Name, m.Protected
 				}
 			}
 		})
@@ -231,6 +234,11 @@ func (s *Station) RemoveReceiver(ctx context.Context, p authority.Principal, id 
 		}
 		if err := s.journal.RemoveRadio(disk, now, p.Attribution, id); err != nil {
 			return err
+		}
+		if r.kind.Remote() {
+			if err := s.links.Set(r.serial, radios.Key{}); err != nil {
+				s.log.Write(logs.RadioKeysLost, logs.Fields{Err: err})
+			}
 		}
 		s.radios = slices.DeleteFunc(s.radios, func(o *radio) bool { return o == r })
 		s.update(func(l *liveState) {

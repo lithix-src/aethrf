@@ -18,7 +18,9 @@ type Radio struct {
 	Name    string
 	Serial  string // The only one that is accepted. Empty for main until one has worked.
 	AddedMS int64  // Zero for main.
-	Classes []profile.Class
+	// Protected says that the station has the key of one on another computer.
+	Protected bool
+	Classes   []profile.Class
 	Receiver
 }
 
@@ -115,8 +117,11 @@ func radioJSON(r Radio, a journal.Antenna, p authority.Principal) object {
 	o["from_hz"], o["to_hz"] = r.Kind.Range()
 	if !r.Kind.Remote() {
 		set(o, "serial", r.Serial)
-	} else if p.SeesAll() {
-		o["address"] = r.Serial
+	} else {
+		o["protected"] = r.Protected
+		if p.SeesAll() {
+			o["address"] = r.Serial
+		}
 	}
 	if r.AddedMS != 0 {
 		o["registered_at"] = journal.Stamp(r.AddedMS)
@@ -173,6 +178,7 @@ func (o operations) putRadio(r *http.Request, p authority.Principal) (any, error
 		Kind    *radios.Kind `json:"kind"`
 		Serial  *string      `json:"serial"`
 		Address *string      `json:"address"`
+		Key     *string      `json:"key"`
 		Name    *string      `json:"name"`
 		Antenna *antennaBody `json:"antenna"`
 	}
@@ -196,11 +202,18 @@ func (o operations) putRadio(r *http.Request, p authority.Principal) (any, error
 		f.check(len(m.Serial) >= 1 && len(m.Serial) <= 64, "serial must be 1 to 64 characters")
 		f.check(b.Address == nil, "only a radio of the kind %s has an address", radios.RTLTCP)
 	}
+	var key radios.Key
+	if b.Key != nil {
+		var ok bool
+		key, ok = radios.ParseKey(*b.Key)
+		f.check(ok, "key must be the whole text that share-radio shows, which begins with rfr_")
+		f.check(m.Kind.Remote(), "only a radio of the kind %s has a key", radios.RTLTCP)
+	}
 	antenna := f.antenna(b.Antenna)
 	if f.err != nil {
 		return nil, f.err
 	}
-	if err := o.control.PutReceiver(r.Context(), p, m, antenna); err != nil {
+	if err := o.control.PutReceiver(r.Context(), p, m, key, antenna); err != nil {
 		return nil, err
 	}
 	antennas, err := o.antennas(r.Context())

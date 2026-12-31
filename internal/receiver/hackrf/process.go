@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"regexp"
 	"strconv"
@@ -23,17 +24,20 @@ type output struct{ stderr string }
 
 // run starts one program, passes its standard output to read, and waits for its end. The
 // program is gone when run returns.
-func run(ctx context.Context, path string, read func(io.Reader) error, args ...string) (output, error) {
-	return runUntil(ctx, nil, &tail{}, path, read, args...)
+func run(ctx context.Context, what program, read func(io.Reader) error, args ...string) (output, error) {
+	return runUntil(ctx, nil, &tail{}, what, read, args...)
 }
 
 // runUntil is run for a program without an end of its own. Closing finish asks it to stop,
 // and what it still has to say is read. If ctx ends, that is thrown away. What it says about itself
 // goes to stderr, where it can be read at any time.
-func runUntil(ctx context.Context, finish <-chan struct{}, stderr *tail, path string, read func(io.Reader) error, args ...string) (output, error) {
+func runUntil(ctx context.Context, finish <-chan struct{}, stderr *tail, what program, read func(io.Reader) error, args ...string) (output, error) {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, path, args...)
+	cmd := exec.CommandContext(ctx, what.path, args...)
+	if what.link != nil {
+		cmd.ExtraFiles = []*os.File{what.link}
+	}
 	cmd.Env = []string{"TZ=UTC"} // hackrf_sweep prints local time without saying which.
 	cmd.Cancel = func() error { return cmd.Process.Signal(syscall.SIGTERM) }
 	cmd.WaitDelay = stopGrace

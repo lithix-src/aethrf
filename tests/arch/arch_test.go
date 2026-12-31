@@ -85,6 +85,10 @@ func TestOnlyModelsConnectsToTheOutside(t *testing.T) {
 			if f == "internal/receiver/hackrf/remote.go" && m == "net.DefaultResolver" {
 				continue
 			}
+			// The protected way to that receiver carries a key and commands for a radio, and no evidence.
+			if strings.HasPrefix(f, "internal/radiolink/") && m == "net.Dialer" {
+				continue
+			}
 			t.Errorf("%s uses %s", f, m)
 		}
 	}

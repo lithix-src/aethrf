@@ -31,6 +31,8 @@ function slug(name) {
   return radio(base) || base === 'main' ? `${base}-${Date.now().toString(36).slice(-4)}` : base;
 }
 
+const keyInput = (required) => h('input', { type: 'password', required, maxlength: 120, autocomplete: 'off', placeholder: 'rfr_…' });
+
 export async function radiosPage() {
   const load = async () => (can('audit') ? (await get(`${root}/connected`)).connected : []);
   let connected = await load();
@@ -60,10 +62,21 @@ export async function radiosPage() {
   };
   const again = (r) => r.kind === 'hackrf' && !simulated() && can('manage')
     && button(restarting === r.id ? 'Restarting…' : 'Restart HackRF', restart(r), { tone: 'quiet', disabled: restarting !== '' || isBusy(r) || !!state.station.hold, title: 'If it receives only noise. Nothing has to be unplugged' });
+  function keyForm(r) {
+    const key = keyInput(true);
+    const submit = async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      if (await act(() => replace(`${root}/${r.id}`, { kind: r.kind, name: r.name, address: r.address, key: key.value.trim() }))) form.reset();
+    };
+    return h('details', { 'data-testid': 'radio-key' }, h('summary', {}, r.protected ? 'Enter a new key' : 'Protect this link'),
+      h('form', { class: 'stack', onsubmit: submit }, h('p', { class: 'soft' }, 'On the computer with the radio, start rtl_tcp without -a, and beside it: ', h('span', { class: 'mono' }, `aetherrf share-radio --listen ${r.address}`), '. It shows the key.'),
+        h('label', { class: 'field' }, h('span', {}, 'Its key'), key), h('div', {}, h('button', { class: 'button primary' }, 'Use this key'))));
+  }
   const one = (r) => card({ is: ['station', 'Radio'], 'data-testid': 'one-radio', 'data-id': r.id }, h('header', {}, h('h3', {}, r.name), stateBadge(r)), facts([
-    ['Kind', r.model], ['Receives', rangeOf(r)], r.serial && ['Serial', h('span', { class: 'mono' }, r.serial)], r.address && ['Address', h('span', { class: 'mono' }, r.address)], ['Antenna', r.antenna.assumed ? `${r.antenna.name}, assumed` : r.antenna.name], ['ID in records', h('span', { class: 'mono' }, r.id)],
+    ['Kind', r.model], ['Receives', rangeOf(r)], r.serial && ['Serial', h('span', { class: 'mono' }, r.serial)], r.address && ['Address', h('span', { class: 'mono' }, r.address)], 'protected' in r && ['Link', r.protected ? 'Encrypted, and only for your station' : 'Not protected: everyone in your network can use it'], ['Antenna', r.antenna.assumed ? `${r.antenna.name}, assumed` : r.antenna.name], ['ID in records', h('span', { class: 'mono' }, r.id)],
   ]), isBroken(r) && note(fault(r.reason, r.kind).short, r.detail || fault(r.reason, r.kind).fix, 'warn', 'warn'),
-  r.id === 'main' ? h('p', { class: 'dim small' }, 'The first radio of the station. It cannot be removed, only replaced by another one: see Station health. Its antenna is set under Find.')
+  r.address && isOwner() && keyForm(r), r.id === 'main' ? h('p', { class: 'dim small' }, 'The first radio of the station. It cannot be removed, only replaced by another one: see Station health. Its antenna is set under Find.')
     : null, can('manage') && h('div', { class: 'actions' }, again(r), r.id !== 'main' && button('Remove', drop(r), { tone: 'quiet' })));
   const list = region({ class: 'stack' }, () => [state.radios, state.station.hold, restarting], () => state.radios.map(one));
 
@@ -89,10 +102,12 @@ export async function radiosPage() {
   });
   function elsewhere() {
     const address = h('input', { type: 'text', required: true, maxlength: 250, autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', placeholder: '192.168.1.20:1234' });
+    const key = keyInput(false);
     return card({ is: 'set', 'data-testid': 'elsewhere' }, h('header', {}, h('h2', {}, 'On another computer')),
-      h('p', { class: 'soft' }, 'An RTL-SDR on another computer of your home network, such as a Raspberry Pi near the antenna. There, rtl_tcp has to run.'),
-      add({ kind: 'rtl_tcp' }, () => ({ address: address.value.trim() }), h('label', { class: 'field' }, h('span', {}, 'Its IP address or name, and the port'), address)),
-      h('details', {}, h('summary', {}, 'What to know'), h('p', { class: 'soft' }, 'Start it there with: rtl_tcp -a 192.168.1.20, with the address of that computer. Everyone in your network can then use that radio, because rtl_tcp has no login. Never make it reachable from the internet.'),
+      h('p', { class: 'soft' }, 'An RTL-SDR on another computer of your home network, such as a Raspberry Pi near the antenna. rtl_tcp has to run there, and beside it aetherrf share-radio, which shows the address and the key.'),
+      add({ kind: 'rtl_tcp' }, () => ({ address: address.value.trim(), ...(key.value.trim() && { key: key.value.trim() }) }), [h('label', { class: 'field' }, h('span', {}, 'Its IP address or name, and the port'), address),
+        h('label', { class: 'field' }, h('span', {}, 'Its key'), key)]),
+      h('details', {}, h('summary', {}, 'What to know'), h('p', { class: 'soft' }, 'With the key, the link is encrypted and only your station can use that radio. Without share-radio it also works, with rtl_tcp -a 192.168.1.20 there and no key here, but then everyone in your network can use it. Never make it reachable from the internet.'),
         h('p', { class: 'soft' }, 'The station connects only when it scans or plays with this radio. It cannot check which radio is there, and its records say so. It needs about 5 MB each second, so a cable is better than Wi-Fi.')));
   }
 

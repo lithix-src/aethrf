@@ -40,9 +40,13 @@ func NewRTLSDR(o Options) *Adapter {
 
 // tunerArgs says which radio and which gain. The program takes the closest step that the tuner has.
 func (a *Adapter) tunerArgs(serial string, g profile.Gains) []string {
+	where := a.at.String()
+	if a.protected {
+		where = "fd:3" // What linked connected.
+	}
 	gain := []string{"-g", strconv.Itoa(10 * (g.LNAGainDB + g.VGAGainDB)), "-p", flag(g.BiasTeeEnabled && !a.kind.Remote())}
 	if a.kind.Remote() {
-		return append([]string{"-t", a.at.String()}, gain...)
+		return append([]string{"-t", where}, gain...)
 	}
 	return append([]string{"-d", serial}, gain...)
 }
@@ -54,9 +58,9 @@ func (a *Adapter) tunerSweepArgs(serial string, s profile.Sweep) []string {
 }
 
 // tunerSweep makes one pass where a HackRF makes several sweeps.
-func (a *Adapter) tunerSweep(ctx context.Context, path, serial string, s profile.Sweep, progress func(int)) (evidence.Evidence, error) {
+func (a *Adapter) tunerSweep(ctx context.Context, what program, serial string, s profile.Sweep, progress func(int)) (evidence.Evidence, error) {
 	passes := spectrum.Passes(s)
-	return a.counted(ctx, path, serial, s, passes, 0, func(done int) {
+	return a.counted(ctx, what, serial, s, passes, 0, func(done int) {
 		if progress != nil {
 			progress(min(done*spectrum.SweepsPerPass, s.Sweeps))
 		}

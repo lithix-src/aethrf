@@ -134,6 +134,7 @@ agent of the station can see it.
 | `tool_refused`, `tool_failed` | info, error | A tool refused a call, with the code as `reason`, or failed in the station |
 | `model_ready`, `model_test_failed` | info, warn | How the test of a [model](MODELS.md#what-the-reasons-mean) ended |
 | `model_asked_again` | info | The model wrote nothing, or something that its server could not read |
+| `radio_keys_unreadable` | error | The keys of [radios on other computers](RECEIVERS.md#on-another-computer) cannot be read. Delete `radio-keys.json` and enter them again |
 | `tool_server_failed` | warn | A [tool server](TOOL_SERVERS.md#when-it-does-not-work) of the owner's could not be used |
 | `answer_failed`, `answer_lost` | warn, error | The local agent gave no answer, or it could not be kept |
 | `voice_switched`, `voices_ready`, `voices_failed` | info, info, warn | Someone turned speech on or off, and the [download of its voices](VOICE.md#turn-it-on) is complete or did not work |

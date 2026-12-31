@@ -23,7 +23,7 @@ listening from [WP6](../plans/WP6.md), and reading messages from [WP9](../plans/
 | Fault kind | Reasons |
 | --- | --- |
 | `hardware_fault` | `device_not_found`, `usb_disconnected`, `device_identity_mismatch`, `timeout`, `unresponsive`, `tool_failure` |
-| `receiver_unavailable` | `adapter_unavailable`, `tool_missing`, `adapter_error`, `access_denied`, `device_busy`, `firmware_too_old`, `device_ambiguous`, `source_unreachable`, `address_not_private`, `network_too_slow` |
+| `receiver_unavailable` | `adapter_unavailable`, `tool_missing`, `adapter_error`, `access_denied`, `device_busy`, `firmware_too_old`, `device_ambiguous`, `source_unreachable`, `address_not_private`, `source_not_trusted`, `network_too_slow` |
 
 An error that is not a `*Fault` is recorded as `receiver_unavailable` / `adapter_error`.
 We do not blame hardware without evidence.
@@ -194,6 +194,8 @@ With `-t IP:PORT` the same program receives from `rtl_tcp`, for the kind `rtl_tc
 - After tuning it leaves out what was received before. The test mode of the radio shows how long that is on the way.
 - The gain is the closest step in the list of its tuner. It is sent, and nothing reads it back.
 - Evidence names the address in the place of a serial, inside of the station only. The API shows neither with a record.
+- With a [key](../RECEIVERS.md#on-another-computer), `internal/radiolink` connects through TLS to `aetherrf share-radio` there, and the program gets the
+  connection as `-t fd:3`. What passes inside is the same. Without protection it does not go on: `source_not_trusted`.
 - A failing network is always `receiver_unavailable`, and `detail` never has the address.
 
 ## Live sweeps

@@ -31,12 +31,12 @@ var errStalled = errors.New("it measured nothing for 5 seconds")
 // endless runs a program that goes on until it is told to stop. That happens when finish is
 // closed, but not before there is something to keep. If the program ends without being told,
 // something is wrong, whatever its exit code says.
-func endless(ctx context.Context, finish, enough <-chan struct{}, path string, read func(io.Reader) error, args ...string) (output, error) {
-	return endlessSaying(ctx, finish, enough, &tail{}, path, read, args...)
+func endless(ctx context.Context, finish, enough <-chan struct{}, what program, read func(io.Reader) error, args ...string) (output, error) {
+	return endlessSaying(ctx, finish, enough, &tail{}, what, read, args...)
 }
 
 // endlessSaying is endless for a caller who needs to know what the program says while it runs.
-func endlessSaying(ctx context.Context, finish, enough <-chan struct{}, stderr *tail, path string, read func(io.Reader) error, args ...string) (output, error) {
+func endlessSaying(ctx context.Context, finish, enough <-chan struct{}, stderr *tail, what program, read func(io.Reader) error, args ...string) (output, error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer cancel(nil)
 	stop := make(chan struct{})
@@ -52,7 +52,7 @@ func endlessSaying(ctx context.Context, finish, enough <-chan struct{}, stderr *
 	}()
 	idle := time.AfterFunc(stalledAfter, func() { cancel(errStalled) })
 	defer idle.Stop()
-	out, err := runUntil(ctx, stop, stderr, path, func(from io.Reader) error {
+	out, err := runUntil(ctx, stop, stderr, what, func(from io.Reader) error {
 		return read(readerFunc(func(p []byte) (int, error) {
 			// Only waiting for the program counts. What we do with its samples can take long on a
 			// slow computer, and that is not the radio's fault.
@@ -80,7 +80,7 @@ type readerFunc func([]byte) (int, error)
 func (f readerFunc) Read(p []byte) (int, error) { return f(p) }
 
 // sweepOn sweeps until it is told to finish. The evidence is the mean over all of it.
-func (a *Adapter) sweepOn(ctx context.Context, path, serial string, req receiver.Request) (evidence.Evidence, error) {
+func (a *Adapter) sweepOn(ctx context.Context, what program, serial string, req receiver.Request) (evidence.Evidence, error) {
 	s := *req.Profile.Sweep
 	data, args := a.rows(s, 0, nil), []string(nil)
 	if a.kind.Tuner() {
@@ -100,7 +100,7 @@ func (a *Adapter) sweepOn(ctx context.Context, path, serial string, req receiver
 		return evidence.Evidence{}, err
 	}
 	defer ended()
-	out, err := endless(ctx, req.Finish, data.whole, path, read, args...)
+	out, err := endless(ctx, req.Finish, data.whole, what, read, args...)
 	return a.measured(data, serial, data.done(), out, err)
 }
 
@@ -141,7 +141,7 @@ func (r *reader) Write(b []byte) (int, error) {
 }
 
 // read turns samples into what aircraft, ships, sensors and remotes say.
-func (a *Adapter) read(ctx context.Context, path, serial string, req receiver.Request) (evidence.Evidence, error) {
+func (a *Adapter) read(ctx context.Context, what program, serial string, req receiver.Request) (evidence.Evidence, error) {
 	use, centerHz := "adsb", adsb.CenterHz()
 	switch p := req.Profile; {
 	case p.AIS != nil:
@@ -168,7 +168,7 @@ func (a *Adapter) read(ctx context.Context, path, serial string, req receiver.Re
 	}
 	d := &reader{decoder: from, tell: req.Decoded}
 	// The program opens these frequencies only for a caller that names the use.
-	e, err := a.tuned(ctx, path, serial, req, centerHz, req.Profile.Reading().Seconds, d, "-u", use)
+	e, err := a.tuned(ctx, what, serial, req, centerHz, req.Profile.Reading().Seconds, d, "-u", use)
 	if s, ok := from.(*sensors); ok && err == nil {
 		err = s.end()
 	}
@@ -180,7 +180,7 @@ func (a *Adapter) read(ctx context.Context, path, serial string, req receiver.Re
 }
 
 // tuned receives around one frequency for some seconds, or until it is told to finish.
-func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.Request, centerHz int64, seconds int, d sink, use ...string) (evidence.Evidence, error) {
+func (a *Adapter) tuned(ctx context.Context, what program, serial string, req receiver.Request, centerHz int64, seconds int, d sink, use ...string) (evidence.Evidence, error) {
 	gains := req.Profile.Gains()
 	hz, d := a.widened(centerHz, d)
 	var began, ended time.Time
@@ -225,7 +225,7 @@ func (a *Adapter) tuned(ctx context.Context, path, serial string, req receiver.R
 		return evidence.Evidence{}, err
 	}
 	defer closed()
-	out, err := endless(ctx, finish, heard, path, read, append(a.samplesArgs(serial, gains, hz, demod.RateHz, demod.FilterHz), use...)...)
+	out, err := endless(ctx, finish, heard, what, read, append(a.samplesArgs(serial, gains, hz, demod.RateHz, demod.FilterHz), use...)...)
 	if err == nil {
 		gains, err = a.applied(gains, out)
 	}

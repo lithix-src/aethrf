@@ -75,7 +75,7 @@ No report starts a scan or an alarm, and none changes what the station says abou
 | False reports | The station cannot check them. Each names its source, none becomes a record of the station, and none starts anything |
 | Too many reports | A login can send 60 a minute, and 1000 at once after a time without a network. More wait: `429 too_many_reports`, with `Retry-After`. A device that can only report is one source |
 
-**Not protected yet:** a [radio on another computer](RECEIVERS.md#on-another-computer), because `rtl_tcp` has no encryption and no login.
+A [radio on another computer](RECEIVERS.md#on-another-computer) is protected by a key, if you start `aetherrf share-radio` beside it.
 [What was checked and why it is like this](plans/WP23_SECURE.md).
 
 ## Add a device
