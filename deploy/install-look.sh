@@ -4,8 +4,9 @@
 PORT=8437
 SPACE_GB=6 # What a first build takes, measured on 2026-12-30, and some room.
 
-# Asks without a program that may be missing.
-port_used() { (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; }
+# A program on this computer answers at once. In WSL a port that nobody uses may stay silent for two minutes
+# instead of refusing, so this waits no longer than it has to.
+port_used() { timeout 2 bash -c 'exec 3<>"/dev/tcp/127.0.0.1/$1"' - "$PORT" 2>/dev/null; }
 
 # The station of this computer uses the port itself, and a closed one is not needed.
 port_wanted() {
