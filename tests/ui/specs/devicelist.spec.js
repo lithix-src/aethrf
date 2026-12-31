@@ -68,3 +68,29 @@ test('this page as a device does what it is asked, and says so', async ({ page, 
   await expect(page.getByText('An owner asked this device not to report that')).toBeVisible();
   expect((await station.owner('GET', '/v1/mesh')).sources[0].last_report_at).toBe(before.last_report_at);
 });
+
+test('without a way in, connecting a phone begins with one', async ({ page, station }) => {
+  await open(page, station, 'station');
+  await page.locator('nav').getByRole('button', { name: 'Connect a phone' }).click();
+  await expect(page.getByTestId('connect-phone')).toContainText('No phone reaches the station yet');
+  await page.getByTestId('connect-phone').getByRole('link', { name: 'Turn on a way in' }).click();
+  await expect(page).toHaveURL(/settings\/phone$/);
+});
+
+test.describe('with an encrypted way in', () => {
+  test.use({ flags: ['-direct'], ignoreHTTPSErrors: true });
+  test('a phone is connected in one step from the menu', async ({ page, station }) => {
+    await open(page, station, 'station');
+    await page.locator('nav').getByRole('button', { name: 'Connect a phone' }).click();
+    const box = page.getByTestId('connect-phone');
+    await box.getByLabel('What is it called?').fill('My phone');
+    await box.getByRole('button', { name: 'Make a code' }).click();
+    await expect(box.getByRole('img', { name: 'Code to scan' })).toBeVisible();
+    const link = await box.locator('.secret').innerText();
+    expect(link).toMatch(/#device=rfc_once_/);
+    const secret_sha256 = require('node:crypto').createHash('sha256').update('rfc_made-by-the-phone-itself').digest('hex');
+    await station.call('POST', '/v1/me/secret', { secret_sha256 }, { token: new URLSearchParams(new URL(link).hash.slice(1)).get('device') });
+    await expect(box).toContainText('my-phone is connected');
+    await expect(device(page, 'my-phone')).toContainText('Everyday', { timeout: 20_000 });
+  });
+});

@@ -10,6 +10,17 @@ ask one to report less, or end one that is lost. For owners, and for authors of 
 | An app that does the same | The station's side is built. The Android app does not do it yet |
 | Asking a phone for a new look, and finding one | [Planned](plans/WP24.md#decisions-for-part-3-what-a-phone-offers-the-agent) |
 
+## Connect a phone
+
+For the Android app, from version 0.5.0 on. As an owner:
+
+1. Choose **Connect a phone** in the menu. If it says that no phone reaches the station yet, [turn on a way in](PHONE.md) first.
+2. Give the phone a name, choose what it may do, and press **Make a code**.
+3. Scan the code inside the app, not with the phone's camera, or copy the link and paste it there. It works once, for 15 minutes. The page says when the phone is connected.
+
+A phone that shall only open this page in its browser needs no app: [sign it in](PHONE.md#every-day). A receiver or program gets its code on the
+[map](MESH.md#add-a-device).
+
 ## The list
 
 Open **Settings**, **Devices**. It has the logins of owners, and every other one that can report, can unlock [root](ROOT.md) or said something about itself.

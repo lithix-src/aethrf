@@ -83,7 +83,8 @@ No report starts a scan or an alarm, and none changes what the station says abou
 For an app or a program on another device. It needs [an encrypted way in](PHONE.md) first. A phone that only uses the web page needs none of
 this.
 
-1. As an owner, open **Map, Sources, Add a device**, give it a name, and choose what it may do.
+1. As an owner, choose **Connect a phone** in the menu for the Android app. For anything else open **Map, Sources, Add a device**. Give it a name, and choose
+   what it may do.
 2. Scan the code with the device within 15 minutes. The page says when it is connected.
 
 | Choice | Scopes | Recipes |
@@ -92,9 +93,8 @@ this.
 | **Report and view** | `report`, `observe`, `locate` | None |
 | **Report, view and control** | Those, and `submit`, `cancel`, `live`, `discuss` | All of the station, and the finder |
 
-None of them is an owner. **The Android app as it is today** does not know these codes yet. For it, `task phone:app` prints a code with **Report and
-view** that the app takes, over Tailscale only. That code is not for one time: the app keeps it as its login, so clear the window afterwards. When the app
-knows one-time codes, this command prints one.
+None of them is an owner. The Android app knows these codes from version 0.5.0 on, as its developers say. For an older one, `task phone:app` prints a code with **Report and
+view** that the app takes, over Tailscale only. That code is not for one time: the app keeps it as its login, so clear the window afterwards.
 
 The code of **Add a device** is a link such as `https://192.168.1.20:8443/#device=rfc_once_…&cert=…`. What the device does with it:
 

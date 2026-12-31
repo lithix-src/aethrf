@@ -91,7 +91,7 @@ the computer itself reaches the port. Then use Tailscale, or install Rancher Des
 | You want to | Do |
 | --- | --- |
 | Sign in one more phone or tablet | `task phone:link`. If both ways are on, name one: `task phone:link -- https://192.168.1.20:8443` |
-| Let the [Android app](MESH.md#add-a-device) report and view | `task phone:app`, and scan the code with the app. It needs [Tailscale](#tailscale) |
+| Connect the [Android app](DEVICES.md#connect-a-phone) | **Connect a phone** in the menu, and scan the code with the app. For an app before 0.5.0: `task phone:app`, over [Tailscale](#tailscale) only |
 | Let a copied login do less: ask for your fingerprint | [Turn on root](ROOT.md#turn-it-on) |
 | Open it like an app | Choose **Add to Home screen** in the phone's browser |
 | See what is on | Settings, **Phone** |

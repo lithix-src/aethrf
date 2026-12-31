@@ -4,6 +4,7 @@ import { h, region, swap } from '../lib/dom.js';
 import { span, when } from '../lib/format.js';
 import { get, post, replace } from '../lib/api.js';
 import { can, isOwner, refresh, state } from '../lib/store.js';
+import { addDevice } from './adddevice.js';
 import { alarm, badge, button, card, confirm, facts, link, select, toggle } from './fields.js';
 
 const AGAIN = 15_000;
@@ -66,13 +67,13 @@ export async function myDevices() {
     await did(async () => { await post(`/v1/admin/clients/${d.client_id}/revoke`); await refresh(); });
   };
   const shown = region({ class: 'stack' }, () => [list, drawn], () => (list.length ? list.map((d) => one(d, change, end)) : h('p', { class: 'soft' }, 'No device has a login.')));
+  const connect = isOwner() && addDevice({ phone: true });
   return {
-    el: h('div', { class: 'split' }, h('div', { class: 'stack' }, problem, shown), h('div', { class: 'stack' },
+    el: h('div', { class: 'split' }, h('div', { class: 'stack' }, connect && connect.el, problem, shown), h('div', { class: 'stack' },
       card({ is: 'know' }, h('h2', {}, 'You lost one?'), h('p', { class: 'soft' }, 'End its access here, from any other device. If root is on, the page asks for your fingerprint or a code first.')),
-      card({ is: 'set' }, h('h2', {}, 'Add one'), h('p', { class: 'soft' }, 'A phone or tablet for this page is signed in from the station’s computer. An app or a receiver gets a code on the map, under Sources.'),
-        h('div', { class: 'actions' }, link('#/settings/phone', 'A phone'), link('#/map', 'An app or receiver'))),
+      card({ is: 'set' }, h('h2', {}, 'A receiver or program'), h('p', { class: 'soft' }, 'It gets its code on the map, under Sources, Add a device.'), h('div', { class: 'actions' }, link('#/map', 'Open the map', '', 'map'))),
       card({ is: 'know' }, h('h2', {}, 'What is not here'), h('p', { class: 'soft' }, 'Agents, and programs that only read, are under Access & agents. The station knows no number and no model of a device, only the name that you gave it.')))),
     update() { if (Date.now() - asked > AGAIN && !shown.contains(document.activeElement)) again().catch(() => {}); },
-    close() { closed = true; },
+    close() { closed = true; if (connect) connect.close(); },
   };
 }

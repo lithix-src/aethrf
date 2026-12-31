@@ -62,7 +62,13 @@ export function otherSources(changed) {
     try { await loadMesh(); wrong = ''; } catch (err) { wrong = err.message; }
     draw();
   }
-  const does = (f) => async () => { try { const doing = f(); draw(); await doing; } catch (err) { wrong = err.message; } if (!closed) { draw(); await load(); } };
+  // It says whether that worked. A reason why not stays in sight, also after the list came anew.
+  const does = (f) => async () => {
+    let failed = '';
+    try { const doing = f(); draw(); await doing; } catch (err) { failed = err.message; }
+    if (!closed) { await load(); wrong = failed || wrong; draw(); }
+    return !failed;
+  };
 
   const name = h('input', { type: 'text', value: usualName(), maxlength: 40, required: true });
   const start = h('form', { class: 'stack', onsubmit: (e) => { e.preventDefault(); if (name.value.trim()) does(() => takePart(name.value.trim()))(); } },
@@ -85,8 +91,8 @@ export function otherSources(changed) {
   const says = (received) => async () => {
     const hz = Math.round(Number(wanted.value) * 1e6);
     if (!(hz >= 1e6)) { saying = 'Choose a channel, or type a frequency in MHz.'; draw(); return; }
-    await does(() => say(hz, received))();
-    saying = part.waiting ? 'It is sent when there is a network.' : `Reported at ${clock(Date.now())}.`;
+    const worked = await does(() => say(hz, received))();
+    saying = !worked ? '' : part.waiting ? 'It is sent when there is a network.' : `Reported at ${clock(Date.now())}.`;
     draw();
   };
   const receive = h('div', { class: 'stack', 'data-testid': 'receive' }, h('h3', {}, 'What do you receive here?'), h('p', { class: 'soft small' }, 'On a radio or television where you are. The station compares it with its own antenna.'), pick,

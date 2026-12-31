@@ -10,7 +10,7 @@ import { fault } from './lib/faults.js';
 import { span, zone } from './lib/format.js';
 import { broken, several } from './lib/radios.js';
 import { license } from './lib/source.js';
-import { now, simulated, start, state, stop, subscribe } from './lib/store.js';
+import { isOwner, now, simulated, start, state, stop, subscribe } from './lib/store.js';
 import { alarm, button } from './parts/fields.js';
 import { rootLine } from './parts/root.js';
 import { strip } from './parts/strip.js';
@@ -57,7 +57,8 @@ function header() {
   const out = () => button('Sign out', () => { signOut(); leave(); }, { tone: 'quiet' });
   // On a narrow screen the list of screens is folded into a button.
   const list = h('div', { class: 'screens', id: 'screens' }, parts.map(([title, screens]) =>
-    h('div', { class: 'screen-group', role: 'group', 'aria-label': title }, h('span', { class: 'says', 'aria-hidden': 'true' }, title), screens.map(([name, text, mark]) => h('a', { href: `#/${name}` }, icon(mark), text)))), out());
+    h('div', { class: 'screen-group', role: 'group', 'aria-label': title }, h('span', { class: 'says', 'aria-hidden': 'true' }, title), screens.map(([name, text, mark]) => h('a', { href: `#/${name}` }, icon(mark), text)),
+      title === 'Set up' && isOwner() && h('button', { type: 'button', class: 'connect', onclick: () => { location.hash = '#/settings/devices'; } }, icon('link'), 'Connect a phone'))), out());
   const opener = button('Menu', () => unfold(!list.classList.contains('open')), { tone: 'menu-button', mark: 'queue', 'aria-expanded': 'false', 'aria-controls': 'screens' });
   unfold = (open) => { list.classList.toggle('open', open); opener.setAttribute('aria-expanded', String(open)); };
   list.addEventListener('click', () => unfold(false)); // Also for the screen that is shown already.
