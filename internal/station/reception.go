@@ -149,13 +149,14 @@ func (s *Station) showWork(r *radio) {
 	}
 	decoding := 0
 	for _, f := range s.flights() {
-		if decodes(f.profile.Class) {
+		if decodes(f.profile.Class) && !s.givesWay(f) {
 			decoding++
 		}
 	}
 	s.update(func(l *liveState) { l.decoding = decoding })
 	s.show(r.id, func(l *api.Receiver) {
 		l.ActiveJobID, l.StopRequested, l.Receiving = first, ending, now
+		l.GivesWay = len(r.flights) == 1 && s.givesWay(r.flights[0])
 		if first == "" {
 			l.SweepsDone, l.SweepsTotal = 0, 0
 		}

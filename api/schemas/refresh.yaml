@@ -1,0 +1,114 @@
+# Schemas: look again at everything that can be received here. Entry point: ../openapi.yaml
+RefreshKind:
+  type: string
+  enum: [television, fm_radio, weather_radio, aircraft, ships, sensors, everything]
+  description: "everything: one coarse look from 1 MHz to 6 GHz, for what is none of the others"
+
+RefreshRequest:
+  type: object
+  additionalProperties: false
+  properties:
+    kinds: { type: array, minItems: 1, uniqueItems: true, items: { $ref: "#/RefreshKind" }, description: All if absent }
+    moved:
+      type: boolean
+      description: >-
+        The station is at another place now. Then nothing from before counts as arriving here any more. Only for owners and logins with
+        `manage`, because it changes the lists for everyone
+
+RefreshSetting:
+  type: object
+  additionalProperties: false
+  required: [every_seconds]
+  properties:
+    every_seconds: { type: integer, minimum: 0, maximum: 86400, description: 0 turns it off. Otherwise at least 600 }
+
+Refresh:
+  type: object
+  additionalProperties: false
+  required: [as_of, summary, every_seconds, kinds, news, news_summary]
+  properties:
+    as_of: { $ref: "./common.yaml#/Timestamp" }
+    summary: { type: string, description: How current it is and what happens next, in words }
+    looked_at: { $ref: "./common.yaml#/Timestamp", description: The oldest of the newest looks. Absent if a kind that can be received was not looked at }
+    every_seconds: { type: integer, minimum: 0, description: How often the station looks by itself. 0 if it does not }
+    next_at: { $ref: "./common.yaml#/Timestamp", description: When the station looks by itself again, if a radio is free then. Absent if it does not }
+    moved_at: { $ref: "./common.yaml#/Timestamp", description: Since when the station is at this place, if someone said that it moved. Nothing older counts }
+    round: { $ref: "#/RefreshRound" }
+    kinds: { type: array, minItems: 7, maxItems: 7, items: { $ref: "#/RefreshState" } }
+    news: { type: array, maxItems: 5, items: { $ref: "#/News" }, description: What deserves attention, the most important first }
+    news_summary: { type: string, description: "What the news are, or why there are none" }
+
+RefreshRound:
+  type: object
+  additionalProperties: false
+  description: The newest round since the station started. Absent if there was none
+  required: [id, state, by, started_at, done, total, steps]
+  properties:
+    id: { type: string }
+    state:
+      type: string
+      enum: [running, waiting, done, ended]
+      description: "waiting: someone uses the radio, and it goes on afterwards. ended: it was stopped or could not go on, and `reason` says why"
+    by: { type: string, enum: [station, request], description: Whether the station began it by itself }
+    started_at: { $ref: "./common.yaml#/Timestamp" }
+    ended_at: { $ref: "./common.yaml#/Timestamp" }
+    reason: { type: string, description: Like the reason of a job or of a fault. Clients branch on it }
+    done: { type: integer, minimum: 0, description: Steps that need no more work }
+    total: { type: integer, minimum: 1 }
+    seconds_left: { type: integer, minimum: 0, description: About how long the steps still take. Absent once it is over }
+    steps:
+      type: array
+      minItems: 1
+      items:
+        type: object
+        additionalProperties: false
+        required: [kind, title, profile_id, state]
+        properties:
+          kind: { $ref: "#/RefreshKind" }
+          title: { type: string }
+          profile_id: { $ref: "./common.yaml#/Slug" }
+          state: { type: string, enum: [waiting, running, done, failed, skipped] }
+          reason: { type: string, description: "Why it failed or was skipped, such as adapter_unavailable or forbidden" }
+          job_id: { type: string, description: Only for those who may see the job }
+          observation_id: { type: string }
+
+RefreshState:
+  type: object
+  additionalProperties: false
+  required: [kind, title, can, summary]
+  properties:
+    kind: { $ref: "#/RefreshKind" }
+    title: { type: string }
+    can: { type: boolean, description: Whether a radio of this station can look for it now }
+    looked_at: { $ref: "./common.yaml#/Timestamp", description: The end of the newest look that counts. Absent if there is none from the last 7 days at this place with this antenna }
+    observation_id: { type: string, description: The record of it }
+    now: { type: integer, minimum: 0, description: How many were found in it. Without `looked_at` absent and never 0 }
+    usual: { type: number, minimum: 0, description: The middle number of the looks before. Absent while there are fewer than 5 }
+    summary: { type: string }
+
+News:
+  type: object
+  additionalProperties: false
+  required: [kind, state, title, why, seen_at, observation_id, actions]
+  properties:
+    kind: { $ref: "#/RefreshKind" }
+    state:
+      type: string
+      enum: [new, busier, changed]
+      description: >-
+        new: a broadcast in the newest look, and in neither of the two before. busier: at least twice as many as usual, at least 3 more,
+        and more than in 9 of 10 looks before. changed: a signal that the records do not explain
+    title: { type: string }
+    why: { type: string, description: The numbers behind it. Never who it is or what caused it }
+    now: { type: integer, minimum: 0 }
+    usual: { type: number, minimum: 0 }
+    signal_type: { type: string, description: "Of signals, their probable type from the band table" }
+    frequency_hz: { type: integer, minimum: 1 }
+    from_hz: { type: integer, minimum: 1, description: "Of several signals, the lowest and the highest of them" }
+    to_hz: { type: integer, minimum: 1 }
+    seen_at: { $ref: "./common.yaml#/Timestamp" }
+    observation_id: { type: string }
+    actions:
+      type: array
+      items: { type: string, enum: [watch, listen, show_map, open_record, look_closer] }
+      description: What can be done with it. `watch` and `listen` are only for public broadcasts

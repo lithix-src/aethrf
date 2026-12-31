@@ -15,6 +15,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/library"
 	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/profile"
+	"github.com/lithix-src/aetherrf/internal/refresh"
 )
 
 // Config is a complete, validated station configuration.
@@ -31,6 +32,7 @@ type Config struct {
 	Policy    Policy
 	UI        UI
 	Live      Live
+	Refresh   Refresh
 	// Limits are what the owner chose for the size of the computer. See LimitSettings.
 	Limits   limits.Settings
 	Profiles []profile.Profile
@@ -98,6 +100,9 @@ type Live struct {
 	// Unattended is how long a session goes on after its owner stopped watching.
 	Unattended time.Duration
 }
+
+// Refresh is how often the station looks by itself at everything that can be received. 0 is never.
+type Refresh struct{ Every time.Duration }
 
 // UI says what the web page offers. It authorizes nothing.
 type UI struct {
@@ -198,6 +203,9 @@ func (c Config) validate() error {
 	}
 	if c.Heartbeat < minHeartbeat || c.Heartbeat > maxHeartbeat {
 		fail("heartbeat %v must be between %v and %v", c.Heartbeat, minHeartbeat, maxHeartbeat)
+	}
+	if e := c.Refresh.Every; e != 0 && (e < refresh.Least || e > refresh.Most) {
+		fail("refresh.every %v must be 0s for never, or between %v and %v", e, refresh.Least, refresh.Most)
 	}
 	c.Network.validate(fail)
 	if err := CheckAgentName(c.UI.Agent()); err != nil {

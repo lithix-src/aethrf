@@ -37,13 +37,9 @@ func (s *Server) channels(r *http.Request) (any, error) {
 		return nil, p.err
 	}
 	ctx, l := r.Context(), s.source.Live()
-	antennas, err := s.antennas(ctx)
+	since, err := s.journal.Here(ctx, l.NowMS, channels.Days)
 	if err != nil {
 		return nil, err
-	}
-	since := []journal.Since{}
-	for _, one := range l.Radios {
-		since = append(since, journal.Since{ReceiverID: one.ID, MS: max(antennas[one.ID].SinceMS, l.NowMS-channels.Days*24*time.Hour.Milliseconds())})
 	}
 	tries, err := s.journal.Played(ctx, since)
 	if err != nil {
@@ -62,7 +58,7 @@ func (s *Server) channels(r *http.Request) (any, error) {
 		if only != "" && k.Type != only {
 			continue
 		}
-		looks, err := s.looksAt(ctx, k, since)
+		looks, err := s.looksAt(ctx, k, since, false)
 		if err != nil {
 			return nil, err
 		}
@@ -77,9 +73,13 @@ func filter[T any](all []T, keep func(T) bool) []T {
 	return slices.DeleteFunc(slices.Clone(all), func(one T) bool { return !keep(one) })
 }
 
-// looksAt reads the scans that decide about a kind.
-func (s *Server) looksAt(ctx context.Context, k channels.Kind, since []journal.Since) ([]channels.Look, error) {
-	scans, err := s.journal.Scans(ctx, since, k.Ranges)
+// looksAt reads the scans that decide about a kind. With own, only those with the recipes of the kind do.
+func (s *Server) looksAt(ctx context.Context, k channels.Kind, since []journal.Since, own bool) ([]channels.Look, error) {
+	only := []string{}
+	if own {
+		only = k.Recipes
+	}
+	scans, err := s.journal.Scans(ctx, since, k.Ranges, only...)
 	if err != nil {
 		return nil, err
 	}
@@ -104,10 +104,10 @@ func (s *Server) looksAt(ctx context.Context, k channels.Kind, since []journal.S
 	return out, nil
 }
 
-// renewed is how often a schedule looks at most of the channels of a kind, or 0.
+// renewed is how often the station or a schedule looks at most of the channels of a kind, or 0.
 func (s *Server) renewed(k channels.Kind, duties []journal.Duty) time.Duration {
 	main, _ := s.profile(k.Recipes[0])
-	out := time.Duration(0)
+	out := s.source.Live().Refresh.Every
 	for _, d := range duties {
 		p, ok := s.profile(d.ProfileID)
 		if d.State != "active" || !ok || p.Sweep == nil || p.ID == profile.LookCloser || !k.Useful(channels.Scan{StartHz: p.Sweep.StartHz, StopHz: p.Sweep.StopHz, BinHz: float64(p.Sweep.BinWidthHz)}) {

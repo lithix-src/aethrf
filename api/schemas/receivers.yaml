@@ -29,6 +29,7 @@ Receiver:
     since: { $ref: "./common.yaml#/Timestamp" }
     found_serial: { type: string, description: Present with device_identity_mismatch }
     active_job_id: { type: string, description: "The one that began first, if the radio receives several broadcasts" }
+    gives_way: { type: boolean, description: "What it does is a step of a refresh, which stops at once for any other request. So it is as good as free" }
     progress:
       type: object
       additionalProperties: false

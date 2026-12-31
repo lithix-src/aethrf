@@ -73,7 +73,7 @@ func Find(s evidence.Spectrum, sweeps int) []Signal {
 			if bands.At(hz(i)).Type == bands.Unknown {
 				b = -1 - hz(i)/windowHz
 			}
-			if perBand[b] == mostPerBand {
+			if perBand[b] == MostPerBand {
 				continue
 			}
 			perBand[b]++
@@ -91,8 +91,9 @@ func Noise(s evidence.Spectrum, sweeps int) []float64 {
 
 // A scan of more than twice the window is wide.
 const (
-	windowHz    = 100_000_000
-	mostPerBand = 8
+	windowHz = 100_000_000
+	// MostPerBand is how many signals of one band a wide scan has at most. There may be more.
+	MostPerBand = 8
 )
 
 func isWide(bins int, width float64) bool { return float64(bins)*width > 2*windowHz }

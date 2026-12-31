@@ -197,7 +197,7 @@ A review covers the same thing in records of the same recipe up to 7 days away; 
 `levels`, `unknown` or `out_of_range`. `…/levels` has its level over time, only from scans made like the newest one
 in the window; `scans_left_out` counts the others. `gaps` names when the station could not look, and no point fills
 one in. `GET /v1/observations/{id}/spectrum/outline` is a spectrum in at most 200 points that keep the highest and lowest bin,
-and `null` is a hole. `…/snapshot` is a record [judged and ranked](../SNAPSHOT.md). `GET /v1/channels` has the [broadcasts that arrive here or are kept](../CHANNELS.md). `GET /v1/signals` ranks signals by level above the noise, each from the newest look, and `looked` names the ranges. `GET /v1/processing` has the steps behind each
+and `null` is a hole. `…/snapshot` is a record [judged and ranked](../SNAPSHOT.md). `GET /v1/channels` has the [broadcasts that arrive here or are kept](../CHANNELS.md). `GET /v1/refresh` says [how current everything here is](../REFRESH.md), and what is `new`, `busier` than usual or `changed`: from the newest looks alone, with both numbers, and without a cause. `GET /v1/signals` ranks signals by level above the noise, each from the newest look, and `looked` names the ranges. `GET /v1/processing` has the steps behind each
 record, with the numbers of the running program. [Samples](../LOOKUP.md). `GET /v1/library` has [methods](../LIBRARY.md), and `GET /v1/kinds` what to check in each kind. `GET /v1/visuals` names the [visuals](../VISUALS.md) that fit. `GET /v1/situation` says how things are, and `/v1/dashboard` [what the first page shows](../DASHBOARD.md), which the scope `arrange` may change. `GET /v1/page` describes [the page](../ON_THE_PAGE.md), and `page` in a question says what is on it, which is not kept. `GET /v1/outputs` lists every [form of output](../OUTPUTS.md), with what this station can make now, and in `start` [how this login has it made](../START_FROM_A_SERVICE.md). Its `revision`, also `outputs_revision` in the status, goes up when that list changes, and `after` gives what is new.
 
 ## Connections and discussions
@@ -263,7 +263,7 @@ event.
 | `station.held`, `station.released` | Emergency stop, and its release | |
 | `retention.changed`, `limits.changed` | The owner changed the policy, or the limits | the policy, or `size` and `own` |
 | `recipe.saved`, `recipe.removed` | A custom recipe changed | `profile_id` |
-| `ui.changed` | The page's settings changed | `advanced_rf_controls`, `agent_looks_live`, `agent_name` |
+| `ui.changed`, `refresh.changed`, `station.moved` | The page's settings changed; or how often the station [refreshes](../REFRESH.md) by itself; or someone said that it is at another place | `advanced_rf_controls`, `agent_looks_live`, `agent_name`; or `every_seconds`; or `since`, and never the place |
 | `dashboard.changed` | Someone [arranged the first page](../DASHBOARD.md), went back or reset it. No evidence | `action`: `set`, `back` or `reset`, `view_id` and `panels` if a view is shown |
 | `agent_access.changed`, `voice.changed` | An owner turned the [MCP endpoint](MCP.md), or [speech](../VOICE.md#turn-it-on), on or off | `mcp`, or `on` |
 | `receiver.fault` | A fault began or changed, not each retry | `receiver_id`, `state`, `reason`, `detail` |
@@ -285,7 +285,7 @@ An event about a commissioned job, a grant or a client carries `client_id`, `gra
 `run_id` where they apply. Callers who may not see that job get the evidence and station events without these
 fields, and do not get its `job.*`, `grant.*` or `client.*` events. `missed_events` counts every removed event.
 
-`duty.*`, `recipe.*`, `ui.changed`, `agent_access.changed`, `voice.changed`, `retention.changed`, `limits.changed`, `hardware_defaults.changed`,
+`duty.*`, `recipe.*`, `ui.changed`, `refresh.changed`, `station.moved`, `agent_access.changed`, `voice.changed`, `retention.changed`, `limits.changed`, `hardware_defaults.changed`,
 `receiver.expected_changed`, `receiver.registered`, `receiver.removed`, `receiver.restarted`, `antenna.changed`, `connection.changed`, `research.changed`, `device.*`, `highlight.*`, `channel.*`, `recording.deleted`, `interpretation.*`, `tool_server.changed`, `dashboard.changed`, `station.held` and
 `station.released` carry the `client_id` of whoever caused them over the API, or `owner` for the local socket. A
 `duty.*` event without one came from the config file. A client with `audit` sees every event in full. [The log](../LOGS.md) (`/v1/logs`) is no evidence.
@@ -312,7 +312,7 @@ running | stopping -> interrupted        (station stopped or lost power)
 declined                                 (never queued; carries a reason)
 ```
 
-Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a running job silently.
+Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a running job silently. Only a step of a [refresh](../REFRESH.md), a job with a `refresh_id`, gives way to any other commissioned job: it is `cancelled` with `made_way`, keeps nothing, and is done again later.
 - A radio does one reception at a time: one observation, or [public broadcasts that lie close together](../SEVERAL_BROADCASTS.md). With `make_room` it is tuned anew for the television channel beside one of the same caller. `television.interrupted` has that gap. The next is whoever has waited longest for one that is free: a duty since its slot,
   a commissioned job since its request. A tie goes to the duty, in config order, and then to the job accepted first.
 - `start_within_seconds: 0` means now or not at all.
@@ -328,7 +328,7 @@ Standing duties create jobs too, with `kind: standing_duty`. Nothing preempts a 
 | `follow_up_too_deep` | `declined` | Too many jobs in a row [led to it](../INTERPRETATIONS.md#how-long-a-chain-may-be). Owners may go on |
 | `adapter_unavailable` | `declined` | No radio of this station, or not the named one, can run the profile's class |
 | `start_deadline_passed` | `expired` | It could not start within `start_within_seconds` |
-| `cancel_requested` | `cancelled` | Someone who may cancel it did |
+| `cancel_requested`, `made_way`, `round_ended` | `cancelled` | Someone who may cancel it did; or it was a step of a refresh that gave way, or that ended |
 | `grant_revoked`, `client_revoked`, `grant_expired` | `cancelled` | The permission behind it ended |
 | `profile_unavailable`, `override_not_allowed` | `cancelled` | The config changed while it waited |
 

@@ -212,7 +212,8 @@ type Job struct {
 	ReceiverID    string    `json:"receiver_id"`
 	ReceptionID   string    `json:"reception_id"`
 	Live          bool
-	MakeRoom      bool `json:"make_room"`
+	MakeRoom      bool   `json:"make_room"`
+	RefreshID     string `json:"refresh_id"`
 	Range         *struct {
 		FromHz int64 `json:"from_hz"`
 		ToHz   int64 `json:"to_hz"`

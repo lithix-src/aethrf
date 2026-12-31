@@ -66,6 +66,7 @@ Job:
     make_room: { type: boolean, const: true, description: Present if the request had it }
     receiver_id: { $ref: "./receivers.yaml#/ReceiverID", description: "The radio that was asked for, or that does it. Absent while any may" }
     reception_id: { $ref: "./together.yaml#/ReceptionID" }
+    refresh_id: { type: string, description: "The refresh that it is a step of. Such a job gives way to every other one, and then ends as cancelled with made_way" }
     client_id: { type: string }
     grant_id: { type: string }
     agent_id: { type: string }

@@ -47,11 +47,13 @@ func TestAuthorityMatrix(t *testing.T) {
 		brokers := append([]string{"broker", "blind broker", "manager", "arranger"}, owners...)
 		delegated := map[string]string{"audit": "auditor", "manage": "manager"}
 		operate := map[string][]string{
-			"submitJob":   append([]string{"working agent", "standalone"}, owners...),
-			"cancelJob":   append([]string{"stopping agent", "standalone"}, brokers...),
-			"mintGrant":   brokers,
-			"getGrant":    brokers,
-			"revokeGrant": brokers,
+			"submitJob":    append([]string{"working agent", "standalone"}, owners...),
+			"startRefresh": owners, // The others hold none of its recipes. Scenario BS has those who do.
+			"stopRefresh":  append([]string{"working agent", "standalone"}, owners...),
+			"cancelJob":    append([]string{"stopping agent", "standalone"}, brokers...),
+			"mintGrant":    brokers,
+			"getGrant":     brokers,
+			"revokeGrant":  brokers,
 			// With the scope live, which of these only broker and standalone hold.
 			"listDiscussions": append([]string{"discusser"}, owners...), "startDiscussion": append([]string{"discusser"}, owners...),
 			"getDiscussion": append([]string{"discusser"}, owners...), "deleteDiscussion": append([]string{"discusser"}, owners...),
@@ -88,6 +90,9 @@ func TestAuthorityMatrix(t *testing.T) {
 					may = slices.Contains(allowed, name)
 				case "admin":
 					may = slices.Contains(owners, name) || o.scope != "" && delegated[o.scope] == name
+				}
+				if o.op.OperationId == "stopRefresh" { // One that runs belongs to whoever started it, as scenario BS says.
+					w.Owner().Call(o.method, path, "", nil)
 				}
 				code, _ := c.Call(o.method, path, "", nil)
 				stranger := (name == "anonymous" || name == "impostor") && o.tier != "public"

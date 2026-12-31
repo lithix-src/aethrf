@@ -143,3 +143,24 @@ func TestKinds(t *testing.T) {
 		}
 	}
 }
+
+func TestFresh(t *testing.T) {
+	far := fm(1)
+	far.ReceiverID = "second"
+	for name, c := range map[string]struct {
+		looks    []Look
+		want     []int64
+		compared bool
+	}{
+		"nobody looked":               {},
+		"looked at twice":             {looks: []Look{fm(2, 98_100_000), fm(1)}},
+		"in the newest look only":     {looks: []Look{fm(3, 98_100_000, 101_300_000), fm(2, 101_300_000), fm(1)}, want: []int64{98_100_000}, compared: true},
+		"it came back":                {looks: []Look{fm(3, 98_100_000), fm(2), fm(1, 98_100_000)}, compared: true},
+		"it is gone":                  {looks: []Look{fm(3), fm(2), fm(1)}, compared: true},
+		"another radio looked before": {looks: []Look{fm(3, 98_100_000), fm(2), far}},
+	} {
+		if got, compared := kind(bands.FMBroadcast).Fresh(c.looks); !slices.Equal(got, c.want) || compared != c.compared {
+			t.Errorf("%s: %v %v", name, got, compared)
+		}
+	}
+}

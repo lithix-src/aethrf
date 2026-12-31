@@ -1,7 +1,7 @@
 # WP7 plan: the finder and the reception check
 
 Back to the [README](../../README.md). Builds on [WP6](WP6.md). Asked for by the owner on
-2026-12-24.
+2026-12-24. Looking at everything with one press came later: [its plan](REFRESH.md).
 
 ## Outcome
 
