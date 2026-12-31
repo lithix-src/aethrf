@@ -7,6 +7,7 @@ import { finish, mayFinish } from '../lib/live.js';
 import { grantOf, who } from '../lib/people.js';
 import { broken, several } from '../lib/radios.js';
 import { us } from '../lib/us.js';
+import { part } from '../lib/mesh.js';
 import { allRunning, isOwner, nextDuty, now, profile, refresh, state, title, waiting } from '../lib/store.js';
 import { alarm, button, confirm } from './fields.js';
 import { mayStop, stopJob, stopStatus } from './stop.js';
@@ -59,12 +60,13 @@ const hold = act(async () => {
 
 export function strip() {
   const bar = region({ class: 'strip', 'data-testid': 'authority' }, () => {
-    return [allRunning(), waiting().length, state.radios.map((r) => [r.name, r.state, r.reason, r.active_job_id, r.receiving?.jobs.length]), state.station.hold, nextDuty(), state.profiles.length, state.grants.length, us.following];
+    return [allRunning(), waiting().length, state.radios.map((r) => [r.name, r.state, r.reason, r.active_job_id, r.receiving?.jobs.length]), state.station.hold, nextDuty(), state.profiles.length, state.grants.length, us.following, part.on];
   }, () => {
     const [job, more] = allRunning();
     const queued = waiting().length;
     return [h('div', { class: 'owner-now' }, headline()), h('div', { class: 'strip-actions' },
       us.following && h('a', { href: '#/map', 'data-testid': 'following' }, 'Sharing where we are'),
+      part.on && h('a', { href: '#/map', 'data-testid': 'takes-part' }, 'This device takes part'),
       h('a', { href: '#/queue', class: queued ? 'mono' : 'mono none' }, queued ? `${queued} waiting` : 'Nothing waiting'),
       more ? h('a', { class: 'button', href: '#/queue' }, 'Stop one of them') : job && stopper(job),
       isOwner() && !state.station.hold && button('Emergency stop', hold, { tone: 'quiet-danger' }))];

@@ -9,6 +9,7 @@ export const shapes = {
   boat: 'M0-10 4.6-3V9H-4.6V-3z',
   dot: 'M-5 0A5 5 0 1 0 5 0A5 5 0 1 0-5 0',
   us: 'M0-8A8 8 0 1 0 0 8A8 8 0 1 0 0-8M0-4.5A4.5 4.5 0 1 1 0 4.5A4.5 4.5 0 1 1 0-4.5M0-2A2 2 0 1 0 0 2A2 2 0 1 0 0-2',
+  square: 'M-7-7H7V7H-7z',
   fixed: 'M0-6.5 6.5 0 0 6.5-6.5 0z',
 };
 const WORLD = { x: 0.5, y: 0.42, width: widthAt(2) };

@@ -4,6 +4,7 @@ import { forget } from './lib/live.js';
 import { NoAnswer, signedIn, signIn, signOut, whenLoginEnds } from './lib/api.js';
 import { signedOut as forgetPeople } from './lib/others.js';
 import { signedOut } from './lib/us.js';
+import { signedOut as leaveMesh } from './lib/mesh.js';
 import { fault } from './lib/faults.js';
 import { span, zone } from './lib/format.js';
 import { broken, several } from './lib/radios.js';
@@ -121,6 +122,7 @@ function leave(message) {
   stop();
   forget();
   signedOut();
+  leaveMesh();
   forgetPeople();
   view?.close?.();
   [view, frame] = [null, null];

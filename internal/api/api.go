@@ -20,6 +20,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/live"
 	"github.com/lithix-src/aetherrf/internal/logs"
+	"github.com/lithix-src/aetherrf/internal/mesh"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/packed"
 	"github.com/lithix-src/aetherrf/internal/profile"
@@ -89,6 +90,8 @@ type Source interface {
 	Speech() *speech.Set
 	// Place is where we are, if someone shared it.
 	Place() (whereabouts.Place, bool)
+	// Sources are what takes part beside the station's own radios, with what they found.
+	Sources() []mesh.Source
 	// People are those who may be asked where they are. Door says whether a link of theirs leads here.
 	People() []whereabouts.Person
 	Door() string
@@ -167,6 +170,9 @@ func New(cfg config.Config, version string, r *journal.Reader, src Source, ctl C
 		"/v1/situation":                                                         {"GET": {authority.Read, anyone(s.situation)}},
 		"/v1/place":                                                             {"GET": {authority.ReadPlace, anyone(s.getPlace)}, "PUT": {authority.SharePlace, o.sharePlace}, "DELETE": {authority.SharePlace, o.forgetPlace}},
 		"/v1/place/around":                                                      {"GET": {authority.ReadPlace, anyone(s.surroundings)}},
+		"/v1/mesh":                                                              {"GET": {authority.Read, s.getMesh}},
+		"/v1/mesh/sources/{source_id}":                                          {"PUT": {authority.ReportMesh, o.joinMesh}, "DELETE": {authority.ReportMesh, o.leaveMesh}},
+		"/v1/mesh/sources/{source_id}/reports":                                  {"POST": {authority.ReportMesh, o.reportFindings}},
 		"/v1/people":                                                            {"GET": {authority.ReadPlace, s.people}},
 		"/v1/admin/people":                                                      {"POST": {authority.Administer, o.addPerson}},
 		"/v1/admin/people/{person_id}":                                          {"DELETE": {authority.Administer, o.removePerson}},

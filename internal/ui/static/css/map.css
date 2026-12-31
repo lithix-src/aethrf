@@ -41,5 +41,11 @@
 .look-for { align-items: end; }
 .look-for .button { min-height: 42px; }
 .look-for[hidden] { display: none; }
+/* Places where other sources found something. A place without a network has another color, and says so. */
+.marks g[data-kind="mesh"] { --tone: #a5b4fc; }
+.marks g[data-kind="mesh-none"] { --tone: #fb7185; }
+.marks g[data-kind^="mesh"] path { fill-opacity: .55; }
+.map-key + .map-key:empty { display: none; }
+.told { gap: 4px; justify-items: start; }
 .people li { display: grid; gap: 8px; }
 .people .plain { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; display: grid; gap: 2px; }

@@ -78,13 +78,13 @@ word. The station stores the scopes, and any other combination can still be chos
 | `read` | `observe` |
 | `operate` | `read` plus `submit`, `cancel` |
 | `manage` | `operate` plus `audit`, `manage` |
-| `full` | `manage` plus `override_rf_params`: everything but `live`, `arrange` and `locate` |
+| `full` | `manage` plus `override_rf_params`: everything but `live`, `arrange`, `locate` and `report` |
 
 `full` is less than an owner: enrollment, permissions, retention and the emergency stop
 stay out of it. Enrolling with a level and no profile list gives every profile the station has at that
 moment. `GET /v1/capabilities` lists the levels for user interfaces.
 
-No level includes `live`, `arrange`, `locate` or `discuss`. `locate` tells [where people are](../PLACE.md). `arrange` changes what the [first page](../DASHBOARD.md) shows on every screen that has
+No level includes `live`, `arrange`, `locate`, `report` or `discuss`. `report` lets a login [be another source](../MESH.md), and starts nothing. `locate` tells [where people are](../PLACE.md). `arrange` changes what the [first page](../DASHBOARD.md) shows on every screen that has
 it open. It uses no receiver and reads nothing. `discuss` lets a login [ask the owner's model](../DISCUSS.md), which works on the
 owner's computer and gets only what that login may read. A live session holds the receiver for longer than any scan, so an
 owner names these scopes separately.
@@ -103,6 +103,9 @@ owner names these scopes separately.
 | See [other people](../PEOPLE.md) and where they share that they are. Numbers only as an owner | operate | yes | `locate` | `locate` | `locate` |
 | Add and remove people, make and end their links | admin | yes | no | no | no |
 | Say or forget where we are | operate | yes | no | no | `locate` |
+| Read what [other sources](../MESH.md) found | observe | yes | `observe` | `observe` | `observe` |
+| See their places | observe | yes | `locate` | `locate` | `locate` |
+| Take part, report, and leave | operate | any | no | own, `report` | own, `report` |
 | Submit job | operate | yes | no | `submit` | `submit` |
 | Start a [refresh](../REFRESH.md), or join it | operate | yes | no | `submit` | `submit` |
 | Stop a refresh | operate | any | no | own grant, `submit` | own, `submit` |
@@ -152,7 +155,7 @@ observer.
 
 `agent_id`, `team_id`, `run_id`, `scopes`, `profiles`, `ttl_seconds`, `max_jobs`.
 
-- Scopes: `observe`, `submit`, `cancel`, `override_rf_params`, `live`, `arrange`, `locate`. `audit`, `manage` and
+- Scopes: `observe`, `submit`, `cancel`, `override_rf_params`, `live`, `arrange`, `locate`, `report`. `audit`, `manage` and
   `discuss` are refused, also when an owner mints.
 - A broker can mint only scopes and profiles its own enrollment allows.
 - Attribution on jobs and events comes from the grant, never from the request body.

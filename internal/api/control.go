@@ -17,6 +17,7 @@ import (
 	"github.com/lithix-src/aetherrf/internal/journal"
 	"github.com/lithix-src/aetherrf/internal/limits"
 	"github.com/lithix-src/aetherrf/internal/logs"
+	"github.com/lithix-src/aetherrf/internal/mesh"
 	"github.com/lithix-src/aetherrf/internal/models"
 	"github.com/lithix-src/aetherrf/internal/profile"
 	"github.com/lithix-src/aetherrf/internal/refresh"
@@ -101,6 +102,10 @@ type Control interface {
 	// SharePlace says where we are, and ForgetPlace that nobody should know any more.
 	SharePlace(ctx context.Context, p authority.Principal, at whereabouts.Place) error
 	ForgetPlace(ctx context.Context, p authority.Principal) error
+	// JoinMesh lets a source take part, ReportFindings keeps what it found, and LeaveMesh deletes all of that.
+	JoinMesh(ctx context.Context, p authority.Principal, id, name, kind string, simulated bool) (mesh.Source, error)
+	ReportFindings(ctx context.Context, p authority.Principal, id string, foundAt time.Time, place *whereabouts.Point, found []mesh.Finding) (mesh.Source, error)
+	LeaveMesh(ctx context.Context, p authority.Principal, id string) error
 	// AddPerson adds someone who may be asked where they are. It asks nobody.
 	AddPerson(ctx context.Context, p authority.Principal, name, number string) (whereabouts.Person, error)
 	RemovePerson(ctx context.Context, p authority.Principal, id string) error

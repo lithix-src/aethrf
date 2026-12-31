@@ -41,12 +41,14 @@ const (
 	Arrange Scope = "arrange"
 	// Locate allows knowing where the people who use the station are. No level includes it.
 	Locate Scope = "locate"
+	// Report allows saying what another source than the station's radios found. No level includes it.
+	Report Scope = "report"
 )
 
 // GrantScopes are the scopes a grant can carry, and ClientScopes those an enrolled
 // client can.
 var (
-	GrantScopes  = []Scope{Observe, Submit, Cancel, OverrideRFParams, Live, Arrange, Locate}
+	GrantScopes  = []Scope{Observe, Submit, Cancel, OverrideRFParams, Live, Arrange, Locate, Report}
 	ClientScopes = append([]Scope{Audit, Manage, Discuss}, GrantScopes...)
 )
 
@@ -67,6 +69,7 @@ const (
 	ArrangePage                 // operate: change what the first page shows
 	ReadPlace                   // operate: know where we are
 	SharePlace                  // operate: say where we are, or have it forgotten
+	ReportMesh                  // operate: take part as a source of the mesh
 	Inspect                     // admin, with audit
 	ManageStation               // admin, with manage
 	Administer                  // admin, owners only
@@ -140,6 +143,8 @@ func (p Principal) May(a Action) bool {
 		return p.Has(Locate)
 	case SharePlace:
 		return p.Kind != Agent && p.Kind != Broker && p.Has(Locate)
+	case ReportMesh:
+		return p.Kind != Broker && p.Has(Report)
 	case Inspect:
 		return p.Has(Audit)
 	case ManageStation:

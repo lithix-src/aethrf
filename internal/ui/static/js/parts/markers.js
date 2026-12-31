@@ -33,7 +33,7 @@ export function sender(p) {
     p.record ? h('div', {}, link(`#/record/${p.record}`, 'Open the record', '', 'records')) : h('p', { class: 'dim small' }, 'From the live session. It becomes a record when you stop it.')];
 }
 
-const key = (shape, group, age, text) => h('span', {}, s('svg', { viewBox: '-12 -12 24 24', class: 'marks', 'aria-hidden': 'true' }, s('g', { 'data-kind': group, 'data-age': age }, s('path', { d: shapes[shape] }))), text);
+export const key = (shape, group, age, text) => h('span', {}, s('svg', { viewBox: '-12 -12 24 24', class: 'marks', 'aria-hidden': 'true' }, s('g', { 'data-kind': group, 'data-age': age }, s('path', { d: shapes[shape] }))), text);
 
 // mapKey explains the markers of these kinds.
 export function mapKey(wanted) {

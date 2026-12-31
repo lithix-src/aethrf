@@ -1,6 +1,6 @@
 # Acceptance scenarios
 
-Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, WP17, WP19, WP21, parts 1 to 3 of WP22, most of WP5, parts 1 to 4 of WP11 and parts 1 and 2 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
+Each scenario needs an automated integration test that checks the exact evidence. The owning package writes it before the code. WP1 to WP4, WP6 to WP10, WP12, WP13, WP16, WP17, WP19, WP21, parts 1 to 3 of WP22, part 1 of WP23, most of WP5, parts 1 to 4 of WP11 and parts 1 and 2 of WP14 are done: the last column says what their tests in `tests/scenario` and `internal/receiver/hackrf` prove today.
 
 | Scenario | Package | Proven today |
 | --- | --- | --- |
@@ -60,6 +60,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 | [BP. A short list of channels](SCENARIOS_REFRESH.md#bp-a-short-list-of-channels-that-stays-current), [BS. One refresh for everything](SCENARIOS_REFRESH.md#bs-one-refresh-for-everything) | WP15, WP7 | all of both; the radio is scripted |
 | [BQ. Agents that know the page](SCENARIOS_MORE.md#bq-agents-that-know-the-page) | WP21 | all of it; the model and the radio are scripted |
 | [BR. Where we are](SCENARIOS_PLACE.md#br-where-we-are) | WP22 | part 1; the location and the model are made up. [BT. Other people's phones](SCENARIOS_PLACE.md#bt-other-peoples-phones): all of it, with a browser as the phone, and a stand-in for Tailscale. [BU. Did the station come along?](SCENARIOS_PLACE.md#bu-did-the-station-come-along): all of it |
+| [BV. Other sources report](SCENARIOS_MESH.md#bv-other-sources-report) | WP23 | part 1; the phone is a browser with a made-up location |
 | J. Follow-up automation | WP11 | all of it; the radio and the model are scripted |
 
 ## A. Station only online
@@ -187,8 +188,7 @@ Each scenario needs an automated integration test that checks the exact evidence
 **Given** a band that was scanned often enough to know what is usual.
 **When** someone asks what changed in a scan.
 **Then**
-- each change is explained from what the station recorded, or marked as unexplained with what
-  is unusual about it, and no cause is ever guessed;
+- each change is explained from what the station recorded, or marked as unexplained with what is unusual about it, and no cause is ever guessed;
 - other settings, a change of everything at once, a signal that comes and goes, and a band
   of short bursts are explanations;
 - it says since when, and whether nobody was watching just before;

@@ -3,7 +3,7 @@ import { h, region, swap } from '../lib/dom.js';
 import { onlyHere, programs, slug, system } from '../lib/agents.js';
 import { post, replace } from '../lib/api.js';
 import { can, isOwner, refresh, state } from '../lib/store.js';
-import { asksToo, locatesToo, clients, lately, levelPicks, permissions, pick } from '../parts/access.js';
+import { asksToo, locatesToo, reportsToo, clients, lately, levelPicks, permissions, pick } from '../parts/access.js';
 import { alarm, badge, button, card, choice, confirm, copy, link, note, page } from '../parts/fields.js';
 
 const things = [
@@ -60,13 +60,14 @@ function loginCard(kind, made, problem) {
   const finder = h('input', { type: 'checkbox' });
   const asks = h('input', { type: 'checkbox' });
   const locates = h('input', { type: 'checkbox' });
+  const reports = h('input', { type: 'checkbox' });
   const name = h('input', { type: 'text', required: true, maxlength: 63, autocomplete: 'off', placeholder: 'my-agent' });
   const picks = levelPicks(want.level, (level) => { want.level = level; });
   const everything = () => { want.level = 'full'; picks.querySelector('[value="full"]').checked = true; finder.checked = true; };
   const submit = async (event) => {
     event.preventDefault();
     try {
-      const login = await post('/v1/admin/clients', { name: slug(name.value), kind, ...permissions(want.level, finder.checked, asks.checked, locates.checked) });
+      const login = await post('/v1/admin/clients', { name: slug(name.value), kind, ...permissions(want.level, finder.checked, asks.checked, locates.checked, reports.checked) });
       name.value = '';
       swap(problem);
       await refresh();
@@ -78,6 +79,7 @@ function loginCard(kind, made, problem) {
     h('label', { class: 'check' }, finder, 'It may also scan everything in the finder, such as aircraft and ships.'),
     h('label', { class: 'check' }, asks, asksToo),
     h('label', { class: 'check' }, locates, locatesToo),
+    h('label', { class: 'check' }, reports, reportsToo),
     h('p', { class: 'dim small' }, 'No agent can add logins, use the emergency stop or go live. You can revoke a login at any time.'),
     h('div', { class: 'actions' }, h('button', { class: 'button primary' }, 'Create login'))));
 }
