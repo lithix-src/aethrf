@@ -26,7 +26,8 @@
 
 ## Handoff
 
-HANDOFF
+The linter, all tests with the race detector and all 294 tests of the page passed on Linux x86-64. No radio and no real phone was connected.
+The Android app's own tests of joining and reporting, at its commit 5d3a72b, passed against the test station of this change.
 
 - Scenario BX is new: `tests/scenario/bx_secure_mesh_test.go` and `tests/ui/specs/adddevice.spec.js`.
 - `tests/contract/authority_test.go` got one more caller, a one-time code, and one more operation. It checks all that it did before, and
@@ -35,7 +36,7 @@ HANDOFF
 
 ### Not verified
 
-- The Android app with the code of `task phone:app`. Its code was read, and it was not run.
+- The Android app on a phone with the code of `task phone:app`.
 - A real phone with a one-time code, and an app that scans one.
 - Nobody attacked a running station. The links were checked by [reading the code](../docs/plans/WP23_SECURE.md#what-was-found).
 
@@ -43,3 +44,5 @@ HANDOFF
 
 - `rtl_tcp` on another computer is still without encryption and login.
 - Whoever scans a code before its owner has the login. The owner's device then says so.
+- All scenarios with the race detector took 22 minutes on a cloud computer with 4 processors, more than the 10 that `go test` allows without `-timeout`.
+- The samples in `tests/docs` failed once, because the test station picked the same free port twice. They passed when run again.
