@@ -189,7 +189,7 @@ covers every type.
 | Records | What is worth a look? What does each observation hold? Then its highlights, sound, signals, settings, who asked for it, and a comparison. Export as JSON |
 | Recipes | What can this station look at, how often, and what does it cost? |
 | Agents | How do I connect an agent, and which ones have a login? |
-| Settings | Local setup, how long data is kept, [limits](LIMITS.md) for the size of your computer, logins, agent grants, [models of your own](MODELS.md), [ways in for a phone](PHONE.md), RF engineer mode |
+| Settings | Local setup, how long data is kept, [limits](LIMITS.md) for the size of your computer, logins, agent grants, [models of your own](MODELS.md), [ways in for a phone](PHONE.md), [root](ROOT.md), RF engineer mode |
 | Station health | Behind the status at the top right: what is broken and how to fix it |
 
 The bar under the menu is on every screen. It says who has the receiver and holds **Stop

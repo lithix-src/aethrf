@@ -23,7 +23,7 @@ func (s *Server) people(r *http.Request, p authority.Principal) (any, error) {
 	}
 	all := []object{}
 	for _, one := range s.source.People() {
-		all = append(all, personOf(one, p.Kind == authority.Owner))
+		all = append(all, personOf(one, p.May(authority.Administer)))
 	}
 	return object{"people": all, "door": s.source.Door()}, nil
 }

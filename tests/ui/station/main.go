@@ -198,7 +198,7 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	go func() { _ = http.Serve(control, controls(rx)) }() //nolint:gosec // Local and short-lived.
+	go func() { _ = http.Serve(control, controls(rx, cfg.Socket)) }() //nolint:gosec // Local and short-lived.
 	if err := json.NewEncoder(os.Stdout).Encode(map[string]string{
 		"url": "http://" + addr, "control": "http://" + control.Addr().String(), "token": token, "phone": phone, "guest": guest,
 	}); err != nil {
@@ -298,8 +298,9 @@ func agent(a testkit.ModelAsk) testkit.ModelSay {
 }
 
 // controls lets a test break, heal and slow down the receiver.
-func controls(rx *testkit.Receiver) http.Handler {
+func controls(rx *testkit.Receiver, socket string) http.Handler {
 	mux := http.NewServeMux()
+	mux.HandleFunc("/owner/{path...}", asOwner(socket))
 	mux.HandleFunc("POST /fail/{reason}", func(_ http.ResponseWriter, r *http.Request) {
 		reason, kind := r.PathValue("reason"), evidence.HardwareFault
 		if strings.Contains(reason, "missing") || strings.Contains(reason, "unavailable") {
@@ -328,9 +329,7 @@ func freeAddress() (string, error) {
 
 // enroll waits for the station's socket and creates an owner's login, as sign-in does.
 func enroll(socket string) (string, error) {
-	c := &http.Client{Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-		return new(net.Dialer).DialContext(ctx, "unix", socket)
-	}}}
+	c := local(socket)
 	var last error
 	for range 200 {
 		req, err := http.NewRequestWithContext(context.Background(), http.MethodPost, "http://localhost/v1/admin/clients", strings.NewReader(`{"name":"test-browser","kind":"owner"}`))
@@ -354,4 +353,30 @@ func enroll(socket string) (string, error) {
 		return out.Secret, nil
 	}
 	return "", last
+}
+
+// local talks to the station as its own computer does.
+func local(socket string) *http.Client {
+	return &http.Client{Transport: &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return new(net.Dialer).DialContext(ctx, "unix", socket)
+	}}}
+}
+
+// asOwner passes a test's request on to the socket, for what only the station's own computer may do.
+func asOwner(socket string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		req, err := http.NewRequestWithContext(r.Context(), r.Method, "http://localhost/"+r.PathValue("path"), r.Body)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		resp, err := local(socket).Do(req)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadGateway)
+			return
+		}
+		defer func() { _ = resp.Body.Close() }()
+		w.WriteHeader(resp.StatusCode)
+		_, _ = io.Copy(w, resp.Body)
+	}
 }

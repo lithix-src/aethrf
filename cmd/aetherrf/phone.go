@@ -51,6 +51,9 @@ func signInPhone(cfg config.Config, given string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
+	if link, err = withRoot(cfg.Socket, link, "usual"); err != nil {
+		return err
+	}
 	code, err := qr.Encode(link, qr.L)
 	if err != nil {
 		return err

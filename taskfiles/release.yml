@@ -37,6 +37,12 @@ tasks:
       - git tag -a "{{.TAG}}" -m "AetherRF {{.TAG}}"
       - git push origin "{{.TAG}}"
 
+  protect:
+    desc: Have GitHub refuse to move or delete a version tag. Once, by an administrator of the repository
+    silent: true
+    interactive: true
+    cmd: sh taskfiles/protect.sh
+
   ready:
     internal: true
     silent: true

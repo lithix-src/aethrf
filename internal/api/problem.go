@@ -27,6 +27,8 @@ func (p *problem) Error() string { return p.Code + ": " + p.Detail }
 var refusalStatus = map[string]int{
 	"invalid_parameter": http.StatusBadRequest,
 	"forbidden":         http.StatusForbidden,
+	"root_needed":       http.StatusForbidden,
+	"too_many_attempts": http.StatusTooManyRequests,
 	"invalid_state":     http.StatusConflict,
 	"too_many_reports":  http.StatusTooManyRequests,
 	"shutting_down":     http.StatusServiceUnavailable,

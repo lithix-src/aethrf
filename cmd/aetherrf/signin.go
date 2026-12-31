@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -23,26 +24,35 @@ Treat the link like a password: whoever has it controls the station. The login i
 
 // signIn creates an owner's login for the web page and prints a link that contains it.
 func signIn(cfg config.Config, base string, out io.Writer) error {
-	if cfg.Network.Listen == "" {
-		return errors.New("the web page needs the network port, which is closed: see docs/UI.md")
-	}
-	if base == "" {
-		_, port, err := net.SplitHostPort(cfg.Network.Listen)
-		if err != nil {
-			return err
-		}
-		scheme := "http"
-		if cfg.Network.TLSCert != "" {
-			scheme = "https"
-		}
-		base = scheme + "://" + net.JoinHostPort("127.0.0.1", port)
-	}
-	link, name, id, err := newLogin(cfg.Socket, "browser", base, false)
+	here, err := localPage(cfg)
 	if err != nil {
+		return err
+	}
+	link, name, id, err := newLogin(cfg.Socket, "browser", cmp.Or(base, here), false)
+	if err != nil {
+		return err
+	}
+	if link, err = withRoot(cfg.Socket, link, "day"); err != nil {
 		return err
 	}
 	_, err = fmt.Fprintf(out, signInText, link, name, id)
 	return err
+}
+
+// localPage is the address of the page on this computer.
+func localPage(cfg config.Config) (string, error) {
+	if cfg.Network.Listen == "" {
+		return "", errors.New("the web page needs the network port, which is closed: see docs/UI.md")
+	}
+	_, port, err := net.SplitHostPort(cfg.Network.Listen)
+	if err != nil {
+		return "", err
+	}
+	scheme := "http"
+	if cfg.Network.TLSCert != "" {
+		scheme = "https"
+	}
+	return scheme + "://" + net.JoinHostPort("127.0.0.1", port), nil
 }
 
 // newLogin creates an owner's login, which only the local socket can do. If it is for one time, whoever opens the

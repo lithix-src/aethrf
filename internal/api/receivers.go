@@ -190,8 +190,8 @@ func (o operations) putRadio(r *http.Request, p authority.Principal) (any, error
 	f.check(profile.ValidSlug(m.ID), "receiver_id must be a lowercase slug")
 	f.check(slices.Contains(radios.Kinds, m.Kind), "kind must be one of %v", radios.Kinds)
 	if m.Kind.Remote() {
-		if p.Kind != authority.Owner {
-			return nil, authority.Forbidden("only an owner can say which address the station connects to")
+		if !p.May(authority.Administer) {
+			return nil, authority.NotYet(p, "only an owner can say which address the station connects to")
 		}
 		where, ok := radios.Address(given(f, "address", b.Address))
 		f.check(ok, "address must be a name or a private IP address with a port, such as pi.lan:1234")

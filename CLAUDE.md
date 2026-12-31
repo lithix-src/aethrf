@@ -53,6 +53,7 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   WP21 is agents that know the page, which is built. A new screen, control or action goes into `internal/page`.
   WP22 is where we are, of which parts 1 to 3 are built. A place comes only from the person who is there and agreed, and goes into no log, event, record, test or picture. `internal/guest` serves the page behind a link and nothing else, because it may face the internet.
   WP23 is a mesh of other sources, of which parts 1 and 2 are built. A new kind of finding goes into `internal/mesh`, and never one that identifies a phone, network or device.
+  WP24 is administering from away and what a phone offers the agent, of which part 1, [root](docs/ROOT.md), is built. An operation for owners only needs nothing more: `internal/authority` asks for root.
 - Plan first (`docs/plans/WPn.md`), commit tests, then implement.
 - Schema changes are new files in `internal/journal/migrations/`. Never edit a
   released migration.
@@ -65,7 +66,8 @@ actuation with its own UI and API. Agent systems (Mycelis is one) and models are
   from it, and a change in behavior changes its document in the same commit.
 - A change that a user or client can notice is told in the change's own note, a new file in
   `changes/` ([how](changes/README.md)). Only a release edits `CHANGELOG.md`.
-  `docs/RELEASES.md` says how versions work. Branches are deleted once merged.
+  `docs/RELEASES.md` says how versions work. Branches are deleted once merged, never pushed to
+  afterwards, and cleared with `task branch:clean`. A version tag is never moved, deleted or used again.
 - Finish with the note's `Handoff` section: passing tests, command output, open edge cases. Only a release,
   or a result from a radio, edits `HANDOFF.md`.
 

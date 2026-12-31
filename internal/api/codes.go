@@ -12,12 +12,12 @@ import (
 	"github.com/lithix-src/aetherrf/internal/devicecert"
 )
 
-// deviceLinks has the one-time code of a device with each encrypted way into the station, as text and to scan. A
+// deviceLinks has the one-time code of a device, or what else name says, with each encrypted way into the station, as text and to scan. A
 // certificate that the station made itself comes with its fingerprint, because nobody else vouches for it.
-func (s *Server) deviceLinks(code string) ([]object, error) {
+func (s *Server) deviceLinks(name, code string) ([]object, error) {
 	out, n := []object{}, s.cfg.Network
 	add := func(address, mark string) error {
-		link := strings.TrimRight(address, "/") + "/#device=" + url.QueryEscape(code)
+		link := strings.TrimRight(address, "/") + "/#" + name + "=" + url.QueryEscape(code)
 		o := object{}
 		if mark != "" {
 			link += "&cert=" + mark

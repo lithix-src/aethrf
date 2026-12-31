@@ -15,7 +15,15 @@ type Caller struct {
 	w       *World
 	network bool
 	token   string
+	root    string // From unlocking root, or empty.
+	origin  string // The address of the page that asks, or empty for a program.
 }
+
+// WithRoot is c with a token for root.
+func (c Caller) WithRoot(token string) Caller { c.root = token; return c }
+
+// From is c in a browser that has the page from this address.
+func (c Caller) From(origin string) Caller { c.origin = origin; return c }
 
 // Owner is whoever can open the local socket.
 func (w *World) Owner() Caller { return Caller{w: w} }
@@ -50,6 +58,12 @@ func (c Caller) Call(method, path, key string, body any) (int, []byte) {
 		}
 		if c.token != "" {
 			req.Header.Set("Authorization", "Bearer "+c.token)
+		}
+		if c.root != "" {
+			req.Header.Set("AetherRF-Root", c.root)
+		}
+		if c.origin != "" {
+			req.Header.Set("Origin", c.origin)
 		}
 		return req
 	}

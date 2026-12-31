@@ -26,6 +26,8 @@ async function boot(options) {
     call,
     link: (view = '') => `${ready.url}/#sign-in=${ready.token}${view && `&to=${view}`}`,
     fail: (reason) => fetch(`${ready.control}/fail/${reason}`, { method: 'POST' }),
+    // What only the station's own computer may do.
+    owner: async (method, where, body) => { const r = await fetch(`${ready.control}/owner${where}`, { method, body: body && JSON.stringify(body) }); const text = await r.text(); return text ? JSON.parse(text) : null; },
     heal: (ms = 300) => fetch(`${ready.control}/heal/${ms}`, { method: 'POST' }),
     // The duties run once at every start. idle waits until that is over.
     idle: () => base.expect.poll(async () => {

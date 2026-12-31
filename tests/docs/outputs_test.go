@@ -21,6 +21,7 @@ var notOutputs = map[string]string{
 	"/v1/together":  "whether something can be received, and nothing received",
 	"/v1/me":        "about the login",
 	"/v1/outputs":   "the list itself",
+	"/v1/root":      "whether an owner's rights are unlocked",
 	"/v1/limits":    "how much the station may do",
 	"/v1/voice":     "whether the station can hear and speak",
 	"/v1/discussions/{discussion_id}/questions/{number}/speech": "an answer read aloud, and nothing that was received",
