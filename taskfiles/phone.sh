@@ -10,12 +10,14 @@ wsl() { grep -qi microsoft "${AETHERRF_PROC_VERSION:-/proc/version}" 2>/dev/null
 
 . "$(dirname "$0")/env.sh"
 
-# Tailscale runs in Linux, or on Windows and is called from WSL.
+# Tailscale runs in Linux, or on Windows and is called from WSL. The tests name another place for the
+# one of Windows, or they would change the real one of whoever runs them.
+windows_tailscale=${AETHERRF_WINDOWS_TAILSCALE:-/mnt/c/Program Files/Tailscale/tailscale.exe}
 find_tailscale() {
   search_tailscale || stop "Tailscale does not answer. Install it on this computer from https://tailscale.com/download, sign in, and run this again."
 }
 search_tailscale() {
-  for ts in tailscale tailscale.exe "/mnt/c/Program Files/Tailscale/tailscale.exe"; do
+  for ts in tailscale tailscale.exe "$windows_tailscale"; do
     if command -v "$ts" >/dev/null 2>&1 && "$ts" status >/dev/null 2>&1; then return 0; fi
   done
   return 1

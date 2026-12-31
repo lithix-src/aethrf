@@ -144,11 +144,15 @@ func TestItOnlyLooksWhenAskedTo(t *testing.T) {
 
 func TestAPortInUseIsFoundBeforeAnythingChanges(t *testing.T) {
 	s := station(t)
-	l, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:8437")
-	if err == nil { // If not, a program on this computer uses the port already, which is as good.
-		defer func() { _ = l.Close() }()
+	l, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
 	}
+	defer func() { _ = l.Close() }()
+	_, used, _ := net.SplitHostPort(l.Addr().String())
 	c := newComputer(t)
+	c.portLooked(c.folder, "1", used)
+	s.portLooked(s.folder, "1", used)
 	out, ok := c.install("y\nn\n")
 	if ok {
 		t.Error("it went on")
