@@ -95,8 +95,9 @@ firmware's source and [avoided since](docs/specs/HARDWARE_ADAPTER.md#hackrf_swee
 ### Without a radio
 
 `v0.2.0-beta.1` on Linux x86-64, 2026-12-31: the linter (0 issues), all tests with the race detector, among them all
-570 scenario tests, the check of the example configuration, and the 299 tests of the page in Chromium. In the first run one test of the
-documents failed, because its station could get the same free port twice. The test now takes two that differ, and passed again. No radio
+570 scenario tests, the check of the example configuration, and the 308 tests of the page in Chromium. In the first run one test of the
+documents failed, because its station could get the same free port twice. The test now takes two that differ, and passed again. The last change, panels that fit, was joined
+after that: with it all tests of the page ran, those of the documents and the contract, and those that it touches, not every scenario again. No radio
 was connected. The image was not built again: how it is built last changed on 2026-12-30, and it was built then.
 
 What each change was checked with is in the [notes of the version](docs/handoff/v0.2.0-beta.1.md). Earlier work packages are on
