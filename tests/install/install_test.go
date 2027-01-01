@@ -76,11 +76,11 @@ func (c *computer) unpack(folder string) {
 func (c *computer) portLooked(folder, from, to string) {
 	c.t.Helper()
 	path := filepath.Join(folder, "deploy/install-look.sh")
-	text, before := c.read(path), `/dev/tcp/127.0.0.1/`+from+`")`
+	text, before := c.read(path), `- "`+from+`" 2>/dev/null; }`
 	if !strings.Contains(text, "\nPORT=8437\n") || strings.Count(text, before) != 1 {
 		c.t.Fatalf("%s does not look at port 8437 where these tests expect it", path)
 	}
-	write(c.t, path, strings.Replace(text, before, `/dev/tcp/127.0.0.1/`+to+`")`, 1))
+	write(c.t, path, strings.Replace(text, before, `- "`+to+`" 2>/dev/null; }`, 1))
 }
 
 func (c *computer) program(name, body string) {
@@ -187,7 +187,7 @@ func TestDockerIsInstalledOnlyWhenAgreed(t *testing.T) {
 
 // hideDocker makes sure that a Docker on the computer that runs the test is not found.
 func (c *computer) hideDocker() {
-	for _, name := range []string{"bash", "env", "sed", "cat", "cp", "mkdir", "dirname", "date", "tar", "head", "tail", "rm", "tr", "id", "mv", "chmod"} {
+	for _, name := range []string{"bash", "env", "sed", "cat", "cp", "mkdir", "dirname", "date", "tar", "head", "tail", "rm", "tr", "id", "mv", "chmod", "timeout"} {
 		path := "/usr/bin/" + name
 		if _, err := os.Stat(path); err != nil {
 			path = "/bin/" + name

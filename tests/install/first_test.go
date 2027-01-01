@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/lithix-src/aetherrf/internal/testkit"
 )
@@ -164,4 +165,20 @@ func TestAPortInUseIsFoundBeforeAnythingChanges(t *testing.T) {
 	}
 	// The station itself uses the port, so that is no reason to stop.
 	s.mustInstall("y\nn\n")
+}
+
+// As in WSL, where nothing refuses a connection to a port that is not used.
+func TestASilentPortDoesNotHoldItUp(t *testing.T) {
+	c := newComputer(t)
+	write(t, filepath.Join(c.fake, "bin", "bash"), `#!/bin/bash
+case "$*" in *"/dev/tcp/"*) echo asked >>"$FAKE/log"; exec /bin/sleep 60 ;; esac
+exec /bin/bash "$@"
+`)
+	began := time.Now()
+	out := c.mustInstall("", "--check")
+	if took := time.Since(began); took > 30*time.Second {
+		t.Errorf("it took %s", took)
+	}
+	c.wants(c.log(), "asked")
+	c.wants(out, "Port 8437 is free")
 }
